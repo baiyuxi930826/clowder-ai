@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { after, before, describe, it } from 'node:test';
 import { AgentPaneRegistry } from '../dist/domains/terminal/agent-pane-registry.js';
 import { createTmuxSpawnOverride } from '../dist/domains/terminal/tmux-agent-spawner.js';
 import { TmuxGateway } from '../dist/domains/terminal/tmux-gateway.js';
 
-describe('createTmuxSpawnOverride', () => {
+function hasTmux() {
+  try {
+    execFileSync('tmux', ['-V'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const describeTmux = hasTmux() ? describe : describe.skip;
+
+describeTmux('createTmuxSpawnOverride', () => {
   const WORKTREE = `test-override-${Date.now()}`;
   let gateway;
   let registry;

@@ -102,6 +102,8 @@ test('Windows startup preserves runtime Redis overrides, validates artifacts, an
   assert.match(startWindowsScript, /\$runtimeEnvOverrides = @\{/);
   assert.match(startWindowsScript, /REDIS_URL = \$env:REDIS_URL/);
   assert.match(startWindowsScript, /MEMORY_STORE = \$env:MEMORY_STORE/);
+  assert.match(startWindowsScript, /\$workspaceRoot = if \(\$env:CAT_CAFE_WORKSPACE_ROOT\)/);
+  assert.match(startWindowsScript, /CAT_CAFE_WORKSPACE_ROOT = \$workspaceRoot/);
   assert.match(startWindowsScript, /try \{\s+# -- Build \(unless -Quick\) -+\s+if \(-not \$Quick\) \{/s);
   assert.match(startWindowsScript, /\$apiEntry = Join-Path \$ProjectRoot "packages\/api\/dist\/index\.js"/);
   assert.match(startWindowsScript, /API build artifact not found - run without -Quick first to build/);

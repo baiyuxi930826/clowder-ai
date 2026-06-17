@@ -76,9 +76,31 @@ interface CodexAgentServiceOptions {
   contextSnapshotResolver?: CodexSessionContextSnapshotResolver;
   /** Override executable name/path for Codex-family CLIs. */
   cliCommand?: string;
+  /** Test seam for direct Responses fallback when a custom provider breaks Codex CLI streaming. */
+  directResponsesFetch?: DirectResponsesFetch;
 }
 
 type CodexAuthMode = 'oauth' | 'api_key' | 'auto';
+
+type DirectResponsesFetch = (
+  input: string,
+  init: {
+    method: 'POST';
+    headers: Record<string, string>;
+    body: string;
+    signal?: AbortSignal;
+  },
+) => Promise<{
+  ok: boolean;
+  status: number;
+  statusText?: string;
+  text: () => Promise<string>;
+}>;
+
+interface DirectResponsesFallbackResult {
+  text: string;
+  usage?: TokenUsage;
+}
 
 function getCodexAuthMode(callbackEnv?: Record<string, string>): CodexAuthMode {
   const raw = callbackEnv?.CODEX_AUTH_MODE?.trim().toLowerCase();
@@ -99,6 +121,22 @@ function applyAuthMode(env: Record<string, string>, authMode: CodexAuthMode): Re
     OPENAI_ORG_ID: null,
     OPENAI_ORGANIZATION: null,
   };
+}
+
+function sanitizeCodexChildEnv(env: Record<string, string | null>): Record<string, string | null> {
+  return {
+    ...env,
+    // Prevent ambient user-shell or Codex Desktop env from silently overriding
+    // this invocation's explicit provider config.
+    OPENAI_BASE_URL: env.OPENAI_BASE_URL ?? null,
+    OPENAI_API_BASE: env.OPENAI_API_BASE ?? null,
+    LOCAL_API_KEY: null,
+  };
+}
+
+function resolveCodexCliCommandOverride(): string | undefined {
+  const raw = process.env.CAT_CODEX_CLI_COMMAND?.trim();
+  return raw || undefined;
 }
 
 const MAX_RECENT_STREAM_ERRORS = 5;
@@ -127,6 +165,78 @@ function withRecentDiagnostics(base: string, recentErrors: string[]): string {
   if (recentErrors.length === 0) return base;
   const lines = recentErrors.map((line) => `- ${line}`);
   return `${base}\n最近流错误:\n${lines.join('\n')}`;
+}
+
+function shouldUseDirectResponsesFallback(
+  event: {
+    exitCode: number | null;
+    signal?: string | null;
+    message?: string;
+    reasonCode?: string;
+    cliDiagnostics?: { reasonCode?: string; safeExcerpt?: string };
+  },
+  recentErrors: string[],
+): boolean {
+  const reasonCode = event.reasonCode ?? event.cliDiagnostics?.reasonCode;
+  if (event.exitCode !== 1 || event.signal != null || reasonCode !== 'network_error') return false;
+  const diagnosticText = [event.message, event.cliDiagnostics?.safeExcerpt, ...recentErrors]
+    .filter((value): value is string => Boolean(value))
+    .join('\n');
+  return /stream disconnected before completion|stream closed before response\.completed/i.test(diagnosticText);
+}
+
+function isCodexResponsesStreamReconnectProgress(event: unknown): boolean {
+  if (typeof event !== 'object' || event === null) return false;
+  const record = event as Record<string, unknown>;
+  if (record.type !== 'error' || typeof record.message !== 'string') return false;
+
+  const message = record.message.trim();
+  return (
+    message.startsWith('Reconnecting...') &&
+    /stream disconnected before completion|stream closed before response\.completed/i.test(message)
+  );
+}
+
+function buildResponsesUrl(baseUrl: string): string {
+  const trimmed = baseUrl.trim().replace(/\/+$/, '');
+  return /\/v1$/i.test(trimmed) ? `${trimmed}/responses` : `${trimmed}/v1/responses`;
+}
+
+function extractResponseText(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.output_text === 'string' && record.output_text.trim()) return record.output_text;
+
+  const chunks: string[] = [];
+  const output = Array.isArray(record.output) ? record.output : [];
+  for (const item of output) {
+    if (typeof item !== 'object' || item === null) continue;
+    const content = Array.isArray((item as Record<string, unknown>).content)
+      ? ((item as Record<string, unknown>).content as unknown[])
+      : [];
+    for (const part of content) {
+      if (typeof part !== 'object' || part === null) continue;
+      const text = (part as Record<string, unknown>).text;
+      if (typeof text === 'string' && text) chunks.push(text);
+    }
+  }
+  const text = chunks.join('');
+  return text.trim() ? text : null;
+}
+
+function extractResponseUsage(value: unknown): TokenUsage | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const usage = (value as Record<string, unknown>).usage;
+  if (typeof usage !== 'object' || usage === null) return undefined;
+  const u = usage as Record<string, unknown>;
+  const out: TokenUsage = {};
+  if (typeof u.input_tokens === 'number') {
+    out.inputTokens = u.input_tokens;
+    out.lastTurnInputTokens = u.input_tokens;
+  }
+  if (typeof u.output_tokens === 'number') out.outputTokens = u.output_tokens;
+  if (typeof u.total_tokens === 'number') out.totalTokens = u.total_tokens;
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function hasNonSuppressibleCodexExitOneDiagnostics(
@@ -369,6 +479,7 @@ export class CodexAgentService implements AgentService {
   private readonly rawArchive: RawArchiveSink;
   private readonly contextSnapshotResolver: CodexSessionContextSnapshotResolver;
   private readonly cliCommand: string;
+  private readonly directResponsesFetch: DirectResponsesFetch;
   /** F203 Phase C: compiles per-cat L0 → OpenAI developer role (-c). */
   private readonly l0CompilerFn: typeof compileL0ViaSubprocess;
 
@@ -380,7 +491,8 @@ export class CodexAgentService implements AgentService {
     this.auditLog = options?.auditLog ?? getEventAuditLog();
     this.rawArchive = options?.rawArchive ?? new CliRawArchive();
     this.contextSnapshotResolver = options?.contextSnapshotResolver ?? createCodexSessionContextSnapshotResolver();
-    this.cliCommand = options?.cliCommand ?? 'codex';
+    this.cliCommand = options?.cliCommand ?? resolveCodexCliCommandOverride() ?? 'codex';
+    this.directResponsesFetch = options?.directResponsesFetch ?? fetch;
   }
 
   /** F203 Phase C — this service injects L0 via `-c developer_instructions=` (Task 4). */
@@ -400,6 +512,44 @@ export class CodexAgentService implements AgentService {
    */
   needsServerRoutingGuard(): boolean {
     return true;
+  }
+
+  private async invokeDirectResponsesFallback(args: {
+    baseUrl: string;
+    apiKey: string;
+    model: string;
+    prompt: string;
+    signal?: AbortSignal;
+  }): Promise<DirectResponsesFallbackResult> {
+    const response = await this.directResponsesFetch(buildResponsesUrl(args.baseUrl), {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${args.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: args.model,
+        input: args.prompt,
+        stream: false,
+        store: false,
+      }),
+      ...(args.signal ? { signal: args.signal } : {}),
+    });
+    const raw = await response.text();
+    if (!response.ok) {
+      throw new Error(`Responses fallback failed with HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`);
+    }
+
+    let json: unknown;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      throw new Error('Responses fallback returned invalid JSON');
+    }
+
+    const text = extractResponseText(json);
+    if (!text) throw new Error('Responses fallback returned no text');
+    return { text, usage: extractResponseUsage(json) };
   }
 
   /**
@@ -624,7 +774,7 @@ export class CodexAgentService implements AgentService {
         }
       }
       const homeIsolated = authMode === 'api_key' && !!customBaseUrl;
-      const codexEnv = applyAuthMode(rawEnv, authMode);
+      const codexEnv = sanitizeCodexChildEnv(applyAuthMode(rawEnv, authMode));
 
       // Diagnostic logging: critical env state for debugging CLI startup failures
       log.info(
@@ -650,14 +800,17 @@ export class CodexAgentService implements AgentService {
       // to prevent the deprecated env var from conflicting with the CLI config.
       if (options?.accountEnv) {
         for (const [k, v] of Object.entries(options.accountEnv)) {
+          if (k === 'LOCAL_API_KEY') continue;
           if (customBaseUrl && (k === 'OPENAI_BASE_URL' || k === 'OPENAI_API_BASE')) continue;
           codexEnv[k] = v;
         }
       }
+      const directFallbackApiKey = typeof codexEnv.OPENAI_API_KEY === 'string' ? codexEnv.OPENAI_API_KEY : undefined;
 
       const semanticCompletionController = new AbortController();
 
-      const codexCommand = resolveCliCommand(this.cliCommand);
+      const codexCommand =
+        this.spawnFn || options?.spawnCliOverride ? this.cliCommand : resolveCliCommand(this.cliCommand);
       if (!codexCommand) {
         yield {
           type: 'error' as const,
@@ -798,6 +951,56 @@ export class CodexAgentService implements AgentService {
             );
             continue;
           }
+          if (
+            !sawSubstantiveOutput &&
+            customBaseUrl &&
+            directFallbackApiKey &&
+            shouldUseDirectResponsesFallback(event, recentStreamErrors)
+          ) {
+            try {
+              const fallback = await this.invokeDirectResponsesFallback({
+                baseUrl: customBaseUrl,
+                apiKey: directFallbackApiKey,
+                model: cliModel,
+                prompt: effectivePrompt,
+                ...(options?.signal ? { signal: options.signal } : {}),
+              });
+              if (fallback.usage) metadata.usage = fallback.usage;
+              log.warn(
+                {
+                  catId: this.catId,
+                  invocationId: options?.invocationId,
+                  customBaseUrl: redactUrlForLog(customBaseUrl),
+                  model: cliModel,
+                },
+                '[codex-diag] Codex CLI stream failed; returned direct Responses fallback',
+              );
+              yield {
+                type: 'text',
+                catId: this.catId,
+                content: fallback.text,
+                metadata: {
+                  ...metadata,
+                  diagnostics: {
+                    ...(metadata.diagnostics ?? {}),
+                    directResponsesFallback: true,
+                    fallbackReason: 'codex_cli_responses_stream_disconnect',
+                  },
+                },
+                timestamp: Date.now(),
+              };
+              continue;
+            } catch (fallbackErr) {
+              log.warn(
+                {
+                  catId: this.catId,
+                  invocationId: options?.invocationId,
+                  err: fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr),
+                },
+                '[codex-diag] Direct Responses fallback failed',
+              );
+            }
+          }
           // Diagnostic: log full error details at info level for troubleshooting
           log.info(
             {
@@ -865,6 +1068,15 @@ export class CodexAgentService implements AgentService {
                 );
               });
           }
+        }
+
+        if (
+          !sawSubstantiveOutput &&
+          customBaseUrl &&
+          directFallbackApiKey &&
+          isCodexResponsesStreamReconnectProgress(event)
+        ) {
+          continue;
         }
 
         // F8: Capture usage from turn.completed events (not passed through transform)

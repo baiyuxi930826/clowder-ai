@@ -35,6 +35,15 @@ test('AC-A1 + AC-A5: known reasonCode → safeExcerpt filled, publicSummary/Hint
   assert.match(d.publicHint, /模型/);
 });
 
+test('Codex Responses stream disconnect is classified as network_error', () => {
+  const d = buildCliDiagnostics({
+    rawText: 'stream disconnected before completion: stream closed before response.completed',
+    debugRef: { ...baseRef, command: 'codex.cmd' },
+  });
+  assert.strictEqual(d.reasonCode, 'network_error');
+  assert.ok(d.safeExcerpt?.includes('response.completed'), 'safeExcerpt should include upstream stream cause');
+});
+
 test('AC-A6: panic stack — safeExcerpt strips frame lines if any', () => {
   const rawText = [
     'thread "main" panicked at src/foo.rs:42:9:',

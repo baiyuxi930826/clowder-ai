@@ -124,7 +124,8 @@ function managedCommandsAllHaveBashPrefix(settings: JsonObject, targetRoot: stri
 }
 
 function readJsonObject(path: string): JsonObject {
-  const parsed = JSON.parse(readFileSync(path, 'utf-8'));
+  const content = readFileSync(path, 'utf-8').replace(/^\uFEFF/, '');
+  const parsed = JSON.parse(content);
   if (!isJsonObject(parsed)) {
     throw new Error(`${path} must contain a JSON object`);
   }

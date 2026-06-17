@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { type Thread, useChatStore } from '@/stores/chatStore';
+import { useToastStore } from '@/stores/toastStore';
 import { apiFetch } from '@/utils/api-client';
 import { BootcampIcon } from './icons/BootcampIcon';
 import { pushThreadRouteWithHistory } from './ThreadSidebar/thread-navigation';
@@ -42,6 +43,26 @@ function phaseProgress(phase: string | undefined): number {
   const idx = PHASE_ORDER.indexOf(phase);
   if (idx < 0) return 0;
   return Math.round(((idx + 1) / PHASE_ORDER.length) * 100);
+}
+
+async function readCreateThreadError(res: Response): Promise<string> {
+  try {
+    const payload = (await res.json()) as { error?: unknown; detail?: unknown };
+    const message = typeof payload.error === 'string' ? payload.error : payload.detail;
+    if (typeof message === 'string' && message.trim()) return message;
+  } catch {
+    // fall through to status fallback
+  }
+  return `HTTP ${res.status}`;
+}
+
+function showBootcampCreateError(message: string) {
+  useToastStore.getState().addToast({
+    type: 'error',
+    title: '训练营创建失败',
+    message,
+    duration: 6000,
+  });
 }
 
 interface BootcampListModalProps {
@@ -104,11 +125,16 @@ export function BootcampListModal({ open, onClose, currentThreadId }: BootcampLi
           bootcampState: { v: 1, phase: 'phase-1-intro', startedAt: Date.now() },
         }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        showBootcampCreateError(await readCreateThreadError(res));
+        return;
+      }
       const thread: Thread = await res.json();
       setThreads([thread, ...storeThreads]);
       pushThreadRouteWithHistory(thread.id, typeof window !== 'undefined' ? window : undefined);
       onClose();
+    } catch (err) {
+      showBootcampCreateError(err instanceof Error ? err.message : '网络错误，请稍后重试');
     } finally {
       setIsCreating(false);
     }

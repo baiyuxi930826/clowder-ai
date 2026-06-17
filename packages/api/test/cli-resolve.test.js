@@ -17,7 +17,7 @@ test('formatCliNotFoundError returns install hint for known CLI', () => {
 });
 
 test('formatCliNotFoundError returns native installer hint for agy', () => {
-  const msg = formatCliNotFoundError('agy');
+  const msg = formatCliNotFoundError('agy', 'linux');
   assert.match(msg, /agy CLI 未找到/);
   assert.match(msg, /https:\/\/antigravity\.google\/cli\/install\.sh/);
 });
@@ -49,6 +49,13 @@ test('resolveCliCommand returns null for non-existent CLI', () => {
   assert.equal(result, null);
 });
 
+test('resolveCliCommand accepts an existing absolute command path', () => {
+  invalidateCliCommand(process.execPath);
+  const result = resolveCliCommand(process.execPath);
+  assert.equal(result, process.execPath);
+  invalidateCliCommand(process.execPath);
+});
+
 // --- Windows APPDATA fallback ---
 
 test(
@@ -75,6 +82,43 @@ test(
       } else {
         process.env.APPDATA = originalAppData;
       }
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  'resolveCliCommand prefers parseable codex.cmd aliases over WindowsApps package executables',
+  { skip: process.platform !== 'win32' && 'Windows-only (Codex WindowsApps alias preference)' },
+  () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), 'cli-resolve-codex-exe-'));
+    const aliasDir = join(tempRoot, 'WindowsApps');
+    const appDir = join(tempRoot, 'OpenAI.Codex', 'app', 'resources');
+    const portableDir = join(tempRoot, 'portable');
+    mkdirSync(aliasDir, { recursive: true });
+    mkdirSync(appDir, { recursive: true });
+    mkdirSync(portableDir, { recursive: true });
+
+    const aliasCmd = join(aliasDir, 'codex.cmd');
+    const nativeExe = join(appDir, 'codex.exe');
+    const portableExe = join(portableDir, 'codex.exe');
+    writeFileSync(aliasCmd, `@echo off\r\n"${portableExe}" %*\r\n`, 'utf8');
+    writeFileSync(nativeExe, 'MZ fake codex exe', 'utf8');
+    writeFileSync(portableExe, 'MZ fake portable codex exe', 'utf8');
+
+    const originalPath = process.env.PATH;
+    try {
+      invalidateCliCommand('codex');
+      process.env.PATH = `${aliasDir};${appDir};${originalPath ?? ''}`;
+      const result = resolveCliCommand('codex');
+      assert.ok(
+        result?.endsWith('\\WindowsApps\\codex.cmd'),
+        'parseable codex.cmd launcher must win over WindowsApps package exe',
+      );
+      assert.notEqual(result, nativeExe, 'WindowsApps package exe must not win');
+    } finally {
+      invalidateCliCommand('codex');
+      process.env.PATH = originalPath;
       rmSync(tempRoot, { recursive: true, force: true });
     }
   },

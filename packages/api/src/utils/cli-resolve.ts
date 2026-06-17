@@ -6,7 +6,8 @@
 
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
+import { parseShimFile } from './cli-spawn-win.js';
 
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -40,6 +41,34 @@ function collectNvmBinDirs(): string[] {
 }
 
 const resolvedCache = new Map<string, string>();
+
+function prefersWindowsNativeExe(command: string): boolean {
+  // Codex native executables installed outside WindowsApps are safe to spawn
+  // directly. WindowsApps package executables are app-container protected and
+  // can throw EPERM from Node, so they are handled separately below.
+  return command.toLowerCase() === 'codex';
+}
+
+function isWindowsAppsPath(line: string): boolean {
+  return /\\(Microsoft\\WindowsApps|WindowsApps)\\/i.test(line);
+}
+
+function isParseableCmdShim(line: string): boolean {
+  return /\.cmd$/i.test(line) && parseShimFile(line) !== null;
+}
+
+function pickWindowsPathResult(command: string, lines: string[]): string {
+  if (prefersWindowsNativeExe(command)) {
+    const parseableShim = lines.find(isParseableCmdShim);
+    if (parseableShim) return parseableShim;
+
+    const nativeExe = lines.find((line) => /\.exe$/i.test(line) && !isWindowsAppsPath(line));
+    if (nativeExe) return nativeExe;
+  }
+  // For npm-installed CLIs, .cmd shims remain the safest default because
+  // cli-spawn-win can resolve them to their JS or native entrypoints.
+  return lines.find((line) => /\.cmd$/i.test(line)) || lines[0];
+}
 
 /**
  * Drop a cache entry. Accepts EITHER the bare command name (cache key) OR the
@@ -75,6 +104,11 @@ export function invalidateCliCommand(commandOrPath: string): void {
  * spawn ENOENT in a loop until process restart.
  */
 export function resolveCliCommand(command: string, opts?: { skipPathProbe?: boolean }): string | null {
+  if (isAbsolute(command) && existsSync(command)) {
+    resolvedCache.set(command, command);
+    return command;
+  }
+
   const cached = resolvedCache.get(command);
   if (cached !== undefined) {
     if (existsSync(cached)) return cached;
@@ -93,8 +127,7 @@ export function resolveCliCommand(command: string, opts?: { skipPathProbe?: bool
           .split('\n')
           .map((l) => l.trim())
           .filter(Boolean);
-        // On Windows, prefer the .cmd shim (more reliable for shim resolution)
-        const resolved = (IS_WINDOWS && lines.find((l) => /\.cmd$/i.test(l))) || lines[0];
+        const resolved = IS_WINDOWS ? pickWindowsPathResult(command, lines) : lines[0];
         resolvedCache.set(command, resolved);
         return resolved;
       }
@@ -116,16 +149,13 @@ export function resolveCliCommand(command: string, opts?: { skipPathProbe?: bool
     if (localAppData) winDirs.push(resolve(localAppData, 'npm'));
     if (command === 'agy' && localAppData) winDirs.push(resolve(localAppData, 'agy', 'bin'));
     for (const dir of winDirs) {
-      // Prefer .cmd shim (more reliable for resolveWindowsShimSpawn)
-      const cmdCandidate = resolve(dir, `${command}.cmd`);
-      if (existsSync(cmdCandidate)) {
-        resolvedCache.set(command, cmdCandidate);
-        return cmdCandidate;
-      }
-      const exeCandidate = resolve(dir, `${command}.exe`);
-      if (existsSync(exeCandidate)) {
-        resolvedCache.set(command, exeCandidate);
-        return exeCandidate;
+      const candidateExts = prefersWindowsNativeExe(command) ? ['.exe', '.cmd'] : ['.cmd', '.exe'];
+      for (const ext of candidateExts) {
+        const candidate = resolve(dir, `${command}${ext}`);
+        if (existsSync(candidate)) {
+          resolvedCache.set(command, candidate);
+          return candidate;
+        }
       }
     }
   } else {

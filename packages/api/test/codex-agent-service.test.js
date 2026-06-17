@@ -128,6 +128,14 @@ const CAT_CAFE_SPLIT_SERVER_IDS = [
 // See ADR-036 amendment 2026-05-26.
 const CAT_CAFE_WORKSPACE_ENV_SERVER_IDS = [...CAT_CAFE_SPLIT_SERVER_IDS];
 
+function expectedTomlString(value) {
+  return JSON.stringify(value);
+}
+
+function normalizeConfigPath(value) {
+  return value.replace(/\\+/g, '/');
+}
+
 async function withWorkspaceEnv(env, fn) {
   const previousAllowedWorkspaceDirs = process.env.ALLOWED_WORKSPACE_DIRS;
   const previousCatCafeWorkspaceRoot = process.env.CAT_CAFE_WORKSPACE_ROOT;
@@ -173,7 +181,7 @@ async function collectCodexSpawnArgs(workingDirectory) {
 function assertWorkspaceScopedServersUseAllowedWorkspaceDirs(args, expected, reason) {
   for (const serverId of CAT_CAFE_WORKSPACE_ENV_SERVER_IDS) {
     assert.ok(
-      args.includes(`mcp_servers.${serverId}.env.ALLOWED_WORKSPACE_DIRS="${expected}"`),
+      args.includes(`mcp_servers.${serverId}.env.ALLOWED_WORKSPACE_DIRS=${expectedTomlString(expected)}`),
       `${serverId} must use ${reason}`,
     );
   }
@@ -298,7 +306,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
         const argsConfig = args.find((arg) => arg.startsWith(`mcp_servers.${serverId}.args=[`));
         assert.ok(argsConfig, `must inject ${serverId} mcp args config`);
         assert.ok(
-          argsConfig.includes(`packages/mcp-server/dist/${entrypoint}`),
+          normalizeConfigPath(argsConfig).includes(`packages/mcp-server/dist/${entrypoint}`),
           `${serverId} args must point at ${entrypoint}`,
         );
         assert.ok(
@@ -311,7 +319,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           `${serverId} must have default_tools_approval_mode="approve" for non-interactive codex exec`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.ALLOWED_WORKSPACE_DIRS="${tmpRoot}"`),
+          args.includes(`mcp_servers.${serverId}.env.ALLOWED_WORKSPACE_DIRS=${expectedTomlString(tmpRoot)}`),
           `${serverId} must receive the thread workspace as ALLOWED_WORKSPACE_DIRS`,
         );
         // full callback env coverage on every split server (regression guard for F168/F140 cross-thread auth)
@@ -873,6 +881,78 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.ok(errMsg.error.includes('Reconnecting... 2/5'), 'error should include multiple reconnect attempts');
   });
 
+  test('falls back to direct Responses call when custom provider Codex stream disconnects', async () => {
+    const proc = createMockProcess();
+    proc.kill = mock.fn(() => true);
+    const spawnFn = createMockSpawnFn(proc);
+    const directResponsesFetch = mock.fn(async (url, init) => ({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          output: [
+            {
+              type: 'message',
+              content: [{ type: 'output_text', text: 'Direct fallback answer.' }],
+            },
+          ],
+          usage: { input_tokens: 12, output_tokens: 4, total_tokens: 16 },
+        }),
+    }));
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      spawnFn,
+      directResponsesFetch,
+      model: 'gpt-5.5',
+    });
+
+    const promise = collect(
+      service.invoke('fallback please', {
+        callbackEnv: {
+          CODEX_AUTH_MODE: 'api_key',
+          OPENAI_API_KEY: 'test-key',
+          OPENAI_BASE_URL: 'https://api.example.test',
+        },
+      }),
+    );
+
+    proc.stdout.write(`${JSON.stringify({ type: 'thread.started', thread_id: 'thread-fallback' })}\n`);
+    proc.stdout.write(
+      `${JSON.stringify({
+        type: 'error',
+        message: 'Reconnecting... 1/5 (stream disconnected before completion: stream closed before response.completed)',
+      })}\n`,
+    );
+    proc.stdout.write(
+      `${JSON.stringify({
+        type: 'error',
+        message: 'stream disconnected before completion: stream closed before response.completed',
+      })}\n`,
+    );
+    finishExit(proc, 1);
+
+    const msgs = await promise;
+    assert.equal(directResponsesFetch.mock.callCount(), 1);
+    assert.equal(directResponsesFetch.mock.calls[0].arguments[0], 'https://api.example.test/v1/responses');
+    const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
+    assert.equal(requestBody.model, 'gpt-5.5');
+    assert.equal(requestBody.input, 'fallback please');
+    assert.equal(requestBody.stream, false);
+
+    assert.equal(msgs.filter((m) => m.type === 'error').length, 0);
+    assert.equal(
+      msgs.filter((m) => m.type === 'system_info' && m.content?.includes('Reconnecting...')).length,
+      0,
+      'fallback path should not persist transient reconnect progress as chat-visible noise',
+    );
+    const textMsg = msgs.find((m) => m.type === 'text');
+    assert.ok(textMsg);
+    assert.equal(textMsg.content, 'Direct fallback answer.');
+    assert.equal(textMsg.metadata.diagnostics.directResponsesFallback, true);
+    assert.equal(textMsg.metadata.usage.inputTokens, 12);
+    assert.ok(msgs.some((m) => m.type === 'done'));
+  });
+
   test('suppresses exit code 1 when Codex produced substantive output (item.completed)', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
@@ -1070,6 +1150,52 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const spawnOpts = spawnFn.mock.calls[0].arguments[2];
     assert.equal(spawnOpts.env.OPENAI_API_KEY, 'sk-test-api-mode');
+  });
+
+  test('custom provider removes ambient base-url aliases and LOCAL_API_KEY from codex child env', async () => {
+    let capturedEnv;
+    const service = new CodexAgentService({ l0CompilerFn: fakeL0Compiler, model: 'gpt-5.3-codex' });
+
+    const promise = collect(
+      service.invoke('custom env scrub test', {
+        spawnCliOverride: async function* (opts) {
+          capturedEnv = opts.env;
+          yield { type: 'thread.started', thread_id: 'custom-env-scrub-thread' };
+        },
+        callbackEnv: {
+          CODEX_AUTH_MODE: 'api_key',
+          OPENAI_API_KEY: 'sk-custom-key',
+          OPENAI_BASE_URL: 'https://custom.example/v1',
+          OPENAI_API_BASE: 'https://custom.example/v1',
+          LOCAL_API_KEY: 'leaky-local-key',
+        },
+      }),
+    );
+    await promise;
+
+    assert.equal(capturedEnv.OPENAI_API_KEY, 'sk-custom-key');
+    assert.equal(capturedEnv.OPENAI_BASE_URL, null);
+    assert.equal(capturedEnv.OPENAI_API_BASE, null);
+    assert.equal(capturedEnv.LOCAL_API_KEY, null);
+  });
+
+  test('CAT_CODEX_CLI_COMMAND overrides the resolved codex executable', async () => {
+    const proc = createMockProcess();
+    const spawnFn = createMockSpawnFn(proc);
+    const originalCliCommand = process.env.CAT_CODEX_CLI_COMMAND;
+    try {
+      process.env.CAT_CODEX_CLI_COMMAND = process.execPath;
+      const service = new CodexAgentService({ l0CompilerFn: fakeL0Compiler, spawnFn, model: 'gpt-5.3-codex' });
+
+      const promise = collect(service.invoke('cli command override test'));
+      emitCodexEvents(proc, [{ type: 'thread.started', thread_id: 'cli-command-override-thread' }]);
+      await promise;
+
+      assert.equal(spawnFn.mock.calls[0].arguments[0], process.execPath);
+    } finally {
+      if (originalCliCommand === undefined) delete process.env.CAT_CODEX_CLI_COMMAND;
+      else process.env.CAT_CODEX_CLI_COMMAND = originalCliCommand;
+    }
   });
 
   test('callbackEnv auth mode overrides process default when launching codex child env', async () => {

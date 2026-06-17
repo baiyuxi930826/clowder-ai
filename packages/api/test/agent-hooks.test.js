@@ -13,7 +13,7 @@ const HEADERS = { 'x-cat-cafe-user': 'test-user' };
 const SESSION_HEADERS = { 'x-test-session-user': 'test-user' };
 
 function bashCmd(scriptPath) {
-  return `bash "${scriptPath}"`;
+  return `bash "${scriptPath.replace(/\\/g, '/')}"`;
 }
 
 function codexStopCmd(scriptPath) {
@@ -132,6 +132,39 @@ describe('agent hook sync targets', () => {
         `${target.name} should match renderer bytes`,
       );
     }
+  });
+
+  it('sync accepts UTF-8 BOM Claude settings files', async () => {
+    const claudeDir = join(targetRoot, '.claude');
+    await mkdir(claudeDir, { recursive: true });
+    const settingsPath = join(claudeDir, 'settings.json');
+    await writeFile(
+      settingsPath,
+      `\uFEFF${JSON.stringify(
+        {
+          permissions: {
+            allow: ['Bash(git status:*)'],
+          },
+        },
+        null,
+        2,
+      )}\n`,
+      'utf8',
+    );
+
+    const result = await syncAgentHooks({ projectRoot, targetRoot });
+    assert.equal(result.status, 'configured');
+
+    const settings = JSON.parse(await readFile(settingsPath, 'utf8'));
+    assert.deepEqual(settings.permissions.allow, ['Bash(git status:*)']);
+    assert.equal(
+      settings.hooks.SessionStart[0].hooks[0].command,
+      bashCmd(join(targetRoot, '.claude', 'hooks', 'session-start-recall.sh')),
+    );
+    assert.equal(
+      settings.hooks.Stop[0].hooks[0].command,
+      bashCmd(join(targetRoot, '.claude', 'hooks', 'session-stop-check.sh')),
+    );
   });
 
   it('recognizes quoted $HOME Claude template commands and avoids duplicate managed hooks on sync', async () => {

@@ -10,6 +10,10 @@ const { regenerateStartupCliConfigs, resolveStartupCliConfigContext } = await im
 );
 const { withCapabilityLock } = await import('../dist/config/capabilities/capability-orchestrator.js');
 
+function tomlPath(path) {
+  return path.replaceAll('\\', '\\\\');
+}
+
 describe('resolveStartupCliConfigContext', () => {
   it('uses the monorepo root when the API process cwd is packages/api', async () => {
     const root = join(tmpdir(), `cat-cafe-startup-config-${Date.now()}`);
@@ -107,9 +111,9 @@ describe('resolveStartupCliConfigContext', () => {
       assert.equal(claude.mcpServers['cat-cafe-memory'].env.ALLOWED_WORKSPACE_DIRS, root);
 
       const codex = await readFile(join(root, '.codex', 'config.toml'), 'utf-8');
-      assert.match(codex, new RegExp(join(runtime, 'packages', 'mcp-server', 'dist', 'memory.js')));
+      assert.ok(codex.includes(tomlPath(join(runtime, 'packages', 'mcp-server', 'dist', 'memory.js'))));
       assert.match(codex, /ALLOWED_WORKSPACE_DIRS/);
-      assert.match(codex, new RegExp(root));
+      assert.ok(codex.includes(tomlPath(root)));
     } finally {
       if (originalAwd === undefined) delete process.env.ALLOWED_WORKSPACE_DIRS;
       else process.env.ALLOWED_WORKSPACE_DIRS = originalAwd;

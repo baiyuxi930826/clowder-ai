@@ -3,7 +3,18 @@ import { execFileSync } from 'node:child_process';
 import { after, before, describe, it } from 'node:test';
 import { TmuxGateway } from '../dist/domains/terminal/tmux-gateway.js';
 
-describe('TmuxGateway', () => {
+function hasTmux() {
+  try {
+    execFileSync('tmux', ['-V'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const describeTmux = hasTmux() ? describe : describe.skip;
+
+describeTmux('TmuxGateway', () => {
   const TEST_WORKTREE = `test-gw-${Date.now()}`;
   let gateway;
 

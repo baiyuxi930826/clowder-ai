@@ -43,7 +43,7 @@ function canonicalize(value: unknown): unknown {
 }
 
 export function canonicalJsonString(content: string): string {
-  return JSON.stringify(canonicalize(JSON.parse(content)));
+  return JSON.stringify(canonicalize(JSON.parse(content.replace(/^\uFEFF/, ''))));
 }
 
 function contentMatches(target: SyncTarget, current: string, rendered: string): boolean {

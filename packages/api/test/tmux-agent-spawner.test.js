@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { afterEach, before, describe, it } from 'node:test';
 import { spawnCliInTmux } from '../dist/domains/terminal/tmux-agent-spawner.js';
 import { TmuxGateway } from '../dist/domains/terminal/tmux-gateway.js';
 
-describe('spawnCliInTmux', () => {
+function hasTmux() {
+  try {
+    execFileSync('tmux', ['-V'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const describeTmux = hasTmux() ? describe : describe.skip;
+
+describeTmux('spawnCliInTmux', () => {
   const WORKTREE = `test-agent-spawn-${Date.now()}`;
   let gateway;
 
