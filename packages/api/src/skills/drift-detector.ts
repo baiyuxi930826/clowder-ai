@@ -332,11 +332,20 @@ async function checkMountDrift(
   const invalidDirMounts = new Map<string, string | undefined>();
   for (const target of mountTargets) {
     try {
-      if (await isManagedDirectoryLevelSkillsSymlink(target.dir, skillsSource, platformName)) {
-        legacyDirMounts.add(target.key);
+      const stat = await lstat(target.dir);
+      if (stat.isSymbolicLink()) {
+        if (await isManagedDirectoryLevelSkillsSymlink(target.dir, skillsSource, platformName)) {
+          legacyDirMounts.add(target.key);
+        } else {
+          invalidDirMounts.set(target.key, await describeDirectorySymlinkTarget(target.dir));
+        }
+      } else if (!stat.isDirectory()) {
+        invalidDirMounts.set(target.key, undefined);
       }
-    } catch {
-      invalidDirMounts.set(target.key, await describeDirectorySymlinkTarget(target.dir));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        invalidDirMounts.set(target.key, await describeDirectorySymlinkTarget(target.dir));
+      }
     }
   }
   if (legacyDirMounts.size > 0) {
@@ -362,8 +371,12 @@ async function checkMountDrift(
       for (const target of mountTargets.filter((t) => skillAllowsMountPoint(policy, skillName, t.mountPointId))) {
         if (legacyDirMounts.has(target.key)) continue;
         if (invalidDirMounts.has(target.key)) {
-          const c: DriftConflict = { skill: skillName, kind: 'other-symlink', mountPointId: target.mountPointId };
           const pt = invalidDirMounts.get(target.key);
+          const c: DriftConflict = {
+            skill: skillName,
+            kind: pt ? 'other-symlink' : 'file',
+            mountPointId: target.mountPointId,
+          };
           if (pt) c.pointsTo = pt;
           skillConflicts.push(c);
           continue;

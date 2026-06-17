@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
+import { pathsEqual } from '../../utils/project-path.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -122,7 +123,7 @@ export async function listWorktrees(repoRoot?: string): Promise<WorktreeEntry[]>
   for (const line of stdout.split('\n')) {
     if (line.startsWith('worktree ')) {
       if (current.root) entries.push(current as WorktreeEntry);
-      const root = line.slice('worktree '.length);
+      const root = resolve(line.slice('worktree '.length));
       current = {
         root,
         id: basename(root).replace(/[^a-zA-Z0-9_-]/g, '_'),
@@ -173,15 +174,15 @@ export async function resolveWorktreeIdByPath(dirPath: string, repoRoot?: string
   const resolved = resolve(dirPath);
 
   const entries = await listWorktrees(repoRoot);
-  const entry = entries.find((e) => e.root === resolved);
+  const entry = entries.find((e) => pathsEqual(e.root, resolved));
   if (entry) return entry.id;
 
   const linked = await getLinkedRootsAsync();
-  const linkedEntry = linked.find((r) => r.root === resolved);
+  const linkedEntry = linked.find((r) => pathsEqual(r.root, resolved));
   if (linkedEntry) return linkedEntry.id;
 
   for (const [id, root] of worktreeRegistry.entries()) {
-    if (root === resolved) return id;
+    if (pathsEqual(root, resolved)) return id;
   }
 
   throw new WorkspaceSecurityError(`No worktree found for path: ${dirPath}`, 'NOT_FOUND');

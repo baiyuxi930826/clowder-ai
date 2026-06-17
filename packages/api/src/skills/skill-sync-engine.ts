@@ -277,7 +277,16 @@ async function syncProjectUnlocked(
       }
       if (isLegacyManaged) continue;
       try {
-        if ((await lstat(skillsDir)).isSymbolicLink()) {
+        const stat = await lstat(skillsDir);
+        if (stat.isSymbolicLink()) {
+          if (force) {
+            await rm(skillsDir, { force: true });
+          } else {
+            for (const sn of targetEnabled)
+              result.conflicts.push({ skillName: sn, mountPointId: target.id, path: skillsDir });
+            continue;
+          }
+        } else if (!stat.isDirectory()) {
           if (force) {
             await rm(skillsDir, { force: true });
           } else {

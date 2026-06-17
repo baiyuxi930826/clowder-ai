@@ -8,9 +8,10 @@ import { pathToFileURL } from 'node:url';
 
 const testHome = mkdtempSync(join(tmpdir(), 'cat-cafe-test-home-'));
 const realHome = process.env.HOME ?? process.env.USERPROFILE ?? '';
+const pathEnvKey = Object.keys(process.env).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
 
 function pathEntries() {
-  return (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+  return (process.env[pathEnvKey] ?? '').split(delimiter).filter(Boolean);
 }
 
 function resolveWindowsBash() {
@@ -54,29 +55,62 @@ if (process.platform === 'win32') {
       `${gitRoot}\\bin`,
       `${systemRoot}\\System32`,
       `${systemRoot}`,
+      dirname(process.execPath),
     ].filter((entry) => existsSync(entry));
+    for (const key of Object.keys(env)) {
+      if (key.toLowerCase() === 'path' && key !== pathEnvKey) {
+        delete env[key];
+      }
+    }
     env.BASH = bash;
-    env.PATH = `${gitPathEntries.join(delimiter)}${delimiter}${env.PATH ?? ''}`;
+    env[pathEnvKey] = `${gitPathEntries.join(delimiter)}${delimiter}${env[pathEnvKey] ?? ''}`;
   }
 }
 
 const requestedTests = process.argv.slice(2);
 const testTargets = requestedTests.length > 0 ? requestedTests : ['test/*.test.js', 'test/**/*.test.js'];
 
-const result = spawnSync(
-  process.execPath,
-  [
-    '--import',
-    pathToFileURL(resolve('test/helpers/setup-cat-registry.js')).href,
-    '--test',
-    '--test-timeout=60000',
-    ...testTargets,
-  ],
-  {
-    stdio: 'inherit',
-    env,
-  },
-);
+function escapeCmdArg(arg) {
+  if (!/[\s"&|<>^%!\\()]/.test(arg)) return arg;
+  let crtEscaped = '';
+  let backslashes = 0;
+  for (const ch of arg) {
+    if (ch === '\\') {
+      backslashes++;
+    } else if (ch === '"') {
+      crtEscaped += `${'\\'.repeat(backslashes * 2)}\\"`;
+      backslashes = 0;
+    } else {
+      crtEscaped += '\\'.repeat(backslashes) + ch;
+      backslashes = 0;
+    }
+  }
+  crtEscaped += '\\'.repeat(backslashes * 2);
+  let escaped = crtEscaped.replace(/%/g, '%%');
+  escaped = escaped.replace(/([&|<>^!()])/g, '^$1');
+  return `"${escaped}"`;
+}
+
+const nodeTestArgs = [
+  '--import',
+  pathToFileURL(resolve('test/helpers/setup-cat-registry.js')).href,
+  '--test',
+  '--test-concurrency=1',
+  '--test-timeout=60000',
+  ...testTargets,
+];
+
+const result =
+  process.platform === 'win32'
+    ? spawnSync([process.execPath, ...nodeTestArgs].map(escapeCmdArg).join(' '), {
+        stdio: 'inherit',
+        env,
+        shell: true,
+      })
+    : spawnSync(process.execPath, nodeTestArgs, {
+        stdio: 'inherit',
+        env,
+      });
 
 rmSync(testHome, { recursive: true, force: true });
 

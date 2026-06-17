@@ -29,7 +29,7 @@ test('F153 Phase B: cli_session span creation in cli-spawn.ts', async (t) => {
 
   await t.test('creates cat_cafe.cli_session span when parentSpan is provided', () => {
     assert.ok(
-      src.includes("startSpan('cat_cafe.cli_session'") || src.includes('startSpan(\n'),
+      /\.startSpan\(\s*['"]cat_cafe\.cli_session['"]/.test(src),
       'Should create cat_cafe.cli_session span',
     );
     assert.ok(src.includes('options.parentSpan'), 'Should check for parentSpan option');

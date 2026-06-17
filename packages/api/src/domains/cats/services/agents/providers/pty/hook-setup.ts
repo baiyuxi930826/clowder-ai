@@ -16,6 +16,7 @@
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { escapeCmdArg, findGitBashPath } from '../../../../../../utils/cli-spawn-win.js';
 
 export interface HookInfrastructureResult {
   /** Path to .claude/settings.json */
@@ -24,6 +25,20 @@ export interface HookInfrastructureResult {
   scriptPath: string;
   /** Restore original settings or remove if none existed */
   cleanup: () => Promise<void>;
+}
+
+function quotePosixShellArg(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+function buildHookCommand(scriptPath: string): string {
+  if (process.platform !== 'win32') {
+    return quotePosixShellArg(scriptPath);
+  }
+
+  const bash = findGitBashPath();
+  const bashCommand = bash ? escapeCmdArg(bash) : 'bash';
+  return `${bashCommand} ${escapeCmdArg(scriptPath)}`;
 }
 
 /**
@@ -73,13 +88,14 @@ fi
   // Claude's hook schema: hooks.<EventName> = Array<{ hooks: Array<{ type, command, timeout? }> }>
   // Each event maps to an array of hook groups, each group has a `hooks` array of entries.
   // Format verified against ~/.claude/settings.json (global hooks use this exact schema).
+  const hookCommand = buildHookCommand(scriptPath);
   const hookEntry = (cmd: string) => ({
     hooks: [{ type: 'command' as const, command: cmd, timeout: 5000 }],
   });
   const settings = {
     hooks: {
-      Stop: [hookEntry(scriptPath)],
-      PostToolUse: [hookEntry(scriptPath)],
+      Stop: [hookEntry(hookCommand)],
+      PostToolUse: [hookEntry(hookCommand)],
     },
   };
   writeFileSync(settingsPath, JSON.stringify(settings, null, 2), 'utf8');

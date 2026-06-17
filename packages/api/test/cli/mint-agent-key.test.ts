@@ -72,7 +72,7 @@ describe('parseMintArgs', () => {
 
   it('defaults key-file to ~/.cat-cafe/agent-keys/<catId>.secret', () => {
     const r = parseMintArgs(['--cat-id', 'fable-5', '--redis-url', 'redis://127.0.0.1:6398']);
-    if (!('error' in r)) assert.match(r.keyFile, /\.cat-cafe\/agent-keys\/fable-5\.secret$/);
+    if (!('error' in r)) assert.match(r.keyFile.replace(/\\/g, '/'), /\.cat-cafe\/agent-keys\/fable-5\.secret$/);
   });
 });
 
@@ -114,19 +114,29 @@ describe('isSanctuaryRedisUrl — production Redis (sacred) detector', () => {
   });
 });
 
-// ============ loadCatIdAllowlistFromConfig — real cat-config.json ============
+// ============ loadCatIdAllowlistFromConfig ============
 
-describe('loadCatIdAllowlistFromConfig — real repo config', () => {
-  it('loads roster keys including fable-5 from repo cat-config.json', async () => {
-    const { fileURLToPath } = await import('node:url');
-    const { resolve, dirname } = await import('node:path');
-    const here = dirname(fileURLToPath(import.meta.url));
-    const repoRoot = resolve(here, '../../../../');
-    const configPath = resolve(repoRoot, 'cat-config.json');
-    const allowlist = await loadCatIdAllowlistFromConfig(configPath);
-    assert.equal(allowlist.has('fable-5'), true, 'fable-5 must be in roster');
-    assert.equal(allowlist.has('opus-47'), true);
-    assert.equal(allowlist.has('codex'), true);
-    assert.equal(allowlist.has('bogus-cat-12345'), false);
+describe('loadCatIdAllowlistFromConfig', () => {
+  it('loads roster keys including fable-5 from cat config JSON', async () => {
+    const { mkdtemp, rm, writeFile } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const tmp = await mkdtemp(join(tmpdir(), 'mint-agent-key-config-'));
+    const configPath = join(tmp, 'cat-config.json');
+    await writeFile(
+      configPath,
+      JSON.stringify({ roster: { 'fable-5': {}, 'opus-47': {}, codex: {} } }),
+      'utf8',
+    );
+
+    try {
+      const allowlist = await loadCatIdAllowlistFromConfig(configPath);
+      assert.equal(allowlist.has('fable-5'), true, 'fable-5 must be in roster');
+      assert.equal(allowlist.has('opus-47'), true);
+      assert.equal(allowlist.has('codex'), true);
+      assert.equal(allowlist.has('bogus-cat-12345'), false);
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
   });
 });
