@@ -130,7 +130,7 @@ describe('F232 AC-A7 useArtifactContent', () => {
           artifact: {
             type: 'file',
             name: 'BACKLOG.md',
-            ref: 'docs/ROADMAP.md',
+            ref: 'docs/BACKLOG.md',
             createdAt: 1,
             catId: null,
             sourceMessageId: null,

@@ -14,7 +14,7 @@ function collectSourceFiles(root: string): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(root)) {
     const full = resolve(root, entry);
-    if (full.includes('/__tests__/')) continue;
+    if (full.split(/[\\/]/).includes('__tests__')) continue;
     const stat = statSync(full);
     if (stat.isDirectory()) {
       files.push(...collectSourceFiles(full));
@@ -506,7 +506,7 @@ describe('F190 typography guard — no hardcoded font sizes in console scope', (
   it('src-wide guard: no raw pixel font definitions outside typography tokens', () => {
     const srcRoot = resolve(testDir, '..', '..');
     /* F056: dev/ tools (OklchTuner) intentionally use dense px sizes */
-    const DEV_EXCLUDE = /\/dev\//;
+    const DEV_EXCLUDE = /[\\/]dev[\\/]/;
     const violations = collectSourceFiles(srcRoot)
       .filter((file) => !DEV_EXCLUDE.test(file))
       .flatMap((file) => {

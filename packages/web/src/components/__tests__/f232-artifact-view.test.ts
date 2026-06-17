@@ -98,7 +98,7 @@ describe('F232 AC-A7 classifyArtifactView — 产物 → 内容查看策略', ()
 
 describe('F232 AC-A7 prRefToUrl — PR ref → GitHub url', () => {
   it('org/repo#123 → github pull url', () => {
-    expect(prRefToUrl('zts212653/cat-cafe#2247')).toBe('https://github.com/zts212653/clowder-ai/pull/2247');
+    expect(prRefToUrl('zts212653/clowder-ai#2247')).toBe('https://github.com/zts212653/clowder-ai/pull/2247');
   });
 
   it('malformed ref → undefined', () => {

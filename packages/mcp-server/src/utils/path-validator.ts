@@ -21,6 +21,15 @@ export interface PathConfig {
  */
 const CAT_CAFE_SUBDIRS = ['chat', 'memory', 'workspace', 'assets', '.state'] as const;
 
+function parseAllowedWorkspaceDirs(value: string | undefined): string[] {
+  if (!value) return [];
+  const separatorPattern = path.delimiter === ';' ? /[;,]/ : /[:,]/;
+  return value
+    .split(separatorPattern)
+    .map((dir) => dir.trim())
+    .filter(Boolean);
+}
+
 /**
  * 获取默认配置
  * 从环境变量读取配置，若未设置则使用默认值
@@ -33,12 +42,7 @@ export function getDefaultConfig(): PathConfig {
 
   // 解析允许的工作目录
   const allowedWorkspaceDirs = process.env['ALLOWED_WORKSPACE_DIRS'];
-  const additionalDirs = allowedWorkspaceDirs
-    ? allowedWorkspaceDirs
-        .split(/[:,]/)
-        .map((dir) => dir.trim())
-        .filter(Boolean)
-    : [];
+  const additionalDirs = parseAllowedWorkspaceDirs(allowedWorkspaceDirs);
 
   // 默认允许 cat-cafe 目录和额外配置的目录
   const allowedDirs = [catCafeDir, ...additionalDirs];

@@ -16,6 +16,7 @@
  */
 
 import { exec } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
@@ -27,6 +28,16 @@ const execAsync = promisify(exec);
 
 const MAX_OUTPUT_BYTES = 256 * 1024; // 256 KB
 const TIMEOUT_MS = 30_000;
+const WINDOWS_SHELL_CANDIDATES = [
+  process.env.CAT_CAFE_READONLY_SHELL,
+  process.env.SHELL,
+  process.env.BASH,
+  'C:\\Program Files\\Git\\usr\\bin\\sh.exe',
+  'C:\\Program Files\\Git\\bin\\sh.exe',
+  'C:\\Program Files (x86)\\Git\\usr\\bin\\sh.exe',
+  'C:\\Program Files (x86)\\Git\\bin\\sh.exe',
+  'C:\\msys64\\usr\\bin\\sh.exe',
+].filter((candidate): candidate is string => Boolean(candidate));
 
 const REDIS_SANCTUM_REASON = 'Redis 6399 is user sanctum (read-only by rule)';
 const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
@@ -201,6 +212,16 @@ function truncate(s: string, max: number): string {
   return `${s.slice(0, max)}\n…[truncated ${s.length - max} chars]`;
 }
 
+function isUsableWindowsShell(candidate: string): boolean {
+  if (!existsSync(candidate)) return false;
+  return !/\\(System32|WindowsApps)\\(?:ba)?sh\.exe$/i.test(candidate);
+}
+
+function resolveShellForExec(): string | undefined {
+  if (process.platform !== 'win32') return '/bin/sh';
+  return WINDOWS_SHELL_CANDIDATES.find(isUsableWindowsShell);
+}
+
 export async function handleShellExec(input: { commandLine: string; cwd?: string }): Promise<ToolResult> {
   const commandLine = input.commandLine.trim();
   if (!commandLine) return errorResult('commandLine is required');
@@ -235,13 +256,17 @@ export async function handleShellExec(input: { commandLine: string; cwd?: string
   }
 
   const t0 = Date.now();
+  const shell = resolveShellForExec();
+  if (!shell) {
+    return errorResult('Refused: no POSIX-compatible shell found. Install Git for Windows or set CAT_CAFE_READONLY_SHELL.');
+  }
 
   try {
     const { stdout, stderr } = await execAsync(commandLine, {
       cwd: resolvedCwd,
       timeout: TIMEOUT_MS,
       maxBuffer: MAX_OUTPUT_BYTES,
-      shell: '/bin/sh',
+      shell,
     });
     const durationMs = Date.now() - t0;
     const parts = [`Status: success`, `Exit code: 0`, `Duration: ${durationMs}ms`, `Cwd: ${resolvedCwd}`];

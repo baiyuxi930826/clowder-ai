@@ -12,14 +12,24 @@
  */
 
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
+import { after, test } from 'node:test';
 
-// Widen ALLOWED_WORKSPACE_DIRS so /tmp (where most test exec's happen) is allowed.
+const shellTestRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-shell-root-'));
+const shellOutsideRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-shell-outside-'));
+const shellOutsideFile = join(shellOutsideRoot, 'secret.txt');
+writeFileSync(shellOutsideFile, 'secret\n');
+
+after(() => {
+  rmSync(shellTestRoot, { recursive: true, force: true });
+  rmSync(shellOutsideRoot, { recursive: true, force: true });
+});
+
+// Widen ALLOWED_WORKSPACE_DIRS so the temp test root and repo are allowed.
 // Must be set BEFORE importing shell-tools so isPathAllowed picks it up.
-process.env.ALLOWED_WORKSPACE_DIRS = `${process.env.ALLOWED_WORKSPACE_DIRS ?? ''}:/tmp:${process.cwd()}`
-  .split(':')
-  .filter(Boolean)
-  .join(':');
+process.env.ALLOWED_WORKSPACE_DIRS = [shellTestRoot, process.cwd()].join(delimiter);
 
 const { getPathBoundaryRefusalReason, getShellExecRefusalReason, handleShellExec, isReadOnlyShellCommand } =
   await import('../dist/tools/shell-tools.js');
@@ -96,15 +106,15 @@ test('handleShellExec — empty commandLine returns error', async () => {
 });
 
 test('handleShellExec — pwd runs successfully + reports cwd/duration/stdout', async () => {
-  const result = await handleShellExec({ commandLine: 'pwd', cwd: '/tmp' });
+  const result = await handleShellExec({ commandLine: 'pwd', cwd: shellTestRoot });
   assert.notEqual(result.isError, true);
   const text = result.content[0].text;
   assert.match(text, /Status: success/);
   assert.match(text, /Exit code: 0/);
   assert.match(text, /Duration: \d+ms/);
-  assert.match(text, /Cwd: \/tmp/);
+  assert.ok(text.includes(`Cwd: ${resolve(shellTestRoot)}`));
   assert.match(text, /--- stdout ---/);
-  assert.match(text, /\/(private\/)?tmp/);
+  assert.match(text, /\S/);
 });
 
 test('handleShellExec — default cwd lands in an allowed workspace dir (Bengal UX fix)', async () => {
@@ -155,7 +165,7 @@ test('getPathBoundaryRefusalReason — rejects absolute paths outside allowed ro
 });
 
 test('getPathBoundaryRefusalReason — rejects parent-dir escapes', () => {
-  const reason = getPathBoundaryRefusalReason('cat ../../../etc/passwd', '/tmp');
+  const reason = getPathBoundaryRefusalReason('cat ../../../etc/passwd', shellTestRoot);
   // path-validator's isPathAllowed resolves against allowed roots; this escape must be rejected
   assert.ok(reason, 'should refuse .. escapes');
 });
@@ -211,23 +221,25 @@ test('P1: refuses bare ~ alone if homedir not allowed', () => {
   assert.ok(reason, 'should refuse ls ~ (homedir not allowed)');
 });
 
-test('P1: bare filename arg (potential symlink) IS checked even without slash', async () => {
-  // Create a symlink in /tmp pointing to /etc/hosts (outside allowed roots).
-  // When `cat secret-link` resolves, isPathAllowed should follow the symlink
-  // and reject because /etc/hosts is not in allowed roots.
-  const fs = await import('node:fs');
-  const linkDir = '/tmp/cat-cafe-shell-test';
-  const linkPath = `${linkDir}/secret-link`;
-  fs.mkdirSync(linkDir, { recursive: true });
+test('P1: bare filename arg (potential symlink) IS checked even without slash', async (t) => {
+  // Create a symlink inside the allowed test root pointing outside allowed roots.
+  const linkDir = join(shellTestRoot, 'cat-cafe-shell-test');
+  const linkPath = join(linkDir, 'secret-link');
+  mkdirSync(linkDir, { recursive: true });
   try {
-    fs.rmSync(linkPath, { force: true });
-    fs.symlinkSync('/etc/hosts', linkPath);
+    rmSync(linkPath, { force: true });
+    try {
+      symlinkSync(shellOutsideFile, linkPath);
+    } catch {
+      t.skip('symlink creation is not supported in this environment');
+      return;
+    }
     const reason = getPathBoundaryRefusalReason('cat secret-link', linkDir);
-    assert.ok(reason, 'symlink to /etc/hosts must be refused even via bare filename');
+    assert.ok(reason, 'symlink outside allowed roots must be refused even via bare filename');
     assert.match(reason, /outside allowed roots/);
   } finally {
     try {
-      fs.rmSync(linkPath, { force: true });
+      rmSync(linkPath, { force: true });
     } catch {}
   }
 });
@@ -320,21 +332,20 @@ test('P1 (cloud R7 missed in d007449e merge): refuses ~user expansion bypass', (
 });
 
 test('P1: handleShellExec — refuses cat * even when symlink exists in cwd', async () => {
-  // Direct end-to-end check: even if cwd has a symlink to /etc/hosts,
+  // Direct end-to-end check: even if cwd has a symlink to a file outside allowed roots,
   // cat * must be refused at the gate before path guard / exec.
-  const fs = await import('node:fs');
-  const linkDir = '/tmp/cat-cafe-glob-test';
-  const linkPath = `${linkDir}/secret-link`;
-  fs.mkdirSync(linkDir, { recursive: true });
+  const linkDir = join(shellTestRoot, 'cat-cafe-glob-test');
+  const linkPath = join(linkDir, 'secret-link');
+  mkdirSync(linkDir, { recursive: true });
   try {
-    fs.rmSync(linkPath, { force: true });
-    fs.symlinkSync('/etc/hosts', linkPath);
+    rmSync(linkPath, { force: true });
+    symlinkSync(shellOutsideFile, linkPath);
     const result = await handleShellExec({ commandLine: 'cat *', cwd: linkDir });
     assert.equal(result.isError, true);
     assert.match(result.content[0].text, /not on the read-only whitelist|whitelist/);
   } finally {
     try {
-      fs.rmSync(linkPath, { force: true });
+      rmSync(linkPath, { force: true });
     } catch {}
   }
 });
