@@ -81,6 +81,7 @@ interface CodexAgentServiceOptions {
 }
 
 type CodexAuthMode = 'oauth' | 'api_key' | 'auto';
+type CodexApiKeyTransport = 'cli' | 'responses';
 
 type DirectResponsesFetch = (
   input: string,
@@ -107,6 +108,17 @@ function getCodexAuthMode(callbackEnv?: Record<string, string>): CodexAuthMode {
   const raw = callbackEnv?.CODEX_AUTH_MODE?.trim().toLowerCase();
   if (raw === 'api_key' || raw === 'auto' || raw === 'oauth') return raw;
   return 'oauth';
+}
+
+function getCodexApiKeyTransport(
+  callbackEnv?: Record<string, string>,
+  accountEnv?: Record<string, string>,
+): CodexApiKeyTransport {
+  const raw =
+    callbackEnv?.CAT_CODEX_API_KEY_TRANSPORT ??
+    accountEnv?.CAT_CODEX_API_KEY_TRANSPORT ??
+    process.env.CAT_CODEX_API_KEY_TRANSPORT;
+  return raw?.trim().toLowerCase() === 'responses' ? 'responses' : 'cli';
 }
 
 function applyAuthMode(env: Record<string, string>, authMode: CodexAuthMode): Record<string, string | null> {
@@ -908,6 +920,72 @@ export class CodexAgentService implements AgentService {
         }
       }
       const directFallbackApiKey = typeof codexEnv.OPENAI_API_KEY === 'string' ? codexEnv.OPENAI_API_KEY : undefined;
+      const apiKeyTransport = getCodexApiKeyTransport(options?.callbackEnv, options?.accountEnv);
+
+      if (
+        apiKeyTransport === 'responses' &&
+        authMode === 'api_key' &&
+        customBaseUrl &&
+        directFallbackApiKey &&
+        imagePaths.length === 0 &&
+        !options?.workingDirectory
+      ) {
+        try {
+          const directMetadata: MessageMetadata = {
+            ...metadata,
+            diagnostics: {
+              ...(metadata.diagnostics ?? {}),
+              directResponsesTransport: true,
+              transportReason: 'configured_api_key_custom_provider',
+            },
+          };
+
+          log.info(
+            {
+              catId: this.catId,
+              invocationId: options?.invocationId ?? null,
+              customBaseUrl: redactUrlForLog(customBaseUrl),
+              model: cliModel,
+            },
+            '[codex-diag] Using direct Responses transport for custom API-key provider',
+          );
+
+          for await (const direct of this.invokeDirectResponsesFallback({
+            baseUrl: customBaseUrl,
+            apiKey: directFallbackApiKey,
+            model: cliModel,
+            prompt: effectivePrompt,
+            ...(options?.signal ? { signal: options.signal } : {}),
+          })) {
+            if (direct.usage) {
+              metadata.usage = direct.usage;
+              directMetadata.usage = direct.usage;
+            }
+            if (direct.text) {
+              yield {
+                type: 'text',
+                catId: this.catId,
+                content: direct.text,
+                textMode: 'append',
+                metadata: directMetadata,
+                timestamp: Date.now(),
+              };
+            }
+          }
+
+          yield { type: 'done', catId: this.catId, metadata: directMetadata, timestamp: Date.now() };
+          return;
+        } catch (directErr) {
+          log.warn(
+            {
+              catId: this.catId,
+              invocationId: options?.invocationId ?? null,
+              err: directErr instanceof Error ? directErr.message : String(directErr),
+            },
+            '[codex-diag] Direct Responses transport failed; falling back to Codex CLI',
+          );
+        }
+      }
 
       const semanticCompletionController = new AbortController();
 
