@@ -24,6 +24,41 @@ test('item.completed agent_message → text', () => {
   assert.equal(msg?.content, 'Hello');
 });
 
+test('item.updated agent_message streams suffixes and final snapshot is deduped', () => {
+  const state = { hadPriorTextTurn: false };
+  const first = transformCodexEvent(
+    { type: 'item.updated', item: { id: 'msg-1', type: 'agent_message', text: 'Hello' } },
+    CAT,
+    state,
+  );
+  const second = transformCodexEvent(
+    { type: 'item.updated', item: { id: 'msg-1', type: 'agent_message', text: 'Hello world' } },
+    CAT,
+    state,
+  );
+  const final = transformCodexEvent(
+    { type: 'item.completed', item: { id: 'msg-1', type: 'agent_message', text: 'Hello world' } },
+    CAT,
+    state,
+  );
+
+  assert.equal(first?.type, 'text');
+  assert.equal(first?.content, 'Hello');
+  assert.equal(first?.textMode, 'append');
+  assert.equal(second?.type, 'text');
+  assert.equal(second?.content, ' world');
+  assert.equal(second?.textMode, 'append');
+  assert.equal(final, null, 'completed snapshot should not duplicate already streamed text');
+});
+
+test('response.output_text.delta maps to append text chunk', () => {
+  const state = { hadPriorTextTurn: false };
+  const msg = transformCodexEvent({ type: 'response.output_text.delta', delta: 'stream chunk' }, CAT, state);
+  assert.equal(msg?.type, 'text');
+  assert.equal(msg?.content, 'stream chunk');
+  assert.equal(msg?.textMode, 'append');
+});
+
 test('item.started command_execution → tool_use', () => {
   const msg = transformCodexEvent(
     { type: 'item.started', item: { type: 'command_execution', command: 'ls -la' } },

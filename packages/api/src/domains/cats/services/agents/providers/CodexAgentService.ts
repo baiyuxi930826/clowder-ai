@@ -3,8 +3,8 @@
  * 使用 Codex CLI 子进程调用缅因猫 (Codex)
  *
  * CLI 调用方式:
- *   codex exec --json --sandbox danger-full-access --add-dir .git --config approval_policy="on-request" "prompt"
- *   codex exec resume SESSION_ID --json --config approval_policy="on-request" "prompt"
+ *   codex exec --progress-cursor --json --sandbox danger-full-access --add-dir .git --config approval_policy="on-request" "prompt"
+ *   codex exec --progress-cursor resume SESSION_ID --json --config approval_policy="on-request" "prompt"
  *
  * NDJSON 事件格式:
  *   thread.started  → session_init (含 thread_id)
@@ -94,11 +94,12 @@ type DirectResponsesFetch = (
   ok: boolean;
   status: number;
   statusText?: string;
+  body?: ReadableStream<Uint8Array> | null;
   text: () => Promise<string>;
 }>;
 
-interface DirectResponsesFallbackResult {
-  text: string;
+interface DirectResponsesFallbackChunk {
+  text?: string;
   usage?: TokenUsage;
 }
 
@@ -237,6 +238,45 @@ function extractResponseUsage(value: unknown): TokenUsage | undefined {
   if (typeof u.output_tokens === 'number') out.outputTokens = u.output_tokens;
   if (typeof u.total_tokens === 'number') out.totalTokens = u.total_tokens;
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function parseSseDataFrame(frame: string): string | null {
+  const dataLines: string[] = [];
+  for (const line of frame.split('\n')) {
+    if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trimStart());
+    }
+  }
+  return dataLines.length > 0 ? dataLines.join('\n') : null;
+}
+
+function extractResponsesStreamDelta(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (record.type !== 'response.output_text.delta') return null;
+  const delta = record.delta ?? record.text;
+  return typeof delta === 'string' && delta.length > 0 ? delta : null;
+}
+
+function extractResponsesStreamUsage(value: unknown): TokenUsage | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const record = value as Record<string, unknown>;
+  return record.type === 'response.completed' ? extractResponseUsage(record.response) : undefined;
+}
+
+function extractResponsesStreamError(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as Record<string, unknown>;
+  if (record.type !== 'error' && record.type !== 'response.failed') return null;
+
+  const error = record.error;
+  if (typeof error === 'object' && error !== null) {
+    const message = (error as Record<string, unknown>).message;
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+
+  const message = record.message;
+  return typeof message === 'string' && message.trim() ? message : 'Responses fallback stream failed';
 }
 
 function hasNonSuppressibleCodexExitOneDiagnostics(
@@ -514,13 +554,13 @@ export class CodexAgentService implements AgentService {
     return true;
   }
 
-  private async invokeDirectResponsesFallback(args: {
+  private async *invokeDirectResponsesFallback(args: {
     baseUrl: string;
     apiKey: string;
     model: string;
     prompt: string;
     signal?: AbortSignal;
-  }): Promise<DirectResponsesFallbackResult> {
+  }): AsyncGenerator<DirectResponsesFallbackChunk, void, undefined> {
     const response = await this.directResponsesFetch(buildResponsesUrl(args.baseUrl), {
       method: 'POST',
       headers: {
@@ -530,26 +570,88 @@ export class CodexAgentService implements AgentService {
       body: JSON.stringify({
         model: args.model,
         input: args.prompt,
-        stream: false,
+        stream: true,
         store: false,
       }),
       ...(args.signal ? { signal: args.signal } : {}),
     });
-    const raw = await response.text();
+
     if (!response.ok) {
       throw new Error(`Responses fallback failed with HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`);
     }
 
-    let json: unknown;
-    try {
-      json = JSON.parse(raw);
-    } catch {
-      throw new Error('Responses fallback returned invalid JSON');
+    if (!response.body) {
+      const raw = await response.text();
+      let json: unknown;
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        throw new Error('Responses fallback returned invalid JSON');
+      }
+
+      const text = extractResponseText(json);
+      if (!text) throw new Error('Responses fallback returned no text');
+      yield { text };
+      const usage = extractResponseUsage(json);
+      if (usage) yield { usage };
+      return;
     }
 
-    const text = extractResponseText(json);
-    if (!text) throw new Error('Responses fallback returned no text');
-    return { text, usage: extractResponseUsage(json) };
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let sawText = false;
+    let finalUsage: TokenUsage | undefined;
+
+    const consumeFrame = function* (frame: string): Generator<DirectResponsesFallbackChunk> {
+      const data = parseSseDataFrame(frame);
+      if (!data || data === '[DONE]') return;
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(data);
+      } catch {
+        return;
+      }
+
+      const error = extractResponsesStreamError(parsed);
+      if (error) throw new Error(error);
+
+      const delta = extractResponsesStreamDelta(parsed);
+      if (delta) {
+        sawText = true;
+        yield { text: delta };
+      }
+
+      const usage = extractResponsesStreamUsage(parsed);
+      if (usage) finalUsage = usage;
+    };
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+
+      let frameEnd = buffer.indexOf('\n\n');
+      while (frameEnd >= 0) {
+        const frame = buffer.slice(0, frameEnd);
+        buffer = buffer.slice(frameEnd + 2);
+        yield* consumeFrame(frame);
+        frameEnd = buffer.indexOf('\n\n');
+      }
+    }
+
+    buffer += decoder.decode().replace(/\r\n/g, '\n');
+    if (buffer.trim()) {
+      yield* consumeFrame(buffer);
+    }
+
+    if (!sawText) {
+      throw new Error('Responses fallback returned no text');
+    }
+    if (finalUsage) {
+      yield { usage: finalUsage };
+    }
   }
 
   /**
@@ -711,6 +813,7 @@ export class CodexAgentService implements AgentService {
     const args: string[] = options?.sessionId
       ? [
           'exec',
+          '--progress-cursor',
           'resume',
           options.sessionId,
           '--json',
@@ -728,6 +831,7 @@ export class CodexAgentService implements AgentService {
         ]
       : [
           'exec',
+          '--progress-cursor',
           '--json',
           ...dedup(modelArgs),
           ...dedup(reasoningArgs),
@@ -958,14 +1062,37 @@ export class CodexAgentService implements AgentService {
             shouldUseDirectResponsesFallback(event, recentStreamErrors)
           ) {
             try {
-              const fallback = await this.invokeDirectResponsesFallback({
+              const fallbackMetadata: MessageMetadata = {
+                ...metadata,
+                diagnostics: {
+                  ...(metadata.diagnostics ?? {}),
+                  directResponsesFallback: true,
+                  fallbackReason: 'codex_cli_responses_stream_disconnect',
+                },
+              };
+
+              for await (const fallback of this.invokeDirectResponsesFallback({
                 baseUrl: customBaseUrl,
                 apiKey: directFallbackApiKey,
                 model: cliModel,
                 prompt: effectivePrompt,
                 ...(options?.signal ? { signal: options.signal } : {}),
-              });
-              if (fallback.usage) metadata.usage = fallback.usage;
+              })) {
+                if (fallback.usage) {
+                  metadata.usage = fallback.usage;
+                  fallbackMetadata.usage = fallback.usage;
+                }
+                if (fallback.text) {
+                  yield {
+                    type: 'text',
+                    catId: this.catId,
+                    content: fallback.text,
+                    textMode: 'append',
+                    metadata: fallbackMetadata,
+                    timestamp: Date.now(),
+                  };
+                }
+              }
               log.warn(
                 {
                   catId: this.catId,
@@ -975,20 +1102,6 @@ export class CodexAgentService implements AgentService {
                 },
                 '[codex-diag] Codex CLI stream failed; returned direct Responses fallback',
               );
-              yield {
-                type: 'text',
-                catId: this.catId,
-                content: fallback.text,
-                metadata: {
-                  ...metadata,
-                  diagnostics: {
-                    ...(metadata.diagnostics ?? {}),
-                    directResponsesFallback: true,
-                    fallbackReason: 'codex_cli_responses_stream_disconnect',
-                  },
-                },
-                timestamp: Date.now(),
-              };
               continue;
             } catch (fallbackErr) {
               log.warn(

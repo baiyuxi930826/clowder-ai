@@ -189,7 +189,9 @@ export function ChatMessage({
   // working log while the callback terminal text renders as the body.
   const mergedCliStdout = message.extra?.stream?.cliStdout;
   const mergedSpeechContent = message.extra?.stream?.speechContent;
-  const cliStdoutContent = mergedCliStdout ?? (isStreamOrigin ? message.content : undefined);
+  const hasToolEvents = (message.toolEvents?.length ?? 0) > 0;
+  const shouldUseStreamContentAsCliStdout = isStreamOrigin && hasToolEvents;
+  const cliStdoutContent = mergedCliStdout ?? (shouldUseStreamContentAsCliStdout ? message.content : undefined);
   const cliEvents = toCliEvents(message.toolEvents, cliStdoutContent);
   const hasCliBlock = cliEvents.length > 0;
   const cliStatus = message.isStreaming
@@ -569,7 +571,7 @@ export function ChatMessage({
     >
       {hasCliBlock && isStreamOrigin ? null : !isStreamOrigin && hasBlocks ? (
         <ContentBlocks blocks={message.contentBlocks!} />
-      ) : !isStreamOrigin && hasTextContent ? (
+      ) : (!isStreamOrigin || !hasCliBlock) && hasTextContent ? (
         <CollapsibleMarkdown content={mergedSpeechContent ?? message.content} className={catStyle?.font} />
       ) : message.isStreaming ? (
         <span className="text-xs text-cafe-secondary">Thinking...</span>
@@ -609,7 +611,7 @@ export function ChatMessage({
           messageSource={message.source}
         />
       )}
-      {message.isStreaming && !isStreamOrigin && (
+      {message.isStreaming && (!isStreamOrigin || !hasCliBlock) && (
         <span className="inline-block w-1.5 h-4 bg-current animate-pulse ml-0.5 rounded-full opacity-50" />
       )}
     </MessageBubble>

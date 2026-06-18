@@ -103,7 +103,7 @@ describe('ChatMessage CLI Output integration', () => {
     expect(cliIdx).toBeGreaterThan(answerIdx);
   });
 
-  it('stream origin with only content (no tools) still renders CLI block', () => {
+  it('stream origin with only content (no tools) renders as live assistant text', () => {
     const msg = {
       id: 'msg-4',
       type: 'assistant' as const,
@@ -116,6 +116,7 @@ describe('ChatMessage CLI Output integration', () => {
     act(() => {
       root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
     });
-    expect(container.textContent).toContain('CLI Output');
+    expect(container.textContent).not.toContain('CLI Output');
+    expect(container.textContent).toContain('some CLI output');
   });
 });

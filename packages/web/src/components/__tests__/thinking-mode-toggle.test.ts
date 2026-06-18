@@ -259,11 +259,10 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
     expect(container.textContent).toContain(THINKING_TEXT);
   });
 
-  it('stream-origin messages render via CliOutputBlock with text content default-expanded (stream-final-speech heuristic)', async () => {
+  it('stream-origin messages without tools render text directly', async () => {
     const { ChatMessage } = await import('@/components/ChatMessage');
 
     // Stream + content + no callback companion → CLI Output is default-expanded so the
-    // 4.6/sonnet native final speech is immediately visible (no manual click required).
     const streamMsg = {
       id: 's1',
       type: 'assistant' as const,
@@ -284,7 +283,7 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
       );
     });
 
-    expect(container.textContent).toContain('CLI Output');
+    expect(container.textContent).not.toContain('CLI Output');
     // No manual expand needed — the heuristic auto-expands stream-final-speech.
     expect(container.textContent).toContain('stream inner monologue content here');
   });

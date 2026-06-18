@@ -15,6 +15,136 @@ const MAX_BASE64_LENGTH = 5 * 1024 * 1024;
  */
 export interface CodexStreamState {
   hadPriorTextTurn: boolean;
+  emittedTextByItemId?: Map<string, string>;
+}
+
+const UNKEYED_AGENT_MESSAGE_ID = '__codex_unkeyed_agent_message__';
+
+function getTextState(state: CodexStreamState): Map<string, string> {
+  if (!state.emittedTextByItemId) {
+    state.emittedTextByItemId = new Map();
+  }
+  return state.emittedTextByItemId;
+}
+
+function getCodexItemId(item: Record<string, unknown> | undefined): string {
+  const id = item?.id;
+  return typeof id === 'string' && id.length > 0 ? id : UNKEYED_AGENT_MESSAGE_ID;
+}
+
+function longestPrefixSuffixOverlap(previous: string, next: string): number {
+  const max = Math.min(previous.length, next.length);
+  for (let len = max; len > 0; len--) {
+    if (previous.endsWith(next.slice(0, len))) return len;
+  }
+  return 0;
+}
+
+function emitAgentTextSnapshot(
+  item: Record<string, unknown> | undefined,
+  text: string,
+  catId: CatId,
+  state?: CodexStreamState,
+): AgentMessage | null {
+  if (text.trim().length === 0) return null;
+
+  if (!state) {
+    return {
+      type: 'text',
+      catId,
+      content: text,
+      timestamp: Date.now(),
+    };
+  }
+
+  const emittedByItemId = getTextState(state);
+  const itemId = getCodexItemId(item);
+  let previous = emittedByItemId.get(itemId) ?? '';
+
+  // Some streaming transports send anonymous text deltas first and then a keyed
+  // final item.completed snapshot. Fold the anonymous prefix into the keyed
+  // item so the final snapshot does not duplicate already streamed text.
+  if (!previous && itemId !== UNKEYED_AGENT_MESSAGE_ID) {
+    const unkeyed = emittedByItemId.get(UNKEYED_AGENT_MESSAGE_ID) ?? '';
+    if (unkeyed && text.startsWith(unkeyed)) {
+      previous = unkeyed;
+      emittedByItemId.delete(UNKEYED_AGENT_MESSAGE_ID);
+    }
+  }
+
+  if (previous === text) return null;
+
+  const delta = text.startsWith(previous) ? text.slice(previous.length) : text.slice(longestPrefixSuffixOverlap(previous, text));
+  if (delta.length === 0) {
+    emittedByItemId.set(itemId, text);
+    return null;
+  }
+
+  const prefix = previous.length === 0 && state.hadPriorTextTurn ? '\n\n' : '';
+  emittedByItemId.set(itemId, text);
+  state.hadPriorTextTurn = true;
+  return {
+    type: 'text',
+    catId,
+    content: prefix + delta,
+    textMode: 'append',
+    timestamp: Date.now(),
+  };
+}
+
+function emitAgentTextDelta(
+  delta: string,
+  catId: CatId,
+  state?: CodexStreamState,
+  itemId = UNKEYED_AGENT_MESSAGE_ID,
+): AgentMessage | null {
+  if (delta.length === 0) return null;
+
+  if (!state) {
+    return {
+      type: 'text',
+      catId,
+      content: delta,
+      textMode: 'append',
+      timestamp: Date.now(),
+    };
+  }
+
+  const emittedByItemId = getTextState(state);
+  const previous = emittedByItemId.get(itemId) ?? '';
+  const prefix = previous.length === 0 && state.hadPriorTextTurn ? '\n\n' : '';
+  emittedByItemId.set(itemId, previous + delta);
+  state.hadPriorTextTurn = true;
+
+  return {
+    type: 'text',
+    catId,
+    content: prefix + delta,
+    textMode: 'append',
+    timestamp: Date.now(),
+  };
+}
+
+function extractOpenAiTextDelta(event: Record<string, unknown>): { text: string; itemId?: string } | null {
+  const type = event.type;
+  if (
+    type !== 'response.output_text.delta' &&
+    type !== 'response.output_text.delta_event' &&
+    type !== 'agent_message_delta'
+  ) {
+    return null;
+  }
+
+  const rawDelta = event.delta ?? event.text;
+  if (typeof rawDelta !== 'string' || rawDelta.length === 0) return null;
+
+  const rawItemId = event.item_id ?? event.itemId ?? event.output_index;
+  return {
+    text: rawDelta,
+    ...(typeof rawItemId === 'string' || typeof rawItemId === 'number'
+      ? { itemId: `openai:${String(rawItemId)}` }
+      : {}),
+  };
 }
 
 /**
@@ -79,6 +209,18 @@ export function transformCodexEvent(
     };
   }
 
+  const textDelta = extractOpenAiTextDelta(e);
+  if (textDelta) {
+    return emitAgentTextDelta(textDelta.text, catId, state, textDelta.itemId);
+  }
+
+  if (e.type === 'item.updated') {
+    const item = e.item as Record<string, unknown> | undefined;
+    if (item?.type === 'agent_message' && typeof item.text === 'string') {
+      return emitAgentTextSnapshot(item, item.text, catId, state);
+    }
+  }
+
   if (e.type === 'item.started') {
     const item = e.item as Record<string, unknown> | undefined;
 
@@ -129,15 +271,8 @@ export function transformCodexEvent(
 
   const item = e.item as Record<string, unknown> | undefined;
 
-  if (item?.type === 'agent_message' && typeof item.text === 'string' && item.text.trim().length > 0) {
-    const prefix = state?.hadPriorTextTurn ? '\n\n' : '';
-    if (state) state.hadPriorTextTurn = true;
-    return {
-      type: 'text',
-      catId,
-      content: prefix + item.text,
-      timestamp: Date.now(),
-    };
+  if (item?.type === 'agent_message' && typeof item.text === 'string') {
+    return emitAgentTextSnapshot(item, item.text, catId, state);
   }
 
   if (item?.type === 'command_execution') {

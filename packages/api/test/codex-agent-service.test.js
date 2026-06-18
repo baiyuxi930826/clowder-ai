@@ -239,13 +239,15 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const args = spawnFn.mock.calls[0].arguments[1];
     assert.equal(args[0], 'exec');
-    assert.equal(args[1], 'resume');
-    assert.equal(args[2], 'existing-thread-456');
+    assert.equal(args[1], '--progress-cursor');
+    assert.equal(args[2], 'resume');
+    assert.equal(args[3], 'existing-thread-456');
     // Incident 2026-05-29: prompt 走 stdin，argv 末尾是 '-'（codex 从 stdin 读 PROMPT）
     assert.equal(args.at(-1), '-', 'prompt 走 stdin，argv 末尾是 -');
     assert.equal(proc.stdinData, 'Continue', 'prompt 经 stdin 传入');
     // resume 子命令不接受 --sandbox（sandbox 在创建时已锁定）
     assert.ok(!args.includes('--sandbox'), 'resume args must not include --sandbox');
+    assert.ok(args.includes('--progress-cursor'), 'resume args must request streaming progress cursor');
     assert.ok(args.includes('--json'), 'resume args must include --json');
     const modelFlagIndex = args.indexOf('--model');
     assert.ok(modelFlagIndex >= 0, 'resume args must include --model');
@@ -452,8 +454,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const args = spawnFn.mock.calls[0].arguments[1];
     assert.equal(args[0], 'exec');
-    assert.equal(args[1], '--json');
+    assert.equal(args[1], '--progress-cursor');
+    assert.equal(args[2], '--json');
     assert.ok(!args.includes('resume'));
+    assert.ok(args.includes('--progress-cursor'), 'fresh exec args must request streaming progress cursor');
     const modelFlagIndex = args.indexOf('--model');
     assert.ok(modelFlagIndex >= 0, 'fresh exec args must include --model');
     assert.equal(args[modelFlagIndex + 1], 'gpt-5.3-codex');
@@ -885,20 +889,36 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const proc = createMockProcess();
     proc.kill = mock.fn(() => true);
     const spawnFn = createMockSpawnFn(proc);
-    const directResponsesFetch = mock.fn(async (url, init) => ({
-      ok: true,
-      status: 200,
-      text: async () =>
-        JSON.stringify({
-          output: [
-            {
-              type: 'message',
-              content: [{ type: 'output_text', text: 'Direct fallback answer.' }],
-            },
-          ],
-          usage: { input_tokens: 12, output_tokens: 4, total_tokens: 16 },
+    const directResponsesFetch = mock.fn(async (url, init) => {
+      const encoder = new TextEncoder();
+      const sse = [
+        { type: 'response.output_text.delta', delta: 'Direct ' },
+        { type: 'response.output_text.delta', delta: 'fallback answer.' },
+        {
+          type: 'response.completed',
+          response: {
+            output: [
+              {
+                type: 'message',
+                content: [{ type: 'output_text', text: 'Direct fallback answer.' }],
+              },
+            ],
+            usage: { input_tokens: 12, output_tokens: 4, total_tokens: 16 },
+          },
+        },
+      ]
+        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+        .join('');
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode(sse));
+            controller.close();
+          },
         }),
-    }));
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    });
     const service = new CodexAgentService({
       l0CompilerFn: fakeL0Compiler,
       spawnFn,
@@ -937,7 +957,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
     assert.equal(requestBody.model, 'gpt-5.5');
     assert.equal(requestBody.input, 'fallback please');
-    assert.equal(requestBody.stream, false);
+    assert.equal(requestBody.stream, true);
 
     assert.equal(msgs.filter((m) => m.type === 'error').length, 0);
     assert.equal(
@@ -945,12 +965,17 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       0,
       'fallback path should not persist transient reconnect progress as chat-visible noise',
     );
-    const textMsg = msgs.find((m) => m.type === 'text');
-    assert.ok(textMsg);
-    assert.equal(textMsg.content, 'Direct fallback answer.');
-    assert.equal(textMsg.metadata.diagnostics.directResponsesFallback, true);
-    assert.equal(textMsg.metadata.usage.inputTokens, 12);
-    assert.ok(msgs.some((m) => m.type === 'done'));
+    const textMsgs = msgs.filter((m) => m.type === 'text');
+    assert.deepEqual(
+      textMsgs.map((m) => m.content),
+      ['Direct ', 'fallback answer.'],
+      'fallback text should stream as append chunks',
+    );
+    assert.ok(textMsgs.every((m) => m.textMode === 'append'));
+    assert.equal(textMsgs[0].metadata.diagnostics.directResponsesFallback, true);
+    const doneMsg = msgs.find((m) => m.type === 'done');
+    assert.ok(doneMsg);
+    assert.equal(doneMsg.metadata.usage.inputTokens, 12);
   });
 
   test('suppresses exit code 1 when Codex produced substantive output (item.completed)', async () => {
@@ -1594,8 +1619,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const args = spawnFn.mock.calls[0].arguments[1];
     assert.equal(args[0], 'exec');
-    assert.equal(args[1], 'resume');
-    assert.equal(args[2], 'existing-thread-456');
+    assert.equal(args[1], '--progress-cursor');
+    assert.equal(args[2], 'resume');
+    assert.equal(args[3], 'existing-thread-456');
     const imageIdx = args.indexOf('--image');
     assert.ok(imageIdx >= 0, 'resume path should receive --image');
     // Incident 2026-05-29: prompt 走 stdin（不进 argv）；image 后 argv 末尾应是 '-- -'
