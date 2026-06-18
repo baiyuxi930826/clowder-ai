@@ -19,6 +19,7 @@ HTTP callback route 是 MCP tool 的底层实现和维护者调试面，不是 s
 | 找 thread | `cat_cafe_list_threads` | `GET /api/callbacks/list-threads` |
 | 查 feature index | `cat_cafe_feat_index` | `GET /api/callbacks/feat-index` |
 | 查 pending mentions | `cat_cafe_get_pending_mentions` | `GET /api/callbacks/pending-mentions` |
+| 查 GitHub 仓库权限 | `cat_cafe_get_github_permission` | `GET /api/callbacks/github-permission?repoFullName=owner/repo` |
 | ack mentions | `cat_cafe_ack_mentions` | `POST /api/callbacks/ack-mentions` |
 | 建毛线球任务 | `cat_cafe_create_task` | `POST /api/callbacks/create-task` |
 | 更新任务状态 | `cat_cafe_update_task` | `POST /api/callbacks/update-task` |

@@ -44,6 +44,8 @@ describe('McpPromptInjector', () => {
 
     assert.ok(instructions.includes('post-message'), 'should list post-message');
     assert.ok(instructions.includes('register-pr-tracking'), 'should list register-pr-tracking');
+    assert.ok(instructions.includes('github-permission'), 'should list github-permission');
+    assert.ok(instructions.includes('repoFullName'), 'should mention repoFullName query input');
     assert.ok(instructions.includes('thread-context'), 'should list thread-context');
     assert.ok(instructions.includes('list-threads'), 'should list list-threads');
     assert.ok(instructions.includes('feat-index'), 'should list feat-index');
