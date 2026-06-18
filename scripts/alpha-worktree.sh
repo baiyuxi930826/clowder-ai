@@ -71,6 +71,10 @@ abs_path() {
   local input="$1"
   local dir base
 
+  if command -v cygpath >/dev/null 2>&1; then
+    input="$(cygpath -u "$input" 2>/dev/null || printf '%s\n' "$input")"
+  fi
+
   case "$input" in
     /*)
       dir="$(dirname "$input")"
@@ -89,18 +93,30 @@ abs_path() {
   printf '%s/%s\n' "${dir%/}" "${base%/}"
 }
 
+same_path() {
+  [ "$(abs_path "$1")" = "$(abs_path "$2")" ]
+}
+
 require_git_repo() {
   git -C "$PROJECT_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 \
     || die "project dir is not a git repository: $PROJECT_DIR"
 }
 
 worktree_exists() {
-  git -C "$PROJECT_DIR" worktree list --porcelain | awk '/^worktree / {print substr($0, 10)}' | grep -Fxq "$ALPHA_DIR"
+  local path
+  while IFS= read -r path; do
+    same_path "$path" "$ALPHA_DIR" && return 0
+  done < <(git -C "$PROJECT_DIR" worktree list --porcelain | awk '/^worktree / {print substr($0, 10)}')
+  return 1
 }
 
 legacy_worktree_exists() {
   [ "$LEGACY_ALPHA_DIR" != "$ALPHA_DIR" ] || return 1
-  git -C "$PROJECT_DIR" worktree list --porcelain | awk '/^worktree / {print substr($0, 10)}' | grep -Fxq "$LEGACY_ALPHA_DIR"
+  local path
+  while IFS= read -r path; do
+    same_path "$path" "$LEGACY_ALPHA_DIR" && return 0
+  done < <(git -C "$PROJECT_DIR" worktree list --porcelain | awk '/^worktree / {print substr($0, 10)}')
+  return 1
 }
 
 ensure_remote_exists() {

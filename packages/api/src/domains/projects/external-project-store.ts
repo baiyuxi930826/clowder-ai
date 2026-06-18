@@ -3,7 +3,7 @@
  * Falls back to in-memory Map when Redis is not available.
  */
 
-import { resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import type { CreateExternalProjectInput, ExternalProject } from '@cat-cafe/shared';
 import type { RedisClient } from '@cat-cafe/shared/utils';
 import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
@@ -25,7 +25,8 @@ export class ExternalProjectStore {
     const backlogPath = input.backlogPath ?? 'docs/ROADMAP.md';
     const resolvedBacklog = resolve(input.sourcePath, backlogPath);
     const resolvedSource = resolve(input.sourcePath);
-    if (!resolvedBacklog.startsWith(`${resolvedSource}/`) && resolvedBacklog !== resolvedSource) {
+    const backlogWithinSource = relative(resolvedSource, resolvedBacklog);
+    if (backlogWithinSource.startsWith('..') || isAbsolute(backlogWithinSource)) {
       throw new Error('backlogPath must not escape sourcePath');
     }
     const now = Date.now();

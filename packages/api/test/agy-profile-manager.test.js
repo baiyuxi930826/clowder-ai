@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import { describe, test } from 'node:test';
 
 const { preflightAgyProfile, resolveAgyProfile, resolveAgySpawnCwd } = await import(
@@ -298,7 +298,7 @@ describe('agy-profile-manager', () => {
       const b = resolveAgySpawnCwd(null, 'gemini', wtB);
       const aAgain = resolveAgySpawnCwd(null, 'gemini', wtA);
       const base = join(cwdRoot, 'gemini');
-      assert.ok(a.startsWith(`${base}/`) && b.startsWith(`${base}/`), '两个 worktree 都在同一 cat base 下');
+      assert.ok(a.startsWith(`${base}${sep}`) && b.startsWith(`${base}${sep}`), '两个 worktree 都在同一 cat base 下');
       assert.notEqual(a, b, '不同 worktree → 不同 spawn cwd（避免 AGY conversation 命名空间串台）');
       assert.equal(a, aAgain, '同一 worktree → 确定性同一 spawn cwd（resume/list 稳定）');
     } finally {

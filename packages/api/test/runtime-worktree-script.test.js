@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { createConnection, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -19,6 +19,42 @@ const tempDirs = [];
 const tempProcs = [];
 
 process.env.CAT_CAFE_SKIP_NODE_RUNTIME_GUARD = '1';
+
+function resolveBashBin() {
+  if (process.env.BASH && existsSync(process.env.BASH)) return process.env.BASH;
+  if (process.platform === 'win32') {
+    const candidates = [
+      'C:\\Program Files\\Git\\bin\\bash.exe',
+      'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+      process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA, 'Programs', 'Git', 'bin', 'bash.exe') : '',
+    ].filter(Boolean);
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return 'bash';
+}
+
+const bashBin = resolveBashBin();
+
+function toBashPath(value) {
+  if (process.platform !== 'win32') return value;
+  const result = spawnSync(bashBin, ['-lc', 'cygpath -u "$1"', '_', value], {
+    encoding: 'utf8',
+  });
+  if (result.status === 0 && result.stdout.trim()) {
+    return result.stdout.trim();
+  }
+  return value.replace(/\\/g, '/');
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function assertStartedFrom(stdout, projectDir) {
+  assert.match(stdout, new RegExp(`STARTED:${escapeRegExp(toBashPath(projectDir))}`));
+}
 
 function createTempProject(name) {
   const projectDir = mkdtempSync(join(tmpdir(), `${name}-`));
@@ -180,6 +216,10 @@ afterEach(async () => {
 
 describe('runtime-worktree.sh', () => {
   it('keeps the runtime-worktree entrypoint executable in the repository', () => {
+    if (process.platform === 'win32') {
+      assert.match(readFileSync(runtimeScriptSource, 'utf8'), /^#!\/bin\/bash/);
+      return;
+    }
     const mode = statSync(runtimeScriptSource).mode & 0o111;
     assert.notEqual(mode, 0, 'runtime-worktree.sh should retain an executable bit');
   });
@@ -191,7 +231,7 @@ describe('runtime-worktree.sh', () => {
     const port = server.address().port;
 
     const result = spawnSync(
-      'bash',
+      bashBin,
       [
         '-lc',
         `set -e
@@ -227,7 +267,7 @@ exit 0
     });
 
     const result = spawnSync(
-      'bash',
+      bashBin,
       [
         '-lc',
         `set -e
@@ -259,7 +299,7 @@ exit 0
     });
 
     const result = spawnSync(
-      'bash',
+      bashBin,
       [
         '-lc',
         `set -e
@@ -283,7 +323,7 @@ printf 'ok'`,
     const projectDir = createTempProject('runtime-non-git');
     seedRuntimeDependencyMarkers(projectDir);
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
@@ -291,7 +331,7 @@ printf 'ok'`,
 
     assert.equal(result.status, 0);
     assert.match(result.stdout, /running in-place \(deployment mode\)/);
-    assert.match(result.stdout, new RegExp(`STARTED:${projectDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    assertStartedFrom(result.stdout, projectDir);
   });
 
   it('ignores sibling runtime .env when starting in-place outside git', async () => {
@@ -315,7 +355,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     tempProcs.push(server);
     await waitForLocalPort(3010);
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
@@ -323,7 +363,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
 
     assert.equal(result.status, 0, `exit=${result.status}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
     assert.match(result.stdout, /running in-place \(deployment mode\)/);
-    assert.match(result.stdout, new RegExp(`STARTED:${projectDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    assertStartedFrom(result.stdout, projectDir);
     assert.doesNotMatch(result.stderr, /API port appears active/);
   });
 
@@ -355,7 +395,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     );
 
     const result = spawnSync(
-      'bash',
+      bashBin,
       [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'init', '--dir', runtimeDir, '--no-install'],
       {
         cwd: projectDir,
@@ -377,7 +417,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     const projectDir = createTempProject('runtime-missing-remote');
     execFileSync('git', ['init', '-b', 'main'], { cwd: projectDir, stdio: 'ignore' });
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
@@ -392,7 +432,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     const projectDir = createTempProject('runtime-self-heal-install');
     const env = withStubbedPnpmEnv(projectDir);
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
       env,
@@ -411,7 +451,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     const env = withStubbedPnpmEnv(projectDir);
 
     const result = spawnSync(
-      'bash',
+      bashBin,
       [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync', '--no-install'],
       {
         cwd: projectDir,
@@ -432,7 +472,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     seedRuntimeDependencyMarkers(projectDir);
 
     const result = spawnSync(
-      'bash',
+      bashBin,
       [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync', '--', '--quick'],
       {
         cwd: projectDir,
@@ -458,7 +498,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     seedRuntimeDependencyMarkers(projectDir);
     writeFileSync(join(projectDir, '.git'), 'gitdir: /tmp/does-not-exist-anymore\n', 'utf8');
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
@@ -466,7 +506,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
 
     assert.equal(result.status, 0, `exit=${result.status}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
     assert.match(result.stdout, /running in-place \(deployment mode\)/);
-    assert.match(result.stdout, new RegExp(`STARTED:${projectDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    assertStartedFrom(result.stdout, projectDir);
   });
 
   it('refuses restart when nc fallback sees an active API port and lsof-style probes fail', async () => {
@@ -499,7 +539,7 @@ server.listen(3002,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     // this test specifically validates that restart is REFUSED when the API port is active.
     delete ncFallbackEnv.CAT_CAFE_RUNTIME_RESTART_OK;
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: ncFallbackEnv,
@@ -536,7 +576,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     // this test validates that restart is REFUSED when .env API_SERVER_PORT is active.
     delete envFilePortEnv.CAT_CAFE_RUNTIME_RESTART_OK;
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: envFilePortEnv,
@@ -573,7 +613,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     writeFileSync(join(normalizedRuntimeDir, 'pnpm-lock.yaml'), 'lockfileVersion: 8\n', 'utf8');
     const env = withStubbedPnpmEnv(normalizedRuntimeDir);
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--daemon'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--daemon'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: {
@@ -621,7 +661,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     writeFileSync(join(normalizedRuntimeDir, 'pnpm-lock.yaml'), 'lockfileVersion: 8\n', 'utf8');
 
     const env = withStubbedPnpmEnv(normalizedRuntimeDir);
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--daemon'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--daemon'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: {
@@ -671,7 +711,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     execFileSync('git', ['commit', '-m', 'add fable avatar'], { cwd: projectDir, stdio: 'ignore' });
     execFileSync('git', ['push', 'origin', 'main'], { cwd: projectDir, stdio: 'ignore' });
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'sync', '--no-install'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'sync', '--no-install'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: {
@@ -718,7 +758,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     execFileSync('git', ['commit', '-m', 'replace directory with file'], { cwd: projectDir, stdio: 'ignore' });
     execFileSync('git', ['push', 'origin', 'main'], { cwd: projectDir, stdio: 'ignore' });
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'sync', '--no-install'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'sync', '--no-install'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: {
@@ -767,7 +807,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     execFileSync('git', ['commit', '-m', 'remote advance'], { cwd: projectDir, stdio: 'ignore' });
     execFileSync('git', ['push', 'origin', 'main'], { cwd: projectDir, stdio: 'ignore' });
 
-    const result = spawnSync('bash', [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'sync', '--no-install'], {
+    const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'sync', '--no-install'], {
       cwd: projectDir,
       encoding: 'utf8',
       env: {

@@ -24,7 +24,11 @@ describe('ensureAntigravityAgentKeySidecar', () => {
       assert.equal(env.CAT_CAFE_AGENT_KEY_FILE, filePath);
       assert.ok(env.CAT_CAFE_AGENT_KEY_FILES, 'variant key file map should be exported');
       assert.equal(env.CAT_CAFE_AGENT_KEY_SECRET, undefined);
-      assert.equal(mode, 0o600);
+      if (process.platform !== 'win32') {
+        assert.equal(mode, 0o600);
+      } else {
+        assert.equal((mode & 0o600) === 0o600, true);
+      }
       assert.equal(result.filePath, filePath);
       assert.equal(result.agentKeyFiles.antigravity, filePath);
       assert.equal(verify.ok, true);

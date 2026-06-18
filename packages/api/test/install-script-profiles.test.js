@@ -13,9 +13,19 @@ import {
   runSourceOnlySnippet,
   spawnSync,
   symlinkSync,
+  toBashPath,
+  toComparablePath,
   tmpdir,
   writeFileSync,
 } from './install-script-test-helpers.js';
+
+function catCafeDir(path) {
+  return `${toBashPath(path)}/.cat-cafe`;
+}
+
+function assertSamePath(actual, expected, message) {
+  assert.equal(toComparablePath(actual), toComparablePath(expected), message);
+}
 
 function withRepoWorktree(repoPrefix, worktreePrefix, branchName, callback) {
   const repoRoot = mkdtempSync(join(tmpdir(), repoPrefix));
@@ -38,13 +48,13 @@ test('resolve_provider_profiles_dir uses the canonical repo root for git worktre
     'feature/profiles-root',
     ({ canonicalRepoRoot, worktreeRoot }) => {
       const output = runSourceOnlySnippet(`
-PROJECT_DIR="${worktreeRoot}"
-PROJECT_ALLOWED_ROOTS="${canonicalRepoRoot}"
+PROJECT_DIR="${toBashPath(worktreeRoot)}"
+PROJECT_ALLOWED_ROOTS="${toBashPath(canonicalRepoRoot)}"
 unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-      assert.equal(output, join(canonicalRepoRoot, '.cat-cafe'));
+      assertSamePath(output, catCafeDir(canonicalRepoRoot));
     },
   );
 });
@@ -56,13 +66,13 @@ test('resolve_provider_profiles_dir stays local when the canonical repo root is 
     'feature/profiles-allowlist',
     ({ worktreeRoot }) => {
       const output = runSourceOnlySnippet(`
-PROJECT_DIR="${worktreeRoot}"
+PROJECT_DIR="${toBashPath(worktreeRoot)}"
 PROJECT_ALLOWED_ROOTS="/opt/allowed-only"
 unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-      assert.equal(output, join(worktreeRoot, '.cat-cafe'));
+      assertSamePath(output, catCafeDir(worktreeRoot));
     },
   );
 });
@@ -73,15 +83,16 @@ test('resolve_provider_profiles_dir accepts non-canonical allowlist roots that r
     'clowder-install-profiles-normalized-worktree',
     'feature/profiles-normalized-root',
     ({ canonicalRepoRoot, worktreeRoot }) => {
-      const nonCanonicalAllowedRoot = `${canonicalRepoRoot}/../${basename(canonicalRepoRoot)}`;
+      const canonicalRepoRootForBash = toBashPath(canonicalRepoRoot);
+      const nonCanonicalAllowedRoot = `${canonicalRepoRootForBash}/../${canonicalRepoRootForBash.split('/').pop()}`;
       const output = runSourceOnlySnippet(`
-PROJECT_DIR="${worktreeRoot}"
+PROJECT_DIR="${toBashPath(worktreeRoot)}"
 PROJECT_ALLOWED_ROOTS="${nonCanonicalAllowedRoot}"
 unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-      assert.equal(output, join(canonicalRepoRoot, '.cat-cafe'));
+      assertSamePath(output, catCafeDir(canonicalRepoRoot));
     },
   );
 });
@@ -99,13 +110,13 @@ test('resolve_provider_profiles_dir rejects symlink-only allowlist aliases that 
         symlinkSync(canonicalRepoRoot, aliasRoot);
 
         const output = runSourceOnlySnippet(`
-PROJECT_DIR="${worktreeRoot}"
-PROJECT_ALLOWED_ROOTS="${aliasRoot}"
+PROJECT_DIR="${toBashPath(worktreeRoot)}"
+PROJECT_ALLOWED_ROOTS="${toBashPath(aliasRoot)}"
 unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-        assert.equal(output, join(worktreeRoot, '.cat-cafe'));
+        assertSamePath(output, catCafeDir(worktreeRoot));
       },
     );
   } finally {
@@ -150,13 +161,13 @@ test('resolve_provider_profiles_dir stays local for submodules (not the parent r
     }
 
     const output = runSourceOnlySnippet(`
-PROJECT_DIR="${childDir}"
+PROJECT_DIR="${toBashPath(childDir)}"
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-    const parentCatCafe = join(realpathSync(parentRepo), '.cat-cafe');
+    const parentCatCafe = catCafeDir(realpathSync(parentRepo));
     assert.notEqual(output, parentCatCafe, 'Must NOT write profiles to parent repo');
-    assert.equal(output, join(childDir, '.cat-cafe'), 'Must stay local to the child project');
+    assertSamePath(output, catCafeDir(childDir), 'Must stay local to the child project');
   } finally {
     rmSync(parentRepo, { recursive: true, force: true });
   }
@@ -172,13 +183,13 @@ test('resolve_provider_profiles_dir stays local for nested archive inside anothe
     writeFileSync(join(archiveDir, 'package.json'), '{"name":"clowder-ai"}\n', 'utf8');
 
     const output = runSourceOnlySnippet(`
-PROJECT_DIR="${archiveDir}"
+PROJECT_DIR="${toBashPath(archiveDir)}"
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-    const outerCatCafe = join(realpathSync(outerRepo), '.cat-cafe');
+    const outerCatCafe = catCafeDir(realpathSync(outerRepo));
     assert.notEqual(output, outerCatCafe, 'Must NOT write profiles to outer repo');
-    assert.equal(output, join(archiveDir, '.cat-cafe'), 'Must stay local to the archive');
+    assertSamePath(output, catCafeDir(archiveDir), 'Must stay local to the archive');
   } finally {
     rmSync(outerRepo, { recursive: true, force: true });
   }
@@ -200,13 +211,13 @@ test('resolve_provider_profiles_dir rejects forged .git file pointing at another
     writeFileSync(join(impostorDir, 'scripts', 'install.sh'), '', 'utf8');
 
     const output = runSourceOnlySnippet(`
-PROJECT_DIR="${impostorDir}"
+PROJECT_DIR="${toBashPath(impostorDir)}"
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-    const victimCatCafe = join(realpathSync(victimRepo), '.cat-cafe');
+    const victimCatCafe = catCafeDir(realpathSync(victimRepo));
     assert.notEqual(output, victimCatCafe, 'Must NOT write profiles to victim repo (forged .git)');
-    assert.equal(output, join(impostorDir, '.cat-cafe'), 'Must stay local when gitdir back-ref does not match');
+    assertSamePath(output, catCafeDir(impostorDir), 'Must stay local when gitdir back-ref does not match');
   } finally {
     rmSync(realWorktreeDir, { recursive: true, force: true });
     rmSync(victimRepo, { recursive: true, force: true });

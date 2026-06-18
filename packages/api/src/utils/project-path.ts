@@ -19,7 +19,7 @@ import { delimiter, relative, resolve, win32 } from 'node:path';
 export function getDefaultDeniedRoots(platformName = platform()): string[] {
   if (platformName === 'win32') {
     const systemRoot = process.env.SYSTEMROOT ?? 'C:\\Windows';
-    return [resolve(systemRoot)];
+    return [resolve(systemRoot), '/proc', '/sys', '/dev', '/boot', '/sbin', '/run'];
   }
   if (platformName === 'darwin') {
     return ['/dev', '/sbin', '/System'];
@@ -32,10 +32,30 @@ function DENIED_ROOTS(): string[] {
   const envDenied = process.env.PROJECT_DENIED_ROOTS;
   const defaults = getDefaultDeniedRoots();
   if (envDenied?.trim()) {
-    const custom = envDenied.split(delimiter).filter(Boolean);
+    const custom = splitPathList(envDenied);
     return [...new Set([...defaults, ...custom])];
   }
   return defaults;
+}
+
+function splitPathList(value: string): string[] {
+  if (delimiter !== ';') return value.split(delimiter).filter(Boolean);
+  if (value.includes(';')) return value.split(';').filter(Boolean);
+
+  const parts: string[] = [];
+  let start = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    if (value[i] !== ':') continue;
+    const isDriveColon =
+      i === start + 1 &&
+      /^[A-Za-z]$/.test(value[i - 1] ?? '') &&
+      (value[i + 1] === '\\' || value[i + 1] === '/');
+    if (isDriveColon) continue;
+    parts.push(value.slice(start, i));
+    start = i + 1;
+  }
+  parts.push(value.slice(start));
+  return parts.filter(Boolean);
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +79,7 @@ function legacyDefaultRoots(platformName = platform()): string[] {
 function LEGACY_ALLOWED_ROOTS(): string[] | null {
   const envRoots = process.env.PROJECT_ALLOWED_ROOTS;
   if (!envRoots?.trim()) return null;
-  const custom = envRoots.split(delimiter).filter(Boolean);
+  const custom = splitPathList(envRoots);
   const append = process.env.PROJECT_ALLOWED_ROOTS_APPEND === 'true';
   return append ? [...new Set([...legacyDefaultRoots(), ...custom])] : custom;
 }

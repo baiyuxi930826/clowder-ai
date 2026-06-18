@@ -20,6 +20,7 @@ async function createTestStore() {
 
   const { SqliteEvidenceStore } = await import('../dist/domains/memory/SqliteEvidenceStore.js');
   const store = new SqliteEvidenceStore(dbPath);
+  stores.push(store);
   await store.initialize();
   return { store };
 }
@@ -27,6 +28,7 @@ async function createTestStore() {
 // ─── Temp directory management ───────────────────────────────────────
 
 const tmpDirs = [];
+const stores = [];
 
 async function createTmpDir() {
   const dir = await mkdtemp(join(tmpdir(), 'pack-knowledge-'));
@@ -35,6 +37,11 @@ async function createTmpDir() {
 }
 
 afterEach(async () => {
+  for (const store of stores) {
+    store.close?.();
+  }
+  stores.length = 0;
+
   for (const dir of tmpDirs) {
     await rm(dir, { recursive: true, force: true });
   }

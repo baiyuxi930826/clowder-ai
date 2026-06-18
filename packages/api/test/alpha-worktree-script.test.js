@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,48 @@ const nodeRuntimeGuardSource = join(__dirname, '..', '..', '..', 'scripts', 'lib
 const tempDirs = [];
 
 process.env.CAT_CAFE_SKIP_NODE_RUNTIME_GUARD = '1';
+
+function pathEntries() {
+  return (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+}
+
+function resolveBash() {
+  if (process.platform !== 'win32') return 'bash';
+  const candidates = [
+    process.env.BASH,
+    'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files\\Git\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
+    ...pathEntries().map((entry) => `${entry.replace(/[\\/]$/, '')}\\bash.exe`),
+  ].filter(Boolean);
+  const bash = candidates.find((candidate) => existsSync(candidate) && !/\\(System32|WindowsApps)\\bash\.exe$/i.test(candidate));
+  if (!bash) throw new Error('usable bash not found');
+  return bash;
+}
+
+function toBashPath(value) {
+  if (process.platform !== 'win32') return value;
+  const result = spawnSync(resolveBash(), ['-lc', 'cygpath -u "$1"', '_', value], {
+    encoding: 'utf8',
+  });
+  if (result.status === 0 && result.stdout.trim()) return result.stdout.trim();
+  return value.replace(/\\/g, '/');
+}
+
+function bashPathForTestBin(binDir) {
+  if (process.platform !== 'win32') {
+    return `${binDir}${delimiter}${process.env.PATH}`;
+  }
+
+  const bash = resolveBash();
+  const bashDir = dirname(bash);
+  const gitUsrBin = /[\\/]usr[\\/]bin$/i.test(bashDir) ? bashDir : join(dirname(bashDir), 'usr', 'bin');
+  const entries = [binDir, gitUsrBin, bashDir, ...pathEntries()]
+    .filter(Boolean)
+    .map(toBashPath);
+  return Array.from(new Set(entries)).join(':');
+}
 
 function createTempProject(name) {
   const projectDir = mkdtempSync(join(tmpdir(), `${name}-`));
@@ -111,12 +153,12 @@ function initProjectWithAlphaWorktree(projectDir) {
 function runAlpha(projectDir, alphaDir, extraArgs = []) {
   const { binDir, logFile } = createPnpmStub(projectDir);
   const result = spawnSync(
-    'bash',
+    resolveBash(),
     [
-      join(projectDir, 'scripts', 'alpha-worktree.sh'),
+      toBashPath(join(projectDir, 'scripts', 'alpha-worktree.sh')),
       'start',
       '--dir',
-      alphaDir,
+      toBashPath(alphaDir),
       '--no-sync',
       '--no-quick',
       ...extraArgs,
@@ -126,7 +168,7 @@ function runAlpha(projectDir, alphaDir, extraArgs = []) {
       encoding: 'utf8',
       env: {
         ...process.env,
-        PATH: `${binDir}:${process.env.PATH}`,
+        PATH: bashPathForTestBin(binDir),
         ALPHA_TEST_PNPM_LOG: logFile,
         CAT_CAFE_ALPHA_FRONTEND_PORT: '19511',
         CAT_CAFE_ALPHA_API_PORT: '19512',

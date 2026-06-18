@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { delimiter, isAbsolute, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import {
@@ -44,6 +44,40 @@ function restoreEnv() {
       process.env[key] = value;
     }
   }
+}
+
+function resolvePosixShell() {
+  if (process.platform !== 'win32') return 'sh';
+  const pathEntries = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
+  const candidates = [
+    process.env.SHELL,
+    process.env.BASH,
+    'C:\\Program Files\\Git\\usr\\bin\\sh.exe',
+    'C:\\Program Files\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files\\Git\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\usr\\bin\\sh.exe',
+    'C:\\Program Files (x86)\\Git\\usr\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
+    ...pathEntries.flatMap((entry) => {
+      const trimmed = entry.replace(/[\\/]$/, '');
+      return [`${trimmed}\\sh.exe`, `${trimmed}\\bash.exe`];
+    }),
+  ].filter(Boolean);
+
+  return candidates.find(
+    (candidate) =>
+      /\\(?:ba)?sh\.exe$/i.test(candidate) &&
+      existsSync(candidate) &&
+      !/\\(System32|WindowsApps)\\(?:ba)?sh\.exe$/i.test(candidate),
+  );
+}
+
+function readEnvViaShell(envFilePath, name) {
+  const shell = resolvePosixShell();
+  assert.ok(shell, 'A usable POSIX shell is required for env-file sourcing assertions');
+  return execFileSync(shell, ['-lc', `set -a; . "${envFilePath}"; printf '%s' "$${name}"`], {
+    encoding: 'utf8',
+  }).trim();
 }
 
 describe('env-registry', () => {
@@ -277,7 +311,7 @@ describe('GET /api/config/env-summary (route)', () => {
     assert.ok(dataDirs, 'paths.dataDirs should exist');
     for (const key of ['auditLogs', 'cliArchive', 'redisDevSandbox', 'uploads']) {
       assert.ok(dataDirs[key], `dataDirs.${key} should exist`);
-      assert.ok(dataDirs[key].startsWith('/'), `dataDirs.${key} should be absolute, got: ${dataDirs[key]}`);
+      assert.ok(isAbsolute(dataDirs[key]), `dataDirs.${key} should be absolute, got: ${dataDirs[key]}`);
     }
 
     await app.close();
@@ -302,7 +336,7 @@ describe('GET /api/config/env-summary (route)', () => {
         LOG_DIR_PATH,
         'runtimeLogs MUST equal logger LOG_DIR_PATH (R3+R4 single-source fix)',
       );
-      assert.ok(body.paths.dataDirs.runtimeLogs.startsWith('/'), 'absolute path');
+      assert.ok(isAbsolute(body.paths.dataDirs.runtimeLogs), 'absolute path');
     } finally {
       await app.close();
     }
@@ -411,9 +445,7 @@ describe('PATCH /api/config/env (route)', () => {
       const persisted = readFileSync(envFilePath, 'utf8');
       assert.match(persisted, /^FRONTEND_URL="https:\/\/proxy\.example\/\\\$HOME\/\\\$\(whoami\)\/\\`whoami\\`"$/m);
 
-      const sourced = execFileSync('sh', ['-lc', `set -a; . "${envFilePath}"; printf '%s' "$FRONTEND_URL"`], {
-        encoding: 'utf8',
-      }).trim();
+      const sourced = readEnvViaShell(envFilePath, 'FRONTEND_URL');
       assert.equal(sourced, literal);
     } finally {
       await app.close();
@@ -451,9 +483,7 @@ describe('PATCH /api/config/env (route)', () => {
       assert.match(persisted, /^FRONTEND_URL="line1\\\\r\\\\nline2\\\\nline3"$/m);
       assert.equal(persisted.trimEnd().split('\n').length, 1);
 
-      const sourced = execFileSync('sh', ['-lc', `set -a; . "${envFilePath}"; printf '%s' "$FRONTEND_URL"`], {
-        encoding: 'utf8',
-      }).trim();
+      const sourced = readEnvViaShell(envFilePath, 'FRONTEND_URL');
       assert.equal(sourced, 'line1\\r\\nline2\\nline3');
     } finally {
       await app.close();

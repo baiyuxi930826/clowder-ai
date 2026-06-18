@@ -90,6 +90,10 @@ export function resolveSkillsSourceDir(): string {
 
 type CatCafeSkillPolicyInfo = { source: 'cat-cafe'; enabled: boolean; mountPaths?: string[] };
 
+function resolveHomeDir(): string {
+  return process.env.HOME || homedir();
+}
+
 async function loadDisabledCatCafeSkillNames(projectRoot: string): Promise<Set<string>> {
   const config = await readCapabilitiesConfig(projectRoot);
   return new Set(
@@ -142,7 +146,7 @@ export const skillsRoutes: FastifyPluginAsync<SkillsRouteOptions> = async (app, 
       }
       projectRoot = validated;
     }
-    const home = homedir();
+    const home = resolveHomeDir();
     const mainRepo = opts.mainProjectRoot ?? (await resolveMainRepoPath());
     const mountRules = await readMountRules(projectRoot, mainRepo);
     const enabledMountPoints = STANDARD_MOUNT_POINT_IDS.filter((id) => mountRules.mountPoints[id].enabled);

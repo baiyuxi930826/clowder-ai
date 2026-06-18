@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import {
   ClaudeInteractivePtyCarrierService,
@@ -816,11 +816,14 @@ describe(
         terminalTimeoutMs: 1_000,
       });
 
+      const uploadDir = '/tmp/fake-uploads';
+      const expectedUploadDir = resolve(uploadDir);
+
       await collect(
         carrier.invoke('test prompt', {
           signal: ac.signal,
           contentBlocks: [{ type: 'image', url: '/uploads/test-image.png' }],
-          uploadDir: '/tmp/fake-uploads',
+          uploadDir,
         }),
       );
 
@@ -829,7 +832,7 @@ describe(
       assert.ok(addDirIdx !== -1, '--add-dir should be in extraArgs when contentBlocks contains an image');
       assert.equal(
         capturedExtraArgs[addDirIdx + 1],
-        '/tmp/fake-uploads',
+        expectedUploadDir,
         'the directory after --add-dir must be the resolved upload directory',
       );
     });
@@ -856,10 +859,13 @@ describe(
         terminalTimeoutMs: 5_000,
       });
 
+      const uploadDir = '/tmp/fake-uploads';
+      const expectedImagePath = resolve(uploadDir, 'sample.png');
+
       await collect(
         carrier.invoke('hello world', {
           contentBlocks: [{ type: 'image', url: '/uploads/sample.png' }],
-          uploadDir: '/tmp/fake-uploads',
+          uploadDir,
         }),
       );
 
@@ -869,8 +875,8 @@ describe(
         `prompt must contain '[Local image path:' hint; got: "${capturedPrompt.slice(0, 200)}"`,
       );
       assert.ok(
-        capturedPrompt.includes('/tmp/fake-uploads/sample.png'),
-        `hint must include resolved absolute path '/tmp/fake-uploads/sample.png'; got: "${capturedPrompt.slice(0, 200)}"`,
+        capturedPrompt.includes(expectedImagePath),
+        `hint must include resolved absolute path '${expectedImagePath}'; got: "${capturedPrompt.slice(0, 200)}"`,
       );
       // Original prompt text must still be present (hint is appended, not replacing)
       assert.ok(
@@ -1009,9 +1015,10 @@ describe(
 describe('ptyTranscriptDir: respects custom effectiveHome (F230 R8 P2)', () => {
   it('uses provided effectiveHome instead of process homedir()', () => {
     const result = ptyTranscriptDir('/home/user/my-project', '/custom/home');
+    const expected = join('/custom/home', '.claude', 'projects', '-home-user-my-project');
     assert.equal(
       result,
-      '/custom/home/.claude/projects/-home-user-my-project',
+      expected,
       'must use effectiveHome, not process homedir()',
     );
   });

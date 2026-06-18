@@ -26,6 +26,11 @@ import type { IStreamableOutboundAdapter } from '../OutboundDeliveryHook.js';
 import type { FeishuTokenManager } from './FeishuTokenManager.js';
 import { formatFeishuCard } from './feishu-card-formatter.js';
 
+function basenameForUpload(value: string | undefined, fallback = 'file'): string {
+  const name = value?.split(/[\\/]/).pop()?.trim();
+  return name || fallback;
+}
+
 export interface FeishuAttachment {
   type: 'image' | 'file' | 'audio';
   feishuKey: string;
@@ -425,7 +430,7 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
       }
     }
 
-    const originalFileName = displayFileName ?? absPath.split('/').pop() ?? 'file';
+    const originalFileName = basenameForUpload(displayFileName ?? absPath);
 
     try {
       return await this.uploadToFeishuInner(uploadPath, type, token, originalFileName);
@@ -463,7 +468,7 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
       return imageKey ? { imageKey } : null;
     }
 
-    const fileName = originalFileName ?? absPath.split('/').pop() ?? 'file';
+    const fileName = basenameForUpload(originalFileName ?? absPath);
     const fileType = type === 'audio' ? 'opus' : inferFeishuFileType(fileName);
     const uploadFileName = type === 'audio' ? fileName.replace(/\.\w+$/, '.opus') : fileName;
     form.append('file_type', fileType);
@@ -493,11 +498,7 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
    * Feishu requires opus for msg_type: audio — wav/mp3/ogg are rejected.
    */
   private async convertToOpus(absPath: string): Promise<string | null> {
-    const baseName =
-      absPath
-        .split('/')
-        .pop()
-        ?.replace(/\.\w+$/, '') ?? 'audio';
+    const baseName = basenameForUpload(absPath, 'audio').replace(/\.\w+$/, '');
     const opusPath = join(tmpdir(), `cat-cafe-feishu-${baseName}-${Date.now()}.opus`);
     try {
       await execFileAsync('ffmpeg', ['-i', absPath, '-acodec', 'libopus', '-ac', '1', '-ar', '16000', '-y', opusPath], {

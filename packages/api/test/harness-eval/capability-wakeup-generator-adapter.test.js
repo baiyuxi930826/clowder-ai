@@ -230,8 +230,8 @@ describe('createCapabilityWakeupGeneratorAdapter', () => {
 
     assert.deepEqual(resolveCalledWith, selector, 'adapter passes selector to provider unchanged');
     assert.deepEqual(resolveScope, { ownerUserId: 'default-user' });
-    assert.match(result.verdictPath, /verdicts\/vhp-cw-adapter-test\.md$/);
-    assert.match(result.bundleDir, /bundles\/vhp-cw-adapter-test$/);
+    assert.equal(result.verdictPath, join(harnessFeedbackRoot, 'verdicts', 'vhp-cw-adapter-test.md'));
+    assert.equal(result.bundleDir, join(harnessFeedbackRoot, 'bundles', 'vhp-cw-adapter-test'));
     // cloud R3 P1: cw generator writes raw inputs (trials.json + summary.json) at
     // `<repoRoot>/generated/capability-wakeup/<verdictId>/` referenced in provenance.json.
     // Adapter MUST forward rawInputDir via extraStagedPaths or auto-PR omits raw inputs

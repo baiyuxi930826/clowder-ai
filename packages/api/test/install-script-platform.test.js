@@ -88,6 +88,10 @@ test('PLATFORM variable is set correctly in source-only mode', () => {
   const output = runSourceOnlySnippet(`
 printf '%s' "$PLATFORM"
 `);
+  if (process.platform === 'win32') {
+    assert.match(output, /^(MINGW|MSYS|CYGWIN)/);
+    return;
+  }
   const expected = process.platform === 'darwin' ? 'Darwin' : 'Linux';
   assert.equal(output, expected);
 });

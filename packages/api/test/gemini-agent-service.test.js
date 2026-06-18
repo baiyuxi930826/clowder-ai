@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { describe, mock, test } from 'node:test';
 import Database from 'better-sqlite3';
@@ -120,6 +120,15 @@ function writeGeminiJsonlSession(home, projectDir, sessionId, messages) {
   const lines = [{ sessionId }, ...messages].map((entry) => JSON.stringify(entry));
   writeFileSync(path, `${lines.join('\n')}\n`);
   return path;
+}
+
+function cliCommandName(command) {
+  return basename(command).replace(/\.(cmd|exe|bat)$/i, '');
+}
+
+function isChildPath(parent, child) {
+  const rel = relative(parent, child);
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 }
 
 // ===== gemini-cli adapter tests =====
@@ -488,7 +497,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     assert.match(done?.metadata?.model ?? '', /antigravity-cli/);
 
     const call = spawnFn.mock.calls[0];
-    assert.ok(call.arguments[0] === 'agy' || call.arguments[0].endsWith('/agy'));
+    assert.equal(cliCommandName(call.arguments[0]), 'agy');
     const args = call.arguments[1];
     assert.ok(args.includes('--print'));
     assert.ok(args.includes('--print-timeout'));
@@ -1382,7 +1391,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       const cwdBase = join(profileRoot, 'gemini', 'cwd');
       const spawnCwd = call.arguments[2].cwd;
       assert.ok(
-        spawnCwd.startsWith(`${cwdBase}/`) && spawnCwd !== cwdBase,
+        isChildPath(cwdBase, spawnCwd),
         `spawn cwd 应是 profile cwd base 下 per-worktree 子目录，实际 ${spawnCwd}`,
       );
       assert.equal(
@@ -1440,7 +1449,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
       const base = join(cwdRoot, 'gemini');
       const spawnCwd = call.arguments[2].cwd;
       assert.ok(
-        spawnCwd.startsWith(`${base}/`) && spawnCwd !== base,
+        isChildPath(base, spawnCwd),
         `no-profile spawn cwd 应是 base 下 per-worktree 子目录，实际 ${spawnCwd}`,
       );
       const done = collected.find((m) => m.type === 'done');
@@ -1484,7 +1493,7 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     const addDirVal = args[addDirIdx + 1];
     assert.notEqual(addDirVal, '.', '不能透传相对路径（会相对 sandbox cwd 解析 → 授权错目录）');
     assert.equal(addDirVal, resolve('.'), '--add-dir 必须是绝对路径（resolve(".") = process.cwd()）');
-    assert.ok(addDirVal.startsWith('/'), 'normalize 后必须是绝对路径');
+    assert.ok(isAbsolute(addDirVal), 'normalize 后必须是绝对路径');
   });
 
   test('fails closed when AGY observed model differs from the configured profile model', async () => {
@@ -1834,12 +1843,12 @@ describe('GeminiAgentService (antigravity-cli adapter)', () => {
     assert.equal(text?.content, 'AGY_OVERRIDE_OK');
     assert.equal(spawnFn.mock.callCount(), 0);
     assert.equal(capturedOpts?.outputMode, 'plainText');
-    assert.ok(capturedOpts?.command === 'agy' || capturedOpts?.command.endsWith('/agy'));
+    assert.equal(cliCommandName(capturedOpts?.command ?? ''), 'agy');
     // F210 cache-leak fix: spawn cwd 不再是 workingDirectory（AGY 写 cwd-relative cache/projects.json
     // 会泄漏到 repo），而是默认 sandbox 下 per-worktree 子目录（无 agyProfile，catId='gemini'，cloud P1）。
     assert.notEqual(capturedOpts?.cwd, '/tmp/agy-override', 'spawn cwd 不应是 workingDirectory（cache leak）');
     assert.ok(
-      capturedOpts?.cwd?.includes('/.cat-cafe/agy-cwd/gemini/'),
+      capturedOpts?.cwd?.includes(join('.cat-cafe', 'agy-cwd', 'gemini')),
       `spawn cwd 应是默认 cwd sandbox 下 per-worktree 子目录，实际 ${capturedOpts?.cwd}`,
     );
     assert.equal(capturedOpts?.invocationId, 'inv-agy-override');
@@ -2338,7 +2347,7 @@ describe('GeminiAgentService (adapter selection)', () => {
       const call = spawnFn.mock.calls[0];
       const spawnedCommand = call.arguments[0];
       assert.ok(
-        spawnedCommand === 'agy' || spawnedCommand.endsWith('/agy'),
+        cliCommandName(spawnedCommand) === 'agy',
         `Expected agy command, got: ${spawnedCommand}`,
       );
       assert.ok(call.arguments[1].includes('--print'));
@@ -2366,7 +2375,7 @@ describe('GeminiAgentService (adapter selection)', () => {
       const call = spawnFn.mock.calls[0];
       const spawnedCommand = call.arguments[0];
       assert.ok(
-        spawnedCommand === 'gemini' || spawnedCommand.endsWith('/gemini'),
+        cliCommandName(spawnedCommand) === 'gemini',
         `Expected gemini command, got: ${spawnedCommand}`,
       );
       assert.ok(call.arguments[1].includes('stream-json'), 'gemini-cli fallback should keep NDJSON output');

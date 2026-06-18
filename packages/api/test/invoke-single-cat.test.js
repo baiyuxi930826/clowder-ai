@@ -5681,8 +5681,9 @@ describe('invokeSingleCat audit events (P1 fix)', () => {
     assert.equal(mcpCafe.type, 'local');
     assert.equal(mcpCafe.command.length, 2);
     assert.equal(mcpCafe.command[0], 'node');
+    const normalizedMcpCommand = mcpCafe.command[1].replaceAll('\\', '/');
     assert.ok(
-      mcpCafe.command[1].endsWith('/packages/mcp-server/dist/index.js'),
+      normalizedMcpCommand.endsWith('/packages/mcp-server/dist/index.js'),
       `mcp command[1] must point to mcp-server entry: ${mcpCafe.command[1]}`,
     );
     // Config file should be cleaned up after invocation

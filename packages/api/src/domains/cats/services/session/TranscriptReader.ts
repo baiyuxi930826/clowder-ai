@@ -12,6 +12,11 @@ import { createReadStream } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import {
+  decodeTranscriptPathSegment,
+  transcriptSessionDir,
+  transcriptThreadDir,
+} from './transcript-paths.js';
 
 export interface TranscriptEvent {
   v: number;
@@ -163,7 +168,7 @@ export class TranscriptReader {
     const needle = query.toLowerCase();
 
     // Find all session directories for this thread
-    const threadDir = join(this.dataDir, 'threads', threadId);
+    const threadDir = transcriptThreadDir(this.dataDir, threadId);
     let catDirs: string[];
     try {
       catDirs = await readdir(threadDir);
@@ -171,10 +176,11 @@ export class TranscriptReader {
       return [];
     }
 
-    for (const catId of catDirs) {
+    for (const catDirName of catDirs) {
+      const catId = decodeTranscriptPathSegment(catDirName);
       if (opts?.cats && !opts.cats.includes(catId)) continue;
 
-      const sessionsDir = join(threadDir, catId, 'sessions');
+      const sessionsDir = join(threadDir, catDirName, 'sessions');
       let sessionDirs: string[];
       try {
         sessionDirs = await readdir(sessionsDir);
@@ -182,11 +188,12 @@ export class TranscriptReader {
         continue;
       }
 
-      for (const sessionId of sessionDirs) {
+      for (const sessionDirName of sessionDirs) {
+        const sessionId = decodeTranscriptPathSegment(sessionDirName);
         if (opts?.sessionIds && !opts.sessionIds.includes(sessionId)) continue;
         if (hits.length >= limit) break;
 
-        const sessionDir = join(sessionsDir, sessionId);
+        const sessionDir = join(sessionsDir, sessionDirName);
 
         // Search digests
         if (scope === 'digests' || scope === 'both') {
@@ -356,7 +363,7 @@ export class TranscriptReader {
   }
 
   private sessionDir(threadId: string, catId: string, sessionId: string): string {
-    return join(this.dataDir, 'threads', threadId, catId, 'sessions', sessionId);
+    return transcriptSessionDir(this.dataDir, threadId, catId, sessionId);
   }
 
   /** Parse a handoff digest markdown file with YAML frontmatter. */

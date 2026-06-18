@@ -25,6 +25,15 @@ function readSideEffectAuditEntriesByInvocation(invocationId) {
     .filter((entry) => entry.invocationId === invocationId);
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function promptPathPattern(value) {
+  const jsonEscapedValue = JSON.stringify(value).slice(1, -1);
+  return new RegExp(`(?:${escapeRegExp(value)}|${escapeRegExp(jsonEscapedValue)})`);
+}
+
 describe('AntigravityAgentService (Bridge) — fatal errors', () => {
   test('model_capacity retries on a fresh cascade and recovers without surfacing a final error', async () => {
     const bridge = createMockBridge();
@@ -2719,7 +2728,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     assert.match(resumedPrompt, /Clowder AI Antigravity safe auto-resume/);
     assert.match(resumedPrompt, /continue_without_repeating_completed_side_effects/);
     assert.match(resumedPrompt, /tier2_auto_probe_owned/);
-    assert.match(resumedPrompt, new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(resumedPrompt, promptPathPattern(target));
 
     const record = await supervisorStore.get('inv-acg6-tier2', 'cascade-acg6-tier2-1');
     assert.ok(record, 'supervisor should retain the first cascade auto-resume record');
@@ -2813,7 +2822,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     assert.match(resumedPrompt, /Clowder AI Antigravity safe auto-resume/);
     assert.match(resumedPrompt, /continue_without_repeating_completed_side_effects/);
     assert.match(resumedPrompt, /tier2_auto_probe_owned/);
-    assert.match(resumedPrompt, new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(resumedPrompt, promptPathPattern(target));
 
     const record = await supervisorStore.get('inv-acg6-empty', 'cascade-acg6-empty-1');
     assert.ok(record, 'supervisor should retain the empty_response auto-resume record');
@@ -2916,7 +2925,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     assert.match(secondResumePrompt, /Clowder AI Antigravity safe auto-resume/);
     assert.match(secondResumePrompt, /continue_without_repeating_completed_side_effects/);
     assert.match(secondResumePrompt, /tier2_auto_probe_owned/);
-    assert.match(secondResumePrompt, new RegExp(target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.match(secondResumePrompt, promptPathPattern(target));
   });
 
   test('AC-G6: autoResume=false keeps Tier 2 interruption on manual recovery path', async () => {

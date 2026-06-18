@@ -50,6 +50,7 @@ describe('AC-G11 Task Outcome Signal Chain E2E', () => {
   });
 
   after(() => {
+    store?.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 

@@ -61,10 +61,14 @@ function sanitizeProfileId(value: string): string {
   return sanitized;
 }
 
-function expandHomePath(path: string): string {
-  if (path === '~') return homedir();
-  if (path.startsWith(`~${sep}`)) return join(homedir(), path.slice(2));
-  return path;
+function activeHomeDir(): string {
+  return process.env.HOME || homedir();
+}
+
+function expandHomePath(value: string): string {
+  if (value === '~') return activeHomeDir();
+  if (value.startsWith('~/') || value.startsWith('~\\')) return join(activeHomeDir(), value.slice(2));
+  return value;
 }
 
 function resolveUnder(root: string, segment: string): string {
@@ -126,7 +130,8 @@ function canonicalProfileHomePath(homeRoot: string | null, homePath: string): st
 }
 
 function realUserHomePath(): string {
-  return tryRealpath(homedir()) ?? resolve(homedir());
+  const home = activeHomeDir();
+  return tryRealpath(home) ?? resolve(home);
 }
 
 export function resolveAgyProfile(input: ResolveAgyProfileInput): AgyProfile | null {
@@ -136,7 +141,7 @@ export function resolveAgyProfile(input: ResolveAgyProfileInput): AgyProfile | n
   const profileId = sanitizeProfileId(config.profileId ?? input.catId);
   const homeRoot = resolve(
     expandHomePath(
-      config.homeRoot ?? process.env.CAT_CAFE_AGY_PROFILE_ROOT ?? join(homedir(), '.cat-cafe', 'agy-profiles'),
+      config.homeRoot ?? process.env.CAT_CAFE_AGY_PROFILE_ROOT ?? join(activeHomeDir(), '.cat-cafe', 'agy-profiles'),
     ),
   );
   const homePath = resolveUnder(homeRoot, profileId);
@@ -204,7 +209,7 @@ export function resolveAgySpawnCwd(agyProfile: AgyProfile | null, catId: string,
   const base = agyProfile
     ? agyProfile.cwdPath
     : resolveUnder(
-        resolve(expandHomePath(process.env.CAT_CAFE_AGY_CWD_ROOT ?? join(homedir(), '.cat-cafe', 'agy-cwd'))),
+        resolve(expandHomePath(process.env.CAT_CAFE_AGY_CWD_ROOT ?? join(activeHomeDir(), '.cat-cafe', 'agy-cwd'))),
         sanitizeProfileId(catId),
       );
   const sandbox = join(base, workspaceKey);

@@ -51,6 +51,7 @@ describe('F148 Phase B: search_evidence threadId filter (AC-B1)', () => {
   });
 
   after(() => {
+    store?.close();
     if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
   });
 

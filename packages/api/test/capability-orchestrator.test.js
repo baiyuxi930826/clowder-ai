@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { chmod, lstat, mkdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { catRegistry } from '@cat-cafe/shared';
 import './helpers/setup-cat-registry.js';
@@ -48,6 +48,23 @@ function makeConfig(capabilities = []) {
 async function writeExecutable(filePath) {
   await writeFile(filePath, '#!/bin/sh\nexit 0\n');
   await chmod(filePath, 0o755);
+}
+
+function portablePath(value) {
+  return String(value).replace(/\\/g, '/');
+}
+
+function serializedTextIncludesPath(text, value) {
+  const raw = String(value);
+  return text.includes(raw) || text.includes(raw.replace(/\\/g, '\\\\')) || portablePath(text).includes(portablePath(raw));
+}
+
+function assertModePreserved(actualMode, expectedMode, message) {
+  if (process.platform !== 'win32') {
+    assert.equal(actualMode, expectedMode, message);
+  } else {
+    assert.equal((actualMode & 0o600) === 0o600, true, message);
+  }
 }
 
 // ────────── Read/Write capabilities.json ──────────
@@ -606,7 +623,7 @@ describe('resolvePencilCommand', () => {
     });
 
     assert.ok(resolved);
-    assert.ok(resolved.command.includes('.vscode/extensions'));
+    assert.ok(portablePath(resolved.command).includes('.vscode/extensions'));
     assert.deepEqual(resolved.args, ['--app', 'vscode']);
   });
 
@@ -698,7 +715,7 @@ describe('buildCatCafeMcpDescriptor', () => {
     const desc = buildCatCafeMcpDescriptor('/project');
     assert.equal(desc.name, 'cat-cafe');
     assert.equal(desc.command, 'node');
-    assert.ok(desc.args[0].includes('mcp-server/dist/index.js'));
+    assert.ok(portablePath(desc.args[0]).includes('mcp-server/dist/index.js'));
     assert.equal(desc.enabled, true);
     assert.equal(desc.source, 'cat-cafe');
   });
@@ -855,7 +872,7 @@ describe('bootstrapCapabilities', () => {
         assert.equal(cap.type, 'mcp');
         assert.ok(cap.mcpServer);
         assert.ok(
-          cap.mcpServer.args[0].includes('/host-repo'),
+          portablePath(cap.mcpServer.args[0]).includes('/host-repo'),
           `${id} MCP serverPath should be built from catCafeRepoRoot`,
         );
       }
@@ -891,7 +908,7 @@ describe('bootstrapCapabilities', () => {
         const cap = config.capabilities.find((c) => c.id === id);
         assert.ok(cap, `${id} should exist`);
         assert.ok(
-          cap.mcpServer?.args[0].startsWith('/home/user/cat-cafe-runtime/'),
+          portablePath(cap.mcpServer?.args[0]).includes('/home/user/cat-cafe-runtime/'),
           `${id} args[0] should resolve under CAT_CAFE_RUNTIME_ROOT, got ${cap.mcpServer?.args[0]}`,
         );
         assert.ok(!cap.mcpServer?.args[0].includes(dir), `${id} args[0] must NOT use the projectRoot positional arg`);
@@ -926,11 +943,11 @@ describe('bootstrapCapabilities', () => {
 
       const collab = config.capabilities.find((c) => c.id === 'cat-cafe-collab');
       assert.ok(
-        collab?.mcpServer?.args[0].startsWith('/runtime-binary/'),
+        portablePath(collab?.mcpServer?.args[0]).includes('/runtime-binary/'),
         `expected runtime path to win, got ${collab?.mcpServer?.args[0]}`,
       );
       assert.ok(
-        !collab?.mcpServer?.args[0].includes('/stale-main-from-resolveMainRepoPath'),
+        !portablePath(collab?.mcpServer?.args[0]).includes('/stale-main-from-resolveMainRepoPath'),
         'CAT_CAFE_RUNTIME_ROOT must override the auto-detected explicit opt',
       );
     } finally {
@@ -957,7 +974,7 @@ describe('bootstrapCapabilities', () => {
 
       const collab = config.capabilities.find((c) => c.id === 'cat-cafe-collab');
       assert.ok(
-        collab?.mcpServer?.args[0].startsWith('/dev-main-repo/'),
+        portablePath(collab?.mcpServer?.args[0]).includes('/dev-main-repo/'),
         `dev mode: explicit opt should win when env unset, got ${collab?.mcpServer?.args[0]}`,
       );
     } finally {
@@ -1608,8 +1625,8 @@ describe('ensureCatCafeMainServer (F193 Phase C semantics)', () => {
       assert.equal(result.migrated, true);
       const limb = result.config.capabilities.find((c) => c.id === 'cat-cafe-limb');
       assert.ok(limb);
-      assert.ok(limb.mcpServer?.args[0].includes('/custom-root'));
-      assert.ok(limb.mcpServer?.args[0].includes('limb.js'));
+      assert.ok(portablePath(limb.mcpServer?.args[0]).includes('/custom-root'));
+      assert.ok(portablePath(limb.mcpServer?.args[0]).includes('limb.js'));
     } finally {
       if (origRuntimeRoot === undefined) delete process.env.CAT_CAFE_RUNTIME_ROOT;
       else process.env.CAT_CAFE_RUNTIME_ROOT = origRuntimeRoot;
@@ -1649,8 +1666,8 @@ describe('ensureCatCafeMainServer (F193 Phase C semantics)', () => {
       const main = result.config.capabilities.find((c) => c.id === 'cat-cafe');
       const memory = result.config.capabilities.find((c) => c.id === 'cat-cafe-memory');
       const external = result.config.capabilities.find((c) => c.id === 'external-tool');
-      assert.ok(main?.mcpServer?.args[0].includes('/stable-root/packages/mcp-server/dist/index.js'));
-      assert.ok(memory?.mcpServer?.args[0].includes('/stable-root/packages/mcp-server/dist/memory.js'));
+      assert.ok(portablePath(main?.mcpServer?.args[0]).includes('/stable-root/packages/mcp-server/dist/index.js'));
+      assert.ok(portablePath(memory?.mcpServer?.args[0]).includes('/stable-root/packages/mcp-server/dist/memory.js'));
       assert.deepEqual(external?.mcpServer?.args, ['ok']);
     } finally {
       if (origRuntimeRoot === undefined) delete process.env.CAT_CAFE_RUNTIME_ROOT;
@@ -1677,7 +1694,7 @@ describe('ensureCatCafeMainServer (F193 Phase C semantics)', () => {
       assert.equal(result.migrated, true, 'env-only realign should migrate');
       const collab = result.config.capabilities.find((c) => c.id === 'cat-cafe-collab');
       assert.ok(
-        collab?.mcpServer?.args[0].includes('/runtime-worktree/packages/mcp-server/dist/collab.js'),
+        portablePath(collab?.mcpServer?.args[0]).includes('/runtime-worktree/packages/mcp-server/dist/collab.js'),
         `expected runtime path, got ${collab?.mcpServer?.args[0]}`,
       );
     } finally {
@@ -2233,7 +2250,7 @@ describe('generateCliConfigs', () => {
       await capabilityOrchestratorTesting.restoreCliConfigPath(configPath, snapshot);
 
       const restoredMode = (await stat(configPath)).mode & 0o777;
-      assert.equal(restoredMode, 0o600, 'rollback should preserve strict config file permissions');
+      assertModePreserved(restoredMode, 0o600, 'rollback should preserve strict config file permissions');
     } finally {
       process.umask(originalUmask);
     }
@@ -2254,7 +2271,7 @@ describe('generateCliConfigs', () => {
       await capabilityOrchestratorTesting.restoreCliConfigPath(configPath, snapshot);
 
       assert.equal(await readFile(targetPath, 'utf-8'), originalContent);
-      assert.equal((await stat(targetPath)).mode & 0o777, 0o600);
+      assertModePreserved((await stat(targetPath)).mode & 0o777, 0o600, 'rollback should preserve target permissions');
       assert.equal((await lstat(configPath)).isSymbolicLink(), true, 'rollback should preserve the symlink path');
     } finally {
       process.umask(originalUmask);
@@ -2405,7 +2422,7 @@ describe('generateCliConfigs', () => {
     }
 
     const codexRaw = await readFile(paths.openai, 'utf-8');
-    assert.ok(codexRaw.includes(explicitBin));
+    assert.ok(serializedTextIncludesPath(codexRaw, explicitBin));
     assert.ok(codexRaw.includes('vscode'));
 
     const resolvedState = await readResolvedMcpState(dir);
@@ -2597,48 +2614,49 @@ describe('healCatCafeMcpTopology (F193 Phase C shared migration chain)', () => {
       const split = result.config.capabilities.find((c) => c.id === splitId && c.source === 'cat-cafe');
       assert.ok(split, `${splitId} must be added`);
       assert.ok(
-        split.mcpServer.args[0].startsWith('/healed-root/'),
+        portablePath(split.mcpServer.args[0]).includes('/healed-root/'),
         `${splitId} path must use healed root, got ${split.mcpServer.args[0]}`,
       );
     }
   });
 
   it('canonical 5-split + no main is a no-op', () => {
+    const root = resolve('/root');
     const config = makeConfig([
       {
         id: 'cat-cafe-collab',
         type: 'mcp',
         enabled: true,
         source: 'cat-cafe',
-        mcpServer: { command: 'node', args: ['/root/packages/mcp-server/dist/collab.js'] },
+        mcpServer: { command: 'node', args: [join(root, 'packages', 'mcp-server', 'dist', 'collab.js')] },
       },
       {
         id: 'cat-cafe-memory',
         type: 'mcp',
         enabled: true,
         source: 'cat-cafe',
-        mcpServer: { command: 'node', args: ['/root/packages/mcp-server/dist/memory.js'] },
+        mcpServer: { command: 'node', args: [join(root, 'packages', 'mcp-server', 'dist', 'memory.js')] },
       },
       {
         id: 'cat-cafe-signals',
         type: 'mcp',
         enabled: true,
         source: 'cat-cafe',
-        mcpServer: { command: 'node', args: ['/root/packages/mcp-server/dist/signals.js'] },
+        mcpServer: { command: 'node', args: [join(root, 'packages', 'mcp-server', 'dist', 'signals.js')] },
       },
       {
         id: 'cat-cafe-limb',
         type: 'mcp',
         enabled: true,
         source: 'cat-cafe',
-        mcpServer: { command: 'node', args: ['/root/packages/mcp-server/dist/limb.js'] },
+        mcpServer: { command: 'node', args: [join(root, 'packages', 'mcp-server', 'dist', 'limb.js')] },
       },
       {
         id: 'cat-cafe-finance',
         type: 'mcp',
         enabled: true,
         source: 'cat-cafe',
-        mcpServer: { command: 'node', args: ['/root/packages/mcp-server/dist/finance.js'] },
+        mcpServer: { command: 'node', args: [join(root, 'packages', 'mcp-server', 'dist', 'finance.js')] },
       },
     ]);
 

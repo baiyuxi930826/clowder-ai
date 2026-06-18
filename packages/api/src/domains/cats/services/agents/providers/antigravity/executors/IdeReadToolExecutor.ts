@@ -100,7 +100,7 @@ function ripgrepJsonMatchLine(rawLine: string): string | undefined {
 
   if (!isRecord(parsed) || parsed.type !== 'match' || !isRecord(parsed.data)) return undefined;
 
-  const relPath = jsonTextField(parsed.data.path);
+  const relPath = jsonTextField(parsed.data.path)?.replace(/\\/g, '/');
   const lineText = jsonTextField(parsed.data.lines);
   const lineNumber = parsed.data.line_number;
   if (!relPath || typeof lineText !== 'string' || typeof lineNumber !== 'number') return undefined;

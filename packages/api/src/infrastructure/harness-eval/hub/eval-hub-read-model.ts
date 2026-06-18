@@ -278,7 +278,7 @@ function parseVerdictMarkdown(path: string): ParsedVerdictMarkdown {
 }
 
 function parseFrontmatter(markdown: string): Record<string, unknown> {
-  const match = markdown.match(/^---\n([\s\S]*?)\n---/);
+  const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!match?.[1]) return {};
   const parsed = parseYaml(match[1]);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};

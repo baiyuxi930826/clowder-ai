@@ -240,13 +240,17 @@ function readJsonlHeaderSessionId(filePath: string): string | undefined {
   }
 }
 
+function activeGeminiHomeDir(): string {
+  return process.env.HOME || process.env.USERPROFILE || homedir();
+}
+
 function findGeminiSessionFile(
   sessionId: string | undefined,
   workingDirectory?: string,
 ): GeminiSessionFileLocation | undefined {
   if (!sessionId) return undefined;
 
-  const geminiTmpRoot = join(homedir(), '.gemini', 'tmp');
+  const geminiTmpRoot = join(activeGeminiHomeDir(), '.gemini', 'tmp');
   if (!existsSync(geminiTmpRoot)) return undefined;
 
   const preferredProjectDir = workingDirectory ? basename(workingDirectory) : null;

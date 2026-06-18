@@ -25,6 +25,7 @@ import { type PassageVectorStore, passageVectorKey } from './PassageVectorStore.
 import type { SqliteEvidenceStore } from './SqliteEvidenceStore.js';
 import { SIGNAL_FLAGS } from './summary-config.js';
 import type { VectorStore } from './VectorStore.js';
+import { decodeTranscriptPathSegment } from '../cats/services/session/transcript-paths.js';
 
 /**
  * Bump when scanner extraction logic changes (e.g., new fields derived from
@@ -730,9 +731,10 @@ export class IndexBuilder implements IIndexBuilder {
       return results;
     }
 
-    for (const threadId of threadIds) {
+    for (const threadDirName of threadIds) {
+      const threadId = decodeTranscriptPathSegment(threadDirName);
       if (excludedThreadIds?.has(threadId)) continue;
-      const threadPath = join(threadsDir, threadId);
+      const threadPath = join(threadsDir, threadDirName);
       let catIds: string[];
       try {
         catIds = readdirSync(threadPath).filter((e) => {
@@ -746,8 +748,9 @@ export class IndexBuilder implements IIndexBuilder {
         continue;
       }
 
-      for (const catId of catIds) {
-        const sessionsPath = join(threadPath, catId, 'sessions');
+      for (const catDirName of catIds) {
+        const catId = decodeTranscriptPathSegment(catDirName);
+        const sessionsPath = join(threadPath, catDirName, 'sessions');
         let sessionIds: string[];
         try {
           sessionIds = readdirSync(sessionsPath).filter((e) => {
@@ -761,8 +764,9 @@ export class IndexBuilder implements IIndexBuilder {
           continue;
         }
 
-        for (const sessionId of sessionIds) {
-          const digestPath = join(sessionsPath, sessionId, 'digest.extractive.json');
+        for (const sessionDirName of sessionIds) {
+          const sessionId = decodeTranscriptPathSegment(sessionDirName);
+          const digestPath = join(sessionsPath, sessionDirName, 'digest.extractive.json');
           try {
             const raw = readFileSync(digestPath, 'utf-8');
             const digest = JSON.parse(raw) as {

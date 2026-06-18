@@ -116,8 +116,9 @@ describe('extractImagePaths', () => {
     const { getDefaultUploadDir } = await import('../dist/utils/upload-paths.js');
 
     const dir = getDefaultUploadDir();
+    const normalizedDir = dir.replaceAll('\\', '/');
     assert.ok(
-      dir.endsWith('/packages/api/uploads'),
+      normalizedDir.endsWith('/packages/api/uploads'),
       `expected default upload dir to end with /packages/api/uploads, got ${dir}`,
     );
   });

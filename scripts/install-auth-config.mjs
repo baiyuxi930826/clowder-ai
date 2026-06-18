@@ -140,7 +140,11 @@ function resolveGlobalRoot() {
   const envRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
   if (envRoot) return path.resolve(envRoot);
   if (_activeProjectDir) return path.resolve(_activeProjectDir);
-  return homedir();
+  return activeHomeDir();
+}
+
+function activeHomeDir() {
+  return process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir();
 }
 
 function assertSafeTestConfigRoot(targetRoot, source) {
@@ -148,7 +152,7 @@ function assertSafeTestConfigRoot(targetRoot, source) {
   if (process.env[TEST_SANDBOX_ALLOW_UNSAFE_ROOT_ENV] === '1') return;
 
   const resolvedTarget = path.resolve(targetRoot);
-  const resolvedHome = path.resolve(process.env.CAT_CAFE_TEST_REAL_HOME || homedir());
+  const resolvedHome = path.resolve(process.env.CAT_CAFE_TEST_REAL_HOME || activeHomeDir());
   const unsafeTargets = [];
   if (resolvedTarget === REPO_ROOT) unsafeTargets.push(`repo root (${REPO_ROOT})`);
   if (resolvedTarget === resolvedHome) unsafeTargets.push(`HOME (${resolvedHome})`);
@@ -456,7 +460,7 @@ function migrateAllLegacySources(projectDir) {
   if (projectDir) migrateLegacyProfiles(projectDir);
   migrateLegacyProfiles(null); // reads from globalDir() = resolveGlobalRoot()
   // Also try homedir: pre-F340 installer without --project-dir wrote there.
-  const home = homedir();
+  const home = activeHomeDir();
   if (path.resolve(resolveGlobalRoot()) !== path.resolve(home)) {
     try {
       const referencedRefs = readProjectAccountRefs(projectDir);

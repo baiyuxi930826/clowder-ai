@@ -5,12 +5,20 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 
 const { resolveAcpMcpServers, resolveUserProjectMcpServers } = await import(
   '../../dist/domains/cats/services/agents/providers/acp/acp-mcp-resolver.js'
 );
+
+function portablePath(value) {
+  return value.replaceAll('\\', '/');
+}
+
+function assertEntrypoint(server, relativeEntrypoint) {
+  assert.ok(portablePath(server.args[0]).endsWith(relativeEntrypoint));
+}
 
 describe('resolveAcpMcpServers', () => {
   const temps = [];
@@ -113,7 +121,7 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
     assert.equal(result.length, 1);
     assert.equal(result[0].name, 'cat-cafe');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/index.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/index.js');
   });
 
   it('auto-generates cat-cafe-collab from projectRoot', () => {
@@ -123,7 +131,7 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
     assert.equal(result.length, 1);
     assert.equal(result[0].name, 'cat-cafe-collab');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/collab.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/collab.js');
   });
 
   it('auto-generates cat-cafe-limb from projectRoot (F193 Phase C)', () => {
@@ -133,7 +141,7 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
     assert.equal(result.length, 1);
     assert.equal(result[0].name, 'cat-cafe-limb');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/limb.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/limb.js');
   });
 
   it('auto-generates cat-cafe-finance from projectRoot (F207 Phase B0)', () => {
@@ -143,7 +151,7 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
     assert.equal(result.length, 1);
     assert.equal(result[0].name, 'cat-cafe-finance');
     assert.equal(result[0].command, 'node');
-    assert.ok(result[0].args[0].endsWith('packages/mcp-server/dist/finance.js'));
+    assertEntrypoint(result[0], 'packages/mcp-server/dist/finance.js');
   });
 
   it('auto-generates all canonical 5-split builtins (F193/F207)', () => {
@@ -166,7 +174,7 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
       'cat-cafe-finance',
     ]);
 
-    const entrypoints = result.map((s) => s.args[0].split('/').pop());
+    const entrypoints = result.map((s) => basename(s.args[0]));
     assert.deepStrictEqual(entrypoints, ['collab.js', 'memory.js', 'signals.js', 'limb.js', 'finance.js']);
   });
 
@@ -181,7 +189,7 @@ describe('resolveAcpMcpServers — builtin auto-provision (F145 Phase C)', () =>
     assert.equal(result.length, 2);
 
     const collab = result.find((s) => s.name === 'cat-cafe-collab');
-    assert.ok(collab.args[0].endsWith('packages/mcp-server/dist/collab.js'), 'builtin auto-generated');
+    assertEntrypoint(collab, 'packages/mcp-server/dist/collab.js');
 
     const pencil = result.find((s) => s.name === 'pencil');
     assert.deepStrictEqual(pencil.args, ['/path/to/pencil'], 'external from .mcp.json');
@@ -273,7 +281,7 @@ describe('resolveAcpMcpServers — per-project MCP (F145 Phase E)', () => {
     const result = resolveAcpMcpServers(projectRoot, ['cat-cafe'], userRoot);
     const catCafe = result.find((s) => s.name === 'cat-cafe');
     assert.equal(catCafe.command, 'node'); // builtin, not python
-    assert.ok(catCafe.args[0].endsWith('packages/mcp-server/dist/index.js'));
+    assertEntrypoint(catCafe, 'packages/mcp-server/dist/index.js');
     assert.ok(
       result.find((s) => s.name === 'my-tool'),
       'non-conflicting user server still included',

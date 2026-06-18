@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, readdir, readlink, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
@@ -24,6 +25,10 @@ const OWNER_SESSION_HEADERS = {
   origin: 'http://localhost:3003',
   host: 'localhost:3003',
 };
+
+function testTempPath(name) {
+  return join(tmpdir(), name);
+}
 
 function resolveRepoSkillsDir() {
   const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], {
@@ -104,7 +109,7 @@ describe('Skills Route', () => {
   });
 
   it('GET /api/skills excludes plugin-owned skills from source-tree registration consistency', async () => {
-    const rawProjectDir = join('/tmp', `skills-route-test-plugin-registration-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-plugin-registration-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
     const sourceSkillsDir = resolveRepoSkillsDir();
@@ -240,8 +245,8 @@ describe('Skills Route', () => {
   });
 
   it('treats directory-level project skills symlinks as mounted for all providers', async () => {
-    const projectDir = join('/tmp', `skills-route-test-dir-symlink-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-dir-symlink-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const prevHome = process.env.HOME;
 
@@ -289,8 +294,8 @@ describe('Skills Route', () => {
   });
 
   it('accepts HOME-level fallback symlinks that still point to the main repo skills tree', async () => {
-    const projectDir = join('/tmp', `skills-route-test-fallback-project-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-fallback-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-fallback-project-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-fallback-home-${Date.now()}`);
     const prevHome = process.env.HOME;
     const mainRepo = execFileSync('git', ['worktree', 'list', '--porcelain'], {
       cwd: process.cwd(),
@@ -346,8 +351,8 @@ describe('Skills Route', () => {
   });
 
   it('counts canonical HOME mounts when standard project mount path is customized', async () => {
-    const projectDir = join('/tmp', `skills-route-test-custom-project-path-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-custom-project-path-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-custom-project-path-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-custom-project-path-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const prevHome = process.env.HOME;
     const rules = {
@@ -401,8 +406,8 @@ describe('Skills Route', () => {
   });
 
   it('summary and per-skill mount health ignore intentionally disabled standard providers', async () => {
-    const projectDir = join('/tmp', `skills-route-test-disabled-provider-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-disabled-provider-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-disabled-provider-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-disabled-provider-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const prevHome = process.env.HOME;
     const rules = {
@@ -460,8 +465,8 @@ describe('Skills Route', () => {
   });
 
   it('summary and per-skill mount health use capability mountPaths as the required provider set', async () => {
-    const projectDir = join('/tmp', `skills-route-test-mountpaths-health-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-mountpaths-health-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-mountpaths-health-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-mountpaths-health-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const sourceSkillNames = await listSourceSkillNames(sourceSkillsDir);
     const prevHome = process.env.HOME;
@@ -524,8 +529,8 @@ describe('Skills Route', () => {
   });
 
   it('mountPaths containing a disabled provider does not inflate required count', async () => {
-    const projectDir = join('/tmp', `skills-route-test-disabled-in-mountpaths-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-disabled-in-mountpaths-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-disabled-in-mountpaths-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-disabled-in-mountpaths-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const sourceSkillNames = await listSourceSkillNames(sourceSkillsDir);
     const prevHome = process.env.HOME;
@@ -595,8 +600,8 @@ describe('Skills Route', () => {
   });
 
   it('GET /api/skills counts custom mount targets in summary and per-skill health', async () => {
-    const projectDir = join('/tmp', `skills-route-test-custom-health-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-custom-health-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-custom-health-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-custom-health-home-${Date.now()}`);
     const customSkillsDir = 'custom-client-skills';
     const customSkillsDirPath = join(projectDir, customSkillsDir);
     const sourceSkillsDir = resolveRepoSkillsDir();
@@ -673,8 +678,8 @@ describe('Skills Route', () => {
   });
 
   it('GET /api/skills treats globally disabled cat-cafe skills as not required mounts', async () => {
-    const projectDir = join('/tmp', `skills-route-test-disabled-skill-health-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-disabled-skill-health-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-disabled-skill-health-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-disabled-skill-health-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const sourceSkillNames = await listSourceSkillNames(sourceSkillsDir);
     const prevHome = process.env.HOME;
@@ -730,9 +735,9 @@ describe('Skills Route', () => {
   });
 
   it('GET /api/skills merges global disabled policy when external project has no local skill entry', async () => {
-    const mainRoot = join('/tmp', `skills-route-test-global-disabled-main-${Date.now()}`);
-    const projectDir = join('/tmp', `skills-route-test-global-disabled-external-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-global-disabled-home-${Date.now()}`);
+    const mainRoot = testTempPath(`skills-route-test-global-disabled-main-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-global-disabled-external-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-global-disabled-home-${Date.now()}`);
     const prevHome = process.env.HOME;
 
     await Promise.all([mkdir(mainRoot, { recursive: true }), mkdir(projectDir, { recursive: true }), mkdir(homeDir)]);
@@ -774,8 +779,8 @@ describe('Skills Route', () => {
   });
 
   it('GET /api/skills treats non-empty mountPaths as project-enabled even when cap.enabled is stale false', async () => {
-    const projectDir = join('/tmp', `skills-route-test-mountpaths-stale-enabled-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-mountpaths-stale-enabled-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-mountpaths-stale-enabled-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-mountpaths-stale-enabled-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const sourceSkillNames = await listSourceSkillNames(sourceSkillsDir);
     const prevHome = process.env.HOME;
@@ -835,8 +840,8 @@ describe('Skills Route', () => {
     // Use 'feat-lifecycle' — confirmed globally enabled in real config.
     // Avoids test env pollution from disabled skills in .cat-cafe/capabilities.json.
     const skillName = 'feat-lifecycle';
-    const projectDir = join('/tmp', `skills-route-test-plugin-same-id-policy-${Date.now()}`);
-    const homeDir = join('/tmp', `skills-route-test-plugin-same-id-policy-home-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-plugin-same-id-policy-${Date.now()}`);
+    const homeDir = testTempPath(`skills-route-test-plugin-same-id-policy-home-${Date.now()}`);
     const prevHome = process.env.HOME;
 
     await Promise.all([mkdir(projectDir, { recursive: true }), mkdir(homeDir, { recursive: true })]);
@@ -893,8 +898,8 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync does not remount globally disabled cat-cafe skills', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const mainRoot = join('/tmp', `skills-route-test-disabled-skill-sync-main-${Date.now()}`);
-    const projectDir = join('/tmp', `skills-route-test-disabled-skill-sync-${Date.now()}`);
+    const mainRoot = testTempPath(`skills-route-test-disabled-skill-sync-main-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-disabled-skill-sync-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const staleDisabledLink = join(projectDir, '.claude/skills/debugging');
     await mkdir(mainRoot, { recursive: true });
@@ -947,7 +952,7 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync-skill rejects unknown skills before mounting', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const rawProjectDir = join('/tmp', `skills-route-test-sync-skill-unknown-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-sync-skill-unknown-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
     const sourceSkillsDir = resolveRepoSkillsDir();
@@ -990,7 +995,7 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync-skill ignores same-id disabled plugin skill in global guard', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const rawProjectDir = join('/tmp', `skills-route-test-sync-skill-plugin-same-id-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-sync-skill-plugin-same-id-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
     const sourceSkillsDir = resolveRepoSkillsDir();
@@ -1043,7 +1048,7 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync-skill preserves narrowed mountPaths policy', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const rawProjectDir = join('/tmp', `skills-route-test-sync-skill-mountpaths-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-sync-skill-mountpaths-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
     const sourceSkillsDir = resolveRepoSkillsDir();
@@ -1106,8 +1111,8 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync-skill caps mountPaths to enabled project providers', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const mainRoot = join('/tmp', `skills-route-test-sync-skill-enabled-cap-main-${Date.now()}`);
-    const rawProjectDir = join('/tmp', `skills-route-test-sync-skill-enabled-cap-${Date.now()}`);
+    const mainRoot = testTempPath(`skills-route-test-sync-skill-enabled-cap-main-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-sync-skill-enabled-cap-${Date.now()}`);
     await mkdir(mainRoot, { recursive: true });
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
@@ -1170,8 +1175,8 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync-skill restores old provider links when a new target mount fails', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const mainRoot = join('/tmp', `skills-route-test-sync-skill-rollback-main-${Date.now()}`);
-    const rawProjectDir = join('/tmp', `skills-route-test-sync-skill-rollback-${Date.now()}`);
+    const mainRoot = testTempPath(`skills-route-test-sync-skill-rollback-main-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-sync-skill-rollback-${Date.now()}`);
     await mkdir(mainRoot, { recursive: true });
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
@@ -1239,7 +1244,7 @@ describe('Skills Route', () => {
   });
 
   it('resolves required MCP status from the selected project capabilities config', async () => {
-    const projectDir = join('/tmp', `skills-route-test-project-mcp-${Date.now()}`);
+    const projectDir = testTempPath(`skills-route-test-project-mcp-${Date.now()}`);
     await mkdir(projectDir, { recursive: true });
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
@@ -1320,12 +1325,12 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync mounts enabled plugin skill and unmounts disabled plugin skill', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const rawProjectDir = join('/tmp', `skills-route-test-plugin-sync-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-plugin-sync-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     // Canonicalize to avoid macOS /tmp → /private/tmp mismatch with route's realpath()
     const projectDir = await realpath(rawProjectDir);
     // pluginsDir must match the route's resolution: join(repoRoot, 'plugins')
-    const repoRoot = resolveRepoSkillsDir().replace(/\/cat-cafe-skills$/, '');
+    const repoRoot = dirname(resolveRepoSkillsDir());
     const pluginsDir = join(repoRoot, 'plugins');
     const pluginId = 'test-sync-plugin-regr';
     const skillName = 'test-plugin-skill';
@@ -1410,7 +1415,7 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync mounts enabled project-local plugin skill', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const rawProjectDir = join('/tmp', `skills-route-test-project-plugin-sync-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-project-plugin-sync-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
     const pluginsDir = join(projectDir, 'plugins');
@@ -1467,8 +1472,8 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync converts legacy Cat Cafe directory mounts before plugin sync', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const mainRoot = join('/tmp', `skills-route-test-plugin-sync-legacy-root-main-${Date.now()}`);
-    const rawProjectDir = join('/tmp', `skills-route-test-plugin-sync-legacy-root-${Date.now()}`);
+    const mainRoot = testTempPath(`skills-route-test-plugin-sync-legacy-root-main-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-plugin-sync-legacy-root-${Date.now()}`);
     await mkdir(mainRoot, { recursive: true });
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
@@ -1541,10 +1546,10 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync preserves plugin skill mountPaths policy', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const rawProjectDir = join('/tmp', `skills-route-test-plugin-sync-policy-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-plugin-sync-policy-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
-    const repoRoot = resolveRepoSkillsDir().replace(/\/cat-cafe-skills$/, '');
+    const repoRoot = dirname(resolveRepoSkillsDir());
     const pluginsDir = join(repoRoot, 'plugins');
     const pluginId = 'test-sync-plugin-policy-regr';
     const skillName = 'test-plugin-policy-skill';
@@ -1610,10 +1615,10 @@ describe('Skills Route', () => {
   it('POST /api/skills/sync preserves empty plugin skill mountPaths policy', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const rawProjectDir = join('/tmp', `skills-route-test-plugin-sync-empty-policy-${Date.now()}`);
+    const rawProjectDir = testTempPath(`skills-route-test-plugin-sync-empty-policy-${Date.now()}`);
     await mkdir(rawProjectDir, { recursive: true });
     const projectDir = await realpath(rawProjectDir);
-    const repoRoot = resolveRepoSkillsDir().replace(/\/cat-cafe-skills$/, '');
+    const repoRoot = dirname(resolveRepoSkillsDir());
     const pluginsDir = join(repoRoot, 'plugins');
     const pluginId = 'test-sync-plugin-empty-policy-regr';
     const skillName = 'test-plugin-empty-policy-skill';

@@ -4,8 +4,13 @@
  */
 
 import assert from 'node:assert';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { clearVoiceCache, getCatVoice } from '../dist/config/cat-voices.js';
+
+function portable(value) {
+  return value.replace(/\\/g, '/');
+}
 
 // F103: GENSHIN_VOICE_DIR backward compatibility
 describe('GENSHIN_VOICE_DIR backward compat (P1)', () => {
@@ -30,7 +35,7 @@ describe('GENSHIN_VOICE_DIR backward compat (P1)', () => {
     const voice = getCatVoice('opus');
     if (voice.refAudio) {
       assert.ok(
-        voice.refAudio.startsWith('/custom/character-models'),
+        portable(voice.refAudio).includes('/custom/character-models/'),
         `refAudio should use CHARACTER_VOICE_DIR, got: ${voice.refAudio}`,
       );
     }
@@ -45,7 +50,7 @@ describe('GENSHIN_VOICE_DIR backward compat (P1)', () => {
       const voice = getCatVoice('opus');
       if (voice.refAudio) {
         assert.ok(
-          voice.refAudio.startsWith('/custom/character-models'),
+          portable(voice.refAudio).includes('/custom/character-models/'),
           `fallback refAudio should use CHARACTER_VOICE_DIR, got: ${voice.refAudio}`,
         );
       }
@@ -65,7 +70,7 @@ describe('GENSHIN_VOICE_DIR backward compat (P1)', () => {
       const voice = getCatVoice('ragdoll');
       assert.ok(voice.refAudio, 'fallback breed default should include refAudio');
       assert.ok(
-        voice.refAudio.startsWith('/custom/not-literally-genshin/'),
+        portable(voice.refAudio).includes('/custom/not-literally-genshin/'),
         `fallback refAudio should use exact GENSHIN_VOICE_DIR, got: ${voice.refAudio}`,
       );
     } finally {
@@ -81,7 +86,7 @@ describe('GENSHIN_VOICE_DIR backward compat (P1)', () => {
     const voice = getCatVoice('opus');
     if (voice.refAudio) {
       assert.ok(
-        voice.refAudio.startsWith('/my/custom/path/'),
+        portable(voice.refAudio).includes('/my/custom/path/'),
         `refAudio should derive base from GENSHIN_VOICE_DIR parent, got: ${voice.refAudio}`,
       );
     }
@@ -93,7 +98,7 @@ describe('GENSHIN_VOICE_DIR backward compat (P1)', () => {
     const voice = getCatVoice('sonnet');
     if (voice.refAudio && voice.refAudio.includes('honkai-starrail')) {
       assert.ok(
-        voice.refAudio.startsWith('/my/custom/path/honkai-starrail'),
+        portable(voice.refAudio).includes('/my/custom/path/honkai-starrail/'),
         `honkai-starrail path should resolve from GENSHIN_VOICE_DIR parent, got: ${voice.refAudio}`,
       );
     }
@@ -117,7 +122,7 @@ describe('refAudio absolute path detection (P2)', () => {
   it('absolute refAudio path is not re-joined with base dir', () => {
     const voice = getCatVoice('opus');
     if (voice.refAudio) {
-      assert.ok(voice.refAudio.startsWith('/'), `refAudio should be absolute, got: ${voice.refAudio}`);
+      assert.ok(path.isAbsolute(voice.refAudio), `refAudio should be absolute, got: ${voice.refAudio}`);
       const occurrences = voice.refAudio.split('character-models').length - 1;
       assert.ok(occurrences <= 1, `refAudio should not have double base dir: ${voice.refAudio}`);
     }

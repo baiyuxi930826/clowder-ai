@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 import {
@@ -47,6 +47,14 @@ async function buildApp(options = {}) {
 function restoreOwner(previousOwner) {
   if (previousOwner === undefined) delete process.env.DEFAULT_OWNER_USER_ID;
   else process.env.DEFAULT_OWNER_USER_ID = previousOwner;
+}
+
+function portablePath(value) {
+  return value.replaceAll('\\', '/');
+}
+
+function resolveServiceApiScript(startScript, apiScriptName, platform = process.platform) {
+  return join(dirname(resolveServiceScriptPath(startScript, platform)), apiScriptName);
 }
 
 describe('service lifecycle write routes', () => {
@@ -1231,10 +1239,7 @@ describe('service lifecycle write routes', () => {
   it('keeps startup state when a detached start wrapper exits before readiness later succeeds', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const runtimeScript = resolveServiceScriptPath('scripts/services/whisper-server.sh').replace(
-      /whisper-server\.sh$/,
-      'whisper-api.py',
-    );
+    const runtimeScript = resolveServiceApiScript('scripts/services/whisper-server.sh', 'whisper-api.py');
     const configs = new Map([
       [
         'whisper-stt',
@@ -1385,10 +1390,7 @@ describe('service lifecycle write routes', () => {
   it('releases startup state when a clean-exit runtime child disappears before readiness', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const runtimeScript = resolveServiceScriptPath('scripts/services/whisper-server.sh').replace(
-      /whisper-server\.sh$/,
-      'whisper-api.py',
-    );
+    const runtimeScript = resolveServiceApiScript('scripts/services/whisper-server.sh', 'whisper-api.py');
     let processProbeCount = 0;
     const configs = new Map([
       [
@@ -1462,10 +1464,7 @@ describe('service lifecycle write routes', () => {
   it('accepts a clean-exit launcher when an owned runtime child process is still active', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
-    const runtimeScript = resolveServiceScriptPath('scripts/services/whisper-server.sh').replace(
-      /whisper-server\.sh$/,
-      'whisper-api.py',
-    );
+    const runtimeScript = resolveServiceApiScript('scripts/services/whisper-server.sh', 'whisper-api.py');
     const configs = new Map([
       [
         'whisper-stt',
@@ -1721,8 +1720,7 @@ describe('service lifecycle write routes', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const killed = [];
-    const resolvedScript = resolveServiceScriptPath('scripts/services/tts-server.sh');
-    const apiScript = resolvedScript.replace(/tts-server\.sh$/, 'tts-api.py');
+    const apiScript = resolveServiceApiScript('scripts/services/tts-server.sh', 'tts-api.py');
     const configs = new Map([['mlx-tts', { installed: true, enabled: false }]]);
     const app = await buildApp({
       lifecycle: {
@@ -1893,7 +1891,7 @@ describe('service lifecycle write routes', () => {
 
       assert.equal(result.code, 0);
       const log = readServiceLogTail('whisper-stt', 20).join('\n');
-      assert.match(log, /\[start\] invoking runner: bash .*clean-exit\.sh/);
+      assert.match(log, /\[start\] invoking runner: .*bash(?:\.exe)?"? .*clean-exit\.sh/);
       assert.match(log, /\[start\] runner pid=\d+/);
       assert.match(log, /\[start\] runner exited with code 0/);
     } finally {
@@ -1969,8 +1967,7 @@ describe('service lifecycle write routes', () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const killed = [];
-    const resolvedScript = resolveServiceScriptPath('scripts/services/whisper-server.sh');
-    const apiScript = resolvedScript.replace(/whisper-server\.sh$/, 'whisper-api.py');
+    const apiScript = resolveServiceApiScript('scripts/services/whisper-server.sh', 'whisper-api.py');
     const app = await buildApp({
       lifecycle: {
         findPidsByPort: async () => [5151],
@@ -2354,7 +2351,7 @@ describe('service lifecycle write routes', () => {
 
   it('keeps service script paths inside the repository services directory', () => {
     assert.match(
-      resolveServiceScriptPath('scripts/services/whisper-install.sh'),
+      portablePath(resolveServiceScriptPath('scripts/services/whisper-install.sh', 'linux')),
       /scripts\/services\/whisper-install\.sh$/,
     );
     assert.throws(() => resolveServiceScriptPath('../cat-cafe-runtime/.env'), /outside/i);
@@ -2362,30 +2359,30 @@ describe('service lifecycle write routes', () => {
 
   it('uses native PowerShell service scripts on Windows', () => {
     assert.match(
-      resolveServiceScriptPath('scripts/services/whisper-install.sh', 'win32'),
+      portablePath(resolveServiceScriptPath('scripts/services/whisper-install.sh', 'win32')),
       /scripts\/services\/whisper-install\.ps1$/,
     );
     assert.match(
-      resolveServiceScriptPath('scripts/services/whisper-uninstall.sh', 'win32'),
+      portablePath(resolveServiceScriptPath('scripts/services/whisper-uninstall.sh', 'win32')),
       /scripts\/services\/whisper-uninstall\.ps1$/,
     );
     assert.match(
-      resolveServiceScriptPath('scripts/services/audio-capture-install.sh', 'win32'),
+      portablePath(resolveServiceScriptPath('scripts/services/audio-capture-install.sh', 'win32')),
       /scripts\/services\/audio-capture-install\.ps1$/,
     );
     assert.match(
-      resolveServiceScriptPath('scripts/services/audio-capture-server.sh', 'win32'),
+      portablePath(resolveServiceScriptPath('scripts/services/audio-capture-server.sh', 'win32')),
       /scripts\/services\/audio-capture-server\.ps1$/,
     );
     assert.match(
-      resolveServiceScriptPath('scripts/services/audio-capture-uninstall.sh', 'win32'),
+      portablePath(resolveServiceScriptPath('scripts/services/audio-capture-uninstall.sh', 'win32')),
       /scripts\/services\/audio-capture-uninstall\.ps1$/,
     );
   });
 
   it('keeps shell service scripts on Windows when no PowerShell counterpart exists', () => {
     assert.match(
-      resolveServiceScriptPath('scripts/services/qwen3-asr-server.sh', 'win32'),
+      portablePath(resolveServiceScriptPath('scripts/services/qwen3-asr-server.sh', 'win32')),
       /scripts\/services\/qwen3-asr-server\.sh$/,
     );
   });
@@ -2470,8 +2467,7 @@ describe('service lifecycle write routes', () => {
       id: 'mlx-tts',
       scripts: { start: 'scripts/services/tts-server.sh' },
     };
-    const resolvedScript = resolveServiceScriptPath('scripts/services/tts-server.sh');
-    const apiScript = resolvedScript.replace(/tts-server\.sh$/, 'tts-api.py');
+    const apiScript = resolveServiceApiScript('scripts/services/tts-server.sh', 'tts-api.py');
 
     assert.equal(isServiceProcessCommand(`python3 ${apiScript} --model edge-tts --port 9879`, manifest), true);
     assert.equal(isServiceProcessCommand(`/opt/cat/venv/bin/python "${apiScript}" --port 9879`, manifest), true);
@@ -2484,8 +2480,7 @@ describe('service lifecycle write routes', () => {
       id: 'embedding-model',
       scripts: { start: 'scripts/services/embed-server.sh' },
     };
-    const resolvedScript = resolveServiceScriptPath('scripts/services/embed-server.sh');
-    const apiScript = resolvedScript.replace(/embed-server\.sh$/, 'embed-api.py');
+    const apiScript = resolveServiceApiScript('scripts/services/embed-server.sh', 'embed-api.py');
     const pythonAppExecutable =
       '/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python';
 
@@ -2586,7 +2581,7 @@ describe('service lifecycle write routes', () => {
       serviceId: 'test-service',
       action: 'install',
       scriptPath,
-      timeoutMs: 20,
+      timeoutMs: 750,
     });
 
     assert.equal(result.timedOut, true);

@@ -73,6 +73,18 @@ abs_path() {
   local input="$1"
   local dir base
 
+  if [[ "$input" =~ ^[A-Za-z]:[\\/].* ]]; then
+    if command -v cygpath >/dev/null 2>&1; then
+      input="$(cygpath -u "$input")"
+    else
+      local drive rest
+      drive="$(printf '%s' "${input:0:1}" | tr '[:upper:]' '[:lower:]')"
+      rest="${input:2}"
+      rest="${rest//\\//}"
+      input="/$drive$rest"
+    fi
+  fi
+
   case "$input" in
     /*)
       dir="$(dirname "$input")"
@@ -124,7 +136,15 @@ is_git_repo() {
 }
 
 worktree_exists() {
-  git -C "$PROJECT_DIR" worktree list --porcelain | awk '/^worktree / {print substr($0, 10)}' | grep -Fxq "$RUNTIME_DIR"
+  local expected path normalized
+  expected="$(abs_path "$RUNTIME_DIR")"
+  while IFS= read -r path; do
+    normalized="$(abs_path "$path")"
+    if [ "$normalized" = "$expected" ]; then
+      return 0
+    fi
+  done < <(git -C "$PROJECT_DIR" worktree list --porcelain | awk '/^worktree / {print substr($0, 10)}')
+  return 1
 }
 
 ensure_remote_exists() {
@@ -581,6 +601,8 @@ start_runtime_worktree() {
   # Bash 3.2 + set -u: empty-array expansion can throw "unbound variable".
   exec env CAT_CAFE_STRICT_PROFILE_DEFAULTS=1 ./scripts/start-dev.sh --prod-web --profile=opensource ${START_ARGS[@]+"${START_ARGS[@]}"}
 }
+
+RUNTIME_DIR="$(abs_path "$RUNTIME_DIR")"
 
 [[ "${1:-}" == "--source-only" ]] && { return 0 2>/dev/null; exit 0; }
 

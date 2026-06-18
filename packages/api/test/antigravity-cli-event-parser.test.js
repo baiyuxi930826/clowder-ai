@@ -15,7 +15,7 @@ const FIXTURE_DIR = [
 assert.ok(FIXTURE_DIR, 'F210 fixture directory must exist from repo root or packages/api cwd');
 
 function readFixture(name) {
-  return readFileSync(resolve(FIXTURE_DIR, name), 'utf8');
+  return readFileSync(resolve(FIXTURE_DIR, name), 'utf8').replace(/\r\n/g, '\n');
 }
 
 function extractBlock(fixture, label) {

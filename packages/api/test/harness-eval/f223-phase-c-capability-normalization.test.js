@@ -62,7 +62,10 @@ describe('F223 Phase C capability normalization contract', () => {
       assert.match(inventory, capability.inventory, `${capability.label} missing from F223 inventory`);
     }
 
-    for (const tableLine of inventory.split('\n').filter((line) => /^\| (?:[1-9]|1[0-3]) \|/.test(line))) {
+    for (const tableLine of inventory
+      .split('\n')
+      .map((line) => line.trimEnd())
+      .filter((line) => /^\| (?:[1-9]|1[0-3]) \|/.test(line))) {
       assert.match(tableLine, /\| [^|]+ \|$/, `inventory row lacks a recommended action: ${tableLine}`);
       assert.doesNotMatch(tableLine, /\| *TBD *\|/i, `inventory row still has TBD: ${tableLine}`);
     }

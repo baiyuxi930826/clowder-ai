@@ -71,7 +71,12 @@ describe('acp bootstrap cwd', () => {
     chmodSync(dir, 0o755);
     resolveAcpBootstrapCwd(projectRoot, 'mode-guard');
 
-    assert.equal(statSync(dir).mode & 0o777, 0o700);
+    const mode = statSync(dir).mode & 0o777;
+    if (process.platform !== 'win32') {
+      assert.equal(mode, 0o700);
+    } else {
+      assert.equal((mode & 0o600) === 0o600, true);
+    }
   });
 
   it('sanitizes provider profile so it cannot escape the bootstrap root', () => {

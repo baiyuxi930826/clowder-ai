@@ -64,6 +64,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
     },
   });
   store.updateTerminalState(ep.episodeId, 'completed');
+  store.close();
 
   const eventStore = new EventMemoryStore(join(root, 'event-memory.sqlite'));
   await eventStore.initialize();
@@ -82,6 +83,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
     },
     'you',
   );
+  eventStore.close();
   return { baseMs, episodeId: ep.episodeId, taskOutcomeDbPath };
 }
 
@@ -227,6 +229,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       false,
       'written-back episode should no longer appear in needingVerdict',
     );
+    store.close();
   });
 
   it('does not write episode verdicts when publish fails after staging', async () => {
@@ -271,6 +274,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     assert.equal(result.status, 500);
     assert.equal(result.error, 'git_or_gh_failed');
     assert.equal(store.getEpisode(seeded.episodeId)?.verdict, null);
+    store.close();
   });
 
   it('rejects episode verdict writeback for non-terminal episodes', async () => {
@@ -283,6 +287,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       threadId: 'thread-task',
       participants: ['gpt52'],
     });
+    store.close();
     const generator = createTaskOutcomeGeneratorAdapter();
     const mockGitPublisher = buildMockGitPublisher('task-outcome-writeback-invalid-iso', 'unreachable', 9004);
 
@@ -310,7 +315,9 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     assert.equal(result.status, 400);
     assert.equal(result.error, 'invalid_episode_verdict_writeback');
     assert.match(result.detail, /terminalState='in_progress'/);
-    assert.equal(store.getEpisode(activeEpisode.episodeId)?.verdict, null);
+    const assertionStore = new TaskOutcomeEpisodeStore(customTaskOutcomeDbPath);
+    assert.equal(assertionStore.getEpisode(activeEpisode.episodeId)?.verdict, null);
+    assertionStore.close();
   });
 
   it('rejects episode verdict writeback for episodes outside the selected window', async () => {
@@ -346,5 +353,6 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     assert.equal(result.error, 'invalid_episode_verdict_writeback');
     assert.match(result.detail, /is not in the selected task-outcome window/);
     assert.equal(store.getEpisode(seeded.episodeId)?.verdict, null);
+    store.close();
   });
 });

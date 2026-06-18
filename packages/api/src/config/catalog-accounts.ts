@@ -43,11 +43,15 @@ const INSTALLER_ACCOUNT_REFS = new Set([
   'installer-managed',
 ]);
 
+function activeHomeDir(): string {
+  return process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir();
+}
+
 function resolveGlobalRoot(projectRoot?: string): string {
   const envRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
   if (envRoot) return resolve(envRoot);
   if (projectRoot) return resolve(projectRoot);
-  return homedir();
+  return activeHomeDir();
 }
 
 function assertSafeCatalogWrite(projectRoot: string | undefined, source: string): void {
@@ -440,7 +444,7 @@ function migrateHomedirLegacyProviderProfiles(projectRoot?: string): void {
   const resolvedTarget = resolve(globalRoot);
   const migrationKey = projectScopedMigrationKey(resolvedTarget, projectRoot);
   if (migratedHomedirLegacy.has(migrationKey)) return;
-  const home = homedir();
+  const home = activeHomeDir();
   if (resolvedTarget === resolve(home)) {
     // Global root IS homedir — already covered by migrateLegacyProviderProfiles.
     migratedHomedirLegacy.add(migrationKey);
@@ -473,7 +477,7 @@ function migrateHomedirCredentials(projectRoot?: string): void {
   const resolvedTarget = resolve(globalRoot);
   const migrationKey = projectScopedMigrationKey(resolvedTarget, projectRoot);
   if (migratedHomedirCredentials.has(migrationKey)) return;
-  const home = homedir();
+  const home = activeHomeDir();
   if (resolvedTarget === resolve(home)) {
     migratedHomedirCredentials.add(migrationKey);
     return;

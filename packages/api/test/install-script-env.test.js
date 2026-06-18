@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import {
   addWorktree,
   assert,
+  bashBin,
   existsSync,
   initGitRepo,
   installScript,
@@ -14,6 +15,7 @@ import {
   rmSync,
   runSourceOnlySnippet,
   spawnSync,
+  toBashPath,
   tmpdir,
   writeFileSync,
 } from './install-script-test-helpers.js';
@@ -31,7 +33,7 @@ resolved="$(resolve_project_dir_from "${join(projectRoot, 'scripts', 'install.sh
 printf '%s' "$resolved"
 `);
 
-    assert.equal(output, projectRoot);
+    assert.equal(output, toBashPath(projectRoot));
   } finally {
     rmSync(projectRoot, { recursive: true, force: true });
   }
@@ -82,7 +84,7 @@ PROJECT_DIR="${projectRoot}"
 printf '%s' "$(resolve_installer_auth_config_root)"
 `);
 
-    assert.equal(output, runtimeRoot);
+    assert.equal(output, toBashPath(runtimeRoot));
   } finally {
     rmSync(parentRoot, { recursive: true, force: true });
   }
@@ -195,11 +197,14 @@ test('runtime-aware auth wrapper also updates project-local state for direct sta
     initGitRepo(projectRoot);
     addWorktree(projectRoot, runtimeRoot, 'runtime/main-sync');
 
+    const projectRootForBash = toBashPath(projectRoot);
+    const runtimeRootForBash = toBashPath(runtimeRoot);
+
     runSourceOnlySnippet(`
-cd "${repoRoot}"
-PROJECT_DIR="${projectRoot}"
-CAT_CAFE_RUNTIME_DIR="${runtimeRoot}"
-run_install_auth_config client-auth set --project-dir "${projectRoot}" --client codex --mode oauth
+cd "${toBashPath(repoRoot)}"
+PROJECT_DIR="${projectRootForBash}"
+CAT_CAFE_RUNTIME_DIR="${runtimeRootForBash}"
+run_install_auth_config client-auth set --project-dir "${projectRootForBash}" --client codex --mode oauth
 `);
 
     const runtimeAccounts = JSON.parse(readFileSync(join(runtimeRoot, '.cat-cafe', 'accounts.json'), 'utf8'));
@@ -370,8 +375,8 @@ test('registry fallback chain picks up npm_config_registry when CAT_CAFE_NPM_REG
   // Regression: preflight.sh suggests setting npm_config_registry, but install.sh
   // previously only read CAT_CAFE_NPM_REGISTRY — the two paths were inconsistent.
   const result = spawnSync(
-    'bash',
-    ['-lc', `source "${installScript}" --source-only >/dev/null 2>&1; printf '%s' "$NPM_REGISTRY"`],
+    bashBin,
+    ['-lc', 'source "$1" --source-only >/dev/null 2>&1; printf \'%s\' "$NPM_REGISTRY"', '_', toBashPath(installScript)],
     {
       encoding: 'utf8',
       env: {
@@ -388,8 +393,8 @@ test('registry fallback chain picks up npm_config_registry when CAT_CAFE_NPM_REG
 
 test('registry fallback chain prefers CAT_CAFE_NPM_REGISTRY over npm_config_registry', () => {
   const result = spawnSync(
-    'bash',
-    ['-lc', `source "${installScript}" --source-only >/dev/null 2>&1; printf '%s' "$NPM_REGISTRY"`],
+    bashBin,
+    ['-lc', 'source "$1" --source-only >/dev/null 2>&1; printf \'%s\' "$NPM_REGISTRY"', '_', toBashPath(installScript)],
     {
       encoding: 'utf8',
       env: {

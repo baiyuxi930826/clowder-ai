@@ -556,9 +556,10 @@ describe('AntigravityAgentService (Bridge)', () => {
     );
 
     const sentPrompt = bridge.sendMessage.mock.calls[0].arguments[1];
+    const expectedImagePath = path.resolve('/tmp/cat-cafe-uploads', 'cat-photo.jpg');
     assert.ok(sentPrompt.includes('Describe this image'), 'original prompt preserved');
     assert.ok(
-      sentPrompt.includes('[Local image path: /tmp/cat-cafe-uploads/cat-photo.jpg]'),
+      sentPrompt.includes(`[Local image path: ${expectedImagePath}]`),
       'Antigravity prompt must expose uploaded image as a local path hint',
     );
   });

@@ -66,6 +66,7 @@ export interface IEventMemoryStore {
   /** Read dead-lettered entries (replay / inspection). */
   listDeadLetter(): DeadLetterEntry[];
   health(): boolean;
+  close(): void;
 }
 
 export interface DeadLetterEntry {
@@ -284,6 +285,11 @@ export class EventMemoryStore implements IEventMemoryStore {
     } catch {
       return false;
     }
+  }
+
+  close(): void {
+    this.db?.close();
+    this.db = undefined;
   }
 
   appendDeadLetter(record: EventMemoryRecord, ownerUserId: string, errorMessage: string): void {

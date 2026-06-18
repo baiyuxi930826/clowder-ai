@@ -233,6 +233,10 @@ export class TaskOutcomeEpisodeStore {
     return rows.map((r) => this.rowToEpisode(r));
   }
 
+  close(): void {
+    this.db.close();
+  }
+
   /**
    * Get the latest in_progress episode for a thread (for signal binding).
    */

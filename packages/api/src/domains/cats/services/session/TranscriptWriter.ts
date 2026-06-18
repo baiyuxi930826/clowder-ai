@@ -19,6 +19,7 @@ import {
   extractContinuityCapsuleFromSystemInfo,
 } from '../agents/invocation/CollaborationContinuityCapsule.js';
 import { stripLeakedToolCallPayload } from '../agents/routing/route-helpers.js';
+import { transcriptSessionDir } from './transcript-paths.js';
 
 export interface TranscriptSessionInfo {
   sessionId: string;
@@ -377,7 +378,7 @@ export class TranscriptWriter {
 
   /** Compute session directory path. */
   private sessionDir(session: TranscriptSessionInfo): string {
-    return join(this.dataDir, 'threads', session.threadId, session.catId, 'sessions', session.sessionId);
+    return transcriptSessionDir(this.dataDir, session.threadId, session.catId, session.sessionId);
   }
 }
 

@@ -68,6 +68,13 @@ function createMockProcess() {
   return proc;
 }
 
+function parseMcpConfigArg(value) {
+  if (existsSync(value)) {
+    return JSON.parse(readFileSync(value, 'utf8'));
+  }
+  return JSON.parse(value);
+}
+
 /** Create a mock SpawnFn */
 function createMockSpawnFn(proc) {
   return mock.fn(() => proc);
@@ -1137,7 +1144,7 @@ test('falls back to default MCP path when CAT_CAFE_MCP_SERVER_PATH is empty', as
     const args = spawnFn.mock.calls[0].arguments[1];
     const mcpConfigIdx = args.indexOf('--mcp-config');
     assert.ok(mcpConfigIdx >= 0, '--mcp-config should be present when fallback resolves');
-    const parsed = JSON.parse(args[mcpConfigIdx + 1]);
+    const parsed = parseMcpConfigArg(args[mcpConfigIdx + 1]);
     assert.equal(realpathSync(parsed.mcpServers['cat-cafe'].args[0]), realpathSync(join(mcpDistDir, 'index.js')));
   } finally {
     process.chdir(previousCwd);

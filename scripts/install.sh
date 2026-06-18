@@ -445,6 +445,18 @@ normalize_path_lexically() {
     local -a segments=() normalized=()
     [[ -n "$path" ]] || return 1
 
+    if [[ "$path" =~ ^[A-Za-z]:[\\/].* ]]; then
+        if command -v cygpath >/dev/null 2>&1; then
+            path="$(cygpath -u "$path")"
+        else
+            local drive rest
+            drive="$(printf '%s' "${path:0:1}" | tr '[:upper:]' '[:lower:]')"
+            rest="${path:2}"
+            rest="${rest//\\//}"
+            path="/$drive$rest"
+        fi
+    fi
+
     if [[ "$path" == /* ]]; then
         absolute="$path"
     else
@@ -481,6 +493,12 @@ normalize_path_lexically() {
 normalize_path_for_compare() {
     local path="$1"
     [[ -n "$path" ]] || return 1
+    if command -v cygpath >/dev/null 2>&1; then
+        local converted
+        converted="$(cygpath -alm "$path" 2>/dev/null)" || return 1
+        printf '%s\n' "${converted//\\//}"
+        return 0
+    fi
     normalize_path_lexically "$path"
 }
 path_is_under_root() {
@@ -531,6 +549,8 @@ resolve_provider_profiles_dir() {
         backref_resolved="$(cd "$gitdir" 2>/dev/null && realpath "$(head -1 "$backref_file" 2>/dev/null)" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
         local git_entry_resolved=""
         git_entry_resolved="$(realpath "$git_entry" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        backref_resolved="$(normalize_path_for_compare "$backref_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        git_entry_resolved="$(normalize_path_for_compare "$git_entry_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
         [[ "$backref_resolved" == "$git_entry_resolved" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
 
         local commondir_file="$gitdir/commondir" commondir_value="" commondir_resolved=""
@@ -542,10 +562,12 @@ resolve_provider_profiles_dir() {
         commondir_resolved="$(cd "$gitdir" 2>/dev/null && realpath "$commondir_value" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
         local common_git_dir_resolved=""
         common_git_dir_resolved="$(realpath "$common_git_dir" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        commondir_resolved="$(normalize_path_for_compare "$commondir_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        common_git_dir_resolved="$(normalize_path_for_compare "$common_git_dir_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
         [[ "$commondir_resolved" == "$common_git_dir_resolved" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
 
         candidate="$(dirname "$common_git_dir_resolved")"
-        candidate="$(normalize_path_for_compare "$candidate" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        candidate="$(normalize_path_lexically "$candidate" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
         provider_profiles_candidate_root_is_allowed "$candidate" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
         printf '%s/.cat-cafe\n' "$candidate"; return
     fi

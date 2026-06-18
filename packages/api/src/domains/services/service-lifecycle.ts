@@ -71,6 +71,21 @@ function formatRunnerCommandPart(value: string): string {
   return /^[A-Za-z0-9_./:-]+$/.test(value) ? value : JSON.stringify(value);
 }
 
+function resolveBashCommand(platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'win32') {
+    if (process.env.BASH) return process.env.BASH;
+    const candidates = [
+      process.env.ProgramFiles ? resolve(process.env.ProgramFiles, 'Git/bin/bash.exe') : null,
+      process.env['ProgramFiles(x86)'] ? resolve(process.env['ProgramFiles(x86)'], 'Git/bin/bash.exe') : null,
+      process.env.LocalAppData ? resolve(process.env.LocalAppData, 'Programs/Git/bin/bash.exe') : null,
+    ].filter((candidate): candidate is string => Boolean(candidate));
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return 'bash';
+}
+
 export function shouldDetachServiceRunner(platform: NodeJS.Platform = process.platform): boolean {
   return platform !== 'win32';
 }
@@ -405,7 +420,9 @@ export function readServiceLogTail(serviceId: string, lines = 100): string[] {
 
 export async function runServiceScript(input: ServiceLifecycleRunInput): Promise<ServiceLifecycleRunResult> {
   const command =
-    process.platform === 'win32' && input.scriptPath.toLowerCase().endsWith('.ps1') ? 'powershell.exe' : 'bash';
+    process.platform === 'win32' && input.scriptPath.toLowerCase().endsWith('.ps1')
+      ? 'powershell.exe'
+      : resolveBashCommand();
   const args =
     command === 'powershell.exe'
       ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', input.scriptPath]

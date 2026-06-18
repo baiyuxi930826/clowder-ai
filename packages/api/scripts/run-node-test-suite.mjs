@@ -68,7 +68,7 @@ if (process.platform === 'win32') {
 }
 
 const requestedTests = process.argv.slice(2);
-const testTargets = requestedTests.length > 0 ? requestedTests : ['test/*.test.js', 'test/**/*.test.js'];
+const testTargets = requestedTests.length > 0 ? requestedTests : ['test/**/*.test.js'];
 
 function escapeCmdArg(arg) {
   if (!/[\s"&|<>^%!\\()]/.test(arg)) return arg;

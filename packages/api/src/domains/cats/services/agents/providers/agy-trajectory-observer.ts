@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import Database from 'better-sqlite3';
 import { extractAntigravityCliConversationId } from './antigravity-cli-event-parser.js';
 
@@ -89,6 +89,13 @@ function neutralLabel(idx: number, stepType: number, status: number): string {
 
 const APP_DATA_DIR_RE = /appDataDir=(\S+)/;
 
+function joinAgyAppDataPath(appDataDir: string, ...segments: string[]): string {
+  if (appDataDir.startsWith('/') && !appDataDir.includes('\\')) {
+    return posix.join(appDataDir, ...segments);
+  }
+  return join(appDataDir, ...segments);
+}
+
 /**
  * 从 agy print-mode log 解析出 trajectory SQLite DB 路径：
  * `<appDataDir>/conversations/<cascade-uuid>.db`。appDataDir 或 cascade UUID 任一缺失
@@ -98,7 +105,7 @@ export function resolveAgyTrajectoryDbPath(logText: string): string | null {
   const appDataDir = logText.match(APP_DATA_DIR_RE)?.[1];
   const uuid = extractAntigravityCliConversationId(logText);
   if (!appDataDir || !uuid) return null;
-  return join(appDataDir, 'conversations', `${uuid}.db`);
+  return joinAgyAppDataPath(appDataDir, 'conversations', `${uuid}.db`);
 }
 
 export interface AgyDbCandidate {

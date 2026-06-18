@@ -14,6 +14,22 @@ import {
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
+function resolvePosixShell() {
+  if (process.platform !== 'win32') return 'sh';
+  const isPosixShell = (candidate) => /(?:^|[\\/])(sh|bash)(?:\.exe)?$/i.test(candidate);
+  const pathEntries = (process.env.PATH ?? process.env.Path ?? '').split(';').filter(Boolean);
+  const candidates = [
+    process.env.SHELL && isPosixShell(process.env.SHELL) ? process.env.SHELL : undefined,
+    'C:\\Program Files\\Git\\usr\\bin\\sh.exe',
+    'C:\\Program Files\\Git\\bin\\bash.exe',
+    'C:\\Program Files (x86)\\Git\\usr\\bin\\sh.exe',
+    'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
+    ...pathEntries.map((entry) => join(entry, 'sh.exe')),
+    ...pathEntries.map((entry) => join(entry, 'bash.exe')),
+  ].filter(Boolean);
+  return candidates.find((candidate) => existsSync(candidate)) ?? 'sh';
+}
+
 // clowder-ai#340: installer now writes to accounts.json + credentials.json (global)
 function readInstallerState(projectRoot) {
   const catCafeDir = join(projectRoot, '.cat-cafe');
@@ -873,7 +889,7 @@ test('env-apply escapes shell substitutions when apostrophe requires double quot
       /^OPENAI_BASE_URL="https:\/\/proxy\.example\/o'hara\/\\\$HOME\/\\\$\(whoami\)\/\\`whoami\\`"$/m,
     );
 
-    const sourced = execFileSync('sh', ['-lc', `set -a; . "${envFile}"; printf '%s' "$OPENAI_BASE_URL"`], {
+    const sourced = execFileSync(resolvePosixShell(), ['-lc', `set -a; . "${envFile}"; printf '%s' "$OPENAI_BASE_URL"`], {
       encoding: 'utf8',
     }).trim();
     assert.equal(sourced, literal);

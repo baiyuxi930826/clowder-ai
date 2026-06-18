@@ -565,7 +565,8 @@ describe('agent hook routes', () => {
   it('returns error status instead of throwing when a target file cannot be read', async () => {
     await syncAgentHooks({ projectRoot, targetRoot });
     const startPath = join(targetRoot, '.claude', 'hooks', 'session-start-recall.sh');
-    await chmod(startPath, 0o000);
+    await rm(startPath, { force: true });
+    await mkdir(startPath);
 
     try {
       const body = await getAgentHookStatus({ projectRoot, targetRoot });
@@ -573,7 +574,7 @@ describe('agent hook routes', () => {
       assert.equal(start?.status, 'error');
       assert.equal(body.status, 'error');
     } finally {
-      await chmod(startPath, 0o755);
+      await rm(startPath, { recursive: true, force: true });
     }
   });
 });

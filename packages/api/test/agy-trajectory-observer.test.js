@@ -415,6 +415,22 @@ test('observeAgyProgress revalidates a baseline after observer creation', async 
       }
     },
     pollIntervalMs: 1,
+    createObserver: (currentDbPath) => {
+      let inner = new AgyTrajectoryObserver(currentDbPath);
+      return {
+        poll: (cursor) => {
+          try {
+            return inner.poll(cursor);
+          } finally {
+            inner.close();
+            inner = new AgyTrajectoryObserver(currentDbPath);
+          }
+        },
+        close: () => {
+          inner.close();
+        },
+      };
+    },
   });
   const events = [];
   for await (const e of gen) events.push(e);

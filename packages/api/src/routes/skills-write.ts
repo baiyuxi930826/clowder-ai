@@ -49,6 +49,10 @@ interface SkillsWriteRouteOptions {
   skillsSourceDir?: string;
 }
 
+function resolveHomeDir(): string {
+  return process.env.HOME || homedir();
+}
+
 export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = async (app, opts) => {
   const CAT_CAFE_SKILLS_SRC = opts.skillsSourceDir ?? resolveSkillsSourceDir();
 
@@ -97,7 +101,7 @@ export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = as
       const pluginSkills = resolvePluginSkillSourcesForProject(config, pluginsDir, projectRoot);
       const pluginMounted: string[] = [];
       const pluginUnmounted: string[] = [];
-      const enabledTargets = buildSkillMountTargets(projectRoot, homedir(), mountRules);
+      const enabledTargets = buildSkillMountTargets(projectRoot, resolveHomeDir(), mountRules);
       const enabledTargetDirs = new Set(enabledTargets.flatMap((t) => t.candidates));
       for (const ps of pluginSkills) {
         const allowed = ps.mountPaths ? new Set(ps.mountPaths) : null;

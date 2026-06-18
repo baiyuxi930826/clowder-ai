@@ -21,9 +21,13 @@ if [[ -z "${files}" ]]; then
   exit 1
 fi
 
-# shellcheck disable=SC2086 # $files is intentionally word-split into argv
-exec node \
-  --import "$(pwd)/test/helpers/setup-cat-registry.js" \
-  --test \
-  --test-concurrency=1 \
-  $files
+mapfile -t test_files <<<"${files}"
+chunk_size="${CAT_CAFE_PUBLIC_TEST_CHUNK_SIZE:-40}"
+
+for ((start = 0; start < ${#test_files[@]}; start += chunk_size)); do
+  node \
+    --import ./test/helpers/setup-cat-registry.js \
+    --test \
+    --test-concurrency=1 \
+    "${test_files[@]:start:chunk_size}"
+done

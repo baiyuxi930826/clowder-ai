@@ -454,6 +454,10 @@ describe('tryCliProbe (unit)', () => {
     return fn;
   }
 
+  function getPathEnv(env) {
+    return env?.PATH ?? env?.Path ?? env?.path;
+  }
+
   test('returns null for unknown client', async () => {
     const { tryCliProbe } = await import('../dist/routes/first-run-quest.js');
     const result = await tryCliProbe('unknown-cli');
@@ -531,7 +535,7 @@ describe('tryCliProbe (unit)', () => {
     assert.ok(opts.env, 'env should be passed to exec');
     assert.equal(opts.env.ANTHROPIC_API_KEY, 'sk-test');
     assert.equal(opts.env.ANTHROPIC_BASE_URL, 'https://proxy.test');
-    assert.equal(opts.env.PATH, process.env.PATH, 'should merge with process.env');
+    assert.equal(getPathEnv(opts.env), getPathEnv(process.env), 'should merge with process.env');
   });
 
   test('claude: timeout reports exec timeout (code null)', async () => {
@@ -584,7 +588,7 @@ describe('tryCliProbe (unit)', () => {
     const { opts } = mock.captured();
     assert.ok(opts.env, 'env should be passed to spawn');
     assert.equal(opts.env.OPENAI_API_KEY, 'sk-test');
-    assert.equal(opts.env.PATH, process.env.PATH);
+    assert.equal(getPathEnv(opts.env), getPathEnv(process.env));
   });
 
   test('codex: uses process.env when no custom env vars provided', async () => {
@@ -593,7 +597,7 @@ describe('tryCliProbe (unit)', () => {
     await tryCliProbe('codex', { spawnFn: mock });
     const { opts } = mock.captured();
     assert.ok(opts.env, 'env should be present (process.env spread)');
-    assert.equal(opts.env.PATH, process.env.PATH, 'should include process.env');
+    assert.equal(getPathEnv(opts.env), getPathEnv(process.env), 'should include process.env');
   });
 
   test('kimi: probe args are correct', async () => {
@@ -602,8 +606,9 @@ describe('tryCliProbe (unit)', () => {
     const result = await tryCliProbe('kimi', { spawnFn: mock });
     assert.ok(result);
     assert.equal(result.ok, true);
-    const { args } = mock.captured();
-    assert.ok(args.includes('--print'), 'should use --print flag');
-    assert.ok(args.includes('--prompt'), 'should use --prompt flag');
+    const { command, args } = mock.captured();
+    const invocation = [command, ...args].join(' ');
+    assert.ok(invocation.includes('--print'), `should use --print flag; got ${invocation}`);
+    assert.ok(invocation.includes('--prompt'), `should use --prompt flag; got ${invocation}`);
   });
 });

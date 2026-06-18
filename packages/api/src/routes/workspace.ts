@@ -135,73 +135,32 @@ interface WorkspaceSearchResult {
   contextAfter: string;
 }
 
-async function listWorkspaceFiles(root: string): Promise<string[]> {
-  // Use -prune to skip entire directory trees efficiently.
-  // Hidden dirs (.*) are pruned in one rule — covers .venv, .git, .claude,
-  // .next, .playwright-mcp, .idea, etc. without listing each one.
-  const { stdout } = await execFileAsync(
-    'find',
-    [
-      root,
-      '(',
-      '-name',
-      '.*',
-      '-not',
-      '-name',
-      '.',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '(',
-      '-name',
-      'node_modules',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '(',
-      '-name',
-      'dist',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '(',
-      '-name',
-      'secrets',
-      '-type',
-      'd',
-      ')',
-      '-prune',
-      '-o',
-      '-type',
-      'f',
-      '-not',
-      '-name',
-      '.env*',
-      '-not',
-      '-name',
-      '*.pem',
-      '-not',
-      '-name',
-      '*.key',
-      '-not',
-      '-name',
-      'id_rsa*',
-      '-print',
-    ],
-    { timeout: 5000, maxBuffer: 10 * 1024 * 1024 },
-  );
+function shouldPruneSearchDir(name: string): boolean {
+  return name.startsWith('.') || name === 'node_modules' || name === 'dist' || name === 'secrets';
+}
 
-  return stdout
-    .trim()
-    .split('\n')
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b));
+function shouldSkipSearchFile(name: string): boolean {
+  return name.startsWith('.env') || name.endsWith('.pem') || name.endsWith('.key') || name.startsWith('id_rsa');
+}
+
+async function listWorkspaceFiles(root: string): Promise<string[]> {
+  const files: string[] = [];
+
+  async function walk(dir: string): Promise<void> {
+    const entries = await readdir(dir, { withFileTypes: true });
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!shouldPruneSearchDir(entry.name)) await walk(fullPath);
+        continue;
+      }
+      if (entry.isFile() && !shouldSkipSearchFile(entry.name)) files.push(fullPath);
+    }
+  }
+
+  await walk(root);
+  return files.sort((a, b) => a.localeCompare(b));
 }
 
 function isContentSearchable(relPath: string): boolean {

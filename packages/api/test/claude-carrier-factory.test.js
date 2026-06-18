@@ -193,21 +193,32 @@ describe('FallbackCarrierWrapper — in-invocation fallback (D3/D4)', () => {
       },
     };
 
-    const wrapper = new FallbackCarrierWrapper(throwingCarrier, 'opus', 'bg_daemon', 'bg_daemon', store);
+    const fallbackCalls = [];
+    const mockFallbackFactory = (tier, catId) => ({
+      catId,
+      invoke() {
+        fallbackCalls.push(tier);
+        return (async function* () {
+          yield { type: 'done', catId, timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
+        })();
+      },
+    });
+
+    const wrapper = new FallbackCarrierWrapper(
+      throwingCarrier,
+      'opus',
+      'bg_daemon',
+      'bg_daemon',
+      store,
+      mockFallbackFactory,
+    );
     const events = [];
 
-    // The wrapper catches the quota error, degrades bg_daemon, then tries to create
-    // a real fallback carrier (print_sdk = ClaudeAgentService). That real carrier will
-    // also fail in test (no meaningful prompt/session), but we verify the system_info
-    // event was yielded first and health state was updated.
-    try {
-      for await (const msg of wrapper.invoke('test')) events.push(msg);
-    } catch {
-      // Expected: fallback carrier also fails without real CLI session
-    }
+    for await (const msg of wrapper.invoke('test')) events.push(msg);
 
     // bg_daemon should be degraded
     assert.equal(store.isHealthy('bg_daemon'), false);
+    assert.deepEqual(fallbackCalls, ['print_sdk'], 'should attempt print_sdk fallback without launching real CLI');
 
     // system_info carrier_fallback event should have been yielded before fallback attempt
     const sysInfo = events.find((e) => e.type === 'system_info');
