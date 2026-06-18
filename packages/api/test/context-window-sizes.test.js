@@ -23,12 +23,14 @@ describe('getContextWindowFallback', () => {
     assert.equal(getContextWindowFallback('gemini-2.5-pro'), 1_000_000);
     assert.equal(getContextWindowFallback('gemini-3-pro'), 1_000_000);
     assert.equal(getContextWindowFallback('gemini-3.1-pro-preview'), 1_000_000);
+    assert.equal(getContextWindowFallback('grok-4.20-fast'), 1_000_000);
   });
 
   test('returns prefix match for versioned models', async () => {
     assert.equal(getContextWindowFallback('claude-opus-4-6-20260101'), 200_000);
     assert.equal(getContextWindowFallback('gpt-5.3-turbo'), 128_000);
     assert.equal(getContextWindowFallback('gemini-2.5-pro-exp'), 1_000_000);
+    assert.equal(getContextWindowFallback('grok-4.20-fast-preview'), 1_000_000);
   });
 
   test('returns undefined for unknown models', async () => {
@@ -71,6 +73,8 @@ describe('getContextWindowFallback', () => {
     assert.ok(keys.some((k) => k.startsWith('gpt-')));
     // Gemini
     assert.ok(keys.some((k) => k.startsWith('gemini-')));
+    // Grok
+    assert.ok(keys.some((k) => k.startsWith('grok-')));
   });
 
   test('gpt-5.1-codex has 400k window', async () => {

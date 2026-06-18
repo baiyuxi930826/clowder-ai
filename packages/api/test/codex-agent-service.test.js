@@ -654,6 +654,41 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.ok(args.includes('model_provider="custom"'), 'must set model_provider=custom');
   });
 
+  test('custom provider: Grok aliases receive Codex model metadata config', async () => {
+    const proc = createMockProcess();
+    const spawnFn = createMockSpawnFn(proc);
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      spawnFn,
+      catId: 'runtime-grok-codex',
+      model: 'grok-4.20-fast',
+    });
+
+    const promise = collect(
+      service.invoke('test grok metadata', {
+        callbackEnv: {
+          OPENAI_BASE_URL: 'https://api.x.ai/v1/',
+          OPENAI_API_KEY: 'sk-test',
+          CODEX_AUTH_MODE: 'api_key',
+        },
+      }),
+    );
+    setTimeout(() => emitCodexEvents(proc, [{ type: 'thread.started', thread_id: 'thread-grok-metadata' }]), 50);
+    await promise;
+
+    const args = spawnFn.mock.calls[0].arguments[1];
+    assert.ok(args.includes('model="grok-4.20-fast"'), 'custom Grok model must still be passed verbatim');
+    assert.ok(args.includes('model_context_window=1000000'), 'Grok model should receive known context window');
+    assert.ok(
+      args.includes('model_auto_compact_token_limit=880000'),
+      'Grok model should receive matching auto-compact limit',
+    );
+    const catalogArg = args.find((arg) => arg.startsWith('model_catalog_json='));
+    assert.ok(catalogArg, 'Grok model should receive an inline Codex model catalog');
+    assert.match(catalogArg, /grok-4\.20-fast/, 'catalog should define the custom Grok slug');
+    assert.match(catalogArg, /context_window\\":1000000/, 'catalog should define the custom Grok context window');
+  });
+
   test('custom provider: multi-segment model slug preserved as-is', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);

@@ -22,6 +22,7 @@ import { type CatId, createCatId } from '@cat-cafe/shared';
 import { getCatContextWindowConfig, getCatEffort } from '../../../../../config/cat-config-loader.js';
 import { getCatModel } from '../../../../../config/cat-models.js';
 import { getCodexApprovalPolicy, getCodexSandboxMode } from '../../../../../config/codex-cli.js';
+import { getContextWindowFallback } from '../../../../../config/context-window-sizes.js';
 import { estimateCostFromTokens } from '../../../../../config/model-pricing.js';
 import { createModuleLogger } from '../../../../../infrastructure/logger.js';
 import { formatCliExitError } from '../../../../../utils/cli-format.js';
@@ -519,6 +520,75 @@ function buildGitRepoArgs(workingDirectory?: string): string[] {
   return isGitRepositoryPath(repoCheckDir) ? [] : ['--skip-git-repo-check'];
 }
 
+function shouldInjectCustomModelCatalog(model: string): boolean {
+  return /^grok-/i.test(model);
+}
+
+function resolveCodexContextWindowConfig(catId: string, model: string): { contextWindow: number; autoCompactTokenLimit: number } | undefined {
+  const configured = getCatContextWindowConfig(catId);
+  if (configured) return configured;
+
+  const fallback = getContextWindowFallback(model);
+  if (!fallback) return undefined;
+  return {
+    contextWindow: fallback,
+    autoCompactTokenLimit: Math.floor(fallback * 0.88),
+  };
+}
+
+function buildCustomCodexModelCatalogJson(model: string, contextWindow: number): string {
+  return JSON.stringify({
+    fetched_at: new Date(0).toISOString(),
+    models: [
+      {
+        slug: model,
+        display_name: model,
+        description: 'Custom OpenAI-compatible model',
+        default_reasoning_level: 'medium',
+        supported_reasoning_levels: [
+          { effort: 'low', description: 'Fast responses with lighter reasoning' },
+          { effort: 'medium', description: 'Balanced reasoning depth' },
+          { effort: 'high', description: 'Greater reasoning depth for complex problems' },
+          { effort: 'xhigh', description: 'Extra high reasoning depth for complex problems' },
+        ],
+        shell_type: 'shell_command',
+        visibility: 'list',
+        supported_in_api: true,
+        priority: 1,
+        additional_speed_tiers: [],
+        service_tiers: [],
+        availability_nux: null,
+        upgrade: null,
+        base_instructions: 'You are Codex, a coding agent. Follow the developer instructions and the user request.',
+        model_messages: {
+          instructions_template:
+            'You are Codex, a coding agent. Follow the developer instructions and the user request.\n\n{{ personality }}',
+          instructions_variables: {
+            personality_default: '',
+            personality_friendly: '',
+            personality_pragmatic: '',
+          },
+        },
+        supports_reasoning_summaries: true,
+        default_reasoning_summary: 'none',
+        support_verbosity: true,
+        default_verbosity: 'low',
+        apply_patch_tool_type: 'freeform',
+        web_search_tool_type: 'text_and_image',
+        truncation_policy: { mode: 'tokens', limit: 10_000 },
+        supports_parallel_tool_calls: true,
+        supports_image_detail_original: true,
+        context_window: contextWindow,
+        max_context_window: contextWindow,
+        effective_context_window_percent: 95,
+        experimental_supported_tools: [],
+        input_modalities: ['text', 'image'],
+        supports_search_tool: true,
+      },
+    ],
+  });
+}
+
 /**
  * Service for invoking Codex via CLI subprocess.
  * Uses ChatGPT Plus/Pro subscription instead of API key.
@@ -701,7 +771,7 @@ export class CodexAgentService implements AgentService {
     const effortLevel = getCatEffort(this.catId as string, undefined, 'openai');
     const reasoningArgs = ['--config', `model_reasoning_effort="${effortLevel}"`];
     const approvalArgs = ['--config', `approval_policy="${approvalPolicy}"`];
-    const ctxConfig = getCatContextWindowConfig(this.catId as string);
+    const ctxConfig = resolveCodexContextWindowConfig(this.catId as string, effectiveModel);
     const contextWindowArgs: string[] = ctxConfig
       ? [
           '--config',
@@ -764,6 +834,13 @@ export class CodexAgentService implements AgentService {
           'model_providers.custom.env_key="OPENAI_API_KEY"',
         ]
       : [];
+    const customModelCatalogArgs: string[] =
+      customBaseUrl && ctxConfig && shouldInjectCustomModelCatalog(effectiveModel)
+        ? [
+            '--config',
+            `model_catalog_json=${toTomlString(buildCustomCodexModelCatalogJson(effectiveModel, ctxConfig.contextWindow))}`,
+          ]
+        : [];
 
     // Codex CLI sends the model name verbatim to the API (model_info.slug).
     // model_provider="custom" only controls which provider entry (base_url, env_key) to use.
@@ -831,6 +908,7 @@ export class CodexAgentService implements AgentService {
           ...dedup(modelArgs),
           ...dedup(reasoningArgs),
           ...dedup(contextWindowArgs),
+          ...dedup(customModelCatalogArgs),
           ...dedup(approvalArgs),
           ...dedup(developerInstructionsArgs),
           ...dedup(customProviderArgs),
@@ -846,6 +924,7 @@ export class CodexAgentService implements AgentService {
           ...dedup(modelArgs),
           ...dedup(reasoningArgs),
           ...dedup(contextWindowArgs),
+          ...dedup(customModelCatalogArgs),
           '--sandbox',
           sandboxMode,
           '--add-dir',

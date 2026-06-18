@@ -24,6 +24,11 @@ export const CONTEXT_WINDOW_SIZES: Record<string, number> = {
   'gemini-2.5-flash': 1_000_000,
   'gemini-3-pro': 1_000_000,
   'gemini-3.1-pro-preview': 1_000_000,
+  // xAI / Grok-compatible aliases. The public xAI docs list Grok 4.20 with
+  // a 1M token context window; third-party "fast" aliases should not fall
+  // back to Codex CLI's unknown-model metadata.
+  'grok-4.20': 1_000_000,
+  'grok-4.20-fast': 1_000_000,
 };
 
 /**
