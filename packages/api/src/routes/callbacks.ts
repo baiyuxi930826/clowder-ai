@@ -487,6 +487,16 @@ export interface CallbackRoutesOptions {
   deliveryCursorStore?: DeliveryCursorStore;
   /** Phase D: validates GitHub repo exists before PR tracking registration */
   validateRepo?: (repoFullName: string) => Promise<boolean>;
+  /** Read-only GitHub permission lookup for callback tools. Must not expose tokens. */
+  getGitHubPermission?: (repoFullName: string) => Promise<{
+    repoFullName: string;
+    accessible: boolean;
+    viewerPermission: string | null;
+    login?: string;
+    url?: string;
+    source: string;
+    error?: string;
+  }>;
   /** F202 Phase 2 follow-up: validates specific PR exists (number-level validation) */
   validatePr?: (repoFullName: string, prNumber: number) => Promise<boolean>;
   /** F202 Phase 2 follow-up: validates specific issue exists (number-level validation) */
@@ -760,6 +770,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     invocationTracker,
     deliveryCursorStore,
     validateRepo,
+    getGitHubPermission,
     validatePr,
     validateIssue,
     fetchPrTrackingBoundary,
@@ -2224,6 +2235,38 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
         };
       }),
     };
+  });
+
+  const githubPermissionQuerySchema = z.object({
+    repoFullName: z
+      .string()
+      .min(1)
+      .regex(/^[^/]+\/[^/]+$/, 'Must be owner/repo format'),
+  });
+
+  app.get('/api/callbacks/github-permission', async (request, reply) => {
+    const parsed = githubPermissionQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      reply.status(400);
+      return { error: 'Invalid query', details: parsed.error.issues };
+    }
+
+    const principal = requireCallbackPrincipal(request, reply);
+    if (!principal) return;
+
+    if (!getGitHubPermission) {
+      reply.status(503);
+      return { error: 'GitHub permission query not configured' };
+    }
+
+    try {
+      const permission = await getGitHubPermission(parsed.data.repoFullName);
+      return { status: 'ok', ...permission };
+    } catch (err) {
+      log.warn({ err, repoFullName: parsed.data.repoFullName }, 'GitHub permission query failed');
+      reply.status(503);
+      return { error: 'GitHub permission query unavailable - try again later' };
+    }
   });
 
   // TD091: PR tracking registration via MCP callback

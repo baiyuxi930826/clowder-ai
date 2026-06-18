@@ -1966,6 +1966,64 @@ async function main(): Promise<void> {
     }
   };
 
+  const getGitHubPermission = async (
+    repoFullName: string,
+  ): Promise<{
+    repoFullName: string;
+    accessible: boolean;
+    viewerPermission: string | null;
+    login?: string;
+    url?: string;
+    source: string;
+    error?: string;
+  }> => {
+    const { execFile } = await import('node:child_process');
+    const { promisify } = await import('node:util');
+    const execFileAsync = promisify(execFile);
+
+    let login: string | undefined;
+    try {
+      const { stdout } = await execFileAsync('gh', ['api', '/user', '--jq', '.login'], getGitHubExecOptions(10_000));
+      const trimmed = stdout.trim();
+      if (trimmed) login = trimmed;
+    } catch (err) {
+      app.log.warn({ err }, 'GitHub login lookup failed during permission query');
+    }
+
+    try {
+      const { stdout } = await execFileAsync(
+        'gh',
+        ['repo', 'view', repoFullName, '--json', 'nameWithOwner,viewerPermission,url'],
+        getGitHubExecOptions(10_000),
+      );
+      const parsed = JSON.parse(stdout.trim()) as Record<string, unknown>;
+      const resolvedRepoFullName =
+        typeof parsed.nameWithOwner === 'string' && parsed.nameWithOwner.trim()
+          ? parsed.nameWithOwner
+          : repoFullName;
+      return {
+        repoFullName: resolvedRepoFullName,
+        accessible: true,
+        viewerPermission: typeof parsed.viewerPermission === 'string' ? parsed.viewerPermission : null,
+        ...(login ? { login } : {}),
+        ...(typeof parsed.url === 'string' && parsed.url ? { url: parsed.url } : {}),
+        source: 'gh-cli',
+      };
+    } catch (err: unknown) {
+      if (err instanceof Error && 'code' in err && typeof (err as Record<string, unknown>).code === 'number') {
+        return {
+          repoFullName,
+          accessible: false,
+          viewerPermission: null,
+          ...(login ? { login } : {}),
+          source: 'gh-cli',
+          error: 'not_accessible_or_not_found',
+        };
+      }
+      throw err;
+    }
+  };
+
   // F202 Phase 2 follow-up: validate specific PR exists (number-level, not just repo)
   const validatePr = async (repoFullName: string, prNumber: number): Promise<boolean> => {
     const { execFile } = await import('node:child_process');
@@ -2320,6 +2378,7 @@ async function main(): Promise<void> {
     invocationTracker,
     deliveryCursorStore,
     validateRepo,
+    getGitHubPermission,
     validatePr,
     validateIssue,
     fetchPrTrackingBoundary,

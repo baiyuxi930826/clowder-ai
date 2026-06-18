@@ -1127,6 +1127,21 @@ export async function handleCheckPermissionStatus(input: { requestId: string }):
   });
 }
 
+// GitHub permission lookup — server resolves configured GitHub auth, never exposes tokens.
+export const getGitHubPermissionInputSchema = {
+  repoFullName: z
+    .string()
+    .min(1)
+    .regex(/^[^/]+\/[^/]+$/, 'Must be owner/repo format')
+    .describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/clowder-ai")'),
+};
+
+export async function handleGetGitHubPermission(input: { repoFullName: string }): Promise<ToolResult> {
+  return callbackGet('/api/callbacks/github-permission', {
+    repoFullName: input.repoFullName,
+  });
+}
+
 // TD091: PR tracking registration — server resolves threadId from invocation record
 export const registerPrTrackingInputSchema = {
   repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "zts212653/cat-cafe")'),
@@ -1998,6 +2013,15 @@ export const callbackTools = [
       'Use the requestId returned from request_permission. Returns granted/denied/pending.',
     inputSchema: checkPermissionStatusInputSchema,
     handler: handleCheckPermissionStatus,
+  },
+  {
+    name: 'cat_cafe_get_github_permission',
+    description:
+      'Check the server-configured GitHub identity and viewer permission for a repository. ' +
+      'Use when the user asks whether GitHub permissions are configured, whether this agent can access a repo, or what permission level the configured GitHub token/account has. ' +
+      'Input: repoFullName in owner/repo format. Output includes login, repoFullName, accessible, viewerPermission, url, and source; it never returns tokens or secrets.',
+    inputSchema: getGitHubPermissionInputSchema,
+    handler: handleGetGitHubPermission,
   },
   {
     name: 'cat_cafe_register_pr_tracking',

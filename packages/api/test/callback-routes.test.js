@@ -36,6 +36,7 @@ describe('Callback Routes', () => {
   let backlogStore;
   let featIndexProvider;
   let labelStore;
+  let getGitHubPermission;
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
@@ -71,6 +72,7 @@ describe('Callback Routes', () => {
       transition: async () => {},
     };
     featIndexProvider = undefined;
+    getGitHubPermission = undefined;
   });
 
   async function createApp() {
@@ -100,6 +102,9 @@ describe('Callback Routes', () => {
     }
     if (labelStore !== undefined) {
       options.labelStore = labelStore;
+    }
+    if (getGitHubPermission !== undefined) {
+      options.getGitHubPermission = getGitHubPermission;
     }
     await app.register(callbacksRoutes, options);
     return app;
@@ -236,6 +241,80 @@ describe('Callback Routes', () => {
     });
 
     assert.equal(response.statusCode, 401);
+  });
+
+  test('GET github-permission returns 401 without credentials', async () => {
+    getGitHubPermission = async () => ({
+      repoFullName: 'owner/repo',
+      accessible: true,
+      viewerPermission: 'ADMIN',
+      source: 'test',
+    });
+    const app = await createApp();
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/callbacks/github-permission?repoFullName=owner/repo',
+    });
+
+    assert.equal(response.statusCode, 401);
+  });
+
+  test('GET github-permission validates owner/repo format before querying', async () => {
+    let called = false;
+    getGitHubPermission = async () => {
+      called = true;
+      return {
+        repoFullName: 'owner/repo',
+        accessible: true,
+        viewerPermission: 'ADMIN',
+        source: 'test',
+      };
+    };
+    const app = await createApp();
+    const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/callbacks/github-permission?repoFullName=not-a-repo',
+      headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
+    });
+
+    assert.equal(response.statusCode, 400);
+    assert.equal(called, false, 'invalid repoFullName must not invoke GitHub query');
+  });
+
+  test('GET github-permission returns sanitized configured GitHub permission', async () => {
+    const calls = [];
+    getGitHubPermission = async (repoFullName) => {
+      calls.push(repoFullName);
+      return {
+        repoFullName,
+        accessible: true,
+        viewerPermission: 'ADMIN',
+        login: 'baiyuxi930826',
+        url: `https://github.com/${repoFullName}`,
+        source: 'test',
+      };
+    };
+    const app = await createApp();
+    const { invocationId, callbackToken } = await registry.create('user-1', 'codex');
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/callbacks/github-permission?repoFullName=owner/repo',
+      headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
+    });
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(calls, ['owner/repo']);
+    const body = JSON.parse(response.body);
+    assert.equal(body.status, 'ok');
+    assert.equal(body.repoFullName, 'owner/repo');
+    assert.equal(body.accessible, true);
+    assert.equal(body.viewerPermission, 'ADMIN');
+    assert.equal(body.login, 'baiyuxi930826');
+    assert.ok(!('token' in body), 'response must not expose token-like fields');
   });
 
   test('POST post-message deduplicates by clientMessageId (at-least-once safe)', async () => {
