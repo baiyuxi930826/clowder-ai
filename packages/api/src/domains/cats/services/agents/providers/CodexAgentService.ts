@@ -3,8 +3,8 @@
  * 使用 Codex CLI 子进程调用缅因猫 (Codex)
  *
  * CLI 调用方式:
- *   codex exec --progress-cursor --json --sandbox danger-full-access --add-dir .git --config approval_policy="on-request" "prompt"
- *   codex exec --progress-cursor resume SESSION_ID --json --config approval_policy="on-request" "prompt"
+ *   codex exec --json --sandbox danger-full-access --add-dir .git --config approval_policy="on-request" "prompt"
+ *   codex exec resume SESSION_ID --json --config approval_policy="on-request" "prompt"
  *
  * NDJSON 事件格式:
  *   thread.started  → session_init (含 thread_id)
@@ -813,7 +813,6 @@ export class CodexAgentService implements AgentService {
     const args: string[] = options?.sessionId
       ? [
           'exec',
-          '--progress-cursor',
           'resume',
           options.sessionId,
           '--json',
@@ -831,7 +830,6 @@ export class CodexAgentService implements AgentService {
         ]
       : [
           'exec',
-          '--progress-cursor',
           '--json',
           ...dedup(modelArgs),
           ...dedup(reasoningArgs),

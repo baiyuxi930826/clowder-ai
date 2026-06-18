@@ -239,15 +239,14 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const args = spawnFn.mock.calls[0].arguments[1];
     assert.equal(args[0], 'exec');
-    assert.equal(args[1], '--progress-cursor');
-    assert.equal(args[2], 'resume');
-    assert.equal(args[3], 'existing-thread-456');
+    assert.equal(args[1], 'resume');
+    assert.equal(args[2], 'existing-thread-456');
     // Incident 2026-05-29: prompt 走 stdin，argv 末尾是 '-'（codex 从 stdin 读 PROMPT）
     assert.equal(args.at(-1), '-', 'prompt 走 stdin，argv 末尾是 -');
     assert.equal(proc.stdinData, 'Continue', 'prompt 经 stdin 传入');
     // resume 子命令不接受 --sandbox（sandbox 在创建时已锁定）
     assert.ok(!args.includes('--sandbox'), 'resume args must not include --sandbox');
-    assert.ok(args.includes('--progress-cursor'), 'resume args must request streaming progress cursor');
+    assert.ok(!args.includes('--progress-cursor'), 'resume args must avoid unsupported progress cursor flag');
     assert.ok(args.includes('--json'), 'resume args must include --json');
     const modelFlagIndex = args.indexOf('--model');
     assert.ok(modelFlagIndex >= 0, 'resume args must include --model');
@@ -454,10 +453,9 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const args = spawnFn.mock.calls[0].arguments[1];
     assert.equal(args[0], 'exec');
-    assert.equal(args[1], '--progress-cursor');
-    assert.equal(args[2], '--json');
+    assert.equal(args[1], '--json');
     assert.ok(!args.includes('resume'));
-    assert.ok(args.includes('--progress-cursor'), 'fresh exec args must request streaming progress cursor');
+    assert.ok(!args.includes('--progress-cursor'), 'fresh exec args must avoid unsupported progress cursor flag');
     const modelFlagIndex = args.indexOf('--model');
     assert.ok(modelFlagIndex >= 0, 'fresh exec args must include --model');
     assert.equal(args[modelFlagIndex + 1], 'gpt-5.3-codex');
@@ -1619,9 +1617,8 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const args = spawnFn.mock.calls[0].arguments[1];
     assert.equal(args[0], 'exec');
-    assert.equal(args[1], '--progress-cursor');
-    assert.equal(args[2], 'resume');
-    assert.equal(args[3], 'existing-thread-456');
+    assert.equal(args[1], 'resume');
+    assert.equal(args[2], 'existing-thread-456');
     const imageIdx = args.indexOf('--image');
     assert.ok(imageIdx >= 0, 'resume path should receive --image');
     // Incident 2026-05-29: prompt 走 stdin（不进 argv）；image 后 argv 末尾应是 '-- -'
