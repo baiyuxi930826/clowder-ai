@@ -15,7 +15,8 @@
  *   turn.started / turn.completed / 其余 item 事件 → 跳过
  */
 
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, parse, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type CatId, createCatId } from '@cat-cafe/shared';
@@ -591,6 +592,19 @@ function buildCustomCodexModelCatalogJson(model: string, contextWindow: number):
   });
 }
 
+function writeCustomCodexModelCatalogFile(model: string, contextWindow: number): {
+  args: string[];
+  tempDir: string;
+} {
+  const tempDir = mkdtempSync(join(tmpdir(), 'codex-model-catalog-'));
+  const catalogPath = join(tempDir, 'model-catalog.json');
+  writeFileSync(catalogPath, buildCustomCodexModelCatalogJson(model, contextWindow));
+  return {
+    args: ['--config', `model_catalog_json=${toTomlString(catalogPath)}`],
+    tempDir,
+  };
+}
+
 /**
  * Service for invoking Codex via CLI subprocess.
  * Uses ChatGPT Plus/Pro subscription instead of API key.
@@ -836,13 +850,13 @@ export class CodexAgentService implements AgentService {
           'model_providers.custom.env_key="OPENAI_API_KEY"',
         ]
       : [];
-    const customModelCatalogArgs: string[] =
-      customBaseUrl && ctxConfig && shouldInjectCustomModelCatalog(effectiveModel)
-        ? [
-            '--config',
-            `model_catalog_json=${toTomlString(buildCustomCodexModelCatalogJson(effectiveModel, ctxConfig.contextWindow))}`,
-          ]
-        : [];
+    let customModelCatalogTempDir: string | undefined;
+    let customModelCatalogArgs: string[] = [];
+    if (customBaseUrl && ctxConfig && shouldInjectCustomModelCatalog(effectiveModel)) {
+      const catalog = writeCustomCodexModelCatalogFile(effectiveModel, ctxConfig.contextWindow);
+      customModelCatalogArgs = catalog.args;
+      customModelCatalogTempDir = catalog.tempDir;
+    }
 
     // Codex CLI sends the model name verbatim to the API (model_info.slug).
     // model_provider="custom" only controls which provider entry (base_url, env_key) to use.
@@ -1485,6 +1499,21 @@ export class CodexAgentService implements AgentService {
       };
       // Guarantee done after error so invoke-single-cat can set isFinal correctly
       yield { type: 'done', catId: this.catId, metadata, timestamp: Date.now() };
+    } finally {
+      if (customModelCatalogTempDir) {
+        try {
+          rmSync(customModelCatalogTempDir, { recursive: true, force: true });
+        } catch (err) {
+          log.warn(
+            {
+              catId: this.catId,
+              dir: customModelCatalogTempDir,
+              err: err instanceof Error ? err.message : String(err),
+            },
+            '[codex-diag] Failed to clean temporary model catalog directory',
+          );
+        }
+      }
     }
   }
 }

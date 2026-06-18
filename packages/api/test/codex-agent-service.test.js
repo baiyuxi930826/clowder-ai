@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { describe, mock, test } from 'node:test';
@@ -656,7 +656,15 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
   test('custom provider: Grok aliases receive Codex model metadata config', async () => {
     const proc = createMockProcess();
-    const spawnFn = createMockSpawnFn(proc);
+    let catalogPath;
+    let catalogJson;
+    const spawnFn = mock.fn((_command, args) => {
+      const catalogArg = args.find((arg) => arg.startsWith('model_catalog_json='));
+      assert.ok(catalogArg, 'Grok model should receive a Codex model catalog path');
+      catalogPath = JSON.parse(catalogArg.slice('model_catalog_json='.length));
+      catalogJson = JSON.parse(readFileSync(catalogPath, 'utf8'));
+      return proc;
+    });
     const service = new CodexAgentService({
       l0CompilerFn: fakeL0Compiler,
       spawnFn,
@@ -670,6 +678,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           OPENAI_BASE_URL: 'https://api.x.ai/v1/',
           OPENAI_API_KEY: 'sk-test',
           CODEX_AUTH_MODE: 'api_key',
+          CAT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
       }),
     );
@@ -683,10 +692,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       args.includes('model_auto_compact_token_limit=880000'),
       'Grok model should receive matching auto-compact limit',
     );
-    const catalogArg = args.find((arg) => arg.startsWith('model_catalog_json='));
-    assert.ok(catalogArg, 'Grok model should receive an inline Codex model catalog');
-    assert.match(catalogArg, /grok-4\.20-fast/, 'catalog should define the custom Grok slug');
-    assert.match(catalogArg, /context_window\\":1000000/, 'catalog should define the custom Grok context window');
+    assert.ok(catalogPath.endsWith('model-catalog.json'), 'catalog config should point to a short JSON file path');
+    assert.equal(catalogJson.models[0].slug, 'grok-4.20-fast', 'catalog should define the custom Grok slug');
+    assert.equal(catalogJson.models[0].context_window, 1000000, 'catalog should define the custom Grok context window');
+    assert.equal(existsSync(catalogPath), false, 'temporary model catalog file should be cleaned after invocation');
   });
 
   test('custom provider: multi-segment model slug preserved as-is', async () => {
