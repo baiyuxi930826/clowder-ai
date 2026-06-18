@@ -431,7 +431,7 @@ describe('agent hook routes', () => {
     await assert.rejects(readFile(join(targetRoot, '.codex', 'hooks.json'), 'utf8'));
   });
 
-  it('does not fall back to the API process home for non-local peers', async () => {
+  it('reports unsupported status instead of falling back to the API process home for non-local peers', async () => {
     const implicitApp = Fastify();
     addSessionTestHook(implicitApp);
     await implicitApp.register(agentHooksRoutes, { projectRoot });
@@ -444,8 +444,11 @@ describe('agent hook routes', () => {
         headers: { ...SESSION_HEADERS, host: 'cat-cafe.example.com' },
         remoteAddress: '203.0.113.10',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.equal(body.targets[0]?.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }
@@ -493,8 +496,10 @@ describe('agent hook routes', () => {
         },
         remoteAddress: '127.0.0.1',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }
@@ -517,8 +522,10 @@ describe('agent hook routes', () => {
         },
         remoteAddress: '127.0.0.1',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }
@@ -537,8 +544,10 @@ describe('agent hook routes', () => {
         headers: { ...SESSION_HEADERS, host: 'localhost:3003' },
         remoteAddress: '203.0.113.10',
       });
-      assert.equal(res.statusCode, 403);
-      assert.match(res.payload, /local API host/);
+      assert.equal(res.statusCode, 200);
+      const body = JSON.parse(res.payload);
+      assert.equal(body.status, 'unsupported');
+      assert.match(body.targets[0]?.reason ?? '', /local API host/);
     } finally {
       await implicitApp.close();
     }

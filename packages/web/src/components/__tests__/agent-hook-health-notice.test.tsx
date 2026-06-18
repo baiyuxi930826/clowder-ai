@@ -34,6 +34,19 @@ const missingHealth: AgentHookStatusResponse = {
   ],
 };
 
+const remoteUnsupportedHealth: AgentHookStatusResponse = {
+  status: 'unsupported',
+  targets: [
+    {
+      name: 'agent-hooks',
+      status: 'unsupported',
+      drifted: false,
+      reason: 'Agent hook health is only available from a local API host or an explicit targetRoot',
+      targetPath: '',
+    },
+  ],
+};
+
 describe('AgentHookHealthNotice', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -97,6 +110,16 @@ describe('AgentHookHealthNotice', () => {
     expect(html).toContain('Codex：未知');
     expect(html).not.toContain('Claude：正常');
     expect(html).not.toContain('Codex：正常');
+  });
+  it('does not offer sync when remote status is unsupported', async () => {
+    const onSync = vi.fn();
+
+    await act(async () => {
+      root.render(<AgentHookHealthNotice health={remoteUnsupportedHealth} onSync={onSync} />);
+    });
+
+    expect(container.querySelector('button')).toBeNull();
+    expect(container.textContent).toContain('agent-hooks');
   });
 });
 
