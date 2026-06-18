@@ -13,7 +13,7 @@ afterAll(() => {
 });
 
 function defineNumberProp(target: object, key: string, value: number) {
-  Object.defineProperty(target, key, { value, configurable: true });
+  Object.defineProperty(target, key, { value, configurable: true, writable: true });
 }
 
 describe('ScrollToBottomButton', () => {
@@ -74,6 +74,7 @@ describe('ScrollToBottomButton', () => {
       (btn as HTMLButtonElement).click();
     });
 
+    expect(scrollEl.scrollTop).toBe(200);
     expect(endEl.scrollIntoView).toHaveBeenCalledTimes(1);
   });
 

@@ -9,6 +9,14 @@ function isAtBottom(el: HTMLElement, thresholdPx: number): boolean {
   return distance <= thresholdPx;
 }
 
+function scrollContainerToBottom(el: HTMLElement, behavior: ScrollBehavior) {
+  const top = Math.max(0, el.scrollHeight - el.clientHeight);
+  if (typeof el.scrollTo === 'function') {
+    el.scrollTo({ top, behavior });
+  }
+  el.scrollTop = top;
+}
+
 export function ScrollToBottomButton({
   scrollContainerRef,
   messagesEndRef,
@@ -84,8 +92,14 @@ export function ScrollToBottomButton({
   }, [update, recomputeSignal]);
 
   const handleClick = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messagesEndRef]);
+    const scrollEl = scrollContainerRef.current;
+    if (scrollEl) {
+      scrollContainerToBottom(scrollEl, 'smooth');
+      setVisible(false);
+      window.requestAnimationFrame(update);
+    }
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messagesEndRef, scrollContainerRef, update]);
 
   const classes = useMemo(
     () =>
