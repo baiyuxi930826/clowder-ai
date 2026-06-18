@@ -14,6 +14,10 @@ declare module 'fastify' {
 
 const DEFAULT_MAX_SESSIONS = 10_000;
 
+function resolveDefaultSessionUserId(): string {
+  return process.env.DEFAULT_OWNER_USER_ID?.trim() || 'default-user';
+}
+
 export class SessionStore {
   private sessions = new Map<string, string>();
   private maxSessions: number;
@@ -71,14 +75,15 @@ function sessionRoutePlugin(app: FastifyInstance, _opts: Record<string, never>, 
     const fwdProto = (request.headers['x-forwarded-proto'] as string | undefined)?.split(',')[0]?.trim().toLowerCase();
     const isSecure = request.protocol === 'https' || fwdProto === 'https';
 
-    const token = globalStore.create('default-user');
+    const userId = resolveDefaultSessionUserId();
+    const token = globalStore.create(userId);
     reply.setCookie(COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'strict',
       path: '/',
       ...(isSecure ? { secure: true } : {}),
     });
-    return { userId: 'default-user' };
+    return { userId };
   });
 
   done();
