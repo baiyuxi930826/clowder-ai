@@ -965,6 +965,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           CODEX_AUTH_MODE: 'api_key',
           OPENAI_API_KEY: 'test-key',
           OPENAI_BASE_URL: 'https://api.example.test',
+          CAT_CODEX_API_KEY_TRANSPORT: 'cli',
         },
       }),
     );
@@ -1073,6 +1074,69 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const doneMsg = msgs.find((m) => m.type === 'done');
     assert.ok(doneMsg);
     assert.equal(doneMsg.metadata.usage.inputTokens, 8);
+  });
+
+  test('defaults custom API-key provider to direct Responses transport', async () => {
+    const spawnFn = mock.fn(() => {
+      throw new Error('codex CLI should not spawn for custom API-key provider by default');
+    });
+    const directResponsesFetch = mock.fn(async () => {
+      const encoder = new TextEncoder();
+      const sse = [
+        { type: 'response.output_text.delta', delta: 'Default ' },
+        { type: 'response.output_text.delta', delta: 'direct.' },
+        {
+          type: 'response.completed',
+          response: {
+            usage: { input_tokens: 6, output_tokens: 2, total_tokens: 8 },
+          },
+        },
+      ]
+        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+        .join('');
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode(sse));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    });
+    const service = new CodexAgentService({
+      l0CompilerFn: fakeL0Compiler,
+      spawnFn,
+      directResponsesFetch,
+      model: 'gpt-5.5',
+    });
+
+    const msgs = await collect(
+      service.invoke('default direct please', {
+        callbackEnv: {
+          CODEX_AUTH_MODE: 'api_key',
+          OPENAI_API_KEY: 'test-key',
+          OPENAI_BASE_URL: 'https://api.example.test',
+        },
+      }),
+    );
+
+    assert.equal(spawnFn.mock.callCount(), 0, 'custom API-key provider should bypass codex CLI by default');
+    assert.equal(directResponsesFetch.mock.callCount(), 1);
+    assert.equal(directResponsesFetch.mock.calls[0].arguments[0], 'https://api.example.test/v1/responses');
+    const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
+    assert.equal(requestBody.model, 'gpt-5.5');
+    assert.equal(requestBody.input, 'default direct please');
+    assert.equal(requestBody.stream, true);
+
+    const textMsgs = msgs.filter((m) => m.type === 'text');
+    assert.deepEqual(textMsgs.map((m) => m.content), ['Default ', 'direct.']);
+    assert.ok(textMsgs.every((m) => m.textMode === 'append'));
+    assert.equal(textMsgs[0].metadata.diagnostics.directResponsesTransport, true);
+    assert.equal(msgs.filter((m) => m.type === 'error').length, 0);
+    const doneMsg = msgs.find((m) => m.type === 'done');
+    assert.ok(doneMsg);
+    assert.equal(doneMsg.metadata.usage.inputTokens, 6);
   });
 
   test('suppresses exit code 1 when Codex produced substantive output (item.completed)', async () => {

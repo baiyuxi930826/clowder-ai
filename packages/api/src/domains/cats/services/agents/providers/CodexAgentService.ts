@@ -119,7 +119,9 @@ function getCodexApiKeyTransport(
     callbackEnv?.CAT_CODEX_API_KEY_TRANSPORT ??
     accountEnv?.CAT_CODEX_API_KEY_TRANSPORT ??
     process.env.CAT_CODEX_API_KEY_TRANSPORT;
-  return raw?.trim().toLowerCase() === 'responses' ? 'responses' : 'cli';
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === 'cli' || normalized === 'codex' || normalized === 'codex_cli') return 'cli';
+  return 'responses';
 }
 
 function applyAuthMode(env: Record<string, string>, authMode: CodexAuthMode): Record<string, string | null> {
