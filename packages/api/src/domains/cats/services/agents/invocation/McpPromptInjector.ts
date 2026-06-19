@@ -36,10 +36,35 @@ export interface McpCallbackOptions {
  *
  * @param mcpAvailable - true when native MCP is configured AND server path exists
  * @param clientId - provider clientId; 'antigravity' skips injection (LS persistent process can't receive callback env)
+ * @param codexApiKeyTransport - optional override for tests; process env is used by route code
  */
-export function needsMcpInjection(mcpAvailable: boolean, clientId?: string): boolean {
+export function needsMcpInjection(mcpAvailable: boolean, clientId?: string, codexApiKeyTransport?: string): boolean {
   if (clientId === 'antigravity') return false;
-  return !mcpAvailable;
+  return !isNativeMcpAvailable(mcpAvailable, clientId, codexApiKeyTransport);
+}
+
+function isOpenAiClient(clientId?: string): boolean {
+  return clientId === 'openai' || clientId === 'codex';
+}
+
+function isCodexDirectResponsesTransport(clientId?: string, codexApiKeyTransport?: string): boolean {
+  if (!isOpenAiClient(clientId)) return false;
+  const raw = codexApiKeyTransport ?? process.env.CAT_CODEX_API_KEY_TRANSPORT;
+  return raw?.trim().toLowerCase() === 'responses';
+}
+
+/**
+ * Native MCP exists only when the provider runtime actually starts a tool-aware
+ * process. Direct Responses transport is an HTTP-only text stream; configured
+ * Codex MCP files are not mounted there.
+ */
+export function isNativeMcpAvailable(
+  mcpConfigured: boolean,
+  clientId?: string,
+  codexApiKeyTransport?: string,
+): boolean {
+  if (!mcpConfigured) return false;
+  return !isCodexDirectResponsesTransport(clientId, codexApiKeyTransport);
 }
 
 function resolveExampleHandle(opts: McpCallbackOptions): string {

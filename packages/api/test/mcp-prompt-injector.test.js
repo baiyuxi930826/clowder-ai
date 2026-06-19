@@ -16,6 +16,16 @@ describe('McpPromptInjector', () => {
     assert.equal(needsMcpInjection(true), false);
   });
 
+  it('needsMcpInjection returns true for OpenAI direct Responses transport even when MCP is configured', async () => {
+    const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
+    assert.equal(needsMcpInjection(true, 'openai', 'responses'), true);
+  });
+
+  it('needsMcpInjection keeps OpenAI CLI transport on native MCP when configured', async () => {
+    const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
+    assert.equal(needsMcpInjection(true, 'openai', 'cli'), false);
+  });
+
   it('needsMcpInjection returns true when MCP is unavailable (fallback to HTTP callback)', async () => {
     const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
     assert.equal(needsMcpInjection(false), true);

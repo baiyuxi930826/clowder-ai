@@ -657,20 +657,23 @@ export class CodexAgentService implements AgentService {
     apiKey: string;
     model: string;
     prompt: string;
+    developerInstructions?: string;
     signal?: AbortSignal;
   }): AsyncGenerator<DirectResponsesFallbackChunk, void, undefined> {
+    const requestBody = {
+      model: args.model,
+      input: args.prompt,
+      ...(args.developerInstructions?.trim() ? { instructions: args.developerInstructions } : {}),
+      stream: true,
+      store: false,
+    };
     const response = await this.directResponsesFetch(buildResponsesUrl(args.baseUrl), {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${args.apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        model: args.model,
-        input: args.prompt,
-        stream: true,
-        store: false,
-      }),
+      body: JSON.stringify(requestBody),
       ...(args.signal ? { signal: args.signal } : {}),
     });
 
@@ -763,10 +766,10 @@ export class CodexAgentService implements AgentService {
    */
   private async compileDeveloperInstructionsArgs(
     cliModel: string,
-  ): Promise<{ args: string[] } | { error: string; metadata: MessageMetadata }> {
+  ): Promise<{ args: string[]; instructions: string } | { error: string; metadata: MessageMetadata }> {
     try {
       const compiledL0 = await this.l0CompilerFn({ catId: this.catId as string });
-      return { args: ['--config', `developer_instructions=${toTomlString(compiledL0)}`] };
+      return { args: ['--config', `developer_instructions=${toTomlString(compiledL0)}`], instructions: compiledL0 };
     } catch (err) {
       return {
         error: `L0 compile failed for ${this.catId as string}: ${(err as Error).message}`,
@@ -885,6 +888,7 @@ export class CodexAgentService implements AgentService {
       return;
     }
     const developerInstructionsArgs = l0Result.args;
+    const developerInstructions = l0Result.instructions;
 
     // resume 子命令不接受 --sandbox（sandbox 在创建时已锁定）
     // --add-dir .git: 允许写入 .git/ 目录（index.lock、objects、refs），解锁 git commit
@@ -1050,6 +1054,7 @@ export class CodexAgentService implements AgentService {
             apiKey: directFallbackApiKey,
             model: cliModel,
             prompt: effectivePrompt,
+            developerInstructions,
             ...(options?.signal ? { signal: options.signal } : {}),
           })) {
             if (direct.usage) {
@@ -1247,6 +1252,7 @@ export class CodexAgentService implements AgentService {
                 apiKey: directFallbackApiKey,
                 model: cliModel,
                 prompt: effectivePrompt,
+                developerInstructions,
                 ...(options?.signal ? { signal: options.signal } : {}),
               })) {
                 if (fallback.usage) {

@@ -1000,6 +1000,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
     assert.equal(requestBody.model, 'gpt-5.5');
     assert.equal(requestBody.input, 'fallback please');
+    assert.match(requestBody.instructions, /Clowder AI L0/);
     assert.equal(requestBody.stream, true);
 
     assert.equal(msgs.filter((m) => m.type === 'error').length, 0);
@@ -1073,6 +1074,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
     assert.equal(requestBody.model, 'gpt-5.5');
     assert.equal(requestBody.input, 'direct please');
+    assert.match(requestBody.instructions, /Clowder AI L0/);
     assert.equal(requestBody.stream, true);
 
     const textMsgs = msgs.filter((m) => m.type === 'text');
@@ -1136,6 +1138,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
     assert.equal(requestBody.model, 'gpt-5.5');
     assert.equal(requestBody.input, 'default direct please');
+    assert.match(requestBody.instructions, /Clowder AI L0/);
     assert.equal(requestBody.stream, true);
 
     const textMsgs = msgs.filter((m) => m.type === 'text');
