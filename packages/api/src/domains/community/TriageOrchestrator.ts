@@ -33,6 +33,7 @@ export class TriageOrchestrator {
     if (!isSecondEntry && !isBugfix) {
       await this.deps.communityIssueStore.update(issueId, {
         directionCard: { entries } as unknown as Record<string, unknown>,
+        relatedFeature: entry.relatedFeature ?? issue.relatedFeature,
         lastActivity: { at: Date.now(), event: `triage-by-${entry.catId}` },
       });
       return { action: 'await-second-cat', issueId };
@@ -61,16 +62,19 @@ export class TriageOrchestrator {
     relatedFeature: string | null,
     userId: string,
     threadId?: string,
+    assignedCatId?: string,
   ): Promise<void> {
     const issue = await this.deps.communityIssueStore.get(issueId);
     if (!issue) return;
+    const resolvedRelatedFeature = relatedFeature ?? issue.relatedFeature;
 
-    if (relatedFeature) {
+    if (resolvedRelatedFeature) {
       await this.deps.communityIssueStore.update(issueId, {
         state: 'accepted',
-        relatedFeature,
+        relatedFeature: resolvedRelatedFeature,
+        ...(assignedCatId && { assignedCatId }),
         ...(threadId && { assignedThreadId: threadId }),
-        lastActivity: { at: Date.now(), event: `routed-to-${relatedFeature}` },
+        lastActivity: { at: Date.now(), event: `routed-to-${resolvedRelatedFeature}` },
       });
       return;
     }
@@ -80,6 +84,7 @@ export class TriageOrchestrator {
     if (threadId) {
       await this.deps.communityIssueStore.update(issueId, {
         state: 'accepted',
+        ...(assignedCatId && { assignedCatId }),
         assignedThreadId: threadId,
         lastActivity: { at: Date.now(), event: `routed-to-thread-${threadId}` },
       });
@@ -96,14 +101,16 @@ export class TriageOrchestrator {
     const thread = await this.deps.threadStore.create(userId, `Community: ${issue.title}`);
     await this.deps.communityIssueStore.update(issueId, {
       state: 'accepted',
+      ...(assignedCatId && { assignedCatId }),
       assignedThreadId: thread.id,
       lastActivity: { at: Date.now(), event: `thread-created-${thread.id}` },
     });
   }
 
-  async routeDeclined(issueId: string): Promise<void> {
+  async routeDeclined(issueId: string, assignedCatId?: string): Promise<void> {
     await this.deps.communityIssueStore.update(issueId, {
       state: 'declined',
+      ...(assignedCatId && { assignedCatId }),
       lastActivity: { at: Date.now(), event: 'declined' },
     });
   }
