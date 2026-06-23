@@ -66,10 +66,18 @@ describe('CommunityPanel filtering (C7)', () => {
     document.body.appendChild(container);
     root = createRoot(container);
 
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => MOCK_BOARD,
-    } as Response);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'test/repo', repos: ['test/repo'] }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => MOCK_BOARD,
+      } as Response;
+    });
   });
 
   afterEach(() => {
@@ -143,10 +151,13 @@ describe('CommunityPanel filtering (C7)', () => {
     expect(issueRows[0].getAttribute('data-testid')).toBe('issue-row-iss-1');
   });
 
-  it('renders repo as a select dropdown populated from /api/community-repos', async () => {
+  it('renders repo as an editable input seeded from /api/community-repos defaultRepo', async () => {
     vi.mocked(globalThis.fetch).mockImplementation(async (url) => {
       if (String(url).includes('/api/community-repos')) {
-        return { ok: true, json: async () => ({ repos: ['org/alpha', 'org/beta'] }) } as Response;
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'org/bootstrap', repos: ['org/bootstrap', 'org/beta'] }),
+        } as Response;
       }
       return { ok: true, json: async () => MOCK_BOARD } as Response;
     });
@@ -158,11 +169,14 @@ describe('CommunityPanel filtering (C7)', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
 
-    const repoSelect = container.querySelector('[data-testid="repo-filter"]') as HTMLSelectElement;
-    expect(repoSelect).toBeTruthy();
-    expect(repoSelect.tagName).toBe('SELECT');
-    const values = Array.from(repoSelect.options).map((o) => o.value);
-    expect(values).toContain('org/alpha');
+    const repoInput = container.querySelector('[data-testid="repo-filter"]') as HTMLInputElement;
+    expect(repoInput).toBeTruthy();
+    expect(repoInput.tagName).toBe('INPUT');
+    expect(repoInput.value).toBe('org/bootstrap');
+    const values = Array.from(container.querySelectorAll('#community-repo-suggestions option')).map((o) =>
+      o.getAttribute('value'),
+    );
+    expect(values).toContain('org/bootstrap');
     expect(values).toContain('org/beta');
   });
 
