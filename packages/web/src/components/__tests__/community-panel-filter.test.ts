@@ -363,10 +363,7 @@ describe('CommunityPanel filtering (C7)', () => {
         .map(([url]) => String(url))
         .filter((url) => url.includes('/api/community-board'));
 
-      expect(boardCalls).toEqual([
-        '/api/community-board?repo=org%2Fbeta',
-        '/api/community-board?repo=org%2Fbeta',
-      ]);
+      expect(boardCalls).toEqual(['/api/community-board?repo=org%2Fbeta', '/api/community-board?repo=org%2Fbeta']);
     } finally {
       vi.useRealTimers();
     }
