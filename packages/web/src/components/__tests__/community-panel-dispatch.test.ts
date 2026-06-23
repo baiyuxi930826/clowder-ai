@@ -14,6 +14,14 @@ vi.mock('@/stores/chatStore', () => ({
 
 import { CommunityPanel } from '@/components/CommunityPanel';
 
+const FIVE_PASS = [
+  { id: 'Q1', result: 'PASS' },
+  { id: 'Q2', result: 'PASS' },
+  { id: 'Q3', result: 'PASS' },
+  { id: 'Q4', result: 'PASS' },
+  { id: 'Q5', result: 'PASS' },
+] as const;
+
 const MOCK_BOARD = {
   repo: 'test/repo',
   issues: [
@@ -55,10 +63,18 @@ describe('CommunityPanel dispatch (B5)', () => {
     document.body.appendChild(container);
     root = createRoot(container);
 
-    fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => MOCK_BOARD,
-    } as Response);
+    fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url: RequestInfo | URL) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'test/repo', repos: ['test/repo'] }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => MOCK_BOARD,
+      } as Response;
+    });
   });
 
   afterEach(() => {
@@ -88,10 +104,24 @@ describe('CommunityPanel dispatch (B5)', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
 
-    fetchSpy.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ ...MOCK_BOARD.issues[0], state: 'discussing' }),
-    } as Response);
+    fetchSpy.mockImplementation(async (url: RequestInfo | URL) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'test/repo', repos: ['test/repo'] }),
+        } as Response;
+      }
+      if (String(url).includes('/dispatch')) {
+        return {
+          ok: true,
+          json: async () => ({ ...MOCK_BOARD.issues[0], state: 'discussing' }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => MOCK_BOARD,
+      } as Response;
+    });
 
     const btn = container.querySelector('[data-testid="dispatch-btn-iss-unassigned"]') as HTMLButtonElement;
     await React.act(async () => {
@@ -104,5 +134,88 @@ describe('CommunityPanel dispatch (B5)', () => {
     expect(dispatchCall).toBeTruthy();
     expect(dispatchCall![0]).toContain('/api/community-issues/iss-unassigned/dispatch');
     expect((dispatchCall![1] as RequestInit)?.method).toBe('POST');
+  });
+
+  it('clicking accept routes /resolve with the assigned catId', async () => {
+    fetchSpy.mockImplementation(async (url: RequestInfo | URL) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'test/repo', repos: ['test/repo'] }),
+        } as Response;
+      }
+      if (String(url).includes('/resolve')) {
+        return {
+          ok: true,
+          json: async () => ({ ok: true }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          repo: 'test/repo',
+          issues: [
+            {
+              id: 'iss-pending',
+              repo: 'test/repo',
+              issueNumber: 51,
+              issueType: 'feature',
+              title: 'Add keyboard shortcuts',
+              state: 'pending-decision',
+              replyState: 'replied',
+              assignedThreadId: 'thread-review',
+              assignedCatId: 'opus',
+              directionCard: {
+                entries: [
+                  {
+                    catId: 'narrator-cat',
+                    verdict: 'WELCOME',
+                    questions: FIVE_PASS,
+                    authoredByRole: 'narrator',
+                    routeRecommendation: { kind: 'existing-thread', threadId: 'thread-community-ops' },
+                  },
+                ],
+              },
+              updatedAt: Date.now(),
+            },
+          ],
+          prItems: [],
+        }),
+      } as Response;
+    });
+
+    await React.act(async () => {
+      root.render(React.createElement(CommunityPanel));
+    });
+    await React.act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    const issueRow = container.querySelector('[data-testid="issue-row-iss-pending"]') as HTMLElement;
+    expect(issueRow).toBeTruthy();
+
+    await React.act(async () => {
+      issueRow.click();
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    const acceptButton = container.querySelector('[data-testid="btn-accept-iss-pending"]') as HTMLButtonElement;
+    expect(acceptButton).toBeTruthy();
+
+    await React.act(async () => {
+      acceptButton.click();
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    const resolveCall = fetchSpy.mock.calls.find(
+      (c: unknown[]) => typeof c[0] === 'string' && c[0].includes('/api/community-issues/iss-pending/resolve'),
+    );
+    expect(resolveCall).toBeTruthy();
+    expect((resolveCall![1] as RequestInit)?.method).toBe('POST');
+    expect(JSON.parse(String((resolveCall![1] as RequestInit)?.body))).toEqual({
+      decision: 'accepted',
+      catId: 'opus',
+      routeRecommendation: { kind: 'existing-thread', threadId: 'thread-community-ops' },
+    });
   });
 });
