@@ -57,6 +57,25 @@ const MOCK_BOARD = {
   prItems: [],
 };
 
+function setInputValue(input: HTMLInputElement, value: string) {
+  const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  nativeSetter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function createDeferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+async function flushMicrotasks() {
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
 describe('CommunityPanel filtering (C7)', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -178,6 +197,179 @@ describe('CommunityPanel filtering (C7)', () => {
     );
     expect(values).toContain('org/bootstrap');
     expect(values).toContain('org/beta');
+  });
+
+  it('does not refetch the board while the repo input is only a draft', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch).mockImplementation(async (url) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'org/bootstrap', repos: ['org/bootstrap', 'org/beta'] }),
+        } as Response;
+      }
+      return { ok: true, json: async () => MOCK_BOARD } as Response;
+    });
+
+    await React.act(async () => {
+      root.render(React.createElement(CommunityPanel));
+    });
+    await React.act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    fetchMock.mockClear();
+
+    const repoInput = container.querySelector('[data-testid="repo-filter"]') as HTMLInputElement;
+    await React.act(async () => {
+      setInputValue(repoInput, 'org/b');
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    const boardCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/community-board'));
+    expect(boardCalls).toHaveLength(0);
+  });
+
+  it('commits the draft repo on Enter before refetching the board', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch).mockImplementation(async (url) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'org/bootstrap', repos: ['org/bootstrap', 'org/beta'] }),
+        } as Response;
+      }
+      return { ok: true, json: async () => ({ ...MOCK_BOARD, repo: 'org/beta' }) } as Response;
+    });
+
+    await React.act(async () => {
+      root.render(React.createElement(CommunityPanel));
+    });
+    await React.act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    fetchMock.mockClear();
+
+    const repoInput = container.querySelector('[data-testid="repo-filter"]') as HTMLInputElement;
+    await React.act(async () => {
+      setInputValue(repoInput, 'org/beta');
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/community-board'))).toHaveLength(0);
+
+    await React.act(async () => {
+      repoInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    const boardCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/community-board'));
+    expect(boardCalls).toHaveLength(1);
+    expect(String(boardCalls[0]?.[0])).toContain('/api/community-board?repo=org%2Fbeta');
+  });
+
+  it('syncs the committed draft repo before refreshing the board once', async () => {
+    const fetchMock = vi.mocked(globalThis.fetch).mockImplementation(async (url) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => ({ defaultRepo: 'org/bootstrap', repos: ['org/bootstrap', 'org/beta'] }),
+        } as Response;
+      }
+      if (String(url).includes('/api/community-board')) {
+        return { ok: true, json: async () => ({ ...MOCK_BOARD, repo: 'org/beta' }) } as Response;
+      }
+      return { ok: true, json: async () => ({ ok: true }) } as Response;
+    });
+
+    await React.act(async () => {
+      root.render(React.createElement(CommunityPanel));
+    });
+    await React.act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    fetchMock.mockClear();
+
+    const repoInput = container.querySelector('[data-testid="repo-filter"]') as HTMLInputElement;
+    const syncButton = container.querySelector('[data-testid="community-sync-button"]') as HTMLButtonElement;
+
+    await React.act(async () => {
+      setInputValue(repoInput, 'org/beta');
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    await React.act(async () => {
+      syncButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 50));
+    });
+
+    const requestUrls = fetchMock.mock.calls.map(([url]) => String(url));
+    const boardCalls = requestUrls.filter((url) => url.includes('/api/community-board'));
+
+    expect(boardCalls).toHaveLength(1);
+    expect(boardCalls[0]).toContain('/api/community-board?repo=org%2Fbeta');
+    expect(requestUrls.slice(0, 2)).toEqual([
+      '/api/community-issues/sync?repo=org%2Fbeta',
+      '/api/community-issues/sync-prs?repo=org%2Fbeta',
+    ]);
+    expect(requestUrls.at(-1)).toBe('/api/community-board?repo=org%2Fbeta');
+  });
+
+  it('keeps the committed repo after the catalog resolves late', async () => {
+    vi.useFakeTimers();
+    const repoCatalog = createDeferred<{ defaultRepo: string; repos: string[] }>();
+    const fetchMock = vi.mocked(globalThis.fetch).mockImplementation(async (url) => {
+      if (String(url).includes('/api/community-repos')) {
+        return {
+          ok: true,
+          json: async () => repoCatalog.promise,
+        } as Response;
+      }
+      if (String(url).includes('/api/community-board')) {
+        return { ok: true, json: async () => ({ ...MOCK_BOARD, repo: 'org/beta' }) } as Response;
+      }
+      return { ok: true, json: async () => ({ ok: true }) } as Response;
+    });
+
+    try {
+      await React.act(async () => {
+        root.render(React.createElement(CommunityPanel));
+        await flushMicrotasks();
+      });
+
+      const repoInput = container.querySelector('[data-testid="repo-filter"]') as HTMLInputElement;
+
+      await React.act(async () => {
+        setInputValue(repoInput, 'org/beta');
+        await flushMicrotasks();
+      });
+
+      await React.act(async () => {
+        repoInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await flushMicrotasks();
+      });
+
+      await React.act(async () => {
+        repoCatalog.resolve({ defaultRepo: 'org/bootstrap', repos: ['org/bootstrap', 'org/beta'] });
+        await flushMicrotasks();
+      });
+
+      await React.act(async () => {
+        vi.advanceTimersByTime(5 * 60 * 1000);
+        await flushMicrotasks();
+      });
+
+      const boardCalls = fetchMock.mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.includes('/api/community-board'));
+
+      expect(boardCalls).toEqual([
+        '/api/community-board?repo=org%2Fbeta',
+        '/api/community-board?repo=org%2Fbeta',
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('time range filter shows only recent issues', async () => {

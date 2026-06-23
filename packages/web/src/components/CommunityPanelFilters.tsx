@@ -26,6 +26,7 @@ interface CommunityPanelFiltersProps {
   repos: string[];
   repo: string;
   onRepoChange: (repo: string) => void;
+  onRepoCommit: () => void;
   stateFilter: string;
   onStateFilterChange: (v: string) => void;
   catFilter: string;
@@ -43,6 +44,7 @@ export function CommunityPanelFilters({
   repos,
   repo,
   onRepoChange,
+  onRepoCommit,
   stateFilter,
   onStateFilterChange,
   catFilter,
@@ -62,6 +64,12 @@ export function CommunityPanelFilters({
           list="community-repo-suggestions"
           value={repo}
           onChange={(e) => onRepoChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              onRepoCommit();
+            }
+          }}
           placeholder="owner/repo"
           spellCheck={false}
           autoCapitalize="none"

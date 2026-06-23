@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CommunityPanelFilters, TIME_RANGES } from '@/components/CommunityPanelFilters';
 import { PR_ICON, TYPE_ICONS } from '@/components/community-panel-icons';
 import {
@@ -381,7 +381,8 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
-  const [repo, setRepo] = useState('');
+  const [draftRepo, setDraftRepo] = useState('');
+  const [activeRepo, setActiveRepo] = useState('');
   const [collapsedIssues, setCollapsedIssues] = useState<Record<string, boolean>>({
     accepted: true,
     declined: true,
@@ -395,11 +396,13 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
   const [timeRange, setTimeRange] = useState('all');
   const [repos, setRepos] = useState<string[]>([]);
   const [expandedIssue, setExpandedIssue] = useState<string | null>(null);
+  const activeRepoRef = useRef('');
 
-  const fetchBoard = useCallback(async () => {
-    const selectedRepo = repo.trim();
-    if (!selectedRepo) return;
-    setLoading(true);
+  useEffect(() => {
+    activeRepoRef.current = activeRepo;
+  }, [activeRepo]);
+
+  const requestBoard = useCallback(async (selectedRepo: string) => {
     try {
       const res = await fetch(`/api/community-board?repo=${encodeURIComponent(selectedRepo)}`);
       if (res.ok) {
@@ -411,13 +414,40 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
       }
     } catch {
       setError('社区看板刷新失败，保留上次数据。');
-    } finally {
-      setLoading(false);
     }
-  }, [repo]);
+  }, []);
+
+  const fetchBoard = useCallback(
+    async (repoOverride?: string) => {
+      const selectedRepo = (repoOverride ?? activeRepoRef.current).trim();
+      if (!selectedRepo) return;
+      setLoading(true);
+      try {
+        await requestBoard(selectedRepo);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [requestBoard],
+  );
+
+  const commitDraftRepo = useCallback(() => {
+    const selectedRepo = draftRepo.trim();
+    if (!selectedRepo) return null;
+    setDraftRepo(selectedRepo);
+    activeRepoRef.current = selectedRepo;
+    setActiveRepo((currentRepo) => (currentRepo === selectedRepo ? currentRepo : selectedRepo));
+    return selectedRepo;
+  }, [draftRepo]);
+
+  const handleRepoCommit = useCallback(() => {
+    const selectedRepo = commitDraftRepo();
+    if (!selectedRepo) return;
+    void fetchBoard(selectedRepo);
+  }, [commitDraftRepo, fetchBoard]);
 
   const handleSync = useCallback(async () => {
-    const selectedRepo = repo.trim();
+    const selectedRepo = commitDraftRepo();
     if (!selectedRepo) return;
     setLoading(true);
     try {
@@ -437,17 +467,19 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
         setError(messages.join('；'));
         return;
       }
-      await fetchBoard();
+      await requestBoard(selectedRepo);
     } catch {
       setError('社区同步失败，保留上次数据。');
     } finally {
       setLoading(false);
     }
-  }, [repo, fetchBoard]);
+  }, [commitDraftRepo, requestBoard]);
 
   useEffect(() => {
-    fetchBoard();
-    const timer = setInterval(fetchBoard, AUTO_REFRESH_MS);
+    void fetchBoard();
+    const timer = setInterval(() => {
+      void fetchBoard();
+    }, AUTO_REFRESH_MS);
     return () => clearInterval(timer);
   }, [fetchBoard]);
 
@@ -460,8 +492,15 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
         const defaultRepo = data?.defaultRepo?.trim() ?? '';
         const suggestedRepos = (data?.repos ?? []).map((entry) => entry.trim()).filter(Boolean);
         const nextRepos = [...new Set([defaultRepo, ...suggestedRepos].filter(Boolean))];
+        const nextActiveRepo = defaultRepo || nextRepos[0] || '';
+        const hasCommittedRepo = Boolean(activeRepoRef.current.trim());
         setRepos(nextRepos);
-        setRepo((currentRepo) => currentRepo || defaultRepo || nextRepos[0] || '');
+        setDraftRepo((currentRepo) => currentRepo || nextActiveRepo);
+        if (!hasCommittedRepo) {
+          setActiveRepo((currentRepo) => currentRepo || nextActiveRepo);
+          activeRepoRef.current = nextActiveRepo;
+          void fetchBoard(nextActiveRepo);
+        }
       })
       .catch(() => {
         if (!cancelled) setError('仓库列表加载失败，请手动输入 owner/repo。');
@@ -469,7 +508,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fetchBoard]);
 
   const dispatchIssue = useCallback(
     async (issueId: string) => {
@@ -547,8 +586,9 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
     <div className="flex flex-col h-full min-h-0">
       <CommunityPanelFilters
         repos={repos}
-        repo={repo}
-        onRepoChange={(nextRepo) => setRepo(nextRepo)}
+        repo={draftRepo}
+        onRepoChange={setDraftRepo}
+        onRepoCommit={handleRepoCommit}
         stateFilter={stateFilter}
         onStateFilterChange={setStateFilter}
         catFilter={catFilter}
@@ -639,7 +679,12 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
                     />
                     {!isCollapsed &&
                       items.map((item) => (
-                        <PrRow key={item.taskId} item={item} repo={board?.repo ?? repo} onNavigate={navigateToThread} />
+                        <PrRow
+                          key={item.taskId}
+                          item={item}
+                          repo={board?.repo ?? activeRepo}
+                          onNavigate={navigateToThread}
+                        />
                       ))}
                   </div>
                 );
