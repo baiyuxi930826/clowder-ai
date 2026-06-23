@@ -47,10 +47,19 @@ interface CallbackAuthVerifier {
   verify(invocationId: string, callbackToken: string): Promise<VerifyResult>;
 }
 
+type CommunityProjectorLike = {
+  apply(event: CommunityEvent): Promise<void>;
+  rebuild?(subjectKey: string): Promise<void>;
+};
+
 export interface CommunityIssuesRoutesOptions {
   communityIssueStore: ICommunityIssueStore;
   taskStore: ITaskStore;
   socketManager: SocketManager;
+  communityRepoConfig?: {
+    defaultRepo: string;
+    repoAllowlist: string[];
+  };
   threadStore?: Pick<IThreadStore, 'create' | 'get'>;
   registry?: CallbackAuthVerifier;
   fetchIssues?: (repo: string) => Promise<GhIssueFull[]>;
@@ -63,7 +72,7 @@ export interface CommunityIssuesRoutesOptions {
   fetchIssueCommentCursor?: (repoFullName: string, issueNumber: number) => Promise<number>;
   // F168 Phase A: community event log + projector (best-effort, optional)
   eventLog?: ICommunityEventLog;
-  projector?: { apply(event: CommunityEvent): Promise<void> };
+  projector?: CommunityProjectorLike;
   // F168 Phase A Task 9: object store for board projection enrichment
   objectStore?: ICommunityObjectStore;
   // F168 Phase C C2.2: narrator spawn driver (optional; fire-and-forget after case.triaged)
@@ -101,6 +110,23 @@ const updateSchema = z
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided',
   });
+
+async function applyProjectorWithRepair(
+  projector: CommunityProjectorLike | undefined,
+  event: CommunityEvent,
+): Promise<void> {
+  if (!projector) return;
+
+  try {
+    await projector.apply(event);
+  } catch (error) {
+    if (typeof projector.rebuild === 'function') {
+      await projector.rebuild(event.subjectKey);
+      return;
+    }
+    throw error;
+  }
+}
 
 export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptions> = async (app, opts) => {
   const { communityIssueStore, taskStore, socketManager } = opts;
@@ -204,8 +230,8 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
           at: Date.now(),
         };
         const { appended } = await opts.eventLog.append(communityEvent);
-        if (appended && opts.projector) {
-          await opts.projector.apply(communityEvent);
+        if (appended) {
+          await applyProjectorWithRepair(opts.projector, communityEvent);
         }
       } catch {
         // Best-effort — event log failure never blocks dispatch
@@ -474,14 +500,13 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
         result.data.relatedFeature ?? issue.relatedFeature,
         userId,
         effectiveThreadId,
+        result.data.catId,
       );
     } else {
-      await orchestrator.routeDeclined(id);
-    }
-    if (result.data.catId) {
-      await communityIssueStore.update(id, { assignedCatId: result.data.catId });
+      await orchestrator.routeDeclined(id, result.data.catId);
     }
 
+    const resolvedIssue = (await communityIssueStore.get(id)) ?? issue;
     // Cloud R11 P1: routeAccepted() may auto-create a thread (assignedThreadId) when
     // no threadId is supplied in the request body. Re-read the store to resolve the
     // actual thread ID so case.routed is always emitted for accepted cases.
@@ -489,11 +514,19 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
     // instead of raw result.data.threadId, so case.routed/tracking align with actual routing.
     let resolvedThreadId = effectiveThreadId;
     if (result.data.decision === 'accepted' && !resolvedThreadId) {
-      resolvedThreadId = (await communityIssueStore.get(id))?.assignedThreadId ?? undefined;
+      resolvedThreadId = resolvedIssue.assignedThreadId ?? undefined;
     }
+    // CommunityPanel should send catId on /resolve, but accepted/declined routing can
+    // also reuse an already-persisted assignment from the issue store when present.
+    const resolvedCatId = result.data.catId ?? resolvedIssue.assignedCatId ?? issue.assignedCatId ?? undefined;
+    const resolvedRelatedFeature = resolvedIssue.relatedFeature ?? issue.relatedFeature ?? null;
 
-    // F168 Phase B Task 5: emit case.routed event + auto-register tracking (best-effort)
-    if (result.data.decision === 'accepted' && opts.eventLog && resolvedThreadId && result.data.catId) {
+    // F168 Phase B Task 5: emit case.routed event + auto-register tracking (best-effort).
+    // R26 P1: accepted legacy compatibility still allows missing catId. As long as the
+    // issue has been routed to a real thread, we must advance the canonical projection
+    // past triaged; registerRoutingTracking keeps its own threadId+catId guard and will
+    // no-op until an owner cat exists.
+    if (opts.eventLog && result.data.decision === 'accepted' && resolvedThreadId) {
       try {
         const subjectKey = `issue:${issue.repo}#${issue.issueNumber}`;
         const routedEvent: CommunityEvent = {
@@ -503,12 +536,12 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
           classification: 'state-changing',
           payload: {
             ownerThreadId: resolvedThreadId,
-            catId: result.data.catId,
+            catId: resolvedCatId,
             // Cloud R7 P2: ownerRole must be the assigned cat (catId), not the feature ID.
             // The projector maps ownerRole → assignedCatId in the board view; storing
             // relatedFeature here would display the feature ID as the owner cat.
-            ownerRole: result.data.catId ?? null,
-            relatedFeature: result.data.relatedFeature ?? null,
+            ownerRole: resolvedCatId ?? null,
+            relatedFeature: resolvedRelatedFeature,
             routedAt: Date.now(),
           },
           at: Date.now(),
@@ -520,12 +553,10 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
           // registerRoutingTracking(). Since the case.routed sourceEventId is already claimed,
           // any retry sees appended:false and the tracking path is never re-entered,
           // leaving the accepted case permanently without an issue_tracking task.
-          if (opts.projector) {
-            try {
-              await opts.projector.apply(routedEvent);
-            } catch {
-              // best-effort — projector failure does not block tracking registration
-            }
+          try {
+            await applyProjectorWithRepair(opts.projector, routedEvent);
+          } catch {
+            // best-effort — projector failure does not block tracking registration
           }
           // Auto-register tracking task — fires only on first ingest (appended:true)
           // Cloud R2 P2: pass fetchIssueCommentCursor to seed the initial cursor
@@ -534,6 +565,29 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
             fetchCommentCursor: opts.fetchIssueCommentCursor,
             userId,
           });
+        }
+      } catch {
+        // Best-effort — event log failure never blocks resolve
+      }
+    }
+    if (opts.eventLog && result.data.decision === 'declined') {
+      try {
+        const declinedEvent: CommunityEvent = {
+          sourceEventId: `declined:${id}`,
+          subjectKey: `issue:${issue.repo}#${issue.issueNumber}`,
+          kind: 'case.declined',
+          classification: 'state-changing',
+          payload: {
+            ownerThreadId: issue.assignedThreadId ?? null,
+            catId: resolvedCatId ?? null,
+            ownerRole: resolvedCatId ?? null,
+            declinedAt: Date.now(),
+          },
+          at: Date.now(),
+        };
+        const { appended } = await opts.eventLog.append(declinedEvent);
+        if (appended) {
+          await applyProjectorWithRepair(opts.projector, declinedEvent);
         }
       } catch {
         // Best-effort — event log failure never blocks resolve
@@ -855,8 +909,8 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
     };
 
     const { appended } = await opts.eventLog.append(communityEvent);
-    if (appended && opts.projector) {
-      await opts.projector.apply(communityEvent);
+    if (appended) {
+      await applyProjectorWithRepair(opts.projector, communityEvent);
     }
 
     return {
@@ -878,8 +932,13 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
       ? [...new Set((await opts.communityPrStore.listAll()).map((p) => p.repo))]
       : [];
 
-    const repos = [...new Set([...issueRepos, ...prRepos, ...communityPrRepos])].sort();
-    return { repos };
+    const configuredRepos = [
+      opts.communityRepoConfig?.defaultRepo,
+      ...(opts.communityRepoConfig?.repoAllowlist ?? []),
+    ].filter((repo): repo is string => Boolean(repo));
+
+    const repos = [...new Set([...configuredRepos, ...issueRepos, ...prRepos, ...communityPrRepos])].sort();
+    return { repos, defaultRepo: opts.communityRepoConfig?.defaultRepo ?? null };
   });
 
   app.get('/api/community-board', async (request, reply) => {
