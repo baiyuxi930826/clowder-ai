@@ -105,7 +105,9 @@ describe('CommunityPanel status surfaces', () => {
 
     expect(container.querySelector('[data-testid="dispatch-btn-issue:test/repo#77"]')).toBeNull();
     expect(container.querySelector('[data-testid="community-summary-unreplied"]')?.textContent).toContain('待回复 0');
-    expect(container.querySelector('[data-testid="community-summary-pr-activity"]')?.textContent).toContain('PR 新动态 1');
+    expect(container.querySelector('[data-testid="community-summary-pr-activity"]')?.textContent).toContain(
+      'PR 新动态 1',
+    );
   });
 
   it('uses canonical projection state for legacy-backed post-routing issues without breaking pending decisions', async () => {
@@ -264,54 +266,54 @@ describe('CommunityPanel status surfaces', () => {
 
   it('shows sync failures without clearing the last successful refresh marker', async () => {
     const now = Date.now();
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         if (url.includes('/api/community-repos')) {
           return {
             ok: true,
             json: async () => ({ defaultRepo: 'test/repo', repos: ['test/repo'] }),
-        } as Response;
-      }
-      if (url.includes('/api/community-board')) {
-        return {
-          ok: true,
-          json: async () => ({
-            repo: 'test/repo',
-            issues: [
-              {
-                id: 'iss-1',
-                repo: 'test/repo',
-                issueNumber: 42,
-                issueType: 'bug',
-                title: 'Fix login bug',
-                state: 'discussing',
-                replyState: 'replied',
-                assignedThreadId: 'thread-abc',
-                assignedCatId: 'opus',
-                updatedAt: now,
-              },
-            ],
-            prItems: [],
-          }),
-        } as Response;
-      }
-      if (url.includes('/api/community-issues/sync') && init?.method === 'POST') {
-        return {
-          ok: false,
-          status: 503,
-          json: async () => ({ error: 'issue sync unavailable' }),
-        } as Response;
-      }
-      if (url.includes('/api/community-issues/sync-prs') && init?.method === 'POST') {
-        return {
-          ok: true,
-          json: async () => ({ ok: true }),
-        } as Response;
-      }
-      throw new Error(`unexpected fetch: ${url}`);
-      },
-    );
+          } as Response;
+        }
+        if (url.includes('/api/community-board')) {
+          return {
+            ok: true,
+            json: async () => ({
+              repo: 'test/repo',
+              issues: [
+                {
+                  id: 'iss-1',
+                  repo: 'test/repo',
+                  issueNumber: 42,
+                  issueType: 'bug',
+                  title: 'Fix login bug',
+                  state: 'discussing',
+                  replyState: 'replied',
+                  assignedThreadId: 'thread-abc',
+                  assignedCatId: 'opus',
+                  updatedAt: now,
+                },
+              ],
+              prItems: [],
+            }),
+          } as Response;
+        }
+        if (url.includes('/api/community-issues/sync') && init?.method === 'POST') {
+          return {
+            ok: false,
+            status: 503,
+            json: async () => ({ error: 'issue sync unavailable' }),
+          } as Response;
+        }
+        if (url.includes('/api/community-issues/sync-prs') && init?.method === 'POST') {
+          return {
+            ok: true,
+            json: async () => ({ ok: true }),
+          } as Response;
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      });
 
     await React.act(async () => {
       root.render(React.createElement(CommunityPanel));
@@ -337,7 +339,8 @@ describe('CommunityPanel status surfaces', () => {
     expect(container.querySelector('[data-testid="issue-row-iss-1"]')).toBeTruthy();
 
     const syncPosts = fetchMock.mock.calls.filter(
-      ([url, init]) => String(url).includes('/api/community-issues/sync') && (init as RequestInit | undefined)?.method === 'POST',
+      ([url, init]) =>
+        String(url).includes('/api/community-issues/sync') && (init as RequestInit | undefined)?.method === 'POST',
     );
     expect(syncPosts.length).toBeGreaterThanOrEqual(1);
   });

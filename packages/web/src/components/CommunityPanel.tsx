@@ -141,7 +141,9 @@ function isProjectionOnlyIssue(item: Pick<CommunityIssueItem, 'id' | 'repo' | 'i
   return item.id === `issue:${item.repo}#${item.issueNumber}` && item.title.trim().length === 0;
 }
 
-function issueDisplayState(item: Pick<CommunityIssueItem, 'id' | 'repo' | 'issueNumber' | 'title' | 'state' | 'projectionState'>): string {
+function issueDisplayState(
+  item: Pick<CommunityIssueItem, 'id' | 'repo' | 'issueNumber' | 'title' | 'state' | 'projectionState'>,
+): string {
   if (!item.projectionState) return item.state;
   if (item.projectionState === 'triaged' && item.state === 'pending-decision') return item.state;
   if (!PROJECTION_OVERRIDE_STATES.has(item.projectionState)) return item.state;
@@ -285,18 +287,18 @@ function IssueRow({
         )}
       </div>
       {expanded && hasDirectionCard && item.directionCard && (
-      <DirectionCard
-        issueId={item.id}
-        directionCard={item.directionCard as unknown as DirectionCardProps['directionCard']}
-        onResolve={(issueId, decision, opts) =>
-          onResolve(issueId, decision, {
-            ...opts,
-            catId: item.assignedCatId ?? undefined,
-          })
-        }
-      />
-    )}
-  </>
+        <DirectionCard
+          issueId={item.id}
+          directionCard={item.directionCard as unknown as DirectionCardProps['directionCard']}
+          onResolve={(issueId, decision, opts) =>
+            onResolve(issueId, decision, {
+              ...opts,
+              catId: item.assignedCatId ?? undefined,
+            })
+          }
+        />
+      )}
+    </>
   );
 }
 

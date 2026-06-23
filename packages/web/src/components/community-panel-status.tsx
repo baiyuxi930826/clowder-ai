@@ -62,7 +62,10 @@ export function nextOwnerTone(owner?: string | null): string {
   return NEXT_OWNER_TONES[owner] ?? 'bg-cafe-surface-elevated text-cafe-muted';
 }
 
-export function displayCommunityTitle(kind: 'issue' | 'pr', title: string | null | undefined): {
+export function displayCommunityTitle(
+  kind: 'issue' | 'pr',
+  title: string | null | undefined,
+): {
   text: string;
   isPlaceholder: boolean;
 } {
@@ -74,15 +77,7 @@ export function displayCommunityTitle(kind: 'issue' | 'pr', title: string | null
   };
 }
 
-export function CommunityStatusPill({
-  label,
-  tone,
-  testId,
-}: {
-  label: string;
-  tone: string;
-  testId?: string;
-}) {
+export function CommunityStatusPill({ label, tone, testId }: { label: string; tone: string; testId?: string }) {
   return (
     <span data-testid={testId} className={pillClassName(tone)}>
       {label}
