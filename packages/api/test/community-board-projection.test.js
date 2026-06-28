@@ -121,7 +121,7 @@ describe('Task 9 — board aggregation projection enrichment', () => {
       state: 'triaged',
       ownerThreadId: 'thread-1',
       ownerRole: 'codex',
-      nextOwner: 'owner',
+      nextOwner: 'role',
       lastExternalActivityAt: null,
       lastPublicCommentAt: null,
       linkedIssues: [],
@@ -157,7 +157,7 @@ describe('Task 9 — board aggregation projection enrichment', () => {
 
     // New projection fields added
     assert.strictEqual(issue.projectionState, 'triaged', 'projectionState must be set from projection');
-    assert.strictEqual(issue.nextOwner, 'owner', 'nextOwner must be set from projection');
+    assert.strictEqual(issue.nextOwner, 'role', 'nextOwner must be set from projection');
     assert.strictEqual(issue.closureWaiver, null, 'closureWaiver must be set from projection');
 
     await app.close();

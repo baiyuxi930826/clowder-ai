@@ -394,6 +394,23 @@ describe('Community Issues Routes', () => {
     assert.ok(body.repos.includes('org/beta'));
   });
 
+  test('GET /api/community-repos includes configured default repo and allowlist even before any tracked data exists', async () => {
+    const app = await createApp({
+      communityRepoConfig: {
+        defaultRepo: 'org/bootstrap',
+        repoAllowlist: ['org/bootstrap', 'org/extra'],
+      },
+    });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/community-repos',
+    });
+    assert.equal(res.statusCode, 200);
+    const body = res.json();
+    assert.equal(body.defaultRepo, 'org/bootstrap');
+    assert.deepEqual(body.repos, ['org/bootstrap', 'org/extra']);
+  });
+
   // --- Phase A: triage-complete + dispatch + resolve ---
 
   const fivePass = [
@@ -1584,6 +1601,57 @@ describe('Community Issues Routes', () => {
     );
   });
 
+  test('POST resolve accepted reuses persisted relatedFeature in case.routed event (R25 P2)', async () => {
+    const appendedEvents = [];
+    const eventLog = {
+      async append(event) {
+        appendedEvents.push(event);
+        return { appended: true, sequence: appendedEvents.length - 1 };
+      },
+      async read() {
+        return [];
+      },
+      async listSubjects() {
+        return [];
+      },
+    };
+    const app = await createApp({ eventLog });
+    const issue = await createAndDispatch(app, { issueNumber: 110 });
+    await app.inject({
+      method: 'POST',
+      url: `/api/community-issues/${issue.id}/triage-complete`,
+      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass, relatedFeature: 'F056' },
+    });
+    await app.inject({
+      method: 'POST',
+      url: `/api/community-issues/${issue.id}/triage-complete`,
+      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
+    });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/community-issues/${issue.id}/resolve`,
+      headers: { 'x-cat-cafe-user': 'you' },
+      payload: {
+        decision: 'accepted',
+        catId: 'opus',
+        threadId: 'thread_f168_test',
+      },
+    });
+    assert.equal(res.statusCode, 200);
+
+    const detail = (await app.inject({ method: 'GET', url: `/api/community-issues/${issue.id}` })).json();
+    assert.equal(detail.relatedFeature, 'F056', 'resolve must preserve the issue-level relatedFeature');
+
+    const routedEvent = appendedEvents.find((event) => event.kind === 'case.routed');
+    assert.ok(routedEvent, 'case.routed event must be appended');
+    assert.equal(
+      routedEvent.payload.relatedFeature,
+      'F056',
+      'case.routed must reuse the persisted relatedFeature when resolve omits it',
+    );
+  });
+
   test('POST resolve accepted with catId but no threadId — case.routed emitted with auto-created threadId (Cloud R11 P1)', async () => {
     // Cloud R11 P1: when /resolve is called without threadId in body, routeAccepted()
     // auto-creates a thread. The case.routed guard must use the resolved assignedThreadId
@@ -1641,6 +1709,49 @@ describe('Community Issues Routes', () => {
       'case.routed ownerThreadId must be the auto-created thread ID from routeAccepted()',
     );
     assert.equal(routedEvent.payload.catId, 'opus', 'case.routed catId must be the assigned cat');
+  });
+
+  test('POST resolve accepted without catId but with threadId still emits case.routed for projection state (R26 P1)', async () => {
+    const appendedEvents = [];
+    const projectedEvents = [];
+    const eventLog = {
+      async append(event) {
+        appendedEvents.push(event);
+        return { appended: true, sequence: appendedEvents.length - 1 };
+      },
+      async read() {
+        return [];
+      },
+      async listSubjects() {
+        return [];
+      },
+    };
+    const projector = {
+      async apply(event) {
+        projectedEvents.push(event);
+      },
+    };
+
+    const app = await createApp({ eventLog, projector });
+    const issue = await createPendingDecisionIssue(app, 112);
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/community-issues/${issue.id}/resolve`,
+      headers: { 'x-cat-cafe-user': 'you' },
+      payload: {
+        decision: 'accepted',
+        threadId: 'thread_community_ops',
+      },
+    });
+    assert.equal(res.statusCode, 200, 'resolve must keep legacy accepted compatibility without catId');
+
+    const routedEvent = appendedEvents.find((event) => event.kind === 'case.routed');
+    assert.ok(routedEvent, 'case.routed must still be appended so projection state advances past triaged');
+    assert.equal(routedEvent.payload.ownerThreadId, 'thread_community_ops');
+    assert.equal(routedEvent.payload.ownerRole, null, 'ownerRole stays null when no catId is provided');
+
+    const appliedRoutedEvents = projectedEvents.filter((event) => event.kind === 'case.routed');
+    assert.equal(appliedRoutedEvents.length, 1, 'projector must receive the accepted canonical event');
   });
 
   test('POST resolve accepted — auto-registered tracking task carries userId from resolving request (Cloud R13 P1)', async () => {
@@ -1745,6 +1856,135 @@ describe('Community Issues Routes', () => {
     const tasks = await taskStore.listByKind('issue_tracking');
     const trackingTask = tasks.find((t) => t.subjectKey?.includes('321'));
     assert.ok(trackingTask, 'issue_tracking task must be registered even when projector.apply() throws (Cloud R21 P1)');
+  });
+
+  test('POST resolve accepted persists assignedCatId in the primary route write (R23 P2)', async () => {
+    const baseStore = communityIssueStore;
+    const guardedStore = {
+      create: baseStore.create.bind(baseStore),
+      get: baseStore.get.bind(baseStore),
+      getByRepoAndNumber: baseStore.getByRepoAndNumber.bind(baseStore),
+      listByRepo: baseStore.listByRepo.bind(baseStore),
+      listAll: baseStore.listAll.bind(baseStore),
+      delete: baseStore.delete.bind(baseStore),
+      async update(id, patch) {
+        if (Object.keys(patch).length === 1 && Object.hasOwn(patch, 'assignedCatId')) {
+          throw new Error('regression: secondary assignedCatId write should not happen');
+        }
+        return baseStore.update(id, patch);
+      },
+    };
+    const app = await createApp({ communityIssueStore: guardedStore });
+    const issue = await createPendingDecisionIssue(app, 332);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/community-issues/${issue.id}/resolve`,
+      headers: { 'x-cat-cafe-user': 'you' },
+      payload: { decision: 'accepted', catId: 'opus', threadId: 'thread_r13_test' },
+    });
+    assert.equal(res.statusCode, 200, 'resolve must not depend on a secondary assignedCatId write');
+
+    const detail = (await app.inject({ method: 'GET', url: `/api/community-issues/${issue.id}` })).json();
+    assert.equal(detail.state, 'accepted');
+    assert.equal(detail.assignedCatId, 'opus', 'assignedCatId must persist inside the primary state transition');
+  });
+
+  test('POST resolve declined emits case.declined and applies projector (Cloud R22 P1)', async () => {
+    const appendedEvents = [];
+    const projectedEvents = [];
+    const eventLog = {
+      async append(event) {
+        appendedEvents.push(event);
+        return { appended: true, sequence: appendedEvents.length - 1 };
+      },
+      async read() {
+        return [];
+      },
+      async listSubjects() {
+        return [];
+      },
+    };
+    const projector = {
+      async apply(event) {
+        projectedEvents.push(event);
+      },
+    };
+
+    const app = await createApp({ eventLog, projector });
+    const issue = await createPendingDecisionIssue(app, 333);
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/community-issues/${issue.id}/resolve`,
+      headers: { 'x-cat-cafe-user': 'you' },
+      payload: { decision: 'declined', catId: 'opus' },
+    });
+    assert.equal(res.statusCode, 200, 'resolve declined must succeed');
+    assert.equal(res.json().state, 'declined');
+
+    const declinedEvent = appendedEvents.find((e) => e.kind === 'case.declined');
+    assert.ok(declinedEvent, 'case.declined event must be appended for declined decisions');
+    assert.equal(declinedEvent.payload.catId, 'opus', 'case.declined payload must carry the owner cat');
+    assert.equal(declinedEvent.payload.ownerRole, 'opus', 'case.declined ownerRole must mirror the owner cat');
+
+    const appliedDeclinedEvents = projectedEvents.filter((e) => e.kind === 'case.declined');
+    assert.equal(appliedDeclinedEvents.length, 1, 'projector must receive the declined canonical event');
+    assert.equal(appliedDeclinedEvents[0].sourceEventId, declinedEvent.sourceEventId);
+  });
+
+  test('POST resolve declined repairs projection when projector.apply() throws once (R24 P2)', async () => {
+    const appendedEvents = [];
+    const projectedEvents = [];
+    const rebuiltSubjects = [];
+    const eventLog = {
+      async append(event) {
+        appendedEvents.push(event);
+        return { appended: true, sequence: appendedEvents.length - 1 };
+      },
+      async read(subjectKey) {
+        return appendedEvents.filter((event) => event.subjectKey === subjectKey);
+      },
+      async listSubjects() {
+        return [];
+      },
+    };
+    let failFirstApply = true;
+    const projector = {
+      async apply(event) {
+        if (failFirstApply) {
+          failFirstApply = false;
+          throw new Error('transient projector error');
+        }
+        projectedEvents.push(event);
+      },
+      async rebuild(subjectKey) {
+        rebuiltSubjects.push(subjectKey);
+        for (const event of await eventLog.read(subjectKey)) {
+          await projector.apply(event);
+        }
+      },
+    };
+
+    const app = await createApp({ eventLog, projector });
+    const issue = await createPendingDecisionIssue(app, 334);
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/community-issues/${issue.id}/resolve`,
+      headers: { 'x-cat-cafe-user': 'you' },
+      payload: { decision: 'declined', catId: 'opus' },
+    });
+    assert.equal(res.statusCode, 200, 'resolve declined must still succeed on transient projector failure');
+
+    const declinedEvent = appendedEvents.find((event) => event.kind === 'case.declined');
+    assert.ok(declinedEvent, 'case.declined event must be appended');
+    assert.deepEqual(
+      rebuiltSubjects,
+      [declinedEvent.subjectKey],
+      'declined canonical event must trigger a projection rebuild repair',
+    );
+    const appliedDeclinedEvents = projectedEvents.filter((event) => event.kind === 'case.declined');
+    assert.equal(appliedDeclinedEvents.length, 1, 'repair path must re-apply the declined event exactly once');
+    assert.equal(appliedDeclinedEvents[0].sourceEventId, declinedEvent.sourceEventId);
   });
 
   // F168 Phase C C2.2 R1 fix: triage-complete must accept narrator extension fields
