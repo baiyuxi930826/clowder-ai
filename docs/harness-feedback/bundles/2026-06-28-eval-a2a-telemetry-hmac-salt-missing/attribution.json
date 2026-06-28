@@ -1,0 +1,41 @@
+{
+  "verdictId": "2026-06-28-eval-a2a-telemetry-hmac-salt-missing",
+  "featureId": "F167",
+  "evalSnapshotId": "eval-F167-2026-06-27-telemetry-provider",
+  "generatedAt": "2026-06-27T03:07:16.000Z",
+  "findings": [
+    {
+      "id": "AR-2026-06-27-001",
+      "relatedFeature": "F153",
+      "frictionSignal": {
+        "type": "f167.runtime_eval.telemetry_provider_unavailable",
+        "severity": "high",
+        "confidence": 0.98
+      },
+      "attribution": {
+        "primaryLayer": "environment_drift",
+        "pipelineOrHuman": "pipeline",
+        "evidence": [
+          {
+            "type": "counter",
+            "anchor": "route-serial/f167.runtime_eval.telemetry_provider_unavailable",
+            "excerpt": "4/4 required telemetry endpoints returned 503 in the latest authenticated eval window on 2026-06-25: traces, trace stats, metrics, metrics history."
+          },
+          {
+            "type": "runtime-config",
+            "anchor": "F153/telemetry/initTelemetry",
+            "excerpt": "The current production API process (PID 1726, started 2026-06-23T10:28:38Z) still lacks TELEMETRY_HMAC_SALT, and startup logged OTel SDK disabled: HMAC salt validation failed at 2026-06-23T10:28:44.294Z."
+          }
+        ]
+      },
+      "proposedAction": [
+        {
+          "action": "restore-telemetry-hmac-salt",
+          "target": "F153/runtime-config",
+          "rationale": "Inject a non-empty TELEMETRY_HMAC_SALT into the live API environment and restart the service so initTelemetry can wire traceStore, getMetricsText, and metricsSnapshotStore."
+        }
+      ],
+      "status": "open"
+    }
+  ]
+}
