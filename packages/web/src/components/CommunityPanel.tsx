@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CommunityPanelFilters, TIME_RANGES } from '@/components/CommunityPanelFilters';
 import { PR_ICON, TYPE_ICONS } from '@/components/community-panel-icons';
+import {
+  CommunityStatusPill,
+  displayCommunityTitle,
+  nextOwnerLabel,
+  nextOwnerTone,
+  projectionStateLabel,
+  projectionStateTone,
+} from '@/components/community-panel-status';
 import { DirectionCard, type DirectionCardProps } from '@/components/DirectionCard';
 import { pushThreadRouteWithHistory } from '@/components/ThreadSidebar/thread-navigation';
 
@@ -22,6 +30,9 @@ interface CommunityIssueItem {
   title: string;
   state: string;
   replyState: string;
+  projectionState?: string;
+  nextOwner?: string;
+  closureWaiver?: { reason?: string; actor?: string; evidence?: string } | null;
   consensusState?: string;
   assignedThreadId: string | null;
   assignedCatId: string | null;
@@ -35,6 +46,9 @@ interface PrBoardItem {
   title: string;
   status: string;
   group: string;
+  projectionState?: string;
+  nextOwner?: string;
+  closureWaiver?: { reason?: string; actor?: string; evidence?: string } | null;
   prNumber?: number | null;
   ownerCatId?: string | null;
   author?: string;
@@ -46,6 +60,11 @@ interface BoardData {
   repo: string;
   issues: CommunityIssueItem[];
   prItems: PrBoardItem[];
+}
+
+interface CommunityRepoCatalogResponse {
+  repos?: string[];
+  defaultRepo?: string | null;
 }
 
 const ISSUE_SECTIONS = [
@@ -83,6 +102,51 @@ const PR_GROUP_COLORS: Record<string, string> = {
 };
 
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
+
+const PROJECTION_ISSUE_STATE_MAP: Record<string, string> = {
+  new: 'unreplied',
+  triaged: 'discussing',
+  routed: 'discussing',
+  in_progress: 'discussing',
+  awaiting_external: 'discussing',
+  needs_info: 'discussing',
+  fixed: 'closed',
+  reported: 'closed',
+  closed: 'closed',
+  declined: 'declined',
+};
+
+const PROJECTION_OVERRIDE_STATES = new Set([
+  'routed',
+  'in_progress',
+  'awaiting_external',
+  'needs_info',
+  'fixed',
+  'reported',
+  'closed',
+  'declined',
+]);
+
+async function readResponseError(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    if (typeof body?.error === 'string' && body.error.trim()) return body.error.trim();
+  } catch {
+    /* fall back to status text */
+  }
+  return `${fallback} (${response.status})`;
+}
+
+function isProjectionOnlyIssue(item: Pick<CommunityIssueItem, 'id' | 'repo' | 'issueNumber' | 'title'>): boolean {
+  return item.id === `issue:${item.repo}#${item.issueNumber}` && item.title.trim().length === 0;
+}
+
+function issueDisplayState(item: Pick<CommunityIssueItem, 'id' | 'repo' | 'issueNumber' | 'title' | 'state' | 'projectionState'>): string {
+  if (!item.projectionState) return item.state;
+  if (item.projectionState === 'triaged' && item.state === 'pending-decision') return item.state;
+  if (!PROJECTION_OVERRIDE_STATES.has(item.projectionState)) return item.state;
+  return PROJECTION_ISSUE_STATE_MAP[item.projectionState] ?? item.state;
+}
 
 function SectionHeader({
   label,
@@ -127,14 +191,20 @@ function IssueRow({
     issueId: string,
     decision: 'accepted' | 'declined',
     opts?: {
+      catId?: string;
       routeRecommendation?: { kind: string; threadId?: string };
     },
   ) => Promise<void>;
 }) {
-  const color = ISSUE_STATE_COLORS[item.state] ?? 'text-cafe-muted';
+  const projectionOnly = isProjectionOnlyIssue(item);
+  const displayState = issueDisplayState(item);
+  const color = ISSUE_STATE_COLORS[displayState] ?? 'text-cafe-muted';
   const icon = TYPE_ICONS[item.issueType] ?? TYPE_ICONS.question;
+  const { text: displayTitle, isPlaceholder } = displayCommunityTitle('issue', item.title);
+  const projectionLabel = projectionStateLabel(item.projectionState);
+  const nextOwner = nextOwnerLabel(item.nextOwner);
   const hasDirectionCard =
-    item.state === 'pending-decision' &&
+    displayState === 'pending-decision' &&
     item.directionCard?.entries?.some((e: Record<string, unknown>) => e.authoredByRole === 'narrator');
   const handleClick = () => {
     if (hasDirectionCard) {
@@ -162,10 +232,42 @@ function IssueRow({
         >
           #{item.issueNumber}
         </a>
-        <span className="truncate flex-1 text-cafe-secondary">{item.title}</span>
+        <div className="min-w-0 flex-1">
+          <span data-testid={`issue-title-${item.id}`} className="block truncate text-cafe-secondary">
+            {displayTitle}
+          </span>
+          {(isPlaceholder || projectionLabel || nextOwner || item.closureWaiver) && (
+            <div className="mt-0.5 flex flex-wrap items-center gap-1">
+              {isPlaceholder && (
+                <CommunityStatusPill
+                  testId={`issue-projection-only-${item.id}`}
+                  label="projection-only"
+                  tone="bg-cafe-surface-elevated text-cafe-muted"
+                />
+              )}
+              {projectionLabel && (
+                <CommunityStatusPill
+                  testId={`issue-projection-state-${item.id}`}
+                  label={projectionLabel}
+                  tone={projectionStateTone(item.projectionState)}
+                />
+              )}
+              {nextOwner && (
+                <CommunityStatusPill
+                  testId={`issue-next-owner-${item.id}`}
+                  label={nextOwner}
+                  tone={nextOwnerTone(item.nextOwner)}
+                />
+              )}
+              {item.closureWaiver && (
+                <CommunityStatusPill label="免回报关闭" tone="bg-cafe-surface-elevated text-cafe-muted" />
+              )}
+            </div>
+          )}
+        </div>
         {item.assignedCatId && <span className="text-micro text-cafe-accent/60">{item.assignedCatId}</span>}
         <span className="text-micro text-cafe-muted">{relativeTime(item.updatedAt)}</span>
-        {item.state === 'unreplied' && (
+        {displayState === 'unreplied' && !projectionOnly && (
           <button
             type="button"
             data-testid={`dispatch-btn-${item.id}`}
@@ -178,18 +280,23 @@ function IssueRow({
             发送给系统猫
           </button>
         )}
-        {item.replyState === 'unreplied' && item.state !== 'unreplied' && (
+        {item.replyState === 'unreplied' && displayState !== 'unreplied' && (
           <span className="text-xs text-cafe-accent bg-cafe-accent/10 px-1 rounded">未回复</span>
         )}
       </div>
       {expanded && hasDirectionCard && item.directionCard && (
-        <DirectionCard
-          issueId={item.id}
-          directionCard={item.directionCard as unknown as DirectionCardProps['directionCard']}
-          onResolve={onResolve}
-        />
-      )}
-    </>
+      <DirectionCard
+        issueId={item.id}
+        directionCard={item.directionCard as unknown as DirectionCardProps['directionCard']}
+        onResolve={(issueId, decision, opts) =>
+          onResolve(issueId, decision, {
+            ...opts,
+            catId: item.assignedCatId ?? undefined,
+          })
+        }
+      />
+    )}
+  </>
   );
 }
 
@@ -203,6 +310,9 @@ function PrRow({
   onNavigate: (threadId: string) => void;
 }) {
   const color = PR_GROUP_COLORS[item.group] ?? 'text-cafe-muted';
+  const { text: displayTitle, isPlaceholder } = displayCommunityTitle('pr', item.title);
+  const projectionLabel = projectionStateLabel(item.projectionState);
+  const nextOwner = nextOwnerLabel(item.nextOwner);
   const handleClick = () => {
     if (item.threadId) onNavigate(item.threadId);
   };
@@ -224,7 +334,39 @@ function PrRow({
           #{item.prNumber}
         </a>
       )}
-      <span className="truncate flex-1 text-cafe-secondary">{item.title}</span>
+      <div className="min-w-0 flex-1">
+        <span data-testid={`pr-title-${item.taskId}`} className="block truncate text-cafe-secondary">
+          {displayTitle}
+        </span>
+        {(isPlaceholder || projectionLabel || nextOwner || item.closureWaiver) && (
+          <div className="mt-0.5 flex flex-wrap items-center gap-1">
+            {isPlaceholder && (
+              <CommunityStatusPill
+                testId={`pr-projection-only-${item.taskId}`}
+                label="projection-only"
+                tone="bg-cafe-surface-elevated text-cafe-muted"
+              />
+            )}
+            {projectionLabel && (
+              <CommunityStatusPill
+                testId={`pr-projection-state-${item.taskId}`}
+                label={projectionLabel}
+                tone={projectionStateTone(item.projectionState)}
+              />
+            )}
+            {nextOwner && (
+              <CommunityStatusPill
+                testId={`pr-next-owner-${item.taskId}`}
+                label={nextOwner}
+                tone={nextOwnerTone(item.nextOwner)}
+              />
+            )}
+            {item.closureWaiver && (
+              <CommunityStatusPill label="免回报关闭" tone="bg-cafe-surface-elevated text-cafe-muted" />
+            )}
+          </div>
+        )}
+      </div>
       {item.author && <span className="text-micro text-cafe-muted">@{item.author}</span>}
       {item.ownerCatId && <span className="text-micro text-cafe-accent/60">{item.ownerCatId}</span>}
       <span className="text-micro text-cafe-muted">{relativeTime(item.updatedAt)}</span>
@@ -235,7 +377,9 @@ function PrRow({
 export function CommunityPanel({ threadId }: { threadId?: string }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [repo, setRepo] = useState('zts212653/clowder-ai');
+  const [error, setError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [repo, setRepo] = useState('');
   const [collapsedIssues, setCollapsedIssues] = useState<Record<string, boolean>>({
     accepted: true,
     declined: true,
@@ -251,31 +395,49 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
   const [expandedIssue, setExpandedIssue] = useState<string | null>(null);
 
   const fetchBoard = useCallback(async () => {
-    if (!repo) return;
+    const selectedRepo = repo.trim();
+    if (!selectedRepo) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/community-board?repo=${encodeURIComponent(repo)}`);
+      const res = await fetch(`/api/community-board?repo=${encodeURIComponent(selectedRepo)}`);
       if (res.ok) {
         setBoard(await res.json());
+        setError(null);
+        setLastSyncedAt(Date.now());
+      } else {
+        setError(await readResponseError(res, '社区看板加载失败'));
       }
     } catch {
-      /* network error — keep stale data */
+      setError('社区看板刷新失败，保留上次数据。');
     } finally {
       setLoading(false);
     }
   }, [repo]);
 
   const handleSync = useCallback(async () => {
-    if (!repo) return;
+    const selectedRepo = repo.trim();
+    if (!selectedRepo) return;
     setLoading(true);
     try {
-      await Promise.all([
-        fetch(`/api/community-issues/sync?repo=${encodeURIComponent(repo)}`, { method: 'POST' }),
-        fetch(`/api/community-issues/sync-prs?repo=${encodeURIComponent(repo)}`, { method: 'POST' }),
+      const responses = await Promise.all([
+        fetch(`/api/community-issues/sync?repo=${encodeURIComponent(selectedRepo)}`, { method: 'POST' }),
+        fetch(`/api/community-issues/sync-prs?repo=${encodeURIComponent(selectedRepo)}`, { method: 'POST' }),
       ]);
+      const failures = await Promise.all(
+        responses.map(async (response, index) => {
+          if (response.ok) return null;
+          const fallback = index === 0 ? 'Issue 同步失败' : 'PR 同步失败';
+          return readResponseError(response, fallback);
+        }),
+      );
+      const messages = failures.filter((message): message is string => Boolean(message));
+      if (messages.length > 0) {
+        setError(messages.join('；'));
+        return;
+      }
       await fetchBoard();
     } catch {
-      /* network error — keep stale data */
+      setError('社区同步失败，保留上次数据。');
     } finally {
       setLoading(false);
     }
@@ -288,12 +450,23 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
   }, [fetchBoard]);
 
   useEffect(() => {
+    let cancelled = false;
     fetch('/api/community-repos')
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.repos) setRepos(data.repos);
+      .then((data: CommunityRepoCatalogResponse | null) => {
+        if (cancelled) return;
+        const defaultRepo = data?.defaultRepo?.trim() ?? '';
+        const suggestedRepos = (data?.repos ?? []).map((entry) => entry.trim()).filter(Boolean);
+        const nextRepos = [...new Set([defaultRepo, ...suggestedRepos].filter(Boolean))];
+        setRepos(nextRepos);
+        setRepo((currentRepo) => currentRepo || defaultRepo || nextRepos[0] || '');
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setError('仓库列表加载失败，请手动输入 owner/repo。');
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const dispatchIssue = useCallback(
@@ -325,6 +498,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
       issueId: string,
       decision: 'accepted' | 'declined',
       opts?: {
+        catId?: string;
         routeRecommendation?: { kind: string; threadId?: string };
       },
     ) => {
@@ -332,7 +506,11 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
         const res = await fetch(`/api/community-issues/${issueId}/resolve`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ decision, routeRecommendation: opts?.routeRecommendation }),
+          body: JSON.stringify({
+            decision,
+            catId: opts?.catId,
+            routeRecommendation: opts?.routeRecommendation,
+          }),
         });
         if (res.ok) {
           setExpandedIssue(null);
@@ -346,28 +524,29 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
   );
 
   const filteredIssues = (board?.issues ?? []).filter((i) => {
-    if (stateFilter !== 'all' && i.state !== stateFilter) return false;
+    if (stateFilter !== 'all' && issueDisplayState(i) !== stateFilter) return false;
     if (catFilter !== 'all' && i.assignedCatId !== catFilter) return false;
     if (timeRange !== 'all' && TIME_RANGES[timeRange]) {
       if (i.updatedAt < Date.now() - TIME_RANGES[timeRange]) return false;
     }
     return true;
   });
-  const issuesByState = (state: string) => filteredIssues.filter((i) => i.state === state);
+  const issuesByState = (state: string) => filteredIssues.filter((i) => issueDisplayState(i) === state);
 
   const uniqueCats = [...new Set((board?.issues ?? []).map((i) => i.assignedCatId).filter(Boolean) as string[])];
 
   const prsByGroup = (group: string) => board?.prItems.filter((p) => p.group === group) ?? [];
 
-  const totalIssues = filteredIssues.length;
-  const totalPrs = board?.prItems.length ?? 0;
+  const summaryUnreplied = issuesByState('unreplied').length;
+  const summaryPendingDecision = issuesByState('pending-decision').length;
+  const summaryPrActivity = prsByGroup('has-new-activity').length;
 
   return (
     <div className="flex flex-col h-full min-h-0">
       <CommunityPanelFilters
         repos={repos}
         repo={repo}
-        onRepoChange={setRepo}
+        onRepoChange={(nextRepo) => setRepo(nextRepo)}
         stateFilter={stateFilter}
         onStateFilterChange={setStateFilter}
         catFilter={catFilter}
@@ -380,11 +559,21 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
       />
 
       {/* Stats */}
-      <div className="flex items-center gap-3 px-3 py-1.5 text-micro text-cafe-muted border-b border-cafe-subtle/20">
-        <span>Issues: {totalIssues}</span>
-        <span>PRs: {totalPrs}</span>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 text-micro text-cafe-muted border-b border-cafe-subtle/20">
+        <span data-testid="community-summary-unreplied">待回复 {summaryUnreplied}</span>
+        <span data-testid="community-summary-pending-decision">待决策 {summaryPendingDecision}</span>
+        <span data-testid="community-summary-pr-activity">PR 新动态 {summaryPrActivity}</span>
+        {lastSyncedAt && <span data-testid="community-last-sync">最近更新 {relativeTime(lastSyncedAt)}</span>}
         {loading && <span className="text-cafe-crosspost">同步中...</span>}
       </div>
+      {error && (
+        <div
+          data-testid="community-error-banner"
+          className="border-b border-cafe-subtle/20 bg-conn-red-bg px-3 py-2 text-xs text-conn-red-text"
+        >
+          {error}
+        </div>
+      )}
 
       {/* Content */}
       <div className="flex-1 min-h-0 overflow-y-auto">
@@ -392,7 +581,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
           <div className="flex flex-col items-center justify-center px-6 py-8 text-center">
             <h3 className="text-sm font-semibold text-cafe-secondary mb-1">社区管理看板</h3>
             <p className="text-xs text-cafe-muted leading-relaxed">
-              输入仓库地址后点击同步，查看社区 issue 和 PR 状态。
+              输入或选择仓库地址后点击同步，查看社区 issue 和 PR 状态。
             </p>
           </div>
         ) : (
