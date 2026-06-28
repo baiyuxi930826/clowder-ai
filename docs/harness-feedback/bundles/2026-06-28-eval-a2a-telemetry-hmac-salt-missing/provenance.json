@@ -1,0 +1,19 @@
+{
+  "verdictId": "2026-06-28-eval-a2a-telemetry-hmac-salt-missing",
+  "rawInputs": [
+    {
+      "path": "docs/harness-feedback/snapshots/2026-06-27-F167-telemetry-provider-eval.yaml",
+      "sha256": "aa537d72803147c2d1357c660ca601126b4c4b92416af6917b3e682cce1c4410"
+    },
+    {
+      "path": "docs/harness-feedback/attributions/2026-06-27-F167-telemetry-provider-attribution.yaml",
+      "sha256": "4897d0d632eaeb33ad9b33092f3fd3aef6ac5d3641e0920a6774db494cabf49d"
+    }
+  ],
+  "generatedAt": "2026-06-27T03:07:16.000Z",
+  "generator": {
+    "name": "eval-a2a-live-verdict",
+    "version": "1"
+  },
+  "sanitizeRulesVersion": "f192-e-pilot-v1"
+}

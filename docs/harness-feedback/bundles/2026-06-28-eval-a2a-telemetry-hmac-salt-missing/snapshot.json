@@ -1,0 +1,24 @@
+{
+  "verdictId": "2026-06-28-eval-a2a-telemetry-hmac-salt-missing",
+  "evalSnapshotId": "eval-F167-2026-06-27-telemetry-provider",
+  "featureId": "F167",
+  "generatedAt": "2026-06-27T03:07:16.000Z",
+  "window": {
+    "startMs": 1782356531823,
+    "endMs": 1782356577141,
+    "durationHours": 0.012588333333333333
+  },
+  "components": [
+    {
+      "id": "route-serial",
+      "name": "route-serial (A2A handoff routing)",
+      "confidence": "no-data",
+      "activationCounts": {
+        "f167.runtime_eval.required_telemetry_endpoints": 4
+      },
+      "frictionCounts": {
+        "f167.runtime_eval.telemetry_provider_unavailable": 4
+      }
+    }
+  ]
+}
