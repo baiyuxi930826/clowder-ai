@@ -52,6 +52,7 @@ const CLIENT_ID_VALUES = new Set(['anthropic', 'openai', 'google', 'kimi', 'dare
 function migrateCatalogVariants(
   catalog: AgentStudioConfig,
   externalStandaloneRoleIds?: ReadonlySet<string>,
+  externalRoleIdByAgentId?: ReadonlyMap<string, string>,
 ): { catalog: AgentStudioConfig; dirty: boolean } {
   let dirty = false;
   const next = structuredClone(catalog) as AgentStudioConfig;
@@ -61,6 +62,33 @@ function migrateCatalogVariants(
   const standaloneRoleIds = new Set<string>(externalStandaloneRoleIds ?? []);
   for (const role of next.roles as unknown as Record<string, unknown>[]) {
     if (typeof role.id === 'string') standaloneRoleIds.add(role.id);
+  }
+
+  const usedRoleIds = new Set<string>();
+  for (const role of next.roles as unknown as Record<string, unknown>[]) {
+    const roleId = typeof role.id === 'string' ? role.id : undefined;
+    if (!roleId) continue;
+    if (!usedRoleIds.has(roleId)) {
+      usedRoleIds.add(roleId);
+      continue;
+    }
+
+    const agentId = typeof role.agentId === 'string' ? role.agentId : undefined;
+    const preferredRoleId = agentId ? externalRoleIdByAgentId?.get(agentId) : undefined;
+    const fallbackBase =
+      preferredRoleId && !usedRoleIds.has(preferredRoleId)
+        ? preferredRoleId
+        : agentId && !usedRoleIds.has(agentId)
+          ? agentId
+          : roleId;
+    let candidate = fallbackBase;
+    let suffix = 2;
+    while (usedRoleIds.has(candidate)) {
+      candidate = `${fallbackBase}-${suffix++}`;
+    }
+    role.id = candidate;
+    usedRoleIds.add(candidate);
+    dirty = true;
   }
 
   for (const role of next.roles as unknown as Record<string, unknown>[]) {
@@ -218,23 +246,31 @@ export function resolveAgentCatalogPath(projectRoot: string): string {
  * Returns an empty set if the template is missing or unreadable — migration
  * still works against catalog-only ids in that case.
  */
-function readTemplateRoleIds(projectRoot: string): Set<string> {
-  const ids = new Set<string>();
+function readTemplateRoleMetadata(projectRoot: string): {
+  roleIds: Set<string>;
+  roleIdByAgentId: Map<string, string>;
+} {
+  const roleIds = new Set<string>();
+  const roleIdByAgentId = new Map<string, string>();
   let templateRaw: string;
   try {
     templateRaw = readFileSync(safePath(projectRoot, 'agent-template.json'), 'utf-8');
   } catch {
-    return ids;
+    return { roleIds, roleIdByAgentId };
   }
   try {
-    const json = JSON.parse(templateRaw) as { roles?: Array<{ id?: unknown }> };
+    const json = JSON.parse(templateRaw) as { roles?: Array<{ id?: unknown; agentId?: unknown }> };
     for (const role of json.roles ?? []) {
-      if (typeof role.id === 'string') ids.add(role.id);
+      if (typeof role.id !== 'string') continue;
+      roleIds.add(role.id);
+      if (typeof role.agentId === 'string' && !roleIdByAgentId.has(role.agentId)) {
+        roleIdByAgentId.set(role.agentId, role.id);
+      }
     }
   } catch {
     // Malformed template — treat as no external ids.
   }
-  return ids;
+  return { roleIds, roleIdByAgentId };
 }
 
 export function readAgentCatalogRaw(projectRoot: string): string | null {
@@ -245,8 +281,12 @@ export function readAgentCatalogRaw(projectRoot: string): string | null {
     const parsed = JSON.parse(raw) as AgentStudioConfig;
     // Hand the migration template role.ids so it can detect legacy variants
     // that were promoted to standalone roles in template but not yet here.
-    const templateRoleIds = readTemplateRoleIds(projectRoot);
-    const migrated = migrateCatalogVariants(parsed, templateRoleIds);
+    const templateRoleMetadata = readTemplateRoleMetadata(projectRoot);
+    const migrated = migrateCatalogVariants(
+      parsed,
+      templateRoleMetadata.roleIds,
+      templateRoleMetadata.roleIdByAgentId,
+    );
     if (migrated.dirty) {
       const nextRaw = `${JSON.stringify(migrated.catalog, null, 2)}\n`;
       writeFileAtomic(catalogPath, nextRaw);

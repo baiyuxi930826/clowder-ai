@@ -1,6 +1,6 @@
 import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
@@ -108,6 +108,72 @@ describe('agent-config-loader', () => {
           delete process.env.CAT_TEMPLATE_PATH;
         } else {
           process.env.CAT_TEMPLATE_PATH = saved;
+        }
+      }
+    });
+
+    it('migrates duplicate runtime role ids before merging catalog onto template', () => {
+      const projectDir = mkdtempSync(join(tmpdir(), 'agent-template-duplicate-role-ids-'));
+      const templatePath = join(projectDir, 'agent-template.json');
+      const runtimeDir = join(projectDir, '.agent-studio');
+      mkdirSync(runtimeDir, { recursive: true });
+
+      const frontendRole = {
+        ...validConfig().roles[0],
+        id: 'frontend-designer',
+        agentId: 'gemini',
+        name: 'Frontend Designer',
+        displayName: 'Frontend Designer',
+        mentionPatterns: ['@gemini'],
+        defaultVariantId: 'gemini-default',
+        variants: [
+          {
+            id: 'gemini-default',
+            clientId: 'google',
+            defaultModel: 'gemini-2.5-pro',
+            mcpSupport: true,
+            cli: { command: 'gemini', outputFormat: 'stream-json' },
+          },
+        ],
+      };
+      const creativeRole = {
+        ...frontendRole,
+        id: 'creative-frontend-designer',
+        agentId: 'gemini35',
+        name: 'Creative Frontend Designer',
+        displayName: 'Creative Frontend Designer',
+        mentionPatterns: ['@gemini35'],
+        defaultVariantId: 'gemini35-default',
+        variants: [
+          {
+            id: 'gemini35-default',
+            clientId: 'google',
+            defaultModel: 'gemini-3-flash-preview',
+            mcpSupport: true,
+            cli: { command: 'gemini', outputFormat: 'stream-json' },
+          },
+        ],
+      };
+      const template = { ...validConfig(), roles: [frontendRole, creativeRole] };
+      const oldCatalog = { ...template, roles: [frontendRole, { ...creativeRole, id: 'frontend-designer' }] };
+      writeFileSync(templatePath, JSON.stringify(template, null, 2));
+      writeFileSync(join(runtimeDir, 'agent-catalog.json'), JSON.stringify(oldCatalog, null, 2));
+
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = templatePath;
+      try {
+        const config = loadAgentConfig();
+        const allConfigs = toAllAgentConfigs(config);
+        assert.ok(allConfigs.gemini, 'primary frontend agent should still register');
+        assert.ok(allConfigs.gemini35, 'creative frontend agent should keep its own agentId');
+
+        const migrated = JSON.parse(readFileSync(join(runtimeDir, 'agent-catalog.json'), 'utf-8'));
+        assert.equal(migrated.roles[1].id, 'creative-frontend-designer');
+      } finally {
+        if (saved === undefined) {
+          delete process.env.AGENT_TEMPLATE_PATH;
+        } else {
+          process.env.AGENT_TEMPLATE_PATH = saved;
         }
       }
     });
@@ -982,9 +1048,9 @@ describe('getAgentEffort', () => {
 describe('F32-b P4c: Sonnet variant in project config', () => {
   it('project agent-template.json loads with Sonnet variant', () => {
     const config = loadAgentConfig();
-    const lead-architect = config.roles.find((b) => b.id === 'lead-architect');
-    assert.ok(lead-architect, 'lead-architect role exists');
-    const sonnetVariant = lead-architect.variants.find((v) => v.id === 'opus-sonnet');
+    const leadArchitect = config.roles.find((b) => b.id === 'lead-architect');
+    assert.ok(leadArchitect, 'lead-architect role exists');
+    const sonnetVariant = leadArchitect.variants.find((v) => v.id === 'opus-sonnet');
     assert.ok(sonnetVariant, 'opus-sonnet variant exists');
     assert.equal(sonnetVariant.agentId, 'sonnet');
     assert.equal(sonnetVariant.variantLabel, 'Sonnet');

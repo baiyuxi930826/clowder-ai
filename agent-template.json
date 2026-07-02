@@ -779,7 +779,7 @@
       ]
     },
     {
-      "id": "frontend-designer",
+      "id": "creative-frontend-designer",
       "agentId": "gemini35",
       "name": "Creative Frontend Designer",
       "displayName": "Creative Frontend Designer",
@@ -1112,7 +1112,7 @@
       ]
     },
     {
-      "id": "lead-architect",
+      "id": "principal-architect",
       "agentId": "opus-47",
       "name": "Principal Architect 4.7",
       "displayName": "Principal Architect",
