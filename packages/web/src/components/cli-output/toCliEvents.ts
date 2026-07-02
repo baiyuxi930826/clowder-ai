@@ -1,6 +1,6 @@
 import type { CliEvent, ToolEvent } from '@/stores/chat-types';
 
-/** Strip "catId → " prefix from tool_use labels → clean tool name.
+/** Strip "agentId → " prefix from tool_use labels → clean tool name.
  *  e.g. "opus → Read" → "Read", "opus → Bash" → "Bash" */
 function cleanToolLabel(label: string): string {
   const arrowIdx = label.indexOf(' → ');

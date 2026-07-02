@@ -18,7 +18,7 @@ function transcriptEvent(eventNo, invocationId, event) {
     v: 1,
     t: baseTs + eventNo * 60000,
     threadId: 'thread-cap',
-    catId: 'gpt52',
+    agentId: 'gpt52',
     sessionId: 'session-cap',
     cliSessionId: 'cli-cap',
     invocationId,
@@ -31,7 +31,7 @@ const domain = {
   domainId: 'eval:capability-wakeup',
   displayName: 'Capability Wakeup Eval',
   systemThreadId: 'thread_eval_capability_wakeup',
-  evalCat: { catId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
+  evalAgent: { agentId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
   frequency: 'weekly',
   sourceAdapter: 'capability-wakeup-eval',
   threadPolicy: {
@@ -40,7 +40,7 @@ const domain = {
     allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
   },
   legacyScheduledTaskIds: [],
-  handoffTargetResolver: { featureId: 'F203', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+  handoffTargetResolver: { featureId: 'F203', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
   sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
 };
 
@@ -48,7 +48,7 @@ function buildTrials() {
   const trace = buildCapabilityTrace({
     sessionId: 'session-cap',
     threadId: 'thread-cap',
-    catId: 'gpt52',
+    agentId: 'gpt52',
     transcriptEvents: [
       transcriptEvent(0, 'inv-1', {
         type: 'text',
@@ -92,8 +92,8 @@ describe('eval:capability-wakeup live verdict generator', () => {
     const verdictId = '2026-05-29-eval-capability-wakeup-live-verdict';
     const trials = buildTrials().map((trial, index) => ({
       ...trial,
-      family: index === 0 ? 'maine-coon' : 'ragdoll',
-      catId: index === 0 ? 'codex' : 'opus',
+      family: index === 0 ? 'code-reviewer' : 'lead-architect',
+      agentId: index === 0 ? 'codex' : 'opus',
     }));
 
     const result = generateCapabilityWakeupLiveVerdict({
@@ -143,7 +143,7 @@ describe('eval:capability-wakeup live verdict generator', () => {
     const rawTrials = JSON.parse(trialsBytes.toString('utf8'));
     assert.deepEqual(
       rawTrials.trials.map((trial) => trial.family),
-      ['maine-coon', 'ragdoll'],
+      ['code-reviewer', 'lead-architect'],
     );
     assert.equal(provenance.rawInputs[0].sha256, createHash('sha256').update(trialsBytes).digest('hex'));
     assert.equal(provenance.rawInputs[1].sha256, createHash('sha256').update(summaryBytes).digest('hex'));
@@ -169,8 +169,8 @@ describe('eval:capability-wakeup live verdict generator', () => {
 domainId: eval:capability-wakeup
 displayName: Capability Wakeup Eval
 systemThreadId: thread_eval_capability_wakeup
-evalCat:
-  catId: opus47
+evalAgent:
+  agentId: opus47
   handle: "@opus47"
   model: claude-opus-4-7
 frequency: weekly
@@ -185,7 +185,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F203
-  ownerCatId: opus47
+  ownerAgentId: opus47
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -217,7 +217,7 @@ sla:
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', {
           type: 'tool_use',
@@ -234,7 +234,7 @@ sla:
           invocationId: 'inv-2',
           sessionId: 'session-cap',
           threadId: 'thread-cap',
-          catId: 'gpt52',
+          agentId: 'gpt52',
           toolName: 'command_execution',
           timestamp: 1700000060000,
           turnIndex: 1,

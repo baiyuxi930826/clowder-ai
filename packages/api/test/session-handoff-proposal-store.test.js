@@ -7,7 +7,7 @@ describe('SessionHandoffProposalStore (in-memory)', () => {
 
   beforeEach(async () => {
     const { InMemorySessionHandoffProposalStore } = await import(
-      '../dist/domains/cats/services/stores/ports/SessionHandoffProposalStore.js'
+      '../dist/domains/agents/services/stores/ports/SessionHandoffProposalStore.js'
     );
     store = new InMemorySessionHandoffProposalStore();
   });
@@ -15,7 +15,7 @@ describe('SessionHandoffProposalStore (in-memory)', () => {
   const baseInput = (over = {}) => ({
     sourceThreadId: 'thread_1',
     sourceSessionId: 'sess_1',
-    sourceCatId: 'opus-45',
+    sourceAgentId: 'opus-45',
     userId: 'user_1',
     note: { done: 'wrote types', nextSteps: 'write store' },
     ...over,

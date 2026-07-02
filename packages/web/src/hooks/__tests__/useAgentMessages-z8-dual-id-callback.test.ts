@@ -18,7 +18,7 @@ import { applyBubbleEventWithRecovery } from '../useAgentMessages';
 
 describe('F194 Phase Z8 cloud R3 P1 — applyBubbleEventWithRecovery dual-id callback preservation', () => {
   it('callback_final with turn id preserves stream content when stream row has dual id { invocationId: parent, turnInvocationId: turn }', () => {
-    // Phase Z3 dual-id contract: same-parent multi-turn-same-cat broadcast
+    // Phase Z3 dual-id contract: same-parent multi-turn-same-agent broadcast
     // stamps stream record with both ids. Wrapper must match using stable key
     // (turn priority), not raw extra.stream.invocationId (which is parent).
     const parentId = 'parent-chain-z3dual';
@@ -27,7 +27,7 @@ describe('F194 Phase Z8 cloud R3 P1 — applyBubbleEventWithRecovery dual-id cal
     const streamRecord: ChatMessage = {
       id: 'msg-stream-dual',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'streaming progress that MUST be preserved across callback-final',
       timestamp: 1000,
       isStreaming: true,
@@ -77,7 +77,7 @@ describe('F194 Phase Z8 cloud R3 P1 — applyBubbleEventWithRecovery dual-id cal
     const streamRecord: ChatMessage = {
       id: 'msg-stream-legacy',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'legacy streaming content',
       timestamp: 1000,
       isStreaming: true,
@@ -122,7 +122,7 @@ describe('F194 Phase Z8 cloud R3 P1 — applyBubbleEventWithRecovery dual-id cal
     const streamRecord: ChatMessage = {
       id: 'msg-stream-z11-live',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: stdout,
       timestamp: 1000,
       isStreaming: true,

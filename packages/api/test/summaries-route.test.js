@@ -3,7 +3,7 @@
  * Uses lightweight Fastify injection (no real HTTP server).
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
@@ -25,7 +25,7 @@ describe('Summaries Routes', () => {
   let socketManager;
 
   beforeEach(async () => {
-    const { SummaryStore } = await import('../dist/domains/cats/services/stores/ports/SummaryStore.js');
+    const { SummaryStore } = await import('../dist/domains/agents/services/stores/ports/SummaryStore.js');
     summaryStore = new SummaryStore();
     socketManager = createMockSocketManager();
   });
@@ -40,7 +40,7 @@ describe('Summaries Routes', () => {
   const validPayload = {
     threadId: 'thread-1',
     topic: 'AgentRouter 重构讨论',
-    conclusions: ['拆分 invoke-single-cat', '并行用 mergeStreams'],
+    conclusions: ['拆分 invoke-single-agent', '并行用 mergeStreams'],
     openQuestions: ['需要进程池吗？'],
     createdBy: 'opus',
   };

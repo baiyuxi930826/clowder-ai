@@ -81,7 +81,7 @@ function statusPresentation(status: Status): { card: string; label: string; badg
     return {
       card: 'border-[var(--console-border-soft)] opacity-80',
       label: '提案已过期',
-      badge: 'bg-cafe-surface-elevated text-cafe-muted border-[var(--console-border-soft)]',
+      badge: 'bg-studio-surface-elevated text-studio-muted border-[var(--console-border-soft)]',
     };
   }
   return {
@@ -92,7 +92,7 @@ function statusPresentation(status: Status): { card: string; label: string; badg
 }
 
 const btnPrimary =
-  'text-xs font-semibold px-4 py-1.5 rounded-lg bg-[var(--semantic-info)] hover:opacity-90 text-[var(--cafe-surface)] shadow-[var(--console-shadow-soft)] disabled:opacity-50 transition-all transform hover:-translate-y-[0.5px] active:translate-y-0';
+  'text-xs font-semibold px-4 py-1.5 rounded-lg bg-[var(--semantic-info)] hover:opacity-90 text-[var(--studio-surface)] shadow-[var(--console-shadow-soft)] disabled:opacity-50 transition-all transform hover:-translate-y-[0.5px] active:translate-y-0';
 const btnDanger =
   'text-xs font-medium px-4 py-1.5 rounded-lg bg-[var(--semantic-critical-surface)] hover:opacity-90 text-conn-red-text border border-[var(--semantic-critical)] disabled:opacity-50 transition-colors';
 
@@ -103,8 +103,8 @@ const VERB_OUTCOME = {
 };
 
 /**
- * F225 confirmation card for cat-initiated session handoff. Unlike F128 ProposalCard it does NOT
- * create a thread — approve seals the CURRENT session + enqueues a same-cat continuation, reject
+ * F225 confirmation card for agent-initiated session handoff. Unlike F128 ProposalCard it does NOT
+ * create a thread — approve seals the CURRENT session + enqueues a same-agent continuation, reject
  * leaves the session running. Wires the buttons to POST /api/session-handoff/:id/approve|reject;
  * without this the card renders but the buttons are inert (fell through to generic CardBlock — 砚砚 P1-2).
  */
@@ -148,8 +148,8 @@ export function HandoffProposalCard({ block }: { block: RichCardBlock; messageId
       if (!detail || detail.proposalId !== proposalId) return;
       setStatus(detail.status);
     };
-    window.addEventListener('cat-cafe:proposal-updated', handler);
-    return () => window.removeEventListener('cat-cafe:proposal-updated', handler);
+    window.addEventListener('agent-studio:proposal-updated', handler);
+    return () => window.removeEventListener('agent-studio:proposal-updated', handler);
   }, [proposalId]);
 
   const act = useCallback(
@@ -207,15 +207,15 @@ export function HandoffProposalCard({ block }: { block: RichCardBlock; messageId
 
   return (
     <div
-      className={`border bg-[var(--cafe-surface-elevated)]/80 backdrop-blur-md rounded-xl p-4 transition-all duration-300 ${presentation.card}`}
+      className={`border bg-[var(--studio-surface-elevated)]/80 backdrop-blur-md rounded-xl p-4 transition-all duration-300 ${presentation.card}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
           <HandoffCardIcon />
           <div className="min-w-0">
-            <div className="font-semibold text-sm text-[var(--cafe-text)] leading-snug">{title}</div>
+            <div className="font-semibold text-sm text-[var(--studio-text)] leading-snug">{title}</div>
             {block.bodyMarkdown && (
-              <div className="mt-1 text-xs text-cafe-secondary leading-relaxed [&_p]:mb-1 [&_p:last-child]:mb-0">
+              <div className="mt-1 text-xs text-studio-secondary leading-relaxed [&_p]:mb-1 [&_p:last-child]:mb-0">
                 <MarkdownContent content={block.bodyMarkdown} className="!text-xs" disableCommandPrefix />
               </div>
             )}
@@ -233,10 +233,10 @@ export function HandoffProposalCard({ block }: { block: RichCardBlock; messageId
           {metadataFields.map((field) => (
             <div
               key={field.label}
-              className="flex min-w-0 items-center gap-1 rounded-full border border-[var(--console-border-soft)] bg-cafe-surface px-2 py-0.5 text-xs font-mono text-cafe-muted"
+              className="flex min-w-0 items-center gap-1 rounded-full border border-[var(--console-border-soft)] bg-studio-surface px-2 py-0.5 text-xs font-mono text-studio-muted"
             >
               <span>{field.label}:</span>
-              <span className="max-w-[12rem] truncate font-semibold text-cafe-secondary">{field.value}</span>
+              <span className="max-w-[12rem] truncate font-semibold text-studio-secondary">{field.value}</span>
             </div>
           ))}
         </div>
@@ -246,12 +246,12 @@ export function HandoffProposalCard({ block }: { block: RichCardBlock; messageId
           {contentFields.map((field) => (
             <section
               key={field.label}
-              className="relative rounded-lg border border-[var(--console-border-soft)] bg-cafe-surface p-3"
+              className="relative rounded-lg border border-[var(--console-border-soft)] bg-studio-surface p-3"
             >
               <div className="absolute left-0 top-3 bottom-3 w-0.5 rounded-full bg-conn-blue-ring" />
               <div className="pl-2">
                 <div className="mb-1 text-xs font-semibold uppercase text-conn-blue-text">{field.label}</div>
-                <div className="text-xs leading-relaxed text-cafe-secondary [&_code]:text-xs [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:mb-1 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-4">
+                <div className="text-xs leading-relaxed text-studio-secondary [&_code]:text-xs [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:mb-1 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-4">
                   <MarkdownContent content={field.value} className="!text-xs" disableCommandPrefix />
                 </div>
               </div>

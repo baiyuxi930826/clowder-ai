@@ -1,7 +1,7 @@
 /**
  * F136 Phase 4b — Unified account resolver
  *
- * Single resolution path: accounts (cat-catalog.json) + credentials (credentials.json).
+ * Single resolution path: accounts (agent-catalog.json) + credentials (credentials.json).
  * Outputs RuntimeProviderProfile for backward-compatible consumption.
  */
 import {
@@ -12,12 +12,12 @@ import {
   builtinAccountIdForClient,
   type ClientId,
   protocolForClient,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { readCatalogAccounts } from './catalog-accounts.js';
 import { readCredential } from './credentials.js';
 
 // ── Types surviving from provider-profiles.types.ts (F136 Phase 4d) ──
-export { type BuiltinAccountClient, builtinAccountIdForClient } from '@cat-cafe/shared';
+export { type BuiltinAccountClient, builtinAccountIdForClient } from '@agent-studio/shared';
 export type ProviderProfileKind = 'builtin' | 'api_key';
 
 export interface RuntimeProviderProfile {
@@ -306,7 +306,7 @@ export function validateModelFormatForProvider(
     // Two-layer check:
     //   Layer 1 — Known provider prefix: if the prefix before "/" is a known opencode provider
     //     (anthropic, openai, openrouter, google), it's canonical regardless of account model list.
-    //     Synced with BUILTIN_OPENCODE_PROVIDERS in invoke-single-cat.ts.
+    //     Synced with BUILTIN_OPENCODE_PROVIDERS in invoke-single-agent.ts.
     //   Layer 2 — Account model list fallback (for non-builtin providers like minimax):
     //     if "x/y" is in the list AND bare "y" is also in the list → canonical (dual-form).
     //     if "x/y" is in the list but bare "y" is not → ambiguous namespace → require provider name.

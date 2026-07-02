@@ -7,7 +7,7 @@
 
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { AgentKeyRegistry } from '../../domains/cats/services/agents/agent-key/AgentKeyRegistry.js';
+import type { AgentKeyRegistry } from '../../domains/agents/services/agents/agent-key/AgentKeyRegistry.js';
 
 // ============ Constants ============
 
@@ -16,14 +16,14 @@ export const SANCTUARY_REDIS_PORT = '6399';
 export const KEY_FILE_MODE = 0o600;
 export const KEY_DIR_MODE = 0o700;
 
-export function defaultKeyFile(catId: string): string {
-  return join(homedir(), '.cat-cafe', 'agent-keys', `${catId}.secret`);
+export function defaultKeyFile(agentId: string): string {
+  return join(homedir(), '.agent-studio', 'agent-keys', `${agentId}.secret`);
 }
 
 // ============ CLI args ============
 
 export interface MintArgs {
-  catId: string;
+  agentId: string;
   redisUrl: string;
   execute: boolean;
   userId: string;
@@ -80,7 +80,7 @@ export interface MintDeps {
 // ============ Outcome ============
 
 export type MintErrorCode =
-  | 'cat_not_in_allowlist'
+  | 'agent_not_in_allowlist'
   | 'sanctuary_not_acknowledged'
   | 'key_file_exists'
   | 'permission_verification_failed'

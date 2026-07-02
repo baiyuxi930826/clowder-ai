@@ -66,7 +66,7 @@ function makeReviewFeedbackRouter() {
       return {
         kind: 'notified',
         threadId: tracking.threadId,
-        catId: tracking.catId,
+        agentId: tracking.agentId,
         messageId: 'msg-1',
         content: 'stub',
       };
@@ -81,7 +81,7 @@ function makePrTask(overrides = {}) {
     status: 'active',
     subjectKey: 'pr:owner/repo#10',
     threadId: 'thread-1',
-    ownerCatId: 'cat1',
+    ownerAgentId: 'cat1',
     userId: 'user1',
     automationState: {},
     ...overrides,

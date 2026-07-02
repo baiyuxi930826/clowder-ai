@@ -65,7 +65,7 @@ describe('parsePluginManifest security', () => {
         'version: 1.0.0',
         'resources:',
         '  - type: skill',
-        '    path: "../../cat-cafe-skills/dangerous"',
+        '    path: "../../agent-studio-skills/dangerous"',
       ].join('\n'),
     );
     assert.throws(() => parsePluginManifest(yamlPath), /must be relative without/);
@@ -221,7 +221,7 @@ describe('parsePluginManifest security', () => {
           id: resourceCapId(manifest.id, resource),
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: manifest.id,
         },
       ],
@@ -247,7 +247,7 @@ describe('parsePluginManifest security', () => {
           id: 'plugin:test-plugin:old',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: manifest.id,
         },
       ],
@@ -537,7 +537,7 @@ describe('parsePluginManifest security', () => {
         'name: Evil',
         'version: 1.0.0',
         'config:',
-        '  - envName: "EVIL_PLUGIN_KEY\\nCAT_CAFE_SECRET"',
+        '  - envName: "EVIL_PLUGIN_KEY\\nAGENT_STUDIO_SECRET"',
         '    label: Injected',
       ].join('\n'),
     );
@@ -627,7 +627,7 @@ describe('validateEnvSafety security', () => {
       name: 'GitHub',
       version: '1.0.0',
       builtin: true,
-      config: [{ envName: 'CAT_CAFE_SECRET', label: 'Secret', sensitive: true, required: true }],
+      config: [{ envName: 'AGENT_STUDIO_SECRET', label: 'Secret', sensitive: true, required: true }],
       resources: [],
     };
     const result = validateEnvSafety(manifest, new Map());
@@ -720,10 +720,10 @@ describe('PluginResourceActivator skill safety', () => {
     const projectRoot = join(root, 'external-project');
     const skillSourceDir = join(pluginsDir, 'test-plugin', 'skills', 'plugin-skill');
     mkdirSync(skillSourceDir, { recursive: true });
-    mkdirSync(join(mainRoot, '.cat-cafe'), { recursive: true });
+    mkdirSync(join(mainRoot, '.agent-studio'), { recursive: true });
     writeFileSync(join(skillSourceDir, 'SKILL.md'), '# Test Skill\n');
     writeFileSync(
-      join(mainRoot, '.cat-cafe', 'capabilities.json'),
+      join(mainRoot, '.agent-studio', 'capabilities.json'),
       JSON.stringify({
         version: 2,
         capabilities: [],
@@ -785,7 +785,7 @@ describe('PluginResourceActivator skill safety', () => {
           id: 'plugin-skill',
           type: 'skill',
           enabled: false,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           mountPaths: ['claude'],
         },
@@ -980,7 +980,7 @@ describe('PluginResourceActivator skill safety', () => {
 
     let persisted = {
       version: 1,
-      capabilities: [{ id: 'existing', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'existing', type: 'skill', enabled: true, source: 'agent-studio' }],
     };
     let writes = 0;
     const activator = new PluginResourceActivator({
@@ -1030,7 +1030,7 @@ describe('PluginResourceActivator skill safety', () => {
           id: 'plugin-skill',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
         },
       ],
@@ -1064,7 +1064,7 @@ describe('PluginResourceActivator skill safety', () => {
         id: 'plugin-skill',
         type: 'skill',
         enabled: true,
-        source: 'cat-cafe',
+        source: 'agent-studio',
         pluginId: 'test-plugin',
       },
     ]);
@@ -1148,21 +1148,21 @@ describe('PluginResourceActivator skill safety', () => {
           id: 'plugin:test-plugin:current',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
         },
         {
           id: 'plugin:test-plugin:old-mcp',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
         },
         {
           id: 'plugin:test-plugin:old-limb',
           type: 'limb',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           limbNodeId: 'old-node',
         },
@@ -1170,7 +1170,7 @@ describe('PluginResourceActivator skill safety', () => {
           id: 'plugin:other-plugin:keep',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'other-plugin',
         },
       ],
@@ -1268,10 +1268,10 @@ describe('PluginResourceActivator conflict & rollback (review P1-2, P2-1)', () =
     writeFileSync(join(skillSourceDir, 'SKILL.md'), '# Test Skill\n');
 
     // Write capabilities.json with custom-only mount rules (standard providers disabled)
-    const catCafeDir = join(projectRoot, '.cat-cafe');
-    mkdirSync(catCafeDir, { recursive: true });
+    const agentStudioDir = join(projectRoot, '.agent-studio');
+    mkdirSync(agentStudioDir, { recursive: true });
     writeFileSync(
-      join(catCafeDir, 'capabilities.json'),
+      join(agentStudioDir, 'capabilities.json'),
       JSON.stringify({
         version: 2,
         capabilities: [],
@@ -1356,7 +1356,7 @@ describe('PluginResourceActivator limb activation safety', () => {
           id: 'plugin:test-plugin:shared',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           mcpServer: { command: 'node', args: ['old.js'], transport: 'stdio' },
         },
@@ -1453,7 +1453,7 @@ describe('PluginResourceActivator limb activation safety', () => {
       id: 'plugin:test-plugin:limbs/node.yaml',
       type: 'limb',
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       pluginId: 'test-plugin',
       limbNodeId: 'existing-node',
     };
@@ -1550,7 +1550,7 @@ describe('PluginResourceActivator limb activation safety', () => {
           id: 'plugin:test-plugin:limbs/node.yaml',
           type: 'limb',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           limbNodeId: 'persisted-node',
         },
@@ -1601,7 +1601,7 @@ describe('PluginResourceActivator limb activation safety', () => {
       id: 'plugin:plugin-b:skill',
       type: 'skill',
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       pluginId: 'plugin-b',
     };
     let persisted = { version: 1, capabilities: [] };
@@ -1658,7 +1658,7 @@ describe('PluginResourceActivator limb startup safety', () => {
             id: 'plugin:test-plugin:limbs\\node.yaml',
             type: 'limb',
             enabled: true,
-            source: 'cat-cafe',
+            source: 'agent-studio',
             pluginId: 'test-plugin',
             limbNodeId: 'persisted-node',
           },
@@ -1828,7 +1828,7 @@ describe('plugin routes safety', () => {
       const listRes = await app.inject({
         method: 'GET',
         url: '/api/plugins',
-        headers: { 'x-cat-cafe-user': 'spoofed-user' },
+        headers: { 'x-agent-studio-user': 'spoofed-user' },
       });
       assert.equal(listRes.statusCode, 401);
       assert.match(listRes.payload, /session/);
@@ -1836,7 +1836,7 @@ describe('plugin routes safety', () => {
       const detailRes = await app.inject({
         method: 'GET',
         url: '/api/plugins/test-plugin',
-        headers: { 'x-cat-cafe-user': 'spoofed-user' },
+        headers: { 'x-agent-studio-user': 'spoofed-user' },
       });
       assert.equal(detailRes.statusCode, 401);
       assert.match(detailRes.payload, /session/);
@@ -1859,7 +1859,7 @@ describe('plugin routes safety', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/plugins/test-plugin/enable',
-        headers: { host: 'localhost:3004', origin: 'http://localhost:5173', 'x-cat-cafe-user': 'owner-user' },
+        headers: { host: 'localhost:3004', origin: 'http://localhost:5173', 'x-agent-studio-user': 'owner-user' },
         remoteAddress: '127.0.0.1',
       });
       assert.equal(res.statusCode, 401);
@@ -1979,14 +1979,14 @@ describe('plugin routes safety', () => {
 
   it('resolves Windows-style limb resource paths before loading health-check YAML', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
-    const previousConfigRoot = process.env.CAT_CAFE_CONFIG_ROOT;
+    const previousConfigRoot = process.env.AGENT_STUDIO_CONFIG_ROOT;
     process.env.DEFAULT_OWNER_USER_ID = 'owner-user';
     const root = mkdtempSync(join(os.tmpdir(), 'plugin-route-health-'));
     const projectRoot = join(root, 'project');
     const pluginsDir = join(root, 'plugins');
     mkdirSync(projectRoot, { recursive: true });
     mkdirSync(join(pluginsDir, 'test-plugin', 'limbs'), { recursive: true });
-    process.env.CAT_CAFE_CONFIG_ROOT = projectRoot;
+    process.env.AGENT_STUDIO_CONFIG_ROOT = projectRoot;
     writeFileSync(
       join(pluginsDir, 'test-plugin', 'limbs', 'node.yaml'),
       [
@@ -2037,21 +2037,21 @@ describe('plugin routes safety', () => {
       await app.close();
       if (previousOwner === undefined) delete process.env.DEFAULT_OWNER_USER_ID;
       else process.env.DEFAULT_OWNER_USER_ID = previousOwner;
-      if (previousConfigRoot === undefined) delete process.env.CAT_CAFE_CONFIG_ROOT;
-      else process.env.CAT_CAFE_CONFIG_ROOT = previousConfigRoot;
+      if (previousConfigRoot === undefined) delete process.env.AGENT_STUDIO_CONFIG_ROOT;
+      else process.env.AGENT_STUDIO_CONFIG_ROOT = previousConfigRoot;
     }
   });
 
   it('looks up health-check limb handles by persisted limb node id before YAML node id', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
-    const previousConfigRoot = process.env.CAT_CAFE_CONFIG_ROOT;
+    const previousConfigRoot = process.env.AGENT_STUDIO_CONFIG_ROOT;
     process.env.DEFAULT_OWNER_USER_ID = 'owner-user';
     const root = mkdtempSync(join(os.tmpdir(), 'plugin-route-health-'));
     const projectRoot = join(root, 'project');
     const pluginsDir = join(root, 'plugins');
-    mkdirSync(join(projectRoot, '.cat-cafe'), { recursive: true });
+    mkdirSync(join(projectRoot, '.agent-studio'), { recursive: true });
     mkdirSync(join(pluginsDir, 'test-plugin', 'limbs'), { recursive: true });
-    process.env.CAT_CAFE_CONFIG_ROOT = projectRoot;
+    process.env.AGENT_STUDIO_CONFIG_ROOT = projectRoot;
     writeFileSync(
       join(pluginsDir, 'test-plugin', 'limbs', 'node.yaml'),
       [
@@ -2065,7 +2065,7 @@ describe('plugin routes safety', () => {
       ].join('\n'),
     );
     writeFileSync(
-      join(projectRoot, '.cat-cafe', 'capabilities.json'),
+      join(projectRoot, '.agent-studio', 'capabilities.json'),
       `${JSON.stringify(
         {
           version: 1,
@@ -2074,7 +2074,7 @@ describe('plugin routes safety', () => {
               id: 'plugin:test-plugin:limbs/node.yaml',
               type: 'limb',
               enabled: true,
-              source: 'cat-cafe',
+              source: 'agent-studio',
               pluginId: 'test-plugin',
               limbNodeId: 'persisted-node',
             },
@@ -2122,21 +2122,21 @@ describe('plugin routes safety', () => {
       await app.close();
       if (previousOwner === undefined) delete process.env.DEFAULT_OWNER_USER_ID;
       else process.env.DEFAULT_OWNER_USER_ID = previousOwner;
-      if (previousConfigRoot === undefined) delete process.env.CAT_CAFE_CONFIG_ROOT;
-      else process.env.CAT_CAFE_CONFIG_ROOT = previousConfigRoot;
+      if (previousConfigRoot === undefined) delete process.env.AGENT_STUDIO_CONFIG_ROOT;
+      else process.env.AGENT_STUDIO_CONFIG_ROOT = previousConfigRoot;
     }
   });
 
   it('returns structured failure when limb health-check throws', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
-    const previousConfigRoot = process.env.CAT_CAFE_CONFIG_ROOT;
+    const previousConfigRoot = process.env.AGENT_STUDIO_CONFIG_ROOT;
     process.env.DEFAULT_OWNER_USER_ID = 'owner-user';
     const root = mkdtempSync(join(os.tmpdir(), 'plugin-route-health-'));
     const projectRoot = join(root, 'project');
     const pluginsDir = join(root, 'plugins');
     mkdirSync(projectRoot, { recursive: true });
     mkdirSync(join(pluginsDir, 'test-plugin', 'limbs'), { recursive: true });
-    process.env.CAT_CAFE_CONFIG_ROOT = projectRoot;
+    process.env.AGENT_STUDIO_CONFIG_ROOT = projectRoot;
     writeFileSync(
       join(pluginsDir, 'test-plugin', 'limbs', 'node.yaml'),
       [
@@ -2195,8 +2195,8 @@ describe('plugin routes safety', () => {
       await app.close();
       if (previousOwner === undefined) delete process.env.DEFAULT_OWNER_USER_ID;
       else process.env.DEFAULT_OWNER_USER_ID = previousOwner;
-      if (previousConfigRoot === undefined) delete process.env.CAT_CAFE_CONFIG_ROOT;
-      else process.env.CAT_CAFE_CONFIG_ROOT = previousConfigRoot;
+      if (previousConfigRoot === undefined) delete process.env.AGENT_STUDIO_CONFIG_ROOT;
+      else process.env.AGENT_STUDIO_CONFIG_ROOT = previousConfigRoot;
     }
   });
 });

@@ -81,7 +81,7 @@ describe('start-dev strict profile isolation', () => {
       const result = runSourceOnly({
         sandboxDir,
         env: {
-          CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1',
+          AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1',
           ANTHROPIC_PROXY_ENABLED: '1',
           ASR_ENABLED: '1',
           TTS_ENABLED: '1',
@@ -116,7 +116,7 @@ describe('start-dev strict profile isolation', () => {
       const result = runSourceOnly({
         sandboxDir,
         env: {
-          CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1',
+          AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1',
         },
         extraArgs: ['--', '--profile=production'],
       });
@@ -138,7 +138,7 @@ describe('start-dev strict profile isolation', () => {
       const result = runSourceOnly({
         sandboxDir,
         env: {
-          CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1',
+          AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1',
           ANTHROPIC_PROXY_ENABLED: '1',
           ASR_ENABLED: '1',
           EMBED_ENABLED: '1',
@@ -164,7 +164,7 @@ describe('start-dev strict profile isolation', () => {
     try {
       const command = [
         'source scripts/start-dev.sh --source-only -- --profile=opensource',
-        'printf "ASR=%s\\nTTS=%s\\nLEGACY_ASR=%s\\nLEGACY_TTS=%s\\n" "$ASR_ENABLED" "$TTS_ENABLED" "${CAT_CAFE_SERVICE_ASR_ENABLED:-}" "${CAT_CAFE_SERVICE_TTS_ENABLED:-}"',
+        'printf "ASR=%s\\nTTS=%s\\nLEGACY_ASR=%s\\nLEGACY_TTS=%s\\n" "$ASR_ENABLED" "$TTS_ENABLED" "${AGENT_STUDIO_SERVICE_ASR_ENABLED:-}" "${AGENT_STUDIO_SERVICE_TTS_ENABLED:-}"',
       ].join('; ');
       const result = spawnSync('bash', ['-lc', command], {
         cwd: sandboxDir,
@@ -172,7 +172,7 @@ describe('start-dev strict profile isolation', () => {
           PATH: process.env.PATH ?? '',
           HOME: process.env.HOME ?? '',
           TERM: process.env.TERM ?? 'xterm-256color',
-          CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1',
+          AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1',
         },
         encoding: 'utf8',
       });
@@ -191,13 +191,13 @@ describe('start-dev strict profile isolation', () => {
     // EMBED_MODE only controls the API in-process embedding mode (off/shadow/on).
     // Sidecar startup is no longer triggered by EMBED_MODE; the API spawns
     // sidecars via /api/services/embedding-model/start based on
-    // .cat-cafe/services.json (embedding-model.enabled).
+    // .agent-studio/services.json (embedding-model.enabled).
     const sandboxDir = createSandbox('EMBED_MODE=on\n');
     try {
       const result = runSourceOnly({
         sandboxDir,
         env: {
-          CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1',
+          AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1',
         },
         extraArgs: ['--', '--profile=opensource'],
       });
@@ -216,7 +216,7 @@ describe('start-dev strict profile isolation', () => {
       const result = runSourceOnly({
         sandboxDir,
         env: {
-          CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1',
+          AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1',
         },
         extraArgs: ['--', '--profile=opensource'],
       });
@@ -268,7 +268,7 @@ describe('start-dev strict profile isolation', () => {
     try {
       const result = runApiLaunchCommand({
         sandboxDir,
-        env: { CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1' },
+        env: { AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1' },
         extraArgs: ['--', '--profile=opensource'],
       });
       assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -283,7 +283,7 @@ describe('start-dev strict profile isolation', () => {
     try {
       const result = runApiLaunchCommand({
         sandboxDir,
-        env: { CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1' },
+        env: { AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1' },
         extraArgs: ['--prod-web', '--', '--profile=opensource'],
       });
       assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -314,7 +314,7 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     const sandboxDir = mkdtempSync(join(tmpdir(), 'cc-windows-status-'));
     try {
       const { apiPort, webPort } = resolveWindowsStatusPorts({ projectRoot: sandboxDir, env: {} });
-      const runDir = join(sandboxDir, '.cat-cafe', 'run', 'windows');
+      const runDir = join(sandboxDir, '.agent-studio', 'run', 'windows');
       mkdirSync(runDir, { recursive: true });
       writeFileSync(join(runDir, `api-${apiPort}.pid`), '41\n');
       writeFileSync(join(runDir, `web-${webPort}.pid`), '42\n');
@@ -328,7 +328,7 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
 
       assert.equal(result.exitCode, 0);
       assert.deepEqual(result.lines, [
-        'Clowder AI Windows status',
+        'Baiyuxi Agent Studio Windows status',
         `  api-${apiPort}: running (PID: 41)`,
         `  web-${webPort}: running (PID: 42)`,
       ]);
@@ -341,7 +341,7 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     const sandboxDir = mkdtempSync(join(tmpdir(), 'cc-windows-status-'));
     try {
       const { apiPort, webPort } = resolveWindowsStatusPorts({ projectRoot: sandboxDir, env: {} });
-      const runDir = join(sandboxDir, '.cat-cafe', 'run', 'windows');
+      const runDir = join(sandboxDir, '.agent-studio', 'run', 'windows');
       mkdirSync(runDir, { recursive: true });
       writeFileSync(join(runDir, `api-${apiPort}.pid`), '41\n');
       writeFileSync(join(runDir, 'embed-9878.pid'), '999\n');
@@ -354,7 +354,7 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
 
       assert.equal(result.exitCode, 1);
       assert.deepEqual(result.lines, [
-        'Clowder AI Windows status',
+        'Baiyuxi Agent Studio Windows status',
         `  api-${apiPort}: running (PID: 41)`,
         `  web-${webPort}: not running (missing PID file)`,
       ]);
@@ -367,7 +367,7 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     const sandboxDir = mkdtempSync(join(tmpdir(), 'cc-windows-status-'));
     try {
       writeFileSync(join(sandboxDir, '.env'), 'API_SERVER_PORT=3112\nFRONTEND_PORT=3111\n');
-      const runDir = join(sandboxDir, '.cat-cafe', 'run', 'windows');
+      const runDir = join(sandboxDir, '.agent-studio', 'run', 'windows');
       mkdirSync(runDir, { recursive: true });
       writeFileSync(join(runDir, 'api-3112.pid'), '51\n');
       writeFileSync(join(runDir, 'web-3111.pid'), '52\n');
@@ -380,7 +380,7 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
 
       assert.equal(result.exitCode, 0);
       assert.deepEqual(result.lines, [
-        'Clowder AI Windows status',
+        'Baiyuxi Agent Studio Windows status',
         '  api-3112: running (PID: 51)',
         '  web-3111: running (PID: 52)',
       ]);
@@ -389,16 +389,16 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     }
   });
 
-  it('start-entry.mjs sets CAT_CAFE_PROFILE and CAT_CAFE_STRICT_PROFILE_DEFAULTS for Windows when --profile is present', () => {
+  it('start-entry.mjs sets AGENT_STUDIO_PROFILE and AGENT_STUDIO_STRICT_PROFILE_DEFAULTS for Windows when --profile is present', () => {
     const source = readFileSync(resolve(ROOT, 'scripts/start-entry.mjs'), 'utf8');
 
     assert.ok(
-      source.includes('childEnv.CAT_CAFE_PROFILE = profileName'),
-      'Windows path must set CAT_CAFE_PROFILE from --profile arg',
+      source.includes('childEnv.AGENT_STUDIO_PROFILE = profileName'),
+      'Windows path must set AGENT_STUDIO_PROFILE from --profile arg',
     );
     assert.ok(
-      source.includes("childEnv.CAT_CAFE_STRICT_PROFILE_DEFAULTS = '1'"),
-      'Windows path must set CAT_CAFE_STRICT_PROFILE_DEFAULTS=1 when profile is present',
+      source.includes("childEnv.AGENT_STUDIO_STRICT_PROFILE_DEFAULTS = '1'"),
+      'Windows path must set AGENT_STUDIO_STRICT_PROFILE_DEFAULTS=1 when profile is present',
     );
 
     assert.ok(source.includes('env: childEnv'), 'Windows spawn must use childEnv (which contains profile env vars)');
@@ -437,8 +437,8 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     const ps1 = readFileSync(resolve(ROOT, 'scripts/start-windows.ps1'), 'utf8');
 
     assert.ok(
-      ps1.includes('CAT_CAFE_STRICT_PROFILE_DEFAULTS'),
-      'start-windows.ps1 must check CAT_CAFE_STRICT_PROFILE_DEFAULTS for strict mode',
+      ps1.includes('AGENT_STUDIO_STRICT_PROFILE_DEFAULTS'),
+      'start-windows.ps1 must check AGENT_STUDIO_STRICT_PROFILE_DEFAULTS for strict mode',
     );
 
     for (const v of [
@@ -472,7 +472,7 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
       'start-windows.ps1 must not directly Start-Job embed-server.ps1',
     );
     assert.ok(
-      ps1.includes('CAT_CAFE_SERVICE_ASR_ENABLED') && ps1.includes('CAT_CAFE_SERVICE_TTS_ENABLED'),
+      ps1.includes('AGENT_STUDIO_SERVICE_ASR_ENABLED') && ps1.includes('AGENT_STUDIO_SERVICE_TTS_ENABLED'),
       'start-windows.ps1 must preserve explicit .env sidecar flags for API startup lifecycle',
     );
   });
@@ -499,12 +499,12 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     assert.ok(overridesMatch, 'start-windows.ps1 must define $runtimeEnvOverrides');
     const overridesBlock = overridesMatch[1];
     assert.ok(
-      !overridesBlock.includes('CAT_CAFE_PROFILE'),
-      'runtimeEnvOverrides must not override CAT_CAFE_PROFILE (it flows via env inheritance)',
+      !overridesBlock.includes('AGENT_STUDIO_PROFILE'),
+      'runtimeEnvOverrides must not override AGENT_STUDIO_PROFILE (it flows via env inheritance)',
     );
     assert.ok(
-      !overridesBlock.includes('CAT_CAFE_STRICT_PROFILE'),
-      'runtimeEnvOverrides must not override CAT_CAFE_STRICT_PROFILE_DEFAULTS (it flows via env inheritance)',
+      !overridesBlock.includes('AGENT_STUDIO_STRICT_PROFILE'),
+      'runtimeEnvOverrides must not override AGENT_STUDIO_STRICT_PROFILE_DEFAULTS (it flows via env inheritance)',
     );
 
     assert.ok(ps1.includes('Start-Job'), 'start-windows.ps1 must use Start-Job (which inherits parent process env)');
@@ -517,11 +517,11 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     const overridesBlock = overridesMatch[1];
 
     for (const flag of [
-      'CAT_CAFE_SERVICE_ASR_ENABLED',
-      'CAT_CAFE_SERVICE_TTS_ENABLED',
-      'CAT_CAFE_SERVICE_LLM_POSTPROCESS_ENABLED',
-      'CAT_CAFE_SERVICE_EMBED_ENABLED',
-      'CAT_CAFE_SERVICE_AUDIO_ENABLED',
+      'AGENT_STUDIO_SERVICE_ASR_ENABLED',
+      'AGENT_STUDIO_SERVICE_TTS_ENABLED',
+      'AGENT_STUDIO_SERVICE_LLM_POSTPROCESS_ENABLED',
+      'AGENT_STUDIO_SERVICE_EMBED_ENABLED',
+      'AGENT_STUDIO_SERVICE_AUDIO_ENABLED',
     ]) {
       assert.match(
         overridesBlock,
@@ -544,8 +544,8 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     );
     assert.match(
       overridesBlock,
-      /CAT_CAFE_PROVISION_GLOBAL_SIDECAR\s*=\s*\$globalSidecarOwner/,
-      'runtimeEnvOverrides must pass CAT_CAFE_PROVISION_GLOBAL_SIDECAR into the API job after dotenv reload',
+      /AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR\s*=\s*\$globalSidecarOwner/,
+      'runtimeEnvOverrides must pass AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR into the API job after dotenv reload',
     );
   });
 
@@ -562,8 +562,8 @@ describe('cross-platform pnpm-start profile propagation (#421)', () => {
     );
     assert.match(
       overridesBlock,
-      /CAT_CAFE_RUNTIME_ROOT\s*=\s*\$runtimeRootMarker/,
-      'runtimeEnvOverrides must pass CAT_CAFE_RUNTIME_ROOT into the API job after dotenv reload',
+      /AGENT_STUDIO_RUNTIME_ROOT\s*=\s*\$runtimeRootMarker/,
+      'runtimeEnvOverrides must pass AGENT_STUDIO_RUNTIME_ROOT into the API job after dotenv reload',
     );
   });
 
@@ -625,7 +625,7 @@ describe('TTS sidecar startup guards', () => {
     assert.match(installScript, /POST_INSTALL_HOOK_ARM64=["']tts_install_arm64_warmup["']/);
     assert.match(installScript, /generate_audio/);
     assert.match(installScript, /zm_yunjian/);
-    assert.match(installScript, /_CATCAFE_HF_PROXY_FOR_DOWNLOAD/);
+    assert.match(installScript, /_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD/);
     assert.match(serverScript, /HF_HUB_OFFLINE/);
     assert.match(serverScript, /mlx-audio\|qwen3-clone/);
     assert.doesNotMatch(apiScript, /except Exception:\s*\n\s*pass\s+# Warmup may fail/);

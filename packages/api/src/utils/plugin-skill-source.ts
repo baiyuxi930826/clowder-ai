@@ -3,13 +3,13 @@
  *
  * Resolves plugin skill source paths from capabilities.json entries.
  * Used by mount-rules reconciliation and skill sync to handle plugin
- * skills alongside built-in cat-cafe skills with the same mount/unmount
+ * skills alongside built-in agent-studio skills with the same mount/unmount
  * primitives (source-agnostic execution layer).
  */
 
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import type { CapabilitiesConfig } from '@cat-cafe/shared';
+import type { CapabilitiesConfig } from '@agent-studio/shared';
 import { resolvePluginResourcePath, resourcePathBasename } from '../domains/plugin/PluginRegistry.js';
 import { parsePluginManifest } from '../domains/plugin/plugin-manifest.js';
 

@@ -10,8 +10,8 @@ import { describe, it } from 'node:test';
 import {
   createWerewolfDefinition,
   WEREWOLF_PRESETS,
-} from '../dist/domains/cats/services/game/werewolf/WerewolfDefinition.js';
-import { WEREWOLF_ROLES } from '../dist/domains/cats/services/game/werewolf/WerewolfRoles.js';
+} from '../dist/domains/agents/services/game/werewolf/WerewolfDefinition.js';
+import { WEREWOLF_ROLES } from '../dist/domains/agents/services/game/werewolf/WerewolfRoles.js';
 
 describe('WerewolfRoles', () => {
   it('defines all 7 standard roles', () => {

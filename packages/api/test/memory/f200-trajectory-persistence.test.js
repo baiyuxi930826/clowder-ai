@@ -20,14 +20,14 @@ describe('F200 Phase D — trajectory persistence via correlation hook', () => {
     applyMigrations(db);
   });
 
-  function makeSearchThenReadEvents(invocationId, catId) {
+  function makeSearchThenReadEvents(invocationId, agentId) {
     const base = Date.now();
     return [
       {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-100',
-        catId,
+        agentId,
         toolName: 'search_evidence',
         timestamp: base,
         turnIndex: 0,
@@ -47,7 +47,7 @@ describe('F200 Phase D — trajectory persistence via correlation hook', () => {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-100',
-        catId,
+        agentId,
         toolName: 'Read',
         timestamp: base + 3000,
         turnIndex: 1,
@@ -64,7 +64,7 @@ describe('F200 Phase D — trajectory persistence via correlation hook', () => {
         invocationId: 'inv-sc',
         sessionId: 's1',
         threadId: 'thread-sc',
-        catId: 'codex',
+        agentId: 'codex',
         toolName: 'search_evidence',
         timestamp: base,
         turnIndex: 0,
@@ -79,7 +79,7 @@ describe('F200 Phase D — trajectory persistence via correlation hook', () => {
         invocationId: 'inv-sc',
         sessionId: 's1',
         threadId: 'thread-sc',
-        catId: 'codex',
+        agentId: 'codex',
         toolName: 'command_execution',
         timestamp: base + 3000,
         turnIndex: 1,
@@ -107,7 +107,7 @@ describe('F200 Phase D — trajectory persistence via correlation hook', () => {
     const t = trajectories[0];
     assert.equal(t.invocation_id, 'inv-100');
     assert.equal(t.thread_id, 'thread-100');
-    assert.equal(t.cat_id, 'opus-46');
+    assert.equal(t.agent_id, 'opus-46');
     assert.equal(t.output_verified, 0);
 
     const eventIds = JSON.parse(t.search_event_ids_json);
@@ -123,7 +123,7 @@ describe('F200 Phase D — trajectory persistence via correlation hook', () => {
         invocationId: 'inv-200',
         sessionId: 's1',
         threadId: 'thread-200',
-        catId: 'opus-46',
+        agentId: 'opus-46',
         toolName: 'Read',
         timestamp: Date.now(),
         turnIndex: 0,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { diffDeliveredSteps } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-step-delta.js';
+import { diffDeliveredSteps } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-step-delta.js';
 
 describe('diffDeliveredSteps', () => {
   for (const [label, toolFields] of [

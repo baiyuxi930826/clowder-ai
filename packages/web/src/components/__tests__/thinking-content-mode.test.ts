@@ -3,7 +3,7 @@
  * - 🧠 Thinking: independent collapsible (ThinkingContent)
  * - CLI output (stream content + tools): rendered via CliOutputBlock
  * - Default is COLLAPSED (reduce fatigue)
- * - `Thread.thinkingMode` is cross-cat visibility semantics, NOT UI expansion state
+ * - `Thread.thinkingMode` is cross-agent visibility semantics, NOT UI expansion state
  * - Bubble display: global defaults (Config Hub) + thread-level overrides (three-state)
  */
 import React, { act } from 'react';
@@ -20,12 +20,12 @@ vi.mock('@/hooks/useTts', () => ({
 
 // Stub heavy sub-components
 vi.mock('../RichBlocks', () => ({ RichBlocks: () => null }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
     isLoading: false,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 
@@ -65,7 +65,7 @@ afterEach(() => {
 const thinkingMessage = {
   id: 'msg-1',
   type: 'assistant' as const,
-  catId: 'opus',
+  agentId: 'opus',
   content: '',
   thinking: 'Extended reasoning content here',
   origin: 'stream' as const,
@@ -74,7 +74,7 @@ const thinkingMessage = {
   isStreaming: false,
 };
 
-const getCatById = () => undefined;
+const getAgentById = () => undefined;
 
 describe('ThinkingContent default collapse', () => {
   it('default: thinking is collapsed, CLI output block is collapsed', () => {
@@ -82,7 +82,7 @@ describe('ThinkingContent default collapse', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: thinkingMessage,
-          getCatById,
+          getAgentById,
         }),
       );
     });
@@ -104,7 +104,7 @@ describe('ThinkingContent default collapse', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: thinkingMessage,
-          getCatById,
+          getAgentById,
         }),
       );
     });

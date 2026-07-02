@@ -5,9 +5,9 @@
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import { QUEST_PHASES, validateQuestTransition } from '../domains/cats/services/first-run-quest/quest-state.js';
-import type { FirstRunQuestPhase, IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import { QUEST_PHASES, validateQuestTransition } from '../domains/agents/services/first-run-quest/quest-state.js';
+import type { FirstRunQuestPhase, IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
 import { deriveCallbackActor } from './callback-scope-helpers.js';
 
@@ -16,10 +16,10 @@ const questPhaseSchema = z.enum([...QUEST_PHASES]);
 const updateQuestStateSchema = z.object({
   threadId: z.string().min(1),
   phase: questPhaseSchema.optional(),
-  firstCatId: z.string().min(1).optional(),
-  firstCatName: z.string().max(50).optional(),
-  secondCatId: z.string().min(1).optional(),
-  secondCatName: z.string().max(50).optional(),
+  firstAgentId: z.string().min(1).optional(),
+  firstAgentName: z.string().max(50).optional(),
+  secondAgentId: z.string().min(1).optional(),
+  secondAgentName: z.string().max(50).optional(),
   selectedTaskId: z.string().max(50).optional(),
   errorDetected: z.boolean().optional(),
   completedAt: z.number().optional(),
@@ -81,10 +81,10 @@ export function registerCallbackQuestRoutes(
     // Build merged state
     const merged = { ...existing };
     if (updates.phase !== undefined) merged.phase = updates.phase;
-    if (updates.firstCatId !== undefined) merged.firstCatId = updates.firstCatId;
-    if (updates.firstCatName !== undefined) merged.firstCatName = updates.firstCatName;
-    if (updates.secondCatId !== undefined) merged.secondCatId = updates.secondCatId;
-    if (updates.secondCatName !== undefined) merged.secondCatName = updates.secondCatName;
+    if (updates.firstAgentId !== undefined) merged.firstAgentId = updates.firstAgentId;
+    if (updates.firstAgentName !== undefined) merged.firstAgentName = updates.firstAgentName;
+    if (updates.secondAgentId !== undefined) merged.secondAgentId = updates.secondAgentId;
+    if (updates.secondAgentName !== undefined) merged.secondAgentName = updates.secondAgentName;
     if (updates.selectedTaskId !== undefined) merged.selectedTaskId = updates.selectedTaskId;
     if (updates.errorDetected !== undefined) merged.errorDetected = updates.errorDetected;
     if (updates.completedAt !== undefined) merged.completedAt = updates.completedAt;

@@ -46,7 +46,7 @@ const allowedKeys = [...ALLOWED_METRIC_ATTRIBUTES];
 export function createMetricAllowlistViews(): ViewOptions[] {
   return [
     {
-      instrumentName: 'cat_cafe.*',
+      instrumentName: 'agent_studio.*',
       attributesProcessors: [createAllowListAttributesProcessor(allowedKeys)],
     },
   ];

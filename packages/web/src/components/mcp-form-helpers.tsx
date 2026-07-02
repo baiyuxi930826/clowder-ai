@@ -23,7 +23,7 @@ export function kvToObj(
 }
 
 export const formInputClass =
-  'h-9 w-full rounded-lg border border-transparent bg-[var(--console-field-bg)] px-3 text-compact text-cafe outline-none placeholder:text-cafe-muted transition focus:ring-1 focus:ring-[var(--console-input-stroke)]';
+  'h-9 w-full rounded-lg border border-transparent bg-[var(--console-field-bg)] px-3 text-compact text-studio outline-none placeholder:text-studio-muted transition focus:ring-1 focus:ring-[var(--console-input-stroke)]';
 
 export function FormSection({ children }: { children: React.ReactNode }) {
   return <div className="space-y-2 rounded-xl p-3">{children}</div>;
@@ -32,7 +32,7 @@ export function FormSection({ children }: { children: React.ReactNode }) {
 export function FormItem({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-bold text-cafe">{label}</p>
+      <p className="text-sm font-bold text-studio">{label}</p>
       {children}
     </div>
   );
@@ -89,7 +89,7 @@ export function DynamicList({
           <button
             type="button"
             onClick={() => onChange(values.filter((_, currentIndex) => currentIndex !== index))}
-            className="shrink-0 text-cafe-muted transition-colors hover:text-conn-red-text"
+            className="shrink-0 text-studio-muted transition-colors hover:text-conn-red-text"
             title="删除"
             aria-label="删除"
           >
@@ -100,7 +100,7 @@ export function DynamicList({
       <button
         type="button"
         onClick={() => onChange([...values, ''])}
-        className="flex h-8 w-full items-center justify-center gap-2 rounded-lg bg-[var(--console-panel-bg)] text-compact font-medium text-cafe-secondary transition-colors hover:text-cafe"
+        className="flex h-8 w-full items-center justify-center gap-2 rounded-lg bg-[var(--console-panel-bg)] text-compact font-medium text-studio-secondary transition-colors hover:text-studio"
       >
         <PlusIcon className="h-4 w-4" />
         添加{addLabel}
@@ -149,7 +149,7 @@ export function DynamicKVList({
           <button
             type="button"
             onClick={() => onChange(pairs.filter((_, currentIndex) => currentIndex !== index))}
-            className="shrink-0 text-cafe-muted transition-colors hover:text-conn-red-text"
+            className="shrink-0 text-studio-muted transition-colors hover:text-conn-red-text"
             title="删除"
             aria-label="删除"
           >
@@ -160,7 +160,7 @@ export function DynamicKVList({
       <button
         type="button"
         onClick={() => onChange([...pairs, { key: '', value: '' }])}
-        className="flex h-8 w-full items-center justify-center gap-2 rounded-lg bg-[var(--console-panel-bg)] text-compact font-medium text-cafe-secondary transition-colors hover:text-cafe"
+        className="flex h-8 w-full items-center justify-center gap-2 rounded-lg bg-[var(--console-panel-bg)] text-compact font-medium text-studio-secondary transition-colors hover:text-studio"
       >
         <PlusIcon className="h-4 w-4" />
         添加{addLabel}

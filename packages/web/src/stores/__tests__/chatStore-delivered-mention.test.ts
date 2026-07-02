@@ -3,11 +3,11 @@ import { DEFAULT_THREAD_STATE, useChatStore } from '../chatStore';
 
 const NOW = 1700000000000;
 
-function serverMsg(id: string, opts?: { catId?: string; mentionsUser?: boolean }) {
+function serverMsg(id: string, opts?: { agentId?: string; mentionsUser?: boolean }) {
   return {
     id,
     content: `msg-${id}`,
-    catId: opts?.catId ?? null,
+    agentId: opts?.agentId ?? null,
     timestamp: NOW,
     ...(opts?.mentionsUser ? { mentionsUser: true } : {}),
   };
@@ -31,7 +31,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
 
     useChatStore
       .getState()
-      .markMessagesDelivered('thread-1', ['m1'], NOW + 1, [serverMsg('m1', { catId: 'opus', mentionsUser: true })]);
+      .markMessagesDelivered('thread-1', ['m1'], NOW + 1, [serverMsg('m1', { agentId: 'opus', mentionsUser: true })]);
 
     expect(notifySpy).toHaveBeenCalledTimes(1);
     expect(notifySpy.mock.calls[0][0]).toContain('@');
@@ -42,7 +42,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
 
     useChatStore
       .getState()
-      .markMessagesDelivered('thread-1', ['m1'], NOW + 1, [serverMsg('m1', { catId: 'opus', mentionsUser: true })]);
+      .markMessagesDelivered('thread-1', ['m1'], NOW + 1, [serverMsg('m1', { agentId: 'opus', mentionsUser: true })]);
 
     expect(notifySpy).not.toHaveBeenCalled();
   });
@@ -50,7 +50,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
   it('background thread: fires notification for new mention', () => {
     useChatStore
       .getState()
-      .markMessagesDelivered('thread-bg', ['m1'], NOW + 1, [serverMsg('m1', { catId: 'opus', mentionsUser: true })]);
+      .markMessagesDelivered('thread-bg', ['m1'], NOW + 1, [serverMsg('m1', { agentId: 'opus', mentionsUser: true })]);
 
     expect(notifySpy).toHaveBeenCalledTimes(1);
     const ts = useChatStore.getState().threadStates['thread-bg'];
@@ -68,7 +68,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
               type: 'assistant' as const,
               content: 'msg-m1',
               timestamp: NOW,
-              catId: 'opus',
+              agentId: 'opus',
               mentionsUser: true,
               deliveredAt: NOW,
             },
@@ -80,7 +80,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
 
     useChatStore
       .getState()
-      .markMessagesDelivered('thread-bg', ['m1'], NOW + 1, [serverMsg('m1', { catId: 'opus', mentionsUser: true })]);
+      .markMessagesDelivered('thread-bg', ['m1'], NOW + 1, [serverMsg('m1', { agentId: 'opus', mentionsUser: true })]);
 
     expect(notifySpy).not.toHaveBeenCalled();
     expect(useChatStore.getState().threadStates['thread-bg']?.hasUserMention).toBe(false);
@@ -101,7 +101,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
         {
           id: 'msg-inv-1-opus',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           origin: 'stream',
           isStreaming: true,
@@ -119,7 +119,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
       {
         id: 'server-msg-1',
         content: '五一快乐',
-        catId: 'opus',
+        agentId: 'opus',
         timestamp: NOW,
         origin: 'callback',
         extra: {
@@ -134,7 +134,7 @@ describe('markMessagesDelivered mentionsUser notification', () => {
     expect(messages[0]).toMatchObject({
       id: 'server-msg-1',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: '五一快乐',
       origin: 'callback',
       isStreaming: false,

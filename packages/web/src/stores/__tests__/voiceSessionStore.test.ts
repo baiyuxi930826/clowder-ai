@@ -10,12 +10,12 @@ describe('voiceSessionStore', () => {
     expect(useVoiceSessionStore.getState().session).toBeNull();
   });
 
-  it('start() creates a session bound to thread + cat', () => {
+  it('start() creates a session bound to thread + agent', () => {
     useVoiceSessionStore.getState().start('thread-1', 'opus', true);
     const session = useVoiceSessionStore.getState().session;
     expect(session).not.toBeNull();
     expect(session?.boundThreadId).toBe('thread-1');
-    expect(session?.activeCatId).toBe('opus');
+    expect(session?.activeAgentId).toBe('opus');
     expect(session?.voiceMode).toBe(true);
     expect(session?.autoplayUnlocked).toBe(true);
     expect(session?.playbackState).toBe('idle');

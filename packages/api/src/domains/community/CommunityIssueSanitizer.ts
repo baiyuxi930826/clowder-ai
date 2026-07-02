@@ -12,7 +12,7 @@
  * survives, `passed = false` (fail-closed).
  *
  * Known patterns (deny-list — not exhaustive by design):
- *   threadId, userId, catId, invocationId, cardMessageId, Redis keys,
+ *   threadId, userId, agentId, invocationId, cardMessageId, Redis keys,
  *   callback tokens, session IDs, absolute paths, API keys, draft IDs,
  *   frustration issue IDs.
  *
@@ -50,8 +50,8 @@ const FORBIDDEN_PATTERNS: readonly ForbiddenPattern[] = [
   { regex: /\bcid_[a-z0-9]+\b/gi, field: 'draftId' },
   // Message IDs
   { regex: /\bmsg_[a-z0-9]+\b/gi, field: 'messageId' },
-  // Cat IDs (catId=xxx or catId: xxx assignments)
-  { regex: /\bcatId[=:]\s*[a-z0-9][\w-]*/gi, field: 'catId' },
+  // Agent IDs (agentId=xxx or agentId: xxx assignments)
+  { regex: /\bagentId[=:]\s*[a-z0-9][\w-]*/gi, field: 'agentId' },
   // Invocation IDs (numeric timestamps used as invocation IDs)
   { regex: /\binvocationId[=:]\s*\d{13,19}\b/gi, field: 'invocationId' },
   // Timestamp-based invocation IDs (NNNNNNNNNNNNNNNN-NNNNNN-hex format)

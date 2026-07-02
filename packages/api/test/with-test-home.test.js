@@ -21,7 +21,7 @@ test('with-test-home forces NODE_ENV=test even when outer shell is production', 
   assert.equal(result.stdout.trim(), 'test');
 });
 
-test('with-test-home strips runtime default cat override from outer shell', () => {
+test('with-test-home strips runtime default agent override from outer shell', () => {
   const result = spawnSync('bash', [withTestHome, process.execPath, '-p', 'process.env.DEFAULT_CAT_ID ?? ""'], {
     cwd: resolve(__dirname, '..'),
     env: {

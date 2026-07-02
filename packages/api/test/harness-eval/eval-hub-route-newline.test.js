@@ -26,7 +26,7 @@ function buildAgentKeyPublishApp() {
         ok: true,
         record: {
           agentKeyId: 'ak-test-001',
-          catId: 'codex',
+          agentId: 'codex',
           userId: 'you',
           secretHash: 'unused',
           salt: 'unused',
@@ -78,7 +78,7 @@ const validPacket = {
   dailyTrend: { window: '24h', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
   rootCauseHypothesis: { summary: 'baseline', confidence: 'low', alternatives: ['alt'] },
   verdict: 'keep_observe',
-  ownerAsk: { targetFeatureId: 'F167', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+  ownerAsk: { targetFeatureId: 'F167', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
   acceptanceReevalPlan: { nextEvalAt: '2026-06-12T20:00:00.000Z', closureCondition: 'stable' },
   counterarguments: ['none'],
 };

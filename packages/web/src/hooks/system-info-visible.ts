@@ -11,8 +11,8 @@ const INTERNAL_SYSTEM_INFO_TELEMETRY_TYPES = new Set([
   'strategy_allow_compress',
   'tool_activity',
   'turn_duration', // F230 P2: PTY carrier terminal event — silently consumed, never shown as bubble
-  'silent_completion', // Internal diagnostic — cat completed without text; noise for users
-  'context_briefing', // F148: Internal routing context for cats, not user-facing
+  'silent_completion', // Internal diagnostic — agent completed without text; noise for users
+  'context_briefing', // F148: Internal routing context for agents, not user-facing
 ]);
 
 export function isInternalSystemInfoTelemetry(parsed: Record<string, unknown>): boolean {
@@ -20,31 +20,31 @@ export function isInternalSystemInfoTelemetry(parsed: Record<string, unknown>): 
 }
 
 function formatPingpongTerminated(parsed: Record<string, unknown>): VisibleSystemInfoResult {
-  const fromCatId = typeof parsed.fromCatId === 'string' ? parsed.fromCatId : 'unknown';
-  const targetCatId = typeof parsed.targetCatId === 'string' ? parsed.targetCatId : 'unknown';
+  const fromAgentId = typeof parsed.fromAgentId === 'string' ? parsed.fromAgentId : 'unknown';
+  const targetAgentId = typeof parsed.targetAgentId === 'string' ? parsed.targetAgentId : 'unknown';
   const pairCount = typeof parsed.pairCount === 'number' ? parsed.pairCount : undefined;
   const rounds = pairCount ? ` ${pairCount} 轮` : '';
   return {
-    content: `🏓 ${fromCatId} ↔ ${targetCatId} 已连续互相 @${rounds}，链路已熔断。`,
+    content: `🏓 ${fromAgentId} ↔ ${targetAgentId} 已连续互相 @${rounds}，链路已熔断。`,
     variant: 'info',
   };
 }
 
 function formatRoleRejected(parsed: Record<string, unknown>): VisibleSystemInfoResult {
   const reason = typeof parsed.reason === 'string' ? parsed.reason : '';
-  const targetCatId = typeof parsed.targetCatId === 'string' ? parsed.targetCatId : 'unknown';
+  const targetAgentId = typeof parsed.targetAgentId === 'string' ? parsed.targetAgentId : 'unknown';
   const action = typeof parsed.action === 'string' ? parsed.action : '当前';
   return {
-    content: reason || `⛔ @${targetCatId} 不接受 ${action} 任务。`,
+    content: reason || `⛔ @${targetAgentId} 不接受 ${action} 任务。`,
     variant: 'info',
   };
 }
 
 export function formatVisibleSystemInfo(parsed: Record<string, unknown>): VisibleSystemInfoResult | null {
   if (parsed?.type === 'a2a_followup_available') {
-    const mentions = parsed.mentions as Array<{ catId: string; mentionedBy: string }>;
+    const mentions = parsed.mentions as Array<{ agentId: string; mentionedBy: string }>;
     return {
-      content: mentions.map((m) => `${m.mentionedBy} @了 ${m.catId}`).join('、'),
+      content: mentions.map((m) => `${m.mentionedBy} @了 ${m.agentId}`).join('、'),
       variant: 'a2a_followup',
     };
   }
@@ -69,8 +69,8 @@ export function formatVisibleSystemInfo(parsed: Record<string, unknown>): Visibl
 }
 
 /**
- * F210 H3 (砚砚 scope): 折叠单行 agy trajectory 进度文案，写入 catStatusDetails（per-cat），
- * 由 ThreadCatStatus 显示，**不**渲染为 system bubble（避免 per-step 刷屏，承接 H1-hotfix 的
+ * F210 H3 (砚砚 scope): 折叠单行 agy trajectory 进度文案，写入 agentStatusDetails（per-agent），
+ * 由 ThreadAgentStatus 显示，**不**渲染为 system bubble（避免 per-step 刷屏，承接 H1-hotfix 的
  * 静默消费）。文案保守："AGY working · N steps · latest"，N=idx+1，latest 取后端 neutralLabel
  * 的语义部分（H3 后端 step_type 粗标签）。
  */

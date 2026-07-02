@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { extractDecisionSignals } from '../dist/domains/cats/services/session/extractDecisionSignals.js';
+import { extractDecisionSignals } from '../dist/domains/agents/services/session/extractDecisionSignals.js';
 
 describe('F148 VG-3: extractDecisionSignals', () => {
   test('extracts decisions from transcript text via regex', () => {

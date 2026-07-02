@@ -1,5 +1,5 @@
 /**
- * mint-agent-key — CLI argv parsing + sanctuary URL detection + cat allowlist loader.
+ * mint-agent-key — CLI argv parsing + sanctuary URL detection + agent allowlist loader.
  */
 
 import { DEFAULT_USER_ID, defaultKeyFile, type ParseError, type ParseResult, SANCTUARY_REDIS_PORT } from './types.js';
@@ -8,7 +8,7 @@ import { DEFAULT_USER_ID, defaultKeyFile, type ParseError, type ParseResult, SAN
 
 type FlagsMap = Record<string, string | boolean>;
 const BOOLEAN_FLAGS = new Set(['execute', 'i-understand-runtime-redis']);
-const VALUE_FLAGS = new Set(['cat-id', 'redis-url', 'user-id', 'key-file']);
+const VALUE_FLAGS = new Set(['agent-id', 'redis-url', 'user-id', 'key-file']);
 const KNOWN_FLAGS = new Set([...BOOLEAN_FLAGS, ...VALUE_FLAGS]);
 
 function tokenizeArgv(argv: readonly string[]): { flags: FlagsMap } | ParseError {
@@ -45,18 +45,18 @@ export function parseMintArgs(argv: readonly string[]): ParseResult {
   const tokenized = tokenizeArgv(argv);
   if ('error' in tokenized) return tokenized;
   const { flags } = tokenized;
-  const catId = pickString(flags, 'cat-id');
-  if (!catId) return { error: 'Missing required flag: --cat-id <id>' };
+  const agentId = pickString(flags, 'agent-id');
+  if (!agentId) return { error: 'Missing required flag: --agent-id <id>' };
   const redisUrl = pickString(flags, 'redis-url');
   if (!redisUrl) {
     return { error: 'Missing required flag: --redis-url <url> (no default; explicit to avoid silent 6399 hit)' };
   }
   return {
-    catId,
+    agentId,
     redisUrl,
     execute: flags.execute === true,
     userId: pickString(flags, 'user-id') ?? DEFAULT_USER_ID,
-    keyFile: pickString(flags, 'key-file') ?? defaultKeyFile(catId),
+    keyFile: pickString(flags, 'key-file') ?? defaultKeyFile(agentId),
     iUnderstandRuntimeRedis: flags['i-understand-runtime-redis'] === true,
   };
 }
@@ -66,7 +66,7 @@ export function parseMintArgs(argv: readonly string[]): ParseResult {
 /**
  * Returns true iff the URL targets the sanctuary Redis port (6399). The
  * acknowledgement flag is required for ANY host on this port — including
- * non-loopback hostnames (e.g. runtime DNS alias like `redis.cat-cafe.internal:6399`).
+ * non-loopback hostnames (e.g. runtime DNS alias like `redis.agent-studio.internal:6399`).
  *
  * Earlier version limited the guard to loopback hosts (127.0.0.1 / localhost /
  * ::1), but cloud codex review 2026-06-13 P1 flagged: if runtime sanctuary
@@ -85,22 +85,22 @@ export function isSanctuaryRedisUrl(url: string): boolean {
   }
 }
 
-// ============ catId allowlist ============
+// ============ agentId allowlist ============
 
-interface CatConfigRoster {
+interface AgentConfigRoster {
   roster?: Record<string, unknown>;
 }
 
 /**
- * Load the catId allowlist from cat-config.json roster keys.
+ * Load the agentId allowlist from agent-config.json roster keys.
  * Fail-closed: file missing/unparseable → throw (no default allowlist).
  */
-export async function loadCatIdAllowlistFromConfig(configPath: string): Promise<Set<string>> {
+export async function loadAgentIdAllowlistFromConfig(configPath: string): Promise<Set<string>> {
   const { readFile } = await import('node:fs/promises');
   const raw = await readFile(configPath, 'utf8');
-  const parsed = JSON.parse(raw) as CatConfigRoster;
+  const parsed = JSON.parse(raw) as AgentConfigRoster;
   if (!parsed || typeof parsed !== 'object' || !parsed.roster || typeof parsed.roster !== 'object') {
-    throw new Error(`Invalid cat-config.json: missing 'roster' object`);
+    throw new Error(`Invalid agent-config.json: missing 'roster' object`);
   }
   return new Set(Object.keys(parsed.roster));
 }

@@ -53,7 +53,7 @@ export interface PerspectivePlan {
   id: string;
   title: string;
   featureIds: string[];
-  ownerCatId: string;
+  ownerAgentId: string;
   intent: string;
   inputs?: Record<string, PerspectiveInputSpec>;
   defaults?: Record<string, PerspectiveScalar>;
@@ -112,7 +112,7 @@ export interface PerspectiveRun {
   runId: string;
   planId: string;
   startedAt: string;
-  actorCatId: string;
+  actorAgentId: string;
   effectiveInputs: Record<string, unknown>;
   steps: PerspectiveRunStep[];
   candidateAnchors: PerspectiveAnchorCandidate[];

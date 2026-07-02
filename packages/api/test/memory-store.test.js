@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { MAX_KEYS_PER_THREAD, MemoryStore } from '../dist/domains/cats/services/stores/ports/MemoryStore.js';
+import { MAX_KEYS_PER_THREAD, MemoryStore } from '../dist/domains/agents/services/stores/ports/MemoryStore.js';
 
 describe('MemoryStore', () => {
   let store;
@@ -17,12 +17,12 @@ describe('MemoryStore', () => {
     const entry = store.set({
       threadId: 'thread-1',
       key: 'goal',
-      value: 'Build a cat cafe',
+      value: 'Build a agent studio',
       updatedBy: 'user',
     });
 
     assert.equal(entry.key, 'goal');
-    assert.equal(entry.value, 'Build a cat cafe');
+    assert.equal(entry.value, 'Build a agent studio');
     assert.equal(entry.threadId, 'thread-1');
     assert.equal(entry.updatedBy, 'user');
     assert.ok(typeof entry.updatedAt === 'number');

@@ -15,7 +15,7 @@ describe('GraphResolver', () => {
   it('builds subgraph centered on anchor with cross-collection edges', async () => {
     await store.upsert([
       {
-        anchor: 'project:cat-cafe:doc/f186',
+        anchor: 'project:agent-studio:doc/f186',
         kind: 'feature',
         status: 'active',
         title: 'F186 Library Memory',
@@ -24,10 +24,10 @@ describe('GraphResolver', () => {
       { anchor: 'world:lexander:doc/lore-a', kind: 'lore', status: 'active', title: 'Lore A', updatedAt: '2026-05-01' },
     ]);
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/f186',
+      fromAnchor: 'project:agent-studio:doc/f186',
       toAnchor: 'world:lexander:doc/lore-a',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'world:lexander',
       edgeSensitivity: 'internal',
       provenance: 'frontmatter',
@@ -35,23 +35,23 @@ describe('GraphResolver', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['world:lexander', store],
     ]);
 
     const resolver = new GraphResolver(catalog, stores);
-    const result = await resolver.buildSubgraph('project:cat-cafe:doc/f186', {
+    const result = await resolver.buildSubgraph('project:agent-studio:doc/f186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe', 'world:lexander'],
+      callerCollections: ['project:agent-studio', 'world:lexander'],
     });
 
-    assert.equal(result.center, 'project:cat-cafe:doc/f186');
+    assert.equal(result.center, 'project:agent-studio:doc/f186');
     assert.equal(result.depth, 1);
     assert.equal(result.nodes.length, 2);
     assert.equal(result.edges.length, 1);
@@ -65,7 +65,7 @@ describe('GraphResolver', () => {
   it('redacts private nodes when caller lacks access', async () => {
     await store.upsert([
       {
-        anchor: 'project:cat-cafe:doc/f186',
+        anchor: 'project:agent-studio:doc/f186',
         kind: 'feature',
         status: 'active',
         title: 'F186',
@@ -80,10 +80,10 @@ describe('GraphResolver', () => {
       },
     ]);
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/f186',
+      fromAnchor: 'project:agent-studio:doc/f186',
       toAnchor: 'world:lexander:doc/secret',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'world:lexander',
       edgeSensitivity: 'private',
       provenance: 'wikilink',
@@ -91,21 +91,21 @@ describe('GraphResolver', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['world:lexander', store],
     ]);
 
     const resolver = new GraphResolver(catalog, stores);
-    // Caller only has access to project:cat-cafe, not world:lexander
-    const result = await resolver.buildSubgraph('project:cat-cafe:doc/f186', {
+    // Caller only has access to project:agent-studio, not world:lexander
+    const result = await resolver.buildSubgraph('project:agent-studio:doc/f186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     assert.equal(result.nodes.length, 2);
@@ -137,20 +137,20 @@ describe('GraphResolver', () => {
     });
 
     const catalog = {
-      list: () => [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }],
+      list: () => [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
-    const stores = new Map([['project:cat-cafe', store]]);
+    const stores = new Map([['project:agent-studio', store]]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('F186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     assert.equal(result.nodes.length, 2);
     assert.equal(result.center, 'F186');
-    assert.equal(result.nodes[0].collectionId, 'project:cat-cafe');
+    assert.equal(result.nodes[0].collectionId, 'project:agent-studio');
     assert.equal(result.edges.length, 1);
   });
 
@@ -167,15 +167,15 @@ describe('GraphResolver', () => {
     });
 
     const catalog = {
-      list: () => [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }],
+      list: () => [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
-    const stores = new Map([['project:cat-cafe', store]]);
+    const stores = new Map([['project:agent-studio', store]]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('f186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     assert.equal(result.center, 'F186');
@@ -199,15 +199,15 @@ describe('GraphResolver', () => {
     });
 
     const catalog = {
-      list: () => [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }],
+      list: () => [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
-    const stores = new Map([['project:cat-cafe', store]]);
+    const stores = new Map([['project:agent-studio', store]]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('F102', {
       depth: 1,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     const nodeAnchors = new Set(result.nodes.map((n) => n.anchor));
@@ -239,15 +239,15 @@ describe('GraphResolver', () => {
     });
 
     const catalog = {
-      list: () => [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }],
+      list: () => [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
-    const stores = new Map([['project:cat-cafe', store]]);
+    const stores = new Map([['project:agent-studio', store]]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('F102', {
       depth: 2,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     const nodeAnchors = new Set(result.nodes.map((n) => n.anchor));
@@ -302,20 +302,20 @@ describe('GraphResolver', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'internal', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['world:lexander', otherStore],
     ]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('F102', {
       depth: 2,
-      callerCollections: ['project:cat-cafe', 'world:lexander'],
+      callerCollections: ['project:agent-studio', 'world:lexander'],
     });
 
     const nodeAnchors = new Set(result.nodes.map((n) => n.anchor));
@@ -344,7 +344,7 @@ describe('GraphResolver', () => {
       fromAnchor: 'F301',
       toAnchor: 'W001',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'world:lexander',
       edgeSensitivity: 'internal',
       provenance: 'content',
@@ -354,7 +354,7 @@ describe('GraphResolver', () => {
       toAnchor: 'F301',
       relation: 'related_to',
       fromCollectionId: 'world:lexander',
-      toCollectionId: 'project:cat-cafe',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'content',
     });
@@ -369,21 +369,21 @@ describe('GraphResolver', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'internal', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['world:lexander', worldStore],
     ]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('F301', {
       depth: 1,
-      centerCollectionId: 'project:cat-cafe',
-      callerCollections: ['project:cat-cafe', 'world:lexander'],
+      centerCollectionId: 'project:agent-studio',
+      callerCollections: ['project:agent-studio', 'world:lexander'],
     });
 
     assert.equal(result.center, 'F301');
@@ -407,7 +407,7 @@ describe('GraphResolver', () => {
   it('redacts private anchor to opaque ID (P1-3)', async () => {
     await store.upsert([
       {
-        anchor: 'project:cat-cafe:doc/f186',
+        anchor: 'project:agent-studio:doc/f186',
         kind: 'feature',
         status: 'active',
         title: 'F186',
@@ -422,10 +422,10 @@ describe('GraphResolver', () => {
       },
     ]);
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/f186',
+      fromAnchor: 'project:agent-studio:doc/f186',
       toAnchor: 'world:lexander:doc/Secret-Dragons',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'world:lexander',
       edgeSensitivity: 'private',
       provenance: 'wikilink',
@@ -433,20 +433,20 @@ describe('GraphResolver', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['world:lexander', store],
     ]);
     const resolver = new GraphResolver(catalog, stores);
 
-    const result = await resolver.buildSubgraph('project:cat-cafe:doc/f186', {
+    const result = await resolver.buildSubgraph('project:agent-studio:doc/f186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     const redactedNode = result.nodes.find((n) => n.redacted);
@@ -485,7 +485,7 @@ describe('GraphResolver', () => {
   it('no duplicate edges for redacted reverse relations (R2-P2)', async () => {
     await store.upsert([
       {
-        anchor: 'project:cat-cafe:doc/f186',
+        anchor: 'project:agent-studio:doc/f186',
         kind: 'feature',
         status: 'active',
         title: 'F186',
@@ -494,10 +494,10 @@ describe('GraphResolver', () => {
       { anchor: 'world:lexander:doc/secret', kind: 'lore', status: 'active', title: 'Secret', updatedAt: '2026-05-05' },
     ]);
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/f186',
+      fromAnchor: 'project:agent-studio:doc/f186',
       toAnchor: 'world:lexander:doc/secret',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'world:lexander',
       edgeSensitivity: 'private',
       provenance: 'frontmatter',
@@ -505,20 +505,20 @@ describe('GraphResolver', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['world:lexander', store],
     ]);
 
     const resolver = new GraphResolver(catalog, stores);
-    const result = await resolver.buildSubgraph('project:cat-cafe:doc/f186', {
+    const result = await resolver.buildSubgraph('project:agent-studio:doc/f186', {
       depth: 2,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     const relatedEdges = result.edges.filter((e) => e.relation === 'related_to');
@@ -527,23 +527,23 @@ describe('GraphResolver', () => {
 
   it('normalizes legacy related edges in graph output', async () => {
     await store.upsert([
-      { anchor: 'project:cat-cafe:doc/a', kind: 'doc', status: 'active', title: 'A', updatedAt: '2026-05-01' },
-      { anchor: 'project:cat-cafe:doc/b', kind: 'doc', status: 'active', title: 'B', updatedAt: '2026-05-01' },
+      { anchor: 'project:agent-studio:doc/a', kind: 'doc', status: 'active', title: 'A', updatedAt: '2026-05-01' },
+      { anchor: 'project:agent-studio:doc/b', kind: 'doc', status: 'active', title: 'B', updatedAt: '2026-05-01' },
     ]);
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/a',
-      toAnchor: 'project:cat-cafe:doc/b',
+      fromAnchor: 'project:agent-studio:doc/a',
+      toAnchor: 'project:agent-studio:doc/b',
       relation: 'related',
     });
 
     const catalog = {
-      list: () => [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }],
-      get: () => ({ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }),
+      list: () => [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }],
+      get: () => ({ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }),
     };
-    const stores = new Map([['project:cat-cafe', store]]);
+    const stores = new Map([['project:agent-studio', store]]);
 
     const resolver = new GraphResolver(catalog, stores);
-    const result = await resolver.buildSubgraph('project:cat-cafe:doc/a', { depth: 1 });
+    const result = await resolver.buildSubgraph('project:agent-studio:doc/a', { depth: 1 });
 
     assert.equal(result.edges.length, 1);
     assert.equal(result.edges[0].relation, 'related_to');
@@ -561,15 +561,15 @@ describe('GraphResolver', () => {
     });
 
     const catalog = {
-      list: () => [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }],
+      list: () => [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
-    const stores = new Map([['project:cat-cafe', store]]);
+    const stores = new Map([['project:agent-studio', store]]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('F186', {
       depth: 1,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     assert.equal(result.nodes.length, 2, 'unresolved anchor must appear as node');
@@ -623,7 +623,7 @@ describe('GraphResolver', () => {
   it('keeps unresolved edge endpoints opaque across mixed sensitivities (cloud-R2-P1)', async () => {
     await store.upsert([
       {
-        anchor: 'project:cat-cafe:doc/root',
+        anchor: 'project:agent-studio:doc/root',
         kind: 'feature',
         status: 'active',
         title: 'Root',
@@ -637,7 +637,7 @@ describe('GraphResolver', () => {
         updatedAt: '2026-05-08',
       },
       {
-        anchor: 'project:cat-cafe:doc/public',
+        anchor: 'project:agent-studio:doc/public',
         kind: 'feature',
         status: 'active',
         title: 'Public',
@@ -645,19 +645,19 @@ describe('GraphResolver', () => {
       },
     ]);
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/root',
-      toAnchor: 'project:cat-cafe:doc/public',
+      fromAnchor: 'project:agent-studio:doc/root',
+      toAnchor: 'project:agent-studio:doc/public',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
-      toCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'frontmatter',
     });
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/root',
+      fromAnchor: 'project:agent-studio:doc/root',
       toAnchor: 'alpha:secret:doc/private',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'alpha:secret',
       edgeSensitivity: 'internal',
       provenance: 'frontmatter',
@@ -671,30 +671,30 @@ describe('GraphResolver', () => {
       provenance: 'content',
     });
     await store.addEdge({
-      fromAnchor: 'project:cat-cafe:doc/public',
+      fromAnchor: 'project:agent-studio:doc/public',
       toAnchor: 'SecretCodename',
       relation: 'wikilink',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'content',
     });
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'alpha:secret', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['alpha:secret', store],
     ]);
     const resolver = new GraphResolver(catalog, stores);
 
-    const result = await resolver.buildSubgraph('project:cat-cafe:doc/root', {
+    const result = await resolver.buildSubgraph('project:agent-studio:doc/root', {
       depth: 2,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     const unresolved = result.nodes.find((n) => n.kind === 'unresolved');
@@ -717,9 +717,9 @@ describe('GraphResolver', () => {
   it('redacts unresolved endpoints even when public edge is visited before private edge (cloud-R3-P1)', async () => {
     const docs = new Map([
       [
-        'project:cat-cafe:doc/root',
+        'project:agent-studio:doc/root',
         {
-          anchor: 'project:cat-cafe:doc/root',
+          anchor: 'project:agent-studio:doc/root',
           kind: 'feature',
           status: 'active',
           title: 'Root',
@@ -727,9 +727,9 @@ describe('GraphResolver', () => {
         },
       ],
       [
-        'project:cat-cafe:doc/public',
+        'project:agent-studio:doc/public',
         {
-          anchor: 'project:cat-cafe:doc/public',
+          anchor: 'project:agent-studio:doc/public',
           kind: 'feature',
           status: 'active',
           title: 'Public',
@@ -737,9 +737,9 @@ describe('GraphResolver', () => {
         },
       ],
       [
-        'project:cat-cafe:doc/bridge',
+        'project:agent-studio:doc/bridge',
         {
-          anchor: 'project:cat-cafe:doc/bridge',
+          anchor: 'project:agent-studio:doc/bridge',
           kind: 'feature',
           status: 'active',
           title: 'Bridge',
@@ -759,33 +759,33 @@ describe('GraphResolver', () => {
     ]);
     const related = new Map([
       [
-        'project:cat-cafe:doc/root',
+        'project:agent-studio:doc/root',
         [
           {
-            anchor: 'project:cat-cafe:doc/public',
+            anchor: 'project:agent-studio:doc/public',
             relation: 'related_to',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
             edgeSensitivity: 'internal',
             provenance: 'frontmatter',
           },
           {
-            anchor: 'project:cat-cafe:doc/bridge',
+            anchor: 'project:agent-studio:doc/bridge',
             relation: 'related_to',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
             edgeSensitivity: 'internal',
             provenance: 'frontmatter',
           },
         ],
       ],
       [
-        'project:cat-cafe:doc/public',
+        'project:agent-studio:doc/public',
         [
           {
             anchor: 'SecretCodename',
             relation: 'wikilink',
-            fromCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
             toCollectionId: null,
             edgeSensitivity: 'internal',
             provenance: 'content',
@@ -793,12 +793,12 @@ describe('GraphResolver', () => {
         ],
       ],
       [
-        'project:cat-cafe:doc/bridge',
+        'project:agent-studio:doc/bridge',
         [
           {
             anchor: 'alpha:secret:doc/private',
             relation: 'related_to',
-            fromCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
             toCollectionId: 'alpha:secret',
             edgeSensitivity: 'internal',
             provenance: 'frontmatter',
@@ -825,20 +825,20 @@ describe('GraphResolver', () => {
     };
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'alpha:secret', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', graphStore],
+      ['project:agent-studio', graphStore],
       ['alpha:secret', graphStore],
     ]);
     const resolver = new GraphResolver(catalog, stores);
 
-    const result = await resolver.buildSubgraph('project:cat-cafe:doc/root', {
+    const result = await resolver.buildSubgraph('project:agent-studio:doc/root', {
       depth: 3,
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     const unresolved = result.nodes.find((n) => n.kind === 'unresolved');
@@ -860,8 +860,8 @@ describe('GraphResolver', () => {
       fromAnchor: 'A1',
       toAnchor: 'A2',
       relation: 'feature_ref',
-      fromCollectionId: 'project:cat-cafe',
-      toCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'frontmatter',
     });
@@ -869,12 +869,12 @@ describe('GraphResolver', () => {
     recordEdgeTraversals(store.db, [{ from: 'A1', to: 'A2', relation: 'feature_ref' }]);
 
     const catalog = {
-      list: () => [{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }],
+      list: () => [{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
-    const stores = new Map([['project:cat-cafe', store]]);
+    const stores = new Map([['project:agent-studio', store]]);
     const resolver = new GraphResolver(catalog, stores);
-    const result = await resolver.buildSubgraph('A1', { depth: 1, callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.buildSubgraph('A1', { depth: 1, callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.edges.length, 1);
     const edge = result.edges[0];
@@ -897,7 +897,7 @@ describe('GraphResolver', () => {
       fromAnchor: 'F200',
       toAnchor: 'F100',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'project:legacy',
       edgeSensitivity: 'internal',
       provenance: 'frontmatter',
@@ -905,20 +905,20 @@ describe('GraphResolver', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project', status: 'active' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project', status: 'active' },
         { id: 'project:legacy', sensitivity: 'internal', kind: 'project', status: 'archived' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cat-cafe', store],
+      ['project:agent-studio', store],
       ['project:legacy', archivedStore],
     ]);
     const resolver = new GraphResolver(catalog, stores);
 
     const result = await resolver.buildSubgraph('F200', {
       depth: 1,
-      callerCollections: ['project:cat-cafe', 'project:legacy'],
+      callerCollections: ['project:agent-studio', 'project:legacy'],
     });
 
     assert.equal(result.nodes.length, 1, 'archived relation target must not appear as node');

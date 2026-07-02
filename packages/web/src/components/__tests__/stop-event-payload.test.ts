@@ -16,9 +16,9 @@ vi.mock('@/hooks/useVoiceInput', () => ({
 
 vi.mock('@/stores/chatStore', () => ({
   useChatStore: () => ({
-    targetCats: ['codex', 'gemini'],
-    catStatuses: { codex: 'streaming', gemini: 'pending' },
-    catInvocations: {},
+    targetAgents: ['codex', 'gemini'],
+    agentStatuses: { codex: 'streaming', gemini: 'pending' },
+    agentInvocations: {},
   }),
 }));
 

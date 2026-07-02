@@ -31,11 +31,11 @@ describe('CapabilitySection description expansion', () => {
   it('shows full description in expanded panel after card click', () => {
     const description = '这是一段很长的技能描述，用于验证展开后会展示完整文案而不是只显示截断摘要。';
     const item: CapabilityBoardItem = {
-      id: 'cross-cat-handoff',
+      id: 'cross-agent-handoff',
       type: 'skill',
-      source: 'cat-cafe',
+      source: 'agent-studio',
       enabled: true,
-      cats: { codex: true },
+      agents: { codex: true },
       description,
       triggers: ['交接'],
     };
@@ -45,9 +45,9 @@ describe('CapabilitySection description expansion', () => {
         React.createElement(CapabilitySection, {
           icon: null,
           title: '协作',
-          subtitle: 'Clowder AI Skills',
+          subtitle: 'Baiyuxi Agent Studio Skills',
           items: [item],
-          catFamilies: [],
+          agentFamilies: [],
           toggling: null,
           onToggle: () => {},
         }),

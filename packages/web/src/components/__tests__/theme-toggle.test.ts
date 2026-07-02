@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockToggleTheme = vi.fn();
 let mockResolvedTheme = 'light';
 
-vi.mock('@/hooks/useCafeTheme', () => ({
-  useCafeTheme: () => ({
+vi.mock('@/hooks/useStudioTheme', () => ({
+  useStudioTheme: () => ({
     theme: mockResolvedTheme === 'light' ? 'light' : 'dark',
     resolvedTheme: mockResolvedTheme as 'light' | 'dark',
     setTheme: vi.fn(),

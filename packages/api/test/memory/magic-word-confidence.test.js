@@ -5,13 +5,13 @@ import { describe, it } from 'node:test';
  * F227 PR-2 Task 5 — Magic Word confidence grading (deterministic, no-classifier).
  *
  * Layers confidence (high/mid/low) on top of the F192 deterministic substring
- * detector. This is the 人工拉闸 lane's noise filter — it does NOT infer cat
+ * detector. This is the 人工拉闸 lane's noise filter — it does NOT infer agent
  * intent (KD-3 no-classifier); it applies deterministic context rules:
- *   - cat-authored magic word        → low  (magic words are operator-only brake words;
- *                                            a cat using one is quoting/discussing)
+ *   - agent-authored magic word        → low  (magic words are operator-only brake words;
+ *                                            a agent using one is quoting/discussing)
  *   - >=3 distinct words OR 「word」=def → low  (the SNR-22% listing/defining noise
  *                                            opus-47 found in eval: RFC listing the table)
- *   - cocreator + @cat mention        → high (a brake directed at a cat)
+ *   - cocreator + @agent mention        → high (a brake directed at a agent)
  *   - cocreator, otherwise            → mid  (present but ambiguous)
  *
  * Source of truth for the 10-word table stays in the F192 detector (AC-A5: no dup).
@@ -32,14 +32,14 @@ describe('F227 PR-2: magic word confidence grading', () => {
     assert.equal(mod.MAGIC_WORD_PATTERNS, undefined, 'confidence module must not redefine the table');
   });
 
-  it('grades a cocreator brake directed at a cat (@handle) as high', async () => {
+  it('grades a cocreator brake directed at a agent (@handle) as high', async () => {
     const { detectGradedMagicWords } = await loadMod();
     const g = detectGradedMagicWords('这是脚手架吧？@opus 我要终态不要临时方案', { authoredByCocreator: true });
     assert.equal(g.length, 1);
     assert.equal(g[0].confidence, 'high');
   });
 
-  it('grades a cocreator brake with no cat mention as mid', async () => {
+  it('grades a cocreator brake with no agent mention as mid', async () => {
     const { detectGradedMagicWords } = await loadMod();
     const g = detectGradedMagicWords('感觉有点脚手架，重写一下吧', { authoredByCocreator: true });
     assert.equal(g.length, 1);
@@ -49,7 +49,7 @@ describe('F227 PR-2: magic word confidence grading', () => {
   it('grades a message listing >=3 distinct magic words as low (discussion, not brake)', async () => {
     const { detectGradedMagicWords } = await loadMod();
     // The exact SNR-22% case: cocreator listing the magic-word RANGE in an RFC.
-    // Note the @opus — listing must beat @cat (noise-first precedence).
+    // Note the @opus — listing must beat @agent (noise-first precedence).
     const g = detectGradedMagicWords('家规 Magic Words：脚手架 / 绕路了 / 补锅匠 / 第一性原理 都是拉闸词 @opus', {
       authoredByCocreator: true,
     });
@@ -65,7 +65,7 @@ describe('F227 PR-2: magic word confidence grading', () => {
     assert.equal(g[0].confidence, 'low');
   });
 
-  it('grades a cat-authored magic word as low (operator-only word; cat usage = discussion)', async () => {
+  it('grades a agent-authored magic word as low (operator-only word; agent usage = discussion)', async () => {
     const { detectGradedMagicWords } = await loadMod();
     const g = detectGradedMagicWords('我刚才是不是写得有点脚手架了，下次注意', { authoredByCocreator: false });
     assert.equal(g.length, 1);

@@ -22,8 +22,8 @@ describe('ReflectionService', () => {
     };
     const service = new ReflectionService(mockBackend);
 
-    await service.reflect('test', { threadId: 'thread_123', catId: 'opus' });
-    assert.deepEqual(capturedContext, { threadId: 'thread_123', catId: 'opus' });
+    await service.reflect('test', { threadId: 'thread_123', agentId: 'opus' });
+    assert.deepEqual(capturedContext, { threadId: 'thread_123', agentId: 'opus' });
   });
 
   it('reflect returns empty string when backend fails', async () => {

@@ -20,14 +20,14 @@ export function PathCompletionMenu({ entries, selectedIdx, onSelectIdx, onSelect
   return (
     <div
       data-testid="path-completion-menu"
-      className="absolute bottom-full left-4 mb-2 bg-cafe-surface rounded-xl shadow-lg border border-cafe overflow-hidden w-80 z-10 max-h-64 flex flex-col"
+      className="absolute bottom-full left-4 mb-2 bg-studio-surface rounded-xl shadow-lg border border-studio overflow-hidden w-80 z-10 max-h-64 flex flex-col"
     >
       <div className="overflow-y-auto flex-1">
         {entries.map((entry, i) => (
           <button
             key={entry.path}
             className={`w-full text-left px-3 py-2 flex items-center gap-2 transition-colors text-sm ${
-              i === selectedIdx ? 'bg-cafe-surface-elevated' : 'hover:bg-cafe-surface-elevated'
+              i === selectedIdx ? 'bg-studio-surface-elevated' : 'hover:bg-studio-surface-elevated'
             }`}
             onMouseEnter={() => onSelectIdx(i)}
             onMouseDown={(e) => {
@@ -38,11 +38,11 @@ export function PathCompletionMenu({ entries, selectedIdx, onSelectIdx, onSelect
             <span className="text-base w-5 text-center shrink-0">
               {entry.isDirectory ? '\uD83D\uDCC1' : '\uD83D\uDCC4'}
             </span>
-            <span className="truncate font-mono text-xs text-cafe-secondary">{entry.name}</span>
+            <span className="truncate font-mono text-xs text-studio-secondary">{entry.name}</span>
           </button>
         ))}
       </div>
-      <div className="px-3 py-1 text-micro text-cafe-muted border-t border-cafe-subtle shrink-0">
+      <div className="px-3 py-1 text-micro text-studio-muted border-t border-studio-subtle shrink-0">
         Tab/Enter 选择 · Esc 关闭
       </div>
     </div>

@@ -6,7 +6,7 @@ describe('transcription-corrector alias source', () => {
     // Before refresh: no aliases → no correction
     expect(correctTranscription('at测试缅因别名 出来一下')).toBe('at测试缅因别名 出来一下');
 
-    // After refresh with dynamic cat data → corrects
+    // After refresh with dynamic agent data → corrects
     refreshSpeechAliases([{ mentionPatterns: ['@测试缅因别名', '@codex'] }]);
     expect(correctTranscription('at测试缅因别名 出来一下')).toBe('@测试缅因别名 出来一下');
   });

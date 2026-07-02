@@ -16,7 +16,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ClaudeBgCarrierService } from '../dist/domains/cats/services/agents/providers/ClaudeBgCarrierService.js';
+import { ClaudeBgCarrierService } from '../dist/domains/agents/services/agents/providers/ClaudeBgCarrierService.js';
 import { fakeL0Compiler } from './helpers/fake-l0-compiler.js';
 
 function buildFakeSpawn({ stdout = '', exitCode = 0 }) {
@@ -49,7 +49,7 @@ function assistantEntry({ text, toolUse, usage }) {
 }
 
 test('invoke() streams text/tool_use via TranscriptTailer as transcript grows; emits done(usage)', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'beef1234';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -134,7 +134,7 @@ test('cloud codex P2 round-16: drain failure after successful streaming → usag
   // final drain but file is gone → tailer=undefined → done must STILL emit
   // the usage we already accumulated.
   const { rmSync } = await import('node:fs');
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'd4a17a17';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -203,7 +203,7 @@ test('cloud codex P1 round-15: terminal state + unreadable transcript → fall b
   //
   // Distinction: non-terminal + unreadable → throw (real consumer failure);
   // terminal + unreadable → degrade (we already have the answer via fallback).
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'a17e7000';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -248,7 +248,7 @@ test('cloud codex P2 round-14: assistant entries WITHOUT message.usage → no sy
   // as real telemetry. Round-13 gate (assistantTurnCount > 0) doesn't help
   // because assistant entries DO exist — just no usage data. Skews
   // cost/telemetry to false zero-token completions.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'a55e7b0c';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -312,7 +312,7 @@ test('cloud codex P2 round-13: transcript declared but empty → no misleading z
   // produces a synthetic usage object with outputTokens:0 + durationMs.
   // That makes telemetry/cost reporting say "this invocation consumed 0
   // tokens" — silently wrong. Only attach usage when accumulator has signal.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = '0a112022';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -359,7 +359,7 @@ test('cloud codex P1: tailer.readNew throw → bestEffortStop issued + error ret
   // directory / removed between polls / unreadable), invoke must call
   // bestEffortStop before throwing so the detached --bg session stops
   // consuming quota. Pattern matches the round-5 waitForTerminal guard.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'feedbeef';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -417,7 +417,7 @@ test('cloud codex P2: long transcript (50+ entries) → done.usage correct witho
   // entries the final usage equals sum-of-per-turn. (Structural test on
   // memory bounds is code-review verified; this test ensures the
   // incremental aggregation produces correct totals.)
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'b164a55a';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -479,7 +479,7 @@ test('codex slice-2 P1 round-4: early text contains result as substring → stil
   // output.result ("SPIKE_OK"), substring match falsely suppresses the
   // fallback. Strict predicate: last assistant entry's text MUST equal
   // output.result for the suppress branch.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = '5b04ada7';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -539,7 +539,7 @@ test('codex slice-2 P1 round-3: transcript has EARLY text + tool_use, final answ
   // Old behavior: session_init → text:"I'll check..." → tool_use → done.
   // Final answer lost. Fix: containment check — transcript text must
   // include state.output.result, otherwise fallback fires.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'ea71b41f';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -601,7 +601,7 @@ test('codex slice-2 P1 round-3: transcript text already CONTAINS output.result �
   // Symmetric guard: if transcript text fully covers state.output.result
   // (the normal case — model emitted final prose AND daemon mirrored it
   // to output.result), do NOT emit duplicate text fallback.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'd0cab241';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -651,7 +651,7 @@ test('codex slice-2 P1 round-2: transcript yields tool_use ONLY → output.resul
   // prose answer. If transcript only emitted tool_use (no text entries)
   // AND output.result has the final text, the fallback MUST still fire.
   // Otherwise: session_init → tool_use → done (final answer lost).
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = '7001b41f';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -704,7 +704,7 @@ test('codex slice-2 P1 regression A: linkScanPath set + transcript missing → f
   // `!tailer` check blocked the fallback, daemon went silent. Now: if no
   // user-visible message came through transcript at terminal, surface
   // output.result as last-resort text.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'b00b1234';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -742,7 +742,7 @@ test('codex slice-2 P1 regression B: transcript last line lacks trailing newline
   // hasn't flushed the trailing \n yet. TranscriptTailer correctly held
   // back the partial line during streaming, but terminal final-read must
   // include it (it's been committed as state=done so the entry IS complete).
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'd00d1234';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -780,7 +780,7 @@ test('codex slice-2 P1 regression B: transcript last line lacks trailing newline
 test('invoke() legacy fallback: no linkScanPath but state.output.result present → single text', async () => {
   // Backward-compat: tests that seed state.json without linkScanPath should
   // still surface output.result as text (existing PR #1666 tests rely on this).
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'feed1234';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -812,7 +812,7 @@ test('invoke() legacy fallback: no linkScanPath but state.output.result present 
 
 test('F198 Phase D carrier parity (2026-05-19 hotfix): --bg spawn args include `--permission-mode bypassPermissions`', async () => {
   // Regression guard for the F198 Phase D carrier-parity bug realized when
-  // co-creator flipped CAT_CAFE_CLAUDE_CARRIER=bg_daemon in runtime and布偶猫
+  // co-creator flipped AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon in runtime andLead Architect
   // sessions stalled on first Bash call: ClaudeAgentService ('-p' carrier)
   // passes `--permission-mode bypassPermissions` so tool calls don't prompt
   // per-call, but ClaudeBgCarrierService ('--bg' carrier) was missing this
@@ -820,7 +820,7 @@ test('F198 Phase D carrier parity (2026-05-19 hotfix): --bg spawn args include `
   // every tool call prompted inside the detached daemon TTY (invisible from
   // the web UI). This test pins the parity so any future args refactor
   // doesn't silently drop the flag again.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-stream-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-stream-test-'));
   const shortId = 'cafe0001';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });

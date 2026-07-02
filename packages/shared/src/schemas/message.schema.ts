@@ -4,18 +4,18 @@
  */
 
 import { z } from 'zod';
-import { catIdSchema } from '../registry/cat-id-schema.js';
+import { agentIdSchema } from '../registry/agent-id-schema.js';
 
 /**
  * Message sender schema - discriminated union
  *
- * Note: catId uses z.string().refine() (via catIdSchema) instead of z.enum()
+ * Note: agentId uses z.string().refine() (via agentIdSchema) instead of z.enum()
  * because route modules are imported before the registry is populated.
  * z.string().refine() defers validation to request time.
  *
  * Consequence: discriminatedUnion requires z.literal or z.enum for the
  * discriminator. Since we're inside a discriminated union on 'type',
- * catId validation happens at the field level, not the discriminator.
+ * agentId validation happens at the field level, not the discriminator.
  */
 export const MessageSenderSchema = z.discriminatedUnion('type', [
   z.object({
@@ -23,8 +23,8 @@ export const MessageSenderSchema = z.discriminatedUnion('type', [
     userId: z.string().min(1),
   }),
   z.object({
-    type: z.literal('cat'),
-    catId: catIdSchema(),
+    type: z.literal('agent'),
+    agentId: agentIdSchema(),
   }),
 ]);
 
@@ -111,7 +111,7 @@ export const MessageSchema = z.object({
 export const SendMessageRequestSchema = z.object({
   threadId: z.string().min(1),
   content: z.array(MessageContentSchema).min(1),
-  targetCatId: catIdSchema().optional(),
+  targetAgentId: agentIdSchema().optional(),
 });
 
 /**

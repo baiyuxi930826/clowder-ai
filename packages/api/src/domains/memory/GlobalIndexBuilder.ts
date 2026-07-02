@@ -167,7 +167,7 @@ function extractTitle(content: string): string | null {
   return m?.[1]?.trim() ?? null;
 }
 
-/** Extract project slug from encoded dir name like "-Users-you-projects-relay-station-cat-cafe" */
+/** Extract project slug from encoded dir name like "-Users-you-projects-relay-station-agent-studio" */
 function extractProjectSlug(dirName: string): string {
   // Use full dir name (strip leading dash) — guaranteed unique since it's an encoded full path
   return dirName.replace(/^-+/, '') || dirName;

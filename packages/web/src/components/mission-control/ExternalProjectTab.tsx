@@ -9,7 +9,7 @@ import type {
   RefluxPattern,
   ResolutionItem,
   Slice,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useExternalProjectStore } from '@/stores/externalProjectStore';
 import { apiFetch } from '@/utils/api-client';
@@ -243,8 +243,8 @@ export function ExternalProjectTab({ project }: ExternalProjectTabProps) {
               onClick={() => setSubTab(t.id)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 subTab === t.id
-                  ? 'bg-[var(--mc-accent)] text-[var(--cafe-surface)]'
-                  : 'bg-[var(--console-hover-bg)] text-cafe-secondary hover:bg-[var(--console-border-soft)]'
+                  ? 'bg-[var(--mc-accent)] text-[var(--studio-surface)]'
+                  : 'bg-[var(--console-hover-bg)] text-studio-secondary hover:bg-[var(--console-border-soft)]'
               }`}
             >
               {t.label}
@@ -252,12 +252,12 @@ export function ExternalProjectTab({ project }: ExternalProjectTabProps) {
           ))}
         </div>
         <div className="flex items-center gap-2">
-          {importStatus && <span className="text-micro text-cafe-secondary">{importStatus}</span>}
+          {importStatus && <span className="text-micro text-studio-secondary">{importStatus}</span>}
           <button
             type="button"
             onClick={() => void handleImportBacklog()}
             disabled={isStale}
-            className="rounded-lg bg-[var(--console-shell-bg)] px-3 py-1.5 text-xs font-medium text-cafe-secondary hover:bg-[var(--console-hover-bg)] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg bg-[var(--console-shell-bg)] px-3 py-1.5 text-xs font-medium text-studio-secondary hover:bg-[var(--console-hover-bg)] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             导入 Backlog
           </button>
@@ -266,7 +266,7 @@ export function ExternalProjectTab({ project }: ExternalProjectTabProps) {
 
       {/* Stale barrier: show refreshing indicator and block interactions until fresh data arrives */}
       {isStale && (
-        <div className="px-6 py-1 text-center text-micro text-cafe-secondary animate-pulse">
+        <div className="px-6 py-1 text-center text-micro text-studio-secondary animate-pulse">
           Refreshing project data...
         </div>
       )}
@@ -279,8 +279,8 @@ export function ExternalProjectTab({ project }: ExternalProjectTabProps) {
             {/* Stage 0 Frame prompt */}
             {!auditFrame && subTab === 'audit' && (
               <div className="rounded-lg bg-[var(--console-shell-bg)] p-4 text-center">
-                <div className="text-sm font-medium text-cafe-secondary">Stage 0: Frame 尚未完成</div>
-                <div className="mt-1 text-xs text-cafe-secondary">建议先完成六问定位，再开始需求翻译</div>
+                <div className="text-sm font-medium text-studio-secondary">Stage 0: Frame 尚未完成</div>
+                <div className="mt-1 text-xs text-studio-secondary">建议先完成六问定位，再开始需求翻译</div>
               </div>
             )}
 
@@ -332,7 +332,7 @@ export function ExternalProjectTab({ project }: ExternalProjectTabProps) {
 
             {subTab === 'features' &&
               (projectItems.length === 0 ? (
-                <div className="rounded-lg bg-[var(--console-shell-bg)] p-8 text-center text-sm text-cafe-secondary">
+                <div className="rounded-lg bg-[var(--console-shell-bg)] p-8 text-center text-sm text-studio-secondary">
                   暂无功能 — 使用上方「导入 Backlog」按钮从项目导入
                 </div>
               ) : (
@@ -343,10 +343,10 @@ export function ExternalProjectTab({ project }: ExternalProjectTabProps) {
                       className="flex items-center justify-between rounded-xl bg-[var(--console-card-bg)] px-4 py-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="rounded bg-[var(--console-hover-bg)] px-2 py-0.5 text-micro font-bold text-cafe-secondary">
+                        <span className="rounded bg-[var(--console-hover-bg)] px-2 py-0.5 text-micro font-bold text-studio-secondary">
                           {item.tags[0] ?? '—'}
                         </span>
-                        <span className="text-sm font-medium text-cafe">{item.title}</span>
+                        <span className="text-sm font-medium text-studio">{item.title}</span>
                       </div>
                       <span
                         className={`rounded-full px-2 py-0.5 text-micro font-medium ${
@@ -354,7 +354,7 @@ export function ExternalProjectTab({ project }: ExternalProjectTabProps) {
                             ? 'bg-conn-green-bg text-conn-emerald-text'
                             : item.status === 'dispatched'
                               ? 'bg-[var(--semantic-info-surface)] text-conn-blue-text'
-                              : 'bg-[var(--console-hover-bg)] text-cafe-secondary'
+                              : 'bg-[var(--console-hover-bg)] text-studio-secondary'
                         }`}
                       >
                         {item.status}

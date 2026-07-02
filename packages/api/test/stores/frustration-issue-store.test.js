@@ -12,7 +12,7 @@ let store;
 const validInput = {
   threadId: 'thread_t1',
   userId: 'user_u1',
-  catId: 'cat-test',
+  agentId: 'agent-test',
   signalType: 'cli_error',
   signalDetail: { reasonCode: 'auth_failed', publicSummary: 'Auth failed' },
   context: {
@@ -24,7 +24,7 @@ const validInput = {
 describe('F222: InMemoryFrustrationIssueStore', () => {
   beforeEach(async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     store = new InMemoryFrustrationIssueStore();
   });
@@ -143,7 +143,7 @@ describe('F222: InMemoryFrustrationIssueStore', () => {
   it('listByThread: returns issues sorted by createdAt desc', async () => {
     // Create a fresh store to avoid interference
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const freshStore = new InMemoryFrustrationIssueStore();
 
@@ -163,7 +163,7 @@ describe('F222: InMemoryFrustrationIssueStore', () => {
 
   it('listConfirmed: returns only confirmed issues for user', async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const freshStore = new InMemoryFrustrationIssueStore();
 
@@ -184,7 +184,7 @@ describe('F222: InMemoryFrustrationIssueStore', () => {
 
   it('listDraft: returns only draft issues for user', async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const freshStore = new InMemoryFrustrationIssueStore();
 

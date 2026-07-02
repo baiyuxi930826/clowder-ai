@@ -22,10 +22,10 @@ const ICON_PATHS: Record<string, string> = {
 };
 
 const ICON_COLORS: Record<string, string> = {
-  pin: 'text-cafe-accent',
+  pin: 'text-studio-accent',
   star: 'text-conn-amber-text',
-  clock: 'text-cafe-muted',
-  archive: 'text-cafe-muted',
+  clock: 'text-studio-muted',
+  archive: 'text-studio-muted',
   system: 'text-conn-blue-text',
 };
 
@@ -118,13 +118,13 @@ export function SectionGroup({
       <button
         type="button"
         onClick={onToggle}
-        className="w-full text-left px-3 py-1.5 flex items-center gap-1.5 hover:bg-cafe-surface-elevated transition-colors"
+        className="w-full text-left px-3 py-1.5 flex items-center gap-1.5 hover:bg-studio-surface-elevated transition-colors"
         title={projectPath && projectPath !== 'default' ? projectPath : undefined}
       >
         {/* Chevron */}
         <svg
           aria-hidden="true"
-          className={`w-3 h-3 text-cafe-muted transition-transform flex-shrink-0 ${isCollapsed ? '' : 'rotate-90'}`}
+          className={`w-3 h-3 text-studio-muted transition-transform flex-shrink-0 ${isCollapsed ? '' : 'rotate-90'}`}
           viewBox="0 0 12 12"
           fill="currentColor"
         >
@@ -164,17 +164,17 @@ export function SectionGroup({
             }}
             onBlur={submitRename}
             maxLength={100}
-            className="text-xs font-medium px-1 py-0 rounded border border-cafe-subtle focus:outline-none focus:border-cafe-accent flex-1 min-w-0"
+            className="text-xs font-medium px-1 py-0 rounded border border-studio-subtle focus:outline-none focus:border-studio-accent flex-1 min-w-0"
           />
         ) : (
-          <span className="text-xs font-medium text-cafe-secondary truncate">{label}</span>
+          <span className="text-xs font-medium text-studio-secondary truncate">{label}</span>
         )}
 
         {/* Governance dot */}
         {govDot && <span className={`w-2 h-2 rounded-full flex-shrink-0 ${govDot.color}`} title={govDot.title} />}
 
         {/* Count */}
-        <span className="text-micro text-cafe-muted flex-shrink-0 ml-auto">{count}</span>
+        <span className="text-micro text-studio-muted flex-shrink-0 ml-auto">{count}</span>
 
         {/* F095 Phase F: Quick create button */}
         {onQuickCreate && (
@@ -215,7 +215,7 @@ export function SectionGroup({
             }}
             title={isProjectPinned ? '取消固定项目' : '固定项目到活跃区'}
             testId="project-pin-btn"
-            className={isProjectPinned ? 'text-cafe-accent' : 'text-cafe-muted hover:text-cafe-muted'}
+            className={isProjectPinned ? 'text-studio-accent' : 'text-studio-muted hover:text-studio-muted'}
           >
             <path d={ICON_PATHS.pin} />
           </ActionButton>
@@ -226,7 +226,7 @@ export function SectionGroup({
       {showMenu && (
         <div
           ref={menuRef}
-          className="absolute right-2 top-8 z-50 bg-cafe-surface rounded-lg shadow-lg border border-cafe py-1 min-w-[140px]"
+          className="absolute right-2 top-8 z-50 bg-studio-surface rounded-lg shadow-lg border border-studio py-1 min-w-[140px]"
         >
           {onOpenInFinder && (
             <MenuItem
@@ -284,7 +284,7 @@ function ActionButton({
           onClick(e as unknown as React.MouseEvent);
         }
       }}
-      className={`ml-0.5 flex-shrink-0 cursor-pointer transition-all text-cafe-muted hover:text-cafe-secondary ${className ?? ''}`}
+      className={`ml-0.5 flex-shrink-0 cursor-pointer transition-all text-studio-muted hover:text-studio-secondary ${className ?? ''}`}
       title={title}
       data-testid={testId}
     >
@@ -302,7 +302,7 @@ function MenuItem({ onClick, danger, children }: { onClick: () => void; danger?:
       type="button"
       onClick={onClick}
       className={`w-full text-left px-3 py-1.5 text-xs transition-colors ${
-        danger ? 'text-conn-red-text hover:bg-conn-red-bg' : 'text-cafe-secondary hover:bg-cafe-surface-elevated'
+        danger ? 'text-conn-red-text hover:bg-conn-red-bg' : 'text-studio-secondary hover:bg-studio-surface-elevated'
       }`}
     >
       {children}

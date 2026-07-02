@@ -32,7 +32,7 @@ export function createGitWorktreePublisher(deps: GitWorktreePublisherDeps): GitP
   return {
     async publishOnIsolatedWorktree(opts: PublishOnIsolatedWorktreeOpts) {
       // Use mkdtemp to get a guaranteed-unique path; suffix with PID for debuggability
-      const worktreePath = mkdtempSync(`${tmpdir()}/cat-cafe-publish-verdict-${process.pid}-`);
+      const worktreePath = mkdtempSync(`${tmpdir()}/agent-studio-publish-verdict-${process.pid}-`);
 
       // 砚砚 R4 P2 cloud: track whether PR was opened so failure cleanup can
       // delete the local branch (worktree add -b creates branch + worktree;
@@ -111,7 +111,7 @@ export function createGitWorktreePublisher(deps: GitWorktreePublisherDeps): GitP
         const standardLabelMeta: Record<string, { color: string; description: string }> = {
           'evidence-only': {
             color: '0E8A16',
-            description: 'F192 auto-verdict artifact PR — cat-owned merge per SOP, not operator',
+            description: 'F192 auto-verdict artifact PR — agent-owned merge per SOP, not operator',
           },
           'no-action-needed': {
             color: 'C5DEF5',

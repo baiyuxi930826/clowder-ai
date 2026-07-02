@@ -33,7 +33,7 @@ export interface PipelineContext {
   deliver?: (opts: DeliverOpts) => Promise<string>;
   /** Phase 4 (AC-H2): fetch web content with browser-automation routing */
   fetchContent?: (url: string) => Promise<FetchResult>;
-  /** Phase 4b: invoke a cat to handle a scheduled task (fire-and-forget) */
+  /** Phase 4b: invoke a agent to handle a scheduled task (fire-and-forget) */
   invokeTrigger?: ScheduleInvokeTrigger;
   /** #415: per-workItem outcome callback (used for failure notifications) */
   onItemOutcome?: (taskId: string, subjectKey: string, outcome: RunOutcome, errorSummary: string | null) => void;
@@ -91,7 +91,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
         signal_summary: null,
         duration_ms: Date.now() - startMs,
         started_at: new Date(startMs).toISOString(),
-        assigned_cat_id: null,
+        assigned_agent_id: null,
         error_summary: null,
       });
       return;
@@ -105,7 +105,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
         signal_summary: null,
         duration_ms: Date.now() - startMs,
         started_at: new Date(startMs).toISOString(),
-        assigned_cat_id: null,
+        assigned_agent_id: null,
         error_summary: null,
       });
       return;
@@ -122,7 +122,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
       signal_summary: null,
       duration_ms: Date.now() - startMs,
       started_at: new Date(startMs).toISOString(),
-      assigned_cat_id: null,
+      assigned_agent_id: null,
       error_summary: null,
     });
     return;
@@ -148,7 +148,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
           signal_summary: null,
           duration_ms: Date.now() - startMs,
           started_at: new Date(startMs).toISOString(),
-          assigned_cat_id: null,
+          assigned_agent_id: null,
           error_summary: null,
         });
       }
@@ -156,7 +156,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
     }
 
     // Phase 1b: Actor resolution — resolve once per task tick, not per workItem
-    const assignedCatId = task.actor && actorResolver ? actorResolver(task.actor.role, task.actor.costTier) : null;
+    const assignedAgentId = task.actor && actorResolver ? actorResolver(task.actor.role, task.actor.costTier) : null;
 
     // Step 4 + 5: Execute per workItem → ledger per subject
     const pendingExecutes: Promise<void>[] = [];
@@ -175,7 +175,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
             signal_summary: null,
             duration_ms: Date.now() - itemStartMs,
             started_at: new Date(itemStartMs).toISOString(),
-            assigned_cat_id: null,
+            assigned_agent_id: null,
             error_summary: null,
           });
           continue;
@@ -185,7 +185,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
       let outcome: RunOutcome = 'RUN_DELIVERED';
       // Phase 2: pass context spec through ExecuteContext
       const rawExecute = task.run.execute(item.signal, item.subjectKey, {
-        assignedCatId,
+        assignedAgentId,
         context: task.context,
         deliver,
         fetchContent,
@@ -208,7 +208,7 @@ export async function executeTaskPipeline(ctx: PipelineContext): Promise<void> {
         signal_summary: typeof item.signal === 'string' ? item.signal : JSON.stringify(item.signal).slice(0, 200),
         duration_ms: Date.now() - itemStartMs,
         started_at: new Date(itemStartMs).toISOString(),
-        assigned_cat_id: assignedCatId,
+        assigned_agent_id: assignedAgentId,
         error_summary: errorSummary,
       });
 

@@ -65,7 +65,7 @@ describe('AC-G11 Task Outcome Signal Chain E2E', () => {
         toolName: 'Bash',
         paramsSummary: 'rm -rf /',
         cancelReason: 'should_not_do',
-        catId: CAT_ID,
+        agentId: CAT_ID,
         threadId: THREAD_ID,
       });
 
@@ -90,7 +90,7 @@ describe('AC-G11 Task Outcome Signal Chain E2E', () => {
       const result = appendPermissionCancelToEpisode(store, {
         toolName: 'Edit',
         cancelReason: 'wrong_direction',
-        catId: CAT_ID,
+        agentId: CAT_ID,
         threadId: THREAD_ID,
       });
 
@@ -105,7 +105,7 @@ describe('AC-G11 Task Outcome Signal Chain E2E', () => {
       const result = appendPermissionCancelToEpisode(store, {
         toolName: 'Bash',
         cancelReason: 'some_random_frontend_string',
-        catId: CAT_ID,
+        agentId: CAT_ID,
         threadId: isolatedThread,
       });
 
@@ -125,7 +125,7 @@ describe('AC-G11 Task Outcome Signal Chain E2E', () => {
         eventId: 'evt_test_magic_word_001',
         word: '补锅匠',
         threadId: THREAD_ID,
-        catId: CAT_ID,
+        agentId: CAT_ID,
       });
 
       assert.ok(result.episodeId, 'should return episodeId');
@@ -208,7 +208,7 @@ describe('AC-G11 Task Outcome Signal Chain E2E', () => {
       const revertThread = 'thread_e2e_revert_test';
       const createResult = appendPermissionCancelToEpisode(store, {
         toolName: 'test',
-        catId: CAT_ID,
+        agentId: CAT_ID,
         threadId: revertThread,
       });
 

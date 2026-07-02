@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
 import { threadBranchRoutes } from '../dist/routes/thread-branch.js';
 
 function createMockSocketManager() {
@@ -45,12 +45,12 @@ function createMockThreadStore() {
     get(id) {
       return threads[id] ?? null;
     },
-    addParticipants(threadId, catIds) {
+    addParticipants(threadId, agentIds) {
       const thread = threads[threadId];
       if (thread) {
-        for (const catId of catIds) {
-          if (!thread.participants.includes(catId)) {
-            thread.participants.push(catId);
+        for (const agentId of agentIds) {
+          if (!thread.participants.includes(agentId)) {
+            thread.participants.push(agentId);
           }
         }
       }
@@ -92,7 +92,7 @@ function seedThread(messageStore, threadStore) {
   msgs.push(
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '你好',
       mentions: ['opus'],
       timestamp: 1000,
@@ -102,7 +102,7 @@ function seedThread(messageStore, threadStore) {
   msgs.push(
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '你好！有什么可以帮你？',
       mentions: [],
       timestamp: 1001,
@@ -112,7 +112,7 @@ function seedThread(messageStore, threadStore) {
   msgs.push(
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '帮我写个登录页',
       mentions: ['opus'],
       timestamp: 1002,
@@ -122,7 +122,7 @@ function seedThread(messageStore, threadStore) {
   msgs.push(
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '好的，已创建登录页...',
       mentions: [],
       timestamp: 1003,
@@ -294,7 +294,7 @@ describe('POST /api/threads/:id/branch (ADR-008 D4 / S7)', () => {
     // Create a message in a different thread
     const otherMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'other thread',
       mentions: [],
       timestamp: 2000,
@@ -508,7 +508,7 @@ describe('POST /api/threads/:id/branch (ADR-008 D4 / S7)', () => {
     });
     const msg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'hi',
       mentions: [],
       timestamp: 1000,
@@ -544,7 +544,7 @@ describe('POST /api/threads/:id/branch (ADR-008 D4 / S7)', () => {
     // User message (no origin)
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'Hello',
       mentions: ['opus'],
       timestamp: 1000,
@@ -553,7 +553,7 @@ describe('POST /api/threads/:id/branch (ADR-008 D4 / S7)', () => {
     // Opus stream message (origin: 'stream' — should be hidden in play mode)
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'thinking...',
       mentions: [],
       origin: 'stream',
@@ -563,7 +563,7 @@ describe('POST /api/threads/:id/branch (ADR-008 D4 / S7)', () => {
     // Codex callback message (origin: 'callback' — should be visible)
     const m3 = messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'result',
       mentions: [],
       origin: 'callback',

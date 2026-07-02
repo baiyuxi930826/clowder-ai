@@ -26,7 +26,7 @@ operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是o
 
 ### 定位
 
-- Cat Cafe = **方法论中枢**（methodology hub）：SOP/Skills/协作规范/愿景守护的真相源
+- Agent Studio = **方法论中枢**（methodology hub）：SOP/Skills/协作规范/愿景守护的真相源
 - 外部项目 = **独立执行面**（independent execution plane）：用猫咖方法论模板，但拥有自己的 BACKLOG/Feature/ADR
 - **分区控制模型**：猫咖治理的是"怎么做"（方法论），外部项目治理的是"做什么"（自己的 backlog/feature）
 - 猫咖不是外部项目的 BACKLOG 真相源——猫咖只输出方法论模板和工作流规范
@@ -41,7 +41,7 @@ operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是o
 | 文档架构 | 三层信息架构（CLAUDE.md/Skills/refs）、frontmatter 契约、归档规则 | 模板 + 规范文档 |
 | Backlog 治理 | Feature lifecycle 方法论（立项→讨论→开发→review→完成）、热/温/冷层 | ROADMAP.md 模板 + Feature 聚合文件模板 |
 | SOP 工作流 | 6 步流程导航 + Skills 路由表 | SOP 模板 + manifest |
-| Skills + 路由 | cat-cafe-skills symlink + manifest.yaml | project-level `.claude/skills/` symlink bootstrap |
+| Skills + 路由 | agent-studio-skills symlink + manifest.yaml | project-level `.claude/skills/` symlink bootstrap |
 | 协作规范 | A2A 交接五件套、愿景守护协议、review 流程 | shared-rules.md |
 | 任务态上下文 | 当前 feat 的 AC、链接、phase | 派遣 thread 首条消息注入 |
 
@@ -74,7 +74,7 @@ operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是o
 | Bootstrap Engine | managed blocks + skills symlinks + methodology skeleton (no-overwrite) | `governance-bootstrap.ts` |
 | Registry | 派遣审计注册表 | `governance-registry.ts` |
 | Preflight Gate | per-provider fail-closed（anthropic→CLAUDE.md, openai→AGENTS.md, google→GEMINI.md） | `governance-preflight.ts` |
-| Auto-sync | invoke-single-cat 派遣前自动重同步 confirmed 项目 | `invoke-single-cat.ts` + `capability-orchestrator.ts` |
+| Auto-sync | invoke-single-agent 派遣前自动重同步 confirmed 项目 | `invoke-single-agent.ts` + `capability-orchestrator.ts` |
 | API | confirm + health + discover endpoints | `capabilities.ts` |
 | Hub UI | 治理看板 + 历史项目发现 + ThreadSidebar 状态 badge | `HubGovernanceTab.tsx` + `SectionGroup.tsx` |
 | Tests | 47 tests across 7 test files, 0 failures | `test/governance/` |
@@ -95,7 +95,7 @@ operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是o
 |------|------|------|
 | DispatchMissionPack | 5 字段结构化类型 (mission/work_item/phase/done_when/links) | `shared/types/capability.ts` |
 | Mission Pack Builder | 从 thread metadata 构建任务包 | `mission-pack.ts` |
-| Prompt Injection | 外部项目派遣时注入 system prompt | `invoke-single-cat.ts:326` |
+| Prompt Injection | 外部项目派遣时注入 system prompt | `invoke-single-agent.ts:326` |
 | Hooks Symlink | Provider-agnostic hooks 软链（可选，源不存在跳过） | `governance-bootstrap.ts:76` |
 | Managed Block v1.1.0 | 协作规范扩充 (shared-rules + skills 引用) | `governance-pack.ts` |
 | Tests | 55 tests across 8 test files, 0 failures | `test/governance/` |
@@ -123,7 +123,7 @@ links:      相关入口链接
 ```
 
 原则：**带方法，不带猫咖私有账本；带这次任务包，不灌整份 spec**。
-技术路径：invoke-single-cat 从 thread metadata 提取 → system prompt injection。
+技术路径：invoke-single-agent 从 thread metadata 提取 → system prompt injection。
 
 ~~**2b. Provider-agnostic Hooks 契约**（AC-1 完整版, TD099）~~ ✅ PR #274
 
@@ -149,7 +149,7 @@ managed block 扩充协作方法论段落：
 | DispatchExecutionDigest | 结构化执行摘要类型 (status/doneWhenResults/filesChanged) | `shared/types/capability.ts` |
 | ExecutionDigestStore | 内存存储 + CRUD | `execution-digest-store.ts` |
 | captureExecutionDigest | 纯函数：mission pack + completion → digest | `execution-digest-capture.ts` |
-| Backflow Hook | invoke-single-cat done handler → best-effort digest capture | `invoke-single-cat.ts` |
+| Backflow Hook | invoke-single-agent done handler → best-effort digest capture | `invoke-single-agent.ts` |
 | API Routes | GET /api/execution-digests (?projectPath=, ?threadId=, /:id) | `execution-digests.ts` |
 | Tests | 16 tests (5 store + 5 capture + 6 routes) | `test/execution-digest-*.test.js` |
 
@@ -275,10 +275,10 @@ managed block 扩充协作方法论段落：
 | Gap | Issue | Fix | PR |
 |-----|-------|-----|-----|
 | governance-pack.ts leaks internal ports (3001/6399) to open-source | clowder-ai#97 | Source keeps internal defaults; sync-to-opensource.sh transforms port lines to public defaults (Frontend=3003, API=3004). Redis ports stay as-is (6399/6398) — open-source uses same ports. Version bumped to 1.3.0. | #532 |
-| Preflight gate blocks new projects without guidance | clowder-ai#123 | `PreflightResult` extended with `needsBootstrap`/`needsConfirmation`/`bootstrapCommand`; invoke-single-cat emits actionable instructions | #532 |
-| setup.sh missing skills sync step | clowder-ai#21 | Added Step 5/6 to setup.sh: links cat-cafe-skills/* to ~/.{claude,codex,gemini}/skills (ADR-009 pattern) | #532 |
+| Preflight gate blocks new projects without guidance | clowder-ai#123 | `PreflightResult` extended with `needsBootstrap`/`needsConfirmation`/`bootstrapCommand`; invoke-single-agent emits actionable instructions | #532 |
+| setup.sh missing skills sync step | clowder-ai#21 | Added Step 5/6 to setup.sh: links agent-studio-skills/* to ~/.{claude,codex,gemini}/skills (ADR-009 pattern) | #532 |
 | Governance blocked shows raw text, no actionable UX | clowder-ai#154 | Structured `governance_blocked` event + `GovernanceBlockedCard` with one-click bootstrap+retry button. All 4 routeExecution consumer paths capture `errorCode`. Inspired by community PR clowder-ai#154. | #602 |
-| New project opens without setup guidance | clowder-ai#321 | `ProjectSetupCard`: thread-open-time clone/init/skip setup flow with anime cat illustrations, `useGovernanceStatus` hook, 3 API endpoints (mkdir/status/setup). Design: `designs/f070-project-setup-card.pen`. From clowder-ai#299 | #888 |
+| New project opens without setup guidance | clowder-ai#321 | `ProjectSetupCard`: thread-open-time clone/init/skip setup flow with anime agent illustrations, `useGovernanceStatus` hook, 3 API endpoints (mkdir/status/setup). Design: `designs/f070-project-setup-card.pen`. From clowder-ai#299 | #888 |
 
 ## Key Decisions
 

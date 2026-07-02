@@ -164,7 +164,7 @@ describe('EmbeddingService (HTTP client to embed-api.py)', () => {
     const { EmbeddingService } = await import('../../dist/domains/memory/EmbeddingService.js');
 
     const configDir = mkdtempSync(join(tmpdir(), 'embed-service-reconfig-'));
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(configDir, 'services.json');
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(configDir, 'services.json');
     delete process.env.EMBED_URL;
     delete process.env.EMBED_PORT;
     setServiceConfig('embedding-model', { enabled: true, installed: true, port: 19880 });
@@ -201,7 +201,7 @@ describe('EmbeddingService (HTTP client to embed-api.py)', () => {
       );
     } finally {
       globalThis.fetch = originalFetch;
-      delete process.env.CAT_CAFE_SERVICES_CONFIG;
+      delete process.env.AGENT_STUDIO_SERVICES_CONFIG;
       rmSync(configDir, { recursive: true, force: true });
     }
   });

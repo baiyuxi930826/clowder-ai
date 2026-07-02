@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { SessionSealer } from '../dist/domains/cats/services/session/SessionSealer.js';
-import { SessionChainStore } from '../dist/domains/cats/services/stores/ports/SessionChainStore.js';
-import { ThreadStore } from '../dist/domains/cats/services/stores/ports/ThreadStore.js';
+import { SessionSealer } from '../dist/domains/agents/services/session/SessionSealer.js';
+import { SessionChainStore } from '../dist/domains/agents/services/stores/ports/SessionChainStore.js';
+import { ThreadStore } from '../dist/domains/agents/services/stores/ports/ThreadStore.js';
 
 /**
  * Minimal TranscriptWriter mock: flush writes a digest to our fake reader.
@@ -16,14 +16,14 @@ function createMockTranscriptWriter(fakeReader) {
         v: 1,
         sessionId: session.sessionId,
         threadId: session.threadId,
-        catId: session.catId,
+        agentId: session.agentId,
         seq: session.seq,
         time: timestamps,
         invocations: [{ toolNames: ['Edit', 'Read'] }],
         filesTouched: [{ path: 'src/index.ts', ops: ['edit'] }],
         errors: [],
       };
-      fakeReader._digestStore.set(`${session.threadId}/${session.catId}/${session.sessionId}`, digest);
+      fakeReader._digestStore.set(`${session.threadId}/${session.agentId}/${session.sessionId}`, digest);
     },
   };
 }
@@ -31,8 +31,8 @@ function createMockTranscriptWriter(fakeReader) {
 function createMockTranscriptReader() {
   const reader = {
     _digestStore: new Map(),
-    async readDigest(sessionId, threadId, catId) {
-      return reader._digestStore.get(`${threadId}/${catId}/${sessionId}`) ?? null;
+    async readDigest(sessionId, threadId, agentId) {
+      return reader._digestStore.get(`${threadId}/${agentId}/${sessionId}`) ?? null;
     },
     async readEvents() {
       return { events: [], total: 0 };
@@ -63,8 +63,8 @@ function createMockSummaryStore(summaries = []) {
 function createDecisionAwareReader(digestStore, events = []) {
   return {
     _digestStore: digestStore,
-    async readDigest(sessionId, threadId, catId) {
-      return digestStore.get(`${threadId}/${catId}/${sessionId}`) ?? null;
+    async readDigest(sessionId, threadId, agentId) {
+      return digestStore.get(`${threadId}/${agentId}/${sessionId}`) ?? null;
     },
     async readAllEvents() {
       return events;
@@ -112,7 +112,7 @@ describe('SessionSealer — ThreadMemory integration', () => {
     const session = chainStore.create({
       cliSessionId: 'cli-1',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
 
@@ -136,7 +136,7 @@ describe('SessionSealer — ThreadMemory integration', () => {
     const s1 = chainStore.create({
       cliSessionId: 'cli-1',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
     await sealer.requestSeal({ sessionId: s1.id, reason: 'threshold' });
@@ -146,7 +146,7 @@ describe('SessionSealer — ThreadMemory integration', () => {
     const s2 = chainStore.create({
       cliSessionId: 'cli-2',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
     await sealer.requestSeal({ sessionId: s2.id, reason: 'threshold' });
@@ -172,7 +172,7 @@ describe('SessionSealer — ThreadMemory integration', () => {
     const session = chainStore.create({
       cliSessionId: 'cli-3',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
 
@@ -192,7 +192,7 @@ describe('SessionSealer — ThreadMemory integration', () => {
     const session = chainStore.create({
       cliSessionId: 'cli-4',
       threadId: thread.id,
-      catId: 'spark',
+      agentId: 'spark',
       userId: 'user1',
     });
     await sparkSealer.requestSeal({ sessionId: session.id, reason: 'threshold' });
@@ -242,7 +242,7 @@ describe('SessionSealer — VG-3 DecisionSignals wiring', () => {
     const session = chainStore.create({
       cliSessionId: 'cli-vg3-1',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
 
@@ -277,7 +277,7 @@ describe('SessionSealer — VG-3 DecisionSignals wiring', () => {
     const session = chainStore.create({
       cliSessionId: 'cli-vg3-2',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
 
@@ -310,7 +310,7 @@ describe('SessionSealer — VG-3 DecisionSignals wiring', () => {
     const session = chainStore.create({
       cliSessionId: 'cli-vg3-p2',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
 
@@ -345,7 +345,7 @@ describe('SessionSealer — VG-3 DecisionSignals wiring', () => {
     const session = chainStore.create({
       cliSessionId: 'cli-vg3-3',
       threadId: thread.id,
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user1',
     });
 

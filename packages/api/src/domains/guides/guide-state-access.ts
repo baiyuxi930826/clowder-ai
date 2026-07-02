@@ -1,4 +1,4 @@
-import { DEFAULT_THREAD_ID, type GuideStateV1 } from '../cats/services/stores/ports/ThreadStore.js';
+import { DEFAULT_THREAD_ID, type GuideStateV1 } from '../agents/services/stores/ports/ThreadStore.js';
 
 interface GuideThreadAccess {
   id: string;

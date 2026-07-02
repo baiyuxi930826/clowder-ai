@@ -19,7 +19,7 @@ const QUEUE_ENTRY_BASE: QueueEntry = {
   messageId: 'msg-1',
   mergedMessageIds: [],
   source: 'user',
-  targetCats: ['opus'],
+  targetAgents: ['opus'],
   intent: 'execute',
   status: 'queued',
   createdAt: NOW,
@@ -66,7 +66,7 @@ describe('QueuePanel image indicator (F39 Bug 2)', () => {
         {
           ...QUEUE_ENTRY_BASE,
           messagePreview: {
-            contentBlocks: [{ type: 'image', url: 'https://example.com/cat.png' }],
+            contentBlocks: [{ type: 'image', url: 'https://example.com/agent.png' }],
           },
         },
       ],

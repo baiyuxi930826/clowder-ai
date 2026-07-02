@@ -10,14 +10,14 @@
  *   mutable refs across threads
  * - Each leaf carries explicit TTL (expiresAt) so callback merge windows /
  *   replaced suppression / late-event tolerance can be reasoned about
- * - lastObservedExplicitInvocationId replaces the catInvocations fallback that
+ * - lastObservedExplicitInvocationId replaces the agentInvocations fallback that
  *   AC-B9 wanted to retire (ledger-local, not global UI state)
  * - timeoutHandle is per-thread so cleanup cancels at thread granularity
  *
  * Pure module — no React, no zustand, no socket. Testable in isolation.
  */
 
-type CatId = string;
+type AgentId = string;
 type InvocationId = string;
 type ThreadId = string;
 
@@ -60,13 +60,13 @@ export type SawStreamDataEntry = {
 };
 
 export type ThreadRuntimeRefs = {
-  active: Map<CatId, ActiveEntry>;
-  finalized: Map<CatId, FinalizedEntry>;
-  replaced: Map<CatId, Map<InvocationId, ReplacedEntry>>;
-  sawStreamData: Map<CatId, SawStreamDataEntry>;
-  pendingTimeoutDiag: Map<CatId, Record<string, unknown>>;
+  active: Map<AgentId, ActiveEntry>;
+  finalized: Map<AgentId, FinalizedEntry>;
+  replaced: Map<AgentId, Map<InvocationId, ReplacedEntry>>;
+  sawStreamData: Map<AgentId, SawStreamDataEntry>;
+  pendingTimeoutDiag: Map<AgentId, Record<string, unknown>>;
   timeoutHandle: ReturnType<typeof setTimeout> | null;
-  lastObservedExplicitInvocationId: Map<CatId, InvocationId>;
+  lastObservedExplicitInvocationId: Map<AgentId, InvocationId>;
   lastTouched: number;
 };
 
@@ -120,33 +120,33 @@ export function createThreadRuntimeLedger(): ThreadRuntimeLedger {
 }
 
 /**
- * AC-B9: record the last explicit invocationId observed for a (thread, cat).
+ * AC-B9: record the last explicit invocationId observed for a (thread, agent).
  *
- * Replaces the global `catInvocations` fallback in `shouldSuppressLateStreamChunk`.
+ * Replaces the global `agentInvocations` fallback in `shouldSuppressLateStreamChunk`.
  * When a stream chunk arrives without an explicit `msg.invocationId`, callers
  * use `getLastObservedExplicit` (ledger-local) instead of reading global UI state.
  */
 export function markExplicitInvocationObserved(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   invocationId: InvocationId,
 ): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.lastObservedExplicitInvocationId.set(catId, invocationId);
+  entry.lastObservedExplicitInvocationId.set(agentId, invocationId);
 }
 
 export function getLastObservedExplicit(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
 ): InvocationId | undefined {
   const entry = ledger.getOrCreate(threadId);
-  return entry.lastObservedExplicitInvocationId.get(catId);
+  return entry.lastObservedExplicitInvocationId.get(agentId);
 }
 
 /**
- * AC-B6: mark a (thread, cat, invocationId) as replaced, with explicit TTL.
+ * AC-B6: mark a (thread, agent, invocationId) as replaced, with explicit TTL.
  *
  * The TTL is the late-event suppression window — events arriving for this
  * invocationId within ttlMs after the mark will be suppressed. After ttlMs,
@@ -156,45 +156,45 @@ export function getLastObservedExplicit(
 export function markInvocationReplaced(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   invocationId: InvocationId,
   ttlMs: number,
 ): void {
   const entry = ledger.getOrCreate(threadId);
-  let perCat = entry.replaced.get(catId);
-  if (!perCat) {
-    perCat = new Map();
-    entry.replaced.set(catId, perCat);
+  let perAgent = entry.replaced.get(agentId);
+  if (!perAgent) {
+    perAgent = new Map();
+    entry.replaced.set(agentId, perAgent);
   }
-  perCat.set(invocationId, { expiresAt: Date.now() + ttlMs });
+  perAgent.set(invocationId, { expiresAt: Date.now() + ttlMs });
 }
 
 export function isInvocationReplaced(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   invocationId: InvocationId,
 ): boolean {
   const entry = ledger.getOrCreate(threadId);
-  const perCat = entry.replaced.get(catId);
-  if (!perCat) return false;
-  const marker = perCat.get(invocationId);
+  const perAgent = entry.replaced.get(agentId);
+  if (!perAgent) return false;
+  const marker = perAgent.get(invocationId);
   if (!marker) return false;
   return marker.expiresAt > Date.now();
 }
 
 /**
  * AC-B6: drop replaced markers whose TTL has elapsed.
- * Returns the count of evicted markers (across all cats in this thread).
+ * Returns the count of evicted markers (across all agents in this thread).
  */
 export function evictExpiredReplaced(ledger: ThreadRuntimeLedger, threadId: ThreadId): number {
   const entry = ledger.getOrCreate(threadId);
   const now = Date.now();
   let evicted = 0;
-  for (const [, perCat] of entry.replaced) {
-    for (const [invocationId, marker] of perCat) {
+  for (const [, perAgent] of entry.replaced) {
+    for (const [invocationId, marker] of perAgent) {
       if (marker.expiresAt <= now) {
-        perCat.delete(invocationId);
+        perAgent.delete(invocationId);
         evicted++;
       }
     }
@@ -203,16 +203,16 @@ export function evictExpiredReplaced(ledger: ThreadRuntimeLedger, threadId: Thre
 }
 
 /**
- * AC-B1/B5/B7: register the currently active bubble for a (thread, cat).
+ * AC-B1/B5/B7: register the currently active bubble for a (thread, agent).
  *
  * "Active" = the bubble that should receive subsequent stream chunks and
- * terminal events for this cat. Replaces the global activeRefs Map in
+ * terminal events for this agent. Replaces the global activeRefs Map in
  * useAgentMessages.ts.
  */
 export function setActiveBubble(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   bubble: {
     messageId: string;
     invocationId?: string;
@@ -222,7 +222,7 @@ export function setActiveBubble(
   },
 ): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.active.set(catId, {
+  entry.active.set(agentId, {
     messageId: bubble.messageId,
     ...(bubble.invocationId ? { invocationId: bubble.invocationId } : {}),
     ...(bubble.seedSource ? { seedSource: bubble.seedSource } : {}),
@@ -233,56 +233,56 @@ export function setActiveBubble(
 }
 
 /**
- * Read the current active bubble for a (thread, cat), if any.
+ * Read the current active bubble for a (thread, agent), if any.
  */
 export function getActiveBubble(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
 ): ActiveEntry | undefined {
   const entry = ledger.getOrCreate(threadId);
-  return entry.active.get(catId);
+  return entry.active.get(agentId);
 }
 
 /**
- * Clear the active bubble for a (thread, cat). Used on terminal / replace.
+ * Clear the active bubble for a (thread, agent). Used on terminal / replace.
  * No-op if nothing is set.
  */
-export function clearActiveBubble(ledger: ThreadRuntimeLedger, threadId: ThreadId, catId: CatId): void {
+export function clearActiveBubble(ledger: ThreadRuntimeLedger, threadId: ThreadId, agentId: AgentId): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.active.delete(catId);
+  entry.active.delete(agentId);
 }
 
 /**
- * Record that a (thread, cat) has produced at least one stream data chunk.
+ * Record that a (thread, agent) has produced at least one stream data chunk.
  * Used by terminal handlers to distinguish "genuine empty" vs "had content".
  * Replaces the top-level sawStreamDataRef Set in useAgentMessages.ts.
  */
 export function markStreamData(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   invocationId?: InvocationId,
 ): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.sawStreamData.set(catId, {
+  entry.sawStreamData.set(agentId, {
     ...(invocationId ? { invocationId } : {}),
     lastTouched: Date.now(),
   });
 }
 
-export function hadStreamData(ledger: ThreadRuntimeLedger, threadId: ThreadId, catId: CatId): boolean {
+export function hadStreamData(ledger: ThreadRuntimeLedger, threadId: ThreadId, agentId: AgentId): boolean {
   const entry = ledger.getOrCreate(threadId);
-  return entry.sawStreamData.has(catId);
+  return entry.sawStreamData.has(agentId);
 }
 
 /**
- * Clear sawStreamData marker for a (thread, cat). Used after terminal
+ * Clear sawStreamData marker for a (thread, agent). Used after terminal
  * processing finishes attributing the empty/non-empty signal.
  */
-export function clearStreamData(ledger: ThreadRuntimeLedger, threadId: ThreadId, catId: CatId): void {
+export function clearStreamData(ledger: ThreadRuntimeLedger, threadId: ThreadId, agentId: AgentId): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.sawStreamData.delete(catId);
+  entry.sawStreamData.delete(agentId);
 }
 
 /**
@@ -295,7 +295,7 @@ export function clearStreamData(ledger: ThreadRuntimeLedger, threadId: ThreadId,
  * Decision rules (in order) — ledger only short-circuits with POSITIVE signal:
  *  1. explicit invocationId AND in replaced map → stale=true, source='explicit'
  *  2. explicit invocationId AND matches active bubble → stale=false, source='explicit', targetMessageId
- *  3. no explicit invocationId AND active bubble exists for cat → stale=false, source='active', targetMessageId
+ *  3. no explicit invocationId AND active bubble exists for agent → stale=false, source='active', targetMessageId
  *  4. nothing matched → stale=false, source='none' — defer to caller's legacy
  *     4-source resolver (isStaleTerminalEvent) for invocationless terminals
  *     when ledger has no positive signal
@@ -322,14 +322,14 @@ export type TerminalDecision = {
 export function decideTerminalEventTarget(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   explicitInvocationId: InvocationId | undefined,
 ): TerminalDecision {
   const entry = ledger.getOrCreate(threadId);
-  const active = entry.active.get(catId);
+  const active = entry.active.get(agentId);
 
   if (explicitInvocationId) {
-    if (isInvocationReplaced(ledger, threadId, catId, explicitInvocationId)) {
+    if (isInvocationReplaced(ledger, threadId, agentId, explicitInvocationId)) {
       return { stale: true, source: 'explicit' };
     }
     if (active && active.invocationId === explicitInvocationId) {
@@ -339,7 +339,7 @@ export function decideTerminalEventTarget(
   }
 
   // For invocationless terminals with a live active bubble, honor active as
-  // the "this cat has work in flight" signal. If no active bubble either,
+  // the "this agent has work in flight" signal. If no active bubble either,
   // fall through to source='none' so the caller's legacy 4-source resolver
   // decides. Ledger does NOT use lastObservedExplicit as a stale signal on
   // its own — see round 2 note on the TerminalDecisionSource type for why.
@@ -367,12 +367,12 @@ export function decideTerminalEventTarget(
 export function setFinalizedBubble(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   bubble: { messageId: string; invocationId?: string },
   ttlMs: number,
 ): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.finalized.set(catId, {
+  entry.finalized.set(agentId, {
     messageId: bubble.messageId,
     ...(bubble.invocationId ? { invocationId: bubble.invocationId } : {}),
     expiresAt: Date.now() + ttlMs,
@@ -387,35 +387,35 @@ export function hasThread(ledger: ThreadRuntimeLedger, threadId: ThreadId): bool
 }
 
 /**
- * Read the finalized bubble messageId for a (thread, cat) within its callback
+ * Read the finalized bubble messageId for a (thread, agent) within its callback
  * merge window. Returns undefined if no finalized entry OR it has expired.
  */
 export function getFinalizedMessageId(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
 ): string | undefined {
   const entry = ledger.getOrCreate(threadId);
-  const finalized = entry.finalized.get(catId);
+  const finalized = entry.finalized.get(agentId);
   if (!finalized) return undefined;
   if (finalized.expiresAt <= Date.now()) return undefined;
   return finalized.messageId;
 }
 
 /**
- * Clear the finalized bubble entry for a (thread, cat). Used when the next
+ * Clear the finalized bubble entry for a (thread, agent). Used when the next
  * invocation starts and the old finalized is no longer relevant.
  */
-export function clearFinalized(ledger: ThreadRuntimeLedger, threadId: ThreadId, catId: CatId): void {
+export function clearFinalized(ledger: ThreadRuntimeLedger, threadId: ThreadId, agentId: AgentId): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.finalized.delete(catId);
+  entry.finalized.delete(agentId);
 }
 
 /**
- * Clear ALL finalized bubble entries for a thread (across all cats).
+ * Clear ALL finalized bubble entries for a thread (across all agents).
  * Used by useAgentMessages.resetRefs when navigation / explicit reset happens
  * — preserves the original "stale finalized must not patch new callback"
- * semantic that the per-cat ref's .clear() used to provide.
+ * semantic that the per-agent ref's .clear() used to provide.
  */
 export function clearAllFinalizedForThread(ledger: ThreadRuntimeLedger, threadId: ThreadId): void {
   const entry = ledger.getOrCreate(threadId);
@@ -423,35 +423,35 @@ export function clearAllFinalizedForThread(ledger: ThreadRuntimeLedger, threadId
 }
 
 /**
- * AC-B6 selective clear: drop ALL replaced markers for a (thread, cat) pair.
+ * AC-B6 selective clear: drop ALL replaced markers for a (thread, agent) pair.
  * Used by callers that want to forget an entire invocation lineage on the
- * cat (e.g. user-explicit cancel, thread-scoped reset).
+ * agent (e.g. user-explicit cancel, thread-scoped reset).
  */
-export function clearAllReplacedForCat(ledger: ThreadRuntimeLedger, threadId: ThreadId, catId: CatId): void {
+export function clearAllReplacedForAgent(ledger: ThreadRuntimeLedger, threadId: ThreadId, agentId: AgentId): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.replaced.delete(catId);
+  entry.replaced.delete(agentId);
 }
 
 /**
- * AC-B6 selective surgical remove: drop a single (thread, cat, invocationId)
+ * AC-B6 selective surgical remove: drop a single (thread, agent, invocationId)
  * marker without touching others. Mirrors `removeReplacedInvocation` from the
  * old shared-replaced-invocations module.
  */
 export function removeReplacedInvocationFromLedger(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   invocationId: InvocationId,
 ): void {
   const entry = ledger.getOrCreate(threadId);
-  const perCat = entry.replaced.get(catId);
-  if (!perCat) return;
-  perCat.delete(invocationId);
-  if (perCat.size === 0) entry.replaced.delete(catId);
+  const perAgent = entry.replaced.get(agentId);
+  if (!perAgent) return;
+  perAgent.delete(invocationId);
+  if (perAgent.size === 0) entry.replaced.delete(agentId);
 }
 
 /**
- * AC-B6 thread-level clear: drop ALL replaced markers across ALL cats in a
+ * AC-B6 thread-level clear: drop ALL replaced markers across ALL agents in a
  * thread. Used by `clearReplacedInvocationsForThread` from the old shared
  * module — preserves the per-thread isolation expected by handleStop /
  * resetRefs.
@@ -463,13 +463,13 @@ export function clearAllReplacedForThread(ledger: ThreadRuntimeLedger, threadId:
 
 /**
  * Iterate active bubbles for a thread (read-only). Used by handlers that
- * scan all active cats (e.g. timeout cleanup). Empty iterator if thread has
+ * scan all active agents (e.g. timeout cleanup). Empty iterator if thread has
  * no active bubbles.
  */
 export function getAllActiveBubblesForThread(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-): IterableIterator<[CatId, ActiveEntry]> {
+): IterableIterator<[AgentId, ActiveEntry]> {
   const entry = ledger.getOrCreate(threadId);
   return entry.active.entries();
 }
@@ -484,7 +484,7 @@ export function getActiveBubbleCount(ledger: ThreadRuntimeLedger, threadId: Thre
 
 /**
  * Clear ALL active bubbles for a thread. Used by handleStop and resetRefs
- * (preserves the per-cat ref's .clear() semantic on explicit reset events).
+ * (preserves the per-agent ref's .clear() semantic on explicit reset events).
  */
 export function clearAllActiveBubblesForThread(ledger: ThreadRuntimeLedger, threadId: ThreadId): void {
   const entry = ledger.getOrCreate(threadId);
@@ -492,31 +492,31 @@ export function clearAllActiveBubblesForThread(ledger: ThreadRuntimeLedger, thre
 }
 
 /**
- * F118 AC-C3: pendingTimeoutDiag — keyed by (thread, cat) to prevent
- * cross-cat mismatch. Replaces the top-level pendingTimeoutDiagRef Map.
+ * F118 AC-C3: pendingTimeoutDiag — keyed by (thread, agent) to prevent
+ * cross-agent mismatch. Replaces the top-level pendingTimeoutDiagRef Map.
  */
 export function setPendingTimeoutDiag(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
   diag: Record<string, unknown>,
 ): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.pendingTimeoutDiag.set(catId, diag);
+  entry.pendingTimeoutDiag.set(agentId, diag);
 }
 
 export function getPendingTimeoutDiag(
   ledger: ThreadRuntimeLedger,
   threadId: ThreadId,
-  catId: CatId,
+  agentId: AgentId,
 ): Record<string, unknown> | null {
   const entry = ledger.getOrCreate(threadId);
-  return entry.pendingTimeoutDiag.get(catId) ?? null;
+  return entry.pendingTimeoutDiag.get(agentId) ?? null;
 }
 
-export function clearPendingTimeoutDiag(ledger: ThreadRuntimeLedger, threadId: ThreadId, catId: CatId): void {
+export function clearPendingTimeoutDiag(ledger: ThreadRuntimeLedger, threadId: ThreadId, agentId: AgentId): void {
   const entry = ledger.getOrCreate(threadId);
-  entry.pendingTimeoutDiag.delete(catId);
+  entry.pendingTimeoutDiag.delete(agentId);
 }
 
 /**

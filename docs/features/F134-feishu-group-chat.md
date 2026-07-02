@@ -15,7 +15,7 @@ created: 2026-03-24
 
 ## Why
 
-Cat Café 目前的飞书接入只支持 **1v1 私聊（DM）**，operator希望把机器人拉进飞书群聊，让群里的人都能 @机器人提问，且猫回复时能 @发送者，区分不同用户。
+Agent Studio 目前的飞书接入只支持 **1v1 私聊（DM）**，operator希望把机器人拉进飞书群聊，让群里的人都能 @机器人提问，且猫回复时能 @发送者，区分不同用户。
 
 operator experience：
 > *"如果我们的飞书的机器人加入多个群，比如不同的人 at 你，我们需要区分不同的用户，以及加入不同的群，我们可以优化一下 🤔 这样的话得区分到底哪个群聊给哪个 thread 发了信息？"*
@@ -102,7 +102,7 @@ export interface FeishuInboundMessage {
    }
    ```
 
-3. **messageStore 写入时携带 sender**：在 Cat Café Web UI 中展示"来自群聊的 某某人"
+3. **messageStore 写入时携带 sender**：在 Agent Studio Web UI 中展示"来自群聊的 某某人"
 
 4. **thread 创建标题**：群聊自动创建 thread 时，标题应为 `飞书群聊 {群名/群ID}` 而非 `飞书 DM`
 
@@ -140,7 +140,7 @@ export interface FeishuInboundMessage {
 > operator 2026-03-25 提出：飞书应同时支持 Webhook 和 WebSocket 长连接两种模式，由operator在 IM Hub 配置面板选择，而不是非此即彼推翻现有实现。
 
 **背景**：
-- 当前 Cat Café 飞书接入仅支持 **Webhook 模式**（需要公网 IP / 反向代理）
+- 当前 Agent Studio 飞书接入仅支持 **Webhook 模式**（需要公网 IP / 反向代理）
 - 飞书官方提供 **WebSocket 长连接模式**（不需要公网 IP，客户端主动连飞书服务器）
 - `@larksuiteoapi/node-sdk`（我们已引入的 SDK）原生支持 `WSClient` 长连接
 - Lark（飞书国际版）**不支持**长连接，只能用 Webhook
@@ -211,7 +211,7 @@ if (connectionMode === 'websocket') {
 ### Phase B（公共层 Sender 身份透传） ✅
 - [x] AC-B1: ConnectorRouter.route() 接受可选 sender 参数
 - [x] AC-B2: ConnectorSource 携带 sender 信息存入 messageStore
-- [x] AC-B3: Cat Café Web UI 展示 sender 信息（"来自飞书群聊的 You"）
+- [x] AC-B3: Agent Studio Web UI 展示 sender 信息（"来自飞书群聊的 You"）
 - [x] AC-B4: 群聊自动创建 thread 标题为 `飞书群聊` 而非 `飞书 DM`
 - [x] AC-B5: 现有 DM / Telegram / 钉钉消息路由不受影响（sender 可选，不传 = 不展示）
 
@@ -285,7 +285,7 @@ if (connectionMode === 'websocket') {
 | KD-5 | Bot open_id 双策略获取 | 启动时调 `GET /open-apis/bot/v3/info` 自动获取 + `FEISHU_BOT_OPEN_ID` env 兜底。原因：open_id 是 app-scoped（同一 bot 不同 app token 看到不同 open_id，见 openclaw/openclaw#40768），env 兜底防 API 失败 | 2026-03-25 |
 | KD-6 | 发送者姓名通过 Contact API 获取 + 内存缓存 | `event.sender` 只有 `sender_id`（含 open_id/user_id/union_id），无 name 字段。需调 `GET /contact/v3/users/:open_id` 获取。用 Map 缓存避免重复调用。需 `contact:user.base:readonly` 权限 | 2026-03-25 |
 | KD-7 | @所有人（@_all）不触发 bot | operator确认："我@所有人的时候，bot我觉得应该不要响应，而是要明确@bot时候才响应"。`@_all` 在 mentions 中 key 为 `@_all`，与 `@_user_N` 不同，过滤即可 | 2026-03-25 |
-| KD-8 | ~~群聊中禁用 /命令~~ → 群聊支持 /命令 + 每群独立 IM Hub | 初版 KD-8 禁用了群聊 /command，operator实测发现 `/threads` 被猫猫"扮演系统"回复。PR #699 移除限制，群聊恢复 /slash 命令支持，Hub 标题含群名（`飞书群聊 · {群名} IM Hub`）区分多群 | 2026-03-25 |
+| KD-8 | ~~群聊中禁用 /命令~~ → 群聊支持 /命令 + 每群独立 IM Hub | 初版 KD-8 禁用了群聊 /command，operator实测发现 `/threads` 被智能体"扮演系统"回复。PR #699 移除限制，群聊恢复 /slash 命令支持，Hub 标题含群名（`飞书群聊 · {群名} IM Hub`）区分多群 | 2026-03-25 |
 | KD-9 | `@sender` 采用 message-level 绑定（`source.sender` 写入 messageStore）而非 thread-level lastSender | 原设计的 `lastSender` 是 thread 级覆盖存储，群聊并发时后到消息会覆盖先到的 sender，导致错 @。改用 message-level：每条入站消息的 `ConnectorSource.sender` 已持久化在 messageStore，deliver 时通过 `triggerMessageId` 回溯原始消息的 sender。详见 KD-9 技术设计章节 | 2026-03-25 |
 | KD-10 | Contact API + Chat API 放在 FeishuAdapter，不预抽服务 | `resolveSenderName(openId)` + `resolveChatName(chatId)` 带 TTL Map cache，直接放在 FeishuAdapter 内。只有第二个 connector 也需要时才抽 `FeishuContactService`。需权限：`contact:user.base:readonly` + `im:chat:readonly`（operator已配） | 2026-03-25 |
 | KD-11 | Connector source 队列禁止 merge | `source === 'connector'` 的消息直接禁止 merge（快速稳妥方案）。QueueEntry 新增可选 `senderMeta` 字段用于 UI 展示，但不参与 merge 判断。这避免群聊中不同 sender 的消息被合并 | 2026-03-25 |
@@ -410,7 +410,7 @@ FeishuAdapter.parseEvent()
 - **吸收方式**：**absorbed direction, manual-port execution**
 - **合入结果**：PR #871 (`96e87b13`) 已 merge
 
-之所以不直接 cherry-pick，是因为 cat-cafe 当前主干已经在同一组文件上有更新的 F134/F136 体系：
+之所以不直接 cherry-pick，是因为 agent-studio 当前主干已经在同一组文件上有更新的 F134/F136 体系：
 
 - IM Hub 已有 `FEISHU_CONNECTION_MODE` 与 mode-aware steps
 - 连接器敏感配置已有统一 `/api/config/secrets` + allowlist + hot-reload
@@ -471,11 +471,11 @@ Follow-up 验收口径：
             ├─ messageStore.append(source: { ...source, sender })
             │     → stored.id = "msg_abc123"  ← triggerMessageId
             │
-            └─ invokeTrigger.trigger(threadId, catId, userId, text, stored.id)
+            └─ invokeTrigger.trigger(threadId, agentId, userId, text, stored.id)
                  │
                  │  ... agent 执行 ...
                  │
-                 └─ outboundHook.deliver(threadId, content, catId, ..., triggerMessageId?)
+                 └─ outboundHook.deliver(threadId, content, agentId, ..., triggerMessageId?)
                       │
                       ├─ 从 messageStore 回溯 triggerMessageId 的 source.sender
                       │     → { id: 'ou_xxx', name: 'You' }
@@ -557,7 +557,7 @@ async route(
 async deliver(
   threadId: string,
   content: string,
-  catId?: CatId,
+  agentId?: AgentId,
   richBlocks?: RichBlock[],
   threadMeta?: ThreadMeta,
   origin?: MessageOrigin,
@@ -590,7 +590,7 @@ if (
   tail.source === input.source &&
   tail.source !== 'connector' &&  // NEW: connector 消息不 merge
   tail.intent === input.intent &&
-  arraysEqual(sorted(tail.targetCats), sorted(input.targetCats))
+  arraysEqual(sorted(tail.targetAgents), sorted(input.targetAgents))
 ) {
   // merge
 }
@@ -601,7 +601,7 @@ if (
 // ConnectorInvokeTrigger.enqueueWhileActive() — 新增 sender 参数
 private enqueueWhileActive(
   threadId: string,
-  catId: CatId,
+  agentId: AgentId,
   userId: string,
   message: string,
   messageId: string,
@@ -610,7 +610,7 @@ private enqueueWhileActive(
   const result = invocationQueue.enqueue({
     threadId, userId, content: message,
     source: 'connector',
-    targetCats: [catId],
+    targetAgents: [agentId],
     intent: 'execute',
     senderMeta: sender,  // NEW: 传入 sender 信息
   });
@@ -659,7 +659,7 @@ private enqueueWhileActive(
 ```json
 // Interactive Card (sendFormattedReply)
 {
-  "header": { "title": { "tag": "plain_text", "content": "🐱 回复 @You" } },
+  "header": { "title": { "tag": "plain_text", "content": "▶ 回复 @You" } },
   "elements": [
     { "tag": "markdown", "content": "<at id=ou_xxx></at> 你好，回答如下..." }
   ]

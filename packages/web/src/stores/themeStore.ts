@@ -17,7 +17,7 @@ import {
 } from '@/components/dev/oklch-tuner-engine';
 import { apiFetch } from '@/utils/api-client';
 
-const LS_KEY = 'cat-cafe:themes';
+const LS_KEY = 'agent-studio:themes';
 const MAX_CUSTOM = 2;
 const NO_HC: HcOverride = { on: false, hue: 0, chroma: 0 };
 /* Bump when INIT defaults change in a way that user's persisted built-in
@@ -46,7 +46,7 @@ interface ThemeState {
 /* ── Persistence helpers ── */
 function readNextThemesPreference(): 'light' | 'dark' | null {
   /* Migration path (review-#784 P2): upgrading users from old ActivityBar theme
-   * toggle have a persisted next-themes value but no `cat-cafe:themes` key yet.
+   * toggle have a persisted next-themes value but no `agent-studio:themes` key yet.
    * Default activeId to whatever next-themes recorded so we don't silently flip
    * returning dark users back to light on first load. */
   if (typeof window === 'undefined') return null;

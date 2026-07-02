@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { describe, it } from 'node:test';
@@ -116,7 +116,7 @@ describe('GitHubRepoWebhookHandler', () => {
   const CONFIG = {
     webhookSecret: SECRET,
     repoAllowlist: ['zts212653/clowder-ai'],
-    inboxCatId: 'cat-maine-coon',
+    inboxAgentId: 'agent-code-reviewer',
     defaultUserId: 'user-maintainer',
   };
 
@@ -323,9 +323,9 @@ describe('GitHubRepoWebhookHandler', () => {
     await handler.handleWebhook(body, headers, raw);
 
     assert.equal(triggeredCalls.length, 1);
-    const [threadId, catId] = triggeredCalls[0];
+    const [threadId, agentId] = triggeredCalls[0];
     assert.ok(threadId.startsWith('thread-'));
-    assert.equal(catId, 'cat-maine-coon');
+    assert.equal(agentId, 'agent-code-reviewer');
   });
 
   it('skips unhandled event types', async () => {

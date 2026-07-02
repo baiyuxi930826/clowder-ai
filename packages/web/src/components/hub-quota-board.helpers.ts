@@ -1,21 +1,21 @@
-import type { CatInvocationInfo, ThreadState } from '@/stores/chat-types';
+import type { AgentInvocationInfo, ThreadState } from '@/stores/chat-types';
 
 export type QuotaUtilizationLevel = 'ok' | 'warn' | 'high' | 'critical';
 
-export interface CatQuotaSnapshot {
-  catId: string;
+export interface AgentQuotaSnapshot {
+  agentId: string;
   threadId: string;
   updatedAt: number;
-  invocation: CatInvocationInfo;
+  invocation: AgentInvocationInfo;
 }
 
 interface CollectQuotaInput {
   currentThreadId: string;
-  activeCatInvocations: Record<string, CatInvocationInfo>;
+  activeAgentInvocations: Record<string, AgentInvocationInfo>;
   threadStates: Record<string, ThreadState>;
 }
 
-function hasQuotaTelemetry(invocation: CatInvocationInfo): boolean {
+function hasQuotaTelemetry(invocation: AgentInvocationInfo): boolean {
   const usage = invocation.usage;
   const hasUsage = Boolean(
     usage &&
@@ -41,7 +41,7 @@ function hasQuotaTelemetry(invocation: CatInvocationInfo): boolean {
   return hasUsage || hasRateLimit || hasContextHealth;
 }
 
-function resolveUpdatedAt(invocation: CatInvocationInfo, fallbackLastActivity = 0): number {
+function resolveUpdatedAt(invocation: AgentInvocationInfo, fallbackLastActivity = 0): number {
   const measuredAt = invocation.contextHealth?.measuredAt;
   const hasQuotaTelemetryTimestamp = typeof measuredAt === 'number' && measuredAt > 0;
 
@@ -54,29 +54,29 @@ function resolveUpdatedAt(invocation: CatInvocationInfo, fallbackLastActivity = 
   return Math.max(fallbackLastActivity, 0);
 }
 
-function hasTelemetryTimestamp(invocation: CatInvocationInfo): boolean {
+function hasTelemetryTimestamp(invocation: AgentInvocationInfo): boolean {
   const measuredAt = invocation.contextHealth?.measuredAt;
   return typeof measuredAt === 'number' && measuredAt > 0;
 }
 
-export function collectLatestQuotaByCat(input: CollectQuotaInput): Record<string, CatQuotaSnapshot> {
-  const { currentThreadId, activeCatInvocations, threadStates } = input;
-  const result: Record<string, CatQuotaSnapshot> = {};
+export function collectLatestQuotaByAgent(input: CollectQuotaInput): Record<string, AgentQuotaSnapshot> {
+  const { currentThreadId, activeAgentInvocations, threadStates } = input;
+  const result: Record<string, AgentQuotaSnapshot> = {};
   const activeThreadLastActivity = threadStates[currentThreadId]?.lastActivity ?? 0;
 
-  const upsert = (threadId: string, catId: string, invocation: CatInvocationInfo, fallbackLastActivity = 0) => {
+  const upsert = (threadId: string, agentId: string, invocation: AgentInvocationInfo, fallbackLastActivity = 0) => {
     if (!hasQuotaTelemetry(invocation)) return;
 
     const updatedAt = resolveUpdatedAt(invocation, fallbackLastActivity);
-    const current = result[catId];
+    const current = result[agentId];
     if (!current) {
-      result[catId] = { catId, threadId, updatedAt, invocation };
+      result[agentId] = { agentId, threadId, updatedAt, invocation };
       return;
     }
     const incomingHasTelemetry = hasTelemetryTimestamp(invocation);
     const currentHasTelemetry = hasTelemetryTimestamp(current.invocation);
     if (incomingHasTelemetry && !currentHasTelemetry) {
-      result[catId] = { catId, threadId, updatedAt, invocation };
+      result[agentId] = { agentId, threadId, updatedAt, invocation };
       return;
     }
     if (!incomingHasTelemetry && currentHasTelemetry) {
@@ -86,7 +86,7 @@ export function collectLatestQuotaByCat(input: CollectQuotaInput): Record<string
       const incomingIsCurrent = threadId === currentThreadId;
       const currentIsCurrent = current.threadId === currentThreadId;
       if (incomingIsCurrent && !currentIsCurrent) {
-        result[catId] = { catId, threadId, updatedAt, invocation };
+        result[agentId] = { agentId, threadId, updatedAt, invocation };
         return;
       }
       if (!incomingIsCurrent && currentIsCurrent) {
@@ -94,22 +94,22 @@ export function collectLatestQuotaByCat(input: CollectQuotaInput): Record<string
       }
     }
     if (updatedAt > current.updatedAt) {
-      result[catId] = { catId, threadId, updatedAt, invocation };
+      result[agentId] = { agentId, threadId, updatedAt, invocation };
       return;
     }
     if (updatedAt === current.updatedAt && threadId === currentThreadId && current.threadId !== currentThreadId) {
-      result[catId] = { catId, threadId, updatedAt, invocation };
+      result[agentId] = { agentId, threadId, updatedAt, invocation };
     }
   };
 
-  for (const [catId, invocation] of Object.entries(activeCatInvocations)) {
-    upsert(currentThreadId, catId, invocation, activeThreadLastActivity);
+  for (const [agentId, invocation] of Object.entries(activeAgentInvocations)) {
+    upsert(currentThreadId, agentId, invocation, activeThreadLastActivity);
   }
 
   for (const [threadId, state] of Object.entries(threadStates)) {
     if (threadId === currentThreadId) continue;
-    for (const [catId, invocation] of Object.entries(state.catInvocations)) {
-      upsert(threadId, catId, invocation, state.lastActivity);
+    for (const [agentId, invocation] of Object.entries(state.agentInvocations)) {
+      upsert(threadId, agentId, invocation, state.lastActivity);
     }
   }
 

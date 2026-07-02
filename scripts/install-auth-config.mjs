@@ -3,8 +3,8 @@
 /**
  * F340: Auth config installer — writes directly to accounts + credentials.
  *
- * Storage: {projectRoot}/.cat-cafe/accounts.json + credentials.json (project-local by default).
- * Override: CAT_CAFE_GLOBAL_CONFIG_ROOT env → uses that root instead.
+ * Storage: {projectRoot}/.agent-studio/accounts.json + credentials.json (project-local by default).
+ * Override: AGENT_STUDIO_GLOBAL_CONFIG_ROOT env → uses that root instead.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -26,9 +26,9 @@ const BUILTIN_ACCOUNT_SPECS = [
   { id: 'opencode', displayName: 'OpenCode', client: 'opencode', models: ['claude-opus-4-6', 'claude-sonnet-4-5'] },
 ];
 
-const CONFIG_SUBDIR = '.cat-cafe';
-const TEST_SANDBOX_ENV = 'CAT_CAFE_TEST_SANDBOX';
-const TEST_SANDBOX_ALLOW_UNSAFE_ROOT_ENV = 'CAT_CAFE_TEST_SANDBOX_ALLOW_UNSAFE_ROOT';
+const CONFIG_SUBDIR = '.agent-studio';
+const TEST_SANDBOX_ENV = 'AGENT_STUDIO_TEST_SANDBOX';
+const TEST_SANDBOX_ALLOW_UNSAFE_ROOT_ENV = 'AGENT_STUDIO_TEST_SANDBOX_ALLOW_UNSAFE_ROOT';
 const BUILTIN_ACCOUNT_REFS = new Set([
   'claude',
   'codex',
@@ -60,7 +60,7 @@ const INSTALLER_ACCOUNT_REFS = new Set([
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // Set by CLI entry point — determines where accounts/credentials are stored
-// when CAT_CAFE_GLOBAL_CONFIG_ROOT is not set (matches runtime behavior).
+// when AGENT_STUDIO_GLOBAL_CONFIG_ROOT is not set (matches runtime behavior).
 let _activeProjectDir = '';
 
 function usage() {
@@ -137,7 +137,7 @@ function applyEnvChanges(envFile, setPairs, deleteKeys) {
 // ── Global file helpers ──
 
 function resolveGlobalRoot() {
-  const envRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+  const envRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
   if (envRoot) return path.resolve(envRoot);
   if (_activeProjectDir) return path.resolve(_activeProjectDir);
   return activeHomeDir();
@@ -152,7 +152,7 @@ function assertSafeTestConfigRoot(targetRoot, source) {
   if (process.env[TEST_SANDBOX_ALLOW_UNSAFE_ROOT_ENV] === '1') return;
 
   const resolvedTarget = path.resolve(targetRoot);
-  const resolvedHome = path.resolve(process.env.CAT_CAFE_TEST_REAL_HOME || activeHomeDir());
+  const resolvedHome = path.resolve(process.env.AGENT_STUDIO_TEST_REAL_HOME || activeHomeDir());
   const unsafeTargets = [];
   if (resolvedTarget === REPO_ROOT) unsafeTargets.push(`repo root (${REPO_ROOT})`);
   if (resolvedTarget === resolvedHome) unsafeTargets.push(`HOME (${resolvedHome})`);
@@ -160,7 +160,7 @@ function assertSafeTestConfigRoot(targetRoot, source) {
 
   throw new Error(
     `[test sandbox] Refusing ${source} write/migration against ${unsafeTargets.join(' / ')}. ` +
-      'Use a temp project root or explicit CAT_CAFE_GLOBAL_CONFIG_ROOT for isolation.',
+      'Use a temp project root or explicit AGENT_STUDIO_GLOBAL_CONFIG_ROOT for isolation.',
   );
 }
 
@@ -372,7 +372,7 @@ function collectRootCatalogAccountKeys(value, refs) {
 function readProjectAccountRefs(projectDir) {
   const refs = new Set();
   if (!projectDir) return refs;
-  const catalogFile = path.join(projectDir, CONFIG_SUBDIR, 'cat-catalog.json');
+  const catalogFile = path.join(projectDir, CONFIG_SUBDIR, 'agent-catalog.json');
   if (!existsSync(catalogFile)) return refs;
   try {
     const catalog = readJson(catalogFile, {});
@@ -518,7 +518,7 @@ function setClientAuth(client, mode, options) {
 }
 
 /** Scan a catalog file for variants bound to the given accountRef. */
-function findBoundCats(catalogFile, profileId) {
+function findBoundAgents(catalogFile, profileId) {
   if (!existsSync(catalogFile)) return [];
   let catalog;
   try {
@@ -529,11 +529,11 @@ function findBoundCats(catalogFile, profileId) {
       `Cannot verify whether ${profileId} is still referenced; failed to parse ${catalogFile}: ${message}`,
     );
   }
-  return (catalog?.breeds ?? [])
-    .flatMap((breed) =>
-      (breed?.variants ?? [])
+  return (catalog?.roles ?? [])
+    .flatMap((role) =>
+      (role?.variants ?? [])
         .filter((v) => v?.accountRef?.trim?.() === profileId)
-        .map((v) => v?.catId?.trim?.() || breed?.catId?.trim?.() || breed?.id?.trim?.() || profileId),
+        .map((v) => v?.agentId?.trim?.() || role?.agentId?.trim?.() || role?.id?.trim?.() || profileId),
     )
     .filter((v) => typeof v === 'string' && v.length > 0);
 }
@@ -542,9 +542,9 @@ function removeClientAuth(client, profileId, projectDir, { force = false } = {})
   assertSafeTestConfigRoot(resolveGlobalRoot(), 'install-auth-config.removeClientAuth');
   // Step 1: Check the passed project for bindings — block if still in use.
   if (projectDir) {
-    const bound = findBoundCats(path.join(projectDir, CONFIG_SUBDIR, 'cat-catalog.json'), profileId);
+    const bound = findBoundAgents(path.join(projectDir, CONFIG_SUBDIR, 'agent-catalog.json'), profileId);
     if (bound.length > 0) {
-      throw new Error(`Cannot remove ${profileId}; still referenced by runtime cats: ${bound.join(', ')}`);
+      throw new Error(`Cannot remove ${profileId}; still referenced by runtime agents: ${bound.join(', ')}`);
     }
   }
 

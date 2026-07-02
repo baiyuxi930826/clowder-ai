@@ -1,4 +1,4 @@
-import type { GameView } from '@cat-cafe/shared';
+import type { GameView } from '@agent-studio/shared';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -14,8 +14,8 @@ const mockView: GameView = {
   currentPhase: 'day_discuss',
   round: 1,
   seats: [
-    { seatId: 'P1', actorType: 'cat', actorId: 'opus', displayName: '宪宪', alive: true },
-    { seatId: 'P2', actorType: 'cat', actorId: 'codex', displayName: '砚砚', alive: true },
+    { seatId: 'P1', actorType: 'agent', actorId: 'opus', displayName: '宪宪', alive: true },
+    { seatId: 'P2', actorType: 'agent', actorId: 'codex', displayName: '砚砚', alive: true },
   ],
   visibleEvents: [],
   config: { timeoutMs: 120000, voiceMode: false, humanRole: 'player' as const },

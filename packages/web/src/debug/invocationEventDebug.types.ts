@@ -26,7 +26,7 @@ export const EVENT_KEYS = [
   'queuePaused',
   'hasActiveInvocation',
   'reason',
-  'catId',
+  'agentId',
   'actorId',
   'messageId',
   'existingMessageId',
@@ -60,7 +60,7 @@ export type StoredDebugEvent = {
   queuePaused?: boolean;
   hasActiveInvocation?: boolean;
   reason?: string;
-  catId?: string;
+  agentId?: string;
   actorId?: string;
   messageId?: string;
   existingMessageId?: string | null;

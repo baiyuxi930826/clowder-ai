@@ -25,7 +25,7 @@ export const promptCaptureRoutes: FastifyPluginAsync = async (app) => {
     return {
       enabled: isPromptCaptureEnabled(),
       mode: process.env.PROMPT_CAPTURE ?? 'off',
-      catFilter: process.env.PROMPT_CAPTURE_CATS ?? null,
+      agentFilter: process.env.PROMPT_CAPTURE_AGENTS ?? null,
       ...store.stats(),
     };
   });

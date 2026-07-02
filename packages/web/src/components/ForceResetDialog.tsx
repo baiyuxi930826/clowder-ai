@@ -78,30 +78,30 @@ export function ForceResetDialog({ open, busy = false, onCancel, onConfirm }: Fo
       aria-modal="true"
       aria-label="强制重置这个对话"
       className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      style={{ backgroundColor: 'color-mix(in srgb, var(--cafe-text) 32%, transparent)' }}
+      style={{ backgroundColor: 'color-mix(in srgb, var(--studio-text) 32%, transparent)' }}
     >
-      <div className="w-full max-w-sm rounded-2xl overflow-hidden bg-cafe-surface-elevated shadow-xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-cafe">
-          <h3 className="text-sm font-bold" style={{ color: 'var(--cafe-text)' }}>
+      <div className="w-full max-w-sm rounded-2xl overflow-hidden bg-studio-surface-elevated shadow-xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-studio">
+          <h3 className="text-sm font-bold" style={{ color: 'var(--studio-text)' }}>
             强制重置这个对话？
           </h3>
           <button
             type="button"
             onClick={onCancel}
             aria-label="关闭"
-            className="text-cafe-muted hover:text-cafe-secondary transition-colors"
+            className="text-studio-muted hover:text-studio-secondary transition-colors"
           >
             <IconClose />
           </button>
         </div>
 
-        <div className="px-5 py-4 flex flex-col gap-3" style={{ color: 'var(--cafe-text)' }}>
+        <div className="px-5 py-4 flex flex-col gap-3" style={{ color: 'var(--studio-text)' }}>
           <div className="flex gap-2.5 items-start text-sm">
             <span style={{ color: 'var(--semantic-critical)' }}>
               <IconBan />
             </span>
             <span>
-              <b className="font-semibold">会做什么：</b>取消这个对话里所有正在运行的猫，清掉卡住的“正在回复中”。
+              <b className="font-semibold">会做什么：</b>取消这个对话里所有正在运行的 Agent，清掉卡住的“正在回复中”。
             </span>
           </div>
           <div className="flex gap-2.5 items-start text-sm">
@@ -113,22 +113,22 @@ export function ForceResetDialog({ open, busy = false, onCancel, onConfirm }: Fo
             </span>
           </div>
           <div className="flex gap-2.5 items-start text-sm">
-            <span style={{ color: 'var(--cafe-text-secondary)' }}>
+            <span style={{ color: 'var(--studio-text-secondary)' }}>
               <IconInfo />
             </span>
             <span>
-              <b className="font-semibold">何时用：</b>仅在猫卡死、点「停止」也没反应时的最后手段。
+              <b className="font-semibold">何时用：</b>仅在Agent 卡死、点「停止」也没反应时的最后手段。
             </span>
           </div>
         </div>
 
-        <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-cafe">
+        <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-studio">
           <button
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="rounded-xl px-4 py-2 text-sm font-semibold border border-cafe bg-cafe-surface-elevated"
-            style={{ color: 'var(--cafe-text)' }}
+            className="rounded-xl px-4 py-2 text-sm font-semibold border border-studio bg-studio-surface-elevated"
+            style={{ color: 'var(--studio-text)' }}
           >
             取消
           </button>

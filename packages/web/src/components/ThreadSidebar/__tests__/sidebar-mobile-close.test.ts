@@ -24,7 +24,7 @@ const mockStore: Record<string, unknown> = {
   isLoadingThreads: false,
   setLoadingThreads: vi.fn(),
   updateThreadTitle: vi.fn(),
-  getThreadState: () => ({ catStatuses: {}, unreadCount: 0 }),
+  getThreadState: () => ({ agentStatuses: {}, unreadCount: 0 }),
   updateThreadPin: vi.fn(),
   updateThreadFavorite: vi.fn(),
   fetchGlobalBubbleDefaults: vi.fn(),

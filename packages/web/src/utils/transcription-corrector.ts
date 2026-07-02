@@ -9,7 +9,7 @@
  *   3. Whitespace collapse + trim
  */
 
-import { escapeRegExp } from '@cat-cafe/shared';
+import { escapeRegExp } from '@agent-studio/shared';
 import terms from './voice-terms.json';
 
 export type TermEntry = readonly [RegExp, string];
@@ -57,12 +57,12 @@ function buildSpeechMentionPattern(aliases: string[]): RegExp {
   );
 }
 
-// Starts empty; refreshSpeechAliases() populates after /api/cats fetch
+// Starts empty; refreshSpeechAliases() populates after /api/agents fetch
 let _speechMentionPattern = buildSpeechMentionPattern([]);
 
-/** Refresh speech mention aliases from dynamic cat data (called by useCatData) */
-export function refreshSpeechAliases(cats: Array<{ mentionPatterns: string[] }>): void {
-  const aliases = Array.from(new Set(cats.flatMap((cat) => cat.mentionPatterns.map((p) => p.replace(/^@/, ''))))).sort(
+/** Refresh speech mention aliases from dynamic agent data (called by useAgentData) */
+export function refreshSpeechAliases(agents: Array<{ mentionPatterns: string[] }>): void {
+  const aliases = Array.from(new Set(agents.flatMap((agent) => agent.mentionPatterns.map((p) => p.replace(/^@/, ''))))).sort(
     (a, b) => b.length - a.length,
   );
   _speechMentionPattern = buildSpeechMentionPattern(aliases);

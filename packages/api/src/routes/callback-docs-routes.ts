@@ -1,7 +1,7 @@
 /**
  * Callback Documentation Routes
  * On-demand fallback endpoints for MCP callback API reference and rich block
- * usage rules. Primary source of truth is in cat-cafe-skills/ (Skills system).
+ * usage rules. Primary source of truth is in agent-studio-skills/ (Skills system).
  *
  * These endpoints are unauthenticated — they serve static documentation
  * that is safe to expose. Kept as fallback for when skills are not readable.
@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyPluginAsync } from 'fastify';
-import { RICH_BLOCK_RULES } from '../domains/cats/services/context/rich-block-rules.js';
+import { RICH_BLOCK_RULES } from '../domains/agents/services/context/rich-block-rules.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -21,10 +21,10 @@ function stripFrontmatter(content: string): string {
   return match ? content.slice(match[0].length).trimStart() : content;
 }
 
-/** Resolve path to a refs file in cat-cafe-skills/refs/. */
+/** Resolve path to a refs file in agent-studio-skills/refs/. */
 function refsPath(fileName: string): string {
   // From packages/api/src/routes/ → go up 4 levels to project root
-  return resolve(__dirname, '..', '..', '..', '..', 'cat-cafe-skills', 'refs', fileName);
+  return resolve(__dirname, '..', '..', '..', '..', 'agent-studio-skills', 'refs', fileName);
 }
 
 /**
@@ -47,7 +47,7 @@ export const registerCallbackDocsRoutes: FastifyPluginAsync = async (app) => {
       return { instructions };
     } catch {
       reply.code(503);
-      return { error: 'Refs file not readable. Ensure cat-cafe-skills/refs/mcp-callbacks.md exists.' };
+      return { error: 'Refs file not readable. Ensure agent-studio-skills/refs/mcp-callbacks.md exists.' };
     }
   });
 };

@@ -9,8 +9,8 @@ import type {
   TriageBucket,
   TriageIntentCardInput,
   TriageResult,
-} from '@cat-cafe/shared';
-import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
+} from '@agent-studio/shared';
+import { generateSortableId } from '../agents/services/stores/ports/MessageStore.js';
 
 export function computeBucket(
   scores: TriageIntentCardInput,

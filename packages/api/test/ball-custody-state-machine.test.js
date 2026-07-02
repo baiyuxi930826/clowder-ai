@@ -28,7 +28,7 @@ function snap(over = {}) {
 describe('ball-custody transition — 球流转', () => {
   it('ball.handed 从任意状态换 holder → active（resolved=reopen）', () => {
     for (const from of ALL_BALL_STATES) {
-      assert.deepStrictEqual(transition(from, ev('ball.handed', { payload: { toCatId: 'opus' } }), snap()), {
+      assert.deepStrictEqual(transition(from, ev('ball.handed', { payload: { toAgentId: 'opus' } }), snap()), {
         ok: true,
         next: 'active',
       });
@@ -66,7 +66,7 @@ describe('ball-custody transition — 球流转', () => {
 describe('ball-custody transition — hold 守卫', () => {
   it('ball.held 从 active → active（heldUntil 由 projector 设）', () => {
     assert.deepStrictEqual(
-      transition('active', ev('ball.held', { payload: { catId: 'opus', fireAt: 99_999 } }), snap()),
+      transition('active', ev('ball.held', { payload: { agentId: 'opus', fireAt: 99_999 } }), snap()),
       {
         ok: true,
         next: 'active',
@@ -156,7 +156,7 @@ describe('INV-10 完整性穷举：全 state × event 无未定义', () => {
       for (const kind of ALL_BALL_EVENT_KINDS) {
         const r = transition(
           state,
-          ev(kind, { payload: { intent: 'handoff', fireAt: 1, toCatId: 'x', reason: 'r' } }),
+          ev(kind, { payload: { intent: 'handoff', fireAt: 1, toAgentId: 'x', reason: 'r' } }),
           snap({ heldUntil: 1, lastStateChangeAt: 0 }),
         );
         assert.ok('ok' in r);

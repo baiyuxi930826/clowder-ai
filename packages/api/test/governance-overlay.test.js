@@ -5,16 +5,16 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 const { initGovernanceOverlay, getGovernanceDigest } = await import(
-  '../dist/domains/cats/services/context/SystemPromptBuilder.js'
+  '../dist/domains/agents/services/context/SystemPromptBuilder.js'
 );
 
 async function withTempWorkspace(setupFn, testFn) {
   const tmp = join(tmpdir(), `governance-overlay-test-${Date.now()}`);
-  const refsDir = join(tmp, 'cat-cafe-skills', 'refs');
+  const refsDir = join(tmp, 'agent-studio-skills', 'refs');
   await mkdir(refsDir, { recursive: true });
   await writeFile(join(tmp, 'pnpm-workspace.yaml'), '');
   const sharedRules = await readFile(
-    new URL('../../../cat-cafe-skills/refs/shared-rules.md', import.meta.url),
+    new URL('../../../agent-studio-skills/refs/shared-rules.md', import.meta.url),
     'utf-8',
   );
   await writeFile(join(refsDir, 'shared-rules.md'), sharedRules);

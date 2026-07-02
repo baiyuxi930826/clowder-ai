@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { TASK_TOOL_NAMES, normalizeTaskStatus, extractTaskProgress } = await import(
-  '../dist/domains/cats/services/agents/invocation/invoke-helpers.js'
+  '../dist/domains/agents/services/agents/invocation/invoke-helpers.js'
 );
 
 // ── F055-fix: TASK_TOOL_NAMES includes lowercase 'todowrite' (opencode variant) ──

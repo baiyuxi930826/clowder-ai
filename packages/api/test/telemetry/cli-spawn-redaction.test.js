@@ -57,7 +57,7 @@ test('F152: TelemetryRedactor classification', async () => {
   // Class A: credentials
   assert.ok(isClassA('authorization'));
   assert.ok(isClassA('callbackToken'));
-  assert.ok(isClassA('CAT_CAFE_CALLBACK_TOKEN'));
+  assert.ok(isClassA('AGENT_STUDIO_CALLBACK_TOKEN'));
   assert.equal(redactValue('authorization', 'Bearer xxx'), '[REDACTED]');
 
   // Class B: business content

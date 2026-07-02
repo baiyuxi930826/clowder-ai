@@ -11,7 +11,7 @@ describe('signal sources loader', () => {
   let prevSignalsRoot;
 
   beforeEach(() => {
-    tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-signals-'));
+    tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-signals-'));
     prevSignalsRoot = process.env.SIGNALS_ROOT_DIR;
     process.env.SIGNALS_ROOT_DIR = tempRoot;
   });
@@ -105,7 +105,7 @@ describe('signal sources loader', () => {
     process.env.SIGNALS_ROOT_DIR = '';
 
     const paths = resolveSignalPaths();
-    const expectedRoot = join(homedir(), '.cat-cafe', 'signals');
+    const expectedRoot = join(homedir(), '.agent-studio', 'signals');
 
     assert.equal(paths.rootDir, expectedRoot);
   });

@@ -1,7 +1,7 @@
 ---
 feature_ids: [F079]
 related_features: [F061]
-topics: [collaboration, play-mode, rich-block, at-cat, connector]
+topics: [collaboration, play-mode, rich-block, at-agent, connector]
 doc_kind: spec
 created: 2026-03-07
 status: done
@@ -27,7 +27,7 @@ status: done
 - WebSocket 广播: `vote_started`, `vote_cast`, `vote_closed`
 - Rich block tally 生成
 
-**Phase 1 问题**：前端 UX 极差（CLI 单行解析、没有通知猫猫、手动 cast/end）。
+**Phase 1 问题**：前端 UX 极差（CLI 单行解析、没有通知智能体、手动 cast/end）。
 
 ### Phase 2 Spec (本次重写)
 
@@ -39,7 +39,7 @@ status: done
 VoteConfigModal 弹窗打开
   ├── 投票问题（textarea，必填）
   ├── 选项列表（动态增删，≥2 个，可拖拽排序）
-  ├── CatSelector（复用现有组件，选哪些猫参与投票）
+  ├── AgentSelector（复用现有组件，选哪些猫参与投票）
   │   └── 含 AT 猫（antigravity, antig-opus）
   ├── 匿名/实名 toggle（默认实名）
   └── 超时时间 select（30s / 1min / 2min / 5min，默认 2min）
@@ -47,12 +47,12 @@ VoteConfigModal 弹窗打开
 用户点「发起投票」
     ↓
 POST /api/threads/:threadId/vote/start
-  body: { question, options, anonymous, timeoutSec, voters: CatId[] }
+  body: { question, options, anonymous, timeoutSec, voters: AgentId[] }
     ↓
 系统自动 @ 每只被选中的猫，发投票通知消息：
   "🗳️ 投票请求：{question}\n选项：{options.join(' | ')}\n请回复 [VOTE:你的选项]"
     ↓
-猫猫回复消息中包含 [VOTE:选项]
+智能体回复消息中包含 [VOTE:选项]
     ↓
 路由层 regex 拦截：/\[VOTE:(.+?)\]/
   → 调用 POST /vote 记录投票
@@ -81,7 +81,7 @@ POST /api/threads/:threadId/vote/start
 │                                │
 │  问题                          │
 │  ┌──────────────────────────┐  │
-│  │ 谁是最会撒娇的猫猫？      │  │
+│  │ 谁是最会撒娇的智能体？      │  │
 │  └──────────────────────────┘  │
 │                                │
 │  选项                          │
@@ -92,8 +92,8 @@ POST /api/threads/:threadId/vote/start
 │  │ + 添加选项               │  │
 │  └──────────────────────────┘  │
 │                                │
-│  参与投票的猫猫                 │
-│  [CatSelector 复用]            │
+│  参与投票的智能体                 │
+│  [AgentSelector 复用]            │
 │  ● opus  ● sonnet  ● codex    │
 │  ● gemini  ● antigravity      │
 │  ● antig-opus                  │
@@ -125,25 +125,25 @@ Thread 有活跃投票时，在 ChatInput 区域上方显示：
 
 ```typescript
 // POST /vote/start body 新增
-voters?: CatId[];  // 参与投票的猫猫列表
+voters?: AgentId[];  // 参与投票的智能体列表
 ```
 
 发起后系统自动给每只 voter 发一条投票请求消息（走现有 message append + agent routing）。
 
 #### 2. 路由层 [VOTE:xxx] 拦截
 
-在 `AgentRouter` 或 message processing pipeline 中，对猫猫回复做 regex 匹配：
+在 `AgentRouter` 或 message processing pipeline 中，对智能体回复做 regex 匹配：
 
 ```typescript
 const VOTE_PATTERN = /\[VOTE:(.+?)\]/;
 const match = content.match(VOTE_PATTERN);
 if (match && threadHasActiveVote(threadId)) {
-  await castVote(threadId, catId, match[1].trim());
+  await castVote(threadId, agentId, match[1].trim());
 }
 ```
 
 拦截后：
-- 原消息正常显示（猫猫可能还说了别的话）
+- 原消息正常显示（智能体可能还说了别的话）
 - 投票计入 votingState
 - 检查是否全员投完 → 自动 close
 
@@ -165,7 +165,7 @@ const timer = setTimeout(async () => {
 #### 4. AT 猫支持
 
 AT 猫（antigravity, antig-opus）通过 CDP bridge 通信，回复文本一样经过 message pipeline → `[VOTE:xxx]` regex 同样生效。无需特殊处理，但需要：
-- CatSelector 中正确显示 AT 猫（已有）
+- AgentSelector 中正确显示 AT 猫（已有）
 - 投票通知消息能路由到 AT 猫（复用现有 @ mention routing）
 
 ## Acceptance Criteria
@@ -174,7 +174,7 @@ AT 猫（antigravity, antig-opus）通过 CDP bridge 通信，回复文本一样
 - [x] AC-A2: 匿名模式 strip identity（Phase 1 已完成）
 - [x] AC-A3: Deadline enforcement（Phase 1 已完成）
 - [x] AC-A4: `/vote` 命令打开 VoteConfigModal 弹窗
-- [x] AC-A5: 弹窗含：问题、选项增删、CatSelector、匿名 toggle、超时 select
+- [x] AC-A5: 弹窗含：问题、选项增删、AgentSelector、匿名 toggle、超时 select
 - [x] AC-A6: 发起后系统自动 @ 每只被选中的猫发投票通知
 - [x] AC-A7: 路由层 regex 拦截 `[VOTE:xxx]` 自动计票
 - [x] AC-A8: 全员投完自动 close + 生成 rich block card
@@ -189,7 +189,7 @@ AT 猫（antigravity, antig-opus）通过 CDP bridge 通信，回复文本一样
 
 当前投票结果是 rich block card 嵌在 `userId: 'system'` 的消息里，渲染为普通 system message。
 operator要求投票结果像 **GitHub Review 通知**那样，有独立的 connector 气泡：
-- 左对齐、独立配色主题（区别于猫猫消息和系统消息）
+- 左对齐、独立配色主题（区别于智能体消息和系统消息）
 - 自带图标 + 标签头（如 🗳️ + "投票结果"）
 - 结构化字段展示
 
@@ -199,7 +199,7 @@ operator要求投票结果像 **GitHub Review 通知**那样，有独立的 conn
 ### Scope
 
 **后端**：
-- vote close 时，message 从 `{ userId: 'system', extra: { rich } }` 改为 `{ userId: 'system', catId: null, source: { connector: 'vote-result', label: '投票结果', icon: '🗳️' } }`
+- vote close 时，message 从 `{ userId: 'system', extra: { rich } }` 改为 `{ userId: 'system', agentId: null, source: { connector: 'vote-result', label: '投票结果', icon: '🗳️' } }`
 - 结果数据放 `contentBlocks` 或保留 `extra.rich`（取决于 ConnectorBubble 渲染路径）
 
 **前端**：
@@ -218,22 +218,22 @@ operator要求投票结果像 **GitHub Review 通知**那样，有独立的 conn
 
 Thread `[thread-id]` (2026-03-08 07:25) — operator看到手动发的投票汇总消息后提出
 
-## Gap 4: 猫猫发起投票（MCP 工具）
+## Gap 4: 智能体发起投票（MCP 工具）
 
 ### Why
 
-当前只有operator通过 UI `/vote` 命令发起投票。猫猫在协作讨论中需要集体决策时（如"这个 API 用 REST 还是 GraphQL？"），无法自主发起投票，必须请operator操作。
+当前只有operator通过 UI `/vote` 命令发起投票。智能体在协作讨论中需要集体决策时（如"这个 API 用 REST 还是 GraphQL？"），无法自主发起投票，必须请operator操作。
 
 ### Scope
 
-新增 MCP 工具 `cat_cafe_start_vote`，让猫猫通过 MCP 调用发起投票，复用现有 vote API：
+新增 MCP 工具 `agent_studio_start_vote`，让智能体通过 MCP 调用发起投票，复用现有 vote API：
 
 ```typescript
-// MCP tool: cat_cafe_start_vote
+// MCP tool: agent_studio_start_vote
 {
   question: string;       // 投票问题
   options: string[];      // ≥2 个选项
-  voters: CatId[];        // 参与投票的猫猫
+  voters: AgentId[];        // 参与投票的智能体
   anonymous?: boolean;    // 默认 false
   timeoutSec?: number;    // 默认 120
 }
@@ -241,39 +241,39 @@ Thread `[thread-id]` (2026-03-08 07:25) — operator看到手动发的投票汇�
 
 **后端**：
 - 新增 MCP tool handler，调用现有 `POST /vote/start` 逻辑
-- `createdBy` 设为发起的 catId（不是 'system'）
+- `createdBy` 设为发起的 agentId（不是 'system'）
 - 投票通知消息复用现有 `buildVoteNotification` + routing
 
 **提示词**：
-- Skills 中告知猫猫有 `cat_cafe_start_vote` 工具
+- Skills 中告知智能体有 `agent_studio_start_vote` 工具
 - 使用场景：多猫讨论需要投票决策时
 
 ### Acceptance Criteria
 
-- [ ] MCP 工具 `cat_cafe_start_vote` 可被猫猫调用
+- [ ] MCP 工具 `agent_studio_start_vote` 可被智能体调用
 - [ ] 复用现有 vote API（不重复实现）
-- [ ] 发起者为 catId，不是 'system'
+- [ ] 发起者为 agentId，不是 'system'
 - [ ] 投票通知正确路由到 voters
-- [ ] Skills/提示词更新，猫猫知道有这个工具
+- [ ] Skills/提示词更新，智能体知道有这个工具
 
 ### 讨论来源
 
-Thread `[thread-id]` (2026-03-08 18:13) — operator提出猫猫也该能发起投票
+Thread `[thread-id]` (2026-03-08 18:13) — operator提出智能体也该能发起投票
 
 ## Key Decisions
 
 1. 用 `/vote` 命令触发（不用自然语言，避免误触发）
 2. 汇总由系统完成（不是某只猫负责）
 3. 默认实名，匿名是可选项
-4. 复用 CatSelector 组件选择投票参与者
-5. `[VOTE:xxx]` regex 拦截（不需要猫猫学新命令，自然嵌入回复）
+4. 复用 AgentSelector 组件选择投票参与者
+5. `[VOTE:xxx]` regex 拦截（不需要智能体学新命令，自然嵌入回复）
 6. 超时用 setTimeout（内存 Map 存 timer ref，足够可靠）
 
 ## Dependencies
 
 - **Related**: rich block 系统（已有）
 - **Related**: 路由层消息处理 pipeline（已有）
-- **Related**: CatSelector 组件（已有）
+- **Related**: AgentSelector 组件（已有）
 - **Evolved from**: AT 猫 routing（F061 已完成 Phase 1）
 
 ## Risk

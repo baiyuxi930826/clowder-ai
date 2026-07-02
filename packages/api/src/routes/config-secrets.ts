@@ -14,7 +14,7 @@ import {
   resolveConnectorSessionUserId,
   validateConnectorSecretUpdate,
 } from '../config/connector-secret-write-guards.js';
-import { AuditEventTypes, getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
+import { AuditEventTypes, getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
 import { resolveActiveProjectRoot } from '../utils/active-project-root.js';
 import { isDirectLoopbackRequest } from '../utils/loopback-request.js';
 

@@ -1,5 +1,5 @@
 /**
- * F052 regression: cross-thread messages from the same catId
+ * F052 regression: cross-thread messages from the same agentId
  * must NOT be filtered out by the self-message exclusion in
  * assembleIncrementalContext.
  */
@@ -7,14 +7,14 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { assembleIncrementalContext } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
+const { assembleIncrementalContext } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
 
 function mockMsg(overrides) {
   return {
     id: `msg-${Math.random().toString(36).slice(2, 8)}`,
     threadId: 'thread-1',
     userId: 'user-1',
-    catId: null,
+    agentId: null,
     content: 'test message',
     mentions: [],
     timestamp: Date.now(),
@@ -37,9 +37,9 @@ function makeDeps(messages) {
 }
 
 describe('F052: crossPost self-filter exemption', () => {
-  test('same-cat crossPost message is included in incremental context', async () => {
+  test('same-agent crossPost message is included in incremental context', async () => {
     const crossPostMsg = mockMsg({
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Cross-thread message from opus in another thread',
       extra: { crossPost: { sourceThreadId: 'other-thread-123' } },
     });
@@ -49,13 +49,13 @@ describe('F052: crossPost self-filter exemption', () => {
 
     assert.ok(
       result.contextText.includes('Cross-thread message from opus'),
-      `crossPost from same catId should appear in context, got: "${result.contextText}"`,
+      `crossPost from same agentId should appear in context, got: "${result.contextText}"`,
     );
   });
 
-  test('regular same-cat message is still filtered out', async () => {
+  test('regular same-agent message is still filtered out', async () => {
     const selfMsg = mockMsg({
-      catId: 'opus',
+      agentId: 'opus',
       content: 'My own regular message',
     });
     const deps = makeDeps([selfMsg]);
@@ -66,9 +66,9 @@ describe('F052: crossPost self-filter exemption', () => {
     assert.ok(result.contextText.includes('[导航]'), 'KD-7: navigation header present even on empty delta');
   });
 
-  test('whisper not intended for this cat is excluded from baton candidates (P1-R2)', async () => {
+  test('whisper not intended for this agent is excluded from baton candidates (P1-R2)', async () => {
     const whisperMsg = mockMsg({
-      catId: 'codex',
+      agentId: 'codex',
       content: '@opus 这条是悄悄话给 gemini 的',
       mentions: ['opus'],
       visibility: 'whisper',
@@ -85,9 +85,9 @@ describe('F052: crossPost self-filter exemption', () => {
     assert.ok(!result.navigationHeader?.includes('悄悄话'), 'whisper excerpt must not appear in navigation header');
   });
 
-  test('other-cat crossPost is also included (no regression)', async () => {
+  test('other-agent crossPost is also included (no regression)', async () => {
     const otherCatCrossPost = mockMsg({
-      catId: 'codex',
+      agentId: 'codex',
       content: 'Cross-thread from codex',
       extra: { crossPost: { sourceThreadId: 'other-thread-456' } },
     });
@@ -97,7 +97,7 @@ describe('F052: crossPost self-filter exemption', () => {
 
     assert.ok(
       result.contextText.includes('Cross-thread from codex'),
-      'crossPost from different cat should be included',
+      'crossPost from different agent should be included',
     );
   });
 });

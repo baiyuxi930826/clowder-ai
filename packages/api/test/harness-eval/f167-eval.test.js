@@ -57,10 +57,10 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       metrics: {
-        cat_cafe_a2a_inline_action_checked: 100,
-        cat_cafe_a2a_inline_action_detected: 5,
-        cat_cafe_a2a_inline_action_shadow_miss: 2,
-        cat_cafe_a2a_line_start_detected: 80,
+        agent_studio_a2a_inline_action_checked: 100,
+        agent_studio_a2a_inline_action_detected: 5,
+        agent_studio_a2a_inline_action_shadow_miss: 2,
+        agent_studio_a2a_line_start_detected: 80,
       },
       traceStats: {
         spanCount: 100,
@@ -81,11 +81,11 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       metrics: {
-        'cat_cafe_a2a_inline_action_checked_total{agent_id="codex",otel_scope_name="cat-cafe-api",otel_scope_version="0.1.0"}': 8,
-        'cat_cafe_a2a_inline_action_checked_total{agent_id="opus",otel_scope_name="cat-cafe-api",otel_scope_version="0.1.0"}': 7,
-        'cat_cafe_a2a_inline_action_checked_total{agent_id="opus-47",otel_scope_name="cat-cafe-api",otel_scope_version="0.1.0"}': 4,
-        'cat_cafe_a2a_line_start_detected_total{agent_id="codex",otel_scope_name="cat-cafe-api",otel_scope_version="0.1.0"}': 3,
-        'cat_cafe_a2a_line_start_detected_total{agent_id="opus-47",otel_scope_name="cat-cafe-api",otel_scope_version="0.1.0"}': 2,
+        'agent_studio_a2a_inline_action_checked_total{agent_id="codex",otel_scope_name="agent-studio-api",otel_scope_version="0.1.0"}': 8,
+        'agent_studio_a2a_inline_action_checked_total{agent_id="opus",otel_scope_name="agent-studio-api",otel_scope_version="0.1.0"}': 7,
+        'agent_studio_a2a_inline_action_checked_total{agent_id="opus-47",otel_scope_name="agent-studio-api",otel_scope_version="0.1.0"}': 4,
+        'agent_studio_a2a_line_start_detected_total{agent_id="codex",otel_scope_name="agent-studio-api",otel_scope_version="0.1.0"}': 3,
+        'agent_studio_a2a_line_start_detected_total{agent_id="opus-47",otel_scope_name="agent-studio-api",otel_scope_version="0.1.0"}': 2,
       },
       traceStats: {
         spanCount: 100,
@@ -106,12 +106,12 @@ describe('F167 Runtime Eval Snapshot', () => {
     const holdBallSpan = {
       traceId: 'abc',
       spanId: '123',
-      name: 'cat_cafe.tool_use mcp__cat-cafe__cat_cafe_hold_ball',
+      name: 'agent_studio.tool_use mcp__agent-studio__agent_studio_hold_ball',
       startTimeMs: now - 1000,
       endTimeMs: now,
       durationMs: 1000,
       status: { code: 0 },
-      attributes: { 'tool.name': 'mcp__cat-cafe__cat_cafe_hold_ball' },
+      attributes: { 'tool.name': 'mcp__agent-studio__agent_studio_hold_ball' },
       events: [],
     };
     const snapshot = generateF167Snapshot({
@@ -135,7 +135,7 @@ describe('F167 Runtime Eval Snapshot', () => {
     const makeSpan = (id, toolName) => ({
       traceId: 'abc',
       spanId: id,
-      name: `cat_cafe.tool_use ${toolName}`,
+      name: `agent_studio.tool_use ${toolName}`,
       startTimeMs: now - 1000,
       endTimeMs: now,
       durationMs: 1000,
@@ -146,9 +146,9 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       traces: {
         spans: [
-          makeSpan('s1', 'mcp__cat-cafe__cat_cafe_hold_ball'),
-          makeSpan('s2', 'mcp__cat-cafe__cat_cafe_hold_ball'),
-          makeSpan('s3', 'mcp__cat-cafe__cat_cafe_post_message'),
+          makeSpan('s1', 'mcp__agent-studio__agent_studio_hold_ball'),
+          makeSpan('s2', 'mcp__agent-studio__agent_studio_hold_ball'),
+          makeSpan('s3', 'mcp__agent-studio__agent_studio_post_message'),
         ],
         count: 3,
       },
@@ -174,12 +174,12 @@ describe('F167 Runtime Eval Snapshot', () => {
           {
             traceId: 'abc',
             spanId: 'neg1',
-            name: 'cat_cafe.tool_use mcp__fake__not_cat_cafe_hold_ball',
+            name: 'agent_studio.tool_use mcp__fake__not_agent_studio_hold_ball',
             startTimeMs: now - 1000,
             endTimeMs: now,
             durationMs: 1000,
             status: { code: 0 },
-            attributes: { 'tool.name': 'mcp__fake__not_cat_cafe_hold_ball' },
+            attributes: { 'tool.name': 'mcp__fake__not_agent_studio_hold_ball' },
             events: [],
           },
         ],
@@ -197,13 +197,13 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       traces: { spans: [], count: 0 },
       metrics: {
-        cat_cafe_a2a_l1_streak_warn_count: 0,
-        cat_cafe_a2a_l1_streak_break_count: 0,
-        cat_cafe_a2a_c1_zombie_hold_count: 0,
-        cat_cafe_a2a_c1_hold_cancel_count: 0,
-        cat_cafe_a2a_c2_verdict_hint_emitted: 0,
-        cat_cafe_a2a_c2_void_hold_hint_emitted: 0,
-        cat_cafe_a2a_c2_verdict_without_pass_count: 0,
+        agent_studio_a2a_l1_streak_warn_count: 0,
+        agent_studio_a2a_l1_streak_break_count: 0,
+        agent_studio_a2a_c1_zombie_hold_count: 0,
+        agent_studio_a2a_c1_hold_cancel_count: 0,
+        agent_studio_a2a_c2_verdict_hint_emitted: 0,
+        agent_studio_a2a_c2_void_hold_hint_emitted: 0,
+        agent_studio_a2a_c2_verdict_without_pass_count: 0,
       },
       metricsHistory: { snapshots: [], count: 0 },
       traceStats: { spanCount: 0, maxSpans: 10000, maxAgeMs: 86400000, oldestStoredAt: null, newestStoredAt: null },
@@ -232,8 +232,8 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       metrics: {
-        cat_cafe_a2a_l1_streak_warn_count: 5,
-        cat_cafe_a2a_l1_streak_break_count: 1,
+        agent_studio_a2a_l1_streak_warn_count: 5,
+        agent_studio_a2a_l1_streak_break_count: 1,
       },
       traceStats: {
         spanCount: 10,
@@ -254,8 +254,8 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       metrics: {
-        cat_cafe_a2a_c1_zombie_hold_count: 2,
-        cat_cafe_a2a_c1_hold_cancel_count: 3,
+        agent_studio_a2a_c1_zombie_hold_count: 2,
+        agent_studio_a2a_c1_hold_cancel_count: 3,
       },
       traceStats: {
         spanCount: 10,
@@ -276,9 +276,9 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       metrics: {
-        cat_cafe_a2a_c2_verdict_hint_emitted: 4,
-        cat_cafe_a2a_c2_void_hold_hint_emitted: 1,
-        cat_cafe_a2a_c2_verdict_without_pass_count: 3,
+        agent_studio_a2a_c2_verdict_hint_emitted: 4,
+        agent_studio_a2a_c2_void_hold_hint_emitted: 1,
+        agent_studio_a2a_c2_verdict_without_pass_count: 3,
       },
       traceStats: {
         spanCount: 10,
@@ -302,9 +302,9 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       metrics: {
-        cat_cafe_a2a_c2_verdict_hint_emitted: 13,
-        cat_cafe_a2a_c2_void_hold_hint_emitted: 4,
-        cat_cafe_a2a_c2_verdict_without_pass_count: 13,
+        agent_studio_a2a_c2_verdict_hint_emitted: 13,
+        agent_studio_a2a_c2_void_hold_hint_emitted: 4,
+        agent_studio_a2a_c2_verdict_without_pass_count: 13,
       },
       traceStats: {
         spanCount: 100,
@@ -325,11 +325,11 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       metrics: {
-        cat_cafe_a2a_c2_verdict_hint_emitted: 9,
-        cat_cafe_a2a_c2_verdict_without_pass_count: 9,
-        cat_cafe_a2a_c2_exit_checked: 200,
-        cat_cafe_a2a_c2_void_hold_hint_emitted: 4,
-        cat_cafe_a2a_c2_void_hold_checked: 25,
+        agent_studio_a2a_c2_verdict_hint_emitted: 9,
+        agent_studio_a2a_c2_verdict_without_pass_count: 9,
+        agent_studio_a2a_c2_exit_checked: 200,
+        agent_studio_a2a_c2_void_hold_hint_emitted: 4,
+        agent_studio_a2a_c2_void_hold_checked: 25,
       },
       traceStats: {
         spanCount: 100,
@@ -351,7 +351,7 @@ describe('F167 Runtime Eval Snapshot', () => {
     const baseSpan = {
       traceId: 'trace-1',
       spanId: 's-x',
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       startTimeMs: 0,
       endTimeMs: 0,
       durationMs: 0,
@@ -401,7 +401,7 @@ describe('F167 Runtime Eval Snapshot', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       traces: { spans, count: 2 },
-      metrics: { cat_cafe_a2a_c2_verdict_without_pass_count: 2, cat_cafe_a2a_c2_exit_checked: 17 },
+      metrics: { agent_studio_a2a_c2_verdict_without_pass_count: 2, agent_studio_a2a_c2_exit_checked: 17 },
       traceStats: {
         spanCount: 2,
         maxSpans: 10000,
@@ -430,7 +430,7 @@ describe('F167 Runtime Eval Snapshot', () => {
   it('C2 frictionSamples empty when spans have no matching events (data-driven, no fabrication)', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
-      metrics: { cat_cafe_a2a_c2_verdict_without_pass_count: 3, cat_cafe_a2a_c2_exit_checked: 17 },
+      metrics: { agent_studio_a2a_c2_verdict_without_pass_count: 3, agent_studio_a2a_c2_exit_checked: 17 },
     });
     const c2 = snapshot.components.find((c) => c.componentId === 'C2');
     // Counters say 3 fires happened, but no span events emitted them →
@@ -442,7 +442,7 @@ describe('F167 Runtime Eval Snapshot', () => {
     const baseSpan = {
       traceId: 'trace-vh',
       spanId: 's-x',
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       startTimeMs: 0,
       endTimeMs: 0,
       durationMs: 0,
@@ -493,8 +493,8 @@ describe('F167 Runtime Eval Snapshot', () => {
       ...emptyInput,
       traces: { spans, count: 2 },
       metrics: {
-        cat_cafe_a2a_c2_void_hold_hint_emitted: 2,
-        cat_cafe_a2a_c2_void_hold_checked: 25,
+        agent_studio_a2a_c2_void_hold_hint_emitted: 2,
+        agent_studio_a2a_c2_void_hold_checked: 25,
       },
       traceStats: {
         spanCount: 2,
@@ -520,7 +520,7 @@ describe('F167 Runtime Eval Snapshot', () => {
     const baseSpan = {
       traceId: 'trace-mix',
       spanId: 's-x',
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       startTimeMs: 0,
       endTimeMs: 0,
       durationMs: 0,
@@ -571,10 +571,10 @@ describe('F167 Runtime Eval Snapshot', () => {
       ...emptyInput,
       traces: { spans, count: 2 },
       metrics: {
-        cat_cafe_a2a_c2_verdict_without_pass_count: 1,
-        cat_cafe_a2a_c2_void_hold_hint_emitted: 1,
-        cat_cafe_a2a_c2_exit_checked: 17,
-        cat_cafe_a2a_c2_void_hold_checked: 25,
+        agent_studio_a2a_c2_verdict_without_pass_count: 1,
+        agent_studio_a2a_c2_void_hold_hint_emitted: 1,
+        agent_studio_a2a_c2_exit_checked: 17,
+        agent_studio_a2a_c2_void_hold_checked: 25,
       },
       traceStats: {
         spanCount: 2,
@@ -606,7 +606,7 @@ describe('F192 D — C1 zombie-hold per-fire sample evidence (eval:a2a 2026-06-1
     const baseSpan = {
       traceId: 'trace-c1',
       spanId: 's-x',
-      name: 'cat_cafe.a2a.c1.zombie_hold_sample',
+      name: 'agent_studio.a2a.c1.zombie_hold_sample',
       startTimeMs: 0,
       endTimeMs: 0,
       durationMs: 0,
@@ -660,7 +660,7 @@ describe('F192 D — C1 zombie-hold per-fire sample evidence (eval:a2a 2026-06-1
     const snapshot = generateF167Snapshot({
       ...emptyInput,
       traces: { spans, count: 2 },
-      metrics: { cat_cafe_a2a_c1_zombie_hold_count: 2 },
+      metrics: { agent_studio_a2a_c1_zombie_hold_count: 2 },
       traceStats: {
         spanCount: 2,
         maxSpans: 10000,
@@ -690,7 +690,7 @@ describe('F192 D — C1 zombie-hold per-fire sample evidence (eval:a2a 2026-06-1
   it('C1 frictionSamples empty when no zombie-hold events in spans (data-driven, no fabrication)', () => {
     const snapshot = generateF167Snapshot({
       ...emptyInput,
-      metrics: { cat_cafe_a2a_c1_zombie_hold_count: 3 },
+      metrics: { agent_studio_a2a_c1_zombie_hold_count: 3 },
     });
     const c1 = snapshot.components.find((c) => c.componentId === 'C1');
     assert.deepEqual(c1.frictionSamples, {});
@@ -700,7 +700,7 @@ describe('F192 D — C1 zombie-hold per-fire sample evidence (eval:a2a 2026-06-1
     const baseSpan = {
       traceId: 'trace-mix',
       spanId: 's-x',
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       startTimeMs: 0,
       endTimeMs: 0,
       durationMs: 0,
@@ -732,8 +732,8 @@ describe('F192 D — C1 zombie-hold per-fire sample evidence (eval:a2a 2026-06-1
       ...emptyInput,
       traces: { spans, count: 1 },
       metrics: {
-        cat_cafe_a2a_c2_verdict_without_pass_count: 1,
-        cat_cafe_a2a_c2_exit_checked: 17,
+        agent_studio_a2a_c2_verdict_without_pass_count: 1,
+        agent_studio_a2a_c2_exit_checked: 17,
       },
     });
     const c1 = snapshot.components.find((c) => c.componentId === 'C1');

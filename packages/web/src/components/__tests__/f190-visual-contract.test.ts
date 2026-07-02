@@ -41,17 +41,17 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
   it('ChatMessage bubble has no literal border class or borderColor style', () => {
     const src = readSrc('ChatMessage.tsx');
     expect(src).not.toMatch(/className=\{`border px-4/);
-    expect(src).not.toContain('borderColor: catStyle.borderColor');
+    expect(src).not.toContain('borderColor: agentStyle.borderColor');
   });
 
   it('SectionCard uses rounded-[18px] shadow, not rounded-2xl border', () => {
-    const src = readSrc('hub-cat-editor-fields.tsx');
+    const src = readSrc('hub-agent-editor-fields.tsx');
     expect(src).toMatch(/rounded-\[18px\].*p-\[18px\]/);
     expect(src).not.toMatch(/className=\{`rounded-2xl border p-\[18px\]/);
   });
 
   it('editor inputs use rounded-[10px] border-transparent, not rounded-xl border-[var(--console-border-soft)]', () => {
-    const src = readSrc('hub-cat-editor-fields.tsx');
+    const src = readSrc('hub-agent-editor-fields.tsx');
     expect(src).toContain('rounded-[10px]');
     expect(src).toContain('border-transparent');
     expect(src).not.toMatch(
@@ -60,7 +60,7 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
   });
 
   it('editor fields use console-runtime-* tokens, not field-success-*', () => {
-    const src = readSrc('hub-cat-editor-fields.tsx');
+    const src = readSrc('hub-agent-editor-fields.tsx');
     expect(src).not.toContain('field-success');
     expect(src).not.toContain('field-persist');
     expect(src).toContain('console-runtime-label');
@@ -69,13 +69,13 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
   });
 
   it('PersistenceBanner uses console-persistence-bg, not field-persist-*', () => {
-    const src = readSrc('hub-cat-editor-fields.tsx');
+    const src = readSrc('hub-agent-editor-fields.tsx');
     expect(src).toMatch(/PersistenceBanner[\s\S]*?console-persistence-bg/);
     expect(src).toMatch(/PersistenceBanner[\s\S]*?shadow-\[0_6px_18px/);
   });
 
   it('VoiceConfigSection uses shadow, not dashed border', () => {
-    const src = readSrc('hub-cat-editor-voice.tsx');
+    const src = readSrc('hub-agent-editor-voice.tsx');
     expect(src).not.toMatch(/border-dashed/);
     expect(src).toMatch(/rounded-\[18px\].*shadow-\[0_8px_22px/);
   });
@@ -94,22 +94,22 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
     expect(src).not.toMatch(/md:border-r/);
   });
 
-  it('DefaultCatSelector uses console-card-bg shadow, not border-cafe', () => {
-    const src = readSrc('DefaultCatSelector.tsx');
+  it('DefaultAgentSelector uses console-card-bg shadow, not border-studio', () => {
+    const src = readSrc('DefaultAgentSelector.tsx');
     expect(src).toContain('bg-[var(--console-card-bg)]');
     expect(src).toContain('shadow-[var(--shadow-elevation-2)]');
-    expect(src).not.toMatch(/border border-cafe bg-cafe-surface/);
+    expect(src).not.toMatch(/border border-studio bg-studio-surface/);
   });
 
-  it('BrakeSettingsPanel uses console-list-card shadow, not border-cafe', () => {
+  it('BrakeSettingsPanel uses console-list-card shadow, not border-studio', () => {
     const src = readSrc('BrakeSettingsPanel.tsx');
     expect(src).toContain('console-list-card');
     expect(src).toContain('shadow-[var(--shadow-elevation-2)]');
-    expect(src).not.toMatch(/border border-cafe bg-cafe-surface-elevated/);
+    expect(src).not.toMatch(/border border-studio bg-studio-surface-elevated/);
     expect(src).not.toMatch(/border border-indigo-100/);
   });
 
-  it('HubToolUsageTab uses console/cafe tokens, no hub-* CSS vars, refresh is secondary button', () => {
+  it('HubToolUsageTab uses console/studio tokens, no hub-* CSS vars, refresh is secondary button', () => {
     const src = readSrc('HubToolUsageTab.tsx');
     expect(src).not.toMatch(/var\(--hub-/);
     expect(src).toContain('console-list-card');
@@ -141,7 +141,7 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
   it('ResizeHandle uses full-height line with hover feedback', () => {
     const src = readSrc('workspace/ResizeHandle.tsx');
     expect(src).toContain('inset-y-0');
-    expect(src).toContain('cafe-accent/60');
+    expect(src).toContain('studio-accent/60');
     expect(src).toContain('group-hover');
     expect(src).toContain('cursor-col-resize');
     expect(src).toContain('cursor-row-resize');
@@ -153,13 +153,13 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
     expect(src).not.toMatch(/var\(--hub-/);
     expect(src).not.toContain('field-success');
     expect(src).toContain('console-list-card');
-    expect(src).toContain('text-cafe');
-    expect(src).toContain('cafe-accent');
+    expect(src).toContain('text-studio');
+    expect(src).toContain('studio-accent');
     expect(src).toContain('conn-red-ring');
   });
 
-  it('hub-cat-editor-advanced uses console-runtime-* tokens, no hub-* CSS vars', () => {
-    const src = readSrc('hub-cat-editor-advanced.tsx');
+  it('hub-agent-editor-advanced uses console-runtime-* tokens, no hub-* CSS vars', () => {
+    const src = readSrc('hub-agent-editor-advanced.tsx');
     expect(src).not.toMatch(/var\(--hub-/);
     expect(src).toContain('console-runtime-hint');
     expect(src).toContain('console-runtime-group-bg');
@@ -168,42 +168,42 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
     expect(src).toMatch(/rounded-\[14px\].*console-runtime-group-bg/);
   });
 
-  it('HubRoutingPolicyTab uses console-list-card shadow, not border-cafe', () => {
+  it('HubRoutingPolicyTab uses console-list-card shadow, not border-studio', () => {
     const src = readSrc('HubRoutingPolicyTab.tsx');
-    expect(src).not.toMatch(/border border-cafe/);
+    expect(src).not.toMatch(/border border-studio/);
     expect(src).toContain('console-list-card');
   });
 
-  it('DailyUsageSection uses console-list-card shadow, not border-cafe', () => {
+  it('DailyUsageSection uses console-list-card shadow, not border-studio', () => {
     const src = readSrc('DailyUsageSection.tsx');
-    expect(src).not.toMatch(/border border-cafe/);
+    expect(src).not.toMatch(/border border-studio/);
     expect(src).toContain('console-list-card');
   });
 
-  it('leaderboard-cards uses cafe/console tokens, no hub-lb-* CSS vars', () => {
+  it('leaderboard-cards uses studio/console tokens, no hub-lb-* CSS vars', () => {
     const src = readSrc('leaderboard-cards.tsx');
     expect(src).not.toMatch(/var\(--hub-/);
-    /* F056: cafe-text-primary → cafe-text (OKLCH token rename) */
-    expect(src).toMatch(/cafe-text(?!-)/);
-    expect(src).toContain('cafe-accent');
+    /* F056: studio-text-primary → studio-text (OKLCH token rename) */
+    expect(src).toMatch(/studio-text(?!-)/);
+    expect(src).toContain('studio-accent');
     expect(src).toContain('console-pill-bg');
   });
 
-  it('leaderboard-phase-bc uses cafe/console tokens, no hub-lb-* CSS vars', () => {
+  it('leaderboard-phase-bc uses studio/console tokens, no hub-lb-* CSS vars', () => {
     const src = readSrc('leaderboard-phase-bc.tsx');
     expect(src).not.toMatch(/var\(--hub-/);
-    /* F056: cafe-text-primary → cafe-text (OKLCH token rename) */
-    expect(src).toMatch(/cafe-text(?!-)/);
-    expect(src).toContain('cafe-accent');
+    /* F056: studio-text-primary → studio-text (OKLCH token rename) */
+    expect(src).toMatch(/studio-text(?!-)/);
+    expect(src).toContain('studio-accent');
   });
 
-  it('HubLeaderboardTab uses cafe/console tokens, no hub-lb-* CSS vars', () => {
+  it('HubLeaderboardTab uses studio/console tokens, no hub-lb-* CSS vars', () => {
     const src = readSrc('HubLeaderboardTab.tsx');
     expect(src).not.toMatch(/var\(--hub-/);
-    /* F056: cafe-text-primary → cafe-text (OKLCH token rename) */
-    expect(src).toMatch(/cafe-text(?!-)/);
+    /* F056: studio-text-primary → studio-text (OKLCH token rename) */
+    expect(src).toMatch(/studio-text(?!-)/);
     expect(src).toContain('console-pill-bg');
-    expect(src).toContain('cafe-accent');
+    expect(src).toContain('studio-accent');
   });
 
   it('HubCoCreatorEditor uses console-modal-* tokens, no hub-* CSS vars', () => {
@@ -246,8 +246,8 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
     expect(src).toMatch(/<h1.*text-xl font-bold/);
   });
 
-  it('DefaultCatSelector has no fixed height, uses shadow', () => {
-    const src = readSrc('DefaultCatSelector.tsx');
+  it('DefaultAgentSelector has no fixed height, uses shadow', () => {
+    const src = readSrc('DefaultAgentSelector.tsx');
     expect(src).not.toContain('h-[72px]');
     expect(src).toContain('shadow-[var(--shadow-elevation-2)]');
   });
@@ -271,7 +271,7 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
 
   it('ChatInput default border uses console-border-soft, focus uses console-input-stroke ring', () => {
     const src = readSrc('ChatInput.tsx');
-    expect(src).not.toMatch(/border-t border-cafe-subtle/);
+    expect(src).not.toMatch(/border-t border-studio-subtle/);
     expect(src).toContain('border-[var(--console-border-soft)]');
     expect(src).toContain('focus:ring-[var(--console-input-stroke)]');
   });
@@ -301,7 +301,7 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
 
   it('WorkspacePanel aside: no border-l, uses console-panel-bg', () => {
     const src = readSrc('WorkspacePanel.tsx');
-    expect(src).not.toMatch(/border-l border-cafe-subtle/);
+    expect(src).not.toMatch(/border-l border-studio-subtle/);
     expect(src).toMatch(/<aside[\s\S]{0,200}bg-\[var\(--console-panel-bg\)\]/);
   });
 
@@ -313,17 +313,17 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
 
   it('SettingsDeleteButton: muted default, accent hover with bg', () => {
     const src = readSrc('settings/primitives/SettingsDeleteButton.tsx');
-    expect(src).toContain('text-cafe-muted');
+    expect(src).toContain('text-studio-muted');
     expect(src).toContain('hover:bg-[var(--console-hover-bg)]');
-    expect(src).toContain('hover:text-cafe-accent');
-    expect(src).not.toMatch(/className=.*text-cafe-accent.*hover/);
+    expect(src).toContain('hover:text-studio-accent');
+    expect(src).not.toMatch(/className=.*text-studio-accent.*hover/);
   });
 
   it('SettingsResourceIconButton: muted default for both tones, hover uses accent', () => {
     const src = readSrc('SettingsResourceCard.tsx');
     expect(src).toContain("tone === 'danger'");
-    expect(src).toContain('text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-accent');
-    expect(src).not.toMatch(/className=.*text-cafe-accent.*hover/);
+    expect(src).toContain('text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-accent');
+    expect(src).not.toMatch(/className=.*text-studio-accent.*hover/);
   });
 
   it('HubAccountItem: click-to-edit only, no inline expand/TagEditor', () => {
@@ -415,11 +415,11 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
     expect(src).not.toMatch(/border-b border-\[var\(--console-border-soft\)\]/);
   });
 
-  it('RightStatusPanel section headings use text-cafe (dark), not text-cafe-secondary', () => {
+  it('RightStatusPanel section headings use text-studio (dark), not text-studio-secondary', () => {
     const src = readSrc('RightStatusPanel.tsx');
-    const headingMatches = src.match(/text-label font-bold text-cafe[ "]/g) ?? [];
+    const headingMatches = src.match(/text-label font-bold text-studio[ "]/g) ?? [];
     expect(headingMatches.length).toBeGreaterThanOrEqual(4);
-    expect(src).not.toMatch(/text-label font-bold text-cafe-secondary/);
+    expect(src).not.toMatch(/text-label font-bold text-studio-secondary/);
   });
 
   it('ThreadSidebar aside has no console-divider-r (resize handle is the visual separator)', () => {
@@ -441,7 +441,7 @@ describe('F190 visual contract — no hard borders in card/panel components', ()
     const input = readSrc('ChatInput.tsx');
 
     expect(header).toContain('<ExportButton threadId={threadId} />');
-    expect(header).toContain('<ChatVoiceFeatureControls threadId={threadId} defaultCatId={defaultCatId} />');
+    expect(header).toContain('<ChatVoiceFeatureControls threadId={threadId} defaultAgentId={defaultAgentId} />');
     expect(input).not.toContain('ChatVoiceFeatureControls');
   });
 });
@@ -458,19 +458,19 @@ describe('F190 typography guard — no hardcoded font sizes in console scope', (
     'settings/InstallPreviewModal.tsx',
     'settings/PluginConfigPanel.tsx',
     'settings/PushServiceConfig.tsx',
-    'hub-cat-editor-fields.tsx',
-    'hub-cat-editor-voice.tsx',
-    'hub-cat-editor-advanced.tsx',
-    'hub-cat-editor.sections.tsx',
+    'hub-agent-editor-fields.tsx',
+    'hub-agent-editor-voice.tsx',
+    'hub-agent-editor-advanced.tsx',
+    'hub-agent-editor.sections.tsx',
     'hub-tag-editor.tsx',
-    'HubCatEditor.tsx',
+    'HubAgentEditor.tsx',
     'HubCoCreatorEditor.tsx',
     'HubQuotaBoardTab.tsx',
     'HubToolUsageTab.tsx',
     'HubLeaderboardTab.tsx',
     'HubMemberOverviewCard.tsx',
     'RightStatusPanel.tsx',
-    'DefaultCatSelector.tsx',
+    'DefaultAgentSelector.tsx',
     'memory/MemoryHub.tsx',
     'signals/SignalInboxView.tsx',
     'signals/SignalSourcesView.tsx',
@@ -629,11 +629,11 @@ describe('#723 IM connector — typography and card guard', () => {
     expect(src).not.toContain('text-base font-extrabold');
   });
 
-  it('WeComBotSetupPanel inputs use field-bg pattern, not border-cafe', () => {
+  it('WeComBotSetupPanel inputs use field-bg pattern, not border-studio', () => {
     const src = readSrc('WeComBotSetupPanel.tsx');
     expect(src).toContain('border-transparent');
     expect(src).toContain('console-field-bg');
-    expect(src).not.toMatch(/border border-cafe rounded-lg/);
+    expect(src).not.toMatch(/border border-studio rounded-lg/);
   });
 
   it('FeishuQrPanel QR card uses shadow, not border', () => {
@@ -662,7 +662,7 @@ describe('#723 cross-page typography consistency', () => {
     }
   });
 
-  it('settings expand areas (per-cat toggles, sub-sections, rows) have no console-divider-t', () => {
+  it('settings expand areas (per-agent toggles, sub-sections, rows) have no console-divider-t', () => {
     for (const file of [
       'settings/capability-settings-ui.tsx',
       'settings/primitives/SettingsCollapsibleCard.tsx',
@@ -719,9 +719,9 @@ describe('#723 cross-page typography consistency', () => {
   it('interactive icon buttons use muted default, accent hover', () => {
     for (const file of ['settings/primitives/SettingsIconButton.tsx', 'settings/primitives/SettingsDeleteButton.tsx']) {
       const src = readSrc(file);
-      expect(src).toContain('text-cafe-muted');
-      expect(src).toContain('hover:text-cafe-accent');
-      expect(src).not.toMatch(/className=.*text-cafe-accent.*hover/);
+      expect(src).toContain('text-studio-muted');
+      expect(src).toContain('hover:text-studio-accent');
+      expect(src).not.toMatch(/className=.*text-studio-accent.*hover/);
     }
   });
 
@@ -730,13 +730,13 @@ describe('#723 cross-page typography consistency', () => {
      * + theme-tokens.css using OKLCH. Verify the token chain instead of hex. */
     const consoleCss = readFileSync(resolve(testDir, '../../app/console-tokens.css'), 'utf8');
     const themeCss = readFileSync(resolve(testDir, '../../app/theme-tokens.css'), 'utf8');
-    /* F056: field-bg aliases to cafe-surface (was cafe-surface-sunken pre-OKLCH) */
-    expect(consoleCss).toMatch(/--console-field-bg:\s*var\(--cafe-surface\)/);
+    /* F056: field-bg aliases to studio-surface (was studio-surface-sunken pre-OKLCH) */
+    expect(consoleCss).toMatch(/--console-field-bg:\s*var\(--studio-surface\)/);
     /* hover-bg uses a different recipe (color-mix with accent) */
     expect(consoleCss).toMatch(/--console-hover-bg:\s*color-mix/);
     /* surface-sunken in light is oklch(0.92 ...) — L > 0.9 = bright */
-    const sunkenMatch = themeCss.match(/:root[\s\S]*?--cafe-surface-sunken:\s*oklch\((\d+\.?\d*)/);
-    if (!sunkenMatch) throw new Error('--cafe-surface-sunken OKLCH L not found in theme-tokens');
+    const sunkenMatch = themeCss.match(/:root[\s\S]*?--studio-surface-sunken:\s*oklch\((\d+\.?\d*)/);
+    if (!sunkenMatch) throw new Error('--studio-surface-sunken OKLCH L not found in theme-tokens');
     const lightness = Number.parseFloat(sunkenMatch[1]);
     expect(lightness).toBeGreaterThan(0.9);
     /* Ensure no old deprecated hex value */
@@ -761,7 +761,7 @@ describe('#723 interactive button guard — no grey pill on action/toggle contro
   it('ChatVoiceFeatureControls: inactive voice entries have no console-pill-bg', () => {
     const src = readSrc('ChatVoiceFeatureControls.tsx');
     expect(src).not.toContain('console-pill-bg');
-    expect(src).toContain('text-cafe-secondary');
+    expect(src).toContain('text-studio-secondary');
   });
 
   it('ChatContainerHeader: PanelToggle text color in conditional branches, no cascade conflict', () => {
@@ -770,10 +770,10 @@ describe('#723 interactive button guard — no grey pill on action/toggle contro
     const start = lines.findIndex((l) => l.includes('function PanelToggle'));
     const fnSrc = lines.slice(start, start + 50).join('\n');
     expect(fnSrc).not.toContain('hover:bg-[var(--console-hover-bg)]');
-    expect(fnSrc).toContain('hover:text-cafe-accent');
+    expect(fnSrc).toContain('hover:text-studio-accent');
     const classBase = fnSrc.match(/className=\{`([^$]*)\$/);
     if (classBase) {
-      expect(classBase[1]).not.toContain('text-cafe-secondary');
+      expect(classBase[1]).not.toContain('text-studio-secondary');
     }
   });
 
@@ -877,17 +877,17 @@ describe('#723 round 3 — input/select/stat unification guard', () => {
 });
 
 describe('#723 round 4 — primitive convergence guard', () => {
-  it('MarketplaceSearch: no bg-white, no purple focus, no bg-cafe-text chip', () => {
+  it('MarketplaceSearch: no bg-white, no purple focus, no bg-studio-text chip', () => {
     const src = readSrc('marketplace/marketplace-search.tsx');
     expect(src).not.toContain('bg-white');
     expect(src).not.toContain('focus:border-purple');
     expect(src).not.toContain('focus:ring-purple');
-    expect(src).not.toContain('bg-cafe-text');
+    expect(src).not.toContain('bg-studio-text');
     expect(src).toContain('console-border-soft');
     expect(src).toContain('console-input-stroke');
-    /* F056: text-white → text-[var(--cafe-surface)] for theme-aware contrast */
-    expect(src).toContain('bg-cafe-accent text-[var(--cafe-surface)]');
-    expect(src).not.toContain('bg-cafe-accent text-white');
+    /* F056: text-white → text-[var(--studio-surface)] for theme-aware contrast */
+    expect(src).toContain('bg-studio-accent text-[var(--studio-surface)]');
+    expect(src).not.toContain('bg-studio-accent text-white');
   });
 
   it('SettingsSearchInput uses border-soft + transparent bg + input-stroke focus', () => {
@@ -929,10 +929,10 @@ describe('#723 round 4 — primitive convergence guard', () => {
     expect(src).toContain('console-card-bg');
   });
 
-  it('QuickCreateForm submit uses cafe-accent, not cafe-text', () => {
+  it('QuickCreateForm submit uses studio-accent, not studio-text', () => {
     const src = readSrc('mission-control/QuickCreateForm.tsx');
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).not.toMatch(/bg-\[var\(--cafe-text\)\]/);
+    expect(src).toContain('bg-studio-accent');
+    expect(src).not.toMatch(/bg-\[var\(--studio-text\)\]/);
   });
 
   it('VoiceSettingsPanel Section cards match SettingsRow: rounded-xl + 0.04 shadow', () => {
@@ -944,7 +944,7 @@ describe('#723 round 4 — primitive convergence guard', () => {
   it('MarketplacePanel skeleton uses theme tokens, no bg-white', () => {
     const src = readSrc('marketplace/marketplace-panel.tsx');
     expect(src).not.toContain('bg-white');
-    expect(src).not.toContain('border-cafe-border');
+    expect(src).not.toContain('border-studio-border');
   });
 });
 
@@ -955,22 +955,22 @@ describe('#723 round 4.1 — deeper primitive convergence guard', () => {
     expect(src).toMatch(/max-w-\[120px\]/);
   });
 
-  it('ArtifactCard: no bg-white, no border-cafe-border, no purple hover', () => {
+  it('ArtifactCard: no bg-white, no border-studio-border, no purple hover', () => {
     const src = readSrc('marketplace/artifact-card.tsx');
     expect(src).not.toContain('bg-white');
-    expect(src).not.toContain('border-cafe-border');
+    expect(src).not.toContain('border-studio-border');
     expect(src).not.toContain('border-purple');
     expect(src).toContain('console-card-bg');
   });
 
-  it('InstallPlanDetail: no bg-white, no border-cafe-border, no blue-600 button', () => {
+  it('InstallPlanDetail: no bg-white, no border-studio-border, no blue-600 button', () => {
     const src = readSrc('marketplace/install-plan-detail.tsx');
     expect(src).not.toContain('bg-white');
-    expect(src).not.toContain('border-cafe-border');
+    expect(src).not.toContain('border-studio-border');
     expect(src).not.toContain('bg-blue-600');
     expect(src).not.toContain('purple-50');
     expect(src).not.toContain('purple-500');
-    expect(src).toContain('bg-cafe-accent');
+    expect(src).toContain('bg-studio-accent');
   });
 
   it('HubConnectorConfigTab card shells match SettingsRow: rounded-xl + 0.04 shadow', () => {
@@ -992,7 +992,7 @@ describe('#723 round 5 — ops tab/button convergence guard', () => {
     const src = readSrc('HubObservabilityTab.tsx');
     expect(src).not.toContain('bg-conn-blue-bg');
     expect(src).not.toContain('text-blue-700');
-    expect(src).not.toContain('text-cafe-accent');
+    expect(src).not.toContain('text-studio-accent');
     expect(src).toContain('border-b-2');
     expect(src).toContain('font-semibold');
     expect(src).toContain('console-button-emphasis');
@@ -1009,24 +1009,24 @@ describe('#723 round 5 — ops tab/button convergence guard', () => {
     expect(src).toContain('shadow-[0_8px_22px_rgba(43,33,26,0.04)]');
   });
 
-  it('HubAgentSessionsTab: refresh accent, secondary buttons card-bg, no cafe-surface/shell-bg', () => {
+  it('HubAgentSessionsTab: refresh accent, secondary buttons card-bg, no studio-surface/shell-bg', () => {
     const src = readSrc('HubAgentSessionsTab.tsx');
-    expect(src).not.toMatch(/rounded bg-cafe-surface hover:bg-cafe-surface-hover/);
+    expect(src).not.toMatch(/rounded bg-studio-surface hover:bg-studio-surface-hover/);
     expect(src).not.toContain('console-shell-bg');
-    expect(src).not.toMatch(/rounded bg-cafe-surface text-cafe-muted/);
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).toContain('hover:bg-cafe-accent-hover');
+    expect(src).not.toMatch(/rounded bg-studio-surface text-studio-muted/);
+    expect(src).toContain('bg-studio-accent');
+    expect(src).toContain('hover:bg-studio-accent-hover');
     expect(src).toContain('console-card-bg');
     expect(src).toContain('hover:bg-[var(--console-hover-bg)]');
   });
 
-  it('HubGovernanceTab: no blue refresh link, accent buttons use cafe-accent-hover, px-3 py-1.5 + transition', () => {
+  it('HubGovernanceTab: no blue refresh link, accent buttons use studio-accent-hover, px-3 py-1.5 + transition', () => {
     const src = readSrc('HubGovernanceTab.tsx');
     expect(src).not.toContain('text-conn-blue-text hover:text-blue-700');
     expect(src).not.toContain('bg-conn-blue-text');
     expect(src).not.toContain('hover:bg-conn-blue-hover');
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).toContain('hover:bg-cafe-accent-hover');
+    expect(src).toContain('bg-studio-accent');
+    expect(src).toContain('hover:bg-studio-accent-hover');
     expect(src).not.toContain('text-white');
     expect(src).toContain('px-3 py-1.5');
     expect(src).toContain('transition-colors');
@@ -1035,8 +1035,8 @@ describe('#723 round 5 — ops tab/button convergence guard', () => {
   it('HubRoutingPolicyTab: no bg-blue-600 save, section uses rounded-xl + 0.04 shadow', () => {
     const src = readSrc('HubRoutingPolicyTab.tsx');
     expect(src).not.toContain('bg-blue-600');
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).toContain('hover:bg-cafe-interactive');
+    expect(src).toContain('bg-studio-accent');
+    expect(src).toContain('hover:bg-studio-interactive');
     expect(src).not.toContain('rounded-2xl');
     expect(src).not.toContain('shadow-[0_12px_30px');
     expect(src).toContain('rounded-xl');
@@ -1048,42 +1048,42 @@ describe('#723 round 5 — ops tab/button convergence guard', () => {
     expect(src).not.toContain('bg-blue-600');
     expect(src).not.toContain('accent-blue-600');
     expect(src).not.toContain('text-indigo-600');
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).toContain('accent-[var(--cafe-accent)]');
-    expect(src).toContain('text-cafe-accent');
+    expect(src).toContain('bg-studio-accent');
+    expect(src).toContain('accent-[var(--studio-accent)]');
+    expect(src).toContain('text-studio-accent');
     expect(src).not.toMatch(/console-list-card rounded-2xl/);
   });
 
-  it('HubQuotaBoardTab 刷新全部 uses cafe-accent primary, not console-button-emphasis', () => {
+  it('HubQuotaBoardTab 刷新全部 uses studio-accent primary, not console-button-emphasis', () => {
     const src = readSrc('HubQuotaBoardTab.tsx');
     expect(src).not.toMatch(/bg-\[var\(--console-button-emphasis\)\][\s\S]*?刷新全部/);
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).toContain('hover:bg-cafe-interactive');
+    expect(src).toContain('bg-studio-accent');
+    expect(src).toContain('hover:bg-studio-interactive');
   });
 });
 
 describe('#723 round 6 — select/toggle/button primitive convergence', () => {
-  it('formInputClass uses input-stroke focus, not cafe-accent ring', () => {
+  it('formInputClass uses input-stroke focus, not studio-accent ring', () => {
     const src = readSrc('mcp-form-helpers.tsx');
     expect(src).toContain('focus:ring-[var(--console-input-stroke)]');
-    expect(src).not.toContain('focus:ring-cafe-accent');
-    expect(src).not.toContain('focus:border-cafe-accent');
+    expect(src).not.toContain('focus:ring-studio-accent');
+    expect(src).not.toContain('focus:border-studio-accent');
   });
 
-  it('EvidenceSearch selects use input-stroke focus, not cafe-accent ring', () => {
+  it('EvidenceSearch selects use input-stroke focus, not studio-accent ring', () => {
     const src = readSrc('memory/EvidenceSearch.tsx');
     const selects = src.match(/<select[\s\S]*?<\/select>/g) ?? [];
     expect(selects.length).toBeGreaterThanOrEqual(4);
     for (const sel of selects) {
       expect(sel).toContain('console-input-stroke');
-      expect(sel).not.toContain('cafe-accent/30');
+      expect(sel).not.toContain('studio-accent/30');
     }
   });
 
-  it('SignalFilterBar: selects + search wrapper use input-stroke, not cafe-accent ring', () => {
+  it('SignalFilterBar: selects + search wrapper use input-stroke, not studio-accent ring', () => {
     const src = readSrc('signals/SignalFilterBar.tsx');
     expect(src).toContain('console-input-stroke');
-    expect(src).not.toContain('cafe-accent/30');
+    expect(src).not.toContain('studio-accent/30');
     expect(src).not.toContain('focus:ring-2');
   });
 
@@ -1096,24 +1096,24 @@ describe('#723 round 6 — select/toggle/button primitive convergence', () => {
     expect(selectMatch![0]).toContain('console-input-stroke');
   });
 
-  it('DefaultCatSelector select: field-bg background, input-stroke focus', () => {
-    const src = readSrc('DefaultCatSelector.tsx');
+  it('DefaultAgentSelector select: field-bg background, input-stroke focus', () => {
+    const src = readSrc('DefaultAgentSelector.tsx');
     expect(src).toContain('console-field-bg');
     expect(src).toContain('console-input-stroke');
     expect(src).not.toContain('console-shell-bg');
-    expect(src).not.toContain('focus:ring-cafe-accent');
-    expect(src).not.toContain('focus:border-cafe-accent');
+    expect(src).not.toContain('focus:ring-studio-accent');
+    expect(src).not.toContain('focus:border-studio-accent');
   });
 
-  it('hub-cat-editor-fields neutral fields: input-stroke focus, no cafe-accent ring', () => {
-    const src = readSrc('hub-cat-editor-fields.tsx');
-    expect(src).not.toContain('focus:border-cafe-accent');
-    expect(src).not.toContain('focus:ring-cafe-accent/30');
+  it('hub-agent-editor-fields neutral fields: input-stroke focus, no studio-accent ring', () => {
+    const src = readSrc('hub-agent-editor-fields.tsx');
+    expect(src).not.toContain('focus:border-studio-accent');
+    expect(src).not.toContain('focus:ring-studio-accent/30');
     expect(src).toContain('focus:ring-[var(--console-input-stroke)]');
     expect(src).not.toContain('focus:ring-2');
   });
 
-  it('IndexStatus toggles: cafe-accent for on, no emerald/zinc hardcodes on toggle buttons', () => {
+  it('IndexStatus toggles: studio-accent for on, no emerald/zinc hardcodes on toggle buttons', () => {
     const src = readSrc('memory/IndexStatus.tsx');
     expect(src).not.toContain('bg-emerald-600');
     expect(src).not.toContain('bg-zinc-400');
@@ -1125,7 +1125,7 @@ describe('#723 round 6 — select/toggle/button primitive convergence', () => {
       expect(btn).not.toContain('bg-conn-green-text');
       expect(btn).not.toContain('bg-gray-300');
     }
-    expect(src).toContain('bg-cafe-accent');
+    expect(src).toContain('bg-studio-accent');
   });
 
   it('Memory secondary buttons: shadow pattern, no border-soft', () => {
@@ -1133,7 +1133,7 @@ describe('#723 round 6 — select/toggle/button primitive convergence', () => {
       const src = readSrc(file);
       const buttons = src.match(/<button[\s\S]*?<\/button>/g) ?? [];
       const secondaryButtons = buttons.filter(
-        (b) => b.includes('console-card-bg') && b.includes('text-cafe-secondary'),
+        (b) => b.includes('console-card-bg') && b.includes('text-studio-secondary'),
       );
       for (const btn of secondaryButtons) {
         expect(btn).not.toContain('border-[var(--console-border-soft)]');
@@ -1144,24 +1144,24 @@ describe('#723 round 6 — select/toggle/button primitive convergence', () => {
     }
   });
 
-  it('CollectionCatalog 新建集合 uses cafe-accent, not cafe-primary', () => {
+  it('CollectionCatalog 新建集合 uses studio-accent, not studio-primary', () => {
     const src = readSrc('memory/CollectionCatalog.tsx');
-    expect(src).not.toContain('bg-cafe-primary');
-    expect(src).toContain('bg-cafe-accent');
+    expect(src).not.toContain('bg-studio-primary');
+    expect(src).toContain('bg-studio-accent');
   });
 
-  it('CreateCollectionDialog: no border-soft inputs, no blue/cafe-primary buttons, uses field-bg + input-stroke', () => {
+  it('CreateCollectionDialog: no border-soft inputs, no blue/studio-primary buttons, uses field-bg + input-stroke', () => {
     const src = readSrc('memory/CreateCollectionDialog.tsx');
     expect(src).not.toContain('border-[var(--console-border-soft)]');
     expect(src).not.toContain('text-blue-700');
     expect(src).not.toContain('border-blue-300');
     expect(src).not.toContain('bg-blue-50');
     expect(src).not.toContain('text-blue-800');
-    expect(src).not.toContain('bg-cafe-primary');
+    expect(src).not.toContain('bg-studio-primary');
     expect(src).not.toContain('text-red-600');
     expect(src).toContain('console-field-bg');
     expect(src).toContain('console-input-stroke');
-    expect(src).toContain('bg-cafe-accent');
+    expect(src).toContain('bg-studio-accent');
   });
 });
 
@@ -1175,7 +1175,7 @@ describe('#723 round 7 — operator visual convergence: tabs, search, selects, b
 
   it('HubObservabilityTab: sub-tabs use underline + bold, no pill bg', () => {
     const src = readSrc('HubObservabilityTab.tsx');
-    expect(src).not.toContain('text-cafe-accent');
+    expect(src).not.toContain('text-studio-accent');
     expect(src).toContain('border-b-2');
     expect(src).toContain('font-semibold');
     expect(src).not.toContain('bg-[var(--console-active-bg)]');
@@ -1185,19 +1185,19 @@ describe('#723 round 7 — operator visual convergence: tabs, search, selects, b
     const src = readSrc('HubTraceTree.tsx');
     const searchBlock = src.match(/<input[\s\S]*?Search[\s\S]*?<\/button>/);
     expect(searchBlock).not.toBeNull();
-    expect(searchBlock![0]).not.toContain('border-cafe-border');
-    expect(searchBlock![0]).not.toContain('bg-cafe-surface');
+    expect(searchBlock![0]).not.toContain('border-studio-border');
+    expect(searchBlock![0]).not.toContain('bg-studio-surface');
     expect(searchBlock![0]).not.toContain('conn-blue-ring');
     expect(searchBlock![0]).not.toContain('bg-conn-blue-bg');
     expect(searchBlock![0]).toContain('console-field-bg');
-    expect(searchBlock![0]).toContain('bg-cafe-accent');
-    expect(searchBlock![0]).toContain('hover:bg-cafe-accent-hover');
+    expect(searchBlock![0]).toContain('bg-studio-accent');
+    expect(searchBlock![0]).toContain('hover:bg-studio-accent-hover');
   });
 
   it('DependencyGraphTab: scope pills no mc-accent/white, use console-active-bg', () => {
     const src = readSrc('mission-control/DependencyGraphTab.tsx');
     expect(src).not.toMatch(/bg-\[var\(--mc-accent\)\] text-white/);
-    expect(src).toContain('bg-[var(--console-active-bg)] font-semibold text-cafe');
+    expect(src).toContain('bg-[var(--console-active-bg)] font-semibold text-studio');
   });
 
   it('MissionControlPage StatusDot: text-xs not text-sm', () => {
@@ -1211,7 +1211,7 @@ describe('#723 round 7 — operator visual convergence: tabs, search, selects, b
   it('InstallPlanDetail: gear tile h-12 w-12, icon h-6 w-6, button not full-width', () => {
     const src = readSrc('marketplace/install-plan-detail.tsx');
     expect(src).toContain('h-12 w-12');
-    expect(src).toContain('h-6 w-6 text-cafe-accent');
+    expect(src).toContain('h-6 w-6 text-studio-accent');
     expect(src).not.toMatch(/class(?:Name)?="flex w-full/);
   });
 
@@ -1224,7 +1224,7 @@ describe('#723 round 7 — operator visual convergence: tabs, search, selects, b
     expect(searchInput![0]).toContain('console-field-bg');
     const searchBtn = src.match(/<button[\s\S]*?data-testid="evidence-search-button"[\s\S]*?<\/button>/);
     expect(searchBtn).not.toBeNull();
-    expect(searchBtn![0]).toContain('bg-cafe-accent');
+    expect(searchBtn![0]).toContain('bg-studio-accent');
     expect(searchBtn![0]).toContain('disabled:opacity-50');
     expect(src).toContain('混合检索');
     expect(src).toContain('全部维度');
@@ -1286,15 +1286,15 @@ describe('#723 round 7 — operator visual convergence: tabs, search, selects, b
   it('InstallPlanDetail: disabled (direct_mcp) button uses neutral secondary, not accent', () => {
     const src = readSrc('marketplace/install-plan-detail.tsx');
     expect(src).toContain('cursor-not-allowed');
-    expect(src).toMatch(/canAct[\s\S]*?bg-cafe-accent[\s\S]*?console-card-bg[\s\S]*?cursor-not-allowed/);
-    expect(src).not.toMatch(/!canAct[\s\S]{0,50}bg-cafe-accent/);
+    expect(src).toMatch(/canAct[\s\S]*?bg-studio-accent[\s\S]*?console-card-bg[\s\S]*?cursor-not-allowed/);
+    expect(src).not.toMatch(/!canAct[\s\S]{0,50}bg-studio-accent/);
   });
 
   it('MissionControlPage tabs: no underline/emphasis, use rounded-lg active-bg', () => {
     const src = readSrc('mission-control/MissionControlPage.tsx');
     expect(src).not.toContain('border-b-2');
     expect(src).not.toContain('console-button-emphasis');
-    expect(src).toContain("rounded-lg bg-[var(--console-active-bg)] text-cafe'");
+    expect(src).toContain("rounded-lg bg-[var(--console-active-bg)] text-studio'");
     expect(src).toContain('hover:bg-[var(--console-hover-bg)]');
   });
 });
@@ -1373,8 +1373,8 @@ describe('#723 round 9 — install button, error suppression, breadcrumb, tab/ca
     const src = readSrc('settings/ServiceStatusPanel.tsx');
     expect(src).not.toContain('SettingsBadge');
     expect(src).toContain("'安装'");
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).toContain('hover:bg-cafe-accent-hover');
+    expect(src).toContain('bg-studio-accent');
+    expect(src).toContain('hover:bg-studio-accent-hover');
     expect(src).not.toContain('text-white');
     expect(src).toContain('disabled:opacity-50');
     expect(src).toContain('transition-colors');
@@ -1391,11 +1391,11 @@ describe('#723 round 9 — install button, error suppression, breadcrumb, tab/ca
     expect(src).not.toMatch(/connectorLabel.*群聊权限/);
   });
 
-  it('KnowledgeFeed tabs: underline emphasis tokens, no cafe-accent tab styling', () => {
+  it('KnowledgeFeed tabs: underline emphasis tokens, no studio-accent tab styling', () => {
     const src = readSrc('workspace/KnowledgeFeed.tsx');
     expect(src).toContain('console-button-emphasis');
-    expect(src).not.toMatch(/text-cafe-accent.*border/);
-    expect(src).not.toContain('bg-cafe-accent text-white');
+    expect(src).not.toMatch(/text-studio-accent.*border/);
+    expect(src).not.toContain('bg-studio-accent text-white');
   });
 
   it('HubToolUsageTab: dataviz tokens, no inline hex in CATEGORY_STYLE values', () => {
@@ -1424,8 +1424,8 @@ describe('#723 round 9 — install button, error suppression, breadcrumb, tab/ca
     }
   });
 
-  it('DefaultCatSelector: rounded-xl + standard shadow', () => {
-    const src = readSrc('DefaultCatSelector.tsx');
+  it('DefaultAgentSelector: rounded-xl + standard shadow', () => {
+    const src = readSrc('DefaultAgentSelector.tsx');
     expect(src).toContain('rounded-xl');
     expect(src).not.toContain('rounded-[14px]');
     expect(src).not.toContain('0_12px_30px');
@@ -1458,7 +1458,7 @@ describe('#723 round 9 — install button, error suppression, breadcrumb, tab/ca
       'settings/InstallPreviewModal.tsx',
       'settings/SkillPreviewModal.tsx',
       'guide-overlay/GuideOverlayCompletion.tsx',
-      'HubCatEditor.tsx',
+      'HubAgentEditor.tsx',
       'McpConfigModal.tsx',
       'SteerQueuedEntryModal.tsx',
       'ThreadSidebar/DirectoryPickerModal.tsx',
@@ -1491,8 +1491,8 @@ describe('#723 round 9 — install button, error suppression, breadcrumb, tab/ca
 
   it('DailyUsageSection refresh: accent button (py-1.5 + transition-colors)', () => {
     const src = readSrc('DailyUsageSection.tsx');
-    expect(src).toContain('bg-cafe-accent');
-    expect(src).toContain('hover:bg-cafe-accent-hover');
+    expect(src).toContain('bg-studio-accent');
+    expect(src).toContain('hover:bg-studio-accent-hover');
     expect(src).not.toContain('text-white');
     expect(src).toContain('py-1.5');
     expect(src).toContain('transition-colors');

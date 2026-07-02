@@ -13,7 +13,7 @@ writeFileSync(join(stubBinDir, 'kimi'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
 writeFileSync(join(stubBinDir, 'kimi-cli'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
 process.env.PATH = `${stubBinDir}:${process.env.PATH}`;
 
-const { KimiAgentService } = await import('../dist/domains/cats/services/agents/providers/KimiAgentService.js');
+const { KimiAgentService } = await import('../dist/domains/agents/services/agents/providers/KimiAgentService.js');
 const { invalidateCliCommand } = await import('../dist/utils/cli-resolve.js');
 
 async function collect(iterable) {
@@ -247,8 +247,8 @@ test('api-key mode injects kimi env overrides instead of embedding secrets in ar
   const promise = collect(
     service.invoke('Hello', {
       callbackEnv: {
-        CAT_CAFE_KIMI_API_KEY: 'sk-kimi-secret',
-        CAT_CAFE_KIMI_BASE_URL: 'https://api.moonshot.ai/v1',
+        AGENT_STUDIO_KIMI_API_KEY: 'sk-kimi-secret',
+        AGENT_STUDIO_KIMI_BASE_URL: 'https://api.moonshot.ai/v1',
         KIMI_SHARE_DIR: mkdtempSync(join(tmpdir(), 'kimi-share-api-key-')),
       },
     }),
@@ -277,8 +277,8 @@ test('api-key mode maps selected model into official kimi env overrides', async 
     const promise = collect(
       service.invoke('Hello', {
         callbackEnv: {
-          CAT_CAFE_KIMI_API_KEY: 'sk-kimi-secret',
-          CAT_CAFE_KIMI_BASE_URL: 'https://api.moonshot.ai/v1',
+          AGENT_STUDIO_KIMI_API_KEY: 'sk-kimi-secret',
+          AGENT_STUDIO_KIMI_BASE_URL: 'https://api.moonshot.ai/v1',
           KIMI_SHARE_DIR: shareDir,
         },
       }),
@@ -304,8 +304,8 @@ test('api-key mode normalizes legacy kimi code base url to /coding/v1', async ()
   const promise = collect(
     service.invoke('Hello', {
       callbackEnv: {
-        CAT_CAFE_KIMI_API_KEY: 'sk-kimi-secret',
-        CAT_CAFE_KIMI_BASE_URL: 'https://api.kimi.com/coding/',
+        AGENT_STUDIO_KIMI_API_KEY: 'sk-kimi-secret',
+        AGENT_STUDIO_KIMI_BASE_URL: 'https://api.kimi.com/coding/',
         KIMI_SHARE_DIR: mkdtempSync(join(tmpdir(), 'kimi-share-legacy-coding-base-')),
       },
     }),
@@ -317,7 +317,7 @@ test('api-key mode normalizes legacy kimi code base url to /coding/v1', async ()
   assert.equal(env.KIMI_BASE_URL, 'https://api.kimi.com/coding/v1');
 });
 
-test('injects cat-cafe MCP config file when callback env is present', async () => {
+test('injects agent-studio MCP config file when callback env is present', async () => {
   const shareDir = mkdtempSync(join(tmpdir(), 'kimi-share-mcp-'));
   const projectDir = mkdtempSync(join(tmpdir(), 'kimi-project-mcp-'));
   const mcpServerDir = mkdtempSync(join(tmpdir(), 'kimi-mcp-server-'));
@@ -347,9 +347,9 @@ test('injects cat-cafe MCP config file when callback env is present', async () =
         workingDirectory: projectDir,
         callbackEnv: {
           KIMI_SHARE_DIR: shareDir,
-          CAT_CAFE_API_URL: 'http://127.0.0.1:3004',
-          CAT_CAFE_INVOCATION_ID: 'invoke-123',
-          CAT_CAFE_CALLBACK_TOKEN: 'token-123',
+          AGENT_STUDIO_API_URL: 'http://127.0.0.1:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'invoke-123',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'token-123',
         },
       }),
     );
@@ -358,12 +358,12 @@ test('injects cat-cafe MCP config file when callback env is present', async () =
     assert.ok(mcpFlagIndex >= 0);
     const mcpPath = args[mcpFlagIndex + 1];
     const mcpConfig = JSON.parse(readFileSync(mcpPath, 'utf8'));
-    assert.ok(mcpConfig.mcpServers['cat-cafe']);
+    assert.ok(mcpConfig.mcpServers['agent-studio']);
     assert.ok(mcpConfig.mcpServers.filesystem);
-    assert.equal(mcpConfig.mcpServers['cat-cafe'].command, 'node');
-    assert.equal(mcpConfig.mcpServers['cat-cafe'].env.CAT_CAFE_API_URL, 'http://127.0.0.1:3004');
-    assert.equal(mcpConfig.mcpServers['cat-cafe'].env.CAT_CAFE_INVOCATION_ID, 'invoke-123');
-    assert.equal(mcpConfig.mcpServers['cat-cafe'].env.CAT_CAFE_CALLBACK_TOKEN, 'token-123');
+    assert.equal(mcpConfig.mcpServers['agent-studio'].command, 'node');
+    assert.equal(mcpConfig.mcpServers['agent-studio'].env.AGENT_STUDIO_API_URL, 'http://127.0.0.1:3004');
+    assert.equal(mcpConfig.mcpServers['agent-studio'].env.AGENT_STUDIO_INVOCATION_ID, 'invoke-123');
+    assert.equal(mcpConfig.mcpServers['agent-studio'].env.AGENT_STUDIO_CALLBACK_TOKEN, 'token-123');
 
     emitKimiEvents(proc, [{ role: 'assistant', content: 'ok' }]);
     await promise;
@@ -394,9 +394,9 @@ test('creates Kimi share dir before writing temp MCP config on fresh setups', as
         workingDirectory: projectDir,
         callbackEnv: {
           KIMI_SHARE_DIR: shareDir,
-          CAT_CAFE_API_URL: 'http://127.0.0.1:3004',
-          CAT_CAFE_INVOCATION_ID: 'invoke-fresh',
-          CAT_CAFE_CALLBACK_TOKEN: 'token-fresh',
+          AGENT_STUDIO_API_URL: 'http://127.0.0.1:3004',
+          AGENT_STUDIO_INVOCATION_ID: 'invoke-fresh',
+          AGENT_STUDIO_CALLBACK_TOKEN: 'token-fresh',
         },
       }),
     );
@@ -405,7 +405,7 @@ test('creates Kimi share dir before writing temp MCP config on fresh setups', as
     const mcpFlagIndex = args.indexOf('--mcp-config-file');
     assert.ok(mcpFlagIndex >= 0);
     const mcpPath = args[mcpFlagIndex + 1];
-    assert.ok(readFileSync(mcpPath, 'utf8').includes('cat-cafe'));
+    assert.ok(readFileSync(mcpPath, 'utf8').includes('agent-studio'));
 
     emitKimiEvents(proc, [{ role: 'assistant', content: 'ok' }]);
     const msgs = await promise;
@@ -428,7 +428,7 @@ test('wraps system prompt separately and adds local image path hints', async () 
   try {
     const promise = collect(
       service.invoke('帮我分析图片', {
-        systemPrompt: '你是梵花猫，回答要简洁。',
+        systemPrompt: '你是梵花智能体，回答要简洁。',
         contentBlocks: [{ type: 'image', url: '/uploads/example.png' }],
         uploadDir,
       }),
@@ -441,7 +441,7 @@ test('wraps system prompt separately and adds local image path hints', async () 
     assert.ok(promptFlagIndex >= 0);
     const effectivePrompt = args[promptFlagIndex + 1];
     assert.match(effectivePrompt, /<system_instructions>/);
-    assert.match(effectivePrompt, /你是梵花猫/);
+    assert.match(effectivePrompt, /你是梵花智能体/);
     assert.match(effectivePrompt, /example\.png/);
   } finally {
     rmSync(uploadDir, { recursive: true, force: true });

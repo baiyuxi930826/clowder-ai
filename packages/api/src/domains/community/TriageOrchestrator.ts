@@ -1,6 +1,6 @@
-import type { ConsensusResult, DirectionCardPayload, IssueState, TriageEntry } from '@cat-cafe/shared';
-import type { ICommunityIssueStore } from '../cats/services/stores/ports/CommunityIssueStore.js';
-import type { IThreadStore } from '../cats/services/stores/ports/ThreadStore.js';
+import type { ConsensusResult, DirectionCardPayload, IssueState, TriageEntry } from '@agent-studio/shared';
+import type { ICommunityIssueStore } from '../agents/services/stores/ports/CommunityIssueStore.js';
+import type { IThreadStore } from '../agents/services/stores/ports/ThreadStore.js';
 import { resolveConsensus } from './resolveConsensus.js';
 
 interface TriageOrchestratorDeps {
@@ -9,7 +9,7 @@ interface TriageOrchestratorDeps {
 }
 
 type TriageAction =
-  | { action: 'await-second-cat'; issueId: string }
+  | { action: 'await-second-agent'; issueId: string }
   | { action: 'resolved'; issueId: string; consensus: ConsensusResult }
   | { action: 'error'; reason: string };
 
@@ -23,8 +23,8 @@ export class TriageOrchestrator {
     const existing: DirectionCardPayload = (issue.directionCard as unknown as DirectionCardPayload) ?? {
       entries: [],
     };
-    if (existing.entries.some((e) => e.catId === entry.catId)) {
-      return { action: 'error', reason: 'duplicate catId — same cat cannot triage twice' };
+    if (existing.entries.some((e) => e.agentId === entry.agentId)) {
+      return { action: 'error', reason: 'duplicate agentId — same agent cannot triage twice' };
     }
     const entries = [...existing.entries, entry];
     const isBugfix = issue.issueType === 'bug';
@@ -33,9 +33,9 @@ export class TriageOrchestrator {
     if (!isSecondEntry && !isBugfix) {
       await this.deps.communityIssueStore.update(issueId, {
         directionCard: { entries } as unknown as Record<string, unknown>,
-        lastActivity: { at: Date.now(), event: `triage-by-${entry.catId}` },
+        lastActivity: { at: Date.now(), event: `triage-by-${entry.agentId}` },
       });
-      return { action: 'await-second-cat', issueId };
+      return { action: 'await-second-agent', issueId };
     }
 
     const consensus = resolveConsensus(entries);

@@ -262,10 +262,10 @@ export async function* spawnCli(
   // F153 Phase B: Create CLI session child span under invocation span
   let cliSpan: Span | undefined;
   if (options.parentSpan) {
-    const tracer = trace.getTracer('cat-cafe-api');
+    const tracer = trace.getTracer('agent-studio-api');
     const parentCtx = trace.setSpan(context.active(), options.parentSpan);
     cliSpan = tracer.startSpan(
-      'cat_cafe.cli_session',
+      'agent_studio.cli_session',
       {
         attributes: {
           'cli.command': options.command,
@@ -420,8 +420,8 @@ export async function* spawnCli(
     probe.start();
     // F152: Register probe for OTel agentLiveness gauge
     if (options.invocationId) {
-      const catId = options.env?.CAT_CAFE_CAT_ID ?? 'unknown';
-      registerLivenessProbe(options.invocationId, catId, () => probe!.getState());
+      const agentId = options.env?.AGENT_STUDIO_AGENT_ID ?? 'unknown';
+      registerLivenessProbe(options.invocationId, agentId, () => probe!.getState());
     }
   }
 
@@ -972,8 +972,8 @@ function defaultSpawn(
     cwd: options.cwd,
     env: {
       ...env,
-      CAT_CAFE_SUPERVISOR_PARENT_PID: String(process.pid),
-      CAT_CAFE_SUPERVISOR_KILL_GRACE_MS: String(Math.max(250, KILL_GRACE_MS - 500)),
+      AGENT_STUDIO_SUPERVISOR_PARENT_PID: String(process.pid),
+      AGENT_STUDIO_SUPERVISOR_KILL_GRACE_MS: String(Math.max(250, KILL_GRACE_MS - 500)),
     },
     stdio: options.stdio,
   });

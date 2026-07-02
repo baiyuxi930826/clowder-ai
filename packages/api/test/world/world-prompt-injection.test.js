@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildInvocationContext } from '../../dist/domains/cats/services/context/SystemPromptBuilder.js';
+import { buildInvocationContext } from '../../dist/domains/agents/services/context/SystemPromptBuilder.js';
 
 describe('F093 world context prompt injection', () => {
   const baseContext = {
-    catId: 'opus',
+    agentId: 'opus',
     mode: 'independent',
     teammates: [],
     mcpAvailable: false,

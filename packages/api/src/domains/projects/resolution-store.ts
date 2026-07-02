@@ -1,8 +1,8 @@
 /**
  * F076: ResolutionStore — in-memory store for Stage 3 clarification queue
  */
-import type { AnswerResolutionInput, CreateResolutionInput, ResolutionItem } from '@cat-cafe/shared';
-import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
+import type { AnswerResolutionInput, CreateResolutionInput, ResolutionItem } from '@agent-studio/shared';
+import { generateSortableId } from '../agents/services/stores/ports/MessageStore.js';
 
 export class ResolutionStore {
   private readonly items = new Map<string, ResolutionItem>();

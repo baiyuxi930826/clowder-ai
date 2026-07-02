@@ -10,8 +10,8 @@
  */
 
 import { basename } from 'node:path';
-import type { RichBlock } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { RichBlock } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import type { FastifyBaseLogger } from 'fastify';
 import type { MessageEnvelope } from '../ConnectorMessageFormatter.js';
 import type { IStreamableOutboundAdapter } from '../OutboundDeliveryHook.js';
@@ -298,17 +298,17 @@ export class DingTalkAdapter implements IStreamableOutboundAdapter {
     externalChatId: string,
     textContent: string,
     _blocks: RichBlock[],
-    catDisplayName: string,
+    agentDisplayName: string,
     metadata?: Record<string, unknown>,
   ): Promise<void> {
     const chatTypeOverride = (metadata as { chatType?: 'p2p' | 'group' } | undefined)?.chatType;
-    const title = `🐱 ${catDisplayName}`;
+    const title = `Agent ${agentDisplayName}`;
     await this.sendMarkdown(externalChatId, title, textContent, chatTypeOverride);
   }
 
   /**
    * Send a formatted reply as AI Card.
-   * AC-A3: AI Card with cat name header + body + deep link
+   * AC-A3: AI Card with agent name header + body + deep link
    */
   async sendFormattedReply(
     externalChatId: string,

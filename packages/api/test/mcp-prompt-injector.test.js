@@ -12,43 +12,43 @@ import { describe, it } from 'node:test';
 describe('McpPromptInjector', () => {
   // F041: parameter is now mcpAvailable (was mcpSupport), same boolean logic
   it('needsMcpInjection returns false when MCP is available (no fallback needed)', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
     assert.equal(needsMcpInjection(true), false);
   });
 
   it('needsMcpInjection returns true for OpenAI direct Responses transport even when MCP is configured', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
     assert.equal(needsMcpInjection(true, 'openai', 'responses'), true);
   });
 
   it('needsMcpInjection keeps OpenAI CLI transport on native MCP when configured', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
     assert.equal(needsMcpInjection(true, 'openai', 'cli'), false);
   });
 
   it('needsMcpInjection returns true when MCP is unavailable (fallback to HTTP callback)', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
     assert.equal(needsMcpInjection(false), true);
   });
 
   it('needsMcpInjection returns false for antigravity provider (no HTTP callback support)', async () => {
-    const { needsMcpInjection } = await import('../dist/domains/cats/services/agents/invocation/McpPromptInjector.js');
+    const { needsMcpInjection } = await import('../dist/domains/agents/services/agents/invocation/McpPromptInjector.js');
     assert.equal(needsMcpInjection(false, 'antigravity'), false);
   });
 
   it('buildMcpCallbackInstructions references env var credentials', async () => {
     const { buildMcpCallbackInstructions } = await import(
-      '../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
     );
     const instructions = buildMcpCallbackInstructions({});
 
-    assert.ok(instructions.includes('$CAT_CAFE_INVOCATION_ID'), 'should reference INVOCATION_ID env var');
-    assert.ok(instructions.includes('$CAT_CAFE_CALLBACK_TOKEN'), 'should reference CALLBACK_TOKEN env var');
+    assert.ok(instructions.includes('$AGENT_STUDIO_INVOCATION_ID'), 'should reference INVOCATION_ID env var');
+    assert.ok(instructions.includes('$AGENT_STUDIO_CALLBACK_TOKEN'), 'should reference CALLBACK_TOKEN env var');
   });
 
   it('buildMcpCallbackInstructions lists all tool names', async () => {
     const { buildMcpCallbackInstructions } = await import(
-      '../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
     );
     const instructions = buildMcpCallbackInstructions({});
 
@@ -62,7 +62,7 @@ describe('McpPromptInjector', () => {
     assert.ok(instructions.includes('list-tasks'), 'should list list-tasks');
     assert.ok(instructions.includes('threadId'), 'should mention threadId for cross-thread posting/filtering');
     assert.ok(!instructions.includes('search-messages'), 'should not list non-HTTP endpoint alias');
-    assert.ok(instructions.includes('catId'), 'should mention catId query filter');
+    assert.ok(instructions.includes('agentId'), 'should mention agentId query filter');
     assert.ok(instructions.includes('keyword'), 'should mention keyword query filter');
     assert.ok(instructions.includes('pending-mentions'), 'should list pending-mentions');
     assert.ok(instructions.includes('update-task'), 'should list update-task');
@@ -75,7 +75,7 @@ describe('McpPromptInjector', () => {
 
   it('buildMcpCallbackInstructions references API endpoints for docs', async () => {
     const { buildMcpCallbackInstructions } = await import(
-      '../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
     );
     const instructions = buildMcpCallbackInstructions({});
 
@@ -90,12 +90,12 @@ describe('McpPromptInjector', () => {
 
     // Should reference fallback endpoint via env var (not hardcoded URL)
     assert.ok(instructions.includes('/api/callbacks/instructions'), 'should reference fallback endpoint path');
-    assert.ok(instructions.includes('$CAT_CAFE_API_URL'), 'fallback should use env var, not hardcoded host');
+    assert.ok(instructions.includes('$AGENT_STUDIO_API_URL'), 'fallback should use env var, not hardcoded host');
   });
 
   it('buildMcpCallbackInstructions is compact (<750 chars)', async () => {
     const { buildMcpCallbackInstructions } = await import(
-      '../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
     );
     const instructions = buildMcpCallbackInstructions({});
 
@@ -104,10 +104,10 @@ describe('McpPromptInjector', () => {
 
   it('buildMcpCallbackInstructions uses teammate handle (not self) in examples', async () => {
     const { buildMcpCallbackInstructions } = await import(
-      '../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
     );
     const instructions = buildMcpCallbackInstructions({
-      currentCatId: 'opus',
+      currentAgentId: 'opus',
       teammates: ['codex'],
     });
 
@@ -117,7 +117,7 @@ describe('McpPromptInjector', () => {
 
   it('buildMcpCallbackInstructions includes @teammate rules', async () => {
     const { buildMcpCallbackInstructions } = await import(
-      '../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+      '../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
     );
     const instructions = buildMcpCallbackInstructions({
       exampleHandle: '@codex',
@@ -125,7 +125,7 @@ describe('McpPromptInjector', () => {
 
     assert.ok(instructions.includes('@队友'), 'should include @teammate section');
     assert.ok(instructions.includes('唯一句柄'), 'should warn about disambiguation');
-    assert.ok(!instructions.includes('@catId'), 'should not use non-routable literal @catId example');
+    assert.ok(!instructions.includes('@agentId'), 'should not use non-routable literal @agentId example');
     assert.ok(instructions.includes('@codex'), 'should provide a routable handle example');
   });
 });

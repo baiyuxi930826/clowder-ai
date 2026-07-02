@@ -54,7 +54,7 @@
           "value": "#3A4658",
           "line": 99,
           "confidence": "medium",
-          "context": "<p style={{ fontSize: '12px', color: '#3A4658', margin: 0 }}>Clowder AI Fighting Demo</p>"
+          "context": "<p style={{ fontSize: '12px', color: '#3A4658', margin: 0 }}>Baiyuxi Agent Studio Fighting Demo</p>"
         },
         {
           "type": "hex",
@@ -789,14 +789,14 @@
           "value": "border-orange-400",
           "line": 29,
           "confidence": "low",
-          "context": "2: { border: 'border-orange-400', bg: 'bg-orange-50', title: '猫猫们有点担心你了！' },"
+          "context": "2: { border: 'border-orange-400', bg: 'bg-orange-50', title: '智能体们有点担心你了！' },"
         },
         {
           "type": "color",
           "value": "bg-orange-50",
           "line": 29,
           "confidence": "low",
-          "context": "2: { border: 'border-orange-400', bg: 'bg-orange-50', title: '猫猫们有点担心你了！' },"
+          "context": "2: { border: 'border-orange-400', bg: 'bg-orange-50', title: '智能体们有点担心你了！' },"
         },
         {
           "type": "color",
@@ -1216,7 +1216,7 @@
           "value": "#9B7EBD",
           "line": 535,
           "confidence": "medium",
-          "context": "<span className=\"text-xs text-[#9B7EBD] font-medium\">猫猫正在回复中...</span>"
+          "context": "<span className=\"text-xs text-[#9B7EBD] font-medium\">智能体正在回复中...</span>"
         },
         {
           "type": "color",
@@ -1258,7 +1258,7 @@
           "value": "text-red-400",
           "line": 617,
           "confidence": "low",
-          "context": "{whisperTargets.size === 0 && <span className=\"text-xs text-red-400\">请至少选一只猫猫</span>}"
+          "context": "{whisperTargets.size === 0 && <span className=\"text-xs text-red-400\">请至少选一只智能体</span>}"
         },
         {
           "type": "color",
@@ -15613,7 +15613,7 @@
           "value": "#846D55",
           "line": 154,
           "confidence": "medium",
-          "context": "<p className=\"mt-1 text-[11px] text-[#846D55]\">once：每只猫只允许一次非幂等自领。</p>"
+          "context": "<p className=\"mt-1 text-[11px] text-[#846D55]\">once：每个智能体只允许一次非幂等自领。</p>"
         },
         {
           "type": "hex",

@@ -1,5 +1,5 @@
-import type { CatId, ConnectorSource } from '@cat-cafe/shared';
-import type { IMessageStore } from '../../domains/cats/services/stores/ports/MessageStore.js';
+import type { AgentId, ConnectorSource } from '@agent-studio/shared';
+import type { IMessageStore } from '../../domains/agents/services/stores/ports/MessageStore.js';
 
 export interface ConnectorDeliveryDeps {
   readonly messageStore: IMessageStore;
@@ -11,7 +11,7 @@ export interface ConnectorDeliveryDeps {
 export interface ConnectorDeliveryInput {
   readonly threadId: string;
   readonly userId: string;
-  readonly catId: string;
+  readonly agentId: string;
   readonly content: string;
   readonly source: ConnectorSource;
 }
@@ -28,10 +28,10 @@ export async function deliverConnectorMessage(
   const stored = await deps.messageStore.append({
     threadId: input.threadId,
     userId: input.userId,
-    catId: null,
+    agentId: null,
     content: input.content,
     source: input.source,
-    mentions: [input.catId as CatId],
+    mentions: [input.agentId as AgentId],
     timestamp: Date.now(),
   });
 

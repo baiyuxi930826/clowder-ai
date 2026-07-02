@@ -6,7 +6,7 @@ function baseMsg(overrides: Partial<BackgroundAgentMessage> = {}): BackgroundAge
   return {
     type: 'text',
     threadId: 'thread-1',
-    catId: 'codex',
+    agentId: 'codex',
     timestamp: 1000,
     invocationId: 'inv-1',
     ...overrides,
@@ -88,7 +88,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
 
   // 砚砚 round 1 P2: timeout msg 必须归入 system_status 并 emit timeout event
   it('maps timeout msg to timeout event + system_status kind (round 1 P2)', () => {
-    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'timeout', catId: 'system' }), {
+    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'timeout', agentId: 'system' }), {
       sourcePath: 'active',
     });
 
@@ -102,7 +102,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
 
   // 砚砚 round 1 P1: system_info 显式 isFinal 才 emit done event
   it('maps system_info with isFinal to done event + system_status kind (round 1 P1)', () => {
-    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'system_info', catId: 'system', isFinal: true }), {
+    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'system_info', agentId: 'system', isFinal: true }), {
       sourcePath: 'active',
     });
 
@@ -116,7 +116,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
 
   // 砚砚 round 1 P1: non-terminal system_info 不应误触 terminal done event
   it('returns undefined for non-terminal system_info (round 1 P1)', () => {
-    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'system_info', catId: 'system' }), {
+    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'system_info', agentId: 'system' }), {
       sourcePath: 'active',
     });
 
@@ -135,7 +135,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
   // 砚砚 round 1 P1: system_info with error → error event
   it('maps system_info with error to error event + system_status kind (round 1 P1)', () => {
     const event = adaptIncomingToBubbleEvent(
-      baseMsg({ type: 'system_info', catId: 'system', error: 'something went wrong' }),
+      baseMsg({ type: 'system_info', agentId: 'system', error: 'something went wrong' }),
       { sourcePath: 'active' },
     );
 
@@ -148,7 +148,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
 
   // 砚砚 round 2 P1: direct msg.type='done' 不能落 assistant_text stable key
   it('maps direct done msg to done event + system_status kind (round 2 P1)', () => {
-    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'done', catId: 'codex' }), {
+    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'done', agentId: 'codex' }), {
       sourcePath: 'active',
     });
 
@@ -165,7 +165,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
   // 砚砚 round 2 P1: direct msg.type='error' 不能落 assistant_text stable key
   it('maps direct error msg to error event + system_status kind (round 2 P1)', () => {
     const event = adaptIncomingToBubbleEvent(
-      baseMsg({ type: 'error', catId: 'codex', error: 'boom', errorCode: 'E_PROVIDER' }),
+      baseMsg({ type: 'error', agentId: 'codex', error: 'boom', errorCode: 'E_PROVIDER' }),
       { sourcePath: 'active' },
     );
 
@@ -182,7 +182,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
 
   // 砚砚 round 3 P1 (云端 codex): unknown control msg.type='status' 不能默认 assistant_text
   it('returns undefined for control msg.type=status (round 3 P1)', () => {
-    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'status', catId: 'codex' }), {
+    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'status', agentId: 'codex' }), {
       sourcePath: 'active',
     });
 
@@ -192,7 +192,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
 
   // 砚砚 round 3 P1 (云端 codex): unknown control msg.type='provider_signal' 不能默认 assistant_text
   it('returns undefined for control msg.type=provider_signal (round 3 P1)', () => {
-    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'provider_signal', catId: 'codex' }), {
+    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'provider_signal', agentId: 'codex' }), {
       sourcePath: 'active',
     });
 
@@ -201,7 +201,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
 
   // 砚砚 round 3 P1: 未来新增的未知 type 也不能默认 assistant_text + stream_chunk
   it('returns undefined for unknown future msg.type (round 3 P1)', () => {
-    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'unknown_future_type', catId: 'codex' }), {
+    const event = adaptIncomingToBubbleEvent(baseMsg({ type: 'unknown_future_type', agentId: 'codex' }), {
       sourcePath: 'active',
     });
 
@@ -332,13 +332,13 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
       expect(event?.chainInvocationId).toBeUndefined();
     });
 
-    it('same parent + same cat 多 turn → 不同 canonicalInvocationId (bubble 不合并前提)', () => {
+    it('same parent + same agent 多 turn → 不同 canonicalInvocationId (bubble 不合并前提)', () => {
       const opus1 = adaptIncomingToBubbleEvent(
         baseMsg({
           type: 'text',
           content: 'opus turn 1',
           origin: 'stream',
-          catId: 'opus-47',
+          agentId: 'opus-47',
           invocationId: 'parent-chain-1',
           turnInvocationId: 'turn-opus-1',
         }),
@@ -349,7 +349,7 @@ describe('F183 Phase B1.2 — adaptIncomingToBubbleEvent', () => {
           type: 'text',
           content: 'opus turn 3',
           origin: 'stream',
-          catId: 'opus-47',
+          agentId: 'opus-47',
           invocationId: 'parent-chain-1',
           turnInvocationId: 'turn-opus-3',
         }),

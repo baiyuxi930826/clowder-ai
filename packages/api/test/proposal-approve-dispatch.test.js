@@ -7,10 +7,10 @@
  * the initial message when the user approves a proposal" behaviours:
  *
  *  - approve dispatches initialMessage via router + InvocationQueue + processNext
- *  - dispatch wakes ONLY preferredCats[0] (chain starter); rest is cat-driven
- *  - explicit #ideate tag opts into "wake all preferredCats" parallel mode
+ *  - dispatch wakes ONLY preferredAgents[0] (chain starter); rest is agent-driven
+ *  - explicit #ideate tag opts into "wake all preferredAgents" parallel mode
  *  - server-injected "## 主 Thread" header (fork-and-return / skill Step 5c)
- *  - preferredCats[0] is ground truth; message-body @-mentions are narrative
+ *  - preferredAgents[0] is ground truth; message-body @-mentions are narrative
  *
  * Split out from proposal-flow.test.js to honor AC-X1 ≤350-line file cap
  * (砚砚 re-review on fd8f07ae..76e8d164 flagged the regression).
@@ -18,19 +18,19 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { createProposalTestContext } from './helpers/proposal-test-harness.js';
 
 describe('F128 approve dispatch — initialMessage routing', () => {
   test('approve dispatches initialMessage through the queue processor', async () => {
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const resolveCalls = [];
     const processCalls = [];
     const router = {
       async resolveTargetsAndIntent(content, threadId, options) {
         resolveCalls.push({ content, threadId, options });
-        return { targetCats: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
+        return { targetAgents: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
       },
     };
     const queueProcessor = {
@@ -50,7 +50,7 @@ describe('F128 approve dispatch — initialMessage routing', () => {
         await ctx.propose({
           userId: 'alice',
           threadId: source.id,
-          body: { initialMessage: 'Kick this off', preferredCats: ['opus'] },
+          body: { initialMessage: 'Kick this off', preferredAgents: ['opus'] },
         })
       ).body,
     );
@@ -62,10 +62,10 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     assert.equal(resolveCalls.length, 1);
     // 砚砚 PR #809 round-3 P2: router receives the RAW user-typed
     // initialMessage, NOT the enriched "## 主 Thread" header content. The
-    // header is injected only into what gets enqueued + stored (so cats see
+    // header is injected only into what gets enqueued + stored (so agents see
     // parent-thread pointer + chain protocol), but server-injected text must
     // never leak into router's @mention parser / persist boundary (that
-    // would let parent thread title `@cat` mentions silently wake / persist).
+    // would let parent thread title `@agent` mentions silently wake / persist).
     // P3 round-5: pin this contract with equality, not startsWith, so a
     // future regression can't accidentally re-enrich router's input without
     // tripping the test.
@@ -85,7 +85,7 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     const entries = invocationQueue.list(body.threadId, 'alice');
     assert.equal(entries.length, 1);
     assert.ok(entries[0].content.startsWith('Kick this off'), 'enqueued content should start with user-typed content');
-    assert.deepEqual(entries[0].targetCats, ['opus']);
+    assert.deepEqual(entries[0].targetAgents, ['opus']);
     assert.equal(entries[0].intent, 'execute');
     assert.ok(entries[0].messageId);
     const stored = await ctx.messageStore.getById(entries[0].messageId);
@@ -93,18 +93,18 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     assert.deepEqual(stored.mentions, ['opus']);
   });
 
-  test('approve falls back to preferredCats when initialMessage has no @-mention', async () => {
-    // The product bug this pins: cat proposes a thread with preferredCats=[kimi,gemini25,codex]
+  test('approve falls back to preferredAgents when initialMessage has no @-mention', async () => {
+    // The product bug this pins: agent proposes a thread with preferredAgents=[kimi,gemini25,codex]
     // and an initialMessage like "开玩！" (no @-mention). Without fallback, the router resolves
     // 0 targets, dispatch silently skips, and only the thread owner ever gets woken up via the
     // user's next manual message. With fallback, the proposal's chosen members get woken up
     // immediately as the user intended when picking them on the card.
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
         // Simulate the real router behaviour for a no-@-mention message: 0 targets.
-        return { targetCats: [], intent: { intent: 'execute' }, hasMentions: false };
+        return { targetAgents: [], intent: { intent: 'execute' }, hasMentions: false };
       },
     };
     const processCalls = [];
@@ -125,7 +125,7 @@ describe('F128 approve dispatch — initialMessage routing', () => {
         await ctx.propose({
           userId: 'alice',
           threadId: source.id,
-          body: { initialMessage: '开玩！', preferredCats: ['kimi', 'gemini', 'codex'] },
+          body: { initialMessage: '开玩！', preferredAgents: ['kimi', 'gemini', 'codex'] },
         })
       ).body,
     );
@@ -139,16 +139,16 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     const entries = invocationQueue.list(body.threadId, 'alice');
     assert.equal(entries.length, 1);
     assert.deepEqual(
-      entries[0].targetCats,
+      entries[0].targetAgents,
       ['kimi'],
-      'dispatch wakes ONLY preferredCats[0] (first cat); subsequent cats are driven by cat-side @-mentions ("他们自己决定下一个要把谁叫出来" — owner spec 2026-05-27)',
+      'dispatch wakes ONLY preferredAgents[0] (first agent); subsequent agents are driven by agent-side @-mentions ("他们自己决定下一个要把谁叫出来" — owner spec 2026-05-27)',
     );
-    assert.equal(entries[0].intent, 'execute', 'first-cat dispatch is always serial (intent execute)');
+    assert.equal(entries[0].intent, 'execute', 'first-agent dispatch is always serial (intent execute)');
     const stored = await ctx.messageStore.getById(entries[0].messageId);
     assert.deepEqual(
       stored.mentions,
       ['kimi'],
-      'message mentions reflect the single woken cat — the chain extends via cat @-mentions in their replies',
+      'message mentions reflect the single woken agent — the chain extends via agent @-mentions in their replies',
     );
   });
 
@@ -156,11 +156,11 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     // Defensive: if the user genuinely wants parallel ideation, they tag #ideate
     // explicitly in initialMessage. Fallback must NOT clobber that intent down
     // to execute — explicit user tags always win.
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: [], intent: { intent: 'ideate' }, hasMentions: false };
+        return { targetAgents: [], intent: { intent: 'ideate' }, hasMentions: false };
       },
     };
     const queueProcessor = {
@@ -181,7 +181,7 @@ describe('F128 approve dispatch — initialMessage routing', () => {
           threadId: source.id,
           body: {
             initialMessage: '#ideate 大家分别说说自己的看法',
-            preferredCats: ['kimi', 'gemini'],
+            preferredAgents: ['kimi', 'gemini'],
           },
         })
       ).body,
@@ -195,15 +195,15 @@ describe('F128 approve dispatch — initialMessage routing', () => {
   });
 
   test('approve injects "## 主 Thread" header into sub-thread first message (fork-and-return loop)', async () => {
-    // thread-orchestration skill Step 5c: cats in the sub-thread must be able
+    // thread-orchestration skill Step 5c: agents in the sub-thread must be able
     // to find the parent thread so they can report back when work is done.
-    // Server defensively injects the header so cats who forget to write it in
+    // Server defensively injects the header so agents who forget to write it in
     // initialMessage still preserve the fork-and-return loop.
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
+        return { targetAgents: ['opus'], intent: { intent: 'execute' }, hasMentions: false };
       },
     };
     const queueProcessor = {
@@ -222,7 +222,7 @@ describe('F128 approve dispatch — initialMessage routing', () => {
         await ctx.propose({
           userId: 'alice',
           threadId: source.id,
-          body: { initialMessage: '开玩！我先起头：一帆风顺', preferredCats: ['opus'] },
+          body: { initialMessage: '开玩！我先起头：一帆风顺', preferredAgents: ['opus'] },
         })
       ).body,
     );
@@ -237,14 +237,14 @@ describe('F128 approve dispatch — initialMessage routing', () => {
       enqueued.includes('## 主 Thread'),
       `enqueued content must include "## 主 Thread" header; got:\n${enqueued}`,
     );
-    assert.ok(enqueued.includes(source.id), 'header must contain sourceThreadId so cats can locate parent');
+    assert.ok(enqueued.includes(source.id), 'header must contain sourceThreadId so agents can locate parent');
     assert.ok(enqueued.includes('Strategy Discussion'), 'header must contain sourceThread title when available');
     assert.ok(
-      enqueued.includes('cat_cafe_cross_post_message'),
+      enqueued.includes('agent_studio_cross_post_message'),
       'default final-only mentions cross_post for report-back',
     );
     // F128 Phase AA (AC-AA1): default reportingMode is now `final-only`
-    // (supersedes Phase Y AC-Y6 default `none`). Cats are told to report back.
+    // (supersedes Phase Y AC-Y6 default `none`). Agents are told to report back.
     assert.ok(enqueued.includes('final-only'), 'AC-AA1: default must be final-only (supersedes Phase Y none)');
     assert.ok(enqueued.includes('回到主 Thread'), 'AC-AA1: default final-only serial chain returns to main thread');
     // Original user content must still be present — header is additive, not destructive.
@@ -260,23 +260,23 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     );
 
     // F128 chain protocol injection (砚砚 PR #809 review P1):
-    // single-cat preferredCats still gets the chain section so the cat knows
+    // single-agent preferredAgents still gets the chain section so the agent knows
     // "you are the only invited member; report back when done".
-    assert.ok(enqueued.includes('接力链路'), 'chain protocol section must be injected when preferredCats provided');
-    assert.ok(enqueued.includes('Server 只 wake 了'), 'chain protocol must explain that only the first cat was woken');
+    assert.ok(enqueued.includes('接力链路'), 'chain protocol section must be injected when preferredAgents provided');
+    assert.ok(enqueued.includes('Server 只 wake 了'), 'chain protocol must explain that only the first agent was woken');
   });
 
-  test('approve always picks preferredCats[0] as first cat (card order is ground truth, message @s are narrative)', async () => {
-    // F128 design (owner spec 2026-05-27): the proposal card's preferredCats
+  test('approve always picks preferredAgents[0] as first agent (card order is ground truth, message @s are narrative)', async () => {
+    // F128 design (owner spec 2026-05-27): the proposal card's preferredAgents
     // ORDER is the ground truth for who starts the chain. @-mentions in the
     // initialMessage body are narrative / rule-stating prose (e.g.
     // "@opus46 把球传过去" inside instructions). They must NOT override the
     // card's first-picked member.
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
     const invocationQueue = new InvocationQueue();
     const router = {
       async resolveTargetsAndIntent() {
-        return { targetCats: ['codex'], intent: { intent: 'execute' }, hasMentions: true };
+        return { targetAgents: ['codex'], intent: { intent: 'execute' }, hasMentions: true };
       },
     };
     const queueProcessor = {
@@ -297,7 +297,7 @@ describe('F128 approve dispatch — initialMessage routing', () => {
           threadId: source.id,
           body: {
             initialMessage: '@codex 帮我看一下',
-            preferredCats: ['kimi', 'gemini'],
+            preferredAgents: ['kimi', 'gemini'],
           },
         })
       ).body,
@@ -308,10 +308,10 @@ describe('F128 approve dispatch — initialMessage routing', () => {
     const body = JSON.parse(res.body);
     const entries = invocationQueue.list(body.threadId, 'alice');
     assert.deepEqual(
-      entries[0].targetCats,
+      entries[0].targetAgents,
       ['kimi'],
-      'preferredCats[0]=kimi wakes first, even though message body @s @codex — message @s are prompt-level narrative, dispatch follows card order',
+      'preferredAgents[0]=kimi wakes first, even though message body @s @codex — message @s are prompt-level narrative, dispatch follows card order',
     );
-    assert.equal(entries[0].intent, 'execute', 'first-cat dispatch is always serial');
+    assert.equal(entries[0].intent, 'execute', 'first-agent dispatch is always serial');
   });
 });

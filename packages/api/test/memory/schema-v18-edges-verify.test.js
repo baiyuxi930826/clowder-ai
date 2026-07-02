@@ -72,8 +72,8 @@ describe('V18 edges schema migration (AC-C0a)', () => {
       fromAnchor: 'F188',
       toAnchor: 'F186',
       relation: 'feature_ref',
-      fromCollectionId: 'project:cat-cafe',
-      toCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'content',
     });
@@ -81,8 +81,8 @@ describe('V18 edges schema migration (AC-C0a)', () => {
     const related = await store.getRelated('F188');
     assert.equal(related.length, 1);
     assert.equal(related[0].anchor, 'F186');
-    assert.equal(related[0].fromCollectionId, 'project:cat-cafe');
-    assert.equal(related[0].toCollectionId, 'project:cat-cafe');
+    assert.equal(related[0].fromCollectionId, 'project:agent-studio');
+    assert.equal(related[0].toCollectionId, 'project:agent-studio');
     assert.equal(related[0].edgeSensitivity, 'internal');
     assert.equal(related[0].provenance, 'content');
 

@@ -1,6 +1,6 @@
 /**
  * CodexAgentService Tests (CLI mode)
- * 测试缅因猫 CLI 子进程调用
+ * 测试Code Reviewer CLI 子进程调用
  */
 
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import { describe, mock, test } from 'node:test';
 import { fakeL0Compiler } from './helpers/fake-l0-compiler.js';
 
 const { CodexAgentService, isGitRepositoryPath } = await import(
-  '../dist/domains/cats/services/agents/providers/CodexAgentService.js'
+  '../dist/domains/agents/services/agents/providers/CodexAgentService.js'
 );
 
 /** Helper: collect all items from async iterable */
@@ -115,18 +115,18 @@ function finishExit(proc, code) {
   });
 }
 
-const CAT_CAFE_SPLIT_SERVER_IDS = [
-  'cat-cafe-collab',
-  'cat-cafe-memory',
-  'cat-cafe-signals',
-  'cat-cafe-limb',
-  'cat-cafe-finance',
+const AGENT_STUDIO_SPLIT_SERVER_IDS = [
+  'agent-studio-collab',
+  'agent-studio-memory',
+  'agent-studio-signals',
+  'agent-studio-limb',
+  'agent-studio-finance',
 ];
-// F213 (2026-05-26): Legacy `cat-cafe` no longer auto-provisioned nor env-overlayed.
+// F213 (2026-05-26): Legacy `agent-studio` no longer auto-provisioned nor env-overlayed.
 // L5 startup cleanup (writeCodexMcpConfig + deprecated-managed-servers registry)
 // removes user-config legacy entries; L4 per-invocation only writes split servers.
 // See ADR-036 amendment 2026-05-26.
-const CAT_CAFE_WORKSPACE_ENV_SERVER_IDS = [...CAT_CAFE_SPLIT_SERVER_IDS];
+const AGENT_STUDIO_WORKSPACE_ENV_SERVER_IDS = [...AGENT_STUDIO_SPLIT_SERVER_IDS];
 
 function expectedTomlString(value) {
   return JSON.stringify(value);
@@ -138,7 +138,7 @@ function normalizeConfigPath(value) {
 
 async function withWorkspaceEnv(env, fn) {
   const previousAllowedWorkspaceDirs = process.env.ALLOWED_WORKSPACE_DIRS;
-  const previousCatCafeWorkspaceRoot = process.env.CAT_CAFE_WORKSPACE_ROOT;
+  const previousAgentStudioWorkspaceRoot = process.env.AGENT_STUDIO_WORKSPACE_ROOT;
 
   try {
     if (env.ALLOWED_WORKSPACE_DIRS === undefined) {
@@ -146,10 +146,10 @@ async function withWorkspaceEnv(env, fn) {
     } else {
       process.env.ALLOWED_WORKSPACE_DIRS = env.ALLOWED_WORKSPACE_DIRS;
     }
-    if (env.CAT_CAFE_WORKSPACE_ROOT === undefined) {
-      delete process.env.CAT_CAFE_WORKSPACE_ROOT;
+    if (env.AGENT_STUDIO_WORKSPACE_ROOT === undefined) {
+      delete process.env.AGENT_STUDIO_WORKSPACE_ROOT;
     } else {
-      process.env.CAT_CAFE_WORKSPACE_ROOT = env.CAT_CAFE_WORKSPACE_ROOT;
+      process.env.AGENT_STUDIO_WORKSPACE_ROOT = env.AGENT_STUDIO_WORKSPACE_ROOT;
     }
     await fn();
   } finally {
@@ -158,10 +158,10 @@ async function withWorkspaceEnv(env, fn) {
     } else {
       process.env.ALLOWED_WORKSPACE_DIRS = previousAllowedWorkspaceDirs;
     }
-    if (previousCatCafeWorkspaceRoot === undefined) {
-      delete process.env.CAT_CAFE_WORKSPACE_ROOT;
+    if (previousAgentStudioWorkspaceRoot === undefined) {
+      delete process.env.AGENT_STUDIO_WORKSPACE_ROOT;
     } else {
-      process.env.CAT_CAFE_WORKSPACE_ROOT = previousCatCafeWorkspaceRoot;
+      process.env.AGENT_STUDIO_WORKSPACE_ROOT = previousAgentStudioWorkspaceRoot;
     }
   }
 }
@@ -179,7 +179,7 @@ async function collectCodexSpawnArgs(workingDirectory) {
 }
 
 function assertWorkspaceScopedServersUseAllowedWorkspaceDirs(args, expected, reason) {
-  for (const serverId of CAT_CAFE_WORKSPACE_ENV_SERVER_IDS) {
+  for (const serverId of AGENT_STUDIO_WORKSPACE_ENV_SERVER_IDS) {
     assert.ok(
       args.includes(`mcp_servers.${serverId}.env.ALLOWED_WORKSPACE_DIRS=${expectedTomlString(expected)}`),
       `${serverId} must use ${reason}`,
@@ -216,7 +216,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(msgs.length, 3);
     assert.equal(msgs[0].type, 'session_init');
     assert.equal(msgs[0].sessionId, 'thread-abc');
-    assert.equal(msgs[0].catId, 'codex');
+    assert.equal(msgs[0].agentId, 'codex');
     assert.equal(msgs[1].type, 'text');
     assert.equal(msgs[1].content, 'Hello from Codex!');
     assert.equal(msgs[2].type, 'done');
@@ -256,10 +256,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.ok(!args.includes('approval_policy=\\"on-request\\"'), 'argv should not contain literal backslash escapes');
   });
 
-  test('injects cat-cafe MCP config from runtime root, not thread workingDirectory', async () => {
+  test('injects agent-studio MCP config from runtime root, not thread workingDirectory', async () => {
     const tmpRoot = makeTempDir('.tmp-mcp-test-');
     const previousAllowedWorkspaceDirs = process.env.ALLOWED_WORKSPACE_DIRS;
-    const previousCatCafeWorkspaceRoot = process.env.CAT_CAFE_WORKSPACE_ROOT;
+    const previousAgentStudioWorkspaceRoot = process.env.AGENT_STUDIO_WORKSPACE_ROOT;
     const mcpDistDir = join(tmpRoot, 'packages', 'mcp-server', 'dist');
     mkdirSync(mcpDistDir, { recursive: true });
     for (const entrypoint of ['index.js', 'collab.js', 'memory.js', 'signals.js', 'limb.js', 'finance.js']) {
@@ -272,18 +272,18 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     try {
       delete process.env.ALLOWED_WORKSPACE_DIRS;
-      delete process.env.CAT_CAFE_WORKSPACE_ROOT;
+      delete process.env.AGENT_STUDIO_WORKSPACE_ROOT;
       const promise = collect(
         service.invoke('hello from outside cwd', {
           workingDirectory: tmpRoot,
           callbackEnv: {
-            CAT_CAFE_API_URL: 'http://127.0.0.1:3004',
-            CAT_CAFE_INVOCATION_ID: 'inv-test-1',
-            CAT_CAFE_CALLBACK_TOKEN: 'tok-test-1',
-            CAT_CAFE_THREAD_ID: 'thread-test-1',
-            CAT_CAFE_USER_ID: 'user-test-1\nline2',
-            CAT_CAFE_CAT_ID: 'codex',
-            CAT_CAFE_SIGNAL_USER: 'codex',
+            AGENT_STUDIO_API_URL: 'http://127.0.0.1:3004',
+            AGENT_STUDIO_INVOCATION_ID: 'inv-test-1',
+            AGENT_STUDIO_CALLBACK_TOKEN: 'tok-test-1',
+            AGENT_STUDIO_THREAD_ID: 'thread-test-1',
+            AGENT_STUDIO_USER_ID: 'user-test-1\nline2',
+            AGENT_STUDIO_CAT_ID: 'codex',
+            AGENT_STUDIO_SIGNAL_USER: 'codex',
           },
         }),
       );
@@ -292,15 +292,15 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
       const args = spawnFn.mock.calls[0].arguments[1];
 
-      // F193 Phase C (#1605): legacy `cat-cafe` MCP server is gone, replaced by
-      // split servers (cat-cafe-collab / -memory / -signals / -limb).
+      // F193 Phase C (#1605): legacy `agent-studio` MCP server is gone, replaced by
+      // split servers (agent-studio-collab / -memory / -signals / -limb).
       // Each split server must be injected with command + args path + enabled + full callback env.
       const splitServers = [
-        ['cat-cafe-collab', 'collab.js'],
-        ['cat-cafe-memory', 'memory.js'],
-        ['cat-cafe-signals', 'signals.js'],
-        ['cat-cafe-limb', 'limb.js'],
-        ['cat-cafe-finance', 'finance.js'],
+        ['agent-studio-collab', 'collab.js'],
+        ['agent-studio-memory', 'memory.js'],
+        ['agent-studio-signals', 'signals.js'],
+        ['agent-studio-limb', 'limb.js'],
+        ['agent-studio-finance', 'finance.js'],
       ];
       for (const [serverId, entrypoint] of splitServers) {
         assert.ok(args.includes(`mcp_servers.${serverId}.command="node"`), `must inject ${serverId} command`);
@@ -325,36 +325,36 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
         );
         // full callback env coverage on every split server (regression guard for F168/F140 cross-thread auth)
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.CAT_CAFE_API_URL="http://127.0.0.1:3004"`),
-          `must inject CAT_CAFE_API_URL on ${serverId}`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_API_URL="http://127.0.0.1:3004"`),
+          `must inject AGENT_STUDIO_API_URL on ${serverId}`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.CAT_CAFE_INVOCATION_ID="inv-test-1"`),
-          `must inject CAT_CAFE_INVOCATION_ID on ${serverId}`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_INVOCATION_ID="inv-test-1"`),
+          `must inject AGENT_STUDIO_INVOCATION_ID on ${serverId}`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.CAT_CAFE_CALLBACK_TOKEN="tok-test-1"`),
-          `must inject CAT_CAFE_CALLBACK_TOKEN on ${serverId}`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_CALLBACK_TOKEN="tok-test-1"`),
+          `must inject AGENT_STUDIO_CALLBACK_TOKEN on ${serverId}`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.CAT_CAFE_THREAD_ID="thread-test-1"`),
-          `must inject CAT_CAFE_THREAD_ID on ${serverId}`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_THREAD_ID="thread-test-1"`),
+          `must inject AGENT_STUDIO_THREAD_ID on ${serverId}`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.CAT_CAFE_USER_ID="user-test-1\\nline2"`),
-          `must inject CAT_CAFE_USER_ID on ${serverId}`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_USER_ID="user-test-1\\nline2"`),
+          `must inject AGENT_STUDIO_USER_ID on ${serverId}`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.CAT_CAFE_CAT_ID="codex"`),
-          `must inject CAT_CAFE_CAT_ID on ${serverId} for game action auth`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_CAT_ID="codex"`),
+          `must inject AGENT_STUDIO_CAT_ID on ${serverId} for game action auth`,
         );
         assert.ok(
-          args.includes(`mcp_servers.${serverId}.env.CAT_CAFE_SIGNAL_USER="codex"`),
-          `must inject CAT_CAFE_SIGNAL_USER on ${serverId}`,
+          args.includes(`mcp_servers.${serverId}.env.AGENT_STUDIO_SIGNAL_USER="codex"`),
+          `must inject AGENT_STUDIO_SIGNAL_USER on ${serverId}`,
         );
       }
 
-      // F213 (2026-05-26, post 砚砚 review P2 fix): legacy `cat-cafe` server gets
+      // F213 (2026-05-26, post 砚砚 review P2 fix): legacy `agent-studio` server gets
       // L4 per-invocation dummy disabled override (covers user-level / $CODEX_HOME
       // / system config sources that L5 cleanup cannot reach). Dummy disabled form
       // verified by 砚砚 strict-npm-Codex reproducer: passes config parse + codex
@@ -368,24 +368,24 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       //   from another source — but with our complete transport above, env is irrelevant
       //   because enabled=false short-circuits server startup)
       assert.ok(
-        args.includes('mcp_servers.cat-cafe.command="echo"'),
-        'F213: L4 must inject dummy disabled command="echo" for legacy cat-cafe (covers sources outside L5 cleanup reach)',
+        args.includes('mcp_servers.agent-studio.command="echo"'),
+        'F213: L4 must inject dummy disabled command="echo" for legacy agent-studio (covers sources outside L5 cleanup reach)',
       );
       assert.ok(
-        args.some((arg) => arg.startsWith('mcp_servers.cat-cafe.args=') && arg.includes('legacy-shim')),
-        'F213: L4 must inject dummy disabled args=["legacy-shim"] for legacy cat-cafe',
+        args.some((arg) => arg.startsWith('mcp_servers.agent-studio.args=') && arg.includes('legacy-shim')),
+        'F213: L4 must inject dummy disabled args=["legacy-shim"] for legacy agent-studio',
       );
       assert.ok(
-        args.includes('mcp_servers.cat-cafe.enabled=false'),
-        'F213: L4 must inject enabled=false for legacy cat-cafe (server not actually started)',
+        args.includes('mcp_servers.agent-studio.enabled=false'),
+        'F213: L4 must inject enabled=false for legacy agent-studio (server not actually started)',
       );
       assert.ok(
-        !args.some((arg) => arg.startsWith('mcp_servers.cat-cafe.env.')),
-        'F213: legacy cat-cafe env overlay must NOT be injected — enabled=false short-circuits, env irrelevant',
+        !args.some((arg) => arg.startsWith('mcp_servers.agent-studio.env.')),
+        'F213: legacy agent-studio env overlay must NOT be injected — enabled=false short-circuits, env irrelevant',
       );
       assert.ok(
-        !args.includes('mcp_servers.cat-cafe.command="node"'),
-        'legacy cat-cafe MCP server command="node" should not be injected (split-only invariant)',
+        !args.includes('mcp_servers.agent-studio.command="node"'),
+        'legacy agent-studio MCP server command="node" should not be injected (split-only invariant)',
       );
     } finally {
       if (previousAllowedWorkspaceDirs === undefined) {
@@ -393,10 +393,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
       } else {
         process.env.ALLOWED_WORKSPACE_DIRS = previousAllowedWorkspaceDirs;
       }
-      if (previousCatCafeWorkspaceRoot === undefined) {
-        delete process.env.CAT_CAFE_WORKSPACE_ROOT;
+      if (previousAgentStudioWorkspaceRoot === undefined) {
+        delete process.env.AGENT_STUDIO_WORKSPACE_ROOT;
       } else {
-        process.env.CAT_CAFE_WORKSPACE_ROOT = previousCatCafeWorkspaceRoot;
+        process.env.AGENT_STUDIO_WORKSPACE_ROOT = previousAgentStudioWorkspaceRoot;
       }
       rmSync(tmpRoot, { recursive: true, force: true });
     }
@@ -407,7 +407,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     try {
       await withWorkspaceEnv(
-        { ALLOWED_WORKSPACE_DIRS: '/explicit/workspace', CAT_CAFE_WORKSPACE_ROOT: '/stale/workspace-root' },
+        { ALLOWED_WORKSPACE_DIRS: '/explicit/workspace', AGENT_STUDIO_WORKSPACE_ROOT: '/stale/workspace-root' },
         async () => {
           const args = await collectCodexSpawnArgs(tmpRoot);
           assertWorkspaceScopedServersUseAllowedWorkspaceDirs(
@@ -422,11 +422,11 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     }
   });
 
-  test('Codex MCP config prefers thread workingDirectory over CAT_CAFE_WORKSPACE_ROOT', async () => {
+  test('Codex MCP config prefers thread workingDirectory over AGENT_STUDIO_WORKSPACE_ROOT', async () => {
     const tmpRoot = makeTempDir('.tmp-mcp-workspace-root-');
 
     try {
-      await withWorkspaceEnv({ CAT_CAFE_WORKSPACE_ROOT: '/stale/startup-workspace' }, async () => {
+      await withWorkspaceEnv({ AGENT_STUDIO_WORKSPACE_ROOT: '/stale/startup-workspace' }, async () => {
         const args = await collectCodexSpawnArgs(tmpRoot);
         assertWorkspaceScopedServersUseAllowedWorkspaceDirs(args, tmpRoot, 'thread workingDirectory');
       });
@@ -435,10 +435,10 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     }
   });
 
-  test('Codex MCP config uses CAT_CAFE_WORKSPACE_ROOT when thread workingDirectory is absent', async () => {
-    await withWorkspaceEnv({ CAT_CAFE_WORKSPACE_ROOT: '/workspace/root' }, async () => {
+  test('Codex MCP config uses AGENT_STUDIO_WORKSPACE_ROOT when thread workingDirectory is absent', async () => {
+    await withWorkspaceEnv({ AGENT_STUDIO_WORKSPACE_ROOT: '/workspace/root' }, async () => {
       const args = await collectCodexSpawnArgs();
-      assertWorkspaceScopedServersUseAllowedWorkspaceDirs(args, '/workspace/root', 'CAT_CAFE_WORKSPACE_ROOT fallback');
+      assertWorkspaceScopedServersUseAllowedWorkspaceDirs(args, '/workspace/root', 'AGENT_STUDIO_WORKSPACE_ROOT fallback');
     });
   });
 
@@ -465,13 +465,13 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.ok(!args.includes('approval_policy=\\"on-request\\"'), 'argv should not contain literal backslash escapes');
   });
 
-  test('unknown Codex cat falls back to xhigh reasoning effort for new invocations', async () => {
+  test('unknown Codex agent falls back to xhigh reasoning effort for new invocations', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
     const service = new CodexAgentService({
       l0CompilerFn: fakeL0Compiler,
       spawnFn,
-      catId: 'runtime-unknown-codex',
+      agentId: 'runtime-unknown-codex',
       model: 'gpt-5.4',
     });
 
@@ -483,7 +483,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.ok(args.includes('--config'), 'reasoning effort must be passed via --config');
     assert.ok(
       args.includes('model_reasoning_effort="xhigh"'),
-      `expected xhigh fallback for unknown Codex cat, got argv: ${JSON.stringify(args)}`,
+      `expected xhigh fallback for unknown Codex agent, got argv: ${JSON.stringify(args)}`,
     );
   });
 
@@ -668,7 +668,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const service = new CodexAgentService({
       l0CompilerFn: fakeL0Compiler,
       spawnFn,
-      catId: 'runtime-grok-codex',
+      agentId: 'runtime-grok-codex',
       model: 'grok-4.20-fast',
     });
 
@@ -1000,7 +1000,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
     assert.equal(requestBody.model, 'gpt-5.5');
     assert.equal(requestBody.input, 'fallback please');
-    assert.match(requestBody.instructions, /Clowder AI L0/);
+    assert.match(requestBody.instructions, /Baiyuxi Agent Studio L0/);
     assert.equal(requestBody.stream, true);
 
     assert.equal(msgs.filter((m) => m.type === 'error').length, 0);
@@ -1074,7 +1074,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
     assert.equal(requestBody.model, 'gpt-5.5');
     assert.equal(requestBody.input, 'direct please');
-    assert.match(requestBody.instructions, /Clowder AI L0/);
+    assert.match(requestBody.instructions, /Baiyuxi Agent Studio L0/);
     assert.equal(requestBody.stream, true);
 
     const textMsgs = msgs.filter((m) => m.type === 'text');
@@ -1138,7 +1138,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const requestBody = JSON.parse(directResponsesFetch.mock.calls[0].arguments[1].body);
     assert.equal(requestBody.model, 'gpt-5.5');
     assert.equal(requestBody.input, 'default direct please');
-    assert.match(requestBody.instructions, /Clowder AI L0/);
+    assert.match(requestBody.instructions, /Baiyuxi Agent Studio L0/);
     assert.equal(requestBody.stream, true);
 
     const textMsgs = msgs.filter((m) => m.type === 'text');
@@ -1432,7 +1432,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const promise = collect(
       service.invoke('model override test', {
         callbackEnv: {
-          CAT_CAFE_OPENAI_MODEL_OVERRIDE: 'gpt-5.4-mini',
+          AGENT_STUDIO_OPENAI_MODEL_OVERRIDE: 'gpt-5.4-mini',
         },
       }),
     );
@@ -1445,7 +1445,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(spawnArgs[modelFlagIndex + 1], 'gpt-5.4-mini');
   });
 
-  test('all messages have catId codex', async () => {
+  test('all messages have agentId codex', async () => {
     const proc = createMockProcess();
     const spawnFn = createMockSpawnFn(proc);
     const service = new CodexAgentService({ l0CompilerFn: fakeL0Compiler, spawnFn });
@@ -1462,7 +1462,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const msgs = await promise;
     for (const msg of msgs) {
-      assert.equal(msg.catId, 'codex', `expected catId codex for ${msg.type} message`);
+      assert.equal(msg.agentId, 'codex', `expected agentId codex for ${msg.type} message`);
     }
   });
 
@@ -1518,7 +1518,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           id: 'cmd-1',
           type: 'command_execution',
           command: '/bin/zsh -lc pwd',
-          aggregated_output: '/home/user/projects/cat-cafe\n',
+          aggregated_output: '/home/user/projects/agent-studio\n',
           exit_code: 0,
           status: 'completed',
         },
@@ -1538,7 +1538,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(toolUse.toolInput.command, '/bin/zsh -lc pwd');
 
     assert.ok(toolResult, 'should emit tool_result for command_execution completion');
-    assert.match(toolResult.content, /\/home\/user\/projects\/cat-cafe/);
+    assert.match(toolResult.content, /\/home\/user\/projects\/agent-studio/);
     assert.match(toolResult.content, /exit_code:\s*0/);
   });
 
@@ -1555,7 +1555,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           invocationId: 'inv-1',
           threadId: 'thread-1',
           userId: 'user-1',
-          catId: 'codex',
+          agentId: 'codex',
         },
       }),
     );
@@ -1614,7 +1614,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           invocationId: 'inv-raw-1',
           threadId: 'thread-raw-1',
           userId: 'user-1',
-          catId: 'codex',
+          agentId: 'codex',
         },
       }),
     );
@@ -1686,7 +1686,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           invocationId: 'inv-redact-1',
           threadId: 'thread-redact-1',
           userId: 'user-1',
-          catId: 'codex',
+          agentId: 'codex',
         },
       }),
     );
@@ -1700,7 +1700,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
           type: 'agent_message',
           text: 'hello',
           callbackEnv: {
-            CAT_CAFE_CALLBACK_TOKEN: 'nested-secret',
+            AGENT_STUDIO_CALLBACK_TOKEN: 'nested-secret',
           },
           nested: {
             callbackToken: 'deep-secret',
@@ -1714,7 +1714,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     assert.equal(rawArchive.append.mock.callCount(), 1);
     const archived = rawArchive.append.mock.calls[0].arguments[1];
     assert.equal(archived.callbackToken, '[redacted]');
-    assert.equal(archived.item.callbackEnv.CAT_CAFE_CALLBACK_TOKEN, '[redacted]');
+    assert.equal(archived.item.callbackEnv.AGENT_STUDIO_CALLBACK_TOKEN, '[redacted]');
     assert.equal(archived.item.nested.callbackToken, '[redacted]');
   });
 
@@ -1727,8 +1727,8 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const promise = collect(
       service.invoke('describe this image', {
-        systemPrompt: '你是缅因猫，由 OpenAI 提供的 AI 猫猫。',
-        contentBlocks: [{ type: 'image', url: '/uploads/cat.png' }],
+        systemPrompt: '你是Code Reviewer，由 OpenAI 提供的 AI 智能体。',
+        contentBlocks: [{ type: 'image', url: '/uploads/agent.png' }],
         uploadDir: '/tmp',
       }),
     );
@@ -1740,11 +1740,11 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const args = spawnFn.mock.calls[0].arguments[1];
     const imageIdx = args.indexOf('--image');
     assert.ok(imageIdx >= 0, 'codex should receive image via --image');
-    assert.ok(String(args[imageIdx + 1]).includes('cat.png'));
+    assert.ok(String(args[imageIdx + 1]).includes('agent.png'));
     // Incident 2026-05-29: prompt 走 stdin（不进 argv）；systemPrompt 拼进 effectivePrompt → stdin
     assert.equal(args.at(-1), '-', 'argv 末尾是 - (codex 从 stdin 读)');
     assert.ok(
-      proc.stdinData.includes('缅因猫'),
+      proc.stdinData.includes('Code Reviewer'),
       `systemPrompt should be preserved in stdin prompt when images present, got: ${proc.stdinData.slice(0, 120)}`,
     );
   });
@@ -1756,7 +1756,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
 
     const promise = collect(
       service.invoke('please describe this image path handling', {
-        contentBlocks: [{ type: 'image', url: '/uploads/cat.png' }],
+        contentBlocks: [{ type: 'image', url: '/uploads/agent.png' }],
         uploadDir: '/tmp',
       }),
     );
@@ -1783,7 +1783,7 @@ describe('CodexAgentService Tests (CLI mode)', { concurrency: false }, () => {
     const promise = collect(
       service.invoke('resume image argument handling', {
         sessionId: 'existing-thread-456',
-        contentBlocks: [{ type: 'image', url: '/uploads/cat.png' }],
+        contentBlocks: [{ type: 'image', url: '/uploads/agent.png' }],
         uploadDir: '/tmp',
       }),
     );

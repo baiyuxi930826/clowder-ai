@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ArtifactJobState, StudyArtifact, StudyMeta, StudyThreadLink } from '@cat-cafe/shared';
+import type { ArtifactJobState, StudyArtifact, StudyMeta, StudyThreadLink } from '@agent-studio/shared';
 
 /**
  * StudyMetaService manages sidecar meta.json files for Signal articles.

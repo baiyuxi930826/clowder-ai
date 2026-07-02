@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Cat Cafe - Windows Repo-Local Install Helper
+  Agent Studio - Windows Repo-Local Install Helper
 
 .DESCRIPTION
-  Installs prerequisites and sets up the current checked-out cat-cafe repo.
+  Installs prerequisites and sets up the current checked-out agent-studio repo.
   Clone or download the repo first, then run this helper from inside it.
   Steps: env detect -> preflight network check -> Node/pnpm install -> Redis -> .env generate
          -> deps & build -> AI CLI tools -> verify & optionally start
@@ -230,7 +230,7 @@ function Resolve-ProjectRoot {
     $projectRoot = Split-Path -Parent $ScriptDir
     if (-not (Test-Path (Join-Path $projectRoot "package.json")) -or
         -not (Test-Path (Join-Path $projectRoot "packages/api"))) {
-        Write-Err "Run this helper from a checked-out cat-cafe repo: .\scripts\install.ps1"
+        Write-Err "Run this helper from a checked-out agent-studio repo: .\scripts\install.ps1"
         exit 1
     }
     $gitRepoUnavailable = $false
@@ -266,8 +266,8 @@ if (-not $gitCommand) {
 $ProjectRoot = Resolve-ProjectRoot
 $authState = New-InstallerAuthState -ProjectRoot $ProjectRoot
 
-if ($env:CAT_CAFE_NPM_REGISTRY) {
-    $env:NPM_CONFIG_REGISTRY = $env:CAT_CAFE_NPM_REGISTRY.Trim()
+if ($env:AGENT_STUDIO_NPM_REGISTRY) {
+    $env:NPM_CONFIG_REGISTRY = $env:AGENT_STUDIO_NPM_REGISTRY.Trim()
     Write-Ok "npm registry override: $($env:NPM_CONFIG_REGISTRY)"
 }
 
@@ -275,7 +275,7 @@ if ($env:CAT_CAFE_NPM_REGISTRY) {
 $preflightScript = Join-Path $ProjectRoot "scripts\preflight.ps1"
 if (-not $SkipPreflight -and (Test-Path $preflightScript)) {
     $pfArgs = @("-Timeout", "3")
-    if ($env:CAT_CAFE_NPM_REGISTRY) { $pfArgs += @("-Registry", $env:CAT_CAFE_NPM_REGISTRY) }
+    if ($env:AGENT_STUDIO_NPM_REGISTRY) { $pfArgs += @("-Registry", $env:AGENT_STUDIO_NPM_REGISTRY) }
     $pfResult = & powershell -ExecutionPolicy Bypass -File $preflightScript @pfArgs 2>&1
     $pfResult | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) {
@@ -627,7 +627,7 @@ if (-not $allGood -and -not $SkipBuild) {
 
 Write-Host ""
 Write-Host "  ========================================" -ForegroundColor Green
-Write-Host "  Cat Cafe installed!" -ForegroundColor Green
+Write-Host "  Agent Studio installed!" -ForegroundColor Green
 Write-Host "  ========================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Project: $ProjectRoot"

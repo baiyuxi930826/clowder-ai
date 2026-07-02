@@ -15,7 +15,7 @@ created: 2026-02-26
 
 ## 背景
 
-Cat Café 的核心目标是让三只猫脱离“人肉路由”模式，形成可持续协作。  
+Agent Studio 的核心目标是让三只猫脱离“人肉路由”模式，形成可持续协作。  
 过去在交接和传话中，容易只记录“改了什么”，缺少“为什么这样改”，导致：
 
 1. 接手方无法快速判断决策是否合理
@@ -44,7 +44,7 @@ Cat Café 的核心目标是让三只猫脱离“人肉路由”模式，形成�
 ### 3. 每个可验证子任务都要 commit（强制）
 
 每完成一个可验证子任务，必须提交 commit。  
-commit message 需带猫猫签名，便于追溯责任与意图。
+commit message 需带智能体签名，便于追溯责任与意图。
 
 示例：
 - `feat(api): add mcp callback registry [Ragdoll🐾]`
@@ -85,7 +85,7 @@ commit message 需带猫猫签名，便于追溯责任与意图。
 1. `AGENTS.md`（Maine Coon）
 2. `CLAUDE.md`（Ragdoll）
 3. `GEMINI.md`（Siamese）
-4. 所有与 Cat Café 相关的任务交接和 commit
+4. 所有与 Agent Studio 相关的任务交接和 commit
 
 ## 否决理由（P0.5 回填）
 
@@ -104,5 +104,5 @@ commit message 需带猫猫签名，便于追溯责任与意图。
 - [ ] 是否列出 `Open Questions`
 - [ ] 是否指定了 `Next Action`
 - [ ] 是否完成对应 commit
-- [ ] commit 是否带猫猫签名
+- [ ] commit 是否带智能体签名
 - [ ] 验证结果是否标注执行环境与失败归因

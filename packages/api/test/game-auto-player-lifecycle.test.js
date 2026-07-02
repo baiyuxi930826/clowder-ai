@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { GameAutoPlayer } from '../dist/domains/cats/services/game/GameAutoPlayer.js';
+import { GameAutoPlayer } from '../dist/domains/agents/services/game/GameAutoPlayer.js';
 
 const disableAiFactory = () => null;
 
@@ -44,7 +44,7 @@ function createTestRuntime(status = 'playing') {
       actions: [],
       winConditions: [],
     },
-    seats: [{ seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} }],
+    seats: [{ seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} }],
     currentPhase: 'night_wolf',
     round: 1,
     eventLog: [],

@@ -3,7 +3,7 @@ export interface OutputVerifiedSignalSources {
   isPrMergedForThread(threadId: string): Promise<boolean>;
   /** AC-D2.1: operator (co-creator) explicitly accepted the output in thread messages */
   isCvoAcceptedForThread?(threadId: string): Promise<boolean>;
-  /** AC-D2.1: A reviewer cat approved the output in thread messages */
+  /** AC-D2.1: A reviewer agent approved the output in thread messages */
   isReviewerApprovedForThread?(threadId: string): Promise<boolean>;
   /** AC-D2.2: CI checks passed for a PR associated with this thread */
   isCiPassedForThread?(threadId: string): Promise<boolean>;

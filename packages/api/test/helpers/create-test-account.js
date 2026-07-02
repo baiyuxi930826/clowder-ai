@@ -1,5 +1,5 @@
 /**
- * clowder-ai#340 — Test helper: writes accounts to global ~/.cat-cafe/accounts.json
+ * clowder-ai#340 — Test helper: writes accounts to global ~/.agent-studio/accounts.json
  * + credentials.json (the canonical stores) and returns a profile-like
  * object so existing test assertions on `profile.id` continue to work.
  */
@@ -25,21 +25,21 @@ const PROTOCOL_MAP = {
 };
 
 /**
- * Ensure a valid cat-catalog.json exists. If none exists, bootstrap from the
- * project template so that breeds/roster/reviewPolicy are properly populated.
+ * Ensure a valid agent-catalog.json exists. If none exists, bootstrap from the
+ * project template so that roles/roster/reviewPolicy are properly populated.
  * This mirrors what the runtime does and avoids creating a minimal catalog
- * that would prevent bootstrapCatCatalog from running later.
+ * that would prevent bootstrapAgentCatalog from running later.
  */
 async function ensureCatalog(projectRoot) {
-  const catCafeDir = resolve(projectRoot, '.cat-cafe');
-  const catalogPath = resolve(catCafeDir, 'cat-catalog.json');
-  mkdirSync(catCafeDir, { recursive: true });
+  const agentStudioDir = resolve(projectRoot, '.agent-studio');
+  const catalogPath = resolve(agentStudioDir, 'agent-catalog.json');
+  mkdirSync(agentStudioDir, { recursive: true });
   if (!existsSync(catalogPath)) {
-    const templatePath = process.env.CAT_TEMPLATE_PATH || resolve(projectRoot, 'cat-template.json');
+    const templatePath = process.env.CAT_TEMPLATE_PATH || resolve(projectRoot, 'agent-template.json');
     if (existsSync(templatePath)) {
       try {
-        const { bootstrapCatCatalog } = await import('../../dist/config/cat-catalog-store.js');
-        bootstrapCatCatalog(projectRoot, templatePath);
+        const { bootstrapAgentCatalog } = await import('../../dist/config/agent-catalog-store.js');
+        bootstrapAgentCatalog(projectRoot, templatePath);
       } catch {
         /* template may be invalid (e.g. '{}' in isolation tests) — fall through to minimal catalog */
       }
@@ -51,10 +51,10 @@ async function ensureCatalog(projectRoot) {
         JSON.stringify(
           {
             version: 2,
-            breeds: [
+            roles: [
               {
                 id: 'stub',
-                catId: 'stub',
+                agentId: 'stub',
                 name: 'stub',
                 displayName: 'stub',
                 avatar: '/stub.png',
@@ -97,9 +97,9 @@ function writeCatalog(catalogPath, catalog) {
 
 function ensureCredentials(globalRoot) {
   const root = globalRoot || projectRootFallback;
-  const catCafeDir = resolve(root, '.cat-cafe');
-  const credPath = resolve(catCafeDir, 'credentials.json');
-  mkdirSync(catCafeDir, { recursive: true });
+  const agentStudioDir = resolve(root, '.agent-studio');
+  const credPath = resolve(agentStudioDir, 'credentials.json');
+  mkdirSync(agentStudioDir, { recursive: true });
   if (!existsSync(credPath)) {
     writeFileSync(credPath, '{}', 'utf-8');
   }
@@ -129,14 +129,14 @@ export async function createProviderProfile(projectRoot, opts) {
   const authType = opts.authType || (opts.mode === 'api_key' ? 'api_key' : 'oauth');
   const isBuiltin = authType === 'oauth';
 
-  // Ensure catalog exists (for breeds/roster, not for accounts)
+  // Ensure catalog exists (for roles/roster, not for accounts)
   await ensureCatalog(projectRoot);
 
-  // clowder-ai#340: Write account to global ~/.cat-cafe/accounts.json
-  const globalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT || projectRoot;
-  const globalCatCafeDir = resolve(globalRoot, '.cat-cafe');
-  mkdirSync(globalCatCafeDir, { recursive: true });
-  const accountsPath = resolve(globalCatCafeDir, 'accounts.json');
+  // clowder-ai#340: Write account to global ~/.agent-studio/accounts.json
+  const globalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT || projectRoot;
+  const globalAgentStudioDir = resolve(globalRoot, '.agent-studio');
+  mkdirSync(globalAgentStudioDir, { recursive: true });
+  const accountsPath = resolve(globalAgentStudioDir, 'accounts.json');
   const accounts = existsSync(accountsPath) ? JSON.parse(readFileSync(accountsPath, 'utf-8')) : {};
   // clowder-ai#340: protocol not persisted — derived at runtime from well-known account IDs.
   accounts[id] = {
@@ -178,8 +178,8 @@ export async function activateProviderProfile(_projectRoot, _provider, _profileI
  * No-op replacement for the old deleteProviderProfile.
  */
 export async function deleteProviderProfile(projectRoot, profileId, _activeProfileId) {
-  const globalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT || projectRoot;
-  const accountsPath = resolve(globalRoot, '.cat-cafe', 'accounts.json');
+  const globalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT || projectRoot;
+  const accountsPath = resolve(globalRoot, '.agent-studio', 'accounts.json');
   if (!existsSync(accountsPath)) return;
   const accounts = JSON.parse(readFileSync(accountsPath, 'utf-8'));
   if (accounts[profileId]) {
@@ -192,8 +192,8 @@ export async function deleteProviderProfile(projectRoot, profileId, _activeProfi
  * No-op replacement for the old updateProviderProfile.
  */
 export async function updateProviderProfile(projectRoot, profileId, _activeProfileId, updates) {
-  const globalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT || projectRoot;
-  const accountsPath = resolve(globalRoot, '.cat-cafe', 'accounts.json');
+  const globalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT || projectRoot;
+  const accountsPath = resolve(globalRoot, '.agent-studio', 'accounts.json');
   if (!existsSync(accountsPath)) return { error: 'not_found' };
   const accounts = JSON.parse(readFileSync(accountsPath, 'utf-8'));
   const account = accounts[profileId];

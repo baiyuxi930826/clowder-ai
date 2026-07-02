@@ -1,4 +1,4 @@
-import { normalizeMcpToolName } from '../../../domains/cats/services/tool-usage/normalize-mcp-tool-name.js';
+import { normalizeMcpToolName } from '../../../domains/agents/services/tool-usage/normalize-mcp-tool-name.js';
 import type {
   CapabilityName,
   CapabilityPreviewAvailability,
@@ -53,7 +53,7 @@ export function normalizeToolUsageCandidate(
       sourceId: `${event.invocationId}:${event.toolName}`,
       capability: directCapability,
       threadId: event.threadId,
-      catId: event.catId,
+      agentId: event.agentId,
       sessionId: event.sessionId,
       worktreeId,
       timestamp: event.timestamp,
@@ -68,7 +68,7 @@ export function normalizeToolUsageCandidate(
       sourceId: `${event.invocationId}:${event.toolName}`,
       capability: 'workspace-navigator',
       threadId: event.threadId,
-      catId: event.catId,
+      agentId: event.agentId,
       sessionId: event.sessionId,
       worktreeId,
       timestamp: event.timestamp,
@@ -83,7 +83,7 @@ export function normalizeToolUsageCandidate(
       sourceId: `${event.invocationId}:${event.toolName}`,
       capability: 'browser-preview',
       threadId: event.threadId,
-      catId: event.catId,
+      agentId: event.agentId,
       sessionId: event.sessionId,
       worktreeId,
       timestamp: event.timestamp,
@@ -124,7 +124,7 @@ export function normalizeAuditCandidates(
   auditEvents: CapabilityTraceInput['auditEvents'],
 ): NormalizedCapabilityUsageCandidate[] {
   return (auditEvents ?? []).flatMap((event) => {
-    const catId = typeof event.data?.catId === 'string' ? (event.data.catId as string) : undefined;
+    const agentId = typeof event.data?.agentId === 'string' ? (event.data.agentId as string) : undefined;
     const worktreeId = typeof event.data?.worktreeId === 'string' ? (event.data.worktreeId as string) : undefined;
     const path = typeof event.data?.path === 'string' ? (event.data.path as string) : undefined;
     const action = typeof event.data?.action === 'string' ? (event.data.action as string) : undefined;
@@ -135,7 +135,7 @@ export function normalizeAuditCandidates(
           sourceId: event.id,
           capability: 'workspace-navigator',
           threadId: event.threadId,
-          catId,
+          agentId,
           worktreeId,
           timestamp: event.timestamp,
           action,
@@ -151,7 +151,7 @@ export function normalizeAuditCandidates(
           sourceId: event.id,
           capability: 'browser-preview',
           threadId: event.threadId,
-          catId,
+          agentId,
           worktreeId,
           timestamp: event.timestamp,
           successful: true,

@@ -82,7 +82,7 @@ describe('F088 Phase B+4 Integration', () => {
     commandLayer = new ConnectorCommandLayer({
       bindingStore,
       threadStore,
-      frontendBaseUrl: 'https://cafe.test',
+      frontendBaseUrl: 'https://studio.test',
     });
 
     const adapters = new Map();
@@ -104,7 +104,7 @@ describe('F088 Phase B+4 Integration', () => {
       },
       socketManager: { broadcastToRoom() {} },
       defaultUserId: 'owner-1',
-      defaultCatId: 'opus',
+      defaultAgentId: 'opus',
       log: noopLog(),
       commandLayer,
       adapters,
@@ -128,7 +128,7 @@ describe('F088 Phase B+4 Integration', () => {
       assert.equal(r2.kind, 'command');
       assert.ok(adapter.sent[1].content.includes('当前 thread'));
       assert.ok(adapter.sent[1].content.includes('My First Thread'));
-      assert.ok(adapter.sent[1].content.includes('cafe.test'));
+      assert.ok(adapter.sent[1].content.includes('studio.test'));
 
       // 3. Create a binding from a different chat to build up user index
       // (MemoryStore is keyed by chat, so second /new from same chat overwrites first)
@@ -170,7 +170,7 @@ describe('F088 Phase B+4 Integration', () => {
       assert.equal(triggerCalls.length, 0);
 
       // Normal message routes to agent
-      const r = await router.route('feishu', 'chat-a', 'Hello cat!', 'msg-1');
+      const r = await router.route('feishu', 'chat-a', 'Hello agent!', 'msg-1');
       assert.equal(r.kind, 'routed');
       assert.equal(triggerCalls.length, 1);
     });
@@ -196,7 +196,7 @@ describe('F088 Phase B+4 Integration', () => {
       await streamingHook.onStreamStart('thread-stream-1', 'opus');
       assert.equal(adapter.sent.length, 1);
       assert.equal(adapter.sent[0].type, 'placeholder');
-      // F157: Feishu gets cat-personality receipt text, not generic "思考中"
+      // F157: Feishu gets agent-personality receipt text, not generic "思考中"
       assert.ok(adapter.sent[0].text.length > 0, 'placeholder text must be non-empty');
       assert.ok(!adapter.sent[0].text.includes('思考中'), 'Feishu should get receipt, not generic placeholder');
 
@@ -206,12 +206,12 @@ describe('F088 Phase B+4 Integration', () => {
 
       // 3. Wait for rate limit window, then send longer chunk
       await new Promise((r) => setTimeout(r, 60));
-      await streamingHook.onStreamChunk('thread-stream-1', 'Hello, this is a longer message from the cat');
+      await streamingHook.onStreamChunk('thread-stream-1', 'Hello, this is a longer message from the agent');
       assert.equal(adapter.edits.length, 1);
       assert.ok(adapter.edits[0].text.includes('▌')); // cursor indicator
 
       // 4. Stream end: final edit without cursor
-      await streamingHook.onStreamEnd('thread-stream-1', 'Hello, this is the final complete reply from the cat.');
+      await streamingHook.onStreamEnd('thread-stream-1', 'Hello, this is the final complete reply from the agent.');
       assert.equal(adapter.edits.length, 2);
       assert.ok(!adapter.edits[1].text.includes('▌')); // no cursor on final
 

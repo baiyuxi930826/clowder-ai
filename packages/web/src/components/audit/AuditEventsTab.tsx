@@ -62,7 +62,7 @@ export function AuditEventsTab({ threadId }: AuditEventsTabProps) {
   }, [fetchEvents]);
 
   if (loading) {
-    return <div className="text-xs text-cafe-muted py-2">加载中...</div>;
+    return <div className="text-xs text-studio-muted py-2">加载中...</div>;
   }
 
   if (error) {
@@ -70,28 +70,28 @@ export function AuditEventsTab({ threadId }: AuditEventsTabProps) {
   }
 
   if (events.length === 0) {
-    return <div className="text-xs text-cafe-muted py-2">最近 7 天无审计事件</div>;
+    return <div className="text-xs text-studio-muted py-2">最近 7 天无审计事件</div>;
   }
 
   return (
     <div className="space-y-1 max-h-64 overflow-y-auto">
       {events.map((evt) => {
         const isExpanded = expandedId === evt.id;
-        const colorClass = TYPE_COLORS[evt.type] ?? 'bg-cafe-surface-elevated text-cafe-secondary';
+        const colorClass = TYPE_COLORS[evt.type] ?? 'bg-studio-surface-elevated text-studio-secondary';
         return (
           <button
             type="button"
             key={evt.id}
             data-testid="audit-event-row"
-            className="w-full text-left rounded-lg bg-[var(--console-shell-bg)] px-2 py-1.5 cursor-pointer hover:bg-cafe-surface-elevated transition-colors"
+            className="w-full text-left rounded-lg bg-[var(--console-shell-bg)] px-2 py-1.5 cursor-pointer hover:bg-studio-surface-elevated transition-colors"
             onClick={() => setExpandedId(isExpanded ? null : evt.id)}
           >
             <div className="flex items-center gap-1.5 text-xs">
               <span className={`px-1.5 py-0.5 rounded text-micro font-medium ${colorClass}`}>{evt.type}</span>
-              <span className="text-cafe-muted ml-auto">{timeAgo(evt.timestamp)}</span>
+              <span className="text-studio-muted ml-auto">{timeAgo(evt.timestamp)}</span>
             </div>
             {isExpanded && (
-              <pre className="mt-1.5 text-micro text-cafe-secondary bg-cafe-surface-elevated rounded p-1.5 overflow-x-auto whitespace-pre-wrap">
+              <pre className="mt-1.5 text-micro text-studio-secondary bg-studio-surface-elevated rounded p-1.5 overflow-x-auto whitespace-pre-wrap">
                 {JSON.stringify(evt.data, null, 2)}
               </pre>
             )}

@@ -12,9 +12,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { buildThreadMemory } = await import('../dist/domains/cats/services/session/buildThreadMemory.js');
-const { rankArtifactSources } = await import('../dist/domains/cats/services/agents/routing/source-ranking.js');
-const { mergeLedger } = await import('../dist/domains/cats/services/agents/routing/artifact-tracking.js');
+const { buildThreadMemory } = await import('../dist/domains/agents/services/session/buildThreadMemory.js');
+const { rankArtifactSources } = await import('../dist/domains/agents/services/agents/routing/source-ranking.js');
+const { mergeLedger } = await import('../dist/domains/agents/services/agents/routing/artifact-tracking.js');
 
 // --- G1: Thread-level artifact ledger ---
 
@@ -456,8 +456,8 @@ describe('G4: provenance-based fail-closed', () => {
 
 // --- G5: UI layering ---
 
-const { formatNavigationHeader } = await import('../dist/domains/cats/services/agents/routing/navigation-context.js');
-const { buildBriefingMessage } = await import('../dist/domains/cats/services/agents/routing/format-briefing.js');
+const { formatNavigationHeader } = await import('../dist/domains/agents/services/agents/routing/navigation-context.js');
+const { buildBriefingMessage } = await import('../dist/domains/agents/services/agents/routing/format-briefing.js');
 
 describe('G5: navigation header with truth source', () => {
   it('shows 真相源 with canonical provenance (no tag)', () => {

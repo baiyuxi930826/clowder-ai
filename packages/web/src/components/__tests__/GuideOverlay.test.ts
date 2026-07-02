@@ -85,7 +85,7 @@ const MOCK_FLOW: OrchestrationFlow = {
   name: 'Phase Test',
   steps: [
     { id: 's1', target: 'hub.trigger', tips: 'Click', advance: 'click', timeoutSec: 30 },
-    { id: 's2', target: 'cats.overview', tips: 'Navigate', advance: 'click' },
+    { id: 's2', target: 'agents.overview', tips: 'Navigate', advance: 'click' },
   ],
 };
 
@@ -139,7 +139,7 @@ describe('Guide phase transitions', () => {
 /* ── Esc key guard interaction regression (KD-14) ── */
 
 /**
- * Tests the actual Escape handler guard logic from CatCafeHub.
+ * Tests the actual Escape handler guard logic from AgentStudioHub.
  * We extract the guard condition and run it against real KeyboardEvents
  * + real guideStore state, asserting closeHub is/isn't called.
  */
@@ -153,7 +153,7 @@ describe('Guide Esc key guard (interaction)', () => {
     useGuideStore.getState().setPhase('active');
 
     const closeHub = vi.fn();
-    // Replicate CatCafeHub's actual handler logic
+    // Replicate AgentStudioHub's actual handler logic
     const handler = (e: KeyboardEvent) => {
       const guideActive = useGuideStore.getState().session !== null;
       if (e.key === 'Escape' && !guideActive) closeHub();

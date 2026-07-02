@@ -4,7 +4,7 @@ import type { TaskTrajectory } from './f200-types.js';
 interface ListOptions {
   limit?: number;
   days?: number;
-  catId?: string;
+  agentId?: string;
   verified?: boolean;
   oldestFirst?: boolean;
 }
@@ -13,7 +13,7 @@ interface TrajectoryRow {
   trajectory_id: string;
   invocation_id: string;
   thread_id: string;
-  cat_id: string;
+  agent_id: string;
   task_context: string | null;
   search_event_ids_json: string;
   files_read_json: string;
@@ -31,7 +31,7 @@ function rowToTrajectory(row: TrajectoryRow): TaskTrajectory {
     trajectoryId: row.trajectory_id,
     invocationId: row.invocation_id,
     threadId: row.thread_id,
-    catId: row.cat_id,
+    agentId: row.agent_id,
     taskContext: row.task_context,
     searchEventIds: JSON.parse(row.search_event_ids_json),
     filesRead: JSON.parse(row.files_read_json),
@@ -57,9 +57,9 @@ export class TrajectoryQueryService {
       conditions.push('created_at >= ?');
       params.push(cutoff);
     }
-    if (opts.catId) {
-      conditions.push('cat_id = ?');
-      params.push(opts.catId);
+    if (opts.agentId) {
+      conditions.push('agent_id = ?');
+      params.push(opts.agentId);
     }
     if (opts.verified !== undefined) {
       conditions.push('output_verified = ?');

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import webpush from 'web-push';
-import { PushNotificationService } from '../dist/domains/cats/services/push/PushNotificationService.js';
+import { PushNotificationService } from '../dist/domains/agents/services/push/PushNotificationService.js';
 
 const ENV_KEYS = [
   'HTTPS_PROXY',

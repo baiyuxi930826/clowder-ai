@@ -1,6 +1,6 @@
 /**
  * Authorization Routes Tests
- * 猫猫授权 HTTP 端点 — callback-auth (猫端) + authorization (co-creator端)
+ * 智能体授权 HTTP 端点 — callback-auth (智能体端) + authorization (co-creator端)
  *
  * Uses Fastify injection (no real HTTP server).
  */
@@ -9,13 +9,13 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
 
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
-const { AuthorizationRuleStore } = await import('../dist/domains/cats/services/stores/ports/AuthorizationRuleStore.js');
-const { PendingRequestStore } = await import('../dist/domains/cats/services/stores/ports/PendingRequestStore.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { AuthorizationRuleStore } = await import('../dist/domains/agents/services/stores/ports/AuthorizationRuleStore.js');
+const { PendingRequestStore } = await import('../dist/domains/agents/services/stores/ports/PendingRequestStore.js');
 const { AuthorizationAuditStore } = await import(
-  '../dist/domains/cats/services/stores/ports/AuthorizationAuditStore.js'
+  '../dist/domains/agents/services/stores/ports/AuthorizationAuditStore.js'
 );
-const { AuthorizationManager } = await import('../dist/domains/cats/services/auth/AuthorizationManager.js');
+const { AuthorizationManager } = await import('../dist/domains/agents/services/auth/AuthorizationManager.js');
 const { callbackAuthRoutes } = await import('../dist/routes/callback-auth.js');
 const { authorizationRoutes } = await import('../dist/routes/authorization.js');
 // registerCallbackAuthHook is called internally by callbackAuthRoutes
@@ -32,7 +32,7 @@ function createMockSocketManager() {
   };
 }
 
-// ---- Callback Auth Routes (cat-facing) ----
+// ---- Callback Auth Routes (agent-facing) ----
 
 describe('POST /api/callbacks/request-permission', () => {
   let registry;
@@ -61,7 +61,7 @@ describe('POST /api/callbacks/request-permission', () => {
   test('returns granted when allow rule exists', async () => {
     const app = await createApp();
     ruleStore.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_commit',
       scope: 'global',
       decision: 'allow',
@@ -84,7 +84,7 @@ describe('POST /api/callbacks/request-permission', () => {
   test('returns denied when deny rule exists', async () => {
     const app = await createApp();
     ruleStore.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'file_delete',
       scope: 'global',
       decision: 'deny',
@@ -194,9 +194,9 @@ describe('GET /api/callbacks/permission-status', () => {
     assert.ok(body.createdAt, 'response must include createdAt (P2 契约修复)');
   });
 
-  test('returns 403 when requestId belongs to different cat/thread', async () => {
+  test('returns 403 when requestId belongs to different agent/thread', async () => {
     const app = await createApp();
-    // Cat A creates a request
+    // Agent A creates a request
     const catA = await registry.create('user-1', 'codex', 'thread-1');
     const createRes = await app.inject({
       method: 'POST',
@@ -209,7 +209,7 @@ describe('GET /api/callbacks/permission-status', () => {
     });
     const { requestId } = JSON.parse(createRes.body);
 
-    // Cat B (different cat/thread) tries to query it
+    // Agent B (different agent/thread) tries to query it
     const catB = await registry.create('user-1', 'opus', 'thread-2');
     const res = await app.inject({
       method: 'GET',
@@ -220,7 +220,7 @@ describe('GET /api/callbacks/permission-status', () => {
     assert.equal(res.statusCode, 403);
   });
 
-  test('returns 403 when same cat/thread but different invocation', async () => {
+  test('returns 403 when same agent/thread but different invocation', async () => {
     const app = await createApp();
     // Invocation A creates a request
     const invocA = await registry.create('user-1', 'codex', 'thread-1');
@@ -235,7 +235,7 @@ describe('GET /api/callbacks/permission-status', () => {
     });
     const { requestId } = JSON.parse(createRes.body);
 
-    // Invocation B (same cat, same thread, different invocation) tries to query
+    // Invocation B (same agent, same thread, different invocation) tries to query
     const invocB = await registry.create('user-1', 'codex', 'thread-1');
     const res = await app.inject({
       method: 'GET',
@@ -243,7 +243,7 @@ describe('GET /api/callbacks/permission-status', () => {
       headers: { 'x-invocation-id': invocB.invocationId, 'x-callback-token': invocB.callbackToken },
     });
 
-    assert.equal(res.statusCode, 403, 'same cat+thread but different invocation must be rejected');
+    assert.equal(res.statusCode, 403, 'same agent+thread but different invocation must be rejected');
   });
 
   test('returns 404 for nonexistent request', async () => {
@@ -299,7 +299,7 @@ describe('POST /api/authorization/respond', () => {
     // Create pending request directly
     const record = pendingStore.create({
       invocationId: 'inv-1',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       action: 'git_commit',
       reason: 'fix',
@@ -308,7 +308,7 @@ describe('POST /api/authorization/respond', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/authorization/respond',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: {
         requestId: record.requestId,
         granted: true,
@@ -327,12 +327,12 @@ describe('POST /api/authorization/respond', () => {
     assert.equal(events[0].event, 'authorization:response');
   });
 
-  test('accepts X-Cat-Cafe-User header (frontend default)', async () => {
+  test('accepts X-Agent-Studio-User header (frontend default)', async () => {
     const app = await createApp();
 
     const record = pendingStore.create({
       invocationId: 'inv-frontend',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-frontend',
       action: 'git_commit',
       reason: 'frontend approval',
@@ -341,7 +341,7 @@ describe('POST /api/authorization/respond', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/authorization/respond',
-      headers: { 'x-cat-cafe-user': 'frontend-user' },
+      headers: { 'x-agent-studio-user': 'frontend-user' },
       payload: {
         requestId: record.requestId,
         granted: true,
@@ -360,7 +360,7 @@ describe('POST /api/authorization/respond', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/authorization/respond',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { requestId: 'nonexistent', granted: true, scope: 'once' },
     });
 
@@ -391,7 +391,7 @@ describe('POST /api/authorization/respond', () => {
 
     const record = pendingStore.create({
       invocationId: 'inv-feedback',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-fb',
       action: 'git_push',
       reason: 'push to main',
@@ -400,7 +400,7 @@ describe('POST /api/authorization/respond', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/authorization/respond',
-      headers: { 'x-cat-cafe-user': 'user-feedback' },
+      headers: { 'x-agent-studio-user': 'user-feedback' },
       payload: {
         requestId: record.requestId,
         granted: false,
@@ -431,7 +431,7 @@ describe('POST /api/authorization/respond', () => {
 
     const record = pendingStore.create({
       invocationId: 'inv-nofb',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-nofb',
       action: 'rm_file',
       reason: 'cleanup',
@@ -440,7 +440,7 @@ describe('POST /api/authorization/respond', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/authorization/respond',
-      headers: { 'x-cat-cafe-user': 'user-nofb' },
+      headers: { 'x-agent-studio-user': 'user-nofb' },
       payload: {
         requestId: record.requestId,
         granted: false,
@@ -468,8 +468,8 @@ describe('GET /api/authorization/pending', () => {
     });
     const socketManager = createMockSocketManager();
 
-    pendingStore.create({ invocationId: 'i1', catId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
-    pendingStore.create({ invocationId: 'i2', catId: 'opus', threadId: 't2', action: 'a2', reason: 'r2' });
+    pendingStore.create({ invocationId: 'i1', agentId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
+    pendingStore.create({ invocationId: 'i2', agentId: 'opus', threadId: 't2', action: 'a2', reason: 'r2' });
 
     const app = Fastify();
     await app.register(authorizationRoutes, { authManager, ruleStore, auditStore, socketManager });
@@ -477,7 +477,7 @@ describe('GET /api/authorization/pending', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/authorization/pending',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -497,8 +497,8 @@ describe('GET /api/authorization/pending', () => {
     });
     const socketManager = createMockSocketManager();
 
-    pendingStore.create({ invocationId: 'i1', catId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
-    pendingStore.create({ invocationId: 'i2', catId: 'opus', threadId: 't2', action: 'a2', reason: 'r2' });
+    pendingStore.create({ invocationId: 'i1', agentId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
+    pendingStore.create({ invocationId: 'i2', agentId: 'opus', threadId: 't2', action: 'a2', reason: 'r2' });
 
     const app = Fastify();
     await app.register(authorizationRoutes, { authManager, ruleStore, auditStore, socketManager });
@@ -506,14 +506,14 @@ describe('GET /api/authorization/pending', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/authorization/pending?threadId=t1',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
     assert.equal(JSON.parse(res.body).pending.length, 1);
   });
 
-  test('accepts X-Cat-Cafe-User header for pending list', async () => {
+  test('accepts X-Agent-Studio-User header for pending list', async () => {
     const ruleStore = new AuthorizationRuleStore();
     const pendingStore = new PendingRequestStore();
     const auditStore = new AuthorizationAuditStore();
@@ -525,7 +525,7 @@ describe('GET /api/authorization/pending', () => {
     });
     const socketManager = createMockSocketManager();
 
-    pendingStore.create({ invocationId: 'i1', catId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
+    pendingStore.create({ invocationId: 'i1', agentId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
 
     const app = Fastify();
     await app.register(authorizationRoutes, { authManager, ruleStore, auditStore, socketManager });
@@ -533,7 +533,7 @@ describe('GET /api/authorization/pending', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/authorization/pending?threadId=t1',
-      headers: { 'x-cat-cafe-user': 'frontend-user' },
+      headers: { 'x-agent-studio-user': 'frontend-user' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -565,9 +565,9 @@ describe('Authorization Rules API', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/authorization/rules',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         action: 'git_*',
         scope: 'global',
         decision: 'allow',
@@ -577,19 +577,19 @@ describe('Authorization Rules API', () => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.status, 'ok');
-    assert.equal(body.rule.catId, 'codex');
+    assert.equal(body.rule.agentId, 'codex');
     assert.equal(body.rule.action, 'git_*');
     assert.equal(ruleStore.size, 1);
   });
 
   test('GET /api/authorization/rules lists rules', async () => {
-    ruleStore.add({ catId: 'codex', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u1' });
-    ruleStore.add({ catId: 'opus', action: 'file_delete', scope: 'global', decision: 'deny', createdBy: 'u1' });
+    ruleStore.add({ agentId: 'codex', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u1' });
+    ruleStore.add({ agentId: 'opus', action: 'file_delete', scope: 'global', decision: 'deny', createdBy: 'u1' });
 
     const res = await app.inject({
       method: 'GET',
       url: '/api/authorization/rules',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -598,7 +598,7 @@ describe('Authorization Rules API', () => {
 
   test('DELETE /api/authorization/rules/:id removes rule', async () => {
     const rule = ruleStore.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_commit',
       scope: 'global',
       decision: 'allow',
@@ -608,7 +608,7 @@ describe('Authorization Rules API', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: `/api/authorization/rules/${rule.id}`,
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -619,7 +619,7 @@ describe('Authorization Rules API', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/authorization/rules/nonexistent',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 404);
@@ -642,7 +642,7 @@ describe('GET /api/authorization/audit', () => {
     auditStore.append({
       requestId: 'r1',
       invocationId: 'i1',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't1',
       action: 'git_commit',
       reason: 'fix',
@@ -655,7 +655,7 @@ describe('GET /api/authorization/audit', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/authorization/audit',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);

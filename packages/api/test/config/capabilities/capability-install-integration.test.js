@@ -17,8 +17,8 @@ describe('F146 validation scenario: browser 3-backend integration', () => {
 
   beforeEach(async () => {
     projectRoot = await mkdtemp(join(tmpdir(), 'f146-int-'));
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     const seed = { version: 1, capabilities: [] };
     await writeCapabilitiesConfig(projectRoot, seed);
   });
@@ -43,7 +43,7 @@ describe('F146 validation scenario: browser 3-backend integration', () => {
       await writeCapabilitiesConfig(projectRoot, config);
       await appendAuditEntry(projectRoot, {
         timestamp: new Date().toISOString(),
-        userId: 'test-cat',
+        userId: 'test-agent',
         action: 'install',
         capabilityId: 'agent-browser',
         before: null,
@@ -72,7 +72,7 @@ describe('F146 validation scenario: browser 3-backend integration', () => {
       await writeCapabilitiesConfig(projectRoot, config);
       await appendAuditEntry(projectRoot, {
         timestamp: new Date().toISOString(),
-        userId: 'test-cat',
+        userId: 'test-agent',
         action: 'install',
         capabilityId: 'pinchtab',
         before: null,
@@ -101,7 +101,7 @@ describe('F146 validation scenario: browser 3-backend integration', () => {
       await writeCapabilitiesConfig(projectRoot, config);
       await appendAuditEntry(projectRoot, {
         timestamp: new Date().toISOString(),
-        userId: 'test-cat',
+        userId: 'test-agent',
         action: 'install',
         capabilityId: 'claude-in-chrome',
         before: null,

@@ -1,4 +1,4 @@
-import type { BubbleInvariantViolation } from '@cat-cafe/shared';
+import type { BubbleInvariantViolation } from '@agent-studio/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { recordBubbleInvariantViolation } from '../bubbleInvariantDiagnostics';
 import { clearDebugEvents, configureDebug, dumpBubbleTimeline } from '../invocationEventDebug';
@@ -127,16 +127,16 @@ describe('F183 bubble invariant diagnostics', () => {
 
     // 砚砚 R1 P1 fix — runtime browser toggle: alpha operators can flip
     // strict mode via DevTools `localStorage.setItem(...)` without rebuild.
-    it('砚砚 R1 P1: localStorage[catcafe.bubbleInvariantStrict]=1 escalates to throw', () => {
+    it('砚砚 R1 P1: localStorage[agentstudio.bubbleInvariantStrict]=1 escalates to throw', () => {
       vi.stubEnv('BUBBLE_INVARIANT_STRICT', '');
       vi.stubEnv('NEXT_PUBLIC_BUBBLE_INVARIANT_STRICT', '');
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       // jsdom provides localStorage; happy-dom would too
       try {
-        globalThis.localStorage.setItem('catcafe.bubbleInvariantStrict', '1');
+        globalThis.localStorage.setItem('agentstudio.bubbleInvariantStrict', '1');
         expect(() => recordBubbleInvariantViolation(violation, 'warn')).toThrow(/bubble invariant violation/);
       } finally {
-        globalThis.localStorage.removeItem('catcafe.bubbleInvariantStrict');
+        globalThis.localStorage.removeItem('agentstudio.bubbleInvariantStrict');
       }
     });
 

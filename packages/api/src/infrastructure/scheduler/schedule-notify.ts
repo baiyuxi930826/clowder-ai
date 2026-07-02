@@ -96,7 +96,7 @@ export function notifyTaskDeleted(notify: ScheduleLifecycleNotifier | undefined,
 }
 
 export function notifyTaskSucceeded(notify: ScheduleLifecycleNotifier | undefined, def: DynamicTaskDef): void {
-  // Reminder runs already create a hidden trigger + accented cat reply. Adding a success toast
+  // Reminder runs already create a hidden trigger + accented agent reply. Adding a success toast
   // would reintroduce the management-state noise that this hierarchy is meant to remove.
   if (def.templateId === 'reminder') return;
   if (def.trigger.type === 'once') {

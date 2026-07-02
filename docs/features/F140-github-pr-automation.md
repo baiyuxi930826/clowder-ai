@@ -9,7 +9,7 @@ created: 2026-03-26
 # F140: GitHub PR Signals — 冲突检测 + Review Feedback 全来源感知
 
 > **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Phase A-D Completed**: 2026-03-27 | **Reopened**: 2026-04-24（Phase E — 通知合流：severity 抽取 + 下线 email 路径） | **Completed**: 2026-04-25
-> **Post-completion hardening**: 2026-05-07 — Review Feedback backlog guard（merged/closed 自收敛 + stale commit 过滤 + 同 PR/target-cat queue coalesce）
+> **Post-completion hardening**: 2026-05-07 — Review Feedback backlog guard（merged/closed 自收敛 + stale commit 过滤 + 同 PR/target-agent queue coalesce）
 > **Post-completion**: 2026-06-03 — PR-tracking wake intent（PR #2070）：`register_pr_tracking` 加 `intent: review|merge`，CI-pass 仅 intent=merge 唤醒；删 approval 推断 + dead poller
 
 ## 三层架构定位
@@ -29,7 +29,7 @@ created: 2026-03-26
 社区开发者（fork 用户）在讨论 AI 开发中的核心痛点：
 
 > 郑亚林："当前我们都使用 AI 开发，存在的代码冲突比较会比较大，后面我们提交代码这部分怎么搞"
-> 胡兴哲："猫猫挂 webhook，收到冲突，自动处理...比如别人 MR 了以后，我的代码有一条 message 是冲突，这块好像要增强一下"
+> 胡兴哲："智能体挂 webhook，收到冲突，自动处理...比如别人 MR 了以后，我的代码有一条 message 是冲突，这块好像要增强一下"
 > 胡兴哲："基于 github 就是几乎都可以自动"
 
 operator补充：
@@ -77,7 +77,7 @@ operator补充：
 - 两个新 connector 类型的图标渲染（复用 GitHubIcon SVG，按 connector 类型区分颜色/badge）
 
 **5. Skill/SOP 更新**（行为引导——没有 Skill 引导的信号投递 = 无效）
-- `merge-gate` SKILL.md：告知猫猫注册 PR 后会收到三类通知（CI + 冲突 + review feedback）
+- `merge-gate` SKILL.md：告知智能体注册 PR 后会收到三类通知（CI + 冲突 + review feedback）
 - `receive-review` SKILL.md：补充 GitHub PR review feedback 入口的处理流程
 - `opensource-ops` SKILL.md：maintainer 处理社区 PR 的冲突/review 状态
 - `refs/pr-signals.md`：新增——PR Signals 通知格式、处理策略、配置说明
@@ -113,9 +113,9 @@ operator补充：
 
 > **愿景**：PR tracking 是面向开源社区的通用功能——社区小伙伴在自己的项目里也能用。注册接口不能假设仓库是哪个，但也不能接受不存在的仓库名（脏数据会让 F139 轮询器查错 repo）。
 >
-> **守护**：不硬编码 `zts212653/cat-cafe`，用 `gh repo view` 动态校验。合法 repo 全放行，非法 repo 全拦截。
+> **守护**：不硬编码 `zts212653/agent-studio`，用 `gh repo view` 动态校验。合法 repo 全放行，非法 repo 全拦截。
 >
-> **根因**：2026-03-25 一次 merge-gate 注册了 `anthropic-cat-cafe/cat-cafe#743`（repo 不存在），脏数据驻留导致 CI/CD Check 轮询假仓库。
+> **根因**：2026-03-25 一次 merge-gate 注册了 `anthropic-agent-studio/agent-studio#743`（repo 不存在），脏数据驻留导致 CI/CD Check 轮询假仓库。
 
 **改动**：`callbacks.ts` 和 `pr-tracking.ts` 的两条注册路径，在 `prTrackingStore.register()` 前加 `gh repo view` 校验
 
@@ -161,7 +161,7 @@ operator补充：
 **修复**：
 - Review feedback gate 独立查询 PR metadata：`merged/closed` 直接把 pr_tracking task 标 `done`，不再 fetch/投递 feedback
 - `PrFeedbackComment` / `PrReviewDecision` 带 `commitId`，当 GitHub item 的 `commitId !== current headSha` 时视为 stale，推进 cursor 但不通知
-- Connector trigger 增加 policy `coalesceKey`，F140 review-feedback 以 `subjectKey + target cat` coalesce；同一 PR/同一 owner 在 active thread 下只保留一个 queued invocation，同时保留 urgent 升级和 in-flight follow-up 重新排队语义
+- Connector trigger 增加 policy `coalesceKey`，F140 review-feedback 以 `subjectKey + target agent` coalesce；同一 PR/同一 owner 在 active thread 下只保留一个 queued invocation，同时保留 urgent 升级和 in-flight follow-up 重新排队语义
 
 ### Post-completion: PR-tracking wake intent ✅ completed 2026-06-03（PR #2070）
 
@@ -176,7 +176,7 @@ operator补充：
 - 文档收敛：`cicd-tracking.md` / `pr-signals.md` / `merge-gate` / opensource-ops（outbound / hotfix）/ repo-inbox / mcp-callbacks 对齐 intent 语义；开源/owner-merge 路径显式 `intent='merge'`；merge-gate 写清 fingerprint 时机契约（翻 merge 要在 CI 没绿前，已绿则 `gh pr checks` 自查）。
 - **后续噪音收口（2026-06-04，operator）**：
   - `cancelled` run 不再误判 failure（PR #2087）——push 新 commit 时 GitHub 自动取消旧 run，`computeAggregateBucket` 原把 `cancelled` 当 fail → superseded-run 假 CI-fail 唤醒。改：按 GitHub success 态口径（success/skipped/neutral），`cancelled` 既非 fail 也非 success；`pass` 需至少一个真 positive，`cancelled`-only → `pending`（不当假绿灯）。
-  - cat-cafe 私人仓两个 PR guard workflow（`pr-followup-guard` / `shared-state-guard`）已 `gh workflow disable`——与本地 `pnpm gate`（`check:followup-tails` + `preflight-shared-state`）重复、且制造 CI 噪音；F217 已定私人仓不靠 server-side gate。桌面构建/发布 workflow 保留。可逆（`gh workflow enable`）。
+  - agent-studio 私人仓两个 PR guard workflow（`pr-followup-guard` / `shared-state-guard`）已 `gh workflow disable`——与本地 `pnpm gate`（`check:followup-tails` + `preflight-shared-state`）重复、且制造 CI 噪音；F217 已定私人仓不靠 server-side gate。桌面构建/发布 workflow 保留。可逆（`gh workflow enable`）。
 
 ## Acceptance Criteria
 

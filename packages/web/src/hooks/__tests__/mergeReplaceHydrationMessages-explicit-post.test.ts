@@ -17,7 +17,7 @@ describe('mergeReplaceHydrationMessages — explicit post isolation', () => {
     const history: ChatMessage[] = [
       makeMsg({
         id: 'explicit-post-1',
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: 'standalone explicit post',
         timestamp: 1000,
@@ -30,7 +30,7 @@ describe('mergeReplaceHydrationMessages — explicit post isolation', () => {
     const current: ChatMessage[] = [
       makeMsg({
         id: 'stream-bubble-1',
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         content: 'live stream still running',
         timestamp: 1001,

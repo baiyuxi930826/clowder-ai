@@ -77,7 +77,7 @@ function makeBaseEvent(overrides) {
     invocationId: 'inv-1',
     sessionId: 'sess-1',
     threadId: 'thread-A',
-    catId: 'opus-47',
+    agentId: 'opus-47',
     toolName: 'search_evidence',
     timestamp: Date.now(),
     turnIndex: 0,
@@ -95,7 +95,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('append + readByThread preserves order (no dedup)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // Append 3 search_evidence events with same toolName — must NOT dedup
@@ -113,7 +113,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('getAllSequencesAfterTool finds subsequences after every occurrence', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // Pattern: search → Bash → search → Read
@@ -131,7 +131,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('analyzeNudgeFollowup detects nudgeFollowed when graph_resolve appears within lookahead', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // search with nudge → graph_resolve in next turn = followed=true
@@ -161,7 +161,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('analyzeNudgeFollowup detects fallbackGrepDetected — FM-5 confound 排除 (4.6 review #4)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // search with nudge → no graph/recent → Bash grep = followed=false AND fallback=true
@@ -190,7 +190,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('analyzeNudgeFollowup ignores search events without nudgeEmitted', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // search WITHOUT nudge — not in analysis
@@ -209,7 +209,7 @@ describe('ToolEventLog (AC-F10)', () => {
 
   test('graph_resolve event with rankedCandidateAnchors lets selectedCandidateIndex be reconstructed', async () => {
     // 砚砚 三审 P3: don't just record candidateCount — store ranked anchors
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     await eventLog.append(
@@ -236,15 +236,15 @@ describe('ToolEventLog (AC-F10)', () => {
     assert.equal(reconstructed, summary.selectedCandidateIndex);
   });
 
-  test('analyzeNudgeFollowup scopes lookahead by catId — parallel-cat pollution guard (砚砚 cloud P1)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+  test('analyzeNudgeFollowup scopes lookahead by agentId — parallel-agent pollution guard (砚砚 cloud P1)', async () => {
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
-    // Cat A emits search_evidence with nudge — Cat B emits graph_resolve in next turn.
-    // Without per-cat scope, B's graph_resolve would be misattributed as A's nudge followup.
+    // Agent A emits search_evidence with nudge — Agent B emits graph_resolve in next turn.
+    // Without per-agent scope, B's graph_resolve would be misattributed as A's nudge followup.
     await eventLog.append(
       makeBaseEvent({
-        catId: 'opus-A',
+        agentId: 'opus-A',
         toolName: 'search_evidence',
         timestamp: 100,
         turnIndex: 0,
@@ -254,7 +254,7 @@ describe('ToolEventLog (AC-F10)', () => {
     );
     await eventLog.append(
       makeBaseEvent({
-        catId: 'opus-B', // different cat
+        agentId: 'opus-B', // different agent
         toolName: 'graph_resolve',
         timestamp: 200,
         turnIndex: 1,
@@ -264,14 +264,14 @@ describe('ToolEventLog (AC-F10)', () => {
 
     const analysis = await eventLog.analyzeNudgeFollowup('thread-A', 3);
     assert.equal(analysis.length, 1);
-    assert.equal(analysis[0].followed, false, "Cat B's graph_resolve must NOT count as Cat A's nudge followup");
+    assert.equal(analysis[0].followed, false, "Agent B's graph_resolve must NOT count as Agent A's nudge followup");
   });
 
   test('updateSummary FIFO matches oldest unmerged event — parallel same-name calls (砚砚 cloud-3 P1)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
-    // Same cat issues two graph_resolve calls in parallel BEFORE either result returns.
+    // Same agent issues two graph_resolve calls in parallel BEFORE either result returns.
     // r1 (resultCount=10) should merge into the FIRST call; r2 (resultCount=20) into the SECOND.
     // Pre-fix (latest-wins): both results would have collapsed onto the second call.
     await eventLog.append(
@@ -291,8 +291,8 @@ describe('ToolEventLog (AC-F10)', () => {
       }),
     );
 
-    await eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', catId: 'opus-47' }, { resultCount: 10 });
-    await eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', catId: 'opus-47' }, { resultCount: 20 });
+    await eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', agentId: 'opus-47' }, { resultCount: 10 });
+    await eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', agentId: 'opus-47' }, { resultCount: 20 });
 
     const events = await eventLog.readByThread('thread-A');
     assert.equal(events.length, 2);
@@ -306,7 +306,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('listThreadIds uses SCAN cursor iteration (砚砚 cloud-5 P1: not KEYS)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     // Track that scan was called and keys was NOT.
     let scanCalls = 0;
     let keysCalls = 0;
@@ -335,16 +335,16 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('analyzeNudgeFollowup window counts SAME-CAT events, not raw-timeline (砚砚 cloud-8 P1)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
-    // Cat A search with nudge. Three Cat B events interleave, then Cat A graph_resolve.
+    // Agent A search with nudge. Three Agent B events interleave, then Agent A graph_resolve.
     // Pre-fix (slice-then-filter): raw window of 3 = [B, B, B] → filter A → [] →
     // FALSE NEGATIVE (A's follow-up at A's next event missed).
-    // Post-fix (filter-then-count): walk until 3 same-cat events → [A_graph] → found.
+    // Post-fix (filter-then-count): walk until 3 same-agent events → [A_graph] → found.
     await eventLog.append(
       makeBaseEvent({
-        catId: 'opus-A',
+        agentId: 'opus-A',
         toolName: 'search_evidence',
         timestamp: 100,
         turnIndex: 0,
@@ -355,7 +355,7 @@ describe('ToolEventLog (AC-F10)', () => {
     for (let i = 0; i < 3; i++) {
       await eventLog.append(
         makeBaseEvent({
-          catId: 'opus-B',
+          agentId: 'opus-B',
           toolName: 'Read',
           timestamp: 110 + i * 10,
           turnIndex: i + 1,
@@ -365,7 +365,7 @@ describe('ToolEventLog (AC-F10)', () => {
     }
     await eventLog.append(
       makeBaseEvent({
-        catId: 'opus-A',
+        agentId: 'opus-A',
         toolName: 'graph_resolve',
         timestamp: 200,
         turnIndex: 4,
@@ -384,18 +384,18 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('getAllSequencesAfterTool window counts SAME-CAT events (砚砚 cloud-8 P1)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // Same shape as nudge test, but verifying FM-1 grep_after_search window.
     // A_search → 5 B events → A_bash_grep — pre-fix would miss the grep fallback.
     await eventLog.append(
-      makeBaseEvent({ catId: 'opus-A', toolName: 'search_evidence', timestamp: 100, turnIndex: 0 }),
+      makeBaseEvent({ agentId: 'opus-A', toolName: 'search_evidence', timestamp: 100, turnIndex: 0 }),
     );
     for (let i = 0; i < 5; i++) {
       await eventLog.append(
         makeBaseEvent({
-          catId: 'opus-B',
+          agentId: 'opus-B',
           toolName: 'Read',
           timestamp: 110 + i * 10,
           turnIndex: i + 1,
@@ -405,7 +405,7 @@ describe('ToolEventLog (AC-F10)', () => {
     }
     await eventLog.append(
       makeBaseEvent({
-        catId: 'opus-A',
+        agentId: 'opus-A',
         toolName: 'Bash',
         timestamp: 200,
         turnIndex: 6,
@@ -415,12 +415,12 @@ describe('ToolEventLog (AC-F10)', () => {
 
     const sequences = await eventLog.getAllSequencesAfterTool('thread-A', 'search_evidence', 3);
     assert.equal(sequences.length, 1);
-    assert.equal(sequences[0].length, 1, "A's Bash must be in window when counting same-cat events");
+    assert.equal(sequences[0].length, 1, "A's Bash must be in window when counting same-agent events");
     assert.equal(sequences[0][0].toolName, 'Bash');
   });
 
   test('updateSummary serializes concurrent calls per-thread — FIFO preserved (砚砚 cloud-7 P1)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // Two graph_resolve calls appended; results arrive in parallel.
@@ -445,8 +445,8 @@ describe('ToolEventLog (AC-F10)', () => {
     // Pre-fix (no serialization): both promises read the same zrange snapshot,
     // both pick "oldest unmerged" event (F1), second overwrites first; F2 never
     // gets its summary. With serialization: F1 merges first, F2 merges second.
-    const p1 = eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', catId: 'opus-47' }, { resultCount: 10 });
-    const p2 = eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', catId: 'opus-47' }, { resultCount: 20 });
+    const p1 = eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', agentId: 'opus-47' }, { resultCount: 10 });
+    const p2 = eventLog.updateSummary('thread-A', { toolName: 'graph_resolve', agentId: 'opus-47' }, { resultCount: 20 });
     await Promise.all([p1, p2]);
 
     const events = await eventLog.readByThread('thread-A');
@@ -458,7 +458,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('listThreadIds dedupes when SCAN returns duplicate keys (砚砚 cloud-6 P2)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     // Fake redis whose scan returns the same key on every call (Redis behavior
     // allows duplicates across cursor iterations).
     let scanCallCount = 0;
@@ -479,14 +479,14 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('updateSummary rejects WITHSCORES-ignoring shim with non-numeric odd slots (砚砚 cloud-6 P2)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     // Fake redis that ignores WITHSCORES and returns only members (even count).
     // Members are JSON strings — odd-indexed slots are NOT numeric. Strict
     // detection must fall back to "no scores" path (preserves event by using
     // event.timestamp as score), not treat members as score pairs.
     const eventA = JSON.stringify({
       threadId: 'thread-A',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       toolName: 'graph_resolve',
       timestamp: 100,
       summary: { query: 'F1' },
@@ -497,7 +497,7 @@ describe('ToolEventLog (AC-F10)', () => {
     });
     const eventB = JSON.stringify({
       threadId: 'thread-A',
-      catId: 'opus-47',
+      agentId: 'opus-47',
       toolName: 'graph_resolve',
       timestamp: 200,
       summary: { query: 'F2' },
@@ -531,14 +531,14 @@ describe('ToolEventLog (AC-F10)', () => {
     // Patch must apply without dropping events / misparsing as score pairs.
     const ok = await eventLog.updateSummary(
       'thread-A',
-      { toolName: 'graph_resolve', catId: 'opus-47' },
+      { toolName: 'graph_resolve', agentId: 'opus-47' },
       { resultCount: 7 },
     );
     assert.equal(ok, true, 'must successfully apply patch via no-scores fallback path');
   });
 
   test('listThreadIds falls back to keys() when scan() unavailable (test-fake path)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     // Redis without scan — like older test fakes / shims.
     const noScanRedis = {
       ...fakeRedis,
@@ -553,7 +553,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('updateSummary is idempotent on replayed tool_result by toolUseId (砚砚 cloud-4 P2)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // Append an event with stored _toolUseId. Apply same patch twice via toolUseId.
@@ -582,7 +582,7 @@ describe('ToolEventLog (AC-F10)', () => {
   });
 
   test('updateSummary exact-match by toolUseId (forward-compat for providers emitting tool_use_id)', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
     // Two events with toolUseId stored in summary; provider-emitted tool_use_id.
@@ -613,17 +613,17 @@ describe('ToolEventLog (AC-F10)', () => {
     assert.equal(callB.summary.resultCount, 20);
   });
 
-  test('getAllSequencesAfterTool scopes lookahead by catId — FM-1 parallel-cat pollution guard', async () => {
-    const { ToolEventLog } = await import('../dist/domains/cats/services/tool-usage/ToolEventLog.js');
+  test('getAllSequencesAfterTool scopes lookahead by agentId — FM-1 parallel-agent pollution guard', async () => {
+    const { ToolEventLog } = await import('../dist/domains/agents/services/tool-usage/ToolEventLog.js');
     const eventLog = new ToolEventLog(fakeRedis);
 
-    // Cat A's search_evidence followed by Cat B's Bash grep — must NOT count as fallback.
+    // Agent A's search_evidence followed by Agent B's Bash grep — must NOT count as fallback.
     await eventLog.append(
-      makeBaseEvent({ catId: 'opus-A', toolName: 'search_evidence', timestamp: 100, turnIndex: 0 }),
+      makeBaseEvent({ agentId: 'opus-A', toolName: 'search_evidence', timestamp: 100, turnIndex: 0 }),
     );
     await eventLog.append(
       makeBaseEvent({
-        catId: 'opus-B',
+        agentId: 'opus-B',
         toolName: 'Bash',
         timestamp: 200,
         turnIndex: 1,
@@ -633,7 +633,7 @@ describe('ToolEventLog (AC-F10)', () => {
 
     const sequences = await eventLog.getAllSequencesAfterTool('thread-A', 'search_evidence', 3);
     assert.equal(sequences.length, 1);
-    assert.equal(sequences[0].length, 0, "Cat B's Bash grep must be filtered out of Cat A's lookahead window");
+    assert.equal(sequences[0].length, 0, "Agent B's Bash grep must be filtered out of Agent A's lookahead window");
   });
 });
 
@@ -645,7 +645,7 @@ describe('SkillLoadEventLog (AC-F10 / AS-4)', () => {
   });
 
   test('append + readBySession preserves all loads (no dedup)', async () => {
-    const { SkillLoadEventLog } = await import('../dist/domains/cats/services/tool-usage/SkillLoadEventLog.js');
+    const { SkillLoadEventLog } = await import('../dist/domains/agents/services/tool-usage/SkillLoadEventLog.js');
     const skillLog = new SkillLoadEventLog(fakeRedis);
 
     await skillLog.append({
@@ -670,7 +670,7 @@ describe('SkillLoadEventLog (AC-F10 / AS-4)', () => {
   });
 
   test('countLoadsBySkill filters by skillId', async () => {
-    const { SkillLoadEventLog } = await import('../dist/domains/cats/services/tool-usage/SkillLoadEventLog.js');
+    const { SkillLoadEventLog } = await import('../dist/domains/agents/services/tool-usage/SkillLoadEventLog.js');
     const skillLog = new SkillLoadEventLog(fakeRedis);
 
     await skillLog.append({

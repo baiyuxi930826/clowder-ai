@@ -18,17 +18,17 @@ describe('signal fetcher launchd scripts', () => {
       encoding: 'utf8',
       env: {
         ...process.env,
-        HOME: '/tmp/cat-cafe-home',
-        SIGNAL_FETCHER_LABEL: 'com.cat-cafe.signal-fetcher',
+        HOME: '/tmp/agent-studio-home',
+        SIGNAL_FETCHER_LABEL: 'com.agent-studio.signal-fetcher',
         SIGNAL_FETCH_HOUR: '7',
         SIGNAL_FETCH_MINUTE: '30',
       },
     });
 
     assert.equal(result.status, 0, result.stderr || result.stdout);
-    assert.match(result.stdout, /<string>com.cat-cafe.signal-fetcher<\/string>/);
-    assert.match(result.stdout, /<string>\/tmp\/cat-cafe-home\/\.cat-cafe\/signals\/logs\/fetch\.log<\/string>/);
-    assert.match(result.stdout, /<string>\/tmp\/cat-cafe-home\/\.cat-cafe\/signals\/logs\/fetch-error\.log<\/string>/);
+    assert.match(result.stdout, /<string>com.agent-studio.signal-fetcher<\/string>/);
+    assert.match(result.stdout, /<string>\/tmp\/agent-studio-home\/\.agent-studio\/signals\/logs\/fetch\.log<\/string>/);
+    assert.match(result.stdout, /<string>\/tmp\/agent-studio-home\/\.agent-studio\/signals\/logs\/fetch-error\.log<\/string>/);
     assert.match(result.stdout, /<integer>7<\/integer>/);
     assert.match(result.stdout, /<integer>30<\/integer>/);
   });
@@ -46,7 +46,7 @@ describe('signal fetcher launchd scripts', () => {
   });
 
   it('parses single-quoted daily_digest with inline comment from notifications.yaml', () => {
-    const signalsRootDir = mkdtempSync(resolve(tmpdir(), 'cat-cafe-signals-'));
+    const signalsRootDir = mkdtempSync(resolve(tmpdir(), 'agent-studio-signals-'));
     mkdirSync(resolve(signalsRootDir, 'config'), { recursive: true });
     writeFileSync(
       resolve(signalsRootDir, 'config', 'notifications.yaml'),
@@ -58,7 +58,7 @@ describe('signal fetcher launchd scripts', () => {
       encoding: 'utf8',
       env: {
         ...process.env,
-        HOME: '/tmp/cat-cafe-home',
+        HOME: '/tmp/agent-studio-home',
         SIGNALS_ROOT_DIR: signalsRootDir,
       },
     });

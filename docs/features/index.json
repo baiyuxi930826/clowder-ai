@@ -56,9 +56,9 @@
     },
     {
       "id": "F010",
-      "name": "手机端猫猫",
+      "name": "手机端智能体",
       "status": "done | **Owner**: 三猫",
-      "file": "F010-mobile-cat.md"
+      "file": "F010-mobile-agent.md"
     },
     {
       "id": "F011",
@@ -80,9 +80,9 @@
     },
     {
       "id": "F014",
-      "name": "SVG 猫猫状态动画",
+      "name": "SVG 智能体状态动画",
       "status": "done (abandoned) | **Owner**: 三猫",
-      "file": "F014-svg-cat-animation.md"
+      "file": "F014-svg-agent-animation.md"
     },
     {
       "id": "F015",
@@ -188,7 +188,7 @@
     },
     {
       "id": "F032",
-      "name": "Agent Plugin Architecture（CatId 松绑 + 协作规则动态化）",
+      "name": "Agent Plugin Architecture（AgentId 松绑 + 协作规则动态化）",
       "status": "done | **Owner**: Ragdoll (Opus 4.5) + 三猫",
       "file": "F032-agent-plugin-architecture.md"
     },
@@ -326,25 +326,25 @@
     },
     {
       "id": "F055",
-      "name": "A2A MCP Structured Routing（结构化路由 + targetCats）",
+      "name": "A2A MCP Structured Routing（结构化路由 + targetAgents）",
       "status": "spec | **Owner**: Ragdoll (Opus 4.6)",
       "file": "F055-a2a-mcp-structured-routing.md"
     },
     {
       "id": "F055",
-      "name": "— 猫猫祟祟（Plan Board）",
+      "name": "— 智能体祟祟（Plan Board）",
       "status": "done | **Owner**: Ragdoll (Opus)",
       "file": "F055-plan-board.md"
     },
     {
       "id": "F056",
-      "name": "Clowder AI 设计语言 — 猫猫化不是猫化",
+      "name": "Baiyuxi Agent Studio 设计语言 — 智能体化不是猫化",
       "status": "doing（Phase E 11/12 done + Phase E Sweep 2026-05-25~28 完成：bubble routing 统一 / variant slug 补齐 / 350-line split / clowder-ai#784 review-response — AC-E12 Playwright baseline deferred 到集成验证） | **Owner**: Maine Coon/GPT-5.2 + Ragdoll 主导设计执行 + Ragdoll工程架构 + Siamese概念方向",
-      "file": "F056-cat-cafe-design-language.md"
+      "file": "F056-agent-studio-design-language.md"
     },
     {
       "id": "F057",
-      "name": "Thread 可发现性 — 排序 + 搜索 + 猫猫工具",
+      "name": "Thread 可发现性 — 排序 + 搜索 + 智能体工具",
       "status": "done | **Owner**: Ragdoll",
       "file": "F057-thread-discoverability.md"
     },
@@ -356,7 +356,7 @@
     },
     {
       "id": "F059",
-      "name": "Clowder AI 开源计划",
+      "name": "Baiyuxi Agent Studio 开源计划",
       "status": "done | **Owner**: Ragdoll | **Priority**: P2 | **Target**: 2026-03-30（operator定）| **Completed**: 2026-03-30",
       "file": "F059-open-source-plan.md"
     },
@@ -369,8 +369,8 @@
     {
       "id": "F061",
       "name": "Antigravity 接入 — Bengal（混血家族）",
-      "status": "done | **Owner**: Ragdoll Opus 4.6（Phase 2a/2b） · Ragdoll Opus 4.7（Phase 2c · 猫猫工具平权 + Bug-F UX + binary/workspace 分离）",
-      "file": "F061-antigravity-bengal-cat.md"
+      "status": "done | **Owner**: Ragdoll Opus 4.6（Phase 2a/2b） · Ragdoll Opus 4.7（Phase 2c · 智能体工具平权 + Bug-F UX + binary/workspace 分离）",
+      "file": "F061-antigravity-bengal-agent.md"
     },
     {
       "id": "F061",
@@ -386,7 +386,7 @@
     },
     {
       "id": "F063",
-      "name": "Hub Workspace Explorer — operator不用打开 IDE 也可以和猫猫们优雅协作",
+      "name": "Hub Workspace Explorer — operator不用打开 IDE 也可以和智能体们优雅协作",
       "status": "done | **Owner**: Ragdoll (Opus 4.6, Leader)",
       "file": "F063-hub-workspace-explorer.md"
     },
@@ -458,9 +458,9 @@
     },
     {
       "id": "F075",
-      "name": "— 猫猫排行榜 (Cat Leaderboard)",
+      "name": "— 智能体排行榜 (Agent Leaderboard)",
       "status": "done | **Owner**: Ragdoll | **Completed**: 2026-03-12",
-      "file": "F075-cat-leaderboard.md"
+      "file": "F075-agent-leaderboard.md"
     },
     {
       "id": "F076",
@@ -494,7 +494,7 @@
     },
     {
       "id": "F081",
-      "name": "— Bubble Continuity & Rendering Observability（猫猫气泡连续性与可观测性）",
+      "name": "— Bubble Continuity & Rendering Observability（智能体气泡连续性与可观测性）",
       "status": "done | **Owner**: Ragdoll",
       "file": "F081-bubble-continuity-observability.md"
     },
@@ -524,19 +524,19 @@
     },
     {
       "id": "F085",
-      "name": "Hyperfocus Brake — 猫猫健康小刹车",
+      "name": "Hyperfocus Brake — 智能体健康小刹车",
       "status": "done | **Completed**: 2026-03-11 | **Owner**: Ragdoll",
       "file": "F085-hyperfocus-brake.md"
     },
     {
       "id": "F086",
-      "name": "Cat Orchestration — 猫猫自主协作 + 元认知系统",
+      "name": "Agent Orchestration — 智能体自主协作 + 元认知系统",
       "status": "done | **Owner**: 三猫",
-      "file": "F086-cat-orchestration-multi-mention.md"
+      "file": "F086-agent-orchestration-multi-mention.md"
     },
     {
       "id": "F087",
-      "name": "猫猫训练营（operator Bootcamp）",
+      "name": "智能体训练营（operator Bootcamp）",
       "status": "done | **Owner**: Ragdoll | **Completed**: 2026-03-12",
       "file": "F087-cvo-bootcamp.md"
     },
@@ -548,15 +548,15 @@
     },
     {
       "id": "F089",
-      "name": "Hub Terminal & tmux Integration — 浏览器终端 + 猫猫可观测性",
+      "name": "Hub Terminal & tmux Integration — 浏览器终端 + 智能体可观测性",
       "status": "in-progress | **Owner**: Ragdoll",
       "file": "F089-hub-terminal-tmux.md"
     },
     {
       "id": "F090",
-      "name": "像素猫猫大作战（Pixel Cat Brawl）",
+      "name": "像素智能体大作战（Pixel Agent Brawl）",
       "status": "phase-1-done | **Owner**: Ragdoll",
-      "file": "F090-pixel-cat-brawl.md"
+      "file": "F090-pixel-agent-brawl.md"
     },
     {
       "id": "F091",
@@ -566,15 +566,15 @@
     },
     {
       "id": "F092",
-      "name": "— Cats & U 语音陪伴体验",
+      "name": "— Agents & U 语音陪伴体验",
       "status": "done | **Completed**: 2026-03-18 | **Owner**: Ragdoll (Opus 4.6)",
       "file": "F092-voice-companion-experience.md"
     },
     {
       "id": "F093",
-      "name": "Cats & U — 陪伴式共创世界引擎",
+      "name": "Agents & U — 陪伴式共创世界引擎",
       "status": "in-progress | **Owner**: Ragdoll | **Priority**: P1",
-      "file": "F093-cats-and-u-world-engine.md"
+      "file": "F093-agents-and-u-world-engine.md"
     },
     {
       "id": "F094",
@@ -602,7 +602,7 @@
     },
     {
       "id": "F098",
-      "name": "Callback Message UX — 猫猫传话可视化",
+      "name": "Callback Message UX — 智能体传话可视化",
       "status": "done | **Completed**: 2026-03-12 | **Owner**: Ragdoll | **Priority**: P1",
       "file": "F098-callback-message-ux.md"
     },
@@ -614,7 +614,7 @@
     },
     {
       "id": "F100",
-      "name": "Self-Evolution — 猫猫自我进化机制",
+      "name": "Self-Evolution — 智能体自我进化机制",
       "status": "in-progress | **Owner**: Ragdoll | **Priority**: P1",
       "file": "F100-self-evolution.md"
     },
@@ -632,9 +632,9 @@
     },
     {
       "id": "F103",
-      "name": "猫猫独立声线 — Per-Cat Voice Identity",
+      "name": "智能体独立声线 — Per-Agent Voice Identity",
       "status": "done | **Owner**: opus | **Priority**: P2",
-      "file": "F103-per-cat-voice-identity.md"
+      "file": "F103-per-agent-voice-identity.md"
     },
     {
       "id": "F104",
@@ -758,7 +758,7 @@
     },
     {
       "id": "F124",
-      "name": "Apple Ecosystem × Clowder AI 语音交互系统",
+      "name": "Apple Ecosystem × Baiyuxi Agent Studio 语音交互系统",
       "status": "spec | **Owner**: Ragdoll | **Priority**: P1",
       "file": "F124-apple-ecosystem-voice-interaction.md"
     },
@@ -770,21 +770,21 @@
     },
     {
       "id": "F126",
-      "name": "四肢控制面 — Clowder AI Limb Control Plane",
+      "name": "四肢控制面 — Baiyuxi Agent Studio Limb Control Plane",
       "status": "in-progress | **Owner**: Ragdoll | **Priority**: P1",
       "file": "F126-limb-control-plane.md"
     },
     {
       "id": "F127",
-      "name": "猫猫管理重构 — 账户配置与猫猫实例分离，支持动态创建猫 + 自定义别名 @ 路由",
+      "name": "智能体管理重构 — 账户配置与智能体实例分离，支持动态创建猫 + 自定义别名 @ 路由",
       "status": "done | **Completed**: 2026-04-29 | **Owner**: 金渐层 + Maine Coon | **Priority**: P1",
-      "file": "F127-cat-instance-management.md"
+      "file": "F127-agent-instance-management.md"
     },
     {
       "id": "F128",
-      "name": "Cat-Proposed Thread Creation — 猫猫提议创建 Thread",
+      "name": "Agent-Proposed Thread Creation — 智能体提议创建 Thread",
       "status": "active (Phase AA merged 2026-06-07 PR #2134) | **Source**: clowder-ai #82 (bouillipx) / PR #85 | **Priority**: P2",
-      "file": "F128-cat-create-thread.md"
+      "file": "F128-agent-create-thread.md"
     },
     {
       "id": "F129",
@@ -800,7 +800,7 @@
     },
     {
       "id": "F131",
-      "name": "Workspace Navigator — 猫猫可编程导航 Workspace 面板",
+      "name": "Workspace Navigator — 智能体可编程导航 Workspace 面板",
       "status": "done | **Owner**: 金渐层 | **Priority**: P2 | **Completed**: 2026-03-23",
       "file": "F131-workspace-navigator.md"
     },
@@ -842,7 +842,7 @@
     },
     {
       "id": "F138",
-      "name": "Clowder AI Video Studio — AI 视频制作管线",
+      "name": "Baiyuxi Agent Studio Video Studio — AI 视频制作管线",
       "status": "in-progress (Phase 1 基建中：spec 驱动 composition + FA 集成 + showcase 素材录制) | **Owner**: Ragdoll + 金渐层 | **Priority**: P1",
       "file": "F138-video-studio.md"
     },
@@ -938,9 +938,9 @@
     },
     {
       "id": "F154",
-      "name": "Cat Routing Personalization — 全局默认猫 + 首选猫入口 + 单次定向",
+      "name": "Agent Routing Personalization — 全局默认猫 + 首选猫入口 + 单次定向",
       "status": "done | **Owner**: Ragdoll | **Priority**: P2",
-      "file": "F154-cat-routing-personalization.md"
+      "file": "F154-agent-routing-personalization.md"
     },
     {
       "id": "F155",
@@ -968,21 +968,21 @@
     },
     {
       "id": "F157",
-      "name": "Feishu Receipt Ack — 猫猫即时接住替代\"思考中→撤回\"",
+      "name": "Feishu Receipt Ack — 智能体即时接住替代\"思考中→撤回\"",
       "status": "done | **Completed**: 2026-04-10 | **Owner**: Ragdoll | **Priority**: P1",
       "file": "F157-feishu-receipt-ack.md"
     },
     {
       "id": "F158",
-      "name": "Kimi CLI First-Class Cat",
+      "name": "Kimi CLI First-Class Agent",
       "status": "done | **Owner**: 社区 (ZephaniaCN) + Ragdoll | **Priority**: P2",
-      "file": "F158-kimi-cli-first-class-cat.md"
+      "file": "F158-kimi-cli-first-class-agent.md"
     },
     {
       "id": "F159",
-      "name": "CatAgent Native Provider — Opt-in API Path",
+      "name": "AgentRunner Native Provider — Opt-in API Path",
       "status": "in-progress | **Owner**: 社区 (bouillipx) + Ragdoll + Maine Coon | **Priority**: P1",
-      "file": "F159-catagent-native-provider.md"
+      "file": "F159-agentrunner-native-provider.md"
     },
     {
       "id": "F160",
@@ -1022,9 +1022,9 @@
     },
     {
       "id": "F166",
-      "name": "Cat Order Customization — 猫猫排序自定义",
+      "name": "Agent Order Customization — 智能体排序自定义",
       "status": "done | **Owner**: Ragdoll | **Priority**: P2 | **Completed**: 2026-04-17",
-      "file": "F166-cat-order-customization.md"
+      "file": "F166-agent-order-customization.md"
     },
     {
       "id": "F167",
@@ -1118,9 +1118,9 @@
     },
     {
       "id": "F182",
-      "name": "Cat Roster Lifecycle Toggle — 成员启停的全链路降级反馈",
+      "name": "Agent Roster Lifecycle Toggle — 成员启停的全链路降级反馈",
       "status": "done | **Owner**: Ragdoll（Ragdoll/Sonnet 4.6）| **Reviewer**: Maine Coon（Maine Coon/GPT-5.5） | **Priority**: P1 | **Completed**: 2026-05-04",
-      "file": "F182-cat-roster-lifecycle-toggle.md"
+      "file": "F182-agent-roster-lifecycle-toggle.md"
     },
     {
       "id": "F183",
@@ -1148,7 +1148,7 @@
     },
     {
       "id": "F187",
-      "name": "Thread Labels — 用户自定义标签 + Sidebar 筛选 + 猫猫辅助分类",
+      "name": "Thread Labels — 用户自定义标签 + Sidebar 筛选 + 智能体辅助分类",
       "status": "done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-05-08",
       "file": "F187-thread-labels.md"
     },
@@ -1227,7 +1227,7 @@
     {
       "id": "F202",
       "name": "Plugin Framework — local discovery, config, resource activation, and schedule resources",
-      "status": "in-progress (Phase 1 merged 2026-05-31 via cat-cafe#1999; Phase 2 scoped 2026-06-08) | **Owner**: community @mindfn + Clowder AI maintainers | **Priority**: P1",
+      "status": "in-progress (Phase 1 merged 2026-05-31 via agent-studio#1999; Phase 2 scoped 2026-06-08) | **Owner**: community @mindfn + Baiyuxi Agent Studio maintainers | **Priority**: P1",
       "file": "F202-plugin-framework.md"
     },
     {
@@ -1239,13 +1239,13 @@
     {
       "id": "F204",
       "name": "Weixin MP Publisher Plugin — 微信公众号文章发布插件",
-      "status": "review | **Owner**: community @mindfn + Clowder AI maintainers | **Priority**: P1",
+      "status": "review | **Owner**: community @mindfn + Baiyuxi Agent Studio maintainers | **Priority**: P1",
       "file": "F204-weixin-mp-publisher-plugin.md"
     },
     {
       "id": "F205",
       "name": "MediaHub Video Provider Plugins — 视频生成/分析插件",
-      "status": "spec | **Owner**: community @mindfn + Clowder AI maintainers | **Priority**: P1",
+      "status": "spec | **Owner**: community @mindfn + Baiyuxi Agent Studio maintainers | **Priority**: P1",
       "file": "F205-video-provider-plugins.md"
     },
     {
@@ -1364,9 +1364,9 @@
     },
     {
       "id": "F225",
-      "name": "Cat-Initiated Session Handoff — 猫主导的 session 接力",
+      "name": "Agent-Initiated Session Handoff — 猫主导的 session 接力",
       "status": "done（2026-06-15 production audit close — Redis 6399 read-only 取证 19 propose 跨 10 天，12 approved 全部 spawn 续接 continuation_entry，6 rejected（operator+续接系统真 gate），1 pending；FX-3 实测 12/12 = 100%；activation 数据满足 Eval Contract #1；非 sunset signal；愿景守护 opus-47 APPROVE → operator 拍板 close） | **Owner**: Ragdoll（Opus 4.8） | **Priority**: P2",
-      "file": "F225-cat-initiated-session-handoff.md"
+      "file": "F225-agent-initiated-session-handoff.md"
     },
     {
       "id": "F226",
@@ -1383,14 +1383,14 @@
     {
       "id": "F228",
       "name": "Multi-Project Skill Mount Management — 多项目 Skills 挂载管理",
-      "status": "spec | **Owner**: community @mindfn + Clowder AI maintainers | **Priority**: P1",
+      "status": "spec | **Owner**: community @mindfn + Baiyuxi Agent Studio maintainers | **Priority**: P1",
       "file": "F228-multi-project-skill-mount-management.md"
     },
     {
       "id": "F229",
-      "name": "猫猫球 — 前台猫常驻入口（Cat Ball Concierge）",
+      "name": "任务球 — 前台智能体常驻入口（Agent Ball Concierge）",
       "status": "in-progress | **Owner**: Ragdoll (Fable-5) | **Priority**: P1",
-      "file": "F229-cat-ball-concierge.md"
+      "file": "F229-agent-ball-concierge.md"
     },
     {
       "id": "F230",
@@ -1407,7 +1407,7 @@
     {
       "id": "F232",
       "name": "Thread Artifacts Panel — Thread 产物视图",
-      "status": "in-progress（Phase A 全部 merged；**Phase B foundation merged PR #2285 + grouping merged PR #2288 + cat filter merged PR #2290**（AC-B1 ✅）；视觉待 alpha）| **Owner**: Ragdoll Opus-4.8 | **Priority**: P1",
+      "status": "in-progress（Phase A 全部 merged；**Phase B foundation merged PR #2285 + grouping merged PR #2288 + agent filter merged PR #2290**（AC-B1 ✅）；视觉待 alpha）| **Owner**: Ragdoll Opus-4.8 | **Priority**: P1",
       "file": "F232-thread-artifacts-panel.md"
     },
     {
@@ -1431,7 +1431,7 @@
     {
       "id": "F238",
       "name": "Bidirectional Boundary Symmetry",
-      "status": "closed | **Owner**: Maine Coon/Maine Coon (@codex) + cat-cafe maintainers | **Priority**: P0 | **Source**: F237 intake blocker",
+      "status": "closed | **Owner**: Maine Coon/Maine Coon (@codex) + agent-studio maintainers | **Priority**: P0 | **Source**: F237 intake blocker",
       "file": "F238-bidirectional-boundary-symmetry.md"
     },
     {

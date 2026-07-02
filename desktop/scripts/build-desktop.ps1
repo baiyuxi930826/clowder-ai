@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the Cat Cafe Windows installer package.
+  Builds the Agent Studio Windows installer package.
 
 .DESCRIPTION
   Full pipeline:
@@ -9,7 +9,7 @@
        with flat hoisted node_modules (real files, no junctions)
     3. Bundle Redis portable for offline install
     4. Build the Electron shell (via desktop/ npm install + electron-builder)
-    5. Compile Inno Setup installer -> dist/CatCafe-Setup-x.x.x.exe
+    5. Compile Inno Setup installer -> dist/AgentStudio-Setup-x.x.x.exe
 
   Why pnpm deploy (not tar of root node_modules): pnpm on Windows uses
   junctions, which require absolute paths. A tarball of node_modules bakes in
@@ -102,17 +102,17 @@ if (-not $SkipBundleDeps) {
                 $deployed = $false
                 for ($attempt = 1; $attempt -le 3; $attempt++) {
                     if ($attempt -gt 1) {
-                        Write-Host "  Retry $attempt/3 for @cat-cafe/$pkg ..." -ForegroundColor Yellow
+                        Write-Host "  Retry $attempt/3 for @agent-studio/$pkg ..." -ForegroundColor Yellow
                         Start-Sleep -Seconds 10
                     }
                     if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-                    Write-Host "  Deploying @cat-cafe/$pkg ..." -ForegroundColor Gray
-                    $env:CAT_CAFE_SKIP_NODE_RUNTIME_GUARD = "1"
-                    pnpm --filter "@cat-cafe/$pkg" --prod --config.node-linker=hoisted deploy $out 2>&1
-                    $env:CAT_CAFE_SKIP_NODE_RUNTIME_GUARD = $null
+                    Write-Host "  Deploying @agent-studio/$pkg ..." -ForegroundColor Gray
+                    $env:AGENT_STUDIO_SKIP_NODE_RUNTIME_GUARD = "1"
+                    pnpm --filter "@agent-studio/$pkg" --prod --config.node-linker=hoisted deploy $out 2>&1
+                    $env:AGENT_STUDIO_SKIP_NODE_RUNTIME_GUARD = $null
                     if ($LASTEXITCODE -eq 0) { $deployed = $true; break }
                 }
-                if (-not $deployed) { throw "pnpm deploy @cat-cafe/$pkg failed after 3 attempts" }
+                if (-not $deployed) { throw "pnpm deploy @agent-studio/$pkg failed after 3 attempts" }
             }
         } finally {
             Pop-Location
@@ -229,7 +229,7 @@ if (Test-Path (Join-Path $bundledRedis "redis-server.exe")) {
 } else {
     New-Item -ItemType Directory -Path $bundledRedis -Force | Out-Null
     Write-Host "  Downloading Redis for Windows..."
-    $headers = @{ "User-Agent" = "CatCafe-Build" }
+    $headers = @{ "User-Agent" = "AgentStudio-Build" }
     $releaseApi = "https://api.github.com/repos/redis-windows/redis-windows/releases/latest"
     try {
         $release = Invoke-RestMethod -Uri $releaseApi -Headers $headers -TimeoutSec 30
@@ -266,7 +266,7 @@ Install it with the official bootstrapper:
 
   powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -Uri https://antigravity.google/cli/install.cmd -OutFile `$env:TEMP\antigravity-cli-install.cmd; & `$env:TEMP\antigravity-cli-install.cmd"
 
-Offline Cat Cafe packages intentionally do not vendor agy until Google
+Offline Agent Studio packages intentionally do not vendor agy until Google
 publishes a redistributable native binary contract.
 "@ | Set-Content -Path $agyInstructionsPath -Encoding ascii
 Write-Ok "agy-install-instructions.txt written"
@@ -306,7 +306,7 @@ if (-not $SkipElectronBuild) {
     # Regex covers two leak shapes (separator-agnostic, works on Windows paths):
     #   1. source folder names: bundled/node-darwin-x64, bundled/redis-darwin-arm64
     #      → matches via 'node-darwin' / 'redis-darwin'
-    #   2. packaged destination paths: resources\.cat-cafe\redis\darwin-x64\...
+    #   2. packaged destination paths: resources\.agent-studio\redis\darwin-x64\...
     #      → matches via 'darwin-[a-z0-9]+' (e.g. darwin-arm64, darwin-x64)
     # Substring match avoids slash-direction issues — Windows FullName uses '\',
     # the patterns above contain no separators so they hit either way.
@@ -367,7 +367,7 @@ Write-Ok "Archives ready under bundled/archives/"
 # Step 7: Compile Inno Setup installer
 Write-Step "Step 7/8 - Compile installer"
 if (-not $SkipInstaller) {
-    $issFile = Join-Path (Join-Path (Join-Path $ProjectRoot "desktop") "installer") "cat-cafe.iss"
+    $issFile = Join-Path (Join-Path (Join-Path $ProjectRoot "desktop") "installer") "agent-studio.iss"
     $distDir = Join-Path $ProjectRoot "dist"
     if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir | Out-Null }
 
@@ -382,12 +382,12 @@ if (-not $SkipInstaller) {
     }
 
     # Read version from desktop/package.json so .iss MyAppVersion stays in sync
-    # with electron-builder. Override available via env CATCAFE_VERSION (CI sets
+    # with electron-builder. Override available via env AGENTSTUDIO_VERSION (CI sets
     # this from the release tag, e.g. v0.9.1 -> 0.9.1).
     $desktopPkg = Join-Path (Join-Path $ProjectRoot "desktop") "package.json"
     $pkgJson = Get-Content $desktopPkg -Raw | ConvertFrom-Json
-    $catCafeVersion = if ($env:CATCAFE_VERSION) { $env:CATCAFE_VERSION } else { $pkgJson.version }
-    Write-Host "  Inno Setup MyAppVersion = $catCafeVersion" -ForegroundColor Cyan
+    $agentStudioVersion = if ($env:AGENTSTUDIO_VERSION) { $env:AGENTSTUDIO_VERSION } else { $pkgJson.version }
+    Write-Host "  Inno Setup MyAppVersion = $agentStudioVersion" -ForegroundColor Cyan
 
     $isccDir = Split-Path $iscc -Parent
     $zhIsl = Join-Path $isccDir "Languages\ChineseSimplified.isl"
@@ -402,11 +402,11 @@ if (-not $SkipInstaller) {
         Write-Host "  Installed ChineseSimplified.isl" -ForegroundColor Gray
     }
 
-    & $iscc "/DMyAppVersion=$catCafeVersion" $issFile
+    & $iscc "/DMyAppVersion=$agentStudioVersion" $issFile
     if ($LASTEXITCODE -ne 0) { Write-Err "Inno Setup compilation failed"; exit 1 }
     Write-Ok "Installer built"
 
-    $outputExe = Get-ChildItem -Path $distDir -Filter "CatCafe-Setup-*.exe" | Select-Object -First 1
+    $outputExe = Get-ChildItem -Path $distDir -Filter "AgentStudio-Setup-*.exe" | Select-Object -First 1
     Write-Host ""
     Write-Host "  ========================================" -ForegroundColor Green
     Write-Host "  Installer ready!" -ForegroundColor Green
@@ -426,9 +426,9 @@ if (-not $SkipPortableZip) {
     # Version: same source as Inno Setup step
     $desktopPkgPath = Join-Path (Join-Path $ProjectRoot "desktop") "package.json"
     $desktopPkgJson = Get-Content $desktopPkgPath -Raw | ConvertFrom-Json
-    $zipVersion = if ($env:CATCAFE_VERSION) { $env:CATCAFE_VERSION } else { $desktopPkgJson.version }
+    $zipVersion = if ($env:AGENTSTUDIO_VERSION) { $env:AGENTSTUDIO_VERSION } else { $desktopPkgJson.version }
 
-    $stagingName = "CatCafe-$zipVersion"
+    $stagingName = "AgentStudio-$zipVersion"
     $staging = Join-Path $distDir $stagingName
     if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
     New-Item -ItemType Directory -Path $staging -Force | Out-Null
@@ -448,20 +448,20 @@ if (-not $SkipPortableZip) {
         }
     }
 
-    # Mirror the Inno Setup [Files] layout (see desktop/installer/cat-cafe.iss)
+    # Mirror the Inno Setup [Files] layout (see desktop/installer/agent-studio.iss)
     # Deploy artifacts
     Copy-ToStaging (Join-Path $deployRoot "api")         "packages\api"
     Copy-ToStaging (Join-Path $deployRoot "web")         "packages\web"
     Copy-ToStaging (Join-Path $deployRoot "mcp-server")  "packages\mcp-server"
 
     # Root config files
-    foreach ($f in @("cat-template.json", "pnpm-workspace.yaml", "package.json")) {
+    foreach ($f in @("agent-template.json", "pnpm-workspace.yaml", "package.json")) {
         $src = Join-Path $ProjectRoot $f
         if (Test-Path $src) { Copy-Item $src (Join-Path $staging $f) }
     }
 
     # Skills
-    Copy-ToStaging (Join-Path $ProjectRoot "cat-cafe-skills") "cat-cafe-skills"
+    Copy-ToStaging (Join-Path $ProjectRoot "agent-studio-skills") "agent-studio-skills"
 
     # Docs
     Copy-ToStaging (Join-Path $ProjectRoot "docs") "docs"
@@ -516,10 +516,10 @@ if (-not $SkipPortableZip) {
     # CLI tool tarballs
     Copy-ToStaging (Join-Path $ProjectRoot "bundled\cli-tools") "bundled\cli-tools"
 
-    # Portable Redis → .cat-cafe/redis/windows/
+    # Portable Redis → .agent-studio/redis/windows/
     $bundledRedisDir = Join-Path $ProjectRoot "bundled\redis"
     if (Test-Path $bundledRedisDir) {
-        Copy-ToStaging $bundledRedisDir ".cat-cafe\redis\windows"
+        Copy-ToStaging $bundledRedisDir ".agent-studio\redis\windows"
     }
 
     # start.bat — portable entry point

@@ -1,22 +1,22 @@
-import { SCHEDULER_TRIGGER_PREFIX } from '@cat-cafe/shared';
+import { SCHEDULER_TRIGGER_PREFIX } from '@agent-studio/shared';
 import type { TaskSpec_P1 } from '../types.js';
 import type { DynamicTaskParams, TaskTemplate } from './types.js';
 
-/** Reminder template — fires on schedule, wakes a cat to handle the reminder in-thread */
+/** Reminder template — fires on schedule, wakes a agent to handle the reminder in-thread */
 export const reminderTemplate: TaskTemplate = {
   templateId: 'reminder',
   label: '定时提醒',
   category: 'system',
-  description: '按设定时间唤醒猫猫处理提醒（猫猫会根据内容自主行动）',
+  description: '按设定时间唤醒 Agent 处理提醒（Agent 会根据内容自主行动）',
   subjectKind: 'none',
   defaultTrigger: { type: 'cron', expression: '0 9 * * *' },
   paramSchema: {
     message: { type: 'string', required: true, description: '提醒内容' },
-    targetCatId: { type: 'string', required: false, description: '唤醒哪只猫处理（默认当前注册的猫）' },
+    targetAgentId: { type: 'string', required: false, description: '唤醒哪个智能体处理（默认当前注册的智能体）' },
   },
   createSpec(instanceId: string, p: DynamicTaskParams): TaskSpec_P1 {
     const message = (p.params.message as string) || '定时提醒';
-    const targetCatId = (p.params.targetCatId as string) || null;
+    const targetAgentId = (p.params.targetAgentId as string) || null;
     const triggerUserId = (p.params.triggerUserId as string) || 'default-user';
     const threadId = p.deliveryThreadId;
     // F167 Phase M (codex P1): pre-fire defer activation is hold_ball-specific.
@@ -44,7 +44,7 @@ export const reminderTemplate: TaskTemplate = {
         async execute(_signal, subjectKey, ctx) {
           if (!ctx.deliver) throw new Error('deliver not available');
           const tid = subjectKey.startsWith('thread-') ? subjectKey.slice(7) : subjectKey;
-          const catId = targetCatId ?? ctx.assignedCatId ?? 'opus';
+          const agentId = targetAgentId ?? ctx.assignedAgentId ?? 'opus';
           const content = `${SCHEDULER_TRIGGER_PREFIX} ${message}`;
 
           // Store trigger message first → real messageId for InvocationRecord + retry
@@ -55,11 +55,11 @@ export const reminderTemplate: TaskTemplate = {
             ...(ctx.invokeTrigger ? { extra: { scheduler: { hiddenTrigger: true } } } : {}),
           });
 
-          // Wake a cat to act on the trigger message
+          // Wake a agent to act on the trigger message
           if (ctx.invokeTrigger) {
             try {
               void Promise.resolve(
-                ctx.invokeTrigger.trigger(tid, catId, triggerUserId, content, messageId, undefined, {
+                ctx.invokeTrigger.trigger(tid, agentId, triggerUserId, content, messageId, undefined, {
                   sourceCategory: 'scheduled',
                 }),
               ).catch(() => {});

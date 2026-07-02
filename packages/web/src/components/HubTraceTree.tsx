@@ -55,7 +55,7 @@ export function TraceBrowser() {
         if (search.length === 32 && /^[0-9a-f]+$/.test(search)) {
           params.set('traceId', search);
         } else {
-          params.set('catId', search);
+          params.set('agentId', search);
         }
       }
       const res = await apiFetch(`/api/telemetry/traces?${params}`);
@@ -83,23 +83,23 @@ export function TraceBrowser() {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="traceId or catId..."
-          className="flex-1 rounded-lg bg-[var(--console-field-bg)] px-3 py-1.5 text-xs text-cafe placeholder:text-cafe-muted outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+          placeholder="traceId or agentId..."
+          className="flex-1 rounded-lg bg-[var(--console-field-bg)] px-3 py-1.5 text-xs text-studio placeholder:text-studio-muted outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
         />
         <button
           type="button"
           onClick={fetchTraces}
           disabled={!search.trim()}
-          className="rounded-lg bg-cafe-accent px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover disabled:opacity-50"
+          className="rounded-lg bg-studio-accent px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover disabled:opacity-50"
         >
           Search
         </button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-cafe-muted">...</p>
+        <p className="text-sm text-studio-muted">...</p>
       ) : traces.length === 0 ? (
-        <p className="text-sm text-cafe-secondary">No traces found.</p>
+        <p className="text-sm text-studio-secondary">No traces found.</p>
       ) : (
         <div className="max-h-[500px] space-y-2 overflow-y-auto">
           {traces.map((trace) => (
@@ -119,30 +119,30 @@ export function TraceBrowser() {
 function TraceCard({ trace, expanded, onToggle }: { trace: TraceGroup; expanded: boolean; onToggle: () => void }) {
   const [selectedSpan, setSelectedSpan] = useState<string | null>(null);
   const selectedSpanData = selectedSpan ? trace.spans.find((s) => s.spanId === selectedSpan) : undefined;
-  const selectedRouteSpanId = selectedSpanData?.name === 'cat_cafe.route' ? selectedSpanData.spanId : undefined;
+  const selectedRouteSpanId = selectedSpanData?.name === 'agent_studio.route' ? selectedSpanData.spanId : undefined;
 
   return (
-    <div className="rounded-lg border border-cafe-border bg-cafe-surface">
+    <div className="rounded-lg border border-studio-border bg-studio-surface">
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-cafe-surface-elevated/50"
+        className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-studio-surface-elevated/50"
       >
-        <span className="text-micro text-cafe-muted">{expanded ? '▼' : '▶'}</span>
-        <span className="flex-1 truncate text-xs font-medium text-cafe">{trace.rootName}</span>
-        <span className="rounded bg-cafe-surface-elevated px-1.5 py-0.5 text-micro text-cafe-muted">
+        <span className="text-micro text-studio-muted">{expanded ? '▼' : '▶'}</span>
+        <span className="flex-1 truncate text-xs font-medium text-studio">{trace.rootName}</span>
+        <span className="rounded bg-studio-surface-elevated px-1.5 py-0.5 text-micro text-studio-muted">
           {trace.spanCount} span{trace.spanCount > 1 ? 's' : ''}
         </span>
-        <span className="text-micro tabular-nums text-cafe-secondary">{trace.totalDurationMs.toFixed(0)}ms</span>
+        <span className="text-micro tabular-nums text-studio-secondary">{trace.totalDurationMs.toFixed(0)}ms</span>
         {trace.hasError && (
           <span className="rounded bg-conn-red-bg px-1.5 py-0.5 text-micro font-medium text-conn-red-text">error</span>
         )}
-        <span className="text-micro text-cafe-muted">{new Date(trace.startTime).toLocaleTimeString()}</span>
+        <span className="text-micro text-studio-muted">{new Date(trace.startTime).toLocaleTimeString()}</span>
       </button>
 
       {expanded && (
-        <div className="border-t border-cafe-border px-3 pb-3 pt-2 space-y-2">
-          <div className="text-micro text-cafe-muted font-mono">traceId: {trace.traceId}</div>
+        <div className="border-t border-studio-border px-3 pb-3 pt-2 space-y-2">
+          <div className="text-micro text-studio-muted font-mono">traceId: {trace.traceId}</div>
           <StepSummaryPanel traceId={trace.traceId} routeSpanId={selectedRouteSpanId} />
           <TreeWaterfall trace={trace} selectedSpan={selectedSpan} onSelectSpan={setSelectedSpan} />
           {selectedSpan && <SpanDetail span={selectedSpanData} />}
@@ -171,38 +171,38 @@ function TreeWaterfall({
         const width = Math.max((node.span.durationMs / totalDuration) * 100, 0.5);
         const statusOk = node.span.status.code === 0 || node.span.status.code === 1;
         const selected = selectedSpan === node.span.spanId;
-        const catId = node.span.attributes['agent.id'] as string | undefined;
+        const agentId = node.span.attributes['agent.id'] as string | undefined;
 
         return (
           <div
             key={node.span.spanId}
             onClick={() => onSelectSpan(selected ? null : node.span.spanId)}
-            className={`flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:bg-cafe-surface-elevated ${selected ? 'bg-conn-blue-bg/70' : ''}`}
+            className={`flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:bg-studio-surface-elevated ${selected ? 'bg-conn-blue-bg/70' : ''}`}
           >
             <div
               className="flex items-center gap-1 truncate text-micro"
               style={{ paddingLeft: `${node.depth * 16}px`, width: '160px', flexShrink: 0 }}
             >
-              {node.depth > 0 && <span className="text-cafe-muted/50">{'└'}</span>}
+              {node.depth > 0 && <span className="text-studio-muted/50">{'└'}</span>}
               <span
-                className={`truncate ${node.depth === 0 ? 'font-medium text-cafe' : 'text-cafe-secondary'}`}
+                className={`truncate ${node.depth === 0 ? 'font-medium text-studio' : 'text-studio-secondary'}`}
                 title={node.span.name}
               >
                 {node.span.name}
               </span>
             </div>
-            {catId ? (
-              <span className="w-14 flex-shrink-0 truncate text-micro text-cafe-muted">{catId}</span>
+            {agentId ? (
+              <span className="w-14 flex-shrink-0 truncate text-micro text-studio-muted">{agentId}</span>
             ) : (
               <span className="w-14 flex-shrink-0" />
             )}
-            <div className="relative h-3 flex-1 rounded bg-cafe-surface-elevated">
+            <div className="relative h-3 flex-1 rounded bg-studio-surface-elevated">
               <div
                 className={`absolute h-full rounded ${statusOk ? 'bg-conn-blue-text' : 'bg-conn-red-text'}`}
                 style={{ left: `${left}%`, width: `${width}%` }}
               />
             </div>
-            <span className="w-14 flex-shrink-0 text-right text-micro tabular-nums text-cafe-muted">
+            <span className="w-14 flex-shrink-0 text-right text-micro tabular-nums text-studio-muted">
               {node.span.durationMs.toFixed(0)}ms
             </span>
           </div>
@@ -221,17 +221,17 @@ function SpanDetail({ span }: { span: TraceSpan | undefined }) {
   const hasInvocationId = Boolean(invocationId);
 
   return (
-    <div className="rounded-lg bg-cafe-surface-elevated p-3 text-xs">
+    <div className="rounded-lg bg-studio-surface-elevated p-3 text-xs">
       <div className="space-y-1">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-cafe-muted">spanId:</span> <span className="font-mono">{span.spanId}</span>
+            <span className="text-studio-muted">spanId:</span> <span className="font-mono">{span.spanId}</span>
           </div>
           {hasInvocationId && (
             <button
               type="button"
               onClick={() => setXrayOpen(!xrayOpen)}
-              className="rounded-md bg-conn-purple-bg px-2 py-0.5 text-micro font-medium text-conn-purple-text transition-colors hover:bg-conn-purple-hover hover:text-[var(--cafe-surface)]"
+              className="rounded-md bg-conn-purple-bg px-2 py-0.5 text-micro font-medium text-conn-purple-text transition-colors hover:bg-conn-purple-hover hover:text-[var(--studio-surface)]"
             >
               {xrayOpen ? 'Close' : 'X-Ray'}
             </button>
@@ -239,29 +239,29 @@ function SpanDetail({ span }: { span: TraceSpan | undefined }) {
         </div>
         {span.parentSpanId && (
           <div>
-            <span className="text-cafe-muted">parent:</span> <span className="font-mono">{span.parentSpanId}</span>
+            <span className="text-studio-muted">parent:</span> <span className="font-mono">{span.parentSpanId}</span>
           </div>
         )}
         <div>
-          <span className="text-cafe-muted">duration:</span>{' '}
+          <span className="text-studio-muted">duration:</span>{' '}
           <span className="tabular-nums">{span.durationMs.toFixed(1)}ms</span>
-          <span className="ml-2 text-cafe-muted">
+          <span className="ml-2 text-studio-muted">
             ({new Date(span.startTimeMs).toLocaleTimeString()} → {new Date(span.endTimeMs).toLocaleTimeString()})
           </span>
         </div>
         {Object.keys(span.attributes).length > 0 && (
           <div className="mt-2">
-            <div className="mb-1 text-cafe-muted">Attributes:</div>
+            <div className="mb-1 text-studio-muted">Attributes:</div>
             {Object.entries(span.attributes).map(([k, v]) => (
               <div key={k} className="ml-2">
-                <span className="text-cafe-muted">{k}:</span> {String(v)}
+                <span className="text-studio-muted">{k}:</span> {String(v)}
               </div>
             ))}
           </div>
         )}
         {span.events.length > 0 && (
           <div className="mt-2">
-            <div className="mb-1 text-cafe-muted">Events ({span.events.length}):</div>
+            <div className="mb-1 text-studio-muted">Events ({span.events.length}):</div>
             {span.events.map((ev, i) => (
               <div key={`${ev.timeMs}-${i}`} className="ml-2">
                 {new Date(ev.timeMs).toLocaleTimeString()} - {ev.name}
@@ -270,7 +270,7 @@ function SpanDetail({ span }: { span: TraceSpan | undefined }) {
           </div>
         )}
       </div>
-      {xrayOpen && <PromptInspector invocationId={invocationId} catId={span.attributes['agent.id'] as string} />}
+      {xrayOpen && <PromptInspector invocationId={invocationId} agentId={span.attributes['agent.id'] as string} />}
     </div>
   );
 }
@@ -280,7 +280,7 @@ function SpanDetail({ span }: { span: TraceSpan | undefined }) {
 interface PromptCaptureData {
   captureId: string;
   invocationId: string;
-  catId: string;
+  agentId: string;
   model: string;
   capturedAt: number;
   systemPrompt: string;
@@ -305,7 +305,7 @@ interface PromptCaptureData {
 
 type InspectorTab = 'system' | 'user' | 'effective' | 'meta';
 
-function PromptInspector({ invocationId, catId }: { invocationId?: string; catId?: string }) {
+function PromptInspector({ invocationId, agentId }: { invocationId?: string; agentId?: string }) {
   const [selected, setSelected] = useState<PromptCaptureData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -323,8 +323,8 @@ function PromptInspector({ invocationId, catId }: { invocationId?: string; catId
           setError(res.status === 404 ? 'No captures found' : `Error ${res.status}`);
           return;
         }
-        const index = (await res.json()) as Array<{ captureId: string; catId: string }>;
-        const matching = catId ? index.filter((e) => e.catId === catId) : index;
+        const index = (await res.json()) as Array<{ captureId: string; agentId: string }>;
+        const matching = agentId ? index.filter((e) => e.agentId === agentId) : index;
         if (matching.length === 0) {
           setError('No prompt captures for this span. Enable with PROMPT_CAPTURE=on');
           return;
@@ -341,10 +341,10 @@ function PromptInspector({ invocationId, catId }: { invocationId?: string; catId
       }
     }
     load();
-  }, [invocationId, catId]);
+  }, [invocationId, agentId]);
 
-  if (loading) return <div className="mt-2 text-micro text-cafe-muted">Loading prompt capture...</div>;
-  if (error) return <div className="mt-2 text-micro text-cafe-secondary">{error}</div>;
+  if (loading) return <div className="mt-2 text-micro text-studio-muted">Loading prompt capture...</div>;
+  if (error) return <div className="mt-2 text-micro text-studio-secondary">{error}</div>;
   if (!selected) return null;
 
   const tabs: { key: InspectorTab; label: string; color: string }[] = [
@@ -355,10 +355,10 @@ function PromptInspector({ invocationId, catId }: { invocationId?: string; catId
   ];
 
   return (
-    <div className="mt-3 rounded-lg border border-conn-purple-ring bg-cafe-surface p-3">
+    <div className="mt-3 rounded-lg border border-conn-purple-ring bg-studio-surface p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-xs font-medium text-conn-purple-text">Prompt X-Ray</span>
-        <div className="flex items-center gap-2 text-micro text-cafe-muted">
+        <div className="flex items-center gap-2 text-micro text-studio-muted">
           <span>{selected.model}</span>
           <span>·</span>
           <span>{(selected.promptBytes / 1024).toFixed(1)} KB</span>
@@ -372,14 +372,14 @@ function PromptInspector({ invocationId, catId }: { invocationId?: string; catId
 
       <PromptTokenBar capture={selected} />
 
-      <div className="mt-2 flex gap-1 border-b border-cafe-border pb-1">
+      <div className="mt-2 flex gap-1 border-b border-studio-border pb-1">
         {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
             className={`rounded-t px-2 py-0.5 text-micro font-medium transition-colors ${
-              tab === t.key ? `${t.color} bg-cafe-surface-elevated` : 'text-cafe-muted hover:text-cafe-secondary'
+              tab === t.key ? `${t.color} bg-studio-surface-elevated` : 'text-studio-muted hover:text-studio-secondary'
             }`}
           >
             {t.label}
@@ -467,7 +467,7 @@ function PromptTokenBar({ capture }: { capture: PromptCaptureData }) {
 
   return (
     <div>
-      <div className="flex h-2 overflow-hidden rounded-full bg-cafe-surface-elevated">
+      <div className="flex h-2 overflow-hidden rounded-full bg-studio-surface-elevated">
         {nativePct > 0 && (
           <div
             className="bg-conn-purple-text"
@@ -485,7 +485,7 @@ function PromptTokenBar({ capture }: { capture: PromptCaptureData }) {
         )}
         <div className="bg-conn-green-text" style={{ width: `${userPct}%` }} title={`User: ${userPct.toFixed(0)}%`} />
       </div>
-      <div className="mt-0.5 flex gap-3 text-micro text-cafe-muted">
+      <div className="mt-0.5 flex gap-3 text-micro text-studio-muted">
         {nativePct > 0 && (
           <span>
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-conn-purple-text" /> Native L0{' '}
@@ -510,11 +510,11 @@ function PromptTokenBar({ capture }: { capture: PromptCaptureData }) {
 }
 
 function PromptSection({ content, label, className = '' }: { content: string; label: string; className?: string }) {
-  if (!content) return <div className="text-micro text-cafe-muted">Empty</div>;
+  if (!content) return <div className="text-micro text-studio-muted">Empty</div>;
   return (
     <div className={className}>
-      <div className="mb-1 text-micro font-medium text-cafe-muted">{label}</div>
-      <pre className="whitespace-pre-wrap break-words rounded bg-cafe-surface p-2 font-mono text-micro leading-relaxed text-cafe">
+      <div className="mb-1 text-micro font-medium text-studio-muted">{label}</div>
+      <pre className="whitespace-pre-wrap break-words rounded bg-studio-surface p-2 font-mono text-micro leading-relaxed text-studio">
         {content}
       </pre>
     </div>
@@ -526,54 +526,54 @@ function PromptMeta({ capture }: { capture: PromptCaptureData }) {
   return (
     <div className="space-y-2 text-micro">
       <div>
-        <div className="font-medium text-cafe-muted">Capture Info</div>
+        <div className="font-medium text-studio-muted">Capture Info</div>
         <div className="ml-2 space-y-0.5">
           <div>
-            <span className="text-cafe-muted">captureId:</span> <span className="font-mono">{capture.captureId}</span>
+            <span className="text-studio-muted">captureId:</span> <span className="font-mono">{capture.captureId}</span>
           </div>
           <div>
-            <span className="text-cafe-muted">invocationId:</span>{' '}
+            <span className="text-studio-muted">invocationId:</span>{' '}
             <span className="font-mono">{capture.invocationId}</span>
           </div>
           <div>
-            <span className="text-cafe-muted">catId:</span> {capture.catId}
+            <span className="text-studio-muted">agentId:</span> {capture.agentId}
           </div>
           <div>
-            <span className="text-cafe-muted">model:</span> {capture.model}
+            <span className="text-studio-muted">model:</span> {capture.model}
           </div>
           <div>
-            <span className="text-cafe-muted">captured:</span> {new Date(capture.capturedAt).toLocaleString()}
+            <span className="text-studio-muted">captured:</span> {new Date(capture.capturedAt).toLocaleString()}
           </div>
         </div>
       </div>
       <div>
-        <div className="font-medium text-cafe-muted">Injection Decision</div>
+        <div className="font-medium text-studio-muted">Injection Decision</div>
         <div className="ml-2 space-y-0.5">
           <div>
-            <span className="text-cafe-muted">injected:</span>{' '}
+            <span className="text-studio-muted">injected:</span>{' '}
             <span className={injectionDecision.injected ? 'text-conn-green-text' : 'text-conn-red-text'}>
               {String(injectionDecision.injected)}
             </span>
           </div>
           <div>
-            <span className="text-cafe-muted">isResume:</span> {String(injectionDecision.isResume)}
+            <span className="text-studio-muted">isResume:</span> {String(injectionDecision.isResume)}
           </div>
           <div>
-            <span className="text-cafe-muted">canSkipOnResume:</span> {String(injectionDecision.canSkipOnResume)}
+            <span className="text-studio-muted">canSkipOnResume:</span> {String(injectionDecision.canSkipOnResume)}
           </div>
           <div>
-            <span className="text-cafe-muted">forceReinjection:</span> {String(injectionDecision.forceReinjection)}
+            <span className="text-studio-muted">forceReinjection:</span> {String(injectionDecision.forceReinjection)}
           </div>
         </div>
       </div>
       <div>
-        <div className="font-medium text-cafe-muted">Size</div>
+        <div className="font-medium text-studio-muted">Size</div>
         <div className="ml-2 space-y-0.5">
           <div>
-            <span className="text-cafe-muted">bytes:</span> {capture.promptBytes.toLocaleString()}
+            <span className="text-studio-muted">bytes:</span> {capture.promptBytes.toLocaleString()}
           </div>
           <div>
-            <span className="text-cafe-muted">tokens · message (est):</span> ~{capture.tokenEstimate.toLocaleString()}
+            <span className="text-studio-muted">tokens · message (est):</span> ~{capture.tokenEstimate.toLocaleString()}
           </div>
           {/* AC-G10 (砚砚 立场 4): split token breakdown — Hub showed
               tokenEstimate as if it were total before, which silently
@@ -581,16 +581,16 @@ function PromptMeta({ capture }: { capture: PromptCaptureData }) {
               shown separately so the gap is visible. */}
           {capture.nativeSystemTokenEstimate !== undefined && (
             <div>
-              <span className="text-cafe-muted">tokens · native L0 (est):</span> ~
+              <span className="text-studio-muted">tokens · native L0 (est):</span> ~
               {capture.nativeSystemTokenEstimate.toLocaleString()}
               {capture.nativeSystemPromptSource ? (
-                <span className="ml-1 text-cafe-muted">({capture.nativeSystemPromptSource})</span>
+                <span className="ml-1 text-studio-muted">({capture.nativeSystemPromptSource})</span>
               ) : null}
             </div>
           )}
           {capture.totalTokenEstimate !== undefined && capture.totalTokenEstimate !== capture.tokenEstimate && (
             <div>
-              <span className="text-cafe-muted">tokens · total (est):</span> ~
+              <span className="text-studio-muted">tokens · total (est):</span> ~
               {capture.totalTokenEstimate.toLocaleString()}
             </div>
           )}
@@ -598,7 +598,7 @@ function PromptMeta({ capture }: { capture: PromptCaptureData }) {
       </div>
       {capture.captureDiagnostics && capture.captureDiagnostics.length > 0 && (
         <div>
-          <div className="font-medium text-cafe-muted">Capture Diagnostics</div>
+          <div className="font-medium text-studio-muted">Capture Diagnostics</div>
           <ul className="ml-3 list-disc space-y-0.5">
             {capture.captureDiagnostics.map((d, i) => (
               <li key={`${d}-${i}`}>{d}</li>
@@ -658,7 +658,7 @@ function StepSummaryPanel({ traceId, routeSpanId }: { traceId: string; routeSpan
   }, [traceId, routeSpanId]);
 
   if (loading) {
-    return <div className="text-micro text-cafe-muted">Loading Step Summary…</div>;
+    return <div className="text-micro text-studio-muted">Loading Step Summary…</div>;
   }
   if (!data) return null;
 
@@ -666,11 +666,11 @@ function StepSummaryPanel({ traceId, routeSpanId }: { traceId: string; routeSpan
   const fmt = (n: number | null): string => (n === null ? '—' : n.toString());
 
   return (
-    <div className="rounded-lg border border-cafe-border bg-cafe-surface-elevated p-3">
+    <div className="rounded-lg border border-studio-border bg-studio-surface-elevated p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium text-cafe">Step Summary</span>
+        <span className="text-xs font-medium text-studio">Step Summary</span>
         {data.is_restored && (
-          <span className="rounded bg-cafe-surface px-1.5 py-0.5 text-micro text-cafe-muted">Restored (history)</span>
+          <span className="rounded bg-studio-surface px-1.5 py-0.5 text-micro text-studio-muted">Restored (history)</span>
         )}
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -685,7 +685,7 @@ function StepSummaryPanel({ traceId, routeSpanId }: { traceId: string; routeSpan
         <StepCell label="Tokens" value={data.token_total.toLocaleString()} />
         <StepCell label="Errors" value={data.error_count.toString()} />
       </div>
-      <div className="mt-2 border-t border-cafe-border pt-2 text-micro text-cafe-muted">
+      <div className="mt-2 border-t border-studio-border pt-2 text-micro text-studio-muted">
         Length × Width = {fmt(data.agent_loop_count)} loop ×{' '}
         {data.width_avg_tools_per_loop != null ? `${data.width_avg_tools_per_loop.toFixed(1)} tools/loop` : '—'}
       </div>
@@ -696,8 +696,8 @@ function StepSummaryPanel({ traceId, routeSpanId }: { traceId: string; routeSpan
 function StepCell({ label, value, primary }: { label: string; value: string; primary?: boolean }) {
   return (
     <div>
-      <div className="text-micro text-cafe-muted">{label}</div>
-      <div className={`font-mono text-xs ${primary ? 'font-semibold text-cafe' : 'text-cafe'}`}>{value}</div>
+      <div className="text-micro text-studio-muted">{label}</div>
+      <div className={`font-mono text-xs ${primary ? 'font-semibold text-studio' : 'text-studio'}`}>{value}</div>
     </div>
   );
 }

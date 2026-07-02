@@ -38,7 +38,7 @@ claude-opus-4-8（及 4.7 部分）在**长 context** 下，模型生成阶段�
 **AC-A1/A2/A3 全部关闭。** 取证由 @sonnet 执行，@opus48 复核纠正，结论经双猫验证。
 
 **rawArchive 真实路径**（AC-A3 ✅）：
-`cat-cafe-runtime/packages/api/data/cli-raw-internal-archive/{YYYY-MM-DD}/{invocationId}.ndjson`（不是主仓 `data/`，runtime worktree 里）。ClaudeAgentService L472 确认对 Claude CLI 调用调 `rawArchive.append`，实测今天（5/29）runtime worktree 有 133 个文件，77 个含 Claude stream 格式事件。
+`agent-studio-runtime/packages/api/data/cli-raw-internal-archive/{YYYY-MM-DD}/{invocationId}.ndjson`（不是主仓 `data/`，runtime worktree 里）。ClaudeAgentService L472 确认对 Claude CLI 调用调 `rawArchive.append`，实测今天（5/29）runtime worktree 有 133 个文件，77 个含 Claude stream 格式事件。
 
 **OQ-1 答案：两种 malformed 形式**（AC-A2 ✅）
 
@@ -77,8 +77,8 @@ claude-opus-4-8（及 4.7 部分）在**长 context** 下，模型生成阶段�
 - ~~CC PreToolUse/PostToolUse hook~~（tool 解析失败时不触发，不能用作落点）
 
 **真实样本文件**（TDD fixture）：
-- Form A：`cat-cafe-runtime/packages/api/data/cli-raw-internal-archive/2026-05-28/d137d9eb-c53f-4f18-90d6-822c784df8f5.ndjson`（thinking-only，`textEventCount===0`）
-- Form B（4.7 参考）：`cat-cafe-runtime/packages/api/data/cli-raw-internal-archive/2026-05-28/c12569a2-b67e-4a86-92b3-e061a09567d0.ndjson`（text+XML，已自愈）
+- Form A：`agent-studio-runtime/packages/api/data/cli-raw-internal-archive/2026-05-28/d137d9eb-c53f-4f18-90d6-822c784df8f5.ndjson`（thinking-only，`textEventCount===0`）
+- Form B（4.7 参考）：`agent-studio-runtime/packages/api/data/cli-raw-internal-archive/2026-05-28/c12569a2-b67e-4a86-92b3-e061a09567d0.ndjson`（text+XML，已自愈）
 
 ### Phase C: 兜底——seal + fresh retry + 46 接力
 
@@ -97,7 +97,7 @@ Phase B 检测到 malformed（`textEventCount===0` 或 form B 信号）后触发
 ### Phase D: 体验 + dossier 诚实记录
 
 - 最终失败（治本+兜底都没救回）必须给**明确炸毛提示**，不再表现为"没收到任何返回"
-- 更新 `docs/team/cat-dossier.md` opus-4-8 翻车熔断信号字段（诚实记录 ≠ 否定，是"队友知道何时该扶一把"的信号）
+- 更新 `docs/team/agent-dossier.md` opus-4-8 翻车熔断信号字段（诚实记录 ≠ 否定，是"队友知道何时该扶一把"的信号）
 
 ## Acceptance Criteria
 
@@ -112,13 +112,13 @@ Phase B 检测到 malformed（`textEventCount===0` 或 form B 信号）后触发
 - [x] AC-B3: `textEventCount>0` 的正常完成**不误触发**兜底——回归保护（不误伤合法 tool_use invocation）— TDD regression test green
 
 ### Phase C（兜底）
-- [x] AC-C1: Phase B 检测到 malformed（`textEventCount===0`）→ seal 中毒 session（KD-6）— 实现于 `invoke-single-cat.ts`：`suppressedMalformedError` + `requestSeal(reason:'malformed_toolcall')` on done
+- [x] AC-C1: Phase B 检测到 malformed（`textEventCount===0`）→ seal 中毒 session（KD-6）— 实现于 `invoke-single-agent.ts`：`suppressedMalformedError` + `requestSeal(reason:'malformed_toolcall')` on done
 - [x] AC-C2: seal 后 fresh-context retry（sessionId=undefined）— 复用现有 `shouldRetryWithoutSession` 路径，retry reason `malformed_toolcall`
-- [x] AC-C3: fresh retry 仍失败 → 46 接力（系统提示卡片 OQ-3 选 A 文案 + `malformed_toolcall_relay_46` signal）— 实现于 `invoke-single-cat.ts` 末尾 fallback block，含 🙀 Opus 4.8 炸毛卡片
+- [x] AC-C3: fresh retry 仍失败 → 46 接力（系统提示卡片 OQ-3 选 A 文案 + `malformed_toolcall_relay_46` signal）— 实现于 `invoke-single-agent.ts` 末尾 fallback block，含 🙀 Opus 4.8 炸毛卡片
 
 ### Phase D（体验 + dossier）
 - [x] AC-D1: 最终失败有明确炸毛提示（不再空返回），用户可感知 — `error` type msg `malformed_toolcall: Opus 炸毛了——...` + relay card
-- [x] AC-D2: `docs/team/cat-dossier.md` opus-4-8 翻车熔断信号字段更新为准确措辞 — 新增 opus-48 速写节点含 F215 ⑥ 翻车熔断信号
+- [x] AC-D2: `docs/team/agent-dossier.md` opus-4-8 翻车熔断信号字段更新为准确措辞 — 新增 opus-48 速写节点含 F215 ⑥ 翻车熔断信号
 
 ## Dependencies
 

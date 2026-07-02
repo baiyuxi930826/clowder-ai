@@ -17,7 +17,7 @@ vi.mock('@/stores/chatStore', () => ({
     setLoading: vi.fn(),
     setHasActiveInvocation: vi.fn(),
     setIntentMode: vi.fn(),
-    setTargetCats: vi.fn(),
+    setTargetAgents: vi.fn(),
     addMessage: vi.fn(),
     removeMessage: removeMessageMock,
     removeThreadMessage: removeThreadMessageMock,

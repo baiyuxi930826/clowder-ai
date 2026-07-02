@@ -25,9 +25,9 @@ describe('RedisProfileUpdateProposalStore', { skip: redisIsolationSkipReason(RED
 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisProfileUpdateProposalStore');
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisProfileUpdateProposalStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisProfileUpdateProposalStore.js');
     RedisProfileUpdateProposalStore = storeModule.RedisProfileUpdateProposalStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
     redis = createRedisClient({ url: REDIS_URL });
     try {
@@ -54,14 +54,14 @@ describe('RedisProfileUpdateProposalStore', { skip: redisIsolationSkipReason(RED
   const baseInput = (over = {}) => ({
     sourceThreadId: 'thread_1',
     sourceInvocationId: 'inv_1',
-    sourceCatId: 'codex',
+    sourceAgentId: 'codex',
     targetLayer: 'primer',
     targetPath: 'relationship/codex-primer.md',
     beforeContent: 'OLD',
     baseContentHash: 'hash_old',
     afterContent: 'NEW',
     rationale: 'landy prefers blue',
-    signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1', sourceMessageId: 'msg_1' },
+    signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1', sourceMessageId: 'msg_1' },
     createdBy: 'user_landy',
     ...over,
   });
@@ -75,7 +75,7 @@ describe('RedisProfileUpdateProposalStore', { skip: redisIsolationSkipReason(RED
     assert.equal(got.beforeContent, 'OLD');
     assert.equal(got.afterContent, 'NEW');
     assert.equal(got.rationale, 'landy prefers blue');
-    assert.equal(got.signalProvenance.kind, 'cat-declared');
+    assert.equal(got.signalProvenance.kind, 'agent-declared');
     assert.equal(got.signalProvenance.sourceThreadId, 'thread_1');
     assert.equal(got.signalProvenance.sourceMessageId, 'msg_1');
   });

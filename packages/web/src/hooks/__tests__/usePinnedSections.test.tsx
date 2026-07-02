@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { usePinnedSections } from '@/hooks/usePinnedSections';
 
-const STORAGE_KEY = 'cat-cafe:pinned-settings-sections';
+const STORAGE_KEY = 'agent-studio:pinned-settings-sections';
 
 type PinnedSectionsState = ReturnType<typeof usePinnedSections>;
 

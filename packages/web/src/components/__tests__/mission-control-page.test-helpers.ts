@@ -1,7 +1,7 @@
-import type { BacklogLease, CatId, MissionHubSelfClaimScope, ThreadPhase } from '@cat-cafe/shared';
+import type { BacklogLease, AgentId, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
 
 export interface MutableBacklogSuggestion {
-  catId: CatId;
+  agentId: AgentId;
   why: string;
   plan: string;
   requestedPhase: ThreadPhase;
@@ -25,7 +25,7 @@ export interface MutableBacklogAuditEntry {
     | 'lease_heartbeat'
     | 'lease_released'
     | 'lease_reclaimed';
-  actor: { kind: 'cat' | 'user'; id: string };
+  actor: { kind: 'agent' | 'user'; id: string };
   timestamp: number;
   detail?: string;
 }
@@ -38,7 +38,7 @@ export interface MutableBacklogItem {
   priority: 'p0' | 'p1' | 'p2' | 'p3';
   tags: string[];
   status: 'open' | 'suggested' | 'approved' | 'dispatched' | 'done';
-  createdBy: 'user' | CatId;
+  createdBy: 'user' | AgentId;
   createdAt: number;
   updatedAt: number;
   approvedAt?: number;
@@ -96,7 +96,7 @@ interface CreateItemBody {
 }
 
 interface SuggestClaimBody {
-  catId: CatId;
+  agentId: AgentId;
   why: string;
   plan: string;
   requestedPhase: ThreadPhase;
@@ -109,7 +109,7 @@ interface DecideClaimBody {
 }
 
 interface LeaseBody {
-  catId?: CatId;
+  agentId?: AgentId;
   ttlMs?: number;
 }
 
@@ -118,7 +118,7 @@ export interface MutableThreadSummary {
   title?: string;
   createdBy: string;
   lastActiveAt: number;
-  participants: CatId[];
+  participants: AgentId[];
   backlogItemId?: string;
 }
 
@@ -126,7 +126,7 @@ export interface MissionControlMockBackend {
   setItems(nextItems: MutableBacklogItem[]): void;
   getItems(): MutableBacklogItem[];
   setThreads(nextThreads: MutableThreadSummary[]): void;
-  setSelfClaimScope(catId: CatId, scope: MissionHubSelfClaimScope): void;
+  setSelfClaimScope(agentId: AgentId, scope: MissionHubSelfClaimScope): void;
   handleRequest(path: string, init?: RequestInit): Promise<Response>;
 }
 
@@ -147,17 +147,17 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
   const setThreads = (nextThreads: MutableThreadSummary[]) => {
     threads = nextThreads.map((thread) => ({ ...thread, participants: [...thread.participants] }));
   };
-  const setSelfClaimScope = (catId: CatId, scope: MissionHubSelfClaimScope) => {
-    selfClaimScopes[catId] = scope;
+  const setSelfClaimScope = (agentId: AgentId, scope: MissionHubSelfClaimScope) => {
+    selfClaimScopes[agentId] = scope;
   };
 
   const handleRequest = async (path: string, init?: RequestInit): Promise<Response> => {
-    if (path === '/api/cats') {
+    if (path === '/api/agents') {
       return mockResponse(200, {
-        cats: [
+        agents: [
           {
             id: 'codex',
-            displayName: '缅因猫',
+            displayName: 'Code Reviewer',
             nickname: '砚砚',
             color: { primary: '#4B5563', secondary: '#E5E7EB' },
             mentionPatterns: ['@codex'],
@@ -281,7 +281,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
         ...target,
         status: 'suggested',
         suggestion: {
-          catId: body.catId,
+          agentId: body.agentId,
           why: body.why,
           plan: body.plan,
           requestedPhase: body.requestedPhase,
@@ -346,7 +346,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
     if (selfClaimMatch && init?.method === 'POST') {
       const id = decodeURIComponent(selfClaimMatch[1] ?? '');
       const body = JSON.parse(String(init.body)) as SuggestClaimBody;
-      const scope = selfClaimScopes[body.catId] ?? 'disabled';
+      const scope = selfClaimScopes[body.agentId] ?? 'disabled';
       if (scope === 'disabled') return mockResponse(403, { error: 'Self-claim is disabled by mission hub policy' });
 
       const target = items.find((item) => item.id === id);
@@ -356,7 +356,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
         ...target,
         status: 'dispatched',
         suggestion: {
-          catId: body.catId,
+          agentId: body.agentId,
           why: body.why,
           plan: body.plan,
           requestedPhase: body.requestedPhase,
@@ -364,7 +364,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
           suggestedAt: Date.now(),
           decidedAt: Date.now(),
           decidedBy: 'u_test',
-          note: `self-claim:${body.catId}`,
+          note: `self-claim:${body.agentId}`,
         },
         dispatchedThreadId: `thread-${threadSeq++}`,
         dispatchedThreadPhase: body.requestedPhase,
@@ -389,7 +389,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
       const updated: MutableBacklogItem = {
         ...target,
         lease: {
-          ownerCatId: (body.catId ?? 'codex') as CatId,
+          ownerAgentId: (body.agentId ?? 'codex') as AgentId,
           state: 'active',
           acquiredAt: now,
           heartbeatAt: now,
@@ -439,7 +439,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
           state: 'released',
           releasedAt: now,
           releasedBy: 'u_test',
-          ownerCatId: (body.catId ?? target.lease.ownerCatId) as CatId,
+          ownerAgentId: (body.agentId ?? target.lease.ownerAgentId) as AgentId,
         },
         updatedAt: now,
       };
@@ -474,7 +474,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
       return mockResponse(200, {
         featureId: featureId.toUpperCase(),
         status: 'in-progress',
-        owner: '布偶猫',
+        owner: 'Lead Architect',
         phases: [
           {
             id: 'A',

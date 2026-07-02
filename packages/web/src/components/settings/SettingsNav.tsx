@@ -30,12 +30,12 @@ function NavItem({
         onClick={onSelect}
         data-guide-id={`settings.${section.id}`}
         data-active={active ? 'true' : 'false'}
-        className={`flex w-full items-center gap-2 rounded-lg px-2.5 h-9 text-left transition-colors ${active ? 'bg-[var(--console-active-bg)] font-medium text-cafe-black' : 'hover:bg-[var(--console-hover-bg)]'}`}
+        className={`flex w-full items-center gap-2 rounded-lg px-2.5 h-9 text-left transition-colors ${active ? 'bg-[var(--console-active-bg)] font-medium text-studio-black' : 'hover:bg-[var(--console-hover-bg)]'}`}
       >
-        <span className="flex-shrink-0" style={{ color: active ? 'var(--cafe-accent)' : 'var(--cafe-text-secondary)' }}>
+        <span className="flex-shrink-0" style={{ color: active ? 'var(--studio-accent)' : 'var(--studio-text-secondary)' }}>
           <HubIcon name={section.icon} className="h-4 w-4" />
         </span>
-        <span className={`text-compact truncate ${active ? 'font-medium' : 'text-cafe-secondary'}`}>
+        <span className={`text-compact truncate ${active ? 'font-medium' : 'text-studio-secondary'}`}>
           {section.label}
         </span>
       </button>
@@ -47,8 +47,8 @@ function NavItem({
         }}
         className={`absolute right-1 h-6 w-6 flex items-center justify-center rounded transition-opacity ${
           pinned
-            ? 'opacity-80 text-cafe-secondary'
-            : 'opacity-0 group-hover:opacity-60 focus-visible:opacity-80 text-cafe-muted hover:text-cafe-secondary'
+            ? 'opacity-80 text-studio-secondary'
+            : 'opacity-0 group-hover:opacity-60 focus-visible:opacity-80 text-studio-muted hover:text-studio-secondary'
         }`}
         title={pinned ? '取消固定到侧栏' : '固定到侧栏'}
       >
@@ -68,7 +68,7 @@ function NavItem({
 }
 
 const SECTION_KEYWORDS: Record<string, string> = {
-  members: '猫猫 成员 名册 roster cat',
+  members: 'Agent 成员 名册 roster agent',
   accounts: '密钥 API key 账号 credentials',
   im: '飞书 钉钉 企微 telegram 微信 connector',
   skills: 'skill 技能 能力 marketplace',
@@ -79,7 +79,7 @@ const SECTION_KEYWORDS: Record<string, string> = {
   system: '配置 环境 .env bubble A2A codex',
   notify: '推送 通知 push web',
   ops: '运维 监控 排行 记忆 健康 命令 救援 usage',
-  concierge: '猫猫球 悬浮球 值班猫 前台 主动性 proactive ball persona',
+  concierge: 'Agent 前台 悬浮球 值班 Agent 前台 主动性 proactive ball persona',
 };
 
 export function SettingsNav({ activeSection, onSelect, searchQuery }: SettingsNavProps) {
@@ -97,7 +97,7 @@ export function SettingsNav({ activeSection, onSelect, searchQuery }: SettingsNa
   return (
     <nav className="flex flex-col gap-0.5" aria-label="设置导航">
       {filtered.length === 0 && q ? (
-        <p className="console-card-soft rounded-xl px-4 py-3 text-xs text-cafe-muted">没有匹配的设置分区</p>
+        <p className="console-card-soft rounded-xl px-4 py-3 text-xs text-studio-muted">没有匹配的设置分区</p>
       ) : (
         filtered.map((section) => (
           <NavItem

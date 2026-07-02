@@ -10,8 +10,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ cats: [], isLoading: false, getCatById: () => undefined, getCatsByBreed: () => new Map() }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ agents: [], isLoading: false, getAgentById: () => undefined, getAgentsByRole: () => new Map() }),
 }));
 
 const { ChatMessage } = await import('../ChatMessage');
@@ -38,14 +38,14 @@ afterEach(() => {
   container.remove();
 });
 
-const getCatById = () => undefined;
+const getAgentById = () => undefined;
 
 describe('ChatMessage CLI Output integration', () => {
   it('renders "CLI Output" instead of "💭 心里话" for stream messages with tools', () => {
     const msg = {
       id: 'msg-1',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'stream stdout',
       origin: 'stream' as const,
       toolEvents: [{ id: 't1', type: 'tool_use' as const, label: 'Read foo.ts', timestamp: 1000 }],
@@ -53,7 +53,7 @@ describe('ChatMessage CLI Output integration', () => {
       isStreaming: false,
     };
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
+      root.render(React.createElement(ChatMessage, { message: msg, getAgentById }));
     });
     const text = container.textContent ?? '';
     expect(text).toContain('CLI Output');
@@ -64,7 +64,7 @@ describe('ChatMessage CLI Output integration', () => {
     const msg = {
       id: 'msg-2',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'final answer',
       thinking: 'reasoning here',
       origin: 'stream' as const,
@@ -73,7 +73,7 @@ describe('ChatMessage CLI Output integration', () => {
       isStreaming: false,
     };
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
+      root.render(React.createElement(ChatMessage, { message: msg, getAgentById }));
     });
     const buttons = Array.from(container.querySelectorAll('button'));
     // Thinking should be independent
@@ -86,7 +86,7 @@ describe('ChatMessage CLI Output integration', () => {
     const msg = {
       id: 'msg-3',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Here is the answer',
       origin: 'callback' as const,
       toolEvents: [{ id: 't1', type: 'tool_use' as const, label: 'Read x.ts', timestamp: 1000 }],
@@ -94,7 +94,7 @@ describe('ChatMessage CLI Output integration', () => {
       isStreaming: false,
     };
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
+      root.render(React.createElement(ChatMessage, { message: msg, getAgentById }));
     });
     const text = container.textContent ?? '';
     const answerIdx = text.indexOf('Here is the answer');
@@ -107,14 +107,14 @@ describe('ChatMessage CLI Output integration', () => {
     const msg = {
       id: 'msg-4',
       type: 'assistant' as const,
-      catId: 'opus',
+      agentId: 'opus',
       content: 'some CLI output',
       origin: 'stream' as const,
       timestamp: Date.now(),
       isStreaming: false,
     };
     act(() => {
-      root.render(React.createElement(ChatMessage, { message: msg, getCatById }));
+      root.render(React.createElement(ChatMessage, { message: msg, getAgentById }));
     });
     expect(container.textContent).not.toContain('CLI Output');
     expect(container.textContent).toContain('some CLI output');

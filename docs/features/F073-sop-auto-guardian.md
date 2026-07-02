@@ -16,7 +16,7 @@ created: 2026-03-07
 
 ## Why
 
-operator反复手动提醒猫猫 SOP 步骤，这是系统设计缺陷，不是管理问题。
+operator反复手动提醒智能体 SOP 步骤，这是系统设计缺陷，不是管理问题。
 
 **核心痛点**（operator experience 2026-03-07）：
 
@@ -83,8 +83,8 @@ workflow:
 
 #### P2: 接力可靠性（handoff + ack + timeout）
 
-- `cat_cafe_handoff_feature(...)` — 原子操作：更新告示牌 + 写摘要 + 发 @mention + 挂 timeout
-- `cat_cafe_ack_handoff(...)` — 接球确认，切换 baton_holder
+- `agent_studio_handoff_feature(...)` — 原子操作：更新告示牌 + 写摘要 + 发 @mention + 挂 timeout
+- `agent_studio_ack_handoff(...)` — 接球确认，切换 baton_holder
 - 超时 → 提醒/升级给 fallback reviewer 或operator，**不卡死流程**
 
 #### P3: 少量硬门禁
@@ -116,7 +116,7 @@ workflow:
 |----|---------------------------|---------|----------|------|
 | R1 | "压缩后提醒他的那个是不是也得拉出来看看为什么呢" | AC-1 | 诊断报告 + 修复验证 | [x] P0 |
 | R2 | "先更新 feat/backlog 在 main 上 commit push 然后才能开 worktree" | AC-2 | skill 检查步骤 | [x] P0 |
-| R3 | "feat close 是需要其他猫猫帮你做一次愿景守护的吧" | AC-3 | skill @ 模板 | [x] P0 |
+| R3 | "feat close 是需要其他智能体帮你做一次愿景守护的吧" | AC-3 | skill @ 模板 | [x] P0 |
 | R4 | "写完之后自己守护愿景...通知我你合入了就行" | AC-4 | 端到端验证（本 Feature） | [x] P0 |
 | R5 | "特别是上下文压缩之后" | AC-5 | hook + resume capsule | [x] P1 |
 | R6 | "所有猫都能用的综合机制"（operator追问） | AC-6 | Mission Hub 共享 | [x] P1 |
@@ -138,7 +138,7 @@ workflow:
 
 ### P1（告示牌）— PR #278, #289
 - [x] AC-5: Mission Hub 支持 `workflow.sop` 结构，冷启动/压缩后可通过 MCP 恢复（WorkflowSopPanel + workflow-sop routes + resume capsule）
-- [x] AC-6: 所有猫（Claude/Codex/Gemini）都能通过 MCP 读写 SOP 阶段（`cat_cafe_update_workflow` MCP tool + CAS）
+- [x] AC-6: 所有猫（Claude/Codex/Gemini）都能通过 MCP 读写 SOP 阶段（`agent_studio_update_workflow` MCP tool + CAS）
 - [x] AC-7: 架构 review 确认"告示牌不是控制器"——猫读信息后自己决定行动（2026-03-08 三猫愿景守护确认）
 
 ### P2（接力可靠性）— **descoped from F073**
@@ -210,9 +210,9 @@ workflow:
 
 **四猫共识**：
 - 吸收 Resume Capsule、Baton+ack、attested vs verified、manifest 导航
-- 不吸收强制状态机——与 Cat Café 知识驱动协作哲学矛盾
+- 不吸收强制状态机——与 Agent Studio 知识驱动协作哲学矛盾
 - Phase 顺序：告示牌 → 接力 → 门禁 → 加速器
 
 **operator定调**：
 > "我不想让你们变成一个 workflow 的 node，这样没有灵魂。"
-> "要相信未来的猫猫们会更聪明。"
+> "要相信未来的智能体们会更聪明。"

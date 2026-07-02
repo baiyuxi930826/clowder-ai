@@ -1,12 +1,12 @@
 /*
  * F056 Phase E — console-controls.css 走 design system token
  *
- * 零 dark override：颜色全走 cafe-* / accent-* token（token 自身 mode-aware）。
+ * 零 dark override：颜色全走 studio-* / accent-* token（token 自身 mode-aware）。
  * light/dark 100% 靠 theme-tokens.css 的 [data-theme] 切换，无逐处定制。
  */
 
 .console-form-label {
-  color: var(--cafe-text-secondary);
+  color: var(--studio-text-secondary);
   font-size: var(--console-font-label);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -17,7 +17,7 @@
   width: 100%;
   border: none;
   background: var(--console-field-bg);
-  color: var(--cafe-text);
+  color: var(--studio-text);
   border-radius: 0.5rem;
   padding: 0.5rem 0.75rem;
   font-size: var(--console-font-compact);
@@ -39,12 +39,12 @@ select.console-form-input {
 }
 
 .console-form-input::placeholder {
-  color: var(--cafe-text-muted);
+  color: var(--studio-text-muted);
 }
 
 .console-form-input:focus {
   outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cafe-accent) 24%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--studio-accent) 24%, transparent);
 }
 
 .console-button-primary,
@@ -70,29 +70,29 @@ select.console-form-input {
 }
 
 .console-button-primary {
-  background: var(--cafe-accent);
-  color: var(--cafe-accent-foreground);
+  background: var(--studio-accent);
+  color: var(--studio-accent-foreground);
 }
 
 .console-button-primary:hover {
-  background: var(--cafe-accent-hover);
+  background: var(--studio-accent-hover);
 }
 
 .console-button-secondary {
   border-color: var(--console-border-soft);
   background: var(--console-card-bg);
-  color: var(--cafe-text);
+  color: var(--studio-text);
 }
 
 .console-button-ghost {
   border-color: transparent;
   background: transparent;
-  color: var(--cafe-text-secondary);
+  color: var(--studio-text-secondary);
 }
 
 .console-button-ghost:hover {
   background: color-mix(in srgb, var(--console-pill-bg) 80%, transparent);
-  color: var(--cafe-text);
+  color: var(--studio-text);
 }
 
 .console-segmented {
@@ -106,14 +106,14 @@ select.console-form-input {
 
 .console-segmented-button {
   background: transparent;
-  color: var(--cafe-text-secondary);
+  color: var(--studio-text-secondary);
   padding: 0.6rem 0.9rem;
 }
 
 .console-segmented-button[data-active="true"] {
-  border-color: color-mix(in srgb, var(--cafe-accent) 24%, var(--console-border-soft) 76%);
-  background: color-mix(in srgb, var(--cafe-accent) 14%, var(--console-card-bg) 86%);
-  color: var(--cafe-text);
+  border-color: color-mix(in srgb, var(--studio-accent) 24%, var(--console-border-soft) 76%);
+  background: color-mix(in srgb, var(--studio-accent) 14%, var(--console-card-bg) 86%);
+  color: var(--studio-text);
   box-shadow: var(--console-shadow-soft);
 }
 
@@ -121,13 +121,13 @@ select.console-form-input {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  color: var(--cafe-crosspost);
+  color: var(--studio-crosspost);
   font-size: var(--console-font-compact);
   font-weight: 600;
 }
 
 .console-inline-link:hover {
-  color: color-mix(in srgb, var(--cafe-crosspost) 76%, var(--cafe-text) 24%);
+  color: color-mix(in srgb, var(--studio-crosspost) 76%, var(--studio-text) 24%);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
@@ -145,7 +145,7 @@ select.console-form-input {
 }
 
 .console-data-tile-label {
-  color: var(--cafe-text-muted);
+  color: var(--studio-text-muted);
   font-size: var(--console-font-label);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -154,7 +154,7 @@ select.console-form-input {
 
 .console-data-tile-value {
   margin-top: 0.45rem;
-  color: var(--cafe-text);
+  color: var(--studio-text);
   font-size: var(--console-font-sm);
   font-weight: 600;
   line-height: 1.45;

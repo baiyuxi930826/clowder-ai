@@ -1,9 +1,9 @@
 /**
  * F174 Phase D2b-1 — In-context system_info rich block on callback auth failure.
  *
- * AC-D4: when callback auth fails (with surface-able reason + known threadId/catId),
+ * AC-D4: when callback auth fails (with surface-able reason + known threadId/agentId),
  *        server posts a rich block to the affected thread + broadcasts via socket.
- * AC-D5: dedup within 5min window per (reason, tool, catId); "hide similar" 24h opt-out;
+ * AC-D5: dedup within 5min window per (reason, tool, agentId); "hide similar" 24h opt-out;
  *        stale_invocation / missing_creds / unknown_invocation skipped (no in-context surface).
  */
 
@@ -58,7 +58,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('AC-D4: notify(expired) appends a system rich block + broadcasts connector_message', async () => {
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -69,7 +69,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     assert.equal(messageStore.appended.length, 1, 'one message appended');
     const msg = messageStore.appended[0];
     assert.equal(msg.threadId, 't1');
-    assert.equal(msg.catId, null, 'system message uses catId=null');
+    assert.equal(msg.agentId, null, 'system message uses agentId=null');
     assert.equal(msg.userId, 'u1');
     assert.equal(msg.timestamp, now);
     assert.deepEqual(msg.mentions, []);
@@ -94,7 +94,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('AC-D4: invalid_token also surfaces in-context', async () => {
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'invalid_token',
       tool: 'post_message',
@@ -106,7 +106,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('AC-D5: stale_invocation is skipped (noise policy)', async () => {
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'stale_invocation',
       tool: 'post_message',
@@ -116,10 +116,10 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     assert.equal(socketManager.broadcasts.length, 0);
   });
 
-  test('AC-D5: missing_creds skipped (no thread/cat context to attach to)', async () => {
+  test('AC-D5: missing_creds skipped (no thread/agent context to attach to)', async () => {
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'missing_creds',
       tool: 'register_pr_tracking',
@@ -131,7 +131,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('AC-D5: unknown_invocation skipped (record gone, metadata unreliable)', async () => {
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'unknown_invocation',
       tool: 'register_pr_tracking',
@@ -141,14 +141,14 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   });
 
   // F174 D2b-1 follow-up (alpha 验收 #5): refresh-token is a SYSTEM-DRIVEN
-  // background heartbeat. Failures fire on a timer when the cat is idle —
+  // background heartbeat. Failures fire on a timer when the agent is idle —
   // user has no actionable response, so don't surface the in-context card.
   // Telemetry still records (D2b-3 panel + HubButton badge) so operator can
   // diagnose; only the thread富块 noise is suppressed.
   test('D2b-1 follow-up: refresh-token tool skipped even with surfaceable reason (background heartbeat)', async () => {
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired', // would normally surface (in SURFACEABLE_REASONS)
       tool: 'refresh-token', // BUT background heartbeat tool
@@ -165,7 +165,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     // Step 1: emit a real surfaceable failure — populates dedup
     const sent1 = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'post_message',
@@ -179,7 +179,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     // Step 3: trigger a heartbeat-tool failure (would early-return)
     const sentHeartbeat = await notifier.notify({
       threadId: 't9',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'refresh-token', // heartbeat — early return
@@ -201,7 +201,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     // refresh-token is suppressed; user-invoked tools remain surfaceable.
     const sentPost = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'post_message',
@@ -210,7 +210,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
 
     const sentPr = await notifier.notify({
       threadId: 't2', // different thread to avoid dedup
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -218,10 +218,10 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     assert.equal(sentPr, true, 'register_pr_tracking remains surfaceable (user-driven)');
   });
 
-  test('AC-D5: dedup — same (reason+tool+cat) within 5min window only sent once', async () => {
+  test('AC-D5: dedup — same (reason+tool+agent) within 5min window only sent once', async () => {
     const sent1 = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -231,7 +231,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     now += 4 * MIN_MS;
     const sent2 = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -243,7 +243,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('AC-D5: dedup window expires — same key after 5min sends again', async () => {
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -251,7 +251,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     now += 5 * MIN_MS + 1;
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -260,31 +260,31 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     assert.equal(messageStore.appended.length, 2);
   });
 
-  test('AC-D5: different (reason, tool, cat) tuples are independent', async () => {
+  test('AC-D5: different (reason, tool, agent) tuples are independent', async () => {
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'tool_a',
     });
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'tool_b',
     });
     await notifier.notify({
       threadId: 't1',
-      catId: 'codex',
+      agentId: 'codex',
       userId: 'u1',
       reason: 'expired',
       tool: 'tool_a',
     });
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'invalid_token',
       tool: 'tool_a',
@@ -295,7 +295,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('AC-D5: hideSimilar suppresses subsequent notifies within 24h', async () => {
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -303,7 +303,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     notifier.hideSimilar({
       reason: 'expired',
       tool: 'register_pr_tracking',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       userId: 'u1',
     });
@@ -311,7 +311,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     now += 12 * HOUR_MS;
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -324,14 +324,14 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     notifier.hideSimilar({
       reason: 'expired',
       tool: 'register_pr_tracking',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       userId: 'u1',
     });
     now += 24 * HOUR_MS + 1;
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -340,17 +340,17 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     assert.equal(messageStore.appended.length, 1);
   });
 
-  test('Cloud P1 #1397: dedup is per-thread (different threadId same cat/tool fires both)', async () => {
+  test('Cloud P1 #1397: dedup is per-thread (different threadId same agent/tool fires both)', async () => {
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
     });
     const sent = await notifier.notify({
       threadId: 't2',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -359,17 +359,17 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     assert.equal(messageStore.appended.length, 2);
   });
 
-  test('Cloud P1 #1397: dedup is per-user (different userId same cat/tool/thread fires both)', async () => {
+  test('Cloud P1 #1397: dedup is per-user (different userId same agent/tool/thread fires both)', async () => {
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
     });
     const sent = await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u2',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -382,13 +382,13 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     notifier.hideSimilar({
       reason: 'expired',
       tool: 'register_pr_tracking',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       userId: 'u1',
     });
     const sent = await notifier.notify({
       threadId: 't2',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -402,7 +402,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     for (let i = 0; i < 3; i++) {
       await notifier.notify({
         threadId: `t${i}`,
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         reason: 'expired',
         tool: 'register_pr_tracking',
@@ -414,7 +414,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     now += 5 * MIN_MS + 1;
     await notifier.notify({
       threadId: 't-trigger',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -427,7 +427,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     notifier.hideSimilar({
       reason: 'expired',
       tool: 't',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       userId: 'u1',
     });
@@ -437,7 +437,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     // Trigger pruning via fresh notify on a different key
     await notifier.notify({
       threadId: 't2',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 't',
@@ -467,7 +467,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     });
     const params = {
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -492,7 +492,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     });
     const params = {
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -508,7 +508,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('block.meta carries threadId + userId so frontend hide button posts the full key', async () => {
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -521,7 +521,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
   test('block content includes structured fields for frontend rendering', async () => {
     await notifier.notify({
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       reason: 'expired',
       tool: 'register_pr_tracking',
@@ -533,7 +533,7 @@ describe('CallbackAuthSystemMessageNotifier (F174-D2b-1)', () => {
     assert.equal(meta.kind, 'callback_auth_failure', 'meta.kind tags the block as callback-auth surface');
     assert.equal(meta.reason, 'expired');
     assert.equal(meta.tool, 'register_pr_tracking');
-    assert.equal(meta.catId, 'opus');
+    assert.equal(meta.agentId, 'opus');
     assert.equal(meta.fallbackOk, true);
     assert.equal(typeof meta.failedAt, 'number');
   });

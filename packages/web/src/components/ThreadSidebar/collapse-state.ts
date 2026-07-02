@@ -2,7 +2,7 @@
  * F095 Phase A: Collapse state persistence logic (pure functions, no React).
  */
 
-export const STORAGE_KEY = 'cat-cafe:sidebar:collapsed-groups';
+export const STORAGE_KEY = 'agent-studio:sidebar:collapsed-groups';
 
 export interface StorageLike {
   getItem(key: string): string | null;

@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { buildDeps, mockMsg, seedMessages } from './helpers/incremental-context-helpers.js';
 
-const { assembleIncrementalContext } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
-const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { DeliveryCursorStore } = await import('../dist/domains/cats/services/stores/ports/DeliveryCursorStore.js');
-const { getCatContextBudget } = await import('../dist/config/cat-budgets.js');
+const { assembleIncrementalContext } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
+const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { DeliveryCursorStore } = await import('../dist/domains/agents/services/stores/ports/DeliveryCursorStore.js');
+const { getAgentContextBudget } = await import('../dist/config/agent-budgets.js');
 
 describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
-  test('caps messages to maxMessages when cursor is undefined (first-time cat)', async () => {
-    const budget = getCatContextBudget('opus');
+  test('caps messages to maxMessages when cursor is undefined (first-time agent)', async () => {
+    const budget = getAgentContextBudget('opus');
     const overCount = budget.maxMessages + 50;
 
     const messageStore = new MessageStore();
@@ -36,7 +36,7 @@ describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
   });
 
   test('caps messages when stale cursor produces large unseen batch', async () => {
-    const budget = getCatContextBudget('opus');
+    const budget = getAgentContextBudget('opus');
     const totalCount = budget.maxMessages + 100;
 
     const messageStore = new MessageStore();
@@ -58,7 +58,7 @@ describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
   });
 
   test('includesCurrentUserMessage is based on capped set, not raw relevant', async () => {
-    const budget = getCatContextBudget('opus');
+    const budget = getAgentContextBudget('opus');
     const overCount = budget.maxMessages + 50;
 
     const messageStore = new MessageStore();
@@ -73,7 +73,7 @@ describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
   });
 
   test('includesCurrentUserMessage is false when current msg is in oldest capped-off portion', async () => {
-    const budget = getCatContextBudget('opus');
+    const budget = getAgentContextBudget('opus');
     const overCount = budget.maxMessages + 50;
 
     const messageStore = new MessageStore();
@@ -102,7 +102,7 @@ describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
   });
 
   test('boundaryId is the last message in capped set', async () => {
-    const budget = getCatContextBudget('opus');
+    const budget = getAgentContextBudget('opus');
     const overCount = budget.maxMessages + 50;
 
     const messageStore = new MessageStore();
@@ -116,7 +116,7 @@ describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
   });
 
   test('currentMessageFilteredOut reflects visibility filtering, not budget cap', async () => {
-    const budget = getCatContextBudget('opus');
+    const budget = getAgentContextBudget('opus');
     const overCount = budget.maxMessages + 50;
 
     const messageStore = new MessageStore();
@@ -135,7 +135,7 @@ describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
   });
 
   test('returns context when messages exceed budget', async () => {
-    const budget = getCatContextBudget('opus');
+    const budget = getAgentContextBudget('opus');
     const overCount = budget.maxMessages + 50;
 
     const messageStore = new MessageStore();
@@ -162,7 +162,7 @@ describe('assembleIncrementalContext — GAP-1 budget enforcement', () => {
   });
 
   test('context header shows count info after cap', async () => {
-    const budget = getCatContextBudget('opus');
+    const budget = getAgentContextBudget('opus');
     const overCount = budget.maxMessages + 50;
 
     const messageStore = new MessageStore();

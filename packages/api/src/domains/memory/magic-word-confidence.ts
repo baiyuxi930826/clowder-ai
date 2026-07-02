@@ -3,23 +3,23 @@
  *
  * Layers a confidence tier (high/mid/low) on top of the F192 deterministic
  * substring detector, serving ONLY the 人工拉闸 (human-brake) lane of the
- * backfill. It does NOT infer cat intent (KD-3 no-classifier red line) — it
+ * backfill. It does NOT infer agent intent (KD-3 no-classifier red line) — it
  * applies deterministic, auditable context rules:
  *
- *   1. cat-authored magic word          → low   magic words are operator-only brake
- *                                                words (L0 家规); a cat using one
+ *   1. agent-authored magic word          → low   magic words are operator-only brake
+ *                                                words (L0 家规); a agent using one
  *                                                is quoting/discussing, never braking
  *   2. >=3 distinct words, or 「word」=def → low   discussion / listing / defining the
  *                                                table (the SNR-22% noise opus-47
  *                                                surfaced in eval: an RFC listing the
  *                                                magic-word range)
- *   3. cocreator + @cat mention         → high  a brake directed at a specific cat
+ *   3. cocreator + @agent mention         → high  a brake directed at a specific agent
  *   4. cocreator, otherwise             → mid   present but ambiguous
  *
  * The 10-word table stays single-sourced in the F192 detector (AC-A5: no dup).
  */
 
-import type { EventConfidence } from '@cat-cafe/shared';
+import type { EventConfidence } from '@agent-studio/shared';
 import {
   detectMagicWords,
   MAGIC_WORD_PATTERNS,
@@ -33,17 +33,17 @@ export interface GradedMagicWordHit extends MagicWordHit {
 export interface GradeOptions {
   /**
    * True if the message was authored by the cocreator (co-creator). Magic words are
-   * operator-only brake words — a cat authoring one is quoting/discussing, not braking.
+   * operator-only brake words — a agent authoring one is quoting/discussing, not braking.
    * Defaults to grading as cocreator-authored when authorship is unknown.
    */
   authoredByCocreator?: boolean;
 }
 
 /**
- * An @cat-handle mention. Email-safe: the `@` must not follow a local-part char,
+ * An @agent-handle mention. Email-safe: the `@` must not follow a local-part char,
  * so `foo@bar.com` is not mistaken for a mention, while `？@opus` / ` @opus` are.
  */
-const CAT_MENTION_RE = /(?<![\w.%+-])@[A-Za-z][A-Za-z0-9_-]*/;
+const AGENT_MENTION_RE = /(?<![\w.%+-])@[A-Za-z][A-Za-z0-9_-]*/;
 
 /**
  * A magic word wrapped in 「」 immediately followed by a definition marker —
@@ -54,14 +54,14 @@ const DEFINITION_RE = new RegExp(
 );
 
 function computeConfidence(message: string, hits: MagicWordHit[], opts: GradeOptions): EventConfidence {
-  // Rule 1: a cat using a operator-only magic word is discussing/quoting, never braking.
+  // Rule 1: a agent using a operator-only magic word is discussing/quoting, never braking.
   if (opts.authoredByCocreator === false) return 'low';
   // Rule 2: discussion/definition context — listing the table or defining a word.
   const distinct = new Set(hits.map((h) => h.word)).size;
   if (distinct >= 3) return 'low';
   if (DEFINITION_RE.test(message)) return 'low';
-  // Rule 3: a brake directed at a specific cat.
-  if (CAT_MENTION_RE.test(message)) return 'high';
+  // Rule 3: a brake directed at a specific agent.
+  if (AGENT_MENTION_RE.test(message)) return 'high';
   // Rule 4: present but ambiguous.
   return 'mid';
 }

@@ -1,13 +1,13 @@
 import { unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CatId, StudyArtifact } from '@cat-cafe/shared';
+import type { AgentId, StudyArtifact } from '@agent-studio/shared';
 import { createModuleLogger } from '../../../infrastructure/logger.js';
-import { ClaudeAgentService } from '../../cats/services/agents/providers/ClaudeAgentService.js';
-import type { AgentRouter } from '../../cats/services/agents/routing/AgentRouter.js';
-import type { InvocationTracker } from '../../cats/services/index.js';
-import type { AnyMessageStore } from '../../cats/services/stores/factories/MessageStoreFactory.js';
-import type { IInvocationRecordStore } from '../../cats/services/stores/ports/InvocationRecordStore.js';
-import { getVoiceBlockSynthesizer } from '../../cats/services/tts/VoiceBlockSynthesizer.js';
+import { ClaudeAgentService } from '../../agents/services/agents/providers/ClaudeAgentService.js';
+import type { AgentRouter } from '../../agents/services/agents/routing/AgentRouter.js';
+import type { InvocationTracker } from '../../agents/services/index.js';
+import type { AnyMessageStore } from '../../agents/services/stores/factories/MessageStoreFactory.js';
+import type { IInvocationRecordStore } from '../../agents/services/stores/ports/InvocationRecordStore.js';
+import { getVoiceBlockSynthesizer } from '../../agents/services/tts/VoiceBlockSynthesizer.js';
 import { StudyMetaService } from './study-meta-service.js';
 
 const log = createModuleLogger('podcast-generator');
@@ -25,7 +25,7 @@ export interface PodcastScript {
   readonly totalDuration: number;
 }
 
-/** Dependencies for invoking a cat via the existing message pipeline. */
+/** Dependencies for invoking a agent via the existing message pipeline. */
 export interface ThreadInvokeDeps {
   readonly messageStore: AnyMessageStore;
   readonly router: AgentRouter;
@@ -78,8 +78,8 @@ function buildScriptPrompt(request: PodcastRequest): string {
 ## 要求
 - 模式: ${request.mode === 'essence' ? '精华版' : '深度版'}（目标时长 ${durationLabel}，totalDuration ≈ ${targetDuration} 秒）
 - 段落数: ${range.min}-${range.max} 段
-- 说话人: 宪宪（主持，布偶猫）和 砚砚（嘉宾，缅因猫）
-- 风格: 自然对话，像两只猫在茶几旁讨论文章。要有互动感和思考深度。
+- 说话人: 宪宪（主持，Lead Architect）和 砚砚（嘉宾，Code Reviewer）
+- 风格: 自然对话，像两个智能体在茶几旁讨论文章。要有互动感和思考深度。
 - **每段文字量要求：每段至少 80-200 字**（不是大纲式一句话！要有具体分析、案例、数据引用）
 - 每段 durationEstimate 用秒（根据文字量估算，中文约 3 字/秒）
 - 精华版：提炼核心观点和关键 takeaway，但每个观点要**展开讨论**，不要只列要点
@@ -140,15 +140,15 @@ export async function generateScriptViaThread(
   deps: ThreadInvokeDeps,
 ): Promise<PodcastScript> {
   const prompt = buildScriptPrompt(request);
-  const targetCats: CatId[] = ['opus' as CatId];
+  const targetAgents: AgentId[] = ['opus' as AgentId];
 
   // ① Write user message into thread
   const userMsg = await deps.messageStore.append({
     threadId,
-    catId: null,
+    agentId: null,
     content: prompt,
     userId: request.requestedBy,
-    mentions: ['opus' as CatId],
+    mentions: ['opus' as AgentId],
     timestamp: Date.now(),
   });
 
@@ -156,7 +156,7 @@ export async function generateScriptViaThread(
   const createResult = await deps.invocationRecordStore.create({
     threadId,
     userId: request.requestedBy,
-    targetCats,
+    targetAgents,
     intent: 'execute',
     idempotencyKey: `podcast-${request.articleId}-${Date.now()}`,
   });
@@ -167,8 +167,8 @@ export async function generateScriptViaThread(
   });
 
   // ③ Track invocation
-  const primaryCat = targetCats[0] ?? 'opus';
-  const controller = deps.invocationTracker.start(threadId, primaryCat, request.requestedBy, targetCats);
+  const primaryAgent = targetAgents[0] ?? 'opus';
+  const controller = deps.invocationTracker.start(threadId, primaryAgent, request.requestedBy, targetAgents);
 
   // ④ Route execution and collect text response
   const intent = { intent: 'execute' as const, explicit: false, promptTags: [] as string[] };
@@ -182,7 +182,7 @@ export async function generateScriptViaThread(
       prompt,
       threadId,
       userMsg.id,
-      targetCats,
+      targetAgents,
       intent,
       {
         signal: controller.signal,
@@ -206,7 +206,7 @@ export async function generateScriptViaThread(
     });
     throw err;
   } finally {
-    deps.invocationTracker.complete(threadId, primaryCat, controller);
+    deps.invocationTracker.complete(threadId, primaryAgent, controller);
   }
 
   return parseScriptResponse(fullText, request.mode);
@@ -240,14 +240,14 @@ const SPEAKER_TO_CAT: Record<string, string> = {
  * Returns undefined if no meaningful context is available.
  */
 export function assembleThreadContext(
-  messages: ReadonlyArray<{ catId: string | null; content: string }>,
+  messages: ReadonlyArray<{ agentId: string | null; content: string }>,
   studyNoteContent: string | undefined,
 ): string | undefined {
   const parts: string[] = [];
 
   if (messages.length > 0) {
     const chatLines = messages.map((m) => {
-      const speaker = m.catId ? `[${m.catId}]` : '[用户]';
+      const speaker = m.agentId ? `[${m.agentId}]` : '[用户]';
       return `${speaker}: ${m.content}`;
     });
     parts.push(`### 讨论记录\n${chatLines.join('\n')}`);
@@ -269,7 +269,7 @@ async function synthesizeSegments(segments: readonly PodcastSegment[]): Promise<
 
   const results: PodcastSegment[] = [];
   for (const segment of segments) {
-    const catId = SPEAKER_TO_CAT[segment.speaker] ?? 'opus';
+    const agentId = SPEAKER_TO_CAT[segment.speaker] ?? 'opus';
     // Truncate text exceeding TTS MAX_INPUT_CHARS (5000) to avoid synthesis failure
     const text = segment.text.length > 4800 ? segment.text.slice(0, 4800) : segment.text;
     try {
@@ -281,10 +281,10 @@ async function synthesizeSegments(segments: readonly PodcastSegment[]): Promise<
             v: 1 as const,
             url: '',
             text,
-            speaker: catId,
+            speaker: agentId,
           },
         ],
-        catId,
+        agentId,
       );
       const resolved = blocks[0];
       const audioUrl = resolved && 'url' in resolved && typeof resolved.url === 'string' ? resolved.url : undefined;

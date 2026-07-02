@@ -18,7 +18,7 @@ import {
   clearL0Cache,
   compileL0ViaSubprocess,
   resolveL0CompilerScriptPath,
-} from '../dist/domains/cats/services/agents/providers/l0-compiler.js';
+} from '../dist/domains/agents/services/agents/providers/l0-compiler.js';
 
 const SCRIPT_REL = 'scripts/compile-system-prompt-l0.mjs';
 
@@ -94,13 +94,13 @@ function seedRepoRoot() {
 test('compileL0ViaSubprocess (no outPath) returns stdout as compiled L0', async () => {
   clearL0Cache();
   const root = seedRepoRoot();
-  const spawnFn = buildFakeSpawn({ stdout: '你是 布偶猫（Claude Opus）...L0 BODY...' });
-  const out = await compileL0ViaSubprocess({ catId: 'opus-47', cwd: root, spawnFn });
-  assert.match(out, /布偶猫/);
+  const spawnFn = buildFakeSpawn({ stdout: '你是 Lead Architect（Claude Opus）...L0 BODY...' });
+  const out = await compileL0ViaSubprocess({ agentId: 'opus-47', cwd: root, spawnFn });
+  assert.match(out, /Lead Architect/);
   const call = spawnFn.calls[0];
   assert.deepEqual(call.args, [
     resolve(root, SCRIPT_REL),
-    '--cat',
+    '--agent',
     'opus-47',
     '--profile-dir',
     resolve(root, 'private/profile'),
@@ -113,12 +113,12 @@ test('compileL0ViaSubprocess (outPath) passes --out and returns file content', a
   const root = seedRepoRoot();
   const outPath = join(mkdtempSync(join(tmpdir(), 'l0-out-')), 'system-prompt-l0.md');
   const spawnFn = buildFakeSpawn({ stderr: `Wrote compiled L0 → ${outPath}`, writeOut: 'COMPILED-L0-FILE-CONTENT' });
-  const out = await compileL0ViaSubprocess({ catId: 'codex', cwd: root, outPath, spawnFn });
+  const out = await compileL0ViaSubprocess({ agentId: 'codex', cwd: root, outPath, spawnFn });
   assert.equal(out, 'COMPILED-L0-FILE-CONTENT');
   const call = spawnFn.calls[0];
   assert.deepEqual(call.args, [
     resolve(root, SCRIPT_REL),
-    '--cat',
+    '--agent',
     'codex',
     '--profile-dir',
     resolve(root, 'private/profile'),
@@ -131,7 +131,7 @@ test('compileL0ViaSubprocess fail-closed: unresolvable script path throws', asyn
   clearL0Cache();
   const empty = mkdtempSync(join(tmpdir(), 'l0-noscript-'));
   await assert.rejects(
-    () => compileL0ViaSubprocess({ catId: 'no-script-cat', cwd: empty, spawnFn: buildFakeSpawn({}) }),
+    () => compileL0ViaSubprocess({ agentId: 'no-script-agent', cwd: empty, spawnFn: buildFakeSpawn({}) }),
     // Without install-root fallback: "script not resolvable" error.
     // With install-root (monorepo): script found → fakeSpawn({}) returns empty → "empty output" error.
     /compile-system-prompt-l0|script.*not.*resolve|L0 compiler|empty/i,
@@ -141,9 +141,9 @@ test('compileL0ViaSubprocess fail-closed: unresolvable script path throws', asyn
 test('compileL0ViaSubprocess fail-closed: non-zero exit throws with stderr', async () => {
   clearL0Cache();
   const root = seedRepoRoot();
-  const spawnFn = buildFakeSpawn({ exitCode: 2, stderr: 'unknown catId "ghost"' });
+  const spawnFn = buildFakeSpawn({ exitCode: 2, stderr: 'unknown agentId "ghost"' });
   await assert.rejects(
-    () => compileL0ViaSubprocess({ catId: 'ghost', cwd: root, spawnFn }),
+    () => compileL0ViaSubprocess({ agentId: 'ghost', cwd: root, spawnFn }),
     (err) => {
       assert.match(err.message, /ghost|exit|2/);
       return true;
@@ -155,14 +155,14 @@ test('compileL0ViaSubprocess fail-closed: empty stdout (no outPath) throws', asy
   clearL0Cache();
   const root = seedRepoRoot();
   const spawnFn = buildFakeSpawn({ stdout: '   \n' });
-  await assert.rejects(() => compileL0ViaSubprocess({ catId: 'empty-cat', cwd: root, spawnFn }), /empty|no.*output/i);
+  await assert.rejects(() => compileL0ViaSubprocess({ agentId: 'empty-agent', cwd: root, spawnFn }), /empty|no.*output/i);
 });
 
 test('compileL0ViaSubprocess fail-closed: spawn error (ENOENT) throws', async () => {
   clearL0Cache();
   const root = seedRepoRoot();
   const spawnFn = buildFakeSpawn({ errorOnSpawn: Object.assign(new Error('spawn node ENOENT'), { code: 'ENOENT' }) });
-  await assert.rejects(() => compileL0ViaSubprocess({ catId: 'enoent-cat', cwd: root, spawnFn }), /ENOENT|spawn/i);
+  await assert.rejects(() => compileL0ViaSubprocess({ agentId: 'enoent-agent', cwd: root, spawnFn }), /ENOENT|spawn/i);
 });
 
 // --- L0 cache ---
@@ -173,19 +173,19 @@ test('compileL0ViaSubprocess caches result and clearL0Cache invalidates', async 
   const spawnFn = buildFakeSpawn({ stdout: 'CACHED L0 CONTENT' });
 
   // First call: subprocess runs
-  const out1 = await compileL0ViaSubprocess({ catId: 'cache-test-cat', cwd: root, spawnFn });
+  const out1 = await compileL0ViaSubprocess({ agentId: 'cache-test-agent', cwd: root, spawnFn });
   assert.equal(out1, 'CACHED L0 CONTENT');
   assert.equal(spawnFn.calls.length, 1);
 
   // Second call: cache hit, no new subprocess
-  const out2 = await compileL0ViaSubprocess({ catId: 'cache-test-cat', cwd: root, spawnFn });
+  const out2 = await compileL0ViaSubprocess({ agentId: 'cache-test-agent', cwd: root, spawnFn });
   assert.equal(out2, 'CACHED L0 CONTENT');
   assert.equal(spawnFn.calls.length, 1, 'cache hit should skip subprocess');
 
-  // Clear single cat: next call should spawn again
-  clearL0Cache('cache-test-cat');
+  // Clear single agent: next call should spawn again
+  clearL0Cache('cache-test-agent');
   const spawnFn2 = buildFakeSpawn({ stdout: 'REFRESHED L0' });
-  const out3 = await compileL0ViaSubprocess({ catId: 'cache-test-cat', cwd: root, spawnFn: spawnFn2 });
+  const out3 = await compileL0ViaSubprocess({ agentId: 'cache-test-agent', cwd: root, spawnFn: spawnFn2 });
   assert.equal(out3, 'REFRESHED L0');
   assert.equal(spawnFn2.calls.length, 1);
 });
@@ -213,7 +213,7 @@ test('F231: profileDir prefers cwd/private/profile when it exists (packaged inst
   writeFileSync(join(projectDir, 'scripts', 'compile-system-prompt-l0.mjs'), '// fake');
 
   const spawnFn = buildFakeSpawn({ stdout: 'PACKAGED-L0' });
-  await compileL0ViaSubprocess({ catId: 'packaged-cat', cwd: projectDir, spawnFn });
+  await compileL0ViaSubprocess({ agentId: 'packaged-agent', cwd: projectDir, spawnFn });
   const call = spawnFn.calls[0];
   // profileDir should be project dir (cwd), not install dir
   assert.equal(
@@ -228,7 +228,7 @@ test('F231: profileDir falls back to script-path-based when cwd has no private/p
   // Simulate cwd=packages/api: no private/profile/ at cwd, script is at ../../scripts/
   const root = seedRepoRoot();
   const spawnFn = buildFakeSpawn({ stdout: 'FALLBACK-L0' });
-  await compileL0ViaSubprocess({ catId: 'fallback-cat', cwd: root, spawnFn });
+  await compileL0ViaSubprocess({ agentId: 'fallback-agent', cwd: root, spawnFn });
   const call = spawnFn.calls[0];
   // Should fall back to script-path-based derivation
   assert.equal(
@@ -274,9 +274,9 @@ test('AC-G10: concurrent cold-cache compileL0ViaSubprocess calls collapse to sin
   }
   const spawnFn = buildSlowSpawn('DEDUP-L0-OUTPUT');
   const [out1, out2, out3] = await Promise.all([
-    compileL0ViaSubprocess({ catId: 'dedup-cat', cwd: root, spawnFn }),
-    compileL0ViaSubprocess({ catId: 'dedup-cat', cwd: root, spawnFn }),
-    compileL0ViaSubprocess({ catId: 'dedup-cat', cwd: root, spawnFn }),
+    compileL0ViaSubprocess({ agentId: 'dedup-agent', cwd: root, spawnFn }),
+    compileL0ViaSubprocess({ agentId: 'dedup-agent', cwd: root, spawnFn }),
+    compileL0ViaSubprocess({ agentId: 'dedup-agent', cwd: root, spawnFn }),
   ]);
   assert.equal(out1, 'DEDUP-L0-OUTPUT');
   assert.equal(out2, 'DEDUP-L0-OUTPUT');
@@ -290,12 +290,12 @@ test('AC-G10: post-dedup the cache holds result — subsequent calls do not resp
   const spawnFn = buildFakeSpawn({ stdout: 'CACHED-AFTER-DEDUP' });
   // Pair of concurrent calls — installs cache after settle.
   await Promise.all([
-    compileL0ViaSubprocess({ catId: 'post-dedup-cat', cwd: root, spawnFn }),
-    compileL0ViaSubprocess({ catId: 'post-dedup-cat', cwd: root, spawnFn }),
+    compileL0ViaSubprocess({ agentId: 'post-dedup-agent', cwd: root, spawnFn }),
+    compileL0ViaSubprocess({ agentId: 'post-dedup-agent', cwd: root, spawnFn }),
   ]);
   assert.equal(spawnFn.calls.length, 1);
   // Third call sequentially — must hit cache, not spawn again.
-  const result = await compileL0ViaSubprocess({ catId: 'post-dedup-cat', cwd: root, spawnFn });
+  const result = await compileL0ViaSubprocess({ agentId: 'post-dedup-agent', cwd: root, spawnFn });
   assert.equal(result, 'CACHED-AFTER-DEDUP');
   assert.equal(spawnFn.calls.length, 1, 'cache hit after dedup must skip subprocess');
 });
@@ -306,12 +306,12 @@ test('AC-G10: in-flight failure does not poison cache — next call may retry', 
   // First spawn fails with non-zero exit.
   const failingSpawn = buildFakeSpawn({ stderr: 'first call fails', exitCode: 2 });
   await assert.rejects(
-    () => compileL0ViaSubprocess({ catId: 'retry-cat', cwd: root, spawnFn: failingSpawn }),
-    /retry-cat|exit|2/,
+    () => compileL0ViaSubprocess({ agentId: 'retry-agent', cwd: root, spawnFn: failingSpawn }),
+    /retry-agent|exit|2/,
   );
   // Second spawn succeeds — confirms cache was not populated by the failure.
   const goodSpawn = buildFakeSpawn({ stdout: 'RECOVERED-L0' });
-  const out = await compileL0ViaSubprocess({ catId: 'retry-cat', cwd: root, spawnFn: goodSpawn });
+  const out = await compileL0ViaSubprocess({ agentId: 'retry-agent', cwd: root, spawnFn: goodSpawn });
   assert.equal(out, 'RECOVERED-L0');
   assert.equal(goodSpawn.calls.length, 1);
 });
@@ -330,18 +330,18 @@ test('AC-G10: clearL0Cache during in-flight compile prevents stale result from r
   };
   controlledSpawn.calls = [];
 
-  const oldCompile = compileL0ViaSubprocess({ catId: 'clear-race-cat', cwd: root, spawnFn: controlledSpawn });
+  const oldCompile = compileL0ViaSubprocess({ agentId: 'clear-race-agent', cwd: root, spawnFn: controlledSpawn });
   assert.equal(controlledSpawn.calls.length, 1);
   assert.equal(pending.length, 1);
 
-  clearL0Cache('clear-race-cat');
+  clearL0Cache('clear-race-agent');
 
   pending[0].stdout.emit('data', Buffer.from('STALE-L0'));
   pending[0].emit('close', 0);
   assert.equal(await oldCompile, 'STALE-L0', 'the already-started caller still receives its own compile result');
 
   const freshSpawn = buildFakeSpawn({ stdout: 'FRESH-L0' });
-  const out = await compileL0ViaSubprocess({ catId: 'clear-race-cat', cwd: root, spawnFn: freshSpawn });
+  const out = await compileL0ViaSubprocess({ agentId: 'clear-race-agent', cwd: root, spawnFn: freshSpawn });
   assert.equal(out, 'FRESH-L0');
   assert.equal(freshSpawn.calls.length, 1, 'post-clear caller must respawn instead of reading stale cache');
 });

@@ -25,9 +25,9 @@ export type { L0PromptsBlock, PromptConsumptionInfo, RuleFile } from './RulesPro
 export { ConsumptionLegend, L0PromptsSection, RuleFileCard, shouldShowL0Section } from './RulesPromptsParts';
 
 const PROVIDER_LABELS: Record<string, string> = {
-  claude: '布偶猫 (Claude)',
-  codex: '缅因猫 (Codex)',
-  gemini: '暹罗猫 (Gemini)',
+  claude: 'Lead Architect (Claude)',
+  codex: 'Code Reviewer (Codex)',
+  gemini: 'Frontend Designer (Gemini)',
 };
 
 export function RulesPromptsContent() {
@@ -92,7 +92,7 @@ export function RulesPromptsContent() {
 
       <SettingsSection
         title="模型指南"
-        description="每只猫的角色定义和模型特定约束"
+        description="每个角色的角色定义和模型特定约束"
         badge={<SettingsBadge tone="slate">{data.providerGuides.length} guides</SettingsBadge>}
       >
         <div className="space-y-3">
@@ -180,7 +180,7 @@ function RulePreviewModal({ label, file, onClose }: { label: string; file: RuleF
             style={{
               borderRadius: '0.75rem',
               fontSize: 'var(--console-font-base)',
-              color: 'var(--cafe-text-muted)',
+              color: 'var(--studio-text-muted)',
             }}
           >
             ✕
@@ -193,7 +193,7 @@ function RulePreviewModal({ label, file, onClose }: { label: string; file: RuleF
         >
           <pre
             className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words font-mono leading-6"
-            style={{ fontSize: 'var(--console-font-xs)', color: 'var(--cafe-text-secondary)' }}
+            style={{ fontSize: 'var(--console-font-xs)', color: 'var(--studio-text-secondary)' }}
           >
             {file.content}
           </pre>

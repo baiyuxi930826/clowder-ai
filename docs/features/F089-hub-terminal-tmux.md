@@ -7,7 +7,7 @@ doc_kind: spec
 created: 2026-03-09
 ---
 
-# F089 Hub Terminal & tmux Integration — 浏览器终端 + 猫猫可观测性
+# F089 Hub Terminal & tmux Integration — 浏览器终端 + 智能体可观测性
 
 > **Status**: in-progress | **Owner**: Ragdoll
 
@@ -15,7 +15,7 @@ created: 2026-03-09
 
 ### 核心需求（operator 2026-03-08）
 
-1. **观察猫猫操作**：agent 在 Claude CLI 里跑的子进程（Bash tool、subagent 等）operator看不到
+1. **观察智能体操作**：agent 在 Claude CLI 里跑的子进程（Bash tool、subagent 等）operator看不到
 2. **崩溃恢复**：agent 卡死时想看现场（而不是只能杀进程重来）
 3. **手动接管**：agent 做到一半想人工接手继续
 4. **浏览器内 terminal**：不想切 iTerm，在 Hub 里直接操作
@@ -41,7 +41,7 @@ tmux pane（agent 跑在这里）─┤
 
 ### tmux 架构
 
-- **一个 worktree = 一个 tmux server**：`tmux -L catcafe-{worktreeId}`
+- **一个 worktree = 一个 tmux server**：`tmux -L agentstudio-{worktreeId}`
 - **用户 shell = tmux 里的一个 window/pane**
 - **agent = tmux 里的另一个 pane**（Phase 1 先做用户 shell，Phase 2 加 agent pane）
 - **观看 agent = 前端 attach 到 agent pane**（read-only）
@@ -111,7 +111,7 @@ tmux pane（agent 跑在这里）─┤
 4. **plain WebSocket**：terminal 字节流用 `@fastify/websocket`，结构化事件继续用 socket.io。**⚠️ `@fastify/websocket` 全局注册会抢占 HTTP upgrade 事件，导致 Socket.IO WebSocket 握手 404（polling 不受影响）。修复：`onRequest` hook 对 `/socket.io/` 路径 `reply.hijack()`，让 Socket.IO 自行处理。**
 5. **macOS 优先**：进程监控用 pidtree/pidusage（跨平台），不用 Linux cgroup
 6. **tmux CLI 调用就是终态**：不需要 control mode (-CC)，Spike 2026-03-09 验证
-7. **tmux agent spawner opt-in**：`CAT_CAFE_TMUX_AGENT=1` 才启用。Phase 2 PR #334 无条件创建 `TmuxGateway`，导致所有有 `workingDirectory` 的 agent 调用走 tmux pane——runtime 没配 tmux 时 CLI 直接 exit 1，猫猫全部静默失败。修复后默认关闭，Phase 3 完成 + tmux 环境就绪后再开启。
+7. **tmux agent spawner opt-in**：`AGENT_STUDIO_TMUX_AGENT=1` 才启用。Phase 2 PR #334 无条件创建 `TmuxGateway`，导致所有有 `workingDirectory` 的 agent 调用走 tmux pane——runtime 没配 tmux 时 CLI 直接 exit 1，智能体全部静默失败。修复后默认关闭，Phase 3 完成 + tmux 环境就绪后再开启。
 
 ## Dependencies
 

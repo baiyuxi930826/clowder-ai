@@ -21,7 +21,7 @@ function createMockDeps(services) {
       append: async (msg) => ({
         id: `msg-${++counter}`,
         userId: msg.userId ?? '',
-        catId: msg.catId ?? null,
+        agentId: msg.agentId ?? null,
         content: msg.content ?? '',
         mentions: [],
         timestamp: msg.timestamp ?? Date.now(),
@@ -38,9 +38,9 @@ function createMockDeps(services) {
 }
 
 describe('routeSerial A2A tracker bridge', () => {
-  it('keeps thread-level invocation tracking active after first cat hands off to A2A target', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+  it('keeps thread-level invocation tracking active after first agent hands off to A2A target', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
     const threadId = 'thread-a2a-tracker';
     const userId = 'user-a';
@@ -51,14 +51,14 @@ describe('routeSerial A2A tracker bridge', () => {
     const deps = createMockDeps({
       opus: {
         async *invoke() {
-          yield { type: 'text', catId: 'opus', content: '@codex\n请接手继续', timestamp: Date.now() };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: '@codex\n请接手继续', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       codex: {
         async *invoke() {
-          yield { type: 'text', catId: 'codex', content: '我接到了', timestamp: Date.now() };
-          yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'codex', content: '我接到了', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
         },
       },
     });
@@ -66,21 +66,21 @@ describe('routeSerial A2A tracker bridge', () => {
     for await (const msg of routeSerial(deps, ['opus'], 'start', userId, threadId, {
       signal: controller.signal,
       invocationController: controller,
-      trackA2ASlot: (tid, catId, uid, ctrl) => {
-        tracker.trackExternalSlot(tid, catId, ctrl, uid, [catId]);
+      trackA2ASlot: (tid, agentId, uid, ctrl) => {
+        tracker.trackExternalSlot(tid, agentId, ctrl, uid, [agentId]);
       },
-      completeA2ASlots: (tid, catIds, ctrl) => {
-        for (const catId of catIds) tracker.completeSlot(tid, catId, ctrl);
+      completeA2ASlots: (tid, agentIds, ctrl) => {
+        for (const agentId of agentIds) tracker.completeSlot(tid, agentId, ctrl);
       },
     })) {
-      if (msg.type === 'done' && msg.catId) {
-        tracker.completeSlot(threadId, msg.catId, controller);
-        if (msg.catId === 'opus') {
+      if (msg.type === 'done' && msg.agentId) {
+        tracker.completeSlot(threadId, msg.agentId, controller);
+        if (msg.agentId === 'opus') {
           sawOpusDone = true;
           assert.equal(
             tracker.has(threadId),
             true,
-            'A2A child slot must keep the thread busy after the parent cat completes',
+            'A2A child slot must keep the thread busy after the parent agent completes',
           );
           assert.equal(tracker.has(threadId, 'codex'), true, 'A2A target slot must be tracked before it executes');
         }
@@ -91,9 +91,9 @@ describe('routeSerial A2A tracker bridge', () => {
     assert.equal(tracker.has(threadId), false, 'all slots must be cleaned up after the chain finishes');
   });
 
-  it('re-registers an A2A target when the same cat is enqueued again after completion', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+  it('re-registers an A2A target when the same agent is enqueued again after completion', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
     const threadId = 'thread-a2a-repeated-target';
     const userId = 'user-a';
@@ -105,14 +105,14 @@ describe('routeSerial A2A tracker bridge', () => {
     const deps = createMockDeps({
       opus: {
         async *invoke() {
-          yield { type: 'text', catId: 'opus', content: '@codex\n请继续', timestamp: Date.now() };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: '@codex\n请继续', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       codex: {
         async *invoke() {
-          yield { type: 'text', catId: 'codex', content: '@opus\n请复核', timestamp: Date.now() };
-          yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'codex', content: '@opus\n请复核', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
         },
       },
     });
@@ -121,17 +121,17 @@ describe('routeSerial A2A tracker bridge', () => {
       signal: controller.signal,
       invocationController: controller,
       maxA2ADepth: 3,
-      trackA2ASlot: (tid, catId, uid, ctrl) => {
-        if (catId === 'codex') codexTrackCount++;
-        tracker.trackExternalSlot(tid, catId, ctrl, uid, [catId]);
+      trackA2ASlot: (tid, agentId, uid, ctrl) => {
+        if (agentId === 'codex') codexTrackCount++;
+        tracker.trackExternalSlot(tid, agentId, ctrl, uid, [agentId]);
       },
-      completeA2ASlots: (tid, catIds, ctrl) => {
-        for (const catId of catIds) tracker.completeSlot(tid, catId, ctrl);
+      completeA2ASlots: (tid, agentIds, ctrl) => {
+        for (const agentId of agentIds) tracker.completeSlot(tid, agentId, ctrl);
       },
     })) {
-      if (msg.type === 'done' && msg.catId) {
-        tracker.completeSlot(threadId, msg.catId, controller);
-        if (msg.catId === 'opus') {
+      if (msg.type === 'done' && msg.agentId) {
+        tracker.completeSlot(threadId, msg.agentId, controller);
+        if (msg.agentId === 'opus') {
           opusDoneCount++;
           assert.equal(tracker.has(threadId), true, `thread must stay busy after opus completion #${opusDoneCount}`);
           assert.equal(tracker.has(threadId, 'codex'), true, 'next codex slot must be tracked before it runs');
@@ -145,9 +145,9 @@ describe('routeSerial A2A tracker bridge', () => {
   });
 
   it('tracks callback-pushed A2A targets when the parent turn emits no text', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-    const { pushToWorklist } = await import('../dist/domains/cats/services/agents/routing/WorklistRegistry.js');
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+    const { pushToWorklist } = await import('../dist/domains/agents/services/agents/routing/WorklistRegistry.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
     const threadId = 'thread-a2a-callback-no-text';
     const userId = 'user-a';
@@ -162,19 +162,19 @@ describe('routeSerial A2A tracker bridge', () => {
           assert.deepEqual(result.added, ['codex'], 'callback A2A push must add codex to the active worklist');
           yield {
             type: 'tool_use',
-            catId: 'opus',
-            toolName: 'cat_cafe_post_message',
-            toolInput: { targetCats: ['codex'] },
+            agentId: 'opus',
+            toolName: 'agent_studio_post_message',
+            toolInput: { targetAgents: ['codex'] },
             timestamp: Date.now(),
           };
-          yield { type: 'tool_result', catId: 'opus', content: 'queued codex', timestamp: Date.now() };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'tool_result', agentId: 'opus', content: 'queued codex', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       codex: {
         async *invoke() {
-          yield { type: 'text', catId: 'codex', content: 'callback handoff received', timestamp: Date.now() };
-          yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'codex', content: 'callback handoff received', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
         },
       },
     });
@@ -182,16 +182,16 @@ describe('routeSerial A2A tracker bridge', () => {
     for await (const msg of routeSerial(deps, ['opus'], 'start', userId, threadId, {
       signal: controller.signal,
       invocationController: controller,
-      trackA2ASlot: (tid, catId, uid, ctrl) => {
-        tracker.trackExternalSlot(tid, catId, ctrl, uid, [catId]);
+      trackA2ASlot: (tid, agentId, uid, ctrl) => {
+        tracker.trackExternalSlot(tid, agentId, ctrl, uid, [agentId]);
       },
-      completeA2ASlots: (tid, catIds, ctrl) => {
-        for (const catId of catIds) tracker.completeSlot(tid, catId, ctrl);
+      completeA2ASlots: (tid, agentIds, ctrl) => {
+        for (const agentId of agentIds) tracker.completeSlot(tid, agentId, ctrl);
       },
     })) {
-      if (msg.type === 'done' && msg.catId) {
-        tracker.completeSlot(threadId, msg.catId, controller);
-        if (msg.catId === 'opus') {
+      if (msg.type === 'done' && msg.agentId) {
+        tracker.completeSlot(threadId, msg.agentId, controller);
+        if (msg.agentId === 'opus') {
           sawOpusDone = true;
           assert.equal(
             tracker.has(threadId),
@@ -208,7 +208,7 @@ describe('routeSerial A2A tracker bridge', () => {
   });
 
   it('trackExternalSlot purges a canceled tombstone instead of preserving its aborted controller', async () => {
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
     const threadId = 'thread-tombstone-retrack';
     const userId = 'user-a';
@@ -240,19 +240,19 @@ describe('routeSerial A2A tracker bridge', () => {
   });
 
   it('ball.handed 记 original routed target + A2A target（云端 P1-1：不只 A2A handoff）', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const recorded = [];
     const deps = createMockDeps({
       opus: {
         async *invoke() {
-          yield { type: 'text', catId: 'opus', content: '@codex\n请接手', timestamp: Date.now() };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: '@codex\n请接手', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       codex: {
         async *invoke() {
-          yield { type: 'text', catId: 'codex', content: '我接到了', timestamp: Date.now() };
-          yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'codex', content: '我接到了', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
         },
       },
     });
@@ -270,10 +270,10 @@ describe('routeSerial A2A tracker bridge', () => {
       // drain
     }
 
-    const handedTo = recorded.filter((e) => e.kind === 'ball.handed').map((e) => e.payload.toCatId);
-    // 修复前：emit 只在 A2A handoff loop（`if (wi < targetCats.length) continue` skip original）→ original
-    // opus 漏记 ball.handed。修复后：worklist 主循环接球时刻统一 emit → opus（original user→cat）+
-    // codex（A2A cat→cat）都记。
+    const handedTo = recorded.filter((e) => e.kind === 'ball.handed').map((e) => e.payload.toAgentId);
+    // 修复前：emit 只在 A2A handoff loop（`if (wi < targetAgents.length) continue` skip original）→ original
+    // opus 漏记 ball.handed。修复后：worklist 主循环接球时刻统一 emit → opus（original user→agent）+
+    // codex（A2A agent→agent）都记。
     assert.ok(handedTo.includes('opus'), 'original routed target opus 必须记 ball.handed（P1-1 根因）');
     assert.ok(handedTo.includes('codex'), 'A2A target codex 也记 ball.handed');
   });

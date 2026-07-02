@@ -122,8 +122,8 @@ export function ThreadLabelPicker({
           triggerClassName ??
           `p-0.5 rounded transition-all ${
             currentLabels.length > 0
-              ? 'text-cafe-accent'
-              : 'opacity-0 group-hover:opacity-100 text-cafe-muted hover:text-cafe-accent'
+              ? 'text-studio-accent'
+              : 'opacity-0 group-hover:opacity-100 text-studio-muted hover:text-studio-accent'
           }`
         }
         title="标签管理"
@@ -142,12 +142,12 @@ export function ThreadLabelPicker({
         <div
           style={getPopoverStyle()}
           data-thread-action-popover="true"
-          className="bg-cafe-surface rounded-lg shadow-lg border border-cafe z-50 flex flex-col"
+          className="bg-studio-surface rounded-lg shadow-lg border border-studio z-50 flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="p-3 overflow-y-auto max-h-[50vh]">
             {labels.length === 0 && !showCreate ? (
-              <p className="text-xs text-cafe-muted text-center py-2">还没有标签</p>
+              <p className="text-xs text-studio-muted text-center py-2">还没有标签</p>
             ) : (
               <div className="flex flex-col gap-1">
                 {labels.map((label) => (
@@ -178,7 +178,7 @@ export function ThreadLabelPicker({
                     onCompositionEnd={ime.onCompositionEnd}
                     placeholder="标签名称"
                     maxLength={20}
-                    className="flex-1 text-xs px-1.5 py-1 rounded border border-cafe-subtle focus:outline-none focus:border-cafe-accent bg-cafe-surface"
+                    className="flex-1 text-xs px-1.5 py-1 rounded border border-studio-subtle focus:outline-none focus:border-studio-accent bg-studio-surface"
                     onKeyDown={(e) => {
                       if (ime.isComposing()) return;
                       if (e.key === 'Enter') void handleCreate();
@@ -189,14 +189,14 @@ export function ThreadLabelPicker({
                 <div className="flex justify-end gap-1">
                   <button
                     onClick={() => setShowCreate(false)}
-                    className="text-micro px-1.5 py-0.5 text-cafe-muted hover:text-cafe-secondary"
+                    className="text-micro px-1.5 py-0.5 text-studio-muted hover:text-studio-secondary"
                   >
                     取消
                   </button>
                   <button
                     onClick={() => void handleCreate()}
                     disabled={!newName.trim()}
-                    className="text-micro px-1.5 py-0.5 rounded bg-cafe-accent text-[var(--cafe-surface)] disabled:opacity-40"
+                    className="text-micro px-1.5 py-0.5 rounded bg-studio-accent text-[var(--studio-surface)] disabled:opacity-40"
                   >
                     创建
                   </button>
@@ -205,16 +205,16 @@ export function ThreadLabelPicker({
             ) : (
               <button
                 onClick={() => setShowCreate(true)}
-                className="mt-2 text-micro text-cafe-accent hover:underline w-full text-left"
+                className="mt-2 text-micro text-studio-accent hover:underline w-full text-left"
               >
                 + 新建标签
               </button>
             )}
           </div>
           {saveError && <p className="text-micro text-conn-red-text px-3 mt-1">保存失败，请重试</p>}
-          <div className="flex items-center justify-between px-3 pb-3 pt-2 border-t border-cafe-subtle flex-shrink-0">
+          <div className="flex items-center justify-between px-3 pb-3 pt-2 border-t border-studio-subtle flex-shrink-0">
             {selected.length > 0 && (
-              <button onClick={() => setSelected([])} className="text-micro text-cafe-muted hover:text-conn-red-text">
+              <button onClick={() => setSelected([])} className="text-micro text-studio-muted hover:text-conn-red-text">
                 清除
               </button>
             )}
@@ -225,14 +225,14 @@ export function ThreadLabelPicker({
                   setSelected(currentLabels);
                   setShowCreate(false);
                 }}
-                className="text-xs px-2 py-0.5 rounded text-cafe-secondary hover:bg-cafe-surface-elevated"
+                className="text-xs px-2 py-0.5 rounded text-studio-secondary hover:bg-studio-surface-elevated"
               >
                 取消
               </button>
               <button
                 onClick={() => void handleSave()}
                 disabled={!hasChanged || isSaving}
-                className="text-xs px-2 py-0.5 rounded bg-cafe-accent text-[var(--cafe-surface)] hover:bg-cafe-interactive disabled:opacity-40"
+                className="text-xs px-2 py-0.5 rounded bg-studio-accent text-[var(--studio-surface)] hover:bg-studio-interactive disabled:opacity-40"
               >
                 {isSaving ? '...' : '保存'}
               </button>
@@ -256,14 +256,14 @@ function LabelCheckbox({
   onDelete: () => void;
 }) {
   return (
-    <div className="group/label flex items-center gap-2 px-1 py-0.5 rounded hover:bg-cafe-surface-elevated">
+    <div className="group/label flex items-center gap-2 px-1 py-0.5 rounded hover:bg-studio-surface-elevated">
       <label className="flex items-center gap-2 flex-1 cursor-pointer min-w-0">
-        <input type="checkbox" checked={checked} onChange={onChange} className="rounded accent-cafe-accent" />
+        <input type="checkbox" checked={checked} onChange={onChange} className="rounded accent-studio-accent" />
         <span
           className="inline-block w-2.5 h-2.5 rounded-full flex-shrink-0"
           style={{ backgroundColor: label.color }}
         />
-        <span className="text-xs text-cafe-secondary truncate">{label.name}</span>
+        <span className="text-xs text-studio-secondary truncate">{label.name}</span>
       </label>
       <button
         data-testid={`delete-label-${label.id}`}
@@ -271,7 +271,7 @@ function LabelCheckbox({
           e.stopPropagation();
           onDelete();
         }}
-        className="opacity-0 group-hover/label:opacity-100 focus:opacity-100 p-0.5 text-cafe-muted hover:text-conn-red-text transition-opacity flex-shrink-0"
+        className="opacity-0 group-hover/label:opacity-100 focus:opacity-100 p-0.5 text-studio-muted hover:text-conn-red-text transition-opacity flex-shrink-0"
         aria-label="删除标签"
       >
         <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">

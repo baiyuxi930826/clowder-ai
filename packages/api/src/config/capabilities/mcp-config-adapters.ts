@@ -1,5 +1,5 @@
 /**
- * MCP Config Adapters — F041 三猫 CLI 配置读写
+ * MCP Config Adapters — F041 开发团队 CLI 配置读写
  *
  * 读写三种 MCP 配置格式，归一化为 McpServerDescriptor 内部模型。
  *
@@ -12,7 +12,7 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { McpServerDescriptor } from '@cat-cafe/shared';
+import type { McpServerDescriptor } from '@agent-studio/shared';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { createModuleLogger } from '../../infrastructure/logger.js';
 import { DEPRECATED_MANAGED_SERVERS, isOurOwnedDeprecatedEntry } from './deprecated-managed-servers.js';
@@ -63,19 +63,19 @@ export function applyDeprecatedManagedCleanup(existingServers: Record<string, un
 
 const log = createModuleLogger('mcp-config-adapters');
 
-const GEMINI_CAT_CAFE_ENV_PLACEHOLDERS: Readonly<Record<string, string>> = {
-  CAT_CAFE_API_URL: '${CAT_CAFE_API_URL}',
-  CAT_CAFE_INVOCATION_ID: '${CAT_CAFE_INVOCATION_ID}',
-  CAT_CAFE_CALLBACK_TOKEN: '${CAT_CAFE_CALLBACK_TOKEN}',
-  CAT_CAFE_USER_ID: '${CAT_CAFE_USER_ID}',
-  CAT_CAFE_SIGNAL_USER: '${CAT_CAFE_SIGNAL_USER}',
+const GEMINI_AGENT_STUDIO_ENV_PLACEHOLDERS: Readonly<Record<string, string>> = {
+  AGENT_STUDIO_API_URL: '${AGENT_STUDIO_API_URL}',
+  AGENT_STUDIO_INVOCATION_ID: '${AGENT_STUDIO_INVOCATION_ID}',
+  AGENT_STUDIO_CALLBACK_TOKEN: '${AGENT_STUDIO_CALLBACK_TOKEN}',
+  AGENT_STUDIO_USER_ID: '${AGENT_STUDIO_USER_ID}',
+  AGENT_STUDIO_SIGNAL_USER: '${AGENT_STUDIO_SIGNAL_USER}',
 };
-const KIMI_CAT_CAFE_ENV_PLACEHOLDERS: Readonly<Record<string, string>> = {
-  CAT_CAFE_API_URL: '${CAT_CAFE_API_URL}',
-  CAT_CAFE_INVOCATION_ID: '${CAT_CAFE_INVOCATION_ID}',
-  CAT_CAFE_CALLBACK_TOKEN: '${CAT_CAFE_CALLBACK_TOKEN}',
-  CAT_CAFE_USER_ID: '${CAT_CAFE_USER_ID}',
-  CAT_CAFE_SIGNAL_USER: '${CAT_CAFE_SIGNAL_USER}',
+const KIMI_AGENT_STUDIO_ENV_PLACEHOLDERS: Readonly<Record<string, string>> = {
+  AGENT_STUDIO_API_URL: '${AGENT_STUDIO_API_URL}',
+  AGENT_STUDIO_INVOCATION_ID: '${AGENT_STUDIO_INVOCATION_ID}',
+  AGENT_STUDIO_CALLBACK_TOKEN: '${AGENT_STUDIO_CALLBACK_TOKEN}',
+  AGENT_STUDIO_USER_ID: '${AGENT_STUDIO_USER_ID}',
+  AGENT_STUDIO_SIGNAL_USER: '${AGENT_STUDIO_SIGNAL_USER}',
 };
 
 /**
@@ -85,10 +85,10 @@ const KIMI_CAT_CAFE_ENV_PLACEHOLDERS: Readonly<Record<string, string>> = {
  *
  * Order of precedence:
  *   1. ALLOWED_WORKSPACE_DIRS env (highest — explicit user override)
- *   2. CAT_CAFE_WORKSPACE_ROOT env (separates workspace from runtime binary)
+ *   2. AGENT_STUDIO_WORKSPACE_ROOT env (separates workspace from runtime binary)
  *   3. process.cwd() fallback
  *
- * Runtime-mode safeguard: when CAT_CAFE_RUNTIME_ROOT is set but no workspace
+ * Runtime-mode safeguard: when AGENT_STUDIO_RUNTIME_ROOT is set but no workspace
  * env is set, process.cwd() == runtime worktree (not the user workspace).
  * That would scope Bengal's shell tools to runtime internals — wrong. We
  * log a warning so misconfigured runtime startup is loud instead of silent.
@@ -97,19 +97,19 @@ let workspaceRuntimeMisconfigWarned = false;
 export function resolveWorkspaceRoot(): string {
   const allowedFromEnv = process.env.ALLOWED_WORKSPACE_DIRS?.trim();
   if (allowedFromEnv) return allowedFromEnv;
-  const explicitWorkspace = process.env.CAT_CAFE_WORKSPACE_ROOT?.trim();
+  const explicitWorkspace = process.env.AGENT_STUDIO_WORKSPACE_ROOT?.trim();
   if (explicitWorkspace) return explicitWorkspace;
-  const runtimeRoot = process.env.CAT_CAFE_RUNTIME_ROOT?.trim();
+  const runtimeRoot = process.env.AGENT_STUDIO_RUNTIME_ROOT?.trim();
   if (runtimeRoot && !workspaceRuntimeMisconfigWarned) {
     workspaceRuntimeMisconfigWarned = true;
     // Use console.warn so it shows in pino logger and is visible in startup output
     // eslint-disable-next-line no-console
     console.warn(
-      `[mcp-config] CAT_CAFE_RUNTIME_ROOT=${runtimeRoot} is set but neither ` +
-        `CAT_CAFE_WORKSPACE_ROOT nor ALLOWED_WORKSPACE_DIRS is exported. Falling back ` +
+      `[mcp-config] AGENT_STUDIO_RUNTIME_ROOT=${runtimeRoot} is set but neither ` +
+        `AGENT_STUDIO_WORKSPACE_ROOT nor ALLOWED_WORKSPACE_DIRS is exported. Falling back ` +
         `to process.cwd() (${process.cwd()}) which equals the runtime worktree — ` +
         `Bengal's MCP shell tools will operate on runtime internals instead of the ` +
-        `user workspace. Update runtime startup to export CAT_CAFE_WORKSPACE_ROOT.`,
+        `user workspace. Update runtime startup to export AGENT_STUDIO_WORKSPACE_ROOT.`,
     );
   }
   return process.cwd();
@@ -123,59 +123,59 @@ export function resolveWorkspaceRoot(): string {
  * have a correct value in their existing mcp_config.json that we should
  * not clobber on regenerate — codex review (PR #1414) P1-2.
  */
-function buildAntigravityCatCafeEnvBaseline(): Readonly<Record<string, string>> {
+function buildAntigravityAgentStudioEnvBaseline(): Readonly<Record<string, string>> {
   const env: Record<string, string> = {
     ALLOWED_WORKSPACE_DIRS: resolveWorkspaceRoot(),
   };
-  const agentKeyFile = process.env.CAT_CAFE_AGENT_KEY_FILE?.trim();
-  if (agentKeyFile) env.CAT_CAFE_AGENT_KEY_FILE = agentKeyFile;
-  const agentKeyFiles = process.env.CAT_CAFE_AGENT_KEY_FILES?.trim();
-  if (agentKeyFiles) env.CAT_CAFE_AGENT_KEY_FILES = agentKeyFiles;
+  const agentKeyFile = process.env.AGENT_STUDIO_AGENT_KEY_FILE?.trim();
+  if (agentKeyFile) env.AGENT_STUDIO_AGENT_KEY_FILE = agentKeyFile;
+  const agentKeyFiles = process.env.AGENT_STUDIO_AGENT_KEY_FILES?.trim();
+  if (agentKeyFiles) env.AGENT_STUDIO_AGENT_KEY_FILES = agentKeyFiles;
   return env;
 }
 
 /**
  * Hard-enforced env keys: writer ALWAYS overwrites regardless of what the
  * descriptor or pre-existing config says.
- *  - CAT_CAFE_API_URL: deployment truth — wherever the live API is, that's
+ *  - AGENT_STUDIO_API_URL: deployment truth — wherever the live API is, that's
  *    the URL to call back to. Stale legacy URLs would break the callback path.
- *  - CAT_CAFE_READONLY: security — persistent MCP must stay read-only.
+ *  - AGENT_STUDIO_READONLY: security — persistent MCP must stay read-only.
  *    The descriptor cannot opt out of this boundary.
  */
-function buildAntigravityCatCafeEnforcedEnv(): Readonly<Record<string, string>> {
+function buildAntigravityAgentStudioEnforcedEnv(): Readonly<Record<string, string>> {
   return {
-    CAT_CAFE_API_URL: process.env.CAT_CAFE_API_URL?.trim() || 'http://localhost:3004',
-    CAT_CAFE_READONLY: 'true',
+    AGENT_STUDIO_API_URL: process.env.AGENT_STUDIO_API_URL?.trim() || 'http://localhost:3004',
+    AGENT_STUDIO_READONLY: 'true',
   };
 }
 
-function isCatCafeServer(name: string): boolean {
-  return name === 'cat-cafe' || name.startsWith('cat-cafe-');
+function isAgentStudioServer(name: string): boolean {
+  return name === 'agent-studio' || name.startsWith('agent-studio-');
 }
 
-function ensureGeminiCatCafeEnv(name: string, env?: Record<string, string>): Record<string, string> | undefined {
-  if (!isCatCafeServer(name)) return env;
+function ensureGeminiAgentStudioEnv(name: string, env?: Record<string, string>): Record<string, string> | undefined {
+  if (!isAgentStudioServer(name)) return env;
   return {
-    ...GEMINI_CAT_CAFE_ENV_PLACEHOLDERS,
+    ...GEMINI_AGENT_STUDIO_ENV_PLACEHOLDERS,
     ...(env ?? {}),
   };
 }
 
-function ensureKimiCatCafeEnv(name: string, env?: Record<string, string>): Record<string, string> | undefined {
-  if (!isCatCafeServer(name)) return env;
+function ensureKimiAgentStudioEnv(name: string, env?: Record<string, string>): Record<string, string> | undefined {
+  if (!isAgentStudioServer(name)) return env;
   return {
-    ...KIMI_CAT_CAFE_ENV_PLACEHOLDERS,
+    ...KIMI_AGENT_STUDIO_ENV_PLACEHOLDERS,
     ...(env ?? {}),
   };
 }
 
-function ensureWorkspaceEnvForManagedCatCafe(
+function ensureWorkspaceEnvForManagedAgentStudio(
   server: McpServerDescriptor,
   env?: Record<string, string>,
 ): Record<string, string> | undefined {
   // Source-based, not name-based: user-owned external servers may legally use
-  // cat-cafe-* names and must not inherit workspace filesystem access.
-  if (server.source !== 'cat-cafe') return env;
+  // agent-studio-* names and must not inherit workspace filesystem access.
+  if (server.source !== 'agent-studio') return env;
   const workspaceRoot = resolveWorkspaceRoot();
   if (!env) {
     return { ALLOWED_WORKSPACE_DIRS: workspaceRoot };
@@ -186,20 +186,20 @@ function ensureWorkspaceEnvForManagedCatCafe(
   };
 }
 
-function ensureAntigravityCatCafeEnv(name: string, env?: Record<string, string>): Record<string, string> | undefined {
-  if (!isCatCafeServer(name)) return env;
+function ensureAntigravityAgentStudioEnv(name: string, env?: Record<string, string>): Record<string, string> | undefined {
+  if (!isAgentStudioServer(name)) return env;
   const safeEnv = { ...(env ?? {}) };
-  delete safeEnv.CAT_CAFE_AGENT_KEY_SECRET;
+  delete safeEnv.AGENT_STUDIO_AGENT_KEY_SECRET;
   // codex review (PR #1414) P1-2: previous merge order put defaults LAST,
   // so process-derived defaults silently overwrote pre-existing user values.
   // Correct order:
   //   1. baseline (fillable defaults, e.g. ALLOWED_WORKSPACE_DIRS) — lowest priority
   //   2. descriptor env / pre-existing config — wins for user-controllable keys
-  //   3. enforced (CAT_CAFE_API_URL, CAT_CAFE_READONLY) — highest, can't be opted out
+  //   3. enforced (AGENT_STUDIO_API_URL, AGENT_STUDIO_READONLY) — highest, can't be opted out
   return {
-    ...buildAntigravityCatCafeEnvBaseline(),
+    ...buildAntigravityAgentStudioEnvBaseline(),
     ...safeEnv,
-    ...buildAntigravityCatCafeEnforcedEnv(),
+    ...buildAntigravityAgentStudioEnforcedEnv(),
   };
 }
 
@@ -315,7 +315,7 @@ export async function writeClaudeMcpConfig(filePath: string, servers: McpServerD
         delete existingServers[s.name];
       } else {
         const entry: Record<string, unknown> = { command: s.command, args: s.args };
-        const env = ensureWorkspaceEnvForManagedCatCafe(s, s.env);
+        const env = ensureWorkspaceEnvForManagedAgentStudio(s, s.env);
         if (env && Object.keys(env).length > 0) entry.env = env;
         if (s.workingDir) entry.cwd = s.workingDir;
         existingServers[s.name] = entry;
@@ -363,7 +363,7 @@ export async function writeCodexMcpConfig(filePath: string, servers: McpServerDe
       continue;
     }
     const entry: Record<string, unknown> = { command: s.command, args: s.args };
-    const env = ensureWorkspaceEnvForManagedCatCafe(s, s.env);
+    const env = ensureWorkspaceEnvForManagedAgentStudio(s, s.env);
     if (env && Object.keys(env).length > 0) entry.env = env;
     entry.enabled = s.enabled;
     existingMcp[s.name] = entry;
@@ -407,7 +407,7 @@ export async function writeGeminiMcpConfig(filePath: string, servers: McpServerD
     }
     if (s.enabled) {
       const entry: Record<string, unknown> = { command: s.command, args: s.args };
-      const env = ensureGeminiCatCafeEnv(s.name, s.env);
+      const env = ensureGeminiAgentStudioEnv(s.name, s.env);
       if (env && Object.keys(env).length > 0) entry.env = env;
       if (s.workingDir) entry.cwd = s.workingDir;
       existingMcp[s.name] = entry;
@@ -417,14 +417,14 @@ export async function writeGeminiMcpConfig(filePath: string, servers: McpServerD
     }
   }
 
-  // Keep legacy cat-cafe entries functional even when they are preserved as
+  // Keep legacy agent-studio entries functional even when they are preserved as
   // non-managed servers (e.g. migration leftovers in user's settings).
   for (const [name, value] of Object.entries(existingMcp)) {
-    if (!isCatCafeServer(name)) continue;
+    if (!isAgentStudioServer(name)) continue;
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
     const cfg = value as Record<string, unknown>;
     const currentEnv = toStringRecord(cfg.env);
-    cfg.env = ensureGeminiCatCafeEnv(name, currentEnv);
+    cfg.env = ensureGeminiAgentStudioEnv(name, currentEnv);
     existingMcp[name] = cfg;
   }
 
@@ -524,18 +524,18 @@ export async function writeKimiMcpConfig(filePath: string, servers: McpServerDes
       continue;
     }
     const entry: Record<string, unknown> = { command: s.command, args: s.args };
-    const env = ensureKimiCatCafeEnv(s.name, s.env);
+    const env = ensureKimiAgentStudioEnv(s.name, s.env);
     if (env && Object.keys(env).length > 0) entry.env = env;
     if (s.workingDir) entry.cwd = s.workingDir;
     existingMcp[s.name] = entry;
   }
 
   for (const [name, value] of Object.entries(existingMcp)) {
-    if (!isCatCafeServer(name)) continue;
+    if (!isAgentStudioServer(name)) continue;
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
     const cfg = value as Record<string, unknown>;
     const currentEnv = toStringRecord(cfg.env);
-    cfg.env = ensureKimiCatCafeEnv(name, currentEnv);
+    cfg.env = ensureKimiAgentStudioEnv(name, currentEnv);
     existingMcp[name] = cfg;
   }
 
@@ -571,18 +571,18 @@ export async function writeAntigravityMcpConfig(filePath: string, servers: McpSe
       continue;
     }
     const entry: Record<string, unknown> = { command: s.command, args: s.args };
-    const env = ensureAntigravityCatCafeEnv(s.name, s.env);
+    const env = ensureAntigravityAgentStudioEnv(s.name, s.env);
     if (env && Object.keys(env).length > 0) entry.env = env;
     if (s.workingDir) entry.cwd = s.workingDir;
     existingMcp[s.name] = entry;
   }
 
   for (const [name, value] of Object.entries(existingMcp)) {
-    if (!isCatCafeServer(name)) continue;
+    if (!isAgentStudioServer(name)) continue;
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
     const cfg = value as Record<string, unknown>;
     const currentEnv = toStringRecord(cfg.env);
-    cfg.env = ensureAntigravityCatCafeEnv(name, currentEnv);
+    cfg.env = ensureAntigravityAgentStudioEnv(name, currentEnv);
     existingMcp[name] = cfg;
   }
 

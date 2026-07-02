@@ -33,7 +33,7 @@ export function BrowserToolbar({
 }: BrowserToolbarProps) {
   const ime = useIMEGuard();
   return (
-    <div className="flex items-center gap-1 px-2 py-1.5 console-divider-b bg-cafe-surface/60">
+    <div className="flex items-center gap-1 px-2 py-1.5 console-divider-b bg-studio-surface/60">
       <button
         type="button"
         onClick={onBack}
@@ -70,14 +70,14 @@ export function BrowserToolbar({
             if (e.key === 'Enter' && !ime.isComposing()) onNavigate();
           }}
           placeholder="localhost:3000"
-          className="w-full px-2 py-1 text-xs rounded border border-[var(--console-border-soft)] bg-cafe-surface focus:outline-none focus:border-[var(--ws-accent)] placeholder:text-[var(--ws-text)]/30"
+          className="w-full px-2 py-1 text-xs rounded border border-[var(--console-border-soft)] bg-studio-surface focus:outline-none focus:border-[var(--ws-accent)] placeholder:text-[var(--ws-text)]/30"
         />
       </div>
 
       <button
         type="button"
         onClick={onNavigate}
-        className="px-2.5 py-1 text-xs rounded bg-[var(--ws-accent)] text-[var(--cafe-surface)] hover:bg-[var(--ws-accent-hover)] transition-colors"
+        className="px-2.5 py-1 text-xs rounded bg-[var(--ws-accent)] text-[var(--studio-surface)] hover:bg-[var(--ws-accent-hover)] transition-colors"
       >
         Go
       </button>

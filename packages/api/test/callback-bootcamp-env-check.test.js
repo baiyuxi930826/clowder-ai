@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('Callback Bootcamp Env Check', () => {
   let registry;
@@ -16,10 +16,10 @@ describe('Callback Bootcamp Env Check', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     registry = new InvocationRegistry();
     threadStore = new ThreadStore();
@@ -40,7 +40,7 @@ describe('Callback Bootcamp Env Check', () => {
       messageStore,
       socketManager,
       threadStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
     });
     return app;
   }
@@ -103,7 +103,7 @@ describe('Callback Bootcamp Env Check', () => {
     await threadStore.updateBootcampState(thread.id, {
       v: 1,
       phase: 'phase-2-env-check',
-      leadCat: 'opus',
+      leadAgent: 'opus',
       startedAt: 1000,
     });
 
@@ -124,7 +124,7 @@ describe('Callback Bootcamp Env Check', () => {
     assert.ok('node' in updated.bootcampState.envCheck);
     // Original state preserved
     assert.equal(updated.bootcampState.phase, 'phase-2-env-check');
-    assert.equal(updated.bootcampState.leadCat, 'opus');
+    assert.equal(updated.bootcampState.leadAgent, 'opus');
   });
 
   test('P1: rejects default-thread invocation checking another thread', async () => {

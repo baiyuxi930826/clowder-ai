@@ -1,8 +1,8 @@
 /**
  * Concierge API Routes (F229 PR-A1 + A3b + Phase B)
  *
- * GET  /api/concierge/config         — 获取当前用户的前台猫配置（不存在则返回默认值）
- * PUT  /api/concierge/config         — 覆盖写入用户的前台猫配置（TTL=0 持久化）
+ * GET  /api/concierge/config         — 获取当前用户的前台智能体配置（不存在则返回默认值）
+ * PUT  /api/concierge/config         — 覆盖写入用户的前台智能体配置（TTL=0 持久化）
  * POST /api/concierge/thread         — 懒创建/获取 per-user concierge thread，返回 threadId
  * POST /api/concierge/relay          — 投递 relay 消息到目标 thread (§1a RelayReceipt)
  * POST /api/concierge/confirm        — 更新确认卡状态 (§1b PendingConfirmation)
@@ -15,16 +15,17 @@
 
 import { randomUUID } from 'node:crypto';
 import {
-  type CatId,
-  catIdSchema,
+  type AgentId,
+  agentIdSchema,
   type InvestigationJob,
+  normalizeConciergeSkin,
   type PendingConfirmation,
   type TriagePlan,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { isCatAvailable } from '../config/cat-config-loader.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
+import { isAgentAvailable } from '../config/agent-config-loader.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 import type { IConciergeConfigStore } from '../domains/concierge/ConciergeConfigStore.js';
 import type { IConciergeConfirmationStore } from '../domains/concierge/ConciergeConfirmationStore.js';
 import type { IConciergeInvestigationJobStore } from '../domains/concierge/ConciergeInvestigationJobStore.js';
@@ -46,7 +47,7 @@ const log = createModuleLogger('concierge-routes');
 const patchConciergeConfigSchema = z
   .object({
     enabled: z.boolean(),
-    skin: z.enum(['yarn-ball', 'ragdoll-v1']),
+    skin: z.enum(['yarn-ball', 'studio-mark-v1', 'ragdoll-v1']).transform(normalizeConciergeSkin),
     // No newlines/CR allowed: both fields are interpolated verbatim into the concierge
     // system prompt. Embedded newlines would inject prompt directives (P1 prompt injection).
     displayName: z
@@ -59,8 +60,8 @@ const patchConciergeConfigSchema = z
       .min(1)
       .max(200)
       .regex(/^[^\n\r]+$/, 'personaTone must not contain newlines'),
-    dutyCatProfileId: catIdSchema().refine((id) => isCatAvailable(id), {
-      message: 'Duty cat is currently unavailable',
+    dutyAgentProfileId: agentIdSchema().refine((id) => isAgentAvailable(id), {
+      message: 'Duty agent is currently unavailable',
     }),
     proactivePolicy: z.enum(['ambient', 'quiet-badge']),
     muted: z.boolean(),
@@ -73,7 +74,7 @@ const patchConciergeConfigSchema = z
 /** Schema for POST /api/concierge/relay body (§1a + §1c INVs) */
 const relaySchema = z.object({
   targetThreadId: z.string().min(1).max(100),
-  targetCats: z.array(catIdSchema()).min(1),
+  targetAgents: z.array(agentIdSchema()).min(1),
   /** User's original text verbatim (INV-E1: must be non-empty) */
   originalText: z.string().min(1).max(100000),
   /** Source message ID in the concierge thread */
@@ -105,8 +106,8 @@ const triageSchema = z.object({
     .object({
       threadId: z.string().min(1).max(100).optional(),
       threadTitle: z.string().max(200).optional(),
-      targetCats: z.array(z.string().min(1)).optional(),
-      candidateCats: z.array(z.string().min(1)).optional(),
+      targetAgents: z.array(z.string().min(1)).optional(),
+      candidateAgents: z.array(z.string().min(1)).optional(),
       query: z.string().max(10000).optional(),
     })
     .default({}),
@@ -115,7 +116,7 @@ const triageSchema = z.object({
 /** Optional body for POST /api/concierge/triage/:planId/confirm */
 const triageConfirmSchema = z
   .object({
-    targetCats: z.array(catIdSchema()).min(1).optional(),
+    targetAgents: z.array(agentIdSchema()).min(1).optional(),
   })
   .default({});
 
@@ -132,8 +133,8 @@ interface ConciergeRoutesOptions {
 }
 
 function validateTriageTarget(plan: TriagePlan): string | null {
-  if (plan.intent === 'relay' && (!plan.target.threadId || !plan.target.targetCats?.length)) {
-    return 'Invalid relay target: threadId and targetCats are required';
+  if (plan.intent === 'relay' && (!plan.target.threadId || !plan.target.targetAgents?.length)) {
+    return 'Invalid relay target: threadId and targetAgents are required';
   }
   if (plan.intent === 'go' && !plan.target.threadId) return 'Invalid go target: threadId is required';
   if (plan.intent === 'propose_thread' && !plan.target.query) {
@@ -142,20 +143,20 @@ function validateTriageTarget(plan: TriagePlan): string | null {
   return null;
 }
 
-function validateSelectedTargetCats(plan: TriagePlan, selectedTargetCats: string[] | undefined): string | null {
-  if (!selectedTargetCats?.length) return null;
-  if (plan.intent !== 'relay') return 'targetCats selection is only valid for relay plans';
-  // Uniquely-resolved plans (targetCats present, no candidateCats): server owns the target.
-  // Any client-provided targetCats is a redundant echo — validation passes but the caller
+function validateSelectedTargetAgents(plan: TriagePlan, selectedTargetAgents: string[] | undefined): string | null {
+  if (!selectedTargetAgents?.length) return null;
+  if (plan.intent !== 'relay') return 'targetAgents selection is only valid for relay plans';
+  // Uniquely-resolved plans (targetAgents present, no candidateAgents): server owns the target.
+  // Any client-provided targetAgents is a redundant echo — validation passes but the caller
   // MUST ignore the client value (use plan as-is). Without this, a client could rewrite
-  // the relay target to any registered catId.
-  if (!plan.target.candidateCats?.length) {
-    if (plan.target.targetCats?.length) return null; // redundant echo, caller ignores
-    return 'No candidate targetCats are available for this plan';
+  // the relay target to any registered agentId.
+  if (!plan.target.candidateAgents?.length) {
+    if (plan.target.targetAgents?.length) return null; // redundant echo, caller ignores
+    return 'No candidate targetAgents are available for this plan';
   }
-  const allowed = new Set(plan.target.candidateCats);
-  for (const catId of selectedTargetCats) {
-    if (!allowed.has(catId)) return `Invalid selected target cat: ${catId}`;
+  const allowed = new Set(plan.target.candidateAgents);
+  for (const agentId of selectedTargetAgents) {
+    if (!allowed.has(agentId)) return `Invalid selected target agent: ${agentId}`;
   }
   return null;
 }
@@ -263,8 +264,8 @@ async function dispatchRelayTriage(opts: {
   userId: string;
 }): Promise<{ body: Record<string, unknown> }> {
   const { app, conciergeThreadService, conciergeTriagePlanStore, plan, planId, userId } = opts;
-  const { threadId, targetCats } = plan.target;
-  if (!threadId || !targetCats?.length) throw new Error('Invalid relay target');
+  const { threadId, targetAgents } = plan.target;
+  if (!threadId || !targetAgents?.length) throw new Error('Invalid relay target');
 
   const conciergeThreadId = await conciergeThreadService.findThreadId(userId);
   if (!conciergeThreadId) throw new Error('Concierge thread not found');
@@ -274,13 +275,13 @@ async function dispatchRelayTriage(opts: {
     url: '/api/concierge/relay',
     payload: {
       targetThreadId: threadId,
-      targetCats,
+      targetAgents,
       originalText: plan.originalText,
       sourceMessageId: plan.sourceMessageId,
       conciergeThreadId,
     },
     headers: {
-      'x-cat-cafe-user': userId,
+      'x-agent-studio-user': userId,
       'content-type': 'application/json',
     },
   });
@@ -371,7 +372,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     messageStore,
   } = opts;
 
-  // GET /api/concierge/config — 获取用户前台猫配置
+  // GET /api/concierge/config — 获取用户前台智能体配置
   app.get('/api/concierge/config', async (request, reply) => {
     const userId = resolveUserId(request, { defaultUserId: 'default-user' });
     if (!userId) {
@@ -382,9 +383,9 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     return { config };
   });
 
-  // PUT /api/concierge/config — 覆盖写入用户前台猫配置（TTL=0 持久化，铁律 5 LL-048）
+  // PUT /api/concierge/config — 覆盖写入用户前台智能体配置（TTL=0 持久化，铁律 5 LL-048）
   app.put('/api/concierge/config', async (request, reply) => {
-    // Mutations require strict identity: session cookie OR X-Cat-Cafe-User (non-browser).
+    // Mutations require strict identity: session cookie OR X-Agent-Studio-User (non-browser).
     // Browser requests without a session return null → 401 (prevents overwriting TTL=0
     // config for 'default-user' via trusted-origin fallback).
     const userId = resolveStrictUserId(request);
@@ -403,12 +404,12 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     const existing = await conciergeConfigStore.get(userId);
     const updated = { ...existing, ...patch };
     await conciergeConfigStore.put(userId, updated);
-    // P2 cloud fix: sync thread.preferredCats immediately so duty-cat change takes effect
+    // P2 cloud fix: sync thread.preferredAgents immediately so duty-agent change takes effect
     // on the next @mention-free message without requiring a /api/concierge/thread roundtrip.
     // Fail-open: getOrCreate self-heals on next call if this races or throws.
-    if (updated.dutyCatProfileId) {
+    if (updated.dutyAgentProfileId) {
       try {
-        await conciergeThreadService.syncPreferredCats(userId, updated.dutyCatProfileId as CatId);
+        await conciergeThreadService.syncPreferredAgents(userId, updated.dutyAgentProfileId as AgentId);
       } catch {
         // best-effort — routing stale at worst until next getOrCreate
       }
@@ -447,7 +448,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
       reply.status(400);
       return { error: 'Invalid relay payload', details: parseResult.error.flatten().fieldErrors };
     }
-    const { targetThreadId, targetCats, originalText, sourceMessageId, conciergeThreadId } = parseResult.data;
+    const { targetThreadId, targetAgents, originalText, sourceMessageId, conciergeThreadId } = parseResult.data;
 
     // Check for existing receipt for retry (INV R3: reuse clientMessageId)
     const receiptId = randomUUID();
@@ -462,7 +463,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
       userId,
       conciergeThreadId,
       targetThreadId,
-      targetCats,
+      targetAgents,
       originalText,
       sourceMessageId,
       clientMessageId,
@@ -477,7 +478,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     try {
       // R3: use receipt's clientMessageId for idempotent dispatch
       // INV-E2: relay content = user original text + routing credentials template
-      const relayContent = buildRelayContent(originalText, conciergeThreadId, targetCats);
+      const relayContent = buildRelayContent(originalText, conciergeThreadId, targetAgents);
 
       // Dispatch via internal POST /api/messages (reuses full routing pipeline)
       const injectResult = await app.inject({
@@ -486,12 +487,12 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
         payload: {
           content: relayContent,
           threadId: targetThreadId,
-          mentions: targetCats,
+          mentions: targetAgents,
           deliveryMode: 'immediate',
           idempotencyKey: clientMessageId,
         },
         headers: {
-          'x-cat-cafe-user': userId,
+          'x-agent-studio-user': userId,
           'content-type': 'application/json',
         },
       });
@@ -508,7 +509,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
 
       // Dispatch succeeded
       await conciergeRelayStore.updateStatus(receiptId, 'dispatched');
-      log.info({ receiptId, targetThreadId, targetCats }, 'Relay dispatched successfully');
+      log.info({ receiptId, targetThreadId, targetAgents }, 'Relay dispatched successfully');
 
       return { receiptId, status: 'dispatched' };
     } catch (err) {
@@ -542,19 +543,19 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     await conciergeRelayStore.updateStatus(receiptId, 'confirmed');
 
     try {
-      const relayContent = buildRelayContent(receipt.originalText, receipt.conciergeThreadId, receipt.targetCats);
+      const relayContent = buildRelayContent(receipt.originalText, receipt.conciergeThreadId, receipt.targetAgents);
       const injectResult = await app.inject({
         method: 'POST',
         url: '/api/messages',
         payload: {
           content: relayContent,
           threadId: receipt.targetThreadId,
-          mentions: receipt.targetCats,
+          mentions: receipt.targetAgents,
           deliveryMode: 'immediate',
           idempotencyKey: receipt.clientMessageId,
         },
         headers: {
-          'x-cat-cafe-user': userId,
+          'x-agent-studio-user': userId,
           'content-type': 'application/json',
         },
       });
@@ -648,7 +649,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
           {
             id: targetMsg.id,
             content: targetMsg.content,
-            catId: targetMsg.catId,
+            agentId: targetMsg.agentId,
             userId: targetMsg.userId,
             timestamp: targetMsg.timestamp,
             isTarget: true,
@@ -662,7 +663,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     const window = allMessages.slice(startIdx, endIdx).map((m) => ({
       id: m.id,
       content: m.content,
-      catId: m.catId,
+      agentId: m.agentId,
       userId: m.userId,
       timestamp: m.timestamp,
       isTarget: m.id === messageId,
@@ -713,7 +714,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     const { title, description } = parseResult.data;
 
     // Create a new thread via the thread service
-    // Phase B v1: simple thread creation, no propose_thread MCP (that's for cat-side proposals)
+    // Phase B v1: simple thread creation, no propose_thread MCP (that's for agent-side proposals)
     const threadId = await conciergeThreadService.createProposedThread(userId, title, description);
     log.info({ threadId, title, userId }, 'Proposed thread created');
 
@@ -746,7 +747,7 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
       userId,
       sourceMessageId,
       originalText,
-      intent: intent as import('@cat-cafe/shared').TriagePlanIntent,
+      intent: intent as import('@agent-studio/shared').TriagePlanIntent,
       target,
       status: 'proposed' as const,
       createdAt: now,
@@ -796,18 +797,18 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
       reply.status(400);
       return { error: 'Invalid triage confirmation payload', details: selectionResult.error.flatten().fieldErrors };
     }
-    const selectedTargetCats = selectionResult.data.targetCats;
-    const selectionError = validateSelectedTargetCats(plan, selectedTargetCats);
+    const selectedTargetAgents = selectionResult.data.targetAgents;
+    const selectionError = validateSelectedTargetAgents(plan, selectedTargetAgents);
     if (selectionError) {
       reply.status(422);
       return { error: selectionError };
     }
-    // Only apply client-selected targetCats when plan has candidateCats (ambiguous resolution).
-    // For uniquely-resolved plans (targetCats present, no candidateCats), server owns the
+    // Only apply client-selected targetAgents when plan has candidateAgents (ambiguous resolution).
+    // For uniquely-resolved plans (targetAgents present, no candidateAgents), server owns the
     // target — ignore any client echo to prevent relay target rewrite attacks.
-    const useClientSelection = selectedTargetCats?.length && plan.target.candidateCats?.length;
+    const useClientSelection = selectedTargetAgents?.length && plan.target.candidateAgents?.length;
     const dispatchPlan = useClientSelection
-      ? { ...plan, target: { ...plan.target, targetCats: selectedTargetCats } }
+      ? { ...plan, target: { ...plan.target, targetAgents: selectedTargetAgents } }
       : plan;
 
     const targetError = validateTriageTarget(dispatchPlan);
@@ -833,13 +834,13 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
     }
     log.info({ planId, intent: plan.intent }, 'TriagePlan confirmed');
 
-    // Write selectedTargetCats AFTER claiming (cloud R2 P2 fix).
-    // Before this fix, a losing concurrent request could overwrite targetCats
+    // Write selectedTargetAgents AFTER claiming (cloud R2 P2 fix).
+    // Before this fix, a losing concurrent request could overwrite targetAgents
     // even though it would later get 409 from claimTransition.
-    // Only persist client selection for ambiguous plans (with candidateCats).
+    // Only persist client selection for ambiguous plans (with candidateAgents).
     // Uniquely-resolved plans: server owns the target — ignore client echo.
     if (useClientSelection) {
-      await conciergeTriagePlanStore.setTargetCats(planId, selectedTargetCats);
+      await conciergeTriagePlanStore.setTargetAgents(planId, selectedTargetAgents);
     }
 
     const result = await dispatchConfirmedTriagePlan({
@@ -986,8 +987,8 @@ export const conciergeRoutes: FastifyPluginAsync<ConciergeRoutesOptions> = async
  * Build relay content (INV-E2): original text + anchor list + routing credentials template.
  * Machine-assembled, model only produces anchor selection.
  */
-function buildRelayContent(originalText: string, conciergeThreadId: string, targetCats: string[]): string {
-  const targetHandles = targetCats.map((c) => `@${c}`).join(' ');
+function buildRelayContent(originalText: string, conciergeThreadId: string, targetAgents: string[]): string {
+  const targetHandles = targetAgents.map((c) => `@${c}`).join(' ');
   // R-review P1 fix (R2): neutralize line-start @mentions in user text.
   // The a2a-mentions router strips markdown prefixes (> , - , * , 1. ) before
   // checking startsWith('@') — so `> @codex` still routes after prefix strip.
@@ -1003,7 +1004,7 @@ function buildRelayContent(originalText: string, conciergeThreadId: string, targ
     `${targetHandles}`,
     '',
     '---',
-    '**前台猫转达的消息：**',
+    '**前台智能体转达的消息：**',
     '',
     quotedText,
     '',

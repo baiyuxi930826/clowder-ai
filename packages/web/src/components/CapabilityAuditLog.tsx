@@ -50,7 +50,7 @@ export function CapabilityAuditLog({ projectPath }: { projectPath?: string }) {
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex items-center gap-1.5 text-xs text-cafe-muted hover:text-cafe-secondary transition-colors"
+        className="flex items-center gap-1.5 text-xs text-studio-muted hover:text-studio-secondary transition-colors"
       >
         <svg
           className={`w-3 h-3 transition-transform ${expanded ? 'rotate-90' : ''}`}
@@ -68,16 +68,16 @@ export function CapabilityAuditLog({ projectPath }: { projectPath?: string }) {
 
       {expanded && (
         <div className="mt-2 max-h-48 overflow-y-auto">
-          {loading && <p className="text-xs text-cafe-muted">加载中...</p>}
-          {!loading && entries.length === 0 && <p className="text-xs text-cafe-muted">暂无记录</p>}
+          {loading && <p className="text-xs text-studio-muted">加载中...</p>}
+          {!loading && entries.length === 0 && <p className="text-xs text-studio-muted">暂无记录</p>}
           {entries.map((e, i) => {
             const label = ACTION_LABELS[e.action] ?? {
               text: e.action,
-              color: 'text-cafe-muted bg-cafe-surface-elevated',
+              color: 'text-studio-muted bg-studio-surface-elevated',
             };
             return (
               <div key={`${e.timestamp}-${i}`} className="flex items-center gap-2 py-1 text-xs">
-                <span className="text-cafe-muted w-28 shrink-0 tabular-nums">
+                <span className="text-studio-muted w-28 shrink-0 tabular-nums">
                   {new Date(e.timestamp).toLocaleString('zh-CN', {
                     month: '2-digit',
                     day: '2-digit',
@@ -86,8 +86,8 @@ export function CapabilityAuditLog({ projectPath }: { projectPath?: string }) {
                   })}
                 </span>
                 <span className={`px-1.5 py-0.5 rounded text-micro font-medium ${label.color}`}>{label.text}</span>
-                <span className="text-cafe-secondary font-medium truncate">{e.capabilityId}</span>
-                <span className="text-cafe-muted truncate">{e.userId}</span>
+                <span className="text-studio-secondary font-medium truncate">{e.capabilityId}</span>
+                <span className="text-studio-muted truncate">{e.userId}</span>
               </div>
             );
           })}

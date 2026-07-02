@@ -1,4 +1,4 @@
-import type { TaskItem } from '@cat-cafe/shared';
+import type { TaskItem } from '@agent-studio/shared';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ function makeTasks(): TaskItem[] {
     createdBy: 'user' as const,
     createdAt: Date.now(),
     updatedAt: Date.now(),
-    ownerCatId: null,
+    ownerAgentId: null,
   };
   return [
     { ...base, id: '1', title: 'Doing task', status: 'doing' },
@@ -81,7 +81,7 @@ describe('TaskBoardPanel', () => {
     mockTasks = makeTasks();
     const { TaskBoardPanel } = await import('../TaskBoardPanel');
     const html = renderToStaticMarkup(<TaskBoardPanel />);
-    expect(html).toContain('毛线球');
+    expect(html).toContain('任务卡');
   });
 
   it('renders blocked section with red highlight', async () => {
@@ -96,8 +96,8 @@ describe('TaskBoardPanel', () => {
     const { TaskBoardPanel } = await import('../TaskBoardPanel');
     const html = renderToStaticMarkup(<TaskBoardPanel />);
     expect(html).toContain('把长期事项挂在线上');
-    expect(html).toContain('创建第一颗毛线球');
-    expect(html).toContain('何时该用毛线球');
+    expect(html).toContain('创建第一颗任务卡');
+    expect(html).toContain('何时该用任务卡');
   });
 
   it('respects localStorage collapse preference on render', async () => {

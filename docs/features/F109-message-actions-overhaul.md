@@ -43,7 +43,7 @@ operator测试消息操作功能时发现一系列问题：
 3. **Branch From 权限放宽**
    - **根因**：`thread-branch.ts:131` owner-only 判断
    - **修法**：最小改为 `createdBy === userId || createdBy === 'system'`
-   - **⚠️ 不用 `participants` 做 ACL**（KD-2）：`participants` 是 `CatId[]` 路由元数据，不是权限模型
+   - **⚠️ 不用 `participants` 做 ACL**（KD-2）：`participants` 是 `AgentId[]` 路由元数据，不是权限模型
 
 4. **Branch 失败错误提示**
    - 前端 catch API 403/500 后显示 toast，附具体原因
@@ -112,8 +112,8 @@ operator测试消息操作功能时发现一系列问题：
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | Phase A / B1 / B2 分开，A 先行 | bug fix 不应被需求讨论阻塞 | 2026-03-12 |
-| KD-2 | `participants` 不做 ACL，branch 用 `createdBy === userId \|\| createdBy === 'system'` | participants 是 CatId[] 路由元数据，不是权限模型（Maine Coon@gpt52） | 2026-03-12 |
-| KD-3 | 编辑三档分层：tail-edit / branch-rewrite / cat-no-edit | 避免破坏上下文链和审计（Maine Coon@gpt52） | 2026-03-12 |
+| KD-2 | `participants` 不做 ACL，branch 用 `createdBy === userId \|\| createdBy === 'system'` | participants 是 AgentId[] 路由元数据，不是权限模型（Maine Coon@gpt52） | 2026-03-12 |
+| KD-3 | 编辑三档分层：tail-edit / branch-rewrite / agent-no-edit | 避免破坏上下文链和审计（Maine Coon@gpt52） | 2026-03-12 |
 | KD-4 | Revision 独立 store，主消息只放元数据 | 不污染 message hash（Maine Coon@gpt52） | 2026-03-12 |
 | KD-5 | WebSocket 用 `message_edited` 专用事件 | 删除/恢复/编辑是不同前端语义（Maine Coon@gpt52） | 2026-03-12 |
 | KD-6 | Revision note 不走 unread 计数，引入显式 message `kind` | 防止operator编辑触发 UI 未读 badge（Maine Coon@gpt52） | 2026-03-12 |

@@ -7,7 +7,7 @@
  */
 
 import { stat } from 'node:fs/promises';
-import type { MountRules } from '@cat-cafe/shared';
+import type { MountRules } from '@agent-studio/shared';
 import { readCapabilitiesConfig, withCapabilityLock } from '../config/capabilities/capability-orchestrator.js';
 import { readMountRules } from '../config/mount/mount-rules-store.js';
 import { readSkillsSyncState } from './skill-sync-config.js';
@@ -43,12 +43,12 @@ export interface SyncAllOptions {
  * 3. For each external project: read local config → syncProject with cascade
  * 4. Aggregate results + warnings (per-project errors don't abort the loop)
  */
-export function syncAll(catCafeRoot: string, skillsSource: string, opts: SyncAllOptions): Promise<SyncAllResult> {
-  return withCapabilityLock(catCafeRoot, () => syncAllUnlocked(catCafeRoot, skillsSource, opts));
+export function syncAll(agentStudioRoot: string, skillsSource: string, opts: SyncAllOptions): Promise<SyncAllResult> {
+  return withCapabilityLock(agentStudioRoot, () => syncAllUnlocked(agentStudioRoot, skillsSource, opts));
 }
 
 async function syncAllUnlocked(
-  catCafeRoot: string,
+  agentStudioRoot: string,
   skillsSource: string,
   opts: SyncAllOptions,
 ): Promise<SyncAllResult> {
@@ -57,9 +57,9 @@ async function syncAllUnlocked(
   const warnings: string[] = [];
 
   // Read main project config for global state
-  const mainConfig = await readCapabilitiesConfig(catCafeRoot);
+  const mainConfig = await readCapabilitiesConfig(agentStudioRoot);
   const mainManagedCaps =
-    mainConfig?.capabilities.filter((cap) => cap.type === 'skill' && cap.source === 'cat-cafe' && !cap.pluginId) ?? [];
+    mainConfig?.capabilities.filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId) ?? [];
 
   const globalDisabledSkills = new Set(
     mainManagedCaps.filter((cap) => !(cap.globalEnabled ?? cap.enabled)).map((cap) => cap.id),
@@ -77,7 +77,7 @@ async function syncAllUnlocked(
   let projectPaths: string[];
   try {
     const { GovernanceRegistry } = await import('../config/governance/governance-registry.js');
-    const entries = await new GovernanceRegistry(catCafeRoot).listAll();
+    const entries = await new GovernanceRegistry(agentStudioRoot).listAll();
     projectPaths = entries.map((e) => e.projectPath);
   } catch (err) {
     const msg = `Failed to read governance registry: ${(err as Error).message}`;
@@ -88,7 +88,7 @@ async function syncAllUnlocked(
 
   // Sync each external project (main is handled by the caller)
   for (const projectPath of projectPaths) {
-    if (projectPath === catCafeRoot) continue;
+    if (projectPath === agentStudioRoot) continue;
 
     // Stale registry entries (deleted temp-dirs, old worktrees) are silently
     // skipped — they are NOT propagation failures. The root cause is a
@@ -107,11 +107,11 @@ async function syncAllUnlocked(
 
     try {
       const result = await withCapabilityLock(projectPath, async () => {
-        const projectMountRules = await readMountRules(projectPath, catCafeRoot);
+        const projectMountRules = await readMountRules(projectPath, agentStudioRoot);
         const projectConfig = await readCapabilitiesConfig(projectPath);
         const projectManagedCaps =
           projectConfig?.capabilities.filter(
-            (cap) => cap.type === 'skill' && cap.source === 'cat-cafe' && !cap.pluginId,
+            (cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId,
           ) ?? [];
 
         // Exclude skills that were cascade-disabled (no local opinion) from disabledSkills.

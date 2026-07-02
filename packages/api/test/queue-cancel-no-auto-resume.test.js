@@ -11,15 +11,15 @@
  * the queue should NOT auto-resume.
  *
  * Fix contract:
- * 1. cancelAll must suppress auto-resume for that thread+cat
- * 2. Single-cat cancel (steer/preempt) should still allow auto-resume
+ * 1. cancelAll must suppress auto-resume for that thread+agent
+ * 2. Single-agent cancel (steer/preempt) should still allow auto-resume
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { QueueProcessor } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { QueueProcessor } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
 function stubDeps(overrides = {}) {
   return {
@@ -40,7 +40,7 @@ function stubDeps(overrides = {}) {
     },
     router: {
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
     },
@@ -68,7 +68,7 @@ function enqueueEntry(queue, overrides = {}) {
     userId: 'u1',
     content: 'hello',
     source: 'user',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     ...overrides,
   });
@@ -98,7 +98,7 @@ describe('cancelAll must NOT auto-resume queued entries', () => {
     // Mark first as processing (simulates active invocation)
     deps.queue.markProcessing('t1', 'u1', entry1.id);
 
-    // Suppress auto-resume for this thread+cat (called from cancelAll handler)
+    // Suppress auto-resume for this thread+agent (called from cancelAll handler)
     processor.suppressAutoResume('t1', 'opus');
 
     // Now the invocation completes with canceled_by_user
@@ -126,7 +126,7 @@ describe('cancelAll must NOT auto-resume queued entries', () => {
 
   // ─────────────────────────────────────────────────────────────────────────
   // RED TEST 2: Without suppressAutoResume, canceled_by_user SHOULD still
-  // auto-resume (backward compat for single-cat cancel scenarios).
+  // auto-resume (backward compat for single-agent cancel scenarios).
   // ─────────────────────────────────────────────────────────────────────────
   it('canceled_by_user still auto-resumes when suppressAutoResume is NOT active', async () => {
     const entry1 = enqueueEntry(deps.queue);
@@ -195,27 +195,27 @@ describe('cancelAll must NOT auto-resume queued entries', () => {
   });
 
   // ─────────────────────────────────────────────────────────────────────────
-  // RED TEST 4 (砚砚 P1): multi-cat cancelAll → secondary cat starts new
-  // invocation → per-cat cancel within 60s must NOT be incorrectly suppressed.
+  // RED TEST 4 (砚砚 P1): multi-agent cancelAll → secondary agent starts new
+  // invocation → per-agent cancel within 60s must NOT be incorrectly suppressed.
   //
-  // Before fix: cancelAll sets suppress for ALL cancelled cats via SocketManager.
+  // Before fix: cancelAll sets suppress for ALL cancelled agents via SocketManager.
   // After fix: suppress is set internally by executeEntry only for the entry's
-  // primary cat — secondary cats never get a stale suppress.
+  // primary agent — secondary agents never get a stale suppress.
   // ─────────────────────────────────────────────────────────────────────────
-  it('multi-cat cancelAll does NOT leave stale suppress on secondary cats', async () => {
+  it('multi-agent cancelAll does NOT leave stale suppress on secondary agents', async () => {
     // Simulate: cancelAll cancelled [opus, codex]. Under the new design,
     // suppress is set by executeEntry (not SocketManager), so only the
-    // entry's primary cat (opus) gets suppressed. Codex gets nothing.
+    // entry's primary agent (opus) gets suppressed. Codex gets nothing.
 
     // Set suppress only for opus (primary) — simulates executeEntry behavior
     processor.suppressAutoResume('t1', 'opus');
     // Do NOT set suppress for codex — that's the fix
 
     // Enqueue an entry for codex
-    const codexEntry = enqueueEntry(deps.queue, { targetCats: ['codex'], content: 'codex msg' });
+    const codexEntry = enqueueEntry(deps.queue, { targetAgents: ['codex'], content: 'codex msg' });
     deps.queue.backfillMessageId('t1', 'u1', codexEntry.id, 'msg-codex');
 
-    // codex invocation completes with canceled_by_user (new per-cat cancel)
+    // codex invocation completes with canceled_by_user (new per-agent cancel)
     await processor.onInvocationComplete('t1', 'codex', 'canceled_by_user');
     await new Promise((r) => setTimeout(r, 50));
 
@@ -224,16 +224,16 @@ describe('cancelAll must NOT auto-resume queued entries', () => {
     const codexStatus = remaining.find((e) => e.id === codexEntry.id);
     assert.ok(
       deps.router.routeExecution.mock.callCount() > 0 || (codexStatus && codexStatus.status === 'processing'),
-      'codex must auto-resume — no stale suppress from multi-cat cancelAll',
+      'codex must auto-resume — no stale suppress from multi-agent cancelAll',
     );
   });
 
   // ─────────────────────────────────────────────────────────────────────────
-  // RED TEST 5 (砚砚 regression): single-cat cancel (user_cancel reason)
+  // RED TEST 5 (砚砚 regression): single-agent cancel (user_cancel reason)
   // must NOT install suppress — only cancel_all should suppress.
   // executeEntry distinguishes by abort signal reason.
   // ─────────────────────────────────────────────────────────────────────────
-  it('single-cat user_cancel does NOT install suppress (only cancel_all does)', async () => {
+  it('single-agent user_cancel does NOT install suppress (only cancel_all does)', async () => {
     // Override start() to return a pre-aborted controller with 'user_cancel'
     const abortedController = new AbortController();
     abortedController.abort('user_cancel');
@@ -250,12 +250,12 @@ describe('cancelAll must NOT auto-resume queued entries', () => {
     // Let fire-and-forget settle
     await new Promise((r) => setTimeout(r, 100));
 
-    // entry2 should have been auto-resumed (single-cat cancel = auto-resume)
+    // entry2 should have been auto-resumed (single-agent cancel = auto-resume)
     const remaining = deps.queue.list('t1', 'u1');
     const entry2Status = remaining.find((e) => e.id === entry2.id);
     assert.ok(
       deps.router.routeExecution.mock.callCount() > 1 || (entry2Status && entry2Status.status === 'processing'),
-      'Single-cat user_cancel must still auto-resume — only cancel_all suppresses',
+      'Single-agent user_cancel must still auto-resume — only cancel_all suppresses',
     );
   });
 

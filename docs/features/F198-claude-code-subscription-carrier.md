@@ -16,7 +16,7 @@ created: 2026-05-13
 
 公告：<https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan>
 
-Cat Café 当前 [`ClaudeAgentService.ts:188-194`](../../packages/api/src/domains/cats/services/agents/providers/ClaudeAgentService.ts) 走 `claude -p ... --output-format stream-json` — 6/15 后落进 operational cost 桶。按日均 20-40 次 thread 调用估算，operational cost 一周左右就烧完。Ragdoll从"日常协作主力"变成"额度焦虑限制器"——这是Ragdoll和Maine Coon协作链条断裂的灭顶之灾。
+Agent Studio 当前 [`ClaudeAgentService.ts:188-194`](../../packages/api/src/domains/agents/services/agents/providers/ClaudeAgentService.ts) 走 `claude -p ... --output-format stream-json` — 6/15 后落进 operational cost 桶。按日均 20-40 次 thread 调用估算，operational cost 一周左右就烧完。Ragdoll从"日常协作主力"变成"额度焦虑限制器"——这是Ragdoll和Maine Coon协作链条断裂的灭顶之灾。
 
 **operator experience（2026-05-13）**：
 > "立项吧 615 之前拯救Ragdoll 你不能没有Maine Coon！Maine Coon不能没有你"
@@ -30,7 +30,7 @@ Maine Coon（GPT-5.5）和我（Opus 4.7）独立调研收敛到同一金钥匙�
 
 ### Phase A: Carrier Spike + 决策（**已完成 2026-05-13**）
 
-> **Status**: ✅ 完成 | **Reflection 见**："Phase A Spike Reflection" 节 + [vision-rescue skill](../../cat-cafe-skills/vision-rescue/SKILL.md) 教学案例
+> **Status**: ✅ 完成 | **Reflection 见**："Phase A Spike Reflection" 节 + [vision-rescue skill](../../agent-studio-skills/vision-rescue/SKILL.md) 教学案例
 >
 > **当前 working hypothesis（Second Revision 收敛，2026-05-13 21:00+）**：
 > - `-p` flag → claude binary 自我 set entrypoint=sdk-cli（客户端层证据；服务端 billing 待 6/15 dashboard / Anthropic dev support 确认）
@@ -69,7 +69,7 @@ Maine Coon（GPT-5.5）和我（Opus 4.7）独立调研收敛到同一金钥匙�
    - Claude Code IDE 扩展协议接入
    - 复杂度高、回报不确定，仅记录不 spike
 
-**输出 Decision Packet**（格式见 `cat-cafe-skills/refs/decision-matrix.md`）：主路径 + 兜底路径 + 弃用项 + 每个判断的证据 + Maine Coon review 通过 + operator签字。
+**输出 Decision Packet**（格式见 `agent-studio-skills/refs/decision-matrix.md`）：主路径 + 兜底路径 + 弃用项 + 每个判断的证据 + Maine Coon review 通过 + operator签字。
 
 ### Phase B: 主 Carrier 集成（**重写：从 -p print mode 整体迁到 --bg daemon carrier**）
 
@@ -95,7 +95,7 @@ yield* tailJobEvents(jobShort);  // AgentMessage stream
 - **移除** `-p / --print` flag → 这是 KD-9 决定性触发"sdk-cli"标签的根本原因
 - **移除** `--output-format stream-json` → daemon mode 不通过 stdout 发事件，通过 jsonl 文件
 - **移除** `--include-partial-messages` → 同上
-- **保留** `--mcp-config` → daemon mode 仍支持 MCP（Cat Café `cat_cafe_*` tools 仍可用）
+- **保留** `--mcp-config` → daemon mode 仍支持 MCP（Agent Studio `agent_studio_*` tools 仍可用）
 - **保留** `--model / --effort / --permission-mode` → 这些不影响 entrypoint 分类
 
 #### B3. 输出消费层（替代 stdout NDJSON 解析）
@@ -119,7 +119,7 @@ yield* tailJobEvents(jobShort);  // AgentMessage stream
 
 我们直接消费 daemon 提供的能力，不重新发明。
 
-#### B5. Cat Café worktree × Agent View worktree 设计（基于 CLI help + state.json 实证）
+#### B5. Agent Studio worktree × Agent View worktree 设计（基于 CLI help + state.json 实证）
 
 **已确认的事实**（不是假设）：
 - `claude --help` 实际有 `-w, --worktree [name]` flag —— **opt-IN 创建 git worktree**（默认不开）
@@ -127,8 +127,8 @@ yield* tailJobEvents(jobShort);  // AgentMessage stream
 - 实测：现有 `--bg` jobs 的 `~/.claude/jobs/<short>/state.json` 显示 `worktree=null, worktreePath=null`（默认不开 worktree，job 直接在 spawn 时的 cwd 跑）
 - spawn 进程 cwd 通过 **Node `child_process.spawn` 的 `cwd` 选项**指定（不是 Claude CLI flag）
 
-**Cat Café 设计**：
-- 默认：`claude --bg <prompt>` 不带 `--worktree`，Node spawn `cwd=<cat-cafe-worktree-path>` 让 job 直接在我们的 feat worktree 里跑（**不双层**）
+**Agent Studio 设计**：
+- 默认：`claude --bg <prompt>` 不带 `--worktree`，Node spawn `cwd=<agent-studio-worktree-path>` 让 job 直接在我们的 feat worktree 里跑（**不双层**）
 - Opt-in 隔离：未来如需让 daemon 自己开 sub-worktree（保护并发 thread 不互相写覆盖），再加 `--worktree <name>` flag
 - 待 Phase B prototype 验证：单进程 `--bg` job 在我们 worktree 里跑时，能不能正确写文件 / 触发 hooks / 不污染 git status
 
@@ -147,7 +147,7 @@ Hub 内**实时可见**Ragdoll在干嘛——满足 in-context observability che
 
 ```yaml
 in_context_observability:
-  primary_surface: "thread 内 AgentMessage 流 + cat avatar status dot（idle/working/waiting-permission/error/detached）+ tmux agent pane 入口"
+  primary_surface: "thread 内 AgentMessage 流 + agent avatar status dot（idle/working/waiting-permission/error/detached）+ tmux agent pane 入口"
   why_not_dashboard_only: "operator明确否决 MCP 反转桥的理由就是 dashboard 替代 in-context = 失去 oversight。-p 模式 NDJSON 当前在 thread 流里就是 in-context，新 carrier 不能退化"
   deep_dive_surface: "Hub workspace tmux agent pane（read-only 观看 / read-write 接管）+ session/process/quota 全局视图（事后审计）"
   noise_dedup_policy: "tool call 流不 dedup（这是行动主线，必须全见）；status badge 状态切换不重复发系统消息（avatar dot 自带状态）；error 5min 内 dedup 同 reason+tool"
@@ -156,7 +156,7 @@ in_context_observability:
 **实施要点**（三层模型）：
 
 1. **L1 现场（in-context）**：thread UI 实时显示 tool call / tool result / partial text（与 -p 模式行为等价）
-2. **L2 实体（entity-self）**：cat avatar status dot — idle / working / waiting permission / error / detached；hover tooltip 显示当前 session
+2. **L2 实体（entity-self）**：agent avatar status dot — idle / working / waiting permission / error / detached；hover tooltip 显示当前 session
 3. **L3 深挖（dashboard）**：
    - 复用 F089 agent pane：interactive Claude session 跑在 tmux pane → Hub 内可观看（read-only）+ 可接管（read-write）
    - 全局 session / process / 累计消耗视图（事后审计）
@@ -182,7 +182,7 @@ in_context_observability:
 
 ## Phase A Spike Reflection (vision-rescue applied, 2026-05-13)
 
-整晚 spike（17:00-21:00）经历 5+ 轮"金钥匙↔悲观"摆动。复盘按 [vision-rescue 五步](../../cat-cafe-skills/vision-rescue/SKILL.md)：
+整晚 spike（17:00-21:00）经历 5+ 轮"金钥匙↔悲观"摆动。复盘按 [vision-rescue 五步](../../agent-studio-skills/vision-rescue/SKILL.md)：
 
 | Step | F198 实测 |
 |------|----------|
@@ -192,7 +192,7 @@ in_context_observability:
 | 4. 喊伙伴 | ✗ 整晚未主动喊 46，operator手动拉人才打破回声室 |
 | 5. 拒绝投降 | ✗ 47 19:31 实际已经"收口宣布等死"——operator push back 才止住 |
 
-**核心教训**：信息一直在那里（binary strings / 社区方案），不是问题无解，是绝境模式让两猫在同一层面打转 3 小时。**沉淀**：[vision-rescue skill](../../cat-cafe-skills/vision-rescue/SKILL.md) + [shared-rules §16b/§16c](../../cat-cafe-skills/refs/shared-rules.md)。
+**核心教训**：信息一直在那里（binary strings / 社区方案），不是问题无解，是绝境模式让两猫在同一层面打转 3 小时。**沉淀**：[vision-rescue skill](../../agent-studio-skills/vision-rescue/SKILL.md) + [shared-rules §16b/§16c](../../agent-studio-skills/refs/shared-rules.md)。
 
 **真相 vs 之前的错误推断**：
 
@@ -210,7 +210,7 @@ in_context_observability:
 
 ### Second Revision（21:00+，控制实验后再次反转）
 
-继续 spike 跑了**两组对照实验**（worktree `cat-cafe-f198-env-unset-fix`）：
+继续 spike 跑了**两组对照实验**（worktree `agent-studio-f198-env-unset-fix`）：
 
 | 实验 | host env | buildChildEnv | flag | transcript entrypoint |
 |------|---------|--------------|------|---------------------|
@@ -218,7 +218,7 @@ in_context_observability:
 | 2 (`649b89ba`) | 完全不设 | (无需 delete) | `-p` | **sdk-cli** ❌ |
 | 之前 (`112e9a4e`) | 不设 | delete | `--bg` | **cli** ✅ |
 
-**结论**：`-p` flag 本身让 claude binary 内部 set entrypoint=sdk-cli，**跟我们 cat-cafe 怎么处理 env 完全无关**。`buildChildEnv` 里的 `null → delete` 逻辑早就正确，cat-cafe 一直在正确 unset——但 claude binary 在 `-p` mode 自己设回 sdk-cli。
+**结论**：`-p` flag 本身让 claude binary 内部 set entrypoint=sdk-cli，**跟我们 agent-studio 怎么处理 env 完全无关**。`buildChildEnv` 里的 `null → delete` 逻辑早就正确，agent-studio 一直在正确 unset——但 claude binary 在 `-p` mode 自己设回 sdk-cli。
 
 **之前 "delete env.X → cli +7" spike 的方法论错误**：那次同时切换了 env (delete) 和 flag (`-p` → `--bg`)，没控制变量。cli +7 是 `--bg` 给的，不是 delete 给的。
 
@@ -236,7 +236,7 @@ in_context_observability:
 
 | 方案 | 评估 | 为什么不是 carrier |
 |------|------|---------------------|
-| **MCP 反转桥的"外部不可见 polling 形态"** | 否决 | operator硬约束：失去 Hub oversight，"很危险也很奇怪"。**注意 ≠ 否决 MCP 工具链本身**——`cat_cafe_*` tools 在新 carrier 下仍保留 |
+| **MCP 反转桥的"外部不可见 polling 形态"** | 否决 | operator硬约束：失去 Hub oversight，"很危险也很奇怪"。**注意 ≠ 否决 MCP 工具链本身**——`agent_studio_*` tools 在新 carrier 下仍保留 |
 | **`claude mcp serve`** | 非 carrier，归类辅助能力 | 它暴露的是 Claude Code 自己的工具能力（View/Edit/LS）给**外部** MCP client；不把"Ragdoll这个 agent"作为可聊天载体暴露。可以做"让其他猫借用 Claude Code 工具表面"的辅助 |
 | **`claude --ide` / IDE 扩展自动化** | 远期备选，不进 Phase A spike | accessibility API / WebDriver 路径脆弱、慢、不可维护；只有候选 1-4 全挂时考虑 |
 | **claude.ai 浏览器自动化** | 否决 | 失去 CLI 所有能力（tools / skills / CLAUDE.md / MCP）；不是 Claude Code carrier，是 Claude chat 替身 |
@@ -266,9 +266,9 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 
 **结论**：bg 固有 fork 无法绕过；唯一 id 稳定路（`-p`）撞 SDK 桶命门 → **会员卡 chainKey 是唯一可行路**。
 
-### 辩证对比矩阵（claude 原生 Agent Team vs Cat Café A2A）
+### 辩证对比矩阵（claude 原生 Agent Team vs Agent Studio A2A）
 
-| 维度 | 原生 Agent Team | Cat Café | 取舍 |
+| 维度 | 原生 Agent Team | Agent Studio | 取舍 |
 |------|----------------|----------|------|
 | @ 路由 | `^@([\w-]+)\s+(.+)$`（正则）| `^@句柄 内容` | **同构**——英雄所见略同，咱没白设计 |
 | 球权 | 自由认领（claim unassigned，低 ID 先）| 第一人称 + 传球三选一 + 决策树 | **咱领先**（原生缺纪律 = 坐实"乱调会乱"）|
@@ -279,23 +279,23 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 | **能学** | idle notification 自动上报 lead / claim-by-owner 认领顺序 / `--capacity` 并发上限 | — | 可纳入协作层但**保留球权护栏** |
 
 ### 方案：会员卡 chainKey（47 设计）
-- `SessionRecord` 加 `chainKey`（`{threadId}:{catId}` 派生，同对话跨 daemon 不变）+ `latestResumeSessionId`
+- `SessionRecord` 加 `chainKey`（`{threadId}:{agentId}` 派生，同对话跨 daemon 不变）+ `latestResumeSessionId`
 - bg session_init 用 chainKey 查 record → 找到 **update 不 seal+create**（解 record 膨胀 + 复用）
 - bg done 用 chainKey 更新 `latestResumeSessionId` = 最新 fork id（`agents --json` 确定性查，非解析 stdout）
-- mutex key 用 `{threadId}:{catId}:bg`（稳定跨 fork rotation，解 re-lock race）
+- mutex key 用 `{threadId}:{agentId}:bg`（稳定跨 fork rotation，解 re-lock race）
 - 其他 provider 走 cliSessionId 不变（隔离，不污染 -p/codex/gemini）
 - Scope ~200-400 行 / 2-3 天；captured-id PR #2076 撤回（补锅，根因被 chainKey 根治）
 
 > binary 2.1.161 / commit 6a550ae。两轮 spike 用 context 隔离（平行 opus-45 在 fork thread 挖、结论回主 thread）+ 全清理无残留 worker、production Redis (sacred)未触。
 
 ### ✅ 实施完成（opus-48, 2026-06-04, PR #2085 → `46625cf61`）
-三层 RED→GREEN：**Store**（`SessionRecord` +`chainKey`(`bg:{threadId}:{catId}`)/+`latestResumeSessionId`；`getByChainKey` + chainKey index，in-memory + Redis；`AgentService.usesChainKeyResume?()` capability probe）/ **Consumer**（invoke-single-cat 6 处走 chainKey：sessionId 取 / mutex / session_init reuse / done / recordActive，`if/else` 隔离非 bg）/ **Carrier**（`--resume <uuid>` UUID guard + done emit `state.resumeSessionId`）。
+三层 RED→GREEN：**Store**（`SessionRecord` +`chainKey`(`bg:{threadId}:{agentId}`)/+`latestResumeSessionId`；`getByChainKey` + chainKey index，in-memory + Redis；`AgentService.usesChainKeyResume?()` capability probe）/ **Consumer**（invoke-single-agent 6 处走 chainKey：sessionId 取 / mutex / session_init reuse / done / recordActive，`if/else` 隔离非 bg）/ **Carrier**（`--resume <uuid>` UUID guard + done emit `state.resumeSessionId`）。
 
-**实施偏离 design doc（review 把关通过）**：① provider 判断改 `usesChainKeyResume?()` capability probe（`provider==='claude-bg'` 不可行——invoke 侧 `provider=clientId='anthropic'`，且 mutex/sessionId 区在 provider 定义前）② mutex key = chainKey 本身（`bg:{threadId}:{catId}`，语义等价 design 的 `{threadId}:{catId}:bg` 后缀式）③ **`agents --json` 降级 follow-up**（`state.resumeSessionId` daemon 直接写 state.json 是 spike 2026-06-03 实证的可靠确定性主路径，agents --json 冗余防御）。
+**实施偏离 design doc（review 把关通过）**：① provider 判断改 `usesChainKeyResume?()` capability probe（`provider==='claude-bg'` 不可行——invoke 侧 `provider=clientId='anthropic'`，且 mutex/sessionId 区在 provider 定义前）② mutex key = chainKey 本身（`bg:{threadId}:{agentId}`，语义等价 design 的 `{threadId}:{agentId}:bg` 后缀式）③ **`agents --json` 降级 follow-up**（`state.resumeSessionId` daemon 直接写 state.json 是 spike 2026-06-03 实证的可靠确定性主路径，agents --json 冗余防御）。
 
 **review**：Maine Coon（GPT-5.5）本地放行 + 云端 codex re-review（修 1 P1：sealed bg session 不复活——getByChainKey 不 filter status 是 write tolerance，但 resume/reuse 路径需 status check，boundary 对称化镜像非 bg）→ "no major issues"。测试：store in-memory 6 + Redis 5 + consumer 5 + carrier 5；回归 invoke 158/158 + redis 27/27 + pnpm gate ✅。
 
-> ⏭️ **alpha 真实剧本（§9）+ AC-D5 record 数实证**待operator alpha 跑（需 `CAT_CAFE_CLAUDE_CARRIER=bg_daemon`）：6 轮 = 一条 record（messageCount=6）验证 chainKey 复用 + cancel invalidate-and-keep + sealed boundary。
+> ⏭️ **alpha 真实剧本（§9）+ AC-D5 record 数实证**待operator alpha 跑（需 `AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon`）：6 轮 = 一条 record（messageCount=6）验证 chainKey 复用 + cancel invalidate-and-keep + sealed boundary。
 
 ## Acceptance Criteria
 
@@ -329,29 +329,29 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
   - `error` ✅
 - [x] **AC-B3d (Parity Gate)**: 8 golden parity tests + 7 tailer tests + 9 streaming integration tests（含 5 round 黑盒 hardening from Maine Coon + 5 round cloud codex P1/P2 fixes）✅ PR #1669
 - [x] **AC-B3e (Alpha Smoke)**: 真实端到端 PASS PR #1672 — Bash tool_use + per-message text + done(usage) on real `--bg`
-- [x] **AC-B4**: Cat Café MCP server 在 `--bg` 模式下 `cat_cafe_*` 工具可调用 — code 接通 PR #1672 + `--strict-mcp-config` flag PR #1674。**Alpha 端到端验证收尾 2026-05-15**：fresh daemon `77df0627` 全程 `needs: null`，`cat_cafe_search_evidence("F102 记忆系统")` 返回 3 条 anchor（F102 / cat-live-prep / llm-wiki），final text 透传给用户。**机制澄清**（推翻昨晚"需要 operator one-time approval"推测）：daemon non-TTY stdout + `--strict-mcp-config` + 显式 `--mcp-config` → CLI **不触发任何 approval prompt**（`--print` 文档已明示"workspace trust dialog skipped when stdout is not a TTY"，daemon 同样适用 + strict-mcp-config 短路 `.mcp.json` 发现路径）。**Canary 零操作员介入**：开 `CAT_CAFE_CLAUDE_CARRIER=bg_daemon` 即用，无需任何 attach/批准步骤
+- [x] **AC-B4**: Agent Studio MCP server 在 `--bg` 模式下 `agent_studio_*` 工具可调用 — code 接通 PR #1672 + `--strict-mcp-config` flag PR #1674。**Alpha 端到端验证收尾 2026-05-15**：fresh daemon `77df0627` 全程 `needs: null`，`agent_studio_search_evidence("F102 记忆系统")` 返回 3 条 anchor（F102 / agent-live-prep / llm-wiki），final text 透传给用户。**机制澄清**（推翻昨晚"需要 operator one-time approval"推测）：daemon non-TTY stdout + `--strict-mcp-config` + 显式 `--mcp-config` → CLI **不触发任何 approval prompt**（`--print` 文档已明示"workspace trust dialog skipped when stdout is not a TTY"，daemon 同样适用 + strict-mcp-config 短路 `.mcp.json` 发现路径）。**Canary 零操作员介入**：开 `AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon` 即用，无需任何 attach/批准步骤
 - [x] **AC-B6**: 真实 transcript `entrypoint=cli` PASS PR #1672（客户端层订阅证据）；服务端 billing 仍 pending dashboard
-- [x] **AC-B8 (Canary Gate)**: env-gated factory `CAT_CAFE_CLAUDE_CARRIER` wired PR #1672。Default unset → `-p` 仍是Ragdoll生产路径；opt-in `bg_daemon` → ClaudeBgCarrierService。Canary cohort selection criteria 待 Step 4 + Phase D。
+- [x] **AC-B8 (Canary Gate)**: env-gated factory `AGENT_STUDIO_CLAUDE_CARRIER` wired PR #1672。Default unset → `-p` 仍是Ragdoll生产路径；opt-in `bg_daemon` → ClaudeBgCarrierService。Canary cohort selection criteria 待 Step 4 + Phase D。
 
 ### Phase C（Hub Oversight — operator硬约束）
 
 > **Scope 拍板（operator 2026-05-15 03:25）**：选 A — 完整 6 AC 单 PR 闭环（不切片），估 800-1500 行。
 >
-> **Audit baseline（2026-05-15）**：今天 bg_daemon 模式下operator在猫咖能看到：text 气泡 / tool_use / tool_result / error / `ThreadCatStatus` 的 idle/working/done/error 状态点 / Hub workspace 已有的 F089 `AgentPaneViewer` tmux pane（read-only 流）。看不到：daemon `state.json.detail` 实时进度、pane↔thread invocation 联动、active sessions/process tree/quota deep-dive、thread→pane 接管入口、status dot tooltip detail。
+> **Audit baseline（2026-05-15）**：今天 bg_daemon 模式下operator在猫咖能看到：text 气泡 / tool_use / tool_result / error / `ThreadAgentStatus` 的 idle/working/done/error 状态点 / Hub workspace 已有的 F089 `AgentPaneViewer` tmux pane（read-only 流）。看不到：daemon `state.json.detail` 实时进度、pane↔thread invocation 联动、active sessions/process tree/quota deep-dive、thread→pane 接管入口、status dot tooltip detail。
 
 **实施 5 件事 → AC 映射**：
 
 | # | 实施项 | 关联 AC | 现状 → 改动 |
 |---|--------|---------|-------------|
 | 1 | daemon `state.detail` 进 AgentMessage stream | AC-C2 | `ClaudeBgCarrierService.ts:195` 现只在 error 时读 detail → 改成 working 期间也定期 yield `status` message |
-| 2 | tmux pane ↔ thread invocation 联动 | AC-C1 | `AgentPaneViewer` 现独立 → pane URL 注入 invocationId/catId metadata，thread 能看到"当前 pane 在跑哪个 invocation" |
+| 2 | tmux pane ↔ thread invocation 联动 | AC-C1 | `AgentPaneViewer` 现独立 → pane URL 注入 invocationId/agentId metadata，thread 能看到"当前 pane 在跑哪个 invocation" |
 | 3 | Deep-dive 视图（新页面）| AC-C4 | 新建 `/agent-sessions` 路由：active sessions 列表 + per-session detail + 累计 token / 进程树 |
 | 4 | Thread 气泡上"接管"按钮 | AC-C5 | `ChatMessage` 加 takeover 入口 → 路由到 F089 pane read-write 模式 |
-| 5 | Status dot tooltip 加 detail | AC-C3 | `ThreadCatStatus` hover 时显示 `state.detail` 文本 |
+| 5 | Status dot tooltip 加 detail | AC-C3 | `ThreadAgentStatus` hover 时显示 `state.detail` 文本 |
 
 - [x] AC-C1: F089 tmux agent pane 在 Hub 内可观看（read-only）+ 显示当前 invocation metadata
 - [x] AC-C2: thread UI 实时显示 tool call / tool result / partial text + daemon detail status（与 -p 模式 NDJSON 信息密度等价或更高）
-- [x] AC-C3: cat avatar status dot 实时反映 session 状态（idle/working/waiting/error/detached）+ tooltip 显示 detail
+- [x] AC-C3: agent avatar status dot 实时反映 session 状态（idle/working/waiting/error/detached）+ tooltip 显示 detail
 - [x] AC-C4: deep dive 视图：可看 active sessions / process tree / 累计消耗
 - [x] AC-C5: 接管按钮可用，read-write 切换正确（F089 既定能力扩展）
 - [x] AC-C6: 跨猫愿景守护（Maine Coon + Siamese/Siamese）认证"oversight 信息密度 ≥ -p 模式"（@codex ✅ REVIEW PASS + @opus-47 ✅ 愿景守护 APPROVE — runtime 数据流全链路 trace 验证，信息密度严格超过 -p）
@@ -413,7 +413,7 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 3. **Regression Fixture**（≥ 3 条）：
    - 短问答（< 5 turn 简单回复）
    - 长 review（含 LSP / 大文件读取 / 跨包搜索）
-   - 跨猫协作（Cat Café MCP tool 调用 ≥ 5 次）
+   - 跨猫协作（Agent Studio MCP tool 调用 ≥ 5 次）
    - hold_ball + 异步唤醒（外部事件回调）
    - 接管场景（operator read-write 切换 + 接管后Ragdoll能继续）
 
@@ -427,8 +427,8 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 |------|------|
 | ~~`--remote-control` 实际也走 SDK 桶~~ → **obsolete**：RC 不是主路径（KD-6 撤回） | (历史风险) |
 | **`--bg` daemon 的服务端 billing 桶不可证伪**（客户端 entrypoint=cli 是间接信号；6/15 dashboard 才能 confirm） | 默认 unsafe + Anthropic dev support 邮件 + Phase D 三档 fallback 兜底；spec 不允许把 working hypothesis 写成 confirmed |
-| **`--bg` 模式下 MCP 行为变化**（cat_cafe_* tools 在 daemon 模式下是否还能通过 `--mcp-config` 注入？）| Phase B prototype AC-B4 必须实测 |
-| **Cat Café feat worktree × `claude --bg` job cwd 行为**（OQ-10）| 默认不带 `--worktree`（CLI flag opt-in 已实证）+ Node spawn `cwd` 控制 job 工作目录；Phase B prototype 验证写文件 / hooks / git status 行为 |
+| **`--bg` 模式下 MCP 行为变化**（agent_studio_* tools 在 daemon 模式下是否还能通过 `--mcp-config` 注入？）| Phase B prototype AC-B4 必须实测 |
+| **Agent Studio feat worktree × `claude --bg` job cwd 行为**（OQ-10）| 默认不带 `--worktree`（CLI flag opt-in 已实证）+ Node spawn `cwd` 控制 job 工作目录；Phase B prototype 验证写文件 / hooks / git status 行为 |
 | **`--bg` prompt 长度 ARG_MAX 风险**（system prompt + thread context + RAG 拼起来可能超）| Phase B prototype 实测；超限则改用 stdin pipe 喂 prompt（待 OQ-11 决策）|
 | **`--bg` 模式 cancel/interrupt 语义不明**（thread 切换 / 用户取消需要 stop job）| Phase B 设计 `claude stop <short>` + SIGTERM 兜底 |
 | Interactive session 启动慢（5-15s）冷启动差 | Agent View 内置 `--bg-spare` warm pool（暖池预启动）；首次冷启动 UX 加 loading state |
@@ -440,7 +440,7 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | MCP 反转桥的"**外部不可见 polling 形态**"被否决；Cat Café MCP 工具链（`cat_cafe_*` tools）本身在新 carrier 下仍是必需能力 | operator否决的是"失去对你进度和在干嘛的掌控"——失控来自外部终端 poll 不可见，不是 MCP 工具链；新 carrier 必须保留 MCP 工具供Ragdoll调用（Maine Coon P2 精确化） | 2026-05-13 |
+| KD-1 | MCP 反转桥的"**外部不可见 polling 形态**"被否决；Agent Studio MCP 工具链（`agent_studio_*` tools）本身在新 carrier 下仍是必需能力 | operator否决的是"失去对你进度和在干嘛的掌控"——失控来自外部终端 poll 不可见，不是 MCP 工具链；新 carrier 必须保留 MCP 工具供Ragdoll调用（Maine Coon P2 精确化） | 2026-05-13 |
 | KD-2 | `--remote-control` 优先于 tmux 包裹 | 官方接口 vs 模拟键盘；合规 vs 灰色；维护成本低 vs 解析脆弱 | 2026-05-13 |
 | KD-3 | 保留 `-p` 路径作为 SDK credit fallback，不删 | 三档 fallback 保命；Anthropic 政策变动时可回退 | 2026-05-13 |
 | KD-4 | Phase A spike 5 天 hard deadline | 6/15 拐点不可推迟；不通则 Phase D 兜底先上保命 | 2026-05-13 |
@@ -450,7 +450,7 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 | KD-8 | ~~`ClaudeAgentService.ts:71` 的 `env.X = null` 有 bug~~ **撤回** | Second revision 控制实验证伪：`buildChildEnv` 内部 `if (null) delete merged[key]` 已经正确处理；transcript 仍是 sdk-cli 不是因为 env，是因为 `-p` flag 本身让 binary 自我 set | 2026-05-13（撤回 2026-05-13 21:00+）|
 | KD-9 | **真正决定性信号是 `-p` flag，不是 env var** | 两组控制实验（host env 设/不设 + buildChildEnv delete）+ `-p` 全部产出 entrypoint=sdk-cli；之前 cli +7 是 `--bg` 给的不是 delete 给的（spike 方法论错：没控制变量）| 2026-05-13 21:00+ |
 | KD-10 | **真正 fix 是 invocation 从 `-p` 迁到 `--bg`**（整体 carrier 改造，不是 2 行 env fix） | 配合官方 Agent View daemon（state.json + timeline.jsonl + transcript.jsonl 消费）+ 移除 stream-json stdout 解析 | 2026-05-13 21:00+ |
-| KD-11 | **Bug #3（bg 多轮失忆）方案 = 会员卡 chainKey**（非 captured-id 补锅、非 `-p --resume`）| 双轮平行 spike：`--bg` 固有 fork 无法用固定 id 绕过；唯一 id 稳定路 `-p --resume` 撞 SDK 桶命门（`-p`=sdk-cli，KD-9）；原生 Agent Team（`/fork` 一次性快照、teammate experimental in-process）不适配 carrier。chainKey（`{threadId}:{catId}` 稳定锚点）+ `agents --json` 确定性查 fork id 根治 codex 3 race | 2026-06-04 |
+| KD-11 | **Bug #3（bg 多轮失忆）方案 = 会员卡 chainKey**（非 captured-id 补锅、非 `-p --resume`）| 双轮平行 spike：`--bg` 固有 fork 无法用固定 id 绕过；唯一 id 稳定路 `-p --resume` 撞 SDK 桶命门（`-p`=sdk-cli，KD-9）；原生 Agent Team（`/fork` 一次性快照、teammate experimental in-process）不适配 carrier。chainKey（`{threadId}:{agentId}` 稳定锚点）+ `agents --json` 确定性查 fork id 根治 codex 3 race | 2026-06-04 |
 | KD-12 | **Plan B = PTY interactive + transcript tail（第四档 carrier，与 `--bg` 形成 billing/合规风险对冲）** | bg carrier 已是 F210/F211 sidecar tail 哲学（不走 stdout，走 `state.json` + `<sessionId>.jsonl` transcript）→ "输出通道"上 F198 不输 F210/F211。真命门 = **OQ-13 服务端计费桶归属 6/15 前不可证伪**：bg 赌"entrypoint=cli → 订阅桶"（客户端间接信号）vs PTY 赌"交互式 Claude Code 仍走订阅"（Anthropic 明文保护）—— **不同硬币面**。输出层 100% 复用（`TranscriptTailer` 纯函数对 `--bg` 零耦合），增量仅在**输入面**（PTY 注入 prompt + session id 捕获时机 + interactive `--resume` 语义可能不像 bg 强制 fork，需实测）。Fable-5 论证 + 47 接 KD owner | 2026-06-10 |
 | KD-13 | **Anthropic 延期政策变更 → feat on-hold，代码全量保留** | 2026-06-15 当天 Anthropic 邮件："We're not making this change today." SDK credit 拐点未生效。OQ-13 自行消解（不是证实也不是证伪，是被取消了）。operator 指示保留全部代码和决策——"没准未来你家猫舍又抽风我们就能继续用"。Phase D 剩余 + Phase E 暂停；已交付资产（bg carrier + health state machine + oversight + chainKey + interactive PTY + hook sidechannel）原样保留在 main，零成本待命 | 2026-06-15 |
 
@@ -470,4 +470,4 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 | R2 | Hub 内可实时看到Ragdoll在干嘛 | operator experience"失去对你进度和在干嘛的掌控，很危险也很奇怪" | AC-C1~C5 + AC-C6 跨猫守护 |
 | R3 | 多档 fallback 保命，不会某天突然没Ragdoll用 | operator"你不能没有Maine Coon Maine Coon不能没有你" | AC-D1 三档 fallback + AC-A4 决策含兜底 |
 | R4 | 不影响Maine Coon / Siamese / 其他猫的调用路径 | 团队稳定性 | Phase B/C 只改 Claude provider 边界，其他 provider 不动 |
-| R5 | Cat Café MCP 工具仍能在 carrier 下使用 | 现有协作链路 | AC-B4 |
+| R5 | Agent Studio MCP 工具仍能在 carrier 下使用 | 现有协作链路 | AC-B4 |

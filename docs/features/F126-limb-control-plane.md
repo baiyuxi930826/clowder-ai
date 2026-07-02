@@ -6,7 +6,7 @@ doc_kind: spec
 created: 2026-03-16
 ---
 
-# F126: 四肢控制面 — Cat Café Limb Control Plane
+# F126: 四肢控制面 — Agent Studio Limb Control Plane
 
 > **Status**: in-progress | **Owner**: Ragdoll | **Priority**: P1
 
@@ -14,13 +14,13 @@ created: 2026-03-16
 
 operator 2026-03-16 在三猫 OpenClaw Node 研讨中指出：
 
-> "你们这群小笨蛋想浅了。他们会想要——如果你们这一群猫猫军团，你们要如何管理多个不同的四肢？你们如何在 Mac 上管理一堆其他的 Windows 节点？"
+> "你们这群小笨蛋想浅了。他们会想要——如果你们这一群智能体军团，你们要如何管理多个不同的四肢？你们如何在 Mac 上管理一堆其他的 Windows 节点？"
 
-> "你们这一群猫猫，类似于一个大脑，每只猫都是一个灵魂议会的议员！虽然有自己不同的看法，但是都住在猫咖这个大脑里。"
+> "你们这一群智能体，类似于一个大脑，每个智能体都是一个灵魂议会的议员！虽然有自己不同的看法，但是都住在猫咖这个大脑里。"
 
-**核心模型**：Cat Café = 一个大脑（灵魂议会，多猫议员）→ 需要管理 M 个四肢（外部设备/节点）。这是 OpenClaw `1 brain → N limbs` 的升级版：`1 brain (N cats) → M limbs`。
+**核心模型**：Agent Studio = 一个大脑（灵魂议会，多猫议员）→ 需要管理 M 个四肢（外部设备/节点）。这是 OpenClaw `1 brain → N limbs` 的升级版：`1 brain (N agents) → M limbs`。
 
-**猫猫是议员，不是 Node。** F126 聚焦**四肢侧**的抽象与管理，不重构现有猫 Provider 内部实现。
+**智能体是议员，不是 Node。** F126 聚焦**四肢侧**的抽象与管理，不重构现有猫 Provider 内部实现。
 
 **四个已确认的缺陷**（Ragdoll分析，operator确认"完全都是我们需要优化的"）：
 
@@ -38,7 +38,7 @@ operator 2026-03-16 在三猫 OpenClaw Node 研讨中指出：
 ### 正确模型（operator定义）
 
 ```
-Cat Café（大脑 / 灵魂议会）
+Agent Studio（大脑 / 灵魂议会）
 ├── Ragdoll（议员：架构）
 ├── Maine Coon（议员：安全审查）
 ├── Siamese（议员：设计）
@@ -54,25 +54,25 @@ Cat Café（大脑 / 灵魂议会）
      └── Browser Farm  ← 四肢 (automation)
 ```
 
-**与 OpenClaw 的区别**：OpenClaw 是 1 agent × N nodes（简单，无竞争）。我们是 1 brain (N cats) × M limbs（多猫共享四肢，需要调度和仲裁）。N×M 编排是行业未解问题（OpenClaw/LangGraph/CrewAI/A2A 都未完整解决），我们做了会是独特贡献。
+**与 OpenClaw 的区别**：OpenClaw 是 1 agent × N nodes（简单，无竞争）。我们是 1 brain (N agents) × M limbs（多猫共享四肢，需要调度和仲裁）。N×M 编排是行业未解问题（OpenClaw/LangGraph/CrewAI/A2A 都未完整解决），我们做了会是独特贡献。
 
-### 三协议定位与 Cat Café 选型（KD-8/9 基线）
+### 三协议定位与 Agent Studio 选型（KD-8/9 基线）
 
-| 协议 | 全称 | 发起方 | 解决什么 | 类比 | Cat Café 需要？ |
+| 协议 | 全称 | 发起方 | 解决什么 | 类比 | Agent Studio 需要？ |
 |------|------|--------|---------|------|----------------|
-| **MCP** | Model Context Protocol | Anthropic (2024.11) | Agent ↔ 工具/数据 | USB-C | ✅ **已在用**（猫猫的工具全是 MCP） |
-| **A2A** | Agent-to-Agent Protocol | Google (2025.04) | Agent ↔ Agent | HTTP | ✅ **Phase C 必须**（猫猫指挥远程 Agent） |
+| **MCP** | Model Context Protocol | Anthropic (2024.11) | Agent ↔ 工具/数据 | USB-C | ✅ **已在用**（智能体的工具全是 MCP） |
+| **A2A** | Agent-to-Agent Protocol | Google (2025.04) | Agent ↔ Agent | HTTP | ✅ **Phase C 必须**（智能体指挥远程 Agent） |
 | **ACP** | Agent Client Protocol | JetBrains + Zed (2025.06) | IDE ↔ Agent | 显示器接口 | ⚠️ **F126 不涉及**（方向相反，见下） |
 
 **为什么 F126 不涉及 ACP**：
-- F126 是"大脑伸出四肢去控制外部"（猫猫 → 设备/Agent）
-- ACP 是"外部 IDE 伸手进来用猫猫"（IDE → 猫猫），方向反了
+- F126 是"大脑伸出四肢去控制外部"（智能体 → 设备/Agent）
+- ACP 是"外部 IDE 伸手进来用智能体"（IDE → 智能体），方向反了
 - ACP 的场景是：华子工程师在 JetBrains 里直接 @Ragdoll 写代码——有价值但是独立方向，不在 F126 scope
 
 **两种四肢的协议选择**：
 - 哑四肢（iPhone camera、GPU）→ **MCP**（agent 调工具，单向）
 - 有脑四肢（Windows 上的远程 Agent）→ **A2A**（agent 与 agent 对话，双向）
-- 猫猫调其他平台的猫猫 → **A2A**（不管对方在哪，Agent↔Agent = A2A）
+- 智能体调其他平台的智能体 → **A2A**（不管对方在哪，Agent↔Agent = A2A）
 
 ### Phase A: 四肢抽象 + Capability Registry + Basic Presence
 
@@ -88,7 +88,7 @@ Cat Café（大脑 / 灵魂议会）
    - `commands`: 精确命令白名单（`["camera.snap", "browser.navigate", "exec.run"]`）
    - `permissions`: 细粒度开关（运行时可调）
    - **静态/动态分层**：`capabilities.json` 继续作为静态配置真相源（F041 基线），live registry 是运行时真相源，两者职责分离不混写
-   - **Schema 预留 per-cat 权限维度**：Registry 从一开始就包含 `catId × nodeId × capability` 三维 schema，避免后续迁移
+   - **Schema 预留 per-agent 权限维度**：Registry 从一开始就包含 `agentId × nodeId × capability` 三维 schema，避免后续迁移
 
 3. **Basic Presence**（与 F118 Watchdog 同 PR 级别整合）
    - 心跳机制（15s tick，参考 OpenClaw）
@@ -116,17 +116,17 @@ Cat Café（大脑 / 灵魂议会）
    - 优先级 + 抢占 + 公平性策略
 
 3. **Limb Access Policy**（F126 scope 内的权限子集）
-   - 三维权限矩阵：`catId × nodeId × capability`
+   - 三维权限矩阵：`agentId × nodeId × capability`
    - **三级授权模型**：
      - `free`：低风险能力，无需审批（如查询设备状态）
      - `leased`：独占资源，自动租约管理
      - `gated`：高风险能力，需operator审批（如生产部署、删除数据）
-   - 注：全局 per-cat tool policy（`group:fs/runtime/memory` 等 tool family allow/deny）独立于 F126 推进
+   - 注：全局 per-agent tool policy（`group:fs/runtime/memory` 等 tool family allow/deny）独立于 F126 推进
 
 4. **Artifact/Action Log**（可审计的产物追踪）
    - 每次四肢调用记录 provenance，最小字段集：
      - `requestId`, `invocationId`, `leaseId`
-     - `catId`, `nodeId`, `capability`
+     - `agentId`, `nodeId`, `capability`
      - `artifactUri` / `artifactPath`
      - `status` (pending/running/completed/failed)
      - `startedAt`, `endedAt`
@@ -135,7 +135,7 @@ Cat Café（大脑 / 灵魂议会）
 
 ### Phase C: 跨平台 Node 管理
 
-**目标**：Mac 上的 Cat Café 能管理远程 Windows/Linux/移动设备节点。
+**目标**：Mac 上的 Agent Studio 能管理远程 Windows/Linux/移动设备节点。
 
 1. **Remote Node Transport**
    - MCP over HTTP / WebSocket — 复用 MCP 标准协议（不造新轮子）
@@ -163,14 +163,14 @@ Cat Café（大脑 / 灵魂议会）
 
 | # | 共识 |
 |---|------|
-| C1 | Cat Café = 一个大脑（灵魂议会），四肢是外部设备/节点，猫是议员不是 Node |
+| C1 | Agent Studio = 一个大脑（灵魂议会），四肢是外部设备/节点，猫是议员不是 Node |
 | C2 | 不抄 OpenClaw 自定义 WebSocket 协议，用 MCP 标准 |
 | C3 | Capability-based 能力声明和发现值得学 |
 | C4 | Memory lifecycle 补"pre-seal 自动写入"属于 F102 范围 |
 | C5 | F126 聚焦四肢侧抽象，不重构猫 Provider 内部 |
 | C6 | N×M 是行业未解问题，InvocationQueue 复用是 v1 起点非终态 |
 | C7 | Session truth boundary 独立于 F126（F126 只消费 session contract） |
-| C8 | 全局 per-cat tool policy 独立于 F126（F126 只做 limb access policy 子集） |
+| C8 | 全局 per-agent tool policy 独立于 F126（F126 只做 limb access policy 子集） |
 | C9 | `capabilities.json` = 静态配置真相源，live registry = 运行时真相源，分离不混写 |
 | C10 | Runtime 活状态（heartbeat/lease/online）不进 F102/evidence index，只有 policy/lesson/failure pattern 走 marker/materialize |
 
@@ -179,15 +179,15 @@ Cat Café（大脑 / 灵魂议会）
 1. **Fleet Control Plane 4 层骨架**：Registry + Lease/Scheduler + ActionLog + MemorySplit
 2. **Phase A 纠偏**：不应把猫 Provider 重构绑进来，聚焦 `ILimbNode` / `ICapabilityHost`
 3. **Memory split 硬边界**：runtime state 不进 F102，只有 durable knowledge 走 materialize
-4. **Action Log provenance 字段集**：requestId/invocationId/leaseId/catId/nodeId/capability/artifact/status/time/idempotencyKey
+4. **Action Log provenance 字段集**：requestId/invocationId/leaseId/agentId/nodeId/capability/artifact/status/time/idempotencyKey
 
 ### 金渐层 (opencode) 关键贡献
 
-1. **Resource Broker + 三维权限矩阵**：`catId × nodeId × capability` 是 Access Policy 核心数据结构
+1. **Resource Broker + 三维权限矩阵**：`agentId × nodeId × capability` 是 Access Policy 核心数据结构
 2. **N×M 行业独特性**：这是未解问题，我们做了是独有架构贡献
 3. **三级授权模型**：free / leased / gated
 4. **OQ-1 决议**：MCP tool 动态列出（`limb_list_available` + `limb_invoke`），不注入 prompt
-5. **Phase A schema 预留**：Registry 从一开始就包含 per-cat 权限维度，避免后续迁移
+5. **Phase A schema 预留**：Registry 从一开始就包含 per-agent 权限维度，避免后续迁移
 6. **新风险**：AgentService 能力调查 + CapabilityEntry schema 向后兼容
 
 ## Acceptance Criteria
@@ -195,7 +195,7 @@ Cat Café（大脑 / 灵魂议会）
 ### Phase A（四肢抽象 + Capability Registry + Basic Presence）✅
 - [x] AC-A1: 定义 `ILimbNode` 统一接口（register/invoke/healthCheck/deregister），不改动现有猫 Provider
 - [x] AC-A2: Capability Registry 从 `capabilities.json` 演化，静态配置 vs 动态 live registry 职责分离
-- [x] AC-A3: Registry schema 从一开始包含 `catId × nodeId × capability` 三维结构
+- [x] AC-A3: Registry schema 从一开始包含 `agentId × nodeId × capability` 三维结构
 - [x] AC-A4: 新增四肢类型只需实现 `ILimbNode` 接口 + 注册能力
 - [x] AC-A5: `capabilities.json` schema 升级向后兼容（现有 `type: mcp | skill` 不受影响）
 - [x] AC-A6: Basic Presence — 节点状态追踪（online/busy/offline/degraded），离线自动移除能力
@@ -207,7 +207,7 @@ Cat Café（大脑 / 灵魂议会）
 - [x] AC-B1: Lease 机制可防止多猫争用独占资源
 - [x] AC-B2: Lease 过期自动释放（猫 crash/超时不永久锁四肢）
 - [x] AC-B3: Limb Access Policy 实现三级授权（free/leased/gated）
-- [x] AC-B4: Action Log 记录最小 provenance 字段集（requestId/invocationId/leaseId/catId/nodeId/capability/artifactUri/status/startedAt/endedAt/idempotencyKey）
+- [x] AC-B4: Action Log 记录最小 provenance 字段集（requestId/invocationId/leaseId/agentId/nodeId/capability/artifactUri/status/startedAt/endedAt/idempotencyKey）
 - [x] AC-B5: runtime 活状态（heartbeat/lease/online）只进内存，不进 F102/evidence index（Redis 适配是 follow-up）
 
 ### Phase C（跨平台 Node 管理）✅
@@ -218,7 +218,7 @@ Cat Café（大脑 / 灵魂议会）
 ### Phase D（F124 Apple 生态落地）
 - [ ] AC-D1: iPhone 作为 Limb Node 接入，暴露 camera/voice/location 能力
 - [ ] AC-D2: Apple Watch 作为 Limb Node 接入，暴露 haptic/presence 能力
-- [ ] AC-D3: operator可通过 AirPods 语音与猫猫交互
+- [ ] AC-D3: operator可通过 AirPods 语音与智能体交互
 
 ## Dependencies
 
@@ -229,7 +229,7 @@ Cat Café（大脑 / 灵魂议会）
 - **Related**: F124（Apple Ecosystem — Phase D 的应用场景，合并执行）
 - **Blocked by (Phase C)**: F050 Phase 3（A2A/ACP 协议适配 — 远程 Agent 类四肢需要 A2A 协议，MCP 只够哑设备）
 - **Depends on (soft)**: Unified Session Contract（F126 消费，不拥有）
-- **Out of scope**: 全局 per-cat tool policy（tool family allow/deny — 独立推进）
+- **Out of scope**: 全局 per-agent tool policy（tool family allow/deny — 独立推进）
 - **Out of scope**: Agent-Driven UI 泛化（中长期方向，不在 F126 内）
 
 ## Risk
@@ -248,7 +248,7 @@ Cat Café（大脑 / 灵魂议会）
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 猫猫是议员不是 Node——Cat Café 是一个大脑（灵魂议会），四肢是外部设备 | operator定义，多猫协作是核心价值 | 2026-03-16 |
+| KD-1 | 智能体是议员不是 Node——Agent Studio 是一个大脑（灵魂议会），四肢是外部设备 | operator定义，多猫协作是核心价值 | 2026-03-16 |
 | KD-2 | 用 MCP 标准协议做设备接入，不抄 OpenClaw 的自定义 WebSocket 协议 | MCP 已成行业标准（Linux Foundation），不造新轮子 | 2026-03-16 |
 | KD-3 | F126 聚焦四肢侧抽象（ILimbNode），不重构猫 Provider（AgentService） | Maine Coon审阅纠偏：猫是议员不是四肢，scope 分离 | 2026-03-16 |
 | KD-4 | Phase 顺序：A（抽象+Registry+Presence）→ B（调度+权限+审计）→ C（跨平台）→ D（F124） | Maine Coon提议 + 三猫共识：每步终态基座 | 2026-03-16 |
@@ -262,7 +262,7 @@ Cat Café（大脑 / 灵魂议会）
 
 - Phase A: 跨 family review（Maine Coon优先）+ F118 owner 确认 Presence 整合
 - Phase B: 跨 family review
-- Phase C: 架构级 → 猫猫讨论 + operator拍板
+- Phase C: 架构级 → 智能体讨论 + operator拍板
 - Phase D: 与 F124 合并 review
 
 ## 需求点 Checklist
@@ -280,7 +280,7 @@ Cat Café（大脑 / 灵魂议会）
 | Maine Coon：Artifact/Action Log provenance | 最小字段集审计 | AC-B4 |
 | Maine Coon：Memory split 硬边界 | Runtime 不进 F102 | AC-B5 |
 | Maine Coon：静态/动态 Registry 分层 | capabilities.json vs live registry | AC-A2（KD-3）|
-| 金渐层：三维权限矩阵 | catId×nodeId×cap Phase A 预留 | AC-A3 |
+| 金渐层：三维权限矩阵 | agentId×nodeId×cap Phase A 预留 | AC-A3 |
 | 金渐层：三级授权 | free/leased/gated | AC-B3（KD-5）|
 | 金渐层：MCP tool 动态暴露 | limb_list_available + limb_invoke | AC-A8（KD-6）|
 | 金渐层：Schema 向后兼容 | capabilities.json 升级不破坏现有 | AC-A5 |

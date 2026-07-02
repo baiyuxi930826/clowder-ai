@@ -2,15 +2,15 @@ import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 function buildHeaders(): Record<string, string> {
   const headers: Record<string, string> = {};
-  const userId = process.env['CAT_CAFE_USER_ID'];
-  if (userId) headers['x-cat-cafe-user'] = userId;
-  const catId = process.env['CAT_CAFE_CAT_ID'];
-  if (catId) headers['x-cat-id'] = catId;
-  const invocationId = process.env['CAT_CAFE_INVOCATION_ID'];
+  const userId = process.env['AGENT_STUDIO_USER_ID'];
+  if (userId) headers['x-agent-studio-user'] = userId;
+  const agentId = process.env['AGENT_STUDIO_AGENT_ID'];
+  if (agentId) headers['x-agent-id'] = agentId;
+  const invocationId = process.env['AGENT_STUDIO_INVOCATION_ID'];
   if (invocationId) headers['x-callback-invocation-id'] = invocationId;
   headers['content-type'] = 'application/json';
   return headers;
@@ -31,11 +31,11 @@ function emitGameActionTrace(
   extra?: Record<string, unknown>,
 ): void {
   console.error(
-    `[cat-cafe-game-action] ${JSON.stringify({
+    `[agent-studio-game-action] ${JSON.stringify({
       stage,
-      invocationId: process.env['CAT_CAFE_INVOCATION_ID'] ?? null,
-      catId: process.env['CAT_CAFE_CAT_ID'] ?? null,
-      userId: process.env['CAT_CAFE_USER_ID'] ?? null,
+      invocationId: process.env['AGENT_STUDIO_INVOCATION_ID'] ?? null,
+      agentId: process.env['AGENT_STUDIO_AGENT_ID'] ?? null,
+      userId: process.env['AGENT_STUDIO_USER_ID'] ?? null,
       gameId: input.gameId,
       round: input.round,
       phase: input.phase,
@@ -116,7 +116,7 @@ export async function handleSubmitGameAction(input: {
 
 export const gameActionTools = [
   {
-    name: 'cat_cafe_submit_game_action',
+    name: 'agent_studio_submit_game_action',
     description:
       'Submit a game action (kill/guard/divine/vote/speak/last_words). ' +
       'Only use when you are woken up for a game phase that requires your action. ' +

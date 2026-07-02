@@ -12,7 +12,7 @@ created: 2026-03-31
 
 ## Why
 
-当一只猫被 @-mention 冷启动进入一个活跃 thread 时，当前的 `assembleIncrementalContext` 会以 flat 方式投喂最多 200 条 × 10K chars 的原始消息，消耗 160K-216K tokens 的 context 预算，**在猫猫开始思考前就耗尽了大部分上下文窗口**。信噪比极低——绝大多数是中间往返讨论，不是关键决策。
+当一只猫被 @-mention 冷启动进入一个活跃 thread 时，当前的 `assembleIncrementalContext` 会以 flat 方式投喂最多 200 条 × 10K chars 的原始消息，消耗 160K-216K tokens 的 context 预算，**在智能体开始思考前就耗尽了大部分上下文窗口**。信噪比极低——绝大多数是中间往返讨论，不是关键决策。
 
 这是operator当前最大的痛点："增量上下文的传输太胖了"。
 
@@ -41,7 +41,7 @@ operator experience（2026-03-31）：
 
 ### Phase B: Self-Serve Retrieval Enhancement
 
-增强猫猫的主动检索能力，让 L4（self-service）成为真承诺：
+增强智能体的主动检索能力，让 L4（self-service）成为真承诺：
 
 1. **`search_evidence` 加 `threadId` 过滤**：猫可以说"在这个 thread 里搜 Redis CAS"
 2. **`get_thread_context` keyword 升级**：从 substring match 升级为有排序/相关性的检索

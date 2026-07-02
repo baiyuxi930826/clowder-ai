@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { CafeIcon } from './CafeIcons';
+import { StudioIcon } from './StudioIcons';
 
 export type ReportingModeEditValue = 'none' | 'final-only' | 'state-transitions' | 'blocking-ack';
 
@@ -16,11 +16,11 @@ export function EditField({ label, value, onChange, multiline }: EditFieldProps)
   const inputId = useId();
   return (
     <label className="block" htmlFor={inputId}>
-      <span className="text-cafe-muted">{label}:</span>{' '}
+      <span className="text-studio-muted">{label}:</span>{' '}
       {multiline ? (
         <textarea
           id={inputId}
-          className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-cafe-surface-canvas p-1 font-mono text-xs"
+          className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-studio-surface-canvas p-1 font-mono text-xs"
           rows={2}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -29,7 +29,7 @@ export function EditField({ label, value, onChange, multiline }: EditFieldProps)
         <input
           id={inputId}
           type="text"
-          className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-cafe-surface-canvas p-1 font-mono text-xs"
+          className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-studio-surface-canvas p-1 font-mono text-xs"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -61,10 +61,10 @@ export function ReportingModeEdit({
 }) {
   return (
     <label className="block">
-      <span className="text-cafe-muted">回报模式:</span>{' '}
+      <span className="text-studio-muted">回报模式:</span>{' '}
       <select
         aria-label="回报模式"
-        className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-cafe-surface-canvas p-1 text-xs"
+        className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-studio-surface-canvas p-1 text-xs"
         value={value}
         onChange={(e) => onChange(e.target.value as ReportingModeEditValue)}
       >
@@ -93,16 +93,16 @@ export function ProjectPathEdit({
   return (
     <div className="space-y-1">
       {defaultParent && (
-        <div className="rounded border border-[var(--semantic-warning)] bg-[var(--semantic-warning-surface)] px-2 py-1 text-xs text-cafe-secondary">
+        <div className="rounded border border-[var(--semantic-warning)] bg-[var(--semantic-warning-surface)] px-2 py-1 text-xs text-studio-secondary">
           这个子 thread 会进入未分类。请选择项目，或留空表示明确保留未分类。
         </div>
       )}
       {existingProjects.length > 0 && (
         <label className="block">
-          <span className="text-cafe-muted">从已有项目选择:</span>{' '}
+          <span className="text-studio-muted">从已有项目选择:</span>{' '}
           <select
             aria-label="从已有项目选择"
-            className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-cafe-surface-canvas p-1 font-mono text-xs"
+            className="mt-0.5 w-full rounded border border-[var(--console-border-soft)] bg-studio-surface-canvas p-1 font-mono text-xs"
             value={selectValue}
             onChange={(e) => onChange(e.target.value)}
           >
@@ -124,7 +124,7 @@ export function ProjectPathEdit({
   );
 }
 
-// F225 猫猫化: 提议卡片标题图标 + 旧 📥 前缀剥离（从 ProposalCard.tsx 提取以守 350 行硬限）。
+// F225 Agent化: 提议卡片标题图标 + 旧 📥 前缀剥离（从 ProposalCard.tsx 提取以守 350 行硬限）。
 const LEGACY_PROPOSAL_TITLE_EMOJI = String.fromCodePoint(0x1f4e5);
 
 /** 剥离后端旧卡片 title 的 📥 前缀（新格式无 📥，原样返回）；用于 ProposalCard 标题显示。 */
@@ -141,7 +141,7 @@ export function ProposalCardIcon() {
       data-testid="proposal-card-icon"
       className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-conn-blue-ring bg-conn-blue-bg text-conn-blue-text"
     >
-      <CafeIcon name="inbox" className="h-3 w-3" />
+      <StudioIcon name="inbox" className="h-3 w-3" />
     </span>
   );
 }

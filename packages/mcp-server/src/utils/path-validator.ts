@@ -12,14 +12,14 @@ import { findDeepestExistingPath, isWithinPath, resolveAbsolutePath, tryRealpath
  * 配置接口
  */
 export interface PathConfig {
-  catCafeDir: string;
+  agentStudioDir: string;
   allowedDirs: string[];
 }
 
 /**
- * 默认的 Clowder AI 子目录
+ * 默认的 Baiyuxi Agent Studio 子目录
  */
-const CAT_CAFE_SUBDIRS = ['chat', 'memory', 'workspace', 'assets', '.state'] as const;
+const AGENT_STUDIO_SUBDIRS = ['chat', 'memory', 'workspace', 'assets', '.state'] as const;
 
 function parseAllowedWorkspaceDirs(value: string | undefined): string[] {
   if (!value) return [];
@@ -36,19 +36,19 @@ function parseAllowedWorkspaceDirs(value: string | undefined): string[] {
  */
 export function getDefaultConfig(): PathConfig {
   const homeDir = os.homedir();
-  const defaultCatCafeDir = path.join(homeDir, '.cat-cafe');
+  const defaultAgentStudioDir = path.join(homeDir, '.agent-studio');
 
-  const catCafeDir = process.env['CAT_CAFE_DATA_DIR'] ?? defaultCatCafeDir;
+  const agentStudioDir = process.env['AGENT_STUDIO_DATA_DIR'] ?? defaultAgentStudioDir;
 
   // 解析允许的工作目录
   const allowedWorkspaceDirs = process.env['ALLOWED_WORKSPACE_DIRS'];
   const additionalDirs = parseAllowedWorkspaceDirs(allowedWorkspaceDirs);
 
-  // 默认允许 cat-cafe 目录和额外配置的目录
-  const allowedDirs = [catCafeDir, ...additionalDirs];
+  // 默认允许 agent-studio 目录和额外配置的目录
+  const allowedDirs = [agentStudioDir, ...additionalDirs];
 
   return {
-    catCafeDir,
+    agentStudioDir,
     allowedDirs,
   };
 }
@@ -93,13 +93,13 @@ export function isPathAllowed(targetPath: string, config?: PathConfig): boolean 
 }
 
 /**
- * 获取 Clowder AI 数据目录
+ * 获取 Baiyuxi Agent Studio 数据目录
  * @param config - 可选的配置
- * @returns Clowder AI 数据目录路径
+ * @returns Baiyuxi Agent Studio 数据目录路径
  */
-export function getCatCafeDir(config?: PathConfig): string {
-  const { catCafeDir } = config ?? getDefaultConfig();
-  return resolveAbsolutePath(catCafeDir);
+export function getAgentStudioDir(config?: PathConfig): string {
+  const { agentStudioDir } = config ?? getDefaultConfig();
+  return resolveAbsolutePath(agentStudioDir);
 }
 
 /**
@@ -113,24 +113,24 @@ export function ensureDir(dirPath: string): void {
 }
 
 /**
- * 初始化 Clowder AI 目录结构
- * 创建 ~/.cat-cafe/ 及其子目录
+ * 初始化 Baiyuxi Agent Studio 目录结构
+ * 创建 ~/.agent-studio/ 及其子目录
  * @param config - 可选的配置
  */
-export function initCatCafeDir(config?: PathConfig): void {
-  const catCafeDir = getCatCafeDir(config);
+export function initAgentStudioDir(config?: PathConfig): void {
+  const agentStudioDir = getAgentStudioDir(config);
 
   // 创建主目录
-  ensureDir(catCafeDir);
+  ensureDir(agentStudioDir);
 
   // 创建子目录
-  for (const subdir of CAT_CAFE_SUBDIRS) {
-    const subdirPath = path.join(catCafeDir, subdir);
+  for (const subdir of AGENT_STUDIO_SUBDIRS) {
+    const subdirPath = path.join(agentStudioDir, subdir);
     ensureDir(subdirPath);
   }
 
   // 输出到 stderr（stdout 用于 JSON-RPC）
-  console.error(`[cat-cafe] Initialized directory: ${catCafeDir}`);
+  console.error(`[agent-studio] Initialized directory: ${agentStudioDir}`);
 }
 
 /**

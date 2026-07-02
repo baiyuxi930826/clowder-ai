@@ -329,7 +329,7 @@ describe('DF-4: list_recent trajectories scope', () => {
     // Insert a trajectory directly
     const db = store.getDb();
     db.prepare(`INSERT INTO task_trajectories
-      (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+      (trajectory_id, invocation_id, thread_id, agent_id, task_context,
        search_event_ids_json, files_read_json, files_modified_json,
        output_verified, output_verified_signals_json,
        total_token_cost, duration, created_at, updated_at)
@@ -429,10 +429,10 @@ describe('DF-10: graph_resolve cross-domain false positive penalty', () => {
 
   it('penalizes cross-domain candidates in ranking', async () => {
     const manifests = [
-      { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+      { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
       { id: 'world:lexander', sensitivity: 'internal', kind: 'world' },
     ];
-    const catCafeItem = item('project:cat-cafe:doc/f102', {
+    const agentStudioItem = item('project:agent-studio:doc/f102', {
       title: 'F102 Memory System',
       keywords: ['memory', 'recall'],
     });
@@ -441,27 +441,27 @@ describe('DF-10: graph_resolve cross-domain false positive penalty', () => {
       keywords: ['memory', 'magic'],
     });
 
-    const store = createStore([catCafeItem, worldItem]);
+    const store = createStore([agentStudioItem, worldItem]);
     const resolver = new GraphQueryResolver(
       catalog(manifests),
       new Map([
-        ['project:cat-cafe', store],
+        ['project:agent-studio', store],
         ['world:lexander', store],
       ]),
     );
 
     const result = await resolver.resolve('memory recall', {
-      callerCollections: ['project:cat-cafe', 'world:lexander'],
-      preferredCollectionId: 'project:cat-cafe',
+      callerCollections: ['project:agent-studio', 'world:lexander'],
+      preferredCollectionId: 'project:agent-studio',
     });
 
     // Same-domain result should rank higher when both have similar text match
     assert.ok(result.candidates.length >= 2, `Expected ≥2 candidates, got ${result.candidates.length}`);
-    const catCafeIdx = result.candidates.findIndex((c) => c.anchor.includes('f102'));
+    const agentStudioIdx = result.candidates.findIndex((c) => c.anchor.includes('f102'));
     const worldIdx = result.candidates.findIndex((c) => c.anchor.includes('memory-spell'));
     assert.ok(
-      catCafeIdx < worldIdx,
-      `Same-domain result (idx=${catCafeIdx}) should rank before cross-domain (idx=${worldIdx})`,
+      agentStudioIdx < worldIdx,
+      `Same-domain result (idx=${agentStudioIdx}) should rank before cross-domain (idx=${worldIdx})`,
     );
   });
 });
@@ -488,7 +488,7 @@ describe('P1-R2: listTrajectories respects collection visibility', () => {
     publicDb
       .prepare(
         `INSERT INTO task_trajectories
-      (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+      (trajectory_id, invocation_id, thread_id, agent_id, task_context,
        search_event_ids_json, files_read_json, files_modified_json,
        output_verified, output_verified_signals_json,
        total_token_cost, duration, created_at, updated_at)
@@ -517,7 +517,7 @@ describe('P1-R2: listTrajectories respects collection visibility', () => {
     privateDb
       .prepare(
         `INSERT INTO task_trajectories
-      (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+      (trajectory_id, invocation_id, thread_id, agent_id, task_context,
        search_event_ids_json, files_read_json, files_modified_json,
        output_verified, output_verified_signals_json,
        total_token_cost, duration, created_at, updated_at)
@@ -542,13 +542,13 @@ describe('P1-R2: listTrajectories respects collection visibility', () => {
 
     const catalog = {
       list: () => [
-        { id: 'project:cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:studio', sensitivity: 'internal', kind: 'project' },
         { id: 'world:lexander', sensitivity: 'private', kind: 'world' },
       ],
       get: (id) => catalog.list().find((m) => m.id === id),
     };
     const stores = new Map([
-      ['project:cafe', publicStore],
+      ['project:studio', publicStore],
       ['world:lexander', privateStore],
     ]);
     return { catalog, stores };
@@ -572,7 +572,7 @@ describe('P1-R2: listTrajectories respects collection visibility', () => {
       scope: 'trajectories',
       since: '7d',
       limit: 20,
-      callerCollections: ['project:cafe', 'world:lexander'],
+      callerCollections: ['project:studio', 'world:lexander'],
     });
     // Both stores should contribute
     assert.equal(result.items.length, 2);
@@ -662,7 +662,7 @@ describe('P1-1: DF-4 trajectory metadata wiring (route → MCP)', () => {
     await store.initialize();
     const db = store.getDb();
     db.prepare(`INSERT INTO task_trajectories
-      (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+      (trajectory_id, invocation_id, thread_id, agent_id, task_context,
        search_event_ids_json, files_read_json, files_modified_json,
        output_verified, output_verified_signals_json,
        total_token_cost, duration, created_at, updated_at)
@@ -891,7 +891,7 @@ describe('Cloud-P1: listTrajectories sorts across stores by updatedAt DESC', () 
     const dbA = storeA.getDb();
     dbA
       .prepare(`INSERT INTO task_trajectories
-      (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+      (trajectory_id, invocation_id, thread_id, agent_id, task_context,
        search_event_ids_json, files_read_json, files_modified_json,
        output_verified, output_verified_signals_json,
        total_token_cost, duration, created_at, updated_at)
@@ -900,7 +900,7 @@ describe('Cloud-P1: listTrajectories sorts across stores by updatedAt DESC', () 
         'traj-old',
         'inv-a',
         'thread-a',
-        'cat-a',
+        'agent-a',
         'Old task',
         '[]',
         '["a.ts"]',
@@ -918,7 +918,7 @@ describe('Cloud-P1: listTrajectories sorts across stores by updatedAt DESC', () 
     const dbB = storeB.getDb();
     dbB
       .prepare(`INSERT INTO task_trajectories
-      (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+      (trajectory_id, invocation_id, thread_id, agent_id, task_context,
        search_event_ids_json, files_read_json, files_modified_json,
        output_verified, output_verified_signals_json,
        total_token_cost, duration, created_at, updated_at)
@@ -927,7 +927,7 @@ describe('Cloud-P1: listTrajectories sorts across stores by updatedAt DESC', () 
         'traj-new',
         'inv-b',
         'thread-b',
-        'cat-b',
+        'agent-b',
         'New task',
         '[]',
         '[]',

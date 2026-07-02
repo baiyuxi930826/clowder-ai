@@ -7,7 +7,7 @@ export interface RunLedgerRow {
   signal_summary: string | null;
   duration_ms: number;
   started_at: string;
-  assigned_cat_id: string | null;
+  assigned_agent_id: string | null;
   error_summary: string | null;
 }
 
@@ -130,7 +130,7 @@ export function outcomeIcon(outcome: string): string {
 export function outcomeColor(outcome: string): string {
   if (outcome === 'RUN_DELIVERED') return 'text-emerald-600';
   if (outcome === 'RUN_FAILED') return 'text-red-500';
-  return 'text-cafe-muted';
+  return 'text-studio-muted';
 }
 
 export function outcomeLabel(outcome: string): string {

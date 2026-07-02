@@ -58,11 +58,11 @@ export function buildWindowsStatus({
   env = process.env,
   pidIsRunning: checkPid = pidIsRunning,
 } = {}) {
-  const runDir = resolve(projectRoot, '.cat-cafe', 'run', 'windows');
+  const runDir = resolve(projectRoot, '.agent-studio', 'run', 'windows');
   if (!existsSync(runDir)) {
     return {
       exitCode: 1,
-      lines: [`Clowder AI Windows services not running (no run directory: ${runDir})`],
+      lines: [`Baiyuxi Agent Studio Windows services not running (no run directory: ${runDir})`],
     };
   }
 
@@ -72,7 +72,7 @@ export function buildWindowsStatus({
     { pidFile: `web-${webPort}.pid`, running: false },
   ];
 
-  const lines = ['Clowder AI Windows status'];
+  const lines = ['Baiyuxi Agent Studio Windows status'];
   for (const service of requiredServices) {
     const pidPath = resolve(runDir, service.pidFile);
     const label = basename(service.pidFile, '.pid');

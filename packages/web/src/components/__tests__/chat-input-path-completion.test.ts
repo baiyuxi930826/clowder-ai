@@ -24,14 +24,14 @@ vi.mock('@/components/icons/AttachIcon', () => ({
 }));
 vi.mock('@/components/ImagePreview', () => ({ ImagePreview: () => null }));
 vi.mock('@/utils/compressImage', () => ({ compressImage: (f: File) => Promise.resolve(f) }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [
       {
         id: 'opus',
-        displayName: '布偶猫',
+        displayName: 'Lead Architect',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-        mentionPatterns: ['布偶猫'],
+        mentionPatterns: ['Lead Architect'],
         clientId: 'anthropic',
         defaultModel: 'opus',
         avatar: '/a.png',
@@ -40,8 +40,8 @@ vi.mock('@/hooks/useCatData', () => ({
       },
     ],
     isLoading: false,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 

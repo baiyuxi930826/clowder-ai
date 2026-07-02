@@ -16,7 +16,7 @@ F064 解了"漏传球"（该 @ 没 @），但三个月后暴露了反向问题�
 
 operator定期审视 harness engineering 的结论（2026-04-17）：现有 A2A 出口检查只覆盖"漏传球"，没覆盖"过度/假/错误传球"。
 
-**根因（第一性原理回溯后修正）**：猫有两条路由路径——MCP 结构化（`targetCats`）和文本 @（行首解析）——两条都能用，但 4.7 两条都没用对。根因不是"@ 协议脆弱"，也不是"脚手架旧"，而是：
+**根因（第一性原理回溯后修正）**：猫有两条路由路径——MCP 结构化（`targetAgents`）和文本 @（行首解析）——两条都能用，但 4.7 两条都没用对。根因不是"@ 协议脆弱"，也不是"脚手架旧"，而是：
 
 1. **模型不理解我们的路由机制**：4.7 在句中写 @（不路由）、以为"说了=做了"（没发 tool call 也没写行首 @）。语义 handoff 和执行 handoff 脱钩。
 2. **我们的提示词有隐含假设**：大量"禁止 X"式规则，Spirit Interpreter 自动补全边界（"不碰 runtime"= 不改但可读），Literal Follower 字面执行（"不碰 runtime"= 完全不碰）。
@@ -31,38 +31,38 @@ operator定期审视 harness engineering 的结论（2026-04-17）：现有 A2A 
 operator experience：
 > "你们两！！没完没了互相at半天！特么不干活！！！！"
 > "解决了47的问题或许什么glm什么kimi minimax qwen的问题也就解决了。。都是小笨猫"
-> "我们必须要知道为什么的！不然以后每次模型升级假设来了个超级无敌牛逼猫猫，benchmark惊人！结果哈哈哈哈"
+> "我们必须要知道为什么的！不然以后每次模型升级假设来了个超级无敌牛逼智能体，benchmark惊人！结果哈哈哈哈"
 
 ## Design Constraints
 
-1. **路由可见性不退化**（operator拍板）：若猫通过 MCP `targetCats` 路由但响应文本无 @mention，系统须自动补可见路由指示，不可让协作"悄咪咪"发生。
+1. **路由可见性不退化**（operator拍板）：若猫通过 MCP `targetAgents` 路由但响应文本无 @mention，系统须自动补可见路由指示，不可让协作"悄咪咪"发生。
 2. **Provider-agnostic**：护栏不依赖特定模型行为，对所有引擎生效。
 3. **Backward compatible**：不退化 4.6 等已正常工作模型的体验。
 4. **极简**：只加运行时刹车（压制坏直觉）和认知路径工程（对齐好直觉），不加认知脚手架（替模型思考）。
 
 ## Eval / Tracking Contract
 
-> **何时填**：harness / skill / MCP / shared-rules 类 spec 立项时填本节。判断标准：改动会改变猫猫行为模式 → 填。否则跳过。
+> **何时填**：harness / skill / MCP / shared-rules 类 spec 立项时填本节。判断标准：改动会改变智能体行为模式 → 填。否则跳过。
 > **Design Gate**：本节是硬门禁。空填 / 缺关键字段 → Design Gate 不通过。
 
 ### 1. Primary Users + Activation Signal
 
 - **Users**：
   - operator：不再充当人肉路由（受益方，不直接操作）
-  - Cats：author（写 @）/ reviewer（给 verdict）/ designer（被 restrictions 保护免做 coding）
-  - Runtime：WorklistRegistry（streak 追踪）/ exit check（注入路由提示）/ `cat_cafe_hold_ball` MCP / cat-config.restrictions（数据驱动能力限制，Phase E KD-20）
+  - Agents：author（写 @）/ reviewer（给 verdict）/ designer（被 restrictions 保护免做 coding）
+  - Runtime：WorklistRegistry（streak 追踪）/ exit check（注入路由提示）/ `agent_studio_hold_ball` MCP / agent-config.restrictions（数据驱动能力限制，Phase E KD-20）
 - **Activation signal**：
   - **L1 ping-pong 熔断**：WorklistRegistry 里 `(catA, catB)` 连续 same-pair streak ≥ 2 (warn) / ≥ 4 (break)
   - **C2 forced-pass guard**：invocation 输出含 review verdict 关键词（approve / reject / P1 / P2 / LGTM / 修改建议）但末尾无行首 @
-  - **L3 → 数据驱动限制**：cat-config.restrictions 双端 prompt 注入（发送方队友名册 + 目标猫 self-awareness）；原 L3 硬编码 regex 已退役（KD-20）
-  - **C1 hold_ball**：cat 显式调用 `cat_cafe_hold_ball` MCP（区别于"我先 hold 一下"的纯文本状态描述）
+  - **L3 → 数据驱动限制**：agent-config.restrictions 双端 prompt 注入（发送方队友名册 + 目标智能体 self-awareness）；原 L3 硬编码 regex 已退役（KD-20）
+  - **C1 hold_ball**：agent 显式调用 `agent_studio_hold_ball` MCP（区别于"我先 hold 一下"的纯文本状态描述）
 
 ### 2. Friction Metric
 
 - **L1 false-positive 误杀**：正常 review 循环 A→B→A→B (streak=3) 被误杀 → reset 条件（第三只猫 / user 消息）必须正确触发；覆盖见 `pingpong-reset.test.js`
 - **C2 over-fire**：纯信息查询无后续动作的输出被强制要求 @（边界场景：信息回答 vs 协作传球的判定漂移）
-- **C1 hold_ball 滥用**：`maxHoldsPerWindow` 超限（默认 3 / ~1h rolling）→ cat 在用 hold 替代正常传球
-- **Routing 旁路**：invocation 文本响应有 @ 但 MCP `targetCats` 为空（或反之）→ `routing-syntax-hint`（route-serial 行首 @ 语法检测）或 `verdict-no-pass-hint`（verdict 无 @ 出口检测）触发
+- **C1 hold_ball 滥用**：`maxHoldsPerWindow` 超限（默认 3 / ~1h rolling）→ agent 在用 hold 替代正常传球
+- **Routing 旁路**：invocation 文本响应有 @ 但 MCP `targetAgents` 为空（或反之）→ `routing-syntax-hint`（route-serial 行首 @ 语法检测）或 `verdict-no-pass-hint`（verdict 无 @ 出口检测）触发
 
 ### 3. Regression Fixture
 
@@ -77,7 +77,7 @@ operator experience：
 ### 4. Sunset Signal
 
 - **Environment drift**：模型升级后 prompt 层球权规则被自然吸收（exit check / forced-pass 提示）→ C2 prompt 段可降级为只 hint 不强制；但 **L1 streak breaker 是基础设施保留**（与模型无关）
-- **Subsumption (in-feature)**：路由协议从两条（行首 @ + MCP `targetCats`）收敛到一条 → 路由旁路检测简化为单一路径
+- **Subsumption (in-feature)**：路由协议从两条（行首 @ + MCP `targetAgents`）收敛到一条 → 路由旁路检测简化为单一路径
 - **Subsumption (cross-feature)**：F181 (Prompt X-Ray) + 跨路由 trace propagation 上线后，A2A friction 改用 trace-based detection 替代 prompt-based 提示 → C2 forced-pass prompt 段可废弃
 - **Adoption decay**：近 6 个月 ping-pong streak ≥ 4 触发 0 次 + 实战观察未出现该失败模式 → L1 熔断从 `break` 降级为只 `warn`
 
@@ -95,14 +95,14 @@ operator experience：
 | `governance-l0.md` | codex/gemini（sync 源） | 和 shared-rules 对齐 |
 | `GOVERNANCE_L0_DIGEST`（SystemPromptBuilder.ts） | 所有猫（runtime 注入） | 和 governance-l0 同步 |
 | `CLAUDE.md` | Claude 猫 | 负面禁令 → 正面指令 |
-| `assets/system-prompts/cats/codex.md` | codex/gpt52/spark | 同上 |
-| `assets/system-prompts/cats/gemini.md` | gemini | 同上 |
-| `WORKFLOW_TRIGGERS`（SystemPromptBuilder.ts） | per-cat | 检查和正面化后是否矛盾 |
-| Skills（`cat-cafe-skills/`） | 按需加载 | 审视有无 "used when / not for" 清晰边界（参考 Anthropic skills 实践） |
+| `assets/system-prompts/agents/codex.md` | codex/gpt52/spark | 同上 |
+| `assets/system-prompts/agents/gemini.md` | gemini | 同上 |
+| `WORKFLOW_TRIGGERS`（SystemPromptBuilder.ts） | per-agent | 检查和正面化后是否矛盾 |
+| Skills（`agent-studio-skills/`） | 按需加载 | 审视有无 "used when / not for" 清晰边界（参考 Anthropic skills 实践） |
 
 **正面化原则**：
 - "不碰 runtime" → "可读日志/搜索输出；禁止修改/重启/删除 runtime 文件和进程"
-- "禁止乱 @" → "行首 @ 或 MCP targetCats 是仅有的两种路由方式，其他写法无系统效果"
+- "禁止乱 @" → "行首 @ 或 MCP targetAgents 是仅有的两种路由方式，其他写法无系统效果"
 - SOP 轻重：给正反例 few-shot（5-line patch 走轻量路径 vs 跨模块 feature 走完整 lifecycle）
 - Skills 审视：每个 Skill 是否有明确的 "Use when" + "Not for" 边界（让模型一眼识别适用场景）
 
@@ -114,7 +114,7 @@ operator experience：
 
 **L2 — Parallel @ mention 降噪**：prompt 层禁止 parallel 模式 @句柄 + harness 层 route-parallel 的 mentions 标记 `suppressedInParallel`，不写入 routedMentions；followupMentions 路径同步抑制。
 
-**L3 — 角色适配门禁**：A2A handoff 时检查目标猫角色能力。MVP：designer 角色 + coding/fix/test/merge 关键词 → fail-closed 报错 "⛔ @{cat} 不接受 {action} 任务"。动作判定复用 `AFTER_HANDOFF_RE` 模式 + cat-config `capabilityTags`。
+**L3 — 角色适配门禁**：A2A handoff 时检查目标智能体角色能力。MVP：designer 角色 + coding/fix/test/merge 关键词 → fail-closed 报错 "⛔ @{agent} 不接受 {action} 任务"。动作判定复用 `AFTER_HANDOFF_RE` 模式 + agent-config `capabilityTags`。
 
 ### Phase B: 观察 + 按需补充（P1，Phase 0+A 效果验证后）
 
@@ -159,11 +159,11 @@ Phase 0 正面化 + Phase A 刹车上线后观察。只有证据表明还有缝�
 
 **问题**：猫声明"球在我手上，继续 X"后 CLI 进程退出，无人再唤醒 → 持球只有语义层没有执行层。
 
-**方案**：`cat_cafe_hold_ball` MCP tool。猫调用 → 系统记录 → CLI 退出后自动再唤醒。
+**方案**：`agent_studio_hold_ball` MCP tool。猫调用 → 系统记录 → CLI 退出后自动再唤醒。
 
 **v1 Tool Signature**：
 ```typescript
-cat_cafe_hold_ball({
+agent_studio_hold_ball({
   reason: string,      // 为什么需要持球
   nextStep: string,    // 唤醒后的第一个动作
   wakeAfterMs: number  // 多久后唤醒（有界等待，KD-14）
@@ -179,14 +179,14 @@ cat_cafe_hold_ball({
 > 球仍在你手上。现在执行：{nextStep}
 > 若条件仍未满足：再持一次或升级；禁止无限持球。
 
-**Guard**：`maxHoldsPerWindow`（默认 3，~1h rolling 窗口，per thread×cat），超限强制接/退/升 + 审计日志。
+**Guard**：`maxHoldsPerWindow`（默认 3，~1h rolling 窗口，per thread×agent），超限强制接/退/升 + 审计日志。
 *实现注记*（gpt52 review on PR #1289 P1/P2）：语义是"窗口内累计"而非"真·连续"；状态进程内 in-memory，best-effort，重启会重置。要做硬约束得把计数下沉到与 reminder scheduler 同源的持久化存储，当前不做。
 
 **并发语义**（Phase G / KD-23 补充）：
 
-- **外部 wake 撞持球期**：hold wake 在 fire 时走 `ConnectorInvokeTrigger.trigger` normal priority，若 cat 有 active invocation 则 `enqueueWhileActive` 排队到 InvocationQueue，**不打断**当前工作。当前 invocation 结束后才会执行 hold wake 注入的 `持球唤醒：...` 消息。
-- **Stale wake 处理**：如果 external wake 已经改变 thread 语境（operator发了新方向），排队后的 hold wake 消息里的 `nextStep` 可能过时。Cat 拿到 wake 时应根据 thread 最近历史判断 `nextStep` 是否仍相关——若已不相关，走接/退/升，**不盲跟 stale nextStep**。
-- **二次 `hold_ball` = 单-槽替换**（Phase G AC-G3）：同 `(threadId, catId)` 只能有一个 pending hold wake。再次调用 `hold_ball` 会：先 `taskRunner.unregister` + `dynamicTaskStore.remove` 前一个 pending task，再 insert 新的。避免 stale wake 累积。若需要等多件事 → merge 到一个 `nextStep`（如 `"等 CI 且 @co-creator 确认"`），不要分多次 hold。
+- **外部 wake 撞持球期**：hold wake 在 fire 时走 `ConnectorInvokeTrigger.trigger` normal priority，若 agent 有 active invocation 则 `enqueueWhileActive` 排队到 InvocationQueue，**不打断**当前工作。当前 invocation 结束后才会执行 hold wake 注入的 `持球唤醒：...` 消息。
+- **Stale wake 处理**：如果 external wake 已经改变 thread 语境（operator发了新方向），排队后的 hold wake 消息里的 `nextStep` 可能过时。Agent 拿到 wake 时应根据 thread 最近历史判断 `nextStep` 是否仍相关——若已不相关，走接/退/升，**不盲跟 stale nextStep**。
+- **二次 `hold_ball` = 单-槽替换**（Phase G AC-G3）：同 `(threadId, agentId)` 只能有一个 pending hold wake。再次调用 `hold_ball` 会：先 `taskRunner.unregister` + `dynamicTaskStore.remove` 前一个 pending task，再 insert 新的。避免 stale wake 累积。若需要等多件事 → merge 到一个 `nextStep`（如 `"等 CI 且 @co-creator 确认"`），不要分多次 hold。
 
 ---
 
@@ -227,7 +227,7 @@ cat_cafe_hold_ball({
 
 **系统提示词球权段落草案**（含 C1 + C2）：
 > 球权默认三种合法出口：接、退、升。
-> 只有当球明确仍在你手上、当前无人能推进、且你只是在等待一个短暂且有界的时机再继续时，才调用 `cat_cafe_hold_ball`。
+> 只有当球明确仍在你手上、当前无人能推进、且你只是在等待一个短暂且有界的时机再继续时，才调用 `agent_studio_hold_ball`。
 > `hold_ball` 不是状态汇报，不替代 `@co-creator`，不替代传球。
 > 能继续做就继续做；需要别人动就传/升；只有"短暂等待后仍由我继续"才持。
 > **Review / 分析 / 建议完成后，默认必须传球给 author 或 @co-creator。** "没人需要动"对 reviewer 几乎不成立。
@@ -235,8 +235,8 @@ cat_cafe_hold_ball({
 ## Acceptance Criteria
 
 ### Phase 0（系统提示词正面化）
-- [x] AC-01: 所有 "禁止 X" 式规则改为 "允许 Y，禁止 Z" 显式边界格式（共享 + per-cat）— 7 文件负面指令清零（c34364da5 + b653b3021 + 13ab948c1）
-- [x] AC-02: 路由规则正面化："行首 @ 或 MCP targetCats 是仅有的两种路由方式" 写入 shared-rules §10 路由方式 + runtime injection 球权检查
+- [x] AC-01: 所有 "禁止 X" 式规则改为 "允许 Y，禁止 Z" 显式边界格式（共享 + per-agent）— 7 文件负面指令清零（c34364da5 + b653b3021 + 13ab948c1）
+- [x] AC-02: 路由规则正面化："行首 @ 或 MCP targetAgents 是仅有的两种路由方式" 写入 shared-rules §10 路由方式 + runtime injection 球权检查
 - [x] AC-03: Skills 审视完成，33/33 Skill 有 "Use when" + "Not for" 边界（image-generation 补齐）
 - [x] AC-04: `GOVERNANCE_L0_DIGEST` 与 `governance-l0.md` 同步（含新增 Magic Words）— Rule 0 出口 + W4 正面化（c34364da5）
 - [x] AC-05: SOP 轻重路径给正反例 few-shot（shared-rules §11 四档 few-shot 表）
@@ -267,21 +267,21 @@ cat_cafe_hold_ball({
 - [x] AC-B10: 86/86 SystemPromptBuilder + 41/41 codex-agent-service + 31/31 config tests 全绿
 
 ### Phase C1（Hold Ball MCP — 有界持球）
-- [x] AC-C1: `cat_cafe_hold_ball` MCP tool 注册（reason + nextStep + wakeAfterMs 参数）
+- [x] AC-C1: `agent_studio_hold_ball` MCP tool 注册（reason + nextStep + wakeAfterMs 参数）
 - [x] AC-C2: CLI 退出后系统自动再唤醒持球猫（via reminder template one-shot scheduled task）
-- [x] AC-C3: maxHoldsPerWindow guard（默认 3 per ~1h 滚动窗口 per thread×cat），超限返回 429 + 强制传球提示
-- [x] AC-C4: 审计日志（pino structured log: threadId/catId/reason/nextStep/wakeAfterMs/holdsInWindow/windowMs）
+- [x] AC-C3: maxHoldsPerWindow guard（默认 3 per ~1h 滚动窗口 per thread×agent），超限返回 429 + 强制传球提示
+- [x] AC-C4: 审计日志（pino structured log: threadId/agentId/reason/nextStep/wakeAfterMs/holdsInWindow/windowMs）
 
 ### Phase C2（Forced-Pass Guard — 强制传球）
 - [x] AC-C5: exit check 增加 review 场景规则：verdict 后必须 @ author 或 @co-creator（404f894fb）
 - [x] AC-C6: shared-rules §10 球权检查强化（reviewer "没人"几乎不成立 + review 必须传球 + 分析/建议传球）
-- [x] AC-C7: harness 层 review verdict 检测 + 无 @ 时注入传球提示（保守关键词 LGTM/approve/reject/P1/P2/修改建议/放行/打回；三层合法出口豁免：行首 @mention / hold_ball / MCP 结构化路由 `targetCats`+`targets`）
+- [x] AC-C7: harness 层 review verdict 检测 + 无 @ 时注入传球提示（保守关键词 LGTM/approve/reject/P1/P2/修改建议/放行/打回；三层合法出口豁免：行首 @mention / hold_ball / MCP 结构化路由 `targetAgents`+`targets`）
 
 ### Phase D（Streak 语义升级 + @co-creator 反 catch-all — 2026-04-23 reopened from monitoring）
 
 **触发**（monitoring 期operator观察）：两个系统性缺陷同源——harness 判不了意图：
 1. Ping-pong breaker 误杀正经 review（10 轮 review 在 4 轮被硬断）——当前 streak 只看"同 pair 连续次数"，不看猫是否在干活
-2. 猫猫把 `@co-creator` 当 catch-all 安全港 — 三选一平级，@co-creator 成为"最低风险默认"，operator变决策瓶颈
+2. 智能体把 `@co-creator` 当 catch-all 安全港 — 三选一平级，@co-creator 成为"最低风险默认"，operator变决策瓶颈
 
 **operator拍板的第一性坐标系**（KD-17）：别再做"review vs 闲聊"的主观分类，看客观事实——**干活 = 实质 tool_call + 长内容；闲聊惯性 = 短文本 + 零 tool**。RLHF "接一句" 反射产生短文本惯性，正是乒乓球的真正 signature。
 
@@ -291,17 +291,17 @@ cat_cafe_hold_ball({
 
 **解法**：streak 累加条件从 `samePair && 1:1 push` 改为 `samePair && 1:1 push && !callerHadSubstantiveToolCall && callerOutputLength <= T`。
 
-**实质 tool 过滤**（Maine Coon review 关键修正 — KD-18）：`cat_cafe_post_message` / `cat_cafe_multi_mention` / `cat_cafe_hold_ball` 是**路由/持球工具**，不算干活。否则 MCP 传球路径会永远豁免熔断。实质 tool = 任何留下工作证据的（read/grep/edit/write/test/git/update_task/search_evidence 等）。
+**实质 tool 过滤**（Maine Coon review 关键修正 — KD-18）：`agent_studio_post_message` / `agent_studio_multi_mention` / `agent_studio_hold_ball` 是**路由/持球工具**，不算干活。否则 MCP 传球路径会永远豁免熔断。实质 tool = 任何留下工作证据的（read/grep/edit/write/test/git/update_task/search_evidence 等）。
 
 **AC**：
 - [x] AC-D1: `updateStreakOnPush` 签名扩展 `callerActivity: { hadSubstantiveToolCall: boolean; outputLength: number }`；累加条件为 `samePair && !hadSubstantiveToolCall && outputLength <= T`（T=200 字符默认）；实质工作 RESET streak 到 1（P1-1 reviewer Maine Coon发现的重要修正）
-- [x] AC-D2: 实质 tool 黑名单——`cat_cafe_post_message` / `cat_cafe_multi_mention` / `cat_cafe_hold_ball`（以 substring 匹配，兼容 `mcp__cat-cafe__*` 前缀）；其他所有 tool 都算实质
+- [x] AC-D2: 实质 tool 黑名单——`agent_studio_post_message` / `agent_studio_multi_mention` / `agent_studio_hold_ball`（以 substring 匹配，兼容 `mcp__agent-studio__*` 前缀）；其他所有 tool 都算实质
 - [x] AC-D3: route-serial + callback-a2a-trigger 双路径都传 `callerActivity`；callback 路径 fail-closed 默认 `hadSubstantiveToolCall=false`；streak 更新 gated on `wouldEnqueue`（post-dedup + post-depth）防止跳过的 push 误 mutate 计数器（云端 Codex P1 修正）
 - [x] AC-D4: 测试覆盖 2×2 矩阵 + reset-requires-enqueue（32/32 ping-pong 绿）
 
 #### D2 — @co-creator 反 catch-all 硬条件（P0）
 
-**问题**：三选一（@句柄 / @co-creator / hold_ball）平级，猫猫默认走 @co-creator = 最安全选择。模式：`要不要 X？` / `落 spec 吗？` / `同意我就做` — 这些是"软性 @"，有结论但把动作扳机塞回operator。结果：operator被当 human oracle 做所有拍板，即使事情本可自决。
+**问题**：三选一（@句柄 / @co-creator / hold_ball）平级，智能体默认走 @co-creator = 最安全选择。模式：`要不要 X？` / `落 spec 吗？` / `同意我就做` — 这些是"软性 @"，有结论但把动作扳机塞回operator。结果：operator被当 human oracle 做所有拍板，即使事情本可自决。
 
 **解法**：@co-creator 从"可选出口"改成"硬条件出口"。三硬条件（不满足禁止 @co-creator）：
 1. **不可逆操作前**（删数据 / force push / 合第三方 PR / close feat）
@@ -327,31 +327,31 @@ cat_cafe_hold_ball({
 **触发**：operator实测发现 `F172 feature close → 愿景守护 @gemini` 链路被 L3 硬拦，理由 "合入"（designer 不接受 merge 任务）——但实际任务是 **愿景守护**，不是 coding/merge。根因是：
 1. `role-gate.ts` 硬编码字符串常量 `DESIGNER_ROLE = 'designer'` + 硬编码正则 `CODING_ACTION_RE`
 2. `actionText` 扫整条 storedContent，上文任意位置出现 `合入 / merge` 都误伤下一棒
-3. `buildTeammateRoster` **没读** cat-config 的 `evaluation`/硬限制字段，发送方 prompt 里根本看不到 "gemini 禁止写代码"
+3. `buildTeammateRoster` **没读** agent-config 的 `evaluation`/硬限制字段，发送方 prompt 里根本看不到 "gemini 禁止写代码"
 
 operator experience：
 > "你们之前的拦截是不是过度设计啊？ 要是人家gemini 出了4 比你厉害呢？"
-> "到底有没有看 cat config 人家不合适做的事情？ 还是硬编码？"
+> "到底有没有看 agent config 人家不合适做的事情？ 还是硬编码？"
 > "要是我明天写的 minimax 禁止 coding， claude 禁止生成图片呢？"
 > "问题不是出在 gemini 身上，是出在 at 他的猫身上——队友注入出现问题，导致他不知道限制？"
 
-**根因判定（KD-20）**：L3 role-gate 是 KD-8 典型反模式（认知脚手架——harness 替模型判断 intent）。正确做法是把能力限制作为**数据**（cat-config）注入 **prompt**（双端：发送方队友名册 + 目标猫 self-awareness），让模型在正确坐标系里自判断。未来 model 升级 / 新增 model / 能力变化 → 改 cat-config 即可，**零代码改动**。
+**根因判定（KD-20）**：L3 role-gate 是 KD-8 典型反模式（认知脚手架——harness 替模型判断 intent）。正确做法是把能力限制作为**数据**（agent-config）注入 **prompt**（双端：发送方队友名册 + 目标智能体 self-awareness），让模型在正确坐标系里自判断。未来 model 升级 / 新增 model / 能力变化 → 改 agent-config 即可，**零代码改动**。
 
-#### E1 — 数据模型：cat-config 新增 `restrictions` 字段（P0）
+#### E1 — 数据模型：agent-config 新增 `restrictions` 字段（P0）
 
-- [x] AC-E1: `cat-config.json` + `cat-template.json` 支持 `restrictions?: string[]`；`gemini` 初始化为 `["禁止写代码"]`
-- [x] AC-E2: `CatConfig`/`CatVariant`/`CatBreed` TS 类型 + zod schema + loader merge（variant 覆盖 breed，不 merge）；向后兼容（缺省 `undefined`）
+- [x] AC-E1: `agent-config.json` + `agent-template.json` 支持 `restrictions?: string[]`；`gemini` 初始化为 `["禁止写代码"]`
+- [x] AC-E2: `AgentConfig`/`CatVariant`/`AgentRole` TS 类型 + zod schema + loader merge（variant 覆盖 role，不 merge）；向后兼容（缺省 `undefined`）
 
-#### E2 — 双端注入：发送方 + 目标猫都能看到限制（P0）
+#### E2 — 双端注入：发送方 + 目标智能体都能看到限制（P0）
 
 - [x] AC-E3: `buildTeammateRoster` 合并 `**硬限制**：{list}` 到 caution 列；发送方 prompt 一眼看到 "gemini 禁止写代码"
-- [x] AC-E4: `buildStaticIdentity` 注入 `你的硬限制：{list}。被 @ 做这类任务时请 push back 或退回给 @ 你的猫`；目标猫 self-awareness 不依赖 harness
+- [x] AC-E4: `buildStaticIdentity` 注入 `你的硬限制：{list}。被 @ 做这类任务时请 push back 或退回给 @ 你的猫`；目标智能体 self-awareness 不依赖 harness
 
 #### E3 — 退役 L3 硬编码拦截（P0）
 
 - [x] AC-E5: 删 `role-gate.ts` + 3 个 role-gate 测试文件（`role-gate.test.js` / `route-serial-role-gate.test.js` / `callback-a2a-role-gate.test.js`）
 - [x] AC-E6: `route-serial.ts` + `callback-a2a-trigger.ts` 移除 `checkRoleCompat` 调用 + `a2a_role_rejected` emit（前端 `system-info-visible.ts` handler 保留为死路径兼容，后续清理）
-- [x] AC-E7: `cat-config-loader` + `system-prompt-builder` 加 restrictions 相关 10 个新测试；204/204 相关测试绿
+- [x] AC-E7: `agent-config-loader` + `system-prompt-builder` 加 restrictions 相关 10 个新测试；204/204 相关测试绿
 
 #### E4 — 回放验证（P0）
 
@@ -361,7 +361,7 @@ operator experience：
 
 **触发**（Phase E merge 后连环踩坑）：
 1. opus-47 在另一线程发"球权在云端 codex / No more action needed" **同时** 行首 `@gpt52` — 一句话里自相矛盾（说 hold 又传球）。根因：我把"云端 codex (GitHub bot)"误投射成"本地 @gpt52 Maine Coon"这个最像的 roster proxy
-2. Maine Coon核真相源后定位：**路由 parser 本来就是数据驱动**（`normalize-cat-id.ts` 走 `mentionPatterns`），**漂移的是"句柄背后的模型认知"**——`cat-catalog.json:344` 显示 `@codex` 当前已切到 `gpt-5.5`，但 `AGENTS.md:25` 仍写"@codex = gpt-5.3-codex"；`buildTeammateRoster` 从不展示 resolved model，发送方 prompt 里没有"runtime model"这条真相
+2. Maine Coon核真相源后定位：**路由 parser 本来就是数据驱动**（`normalize-agent-id.ts` 走 `mentionPatterns`），**漂移的是"句柄背后的模型认知"**——`agent-catalog.json:344` 显示 `@codex` 当前已切到 `gpt-5.5`，但 `AGENTS.md:25` 仍写"@codex = gpt-5.3-codex"；`buildTeammateRoster` 从不展示 resolved model，发送方 prompt 里没有"runtime model"这条真相
 3. operator观察：有 thread 里我把 `@codex` 写在**句中**（如 `+ @reviewer: @codex`）而非行首，按协议不路由 = 球掉地上
 
 operator experience：
@@ -370,13 +370,13 @@ operator experience：
 > "有的 thread 的你忘记了 @ 的格式要一行 行首"
 > "你们说的这些 我不喜欢做 hot fix 我希望是完整的解决"
 
-**根因判定（KD-21）**：Phase A~E 已让**能力限制**（restrictions）和**球权路径**（decision tree）数据驱动，但**"@句柄 → 模型"的认知绑定**还留在静态 docs（`AGENTS.md` / `CLAUDE.md` 固定"@codex = gpt-5.3-codex"等）和猫的训练快照里。handle 是 identity 常量，model 是 runtime-resolved metadata；两者在 prompt 层必须解耦。**外部 identity**（`chatgpt-codex-connector[bot]` / CI / GitHub webhook）根本不在 cat-cafe roster，应该属于 `hold_ball` 域，绝不能投射成本地近似 proxy。
+**根因判定（KD-21）**：Phase A~E 已让**能力限制**（restrictions）和**球权路径**（decision tree）数据驱动，但**"@句柄 → 模型"的认知绑定**还留在静态 docs（`AGENTS.md` / `CLAUDE.md` 固定"@codex = gpt-5.3-codex"等）和猫的训练快照里。handle 是 identity 常量，model 是 runtime-resolved metadata；两者在 prompt 层必须解耦。**外部 identity**（`chatgpt-codex-connector[bot]` / CI / GitHub webhook）根本不在 agent-studio roster，应该属于 `hold_ball` 域，绝不能投射成本地近似 proxy。
 
 **KD-22**：`@` 行首规则是协议常量，但模型会在 narrative context（如列表、quote、URL 前缀）不自觉把 @句柄写成句中。F064 `mentionRoutingFeedback` 是事后反馈（下一轮才纠），本轮错 @ 时球已经掉地上。Phase F 需要在 **prompt 首轮教学**里加强反例 + 让发送方看到 "live callable handles + resolved model"（认知真相和协议真相对齐）。
 
 #### F1 — handle/model 解绑：runtime model 注入发送方 prompt（P0）
 
-- [x] AC-F1: `buildTeammateRoster` 每行 `@mention · {runtime resolved model}`（via `getCatModel` — 支持 env `CAT_{CATID}_MODEL` override → registry → default 优先级），列头改成 `@mention · 当前模型`；cloud P1 修正从 `config.defaultModel` 改为 `getCatModel`
+- [x] AC-F1: `buildTeammateRoster` 每行 `@mention · {runtime resolved model}`（via `getAgentModel` — 支持 env `CAT_{CATID}_MODEL` override → registry → default 优先级），列头改成 `@mention · 当前模型`；cloud P1 修正从 `config.defaultModel` 改为 `getAgentModel`
 - [x] AC-F2: 队友名册合并式展示，callable mentions 列表承接 roster 真相（共享 `buildStaticIdentity` 链路）
 
 #### F2 — 静态 docs 真相源清理（P0）
@@ -405,18 +405,18 @@ operator experience：
 **触发**（Phase F merge 后operator审视）：两个 hold_ball 并发语义未在 spec / 代码文档化：
 
 1. **外部 wake vs hold wake 冲突**：持球中 external wake 到来把猫叫起来干活，之后 hold wake fireAt 也到了——会打断正在干的事吗？
-2. **二次 hold_ball 语义**：cat 在处理 external wake 时**再次** `hold_ball(...)`——新 hold 覆盖前一个 pending wake？追加一条？还是二选一 via MCP 参数？
+2. **二次 hold_ball 语义**：agent 在处理 external wake 时**再次** `hold_ball(...)`——新 hold 覆盖前一个 pending wake？追加一条？还是二选一 via MCP 参数？
 
 operator experience：
 > "这个持球会打断正在被前一次唤醒的Ragdoll的工作吗？我们的期望行为到底是什么？"
-> "cat 持球中被唤醒二次持球——会覆盖之前的 wake 还是又多一个加入队列？"
-> "你们猫猫才是用户，你到底这时候希望怎么样的？"
+> "agent 持球中被唤醒二次持球——会覆盖之前的 wake 还是又多一个加入队列？"
+> "你们智能体才是用户，你到底这时候希望怎么样的？"
 
 **已查实际行为**：
-- **问题 1**：`ConnectorInvokeTrigger.trigger:121-124` — hold wake fire 时若 cat 在跑 invocation → `enqueueWhileActive`（不打断，排队）。**期望 = 实际**，需文档化
-- **问题 2**：`callback-hold-ball-routes.ts:119` — 每次 `hold_ball` 用唯一 `taskId = hold-ball-${Date.now()}-${random}` + `dynamicTaskStore.insert`，**没有** 查同 (threadId, catId) 是否已有 pending hold 再 cancel/replace → **当前是"追加"**。这是未设计 bug
+- **问题 1**：`ConnectorInvokeTrigger.trigger:121-124` — hold wake fire 时若 agent 在跑 invocation → `enqueueWhileActive`（不打断，排队）。**期望 = 实际**，需文档化
+- **问题 2**：`callback-hold-ball-routes.ts:119` — 每次 `hold_ball` 用唯一 `taskId = hold-ball-${Date.now()}-${random}` + `dynamicTaskStore.insert`，**没有** 查同 (threadId, agentId) 是否已有 pending hold 再 cancel/replace → **当前是"追加"**。这是未设计 bug
 
-**KD-23（operator拍板 2026-04-24）**：`hold_ball` 是**单-槽语义**。同 `(threadId, catId)` 同时只有一个 pending hold wake。二次 `hold_ball` **覆盖**前者（视为"意图已更新"）——符合 KD-13 "持是例外态"、"持一个球"语义。**不做 `mode: 'replace'|'append'` 参数**——YAGNI + KD-8 反模式（每次调都让 cat 多一个判断负担）。真有多事要等 → merge 到一个 `nextStep`。
+**KD-23（operator拍板 2026-04-24）**：`hold_ball` 是**单-槽语义**。同 `(threadId, agentId)` 同时只有一个 pending hold wake。二次 `hold_ball` **覆盖**前者（视为"意图已更新"）——符合 KD-13 "持是例外态"、"持一个球"语义。**不做 `mode: 'replace'|'append'` 参数**——YAGNI + KD-8 反模式（每次调都让 agent 多一个判断负担）。真有多事要等 → merge 到一个 `nextStep`。
 
 #### G1 — 行为文档化（当前实际 = 期望）
 
@@ -426,10 +426,10 @@ operator experience：
 #### G2 — 代码改 replace 语义（覆盖 pending hold）
 
 - [x] AC-G3: `callback-hold-ball-routes.ts` 在 `dynamicTaskStore.insert` 前：
-  - 查 `dynamicTaskStore` 同 `(threadId, catId)` 的 pending hold task（via `id.startsWith('hold-ball-')` + `templateId='reminder'` + `createdBy: hold-ball:{catId}` + `deliveryThreadId`；id 前缀是不可伪造主键——panel `/api/schedule/tasks` 生成 `dyn-*`，路由层独占 `hold-ball-*`）
+  - 查 `dynamicTaskStore` 同 `(threadId, agentId)` 的 pending hold task（via `id.startsWith('hold-ball-')` + `templateId='reminder'` + `createdBy: hold-ball:{agentId}` + `deliveryThreadId`；id 前缀是不可伪造主键——panel `/api/schedule/tasks` 生成 `dyn-*`，路由层独占 `hold-ball-*`）
   - `deregister` + `delete` 它（cancel 旧 scheduled fire）
   - 原子序（cloud Codex P1 修正）：先 insert + register 新 task；register 失败则 rollback insert、prior hold 不动；只有新 task 完全 commit 后才 cancel prior
-- [x] AC-G4: `holdCount` rolling window 逻辑保持不变（这是防滥用 guard，与单-槽语义正交；cat 被连续覆盖 3 次还是算 3 次 hold）
+- [x] AC-G4: `holdCount` rolling window 逻辑保持不变（这是防滥用 guard，与单-槽语义正交；agent 被连续覆盖 3 次还是算 3 次 hold）
 
 #### G3 — 测试锁 KD-23
 
@@ -438,9 +438,9 @@ operator experience：
   - 第一个 task 被 `taskRunner.unregister`（不会触发）
   - 第二个 task 按 `wakeAfterMs` 正常注册
   - atomic rollback：`registerDynamic` 失败时 insert 被撤销，prior hold 保留
-  - 不同 cat 互不干扰（per-cat slot 隔离）
+  - 不同 agent 互不干扰（per-agent slot 隔离）
   - forged panel `dyn-*` task（同 `createdBy` + 同 thread）**不被**误删（id 前缀防御，gpt52 round-2 pushback 修正）
-- [x] AC-G6: MCP `cat_cafe_hold_ball` description GOTCHA 段落注明"SINGLE-SLOT per (thread, cat)，再次调用覆盖前一次 pending wake（KD-23）"
+- [x] AC-G6: MCP `agent_studio_hold_ball` description GOTCHA 段落注明"SINGLE-SLOT per (thread, agent)，再次调用覆盖前一次 pending wake（KD-23）"
 
 ### Phase H（Final Routing Slot 机械校验 — 2026-04-24 reopened）
 
@@ -477,7 +477,7 @@ operator experience：
   - 合法行首 @（独立行首 / markdown 列表或引用前缀后首字符）→ 正常路由（既有 `parseA2AMentions` 路径不动）
   - 非法 inline @ → 候选 `invalid_route_syntax`
   - slot 外的 inline @ 一律不碰（narrative 默认通行）
-- [x] AC-H3: slot 内存在非法 inline @handle 且**无合法出口**（行首 @handle / `hold_ball` tool call / MCP `targetCats` 路由）→ 触发 `invalid_route_syntax`。**不自动路由 / 不推断目标 / 不替猫决定意图**
+- [x] AC-H3: slot 内存在非法 inline @handle 且**无合法出口**（行首 @handle / `hold_ball` tool call / MCP `targetAgents` 路由）→ 触发 `invalid_route_syntax`。**不自动路由 / 不推断目标 / 不替猫决定意图**
 
 #### H3 — One-shot Repair + System_info 兜底
 
@@ -502,7 +502,7 @@ operator experience：
   - tool output / cross-post body（带 metadata）→ 不命中
   - 合法行首 @ → 不命中
   - 合法 `hold_ball` tool call → 不命中
-  - 合法 MCP `targetCats` 路由 → 不命中
+  - 合法 MCP `targetAgents` 路由 → 不命中
   - repair 失败 → 单次 `system_info`，不再 repair（repair 上限=1 硬约束）
   - AC-H3 命中 → 同轮 AC-C7 suppress
   - AC-C7 命中 → AC-H3 不受影响（单向）
@@ -544,10 +544,10 @@ operator experience：
 | KD-17 | Streak 判定维度从"连续次数"升级为"实质工作"（tool_call + 内容长度） | operator外部视角："干活 = 有 tool_call。闲聊 = 纯文本"。47 原本堆 ABCD 方案（白名单/similarity/review-target-id）全是主观分类器 = KD-8 反模式；tool_call + 长度是客观事实，代码不撒谎 | 2026-04-23 |
 | KD-18 | 实质 tool 必须排除路由/持球工具（post_message / multi_mention / hold_ball） | Maine Coon review 修正：这三个是传球/持球本身不是工作；若算实质 tool，MCP 路由路径会永远豁免熔断 = 熔断器打穿 | 2026-04-23 |
 | KD-19 | @co-creator 从"可选出口"升级为"硬条件出口"（不可逆 / 愿景级 / 僵局） | operator experience："你们现在会走向最安全的选择！就是！找我！"；三选一平级时 @co-creator 变成最低风险默认，operator变决策瓶颈；必须抬门槛而非加 lint（KD-8） | 2026-04-23 |
-| KD-20 | 退役 L3 role-gate 硬编码拦截，能力限制改为数据驱动（cat-config.restrictions 双端 prompt 注入） | L3 硬编码（designer role 字符串 + coding regex）是 KD-8 反模式——harness 替模型判 intent，model 升级时规则无法自适应，且 actionText 扫全文会误杀（今天 F172 愿景守护被"合入"命中）；改数据驱动后，未来加 minimax / 限制 claude 多模态等场景 → 改 cat-config 即可，零代码变更 | 2026-04-23 |
-| KD-21 | handle = identity 常量；model = runtime-resolved metadata；**外部 identity**（GitHub bot / CI / webhook）不在 roster、不可 @、必须用 hold_ball | Maine Coon核实 `normalize-cat-id.ts` parser 本已数据驱动；漂移的是"句柄背后的模型认知"——runtime catalog 把 `@codex` 切到 `gpt-5.5` 但静态 docs 仍写 `gpt-5.3-codex`。handle 稳定、model 变化，两者必须在 prompt 层解耦（roster 里显式打 resolved model）。同理外部 identity 从来不在本地 roster，映射到 roster 近似猫 = cargo-cult 盲区 | 2026-04-24 |
+| KD-20 | 退役 L3 role-gate 硬编码拦截，能力限制改为数据驱动（agent-config.restrictions 双端 prompt 注入） | L3 硬编码（designer role 字符串 + coding regex）是 KD-8 反模式——harness 替模型判 intent，model 升级时规则无法自适应，且 actionText 扫全文会误杀（今天 F172 愿景守护被"合入"命中）；改数据驱动后，未来加 minimax / 限制 claude 多模态等场景 → 改 agent-config 即可，零代码变更 | 2026-04-23 |
+| KD-21 | handle = identity 常量；model = runtime-resolved metadata；**外部 identity**（GitHub bot / CI / webhook）不在 roster、不可 @、必须用 hold_ball | Maine Coon核实 `normalize-agent-id.ts` parser 本已数据驱动；漂移的是"句柄背后的模型认知"——runtime catalog 把 `@codex` 切到 `gpt-5.5` 但静态 docs 仍写 `gpt-5.3-codex`。handle 稳定、model 变化，两者必须在 prompt 层解耦（roster 里显式打 resolved model）。同理外部 identity 从来不在本地 roster，映射到 roster 近似猫 = cargo-cult 盲区 | 2026-04-24 |
 | KD-22 | `@` 行首规则是协议常量，但"发前自检"需要在 prompt 首轮教学 + 反例强化，F064 的事后 `mentionRoutingFeedback` 不够 | 下一轮反馈不救本轮错传；模型在 URL / 列表 / quote 语境会把 @句柄写在句中（以为会路由）。prompt 层要让"行首"规则有视觉反例 + 发前自检问 | 2026-04-24 |
-| KD-23 | `hold_ball` 是单-槽语义：同 `(thread, cat)` 同时只有一个 pending hold wake，二次调用**覆盖**前者。不加 `mode: replace\|append` 参数 | KD-13 "持是例外态 / 持一个球"语义；append 会累积 stale wake 消息；`mode` 参数 = 认知脚手架反模式（每次调要判断用哪个）；真有多事等 → merge 到一个 nextStep | 2026-04-24 |
+| KD-23 | `hold_ball` 是单-槽语义：同 `(thread, agent)` 同时只有一个 pending hold wake，二次调用**覆盖**前者。不加 `mode: replace\|append` 参数 | KD-13 "持是例外态 / 持一个球"语义；append 会累积 stale wake 消息；`mode` 参数 = 认知脚手架反模式（每次调要判断用哪个）；真有多事等 → merge 到一个 nextStep | 2026-04-24 |
 | KD-24 | `@` 路由语法校验在 harness 层做 **final routing slot** 机械校验 + one-shot repair 兜底。禁止语义 intent 分类器（KD-8 反模式）；validator 只看"出口槽位语法"，不推断"猫想不想传球"；命中只产出 `invalid_route_syntax`，不自动路由 / 不推断目标 / 不替猫决定意图；豁免只走结构边界，禁止动作词表 / 语义豁免表 | Phase F 依赖的 prompt 层教学已到天花板（4.7 三 thread 复现）；结构化工具路线被operator驳回（弱模型失败率更高）；终态 = 外部协议最简（行首 @）+ 内部机械语法校验；KD-22 prompt 层 + KD-24 harness 层双重守护 | 2026-04-24 |
 | KD-25 | 虚空持球检测 = 声明-动作一致性检查。文本含"持球"但无 `hold_ball` tool call → harness 警告。不是语义分类器（检查的是"你声称做了 X，tool call 是否存在"），KD-8 安全 | 47 反复声明"我持球"但未调工具，operator多次手动干预；feedback 已记 3 次仍复发 = prompt 层天花板，需 harness 兜底 | 2026-04-25 |
 | KD-26 | `@` 路由不做"意图提取"——保持行首=路由/其他=叙述的绝对规则。弱模型无法理解"句中 @ 有时路由有时不路由"的语义边界 | Maine Coon review 修正：K-1 不做 Slack 式宽容路由（违反 KD-24）；只做机械 repair（AC-H4 Step B）| 2026-04-25 |
@@ -608,7 +608,7 @@ operator experience："简直了你和Maine Coon是没头脑（Maine Coon听不�
 | 维度 | 内容 |
 |------|------|
 | 我以为 | 当前模式是"独立回答"，修复完成后给operator汇报即可，peer review 可以等operator再指示。 |
-| 实际要求 | 代码修复完成后仍在 Cat Café SOP 内：quality-gate → request-review → peer reviewer，而不是把球交还给operator。 |
+| 实际要求 | 代码修复完成后仍在 Agent Studio SOP 内：quality-gate → request-review → peer reviewer，而不是把球交还给operator。 |
 | 偏差根因 | **独立回答锚定 + 出口检查漏执行**：把"独立回答"理解成免除 A2A/SOP 出口；看到自己已解释清楚就停止，没有执行"下一棒谁能做"。 |
 | 纠正轮次 | operator 1 次纠正后补做：清理根目录截图、补跑 quality-gate、commit、本地 review 请求、路由给 `@opus`。 |
 | 元心智哪条没执行 | Q1 角色确认没执行到位：我当时是 author，不是只回答问题的解释器；Q3 坐标变换也漏了，没有把"修好了"转换成 SOP 的下一状态。 |
@@ -679,7 +679,7 @@ operator experience："简直了你和Maine Coon是没头脑（Maine Coon听不�
 | operator 2026-04-19 | Maine Coon不传球（5 线程验证） → 强制传球护栏 | AC-C5~C7 | ✅ PR #1291 |
 | operator 2026-04-19 | 球权管理 skill 化（各猫贡献踩坑经验） | OQ-5 | ✅ 现不做（KD-15），踩坑经验先入 refs |
 | operator 2026-04-23 | Streak breaker 误杀正经 review（不看 tool_call） | AC-D1~D4 | ✅ Phase D |
-| operator 2026-04-23 | 猫猫倾向 @co-creator 做最安全默认，operator变决策瓶颈 | AC-D5~D7 | ✅ Phase D |
+| operator 2026-04-23 | 智能体倾向 @co-creator 做最安全默认，operator变决策瓶颈 | AC-D5~D7 | ✅ Phase D |
 | operator 2026-04-25 | 47 写"我持球"但未调 hold_ball MCP（虚空持球） | AC-I1~I3 | ✅ Phase I |
 | 47 采访 2026-04-25 | 加法纠错让 47 越改越 verbose，需减法措辞 | AC-I4~I5 | ✅ Phase I |
 | operator 2026-04-25 | 持球没 cancel 按钮 / 用户消息不取消 hold wake | AC-J1~J6 | ✅ Phase J |

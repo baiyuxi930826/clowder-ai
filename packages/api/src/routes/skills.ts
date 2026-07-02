@@ -1,6 +1,6 @@
 /**
  * Skills Route — GET /api/skills
- * Clowder AI 共享 Skills 看板数据 + staleness (ADR-025 Phase 2)
+ * Agent Studio 共享 Skills 看板数据 + staleness (ADR-025 Phase 2)
  *
  * Write routes (sync, sync-skill) are in skills-write.ts.
  * Drift detection routes are in skills-drift.ts.
@@ -10,7 +10,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { readCapabilitiesConfig } from '../config/capabilities/capability-orchestrator.js';
 import { readMountRules } from '../config/mount/mount-rules-store.js';
@@ -45,7 +45,7 @@ interface SkillEntry {
   category: string;
   trigger: string;
   description?: string;
-  source: 'cat-cafe' | 'external';
+  source: 'agent-studio' | 'external';
   globalEnabled: boolean;
   mountPaths: string[];
   mounts: SkillMount;
@@ -77,31 +77,31 @@ interface SkillsRouteOptions {
   skillsSourceDir?: string;
 }
 
-/** Resolve Clowder AI skills source from module location (stable across cwd/project). */
+/** Resolve Agent Studio skills source from module location (stable across cwd/project). */
 export function resolveSkillsSourceDir(): string {
   let dir = dirname(fileURLToPath(import.meta.url));
   while (dir !== dirname(dir)) {
-    const candidate = join(dir, 'cat-cafe-skills', 'manifest.yaml');
-    if (existsSync(candidate)) return join(dir, 'cat-cafe-skills');
+    const candidate = join(dir, 'agent-studio-skills', 'manifest.yaml');
+    if (existsSync(candidate)) return join(dir, 'agent-studio-skills');
     dir = dirname(dir);
   }
-  return resolve(process.cwd(), 'cat-cafe-skills');
+  return resolve(process.cwd(), 'agent-studio-skills');
 }
 
-type CatCafeSkillPolicyInfo = { source: 'cat-cafe'; enabled: boolean; mountPaths?: string[] };
+type AgentStudioSkillPolicyInfo = { source: 'agent-studio'; enabled: boolean; mountPaths?: string[] };
 
 function resolveHomeDir(): string {
   return process.env.HOME || homedir();
 }
 
-async function loadDisabledCatCafeSkillNames(projectRoot: string): Promise<Set<string>> {
+async function loadDisabledAgentStudioSkillNames(projectRoot: string): Promise<Set<string>> {
   const config = await readCapabilitiesConfig(projectRoot);
   return new Set(
     config?.capabilities
       .filter(
         (cap) =>
           cap.type === 'skill' &&
-          cap.source === 'cat-cafe' &&
+          cap.source === 'agent-studio' &&
           !cap.pluginId &&
           (cap.globalEnabled ?? cap.enabled) === false,
       )
@@ -109,14 +109,14 @@ async function loadDisabledCatCafeSkillNames(projectRoot: string): Promise<Set<s
   );
 }
 
-function collectCatCafeSkillPolicy(
+function collectAgentStudioSkillPolicy(
   config: Awaited<ReturnType<typeof readCapabilitiesConfig>>,
-): Map<string, CatCafeSkillPolicyInfo> {
-  const lookup = new Map<string, CatCafeSkillPolicyInfo>();
+): Map<string, AgentStudioSkillPolicyInfo> {
+  const lookup = new Map<string, AgentStudioSkillPolicyInfo>();
   for (const cap of config?.capabilities ?? []) {
-    if (cap.type !== 'skill' || cap.source !== 'cat-cafe' || cap.pluginId) continue;
+    if (cap.type !== 'skill' || cap.source !== 'agent-studio' || cap.pluginId) continue;
     lookup.set(cap.id, {
-      source: 'cat-cafe',
+      source: 'agent-studio',
       enabled: cap.globalEnabled ?? cap.enabled,
       mountPaths: cap.mountPaths,
     });
@@ -126,15 +126,15 @@ function collectCatCafeSkillPolicy(
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: GET /api/skills builds full skill inventory
 export const skillsRoutes: FastifyPluginAsync<SkillsRouteOptions> = async (app, opts) => {
-  const CAT_CAFE_SKILLS_SRC = opts.skillsSourceDir ?? resolveSkillsSourceDir();
+  const AGENT_STUDIO_SKILLS_SRC = opts.skillsSourceDir ?? resolveSkillsSourceDir();
 
   app.get('/api/skills', async (request, reply) => {
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
-    const skillsSrc = CAT_CAFE_SKILLS_SRC;
+    const skillsSrc = AGENT_STUDIO_SKILLS_SRC;
     const repoRoot = dirname(skillsSrc);
     const query = request.query as { projectPath?: string };
     let projectRoot = repoRoot;
@@ -154,26 +154,26 @@ export const skillsRoutes: FastifyPluginAsync<SkillsRouteOptions> = async (app, 
     const customMountTargets = buildSkillMountTargets(projectRoot, home, mountRules).filter(
       (target) => target.kind === 'custom',
     );
-    const mainSkillsSrc = join(mainRepo, 'cat-cafe-skills');
+    const mainSkillsSrc = join(mainRepo, 'agent-studio-skills');
 
     const [sourceSkills, manifestMeta, disabledSkillNames, skillsCapConfig] = await Promise.all([
       listSourceSkillNames(skillsSrc),
       parseManifestSkillMeta(skillsSrc),
-      loadDisabledCatCafeSkillNames(projectRoot),
+      loadDisabledAgentStudioSkillNames(projectRoot),
       readCapabilitiesConfig(projectRoot),
     ]);
     const mcpStatuses = await resolveSkillMcpStatuses(projectRoot, manifestMeta);
 
     // F228: project policy wins. Empty external project configs inherit the global
     // skill policy; projects with existing local rows keep their local facts until
-    // capabilities GET/sync materializes explicit Cat Cafe rows.
-    const projectCapLookup = collectCatCafeSkillPolicy(skillsCapConfig);
-    // R12 P2: use Cat Cafe skill entry count, not total capabilities count —
+    // capabilities GET/sync materializes explicit Agent Studio rows.
+    const projectCapLookup = collectAgentStudioSkillPolicy(skillsCapConfig);
+    // R12 P2: use Agent Studio skill entry count, not total capabilities count —
     // a project with only MCP entries and no skill rows should still inherit
     const shouldInheritGlobalSkillPolicy = projectRoot !== mainRepo && projectCapLookup.size === 0;
     const globalCapLookup = shouldInheritGlobalSkillPolicy
-      ? collectCatCafeSkillPolicy(await readCapabilitiesConfig(mainRepo))
-      : new Map<string, CatCafeSkillPolicyInfo>();
+      ? collectAgentStudioSkillPolicy(await readCapabilitiesConfig(mainRepo))
+      : new Map<string, AgentStudioSkillPolicyInfo>();
 
     // Build mount status lookup for each source skill
     const sourceSet = new Set(sourceSkills);
@@ -224,7 +224,7 @@ export const skillsRoutes: FastifyPluginAsync<SkillsRouteOptions> = async (app, 
         const availableMountPointIds = [...enabledMountPoints, ...customMountTargets.map((target) => target.id)];
         const meta = manifestMeta.get(name);
         const trigger = meta?.triggers?.length ? meta.triggers.join('、') : '';
-        const source = capInfo?.source ?? 'cat-cafe';
+        const source = capInfo?.source ?? 'agent-studio';
         const globalEnabled =
           declaredMountPaths !== null ? declaredMountPaths.size > 0 : (capInfo?.enabled ?? !skillDisabled);
         const mountedPointIds = [
@@ -273,7 +273,7 @@ export const skillsRoutes: FastifyPluginAsync<SkillsRouteOptions> = async (app, 
     const sourceNames = new Set(sourceSkills);
     const capSkillNames = new Set(
       capConfig?.capabilities
-        .filter((c) => c.type === 'skill' && c.source === 'cat-cafe' && !c.pluginId)
+        .filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId)
         .map((c) => c.id) ?? [],
     );
     const unregistered = sourceSkills.filter((n) => !capSkillNames.has(n));

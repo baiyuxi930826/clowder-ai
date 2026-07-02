@@ -5,7 +5,7 @@ describe('F200 candidate extraction in deriveResultSummary', () => {
   let deriveResultSummary;
 
   before(async () => {
-    const mod = await import('../../dist/domains/cats/services/tool-usage/derive-result-summary.js');
+    const mod = await import('../../dist/domains/agents/services/tool-usage/derive-result-summary.js');
     deriveResultSummary = mod.deriveResultSummary;
   });
 
@@ -40,12 +40,12 @@ describe('F200 candidate extraction in deriveResultSummary', () => {
     const text = `Candidates for "F200" (3 matches — pick one then call graph_resolve again):
 
 [0] F200 — Memory Recall Eval
-     kind=feature | source=project:cat-cafe | match: anchor_exact
+     kind=feature | source=project:agent-studio | match: anchor_exact
      > Spec v3 updated
 [1] F192 — Socio-Technical Harness Eval
-     kind=feature | source=project:cat-cafe | match: title_partial
+     kind=feature | source=project:agent-studio | match: title_partial
 [2] F153 — Observability Infrastructure
-     kind=feature | source=project:cat-cafe | match: title_partial`;
+     kind=feature | source=project:agent-studio | match: title_partial`;
 
     const summary = deriveResultSummary('graph_resolve', text);
     const candidates = summary['_f200Candidates'];
@@ -61,11 +61,11 @@ describe('F200 candidate extraction in deriveResultSummary', () => {
   it('list_recent extracts candidates', () => {
     const text = `Recent items (last 7d): 3 found
 
-  2026-05-12 | F102 — Feature Memory Adapter (feature) [source: project:cat-cafe]
-  2026-05-10 | ADR-019 — Cache Decision (decision) [source: project:cat-cafe]
-  2026-05-08 | L-08 — Lesson: Pitfall (lesson) [source: project:cat-cafe]
+  2026-05-12 | F102 — Feature Memory Adapter (feature) [source: project:agent-studio]
+  2026-05-10 | ADR-019 — Cache Decision (decision) [source: project:agent-studio]
+  2026-05-08 | L-08 — Lesson: Pitfall (lesson) [source: project:agent-studio]
 
-— Clowder AI 7-tool memory family —`;
+— Baiyuxi Agent Studio 7-tool memory family —`;
 
     const summary = deriveResultSummary('list_recent', text);
     const candidates = summary['_f200Candidates'];

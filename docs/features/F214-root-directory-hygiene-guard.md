@@ -19,7 +19,7 @@ ADR-010 / F023 的防腐化机制只管**代码子目录**（文件数阈值 + d
 **关键现状（立项前实测，纠正初版提案两处误判）**：
 - `.gitignore` 已覆盖几乎所有这些产物（`*.log` / `forzadata-*.txt` / `cookies.json` / `dump.rdb*` / `*.sqlite*`）。`git status` 干净，**零垃圾被 git 追踪**。
 - 所以问题**不是** "猫 commit 垃圾进 git"（.gitignore 已挡住），**而是** "无状态残留物理堆在根目录文件系统，污染视觉"。
-- `requirements.txt` / `cat-template.json` 是 git 追踪的**合法文件**，初版提案误判为"归属不明垃圾"。
+- `requirements.txt` / `agent-template.json` 是 git 追踪的**合法文件**，初版提案误判为"归属不明垃圾"。
 - 初版提案（EP-002，从未落地成文件，源自 thread `[thread-id]` 对话）把核心 frame 成 "pre-commit hook 拦 commit 垃圾"——但 git 根本不会 commit 已 ignore 的文件。pre-commit 在这里只是**兜底**（防未来新增、未被 ignore 的垃圾），不是主要矛盾。
 
 operator experience（2026-05-28）：
@@ -53,7 +53,7 @@ operator experience（2026-05-28）：
 ### Phase A: 清理脚本（三重保险）
 
 `scripts/clean-root-debris.sh`，一个文件被删除必须**同时**满足三条，否则保留：
-1. **未被 git 追踪**（`git ls-files` 不含它）——自动保护所有 tracked 合法文件（`cat-config.json` / `cat-template.json` / `requirements.txt`，含 OQ-2 operator要保留的）
+1. **未被 git 追踪**（`git ls-files` 不含它）——自动保护所有 tracked 合法文件（`agent-config.json` / `agent-template.json` / `requirements.txt`，含 OQ-2 operator要保留的）
 2. **匹配无状态残留白名单**（`*.log` / `forzadata-*.txt` / `cookies.json`）——白名单制，不靠黑名单兜底
 3. **不在硬保护清单**（额外 defense-in-depth）：`dump.rdb*`（含 `dump.rdb.backup-*` 时间戳后缀，OQ-3 operator要保留）/ `*.sqlite*` / `world.sqlite*` 等有状态存储
 
@@ -64,7 +64,7 @@ operator experience（2026-05-28）：
 
 ### Phase B: shared-rules 根目录卫生公约
 
-在 `cat-cafe-skills/refs/shared-rules.md` 新增一节（编号取下一个可用 §N）：
+在 `agent-studio-skills/refs/shared-rules.md` 新增一节（编号取下一个可用 §N）：
 - 意识层行为约束：临时 / 调试 / 可重生成产物**不许写在根目录**，应写到专用目录（`tmp/` / `data/` 等已 ignore 的目录）。
 - 明确划界：**核心数据存储位置是架构决策，不归 hygiene 管**；hygiene 只管临时产物。
 - 引用 ADR-010 为上游决策（本节是 ADR-010 在根目录维度的补丁）。
@@ -80,8 +80,8 @@ operator experience（2026-05-28）：
 
 ### Phase A（清理脚本）
 - [x] AC-A1: `scripts/clean-root-debris.sh --dry-run` 列出根目录无状态残留（log/forzadata/cookies），不删任何文件
-- [x] AC-A2: `--execute` 只删同时满足三条保险的文件；tracked 文件（cat-config.json 等）+ `dump.rdb*`/`*.sqlite*` 即使在根目录也**绝不触碰**
-- [x] AC-A3: 三重保险有自动化测试（先红后绿）：含 `dump.rdb.backup-时间戳` 不被误删、tracked `cat-config.json` 不被删、`evidence.sqlite` 不被删
+- [x] AC-A2: `--execute` 只删同时满足三条保险的文件；tracked 文件（agent-config.json 等）+ `dump.rdb*`/`*.sqlite*` 即使在根目录也**绝不触碰**
+- [x] AC-A3: 三重保险有自动化测试（先红后绿）：含 `dump.rdb.backup-时间戳` 不被误删、tracked `agent-config.json` 不被删、`evidence.sqlite` 不被删
 
 ### Phase B（§N 公约）
 - [x] AC-B1: shared-rules.md 新增根目录卫生公约节，含"临时产物不留根目录" + "核心存储不归 hygiene 管"双向划界
@@ -115,14 +115,14 @@ operator experience（2026-05-28）：
    - Fixture 1: 根目录新增 `foo.log` → 被 .gitignore 挡（不进 staging）；若强制 add 则被 pre-commit 拒
    - Fixture 2: 根目录新增 `random-debris.xyz`（未 ignore）→ pre-commit 拒
    - Fixture 3: 正常修改 `package.json` / 新增 `docs/xxx.md` → pre-commit 放行
-   - Fixture 4: 清理脚本对 `dump.rdb.backup-20260209-180218`（backup 后缀）/ `evidence.sqlite` / tracked `cat-config.json` 全部拒绝删除
+   - Fixture 4: 清理脚本对 `dump.rdb.backup-20260209-180218`（backup 后缀）/ `evidence.sqlite` / tracked `agent-config.json` 全部拒绝删除
 4. **Sunset Signal**：若连续 N 个月 pre-commit 零拦截 + 根目录零新增残留，说明"不写根目录"行为约束已内化，本兜底 guard 可考虑退役。
 
 ## Key Decisions
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | `cat-config.json`（OQ-2）+ `dump.rdb.backup-*`（OQ-3）保留，不删不 untrack | operator拍板"可能比较重要" | 2026-05-28 |
+| KD-1 | `agent-config.json`（OQ-2）+ `dump.rdb.backup-*`（OQ-3）保留，不删不 untrack | operator拍板"可能比较重要" | 2026-05-28 |
 | KD-2 | 清理脚本三重保险：untracked ∧ 白名单匹配 ∧ 不在硬保护清单 | OQ-3 暴露 `*.rdb` glob 漏 `dump.rdb.backup-*`；多层防圣域误删 | 2026-05-28 |
 
 ## Architecture Ownership (F191)

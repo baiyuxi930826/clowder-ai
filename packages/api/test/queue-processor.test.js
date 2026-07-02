@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it, mock } from 'node:test';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { QueueProcessor } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { QueueProcessor } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 const { completeCapsuleForSeal, buildCapsuleFromRouteState } = await import(
-  '../dist/domains/cats/services/agents/invocation/CollaborationContinuityCapsule.js'
+  '../dist/domains/agents/services/agents/invocation/CollaborationContinuityCapsule.js'
 );
 
 /** Build a stub deps object for QueueProcessor */
@@ -27,7 +27,7 @@ function stubDeps(overrides = {}) {
     },
     router: {
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
     },
@@ -56,7 +56,7 @@ function enqueueEntry(queue, overrides = {}) {
     userId: 'u1',
     content: 'hello',
     source: 'user',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     ...overrides,
   });
@@ -87,18 +87,18 @@ describe('QueueProcessor', () => {
     await new Promise((r) => setTimeout(r, 50));
   });
 
-  it('issue #845: done event with metadata.usage → invocation.update writes usageByCat', async () => {
+  it('issue #845: done event with metadata.usage → invocation.update writes usageByAgent', async () => {
     // Reproduce the QueueProcessor execution path where a routed done event carries
     // metadata.usage. Prior to the fix, executeEntry only wrote `status: succeeded`
-    // without `usageByCat`, leaving 159+ historical succeeded invocations with empty
+    // without `usageByAgent`, leaving 159+ historical succeeded invocations with empty
     // usage in production. The Phase A fix mirrors the messages.ts collectedUsage
-    // pattern so the queue path now persists per-cat token usage.
+    // pattern so the queue path now persists per-agent token usage.
     const customDeps = stubDeps({
       router: {
         routeExecution: mock.fn(async function* () {
           yield {
             type: 'done',
-            catId: 'opus',
+            agentId: 'opus',
             timestamp: Date.now(),
             metadata: {
               provider: 'claude',
@@ -122,8 +122,8 @@ describe('QueueProcessor', () => {
     const succeededCall = updateCalls.find((c) => c.arguments[1]?.status === 'succeeded');
     assert.ok(succeededCall, 'expected an update(...,{status:succeeded,...}) call');
     const payload = succeededCall.arguments[1];
-    assert.ok(payload.usageByCat, 'usageByCat must be present on the succeeded update');
-    assert.deepEqual(payload.usageByCat.opus, {
+    assert.ok(payload.usageByAgent, 'usageByAgent must be present on the succeeded update');
+    assert.deepEqual(payload.usageByAgent.opus, {
       inputTokens: 1234,
       outputTokens: 567,
       cacheReadTokens: 100,
@@ -131,14 +131,14 @@ describe('QueueProcessor', () => {
     });
   });
 
-  it('issue #845: done event without metadata.usage → succeeded update omits usageByCat', async () => {
+  it('issue #845: done event without metadata.usage → succeeded update omits usageByAgent', async () => {
     // Guard the opposite direction: when a provider does not emit usage on done,
-    // we must not write an empty usageByCat (would mask the diagnostic that the
+    // we must not write an empty usageByAgent (would mask the diagnostic that the
     // provider is dropping usage upstream).
     const customDeps = stubDeps({
       router: {
         routeExecution: mock.fn(async function* () {
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
@@ -154,9 +154,9 @@ describe('QueueProcessor', () => {
     const succeededCall = updateCalls.find((c) => c.arguments[1]?.status === 'succeeded');
     assert.ok(succeededCall, 'expected an update(...,{status:succeeded,...}) call');
     assert.equal(
-      succeededCall.arguments[1].usageByCat,
+      succeededCall.arguments[1].usageByAgent,
       undefined,
-      'usageByCat must remain undefined when provider emitted no usage',
+      'usageByAgent must remain undefined when provider emitted no usage',
     );
   });
 
@@ -232,13 +232,13 @@ describe('QueueProcessor', () => {
     assert.equal(pausedCall.arguments[2].reason, 'canceled');
   });
 
-  it('failed + unrelated auto-continuation → pauses failed cat queued work', async () => {
-    const queuedWork = enqueueEntry(deps.queue, { targetCats: ['opus'], source: 'user', content: 'opus queued work' });
+  it('failed + unrelated auto-continuation → pauses failed agent queued work', async () => {
+    const queuedWork = enqueueEntry(deps.queue, { targetAgents: ['opus'], source: 'user', content: 'opus queued work' });
     deps.queue.backfillMessageId('t1', 'u1', queuedWork.id, 'msg-opus-work');
     const codexCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -251,7 +251,7 @@ describe('QueueProcessor', () => {
     const continuation = await processor.enqueueContinuation({
       threadId: 't1',
       userId: 'u1',
-      catId: 'codex',
+      agentId: 'codex',
       capsule: codexCapsule,
     });
     assert.equal(continuation.outcome, 'enqueued');
@@ -298,7 +298,7 @@ describe('QueueProcessor', () => {
       userId: 'u1',
       content: 'resume after cancel',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 
@@ -331,10 +331,10 @@ describe('QueueProcessor', () => {
       return controller;
     });
     deps.router.routeExecution = mock.fn(async function* () {
-      yield { type: 'text', catId: 'opus', content: 'before cancel', timestamp: Date.now() };
+      yield { type: 'text', agentId: 'opus', content: 'before cancel', timestamp: Date.now() };
       controller.abort('user_cancel');
-      yield { type: 'text', catId: 'opus', content: 'after cancel', timestamp: Date.now() };
-      yield { type: 'done', catId: 'opus', isFinal: true, timestamp: Date.now() };
+      yield { type: 'text', agentId: 'opus', content: 'after cancel', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', isFinal: true, timestamp: Date.now() };
     });
 
     enqueueEntry(deps.queue);
@@ -354,7 +354,7 @@ describe('QueueProcessor', () => {
       'post-cancel text must not be broadcast',
     );
     assert.equal(
-      broadcasts.some((msg) => msg.type === 'done' && msg.catId === 'opus'),
+      broadcasts.some((msg) => msg.type === 'done' && msg.agentId === 'opus'),
       false,
       'post-cancel done from the stale producer must not be broadcast',
     );
@@ -368,9 +368,9 @@ describe('QueueProcessor', () => {
   it('excludes the current processing agent entry from A2A cross-path dedup', async () => {
     let dedupResult;
     deps.router.routeExecution = mock.fn(
-      async function* (_userId, _content, threadId, _messageId, _targetCats, _intent, options) {
-        dedupResult = options.hasQueuedOrActiveAgentForCat(threadId, 'codex');
-        yield { type: 'done', catId: 'opus', isFinal: true, timestamp: Date.now() };
+      async function* (_userId, _content, threadId, _messageId, _targetAgents, _intent, options) {
+        dedupResult = options.hasQueuedOrActiveAgentForAgent(threadId, 'codex');
+        yield { type: 'done', agentId: 'opus', isFinal: true, timestamp: Date.now() };
       },
     );
 
@@ -379,10 +379,10 @@ describe('QueueProcessor', () => {
       userId: 'u1',
       content: 'agent-sourced review request',
       source: 'agent',
-      targetCats: ['opus-47', 'codex'],
+      targetAgents: ['opus-47', 'codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     const result = await processor.processNext('t1', 'u1');
@@ -392,7 +392,7 @@ describe('QueueProcessor', () => {
     assert.equal(
       dedupResult,
       false,
-      'current processing entry targetCats must not make same-route A2A back to codex look already active',
+      'current processing entry targetAgents must not make same-route A2A back to codex look already active',
     );
   });
 
@@ -420,7 +420,7 @@ describe('QueueProcessor', () => {
   });
 
   it('queued execution broadcasts intent_mode with invocationId when processing starts', async () => {
-    const entry = enqueueEntry(deps.queue, { targetCats: ['codex'], intent: 'execute' });
+    const entry = enqueueEntry(deps.queue, { targetAgents: ['codex'], intent: 'execute' });
     deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await processor.processNext('t1', 'u1');
@@ -433,7 +433,7 @@ describe('QueueProcessor', () => {
     assert.deepEqual(intentCall.arguments[2], {
       threadId: 't1',
       mode: 'execute',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       invocationId: 'inv-stub',
     });
   });
@@ -444,10 +444,10 @@ describe('QueueProcessor', () => {
       await new Promise((resolve) => {
         releaseFirstEvent = resolve;
       });
-      yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+      yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
     });
 
-    const entry = enqueueEntry(deps.queue, { targetCats: ['codex'], intent: 'execute' });
+    const entry = enqueueEntry(deps.queue, { targetAgents: ['codex'], intent: 'execute' });
     deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await processor.processNext('t1', 'u1');
@@ -459,7 +459,7 @@ describe('QueueProcessor', () => {
     assert.ok(spawnCall, 'should broadcast spawn_started for queued execution before intent_mode');
     assert.deepEqual(spawnCall.arguments[2], {
       threadId: 't1',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       invocationId: 'inv-stub',
     });
 
@@ -474,7 +474,7 @@ describe('QueueProcessor', () => {
   });
 
   it('emits queue_updated(action=completed) after entry is removed from queue', async () => {
-    const entry = enqueueEntry(deps.queue, { targetCats: ['codex'] });
+    const entry = enqueueEntry(deps.queue, { targetAgents: ['codex'] });
     deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await processor.processNext('t1', 'u1');
@@ -498,22 +498,22 @@ describe('QueueProcessor', () => {
 
   // ── Mutex ──
 
-  it('concurrent tryExecuteNext on same thread + same cat → only one starts (F108: per-slot mutex)', async () => {
+  it('concurrent tryExecuteNext on same thread + same agent → only one starts (F108: per-slot mutex)', async () => {
     // Make executeEntry slow
     const slowDeps = stubDeps({
       router: {
         routeExecution: mock.fn(async function* () {
           await new Promise((r) => setTimeout(r, 100));
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
     });
     const slowProcessor = new QueueProcessor(slowDeps);
 
-    // Both entries target same cat → same slot key
-    enqueueEntry(slowDeps.queue, { content: 'a', targetCats: ['opus'] });
-    enqueueEntry(slowDeps.queue, { content: 'b', targetCats: ['opus'] });
+    // Both entries target same agent → same slot key
+    enqueueEntry(slowDeps.queue, { content: 'a', targetAgents: ['opus'] });
+    enqueueEntry(slowDeps.queue, { content: 'b', targetAgents: ['opus'] });
 
     // Fire two processNext concurrently
     const [r1, r2] = await Promise.all([slowProcessor.processNext('t1', 'u1'), slowProcessor.processNext('t1', 'u1')]);
@@ -583,9 +583,9 @@ describe('QueueProcessor', () => {
 
   it('chain auto-dequeue: entry1 succeed → entry2 auto-starts', async () => {
     // Enqueue two entries from different users
-    const e1 = enqueueEntry(deps.queue, { userId: 'u1', content: 'first', targetCats: ['a'] });
+    const e1 = enqueueEntry(deps.queue, { userId: 'u1', content: 'first', targetAgents: ['a'] });
     deps.queue.backfillMessageId('t1', 'u1', e1.id, 'msg-1');
-    const e2 = enqueueEntry(deps.queue, { userId: 'u2', content: 'second', targetCats: ['b'] });
+    const e2 = enqueueEntry(deps.queue, { userId: 'u2', content: 'second', targetAgents: ['b'] });
     deps.queue.backfillMessageId('t1', 'u2', e2.id, 'msg-2');
 
     // Trigger first entry via onInvocationComplete('succeeded')
@@ -602,12 +602,12 @@ describe('QueueProcessor', () => {
   });
 
   it('#815: does not consume delivered historical A2A entries outside the current invocation context', async () => {
-    const active = enqueueEntry(deps.queue, { targetCats: ['opus'], content: 'current user work' });
+    const active = enqueueEntry(deps.queue, { targetAgents: ['opus'], content: 'current user work' });
     deps.queue.backfillMessageId('t1', 'u1', active.id, 'current-user-msg');
     const historicalA2A = enqueueEntry(deps.queue, {
       source: 'agent',
       sourceCategory: 'a2a',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       autoExecute: true,
       content: 'historical handoff',
     });
@@ -645,13 +645,13 @@ describe('QueueProcessor', () => {
       router: {
         routeExecution: mock.fn(async function* (_userId, content) {
           routeContents.push(content);
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
     });
     const coordinatorProcessor = new QueueProcessor(coordinatorDeps);
-    const active = enqueueEntry(coordinatorDeps.queue, { targetCats: ['opus'], content: 'work' });
+    const active = enqueueEntry(coordinatorDeps.queue, { targetAgents: ['opus'], content: 'work' });
     coordinatorDeps.queue.backfillMessageId('t1', 'u1', active.id, 'current-user-msg');
     const processing = coordinatorDeps.queue.markProcessing('t1', 'u1');
 
@@ -661,7 +661,7 @@ describe('QueueProcessor', () => {
     assert.equal(coordinator.prepareInvocationContext.mock.calls.length, 1);
     assert.deepEqual(coordinator.prepareInvocationContext.mock.calls[0].arguments[0], {
       threadId: 't1',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'u1',
       content: 'work',
     });
@@ -674,7 +674,7 @@ describe('QueueProcessor', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -694,17 +694,17 @@ describe('QueueProcessor', () => {
         routeExecution: mock.fn(async function* () {
           yield {
             type: 'system_info',
-            catId: 'opus',
+            agentId: 'opus',
             content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
             timestamp: Date.now(),
           };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
     });
     const coordinatorProcessor = new QueueProcessor(coordinatorDeps);
-    const active = enqueueEntry(coordinatorDeps.queue, { targetCats: ['opus'], content: 'work' });
+    const active = enqueueEntry(coordinatorDeps.queue, { targetAgents: ['opus'], content: 'work' });
     coordinatorDeps.queue.backfillMessageId('t1', 'u1', active.id, 'current-user-msg');
     const processing = coordinatorDeps.queue.markProcessing('t1', 'u1');
 
@@ -720,13 +720,13 @@ describe('QueueProcessor', () => {
     assert.ok(queuedContinuation, 'continuation should still be auto-queued');
   });
 
-  it('threshold seal capsule in queued execution starts bounded same-cat continuation without pending duplicate', async () => {
+  it('threshold seal capsule in queued execution starts bounded same-agent continuation without pending duplicate', async () => {
     let routeCalls = 0;
     let pendingContinuation = null;
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -745,20 +745,20 @@ describe('QueueProcessor', () => {
           if (routeCalls === 1) {
             yield {
               type: 'system_info',
-              catId: 'opus',
+              agentId: 'opus',
               content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
               timestamp: Date.now(),
             };
           } else {
-            yield { type: 'text', catId: 'opus', content: 'continued', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'continued', timestamp: Date.now() };
           }
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
       threadStore: {
         isRebornSession: mock.fn(async () => false),
-        setPendingContinuation: mock.fn(async (_threadId, _catId, _userId, entry) => {
+        setPendingContinuation: mock.fn(async (_threadId, _agentId, _userId, entry) => {
           pendingContinuation = entry;
         }),
         consumePendingContinuation: mock.fn(async () => {
@@ -769,7 +769,7 @@ describe('QueueProcessor', () => {
       },
     });
     const sealProcessor = new QueueProcessor(sealDeps);
-    const entry = enqueueEntry(sealDeps.queue, { targetCats: ['opus'], content: 'initial work' });
+    const entry = enqueueEntry(sealDeps.queue, { targetAgents: ['opus'], content: 'initial work' });
     sealDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await sealProcessor.processNext('t1', 'u1');
@@ -804,7 +804,7 @@ describe('QueueProcessor', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -822,20 +822,20 @@ describe('QueueProcessor', () => {
           if (routeCalls === 1) {
             yield {
               type: 'system_info',
-              catId: 'opus',
+              agentId: 'opus',
               content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
               timestamp: Date.now(),
             };
           } else {
-            yield { type: 'text', catId: 'opus', content: 'resumed from durable pending', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'resumed from durable pending', timestamp: Date.now() };
           }
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
       threadStore: {
         isRebornSession: mock.fn(async () => false),
-        setPendingContinuation: mock.fn(async (_threadId, _catId, _userId, entry) => {
+        setPendingContinuation: mock.fn(async (_threadId, _agentId, _userId, entry) => {
           pendingContinuation = entry;
         }),
         consumePendingContinuation: mock.fn(async () => {
@@ -846,7 +846,7 @@ describe('QueueProcessor', () => {
       },
     });
     const sealProcessor = new QueueProcessor(sealDeps);
-    const initial = enqueueEntry(sealDeps.queue, { targetCats: ['opus'], content: 'initial work' });
+    const initial = enqueueEntry(sealDeps.queue, { targetAgents: ['opus'], content: 'initial work' });
     sealDeps.queue.backfillMessageId('t1', 'u1', initial.id, 'msg-1');
     const initialProcessing = sealDeps.queue.markProcessing('t1', 'u1');
 
@@ -858,7 +858,7 @@ describe('QueueProcessor', () => {
     assert.ok(queuedContinuation, 'continuation wake-up entry should be queued before simulated process loss');
     sealDeps.queue.remove('t1', 'u1', queuedContinuation.id);
 
-    const followup = enqueueEntry(sealDeps.queue, { targetCats: ['opus'], content: 'follow-up work' });
+    const followup = enqueueEntry(sealDeps.queue, { targetAgents: ['opus'], content: 'follow-up work' });
     sealDeps.queue.backfillMessageId('t1', 'u1', followup.id, 'msg-2');
     const followupProcessing = sealDeps.queue.markProcessing('t1', 'u1');
 
@@ -874,14 +874,14 @@ describe('QueueProcessor', () => {
     );
   });
 
-  it('threshold seal capsule in queued multi-cat execution resumes the capsule owner cat', async () => {
+  it('threshold seal capsule in queued multi-agent execution resumes the capsule owner agent', async () => {
     let routeCalls = 0;
-    const routeTargetCats = [];
+    const routeTargetAgents = [];
     const routeContents = [];
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'parallel',
         a2aEnabled: true,
       }),
@@ -893,27 +893,27 @@ describe('QueueProcessor', () => {
     );
     const sealDeps = stubDeps({
       router: {
-        routeExecution: mock.fn(async function* (_userId, content, _threadId, _messageId, targetCats) {
+        routeExecution: mock.fn(async function* (_userId, content, _threadId, _messageId, targetAgents) {
           routeCalls++;
           routeContents.push(content);
-          routeTargetCats.push([...targetCats]);
+          routeTargetAgents.push([...targetAgents]);
           if (routeCalls === 1) {
             yield {
               type: 'system_info',
-              catId: 'codex',
+              agentId: 'codex',
               content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
               timestamp: Date.now(),
             };
           } else {
-            yield { type: 'text', catId: targetCats[0], content: 'continued', timestamp: Date.now() };
+            yield { type: 'text', agentId: targetAgents[0], content: 'continued', timestamp: Date.now() };
           }
-          yield { type: 'done', catId: targetCats[0], timestamp: Date.now() };
+          yield { type: 'done', agentId: targetAgents[0], timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
     });
     const sealProcessor = new QueueProcessor(sealDeps);
-    const entry = enqueueEntry(sealDeps.queue, { targetCats: ['opus', 'codex'], content: 'parallel work' });
+    const entry = enqueueEntry(sealDeps.queue, { targetAgents: ['opus', 'codex'], content: 'parallel work' });
     sealDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await sealProcessor.processNext('t1', 'u1');
@@ -922,18 +922,18 @@ describe('QueueProcessor', () => {
     await new Promise((r) => setTimeout(r, 150));
 
     assert.equal(routeCalls, 2, 'second route call should be the continuation');
-    assert.deepEqual(routeTargetCats[0], ['opus', 'codex']);
-    assert.deepEqual(routeTargetCats[1], ['codex']);
-    assert.match(routeContents[1], /Cat: codex/);
+    assert.deepEqual(routeTargetAgents[0], ['opus', 'codex']);
+    assert.deepEqual(routeTargetAgents[1], ['codex']);
+    assert.match(routeContents[1], /Agent: codex/);
   });
 
-  it('threshold seal capsules in queued multi-cat execution resume every sealed cat', async () => {
+  it('threshold seal capsules in queued multi-agent execution resume every sealed agent', async () => {
     let routeCalls = 0;
-    const routeTargetCats = [];
+    const routeTargetAgents = [];
     const opusCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'parallel',
         a2aEnabled: true,
       }),
@@ -946,7 +946,7 @@ describe('QueueProcessor', () => {
     const codexCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'parallel',
         a2aEnabled: true,
       }),
@@ -958,32 +958,32 @@ describe('QueueProcessor', () => {
     );
     const sealDeps = stubDeps({
       router: {
-        routeExecution: mock.fn(async function* (_userId, _content, _threadId, _messageId, targetCats) {
+        routeExecution: mock.fn(async function* (_userId, _content, _threadId, _messageId, targetAgents) {
           routeCalls++;
-          routeTargetCats.push([...targetCats]);
+          routeTargetAgents.push([...targetAgents]);
           if (routeCalls === 1) {
             yield {
               type: 'system_info',
-              catId: 'opus',
+              agentId: 'opus',
               content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: opusCapsule }),
               timestamp: Date.now(),
             };
             yield {
               type: 'system_info',
-              catId: 'codex',
+              agentId: 'codex',
               content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: codexCapsule }),
               timestamp: Date.now(),
             };
           } else {
-            yield { type: 'text', catId: targetCats[0], content: 'continued', timestamp: Date.now() };
+            yield { type: 'text', agentId: targetAgents[0], content: 'continued', timestamp: Date.now() };
           }
-          yield { type: 'done', catId: targetCats[0], timestamp: Date.now() };
+          yield { type: 'done', agentId: targetAgents[0], timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
     });
     const sealProcessor = new QueueProcessor(sealDeps);
-    const entry = enqueueEntry(sealDeps.queue, { targetCats: ['opus', 'codex'], content: 'parallel work' });
+    const entry = enqueueEntry(sealDeps.queue, { targetAgents: ['opus', 'codex'], content: 'parallel work' });
     sealDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await sealProcessor.processNext('t1', 'u1');
@@ -991,10 +991,10 @@ describe('QueueProcessor', () => {
 
     await new Promise((r) => setTimeout(r, 250));
 
-    assert.equal(routeCalls, 3, 'both sealed cats should get continuation runs');
-    assert.deepEqual(routeTargetCats[0], ['opus', 'codex']);
+    assert.equal(routeCalls, 3, 'both sealed agents should get continuation runs');
+    assert.deepEqual(routeTargetAgents[0], ['opus', 'codex']);
     assert.deepEqual(
-      routeTargetCats.slice(1).sort((a, b) => a[0].localeCompare(b[0])),
+      routeTargetAgents.slice(1).sort((a, b) => a[0].localeCompare(b[0])),
       [['codex'], ['opus']],
     );
   });
@@ -1006,7 +1006,7 @@ describe('QueueProcessor', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -1024,20 +1024,20 @@ describe('QueueProcessor', () => {
           if (routeCalls === 1) {
             yield {
               type: 'system_info',
-              catId: 'opus',
+              agentId: 'opus',
               content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
               timestamp: Date.now(),
             };
             throw new Error('route failed after seal notice');
           }
-          yield { type: 'text', catId: 'opus', content: 'continued', timestamp: Date.now() };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: 'continued', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
       threadStore: {
         isRebornSession: mock.fn(async () => false),
-        setPendingContinuation: mock.fn(async (_threadId, _catId, _userId, entry) => {
+        setPendingContinuation: mock.fn(async (_threadId, _agentId, _userId, entry) => {
           pendingContinuation = entry;
         }),
         consumePendingContinuation: mock.fn(async () => {
@@ -1048,7 +1048,7 @@ describe('QueueProcessor', () => {
       },
     });
     const failProcessor = new QueueProcessor(failDeps);
-    const entry = enqueueEntry(failDeps.queue, { targetCats: ['opus'], content: 'initial work' });
+    const entry = enqueueEntry(failDeps.queue, { targetAgents: ['opus'], content: 'initial work' });
     failDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await failProcessor.processNext('t1', 'u1');
@@ -1071,7 +1071,7 @@ describe('QueueProcessor', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -1097,20 +1097,20 @@ describe('QueueProcessor', () => {
           if (routeCalls === 1) {
             yield {
               type: 'system_info',
-              catId: 'opus',
+              agentId: 'opus',
               content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule: capsule }),
               timestamp: Date.now(),
             };
           } else {
-            yield { type: 'text', catId: 'opus', content: 'unexpected auto continuation', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'unexpected auto continuation', timestamp: Date.now() };
           }
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
       threadStore: {
         isRebornSession: mock.fn(async () => false),
-        setPendingContinuation: mock.fn(async (_threadId, _catId, _userId, entry) => {
+        setPendingContinuation: mock.fn(async (_threadId, _agentId, _userId, entry) => {
           pendingContinuation = entry;
         }),
         consumePendingContinuation: mock.fn(async () => {
@@ -1121,7 +1121,7 @@ describe('QueueProcessor', () => {
       },
     });
     const stopProcessor = new QueueProcessor(stopDeps);
-    const entry = enqueueEntry(stopDeps.queue, { targetCats: ['opus'], content: 'initial work' });
+    const entry = enqueueEntry(stopDeps.queue, { targetAgents: ['opus'], content: 'initial work' });
     stopDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     const result = await stopProcessor.processNext('t1', 'u1');
@@ -1145,11 +1145,11 @@ describe('QueueProcessor', () => {
   });
 
   it('enqueueContinuation pins seal work ahead of queued user work without dropping either', async () => {
-    enqueueEntry(deps.queue, { targetCats: ['opus'], source: 'user', content: 'new user work' });
+    enqueueEntry(deps.queue, { targetAgents: ['opus'], source: 'user', content: 'new user work' });
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -1160,7 +1160,7 @@ describe('QueueProcessor', () => {
       },
     );
 
-    const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', catId: 'opus', capsule });
+    const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', agentId: 'opus', capsule });
 
     assert.equal(outcome.outcome, 'enqueued');
     const queue = deps.queue.list('t1', 'u1');
@@ -1174,12 +1174,12 @@ describe('QueueProcessor', () => {
     let now = 1_000_000;
     Date.now = () => now;
     try {
-      enqueueEntry(deps.queue, { targetCats: ['opus'], source: 'agent', content: 'stale queued work' });
+      enqueueEntry(deps.queue, { targetAgents: ['opus'], source: 'agent', content: 'stale queued work' });
       now += InvocationQueue.STALE_QUEUED_THRESHOLD_MS + 1;
       const capsule = completeCapsuleForSeal(
         buildCapsuleFromRouteState({
           threadId: 't1',
-          catId: 'opus',
+          agentId: 'opus',
           mode: 'independent',
           a2aEnabled: true,
         }),
@@ -1190,7 +1190,7 @@ describe('QueueProcessor', () => {
         },
       );
 
-      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', catId: 'opus', capsule });
+      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', agentId: 'opus', capsule });
 
       assert.equal(outcome.outcome, 'enqueued');
       const queue = deps.queue.list('t1', 'u1');
@@ -1204,7 +1204,7 @@ describe('QueueProcessor', () => {
 
   it('enqueueContinuation does not retain empty continuation window after skipped duplicate', async () => {
     enqueueEntry(deps.queue, {
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       source: 'agent',
       sourceCategory: 'continuation',
       continuationKey: 't1:opus:inv-duplicate-window:sess-duplicate-window:1',
@@ -1213,7 +1213,7 @@ describe('QueueProcessor', () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -1224,7 +1224,7 @@ describe('QueueProcessor', () => {
       },
     );
 
-    const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', catId: 'opus', capsule });
+    const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', agentId: 'opus', capsule });
 
     assert.equal(outcome.outcome, 'skipped_existing_entry');
     assert.equal(processor.continuationWindows.has('t1:opus'), false);
@@ -1234,7 +1234,7 @@ describe('QueueProcessor', () => {
     const firstCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -1247,7 +1247,7 @@ describe('QueueProcessor', () => {
     const secondCapsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -1261,19 +1261,19 @@ describe('QueueProcessor', () => {
     const first = await processor.enqueueContinuation({
       threadId: 't1',
       userId: 'u1',
-      catId: 'opus',
+      agentId: 'opus',
       capsule: firstCapsule,
     });
     const duplicateFirst = await processor.enqueueContinuation({
       threadId: 't1',
       userId: 'u1',
-      catId: 'opus',
+      agentId: 'opus',
       capsule: firstCapsule,
     });
     const second = await processor.enqueueContinuation({
       threadId: 't1',
       userId: 'u1',
-      catId: 'opus',
+      agentId: 'opus',
       capsule: secondCapsule,
     });
 
@@ -1288,12 +1288,12 @@ describe('QueueProcessor', () => {
     let now = 1_500_000;
     Date.now = () => now;
     try {
-      enqueueEntry(deps.queue, { targetCats: ['opus'], source: 'user', content: 'old but real user work' });
+      enqueueEntry(deps.queue, { targetAgents: ['opus'], source: 'user', content: 'old but real user work' });
       now += InvocationQueue.STALE_QUEUED_THRESHOLD_MS + 1;
       const capsule = completeCapsuleForSeal(
         buildCapsuleFromRouteState({
           threadId: 't1',
-          catId: 'opus',
+          agentId: 'opus',
           mode: 'independent',
           a2aEnabled: true,
         }),
@@ -1304,7 +1304,7 @@ describe('QueueProcessor', () => {
         },
       );
 
-      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', catId: 'opus', capsule });
+      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', agentId: 'opus', capsule });
 
       assert.equal(outcome.outcome, 'enqueued');
       const queue = deps.queue.list('t1', 'u1');
@@ -1322,7 +1322,7 @@ describe('QueueProcessor', () => {
     Date.now = () => now;
     try {
       const entry = enqueueEntry(deps.queue, {
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         source: 'agent',
         content: 'stale processing work',
       });
@@ -1331,7 +1331,7 @@ describe('QueueProcessor', () => {
       const capsule = completeCapsuleForSeal(
         buildCapsuleFromRouteState({
           threadId: 't1',
-          catId: 'opus',
+          agentId: 'opus',
           mode: 'independent',
           a2aEnabled: true,
         }),
@@ -1342,10 +1342,10 @@ describe('QueueProcessor', () => {
         },
       );
 
-      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', catId: 'opus', capsule });
+      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', agentId: 'opus', capsule });
 
       assert.equal(outcome.outcome, 'enqueued');
-      assert.equal(outcome.entry?.targetCats[0], 'opus');
+      assert.equal(outcome.entry?.targetAgents[0], 'opus');
     } finally {
       Date.now = originalNow;
     }
@@ -1359,10 +1359,10 @@ describe('QueueProcessor', () => {
     try {
       const dispatchDeps = stubDeps({
         router: {
-          routeExecution: mock.fn(async function* (_userId, content, _threadId, _messageId, targetCats) {
+          routeExecution: mock.fn(async function* (_userId, content, _threadId, _messageId, targetAgents) {
             routeContents.push(content);
-            yield { type: 'text', catId: targetCats[0], content: 'ok', timestamp: Date.now() };
-            yield { type: 'done', catId: targetCats[0], timestamp: Date.now() };
+            yield { type: 'text', agentId: targetAgents[0], content: 'ok', timestamp: Date.now() };
+            yield { type: 'done', agentId: targetAgents[0], timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -1370,14 +1370,14 @@ describe('QueueProcessor', () => {
       const dispatchProcessor = new QueueProcessor(dispatchDeps);
       enqueueEntry(dispatchDeps.queue, {
         source: 'agent',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         content: 'old queued handoff',
       });
       now += InvocationQueue.STALE_QUEUED_THRESHOLD_MS + 1;
       const capsule = completeCapsuleForSeal(
         buildCapsuleFromRouteState({
           threadId: 't1',
-          catId: 'opus',
+          agentId: 'opus',
           mode: 'independent',
           a2aEnabled: true,
         }),
@@ -1391,7 +1391,7 @@ describe('QueueProcessor', () => {
       const outcome = await dispatchProcessor.enqueueContinuation({
         threadId: 't1',
         userId: 'u1',
-        catId: 'opus',
+        agentId: 'opus',
         capsule,
       });
       assert.equal(outcome.outcome, 'enqueued');
@@ -1413,11 +1413,11 @@ describe('QueueProcessor', () => {
     }
   });
 
-  it('enqueueContinuation rate-limits after five continuations per hour for a thread cat', async () => {
+  it('enqueueContinuation rate-limits after five continuations per hour for a thread agent', async () => {
     const capsule = completeCapsuleForSeal(
       buildCapsuleFromRouteState({
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
       }),
@@ -1429,12 +1429,12 @@ describe('QueueProcessor', () => {
     );
 
     for (let i = 0; i < 5; i++) {
-      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', catId: 'opus', capsule });
+      const outcome = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', agentId: 'opus', capsule });
       assert.equal(outcome.outcome, 'enqueued');
       deps.queue.clear('t1', 'u1');
     }
 
-    const sixth = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', catId: 'opus', capsule });
+    const sixth = await processor.enqueueContinuation({ threadId: 't1', userId: 'u1', agentId: 'opus', capsule });
 
     assert.equal(sixth.outcome, 'skipped_rate_limited');
     assert.equal(deps.queue.list('t1', 'u1').length, 0);
@@ -1464,7 +1464,7 @@ describe('QueueProcessor', () => {
   });
 
   it('#768 regression: intent_mode IS broadcast once CLI produces first event', async () => {
-    const entry = enqueueEntry(deps.queue, { targetCats: ['codex'], intent: 'execute' });
+    const entry = enqueueEntry(deps.queue, { targetAgents: ['codex'], intent: 'execute' });
     deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
     await processor.processNext('t1', 'u1');
@@ -1605,11 +1605,11 @@ describe('QueueProcessor', () => {
   // ── F108: QueueProcessor slot-aware (AC-A7) ──
 
   describe('slot-aware mutex and dequeue (F108)', () => {
-    it('processing mutex is per-slot: different cats can execute concurrently in same thread', async () => {
+    it('processing mutex is per-slot: different agents can execute concurrently in same thread', async () => {
       // Enqueue opus and codex entries for same thread
-      const e1 = enqueueEntry(deps.queue, { content: 'opus task', targetCats: ['opus'] });
+      const e1 = enqueueEntry(deps.queue, { content: 'opus task', targetAgents: ['opus'] });
       deps.queue.backfillMessageId('t1', 'u1', e1.id, 'msg-opus');
-      const e2 = enqueueEntry(deps.queue, { content: 'codex task', targetCats: ['codex'] });
+      const e2 = enqueueEntry(deps.queue, { content: 'codex task', targetAgents: ['codex'] });
       deps.queue.backfillMessageId('t1', 'u1', e2.id, 'msg-codex');
 
       // Complete opus slot → should dequeue opus entry
@@ -1628,9 +1628,9 @@ describe('QueueProcessor', () => {
     });
 
     it('slot completion does not affect pause state of different slot', async () => {
-      // Enqueue entries for both cats
-      enqueueEntry(deps.queue, { content: 'opus task', targetCats: ['opus'] });
-      enqueueEntry(deps.queue, { content: 'codex task', targetCats: ['codex'] });
+      // Enqueue entries for both agents
+      enqueueEntry(deps.queue, { content: 'opus task', targetAgents: ['opus'] });
+      enqueueEntry(deps.queue, { content: 'codex task', targetAgents: ['codex'] });
 
       // Cancel opus slot — should pause opus, not codex
       await processor.onInvocationComplete('t1', 'opus', 'canceled');
@@ -1653,7 +1653,7 @@ describe('QueueProcessor', () => {
         router: {
           routeExecution: mock.fn(async function* () {
             await new Promise((r) => setTimeout(r, 200));
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -1661,9 +1661,9 @@ describe('QueueProcessor', () => {
       const slowProcessor = new QueueProcessor(slowDeps);
 
       // Enqueue opus and codex
-      const e1 = enqueueEntry(slowDeps.queue, { content: 'opus slow', targetCats: ['opus'] });
+      const e1 = enqueueEntry(slowDeps.queue, { content: 'opus slow', targetAgents: ['opus'] });
       slowDeps.queue.backfillMessageId('t1', 'u1', e1.id, 'msg-1');
-      const e2 = enqueueEntry(slowDeps.queue, { content: 'codex fast', targetCats: ['codex'] });
+      const e2 = enqueueEntry(slowDeps.queue, { content: 'codex fast', targetAgents: ['codex'] });
       slowDeps.queue.backfillMessageId('t1', 'u1', e2.id, 'msg-2');
 
       // Start opus via processNext — takes mutex for opus slot
@@ -1677,17 +1677,17 @@ describe('QueueProcessor', () => {
       assert.equal(r2.started, true, 'codex entry should start since opus slot was released');
     });
 
-    it('onInvocationComplete requires catId parameter', async () => {
+    it('onInvocationComplete requires agentId parameter', async () => {
       enqueueEntry(deps.queue);
 
-      // New signature: onInvocationComplete(threadId, catId, status)
+      // New signature: onInvocationComplete(threadId, agentId, status)
       await processor.onInvocationComplete('t1', 'opus', 'succeeded');
-      // Should not throw — catId is now required
+      // Should not throw — agentId is now required
     });
 
-    it('tryExecuteNextAcrossUsers checks entryCat slot, not just completing cat slot (P1-2)', async () => {
+    it('tryExecuteNextAcrossUsers checks entryAgent slot, not just completing agent slot (P1-2)', async () => {
       // Scenario: opus completes, oldest queued entry targets codex, but codex is already running.
-      // Bug: code checks completing cat (opus) slot mutex, not the entry's cat (codex).
+      // Bug: code checks completing agent (opus) slot mutex, not the entry's agent (codex).
       // Expected: should NOT start codex entry when codex slot is busy.
 
       // Make routeExecution hang so codex stays "in progress"
@@ -1696,17 +1696,17 @@ describe('QueueProcessor', () => {
         await new Promise((r) => {
           resolveCodex = r;
         });
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       });
 
-      const codexEntry = enqueueEntry(deps.queue, { targetCats: ['codex'] });
+      const codexEntry = enqueueEntry(deps.queue, { targetAgents: ['codex'] });
       deps.queue.backfillMessageId('t1', 'u1', codexEntry.id, 'msg-codex');
 
       // Start codex — it hangs (slot is busy)
       await processor.processNext('t1', 'u1');
 
       // Enqueue another codex entry while the first is still running
-      const codexEntry2 = enqueueEntry(deps.queue, { targetCats: ['codex'] });
+      const codexEntry2 = enqueueEntry(deps.queue, { targetAgents: ['codex'] });
       deps.queue.backfillMessageId('t1', 'u1', codexEntry2.id, 'msg-codex2');
 
       // Simulate opus completing — triggers auto-dequeue across users
@@ -1733,10 +1733,10 @@ describe('QueueProcessor', () => {
         await new Promise((r) => {
           resolveCodex = r;
         });
-        yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
       });
 
-      const entry1 = enqueueEntry(deps.queue, { targetCats: ['codex'] });
+      const entry1 = enqueueEntry(deps.queue, { targetAgents: ['codex'] });
       deps.queue.backfillMessageId('t1', 'u1', entry1.id, 'msg-1');
 
       // Process entry1 — codex slot becomes busy (hangs)
@@ -1748,7 +1748,7 @@ describe('QueueProcessor', () => {
         userId: 'u1',
         content: 'second message',
         source: 'user',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         intent: 'ideate',
       });
       const entry2 = entry2res.entry;
@@ -1785,13 +1785,13 @@ describe('QueueProcessor', () => {
   // ── F122B: tryAutoExecute ──
 
   describe('tryAutoExecute (F122B agent auto-execute)', () => {
-    it('immediately executes autoExecute entry when target cat slot is free', async () => {
+    it('immediately executes autoExecute entry when target agent slot is free', async () => {
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         autoExecute: true,
-        callerCatId: 'codex',
+        callerAgentId: 'codex',
       });
 
       await processor.tryAutoExecute('t1');
@@ -1801,15 +1801,15 @@ describe('QueueProcessor', () => {
       assert.ok(deps.invocationTracker.startAll.mock.calls.length > 0, 'should start execution');
     });
 
-    it('does not execute autoExecute entry when target cat slot is busy', async () => {
+    it('does not execute autoExecute entry when target agent slot is busy', async () => {
       // Occupy opus slot
       deps.invocationTracker.has = mock.fn(() => true);
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         autoExecute: true,
-        callerCatId: 'codex',
+        callerAgentId: 'codex',
       });
 
       await processor.tryAutoExecute('t1');
@@ -1826,7 +1826,7 @@ describe('QueueProcessor', () => {
       enqueueEntry(deps.queue, {
         userId: 'u1',
         source: 'user',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         // no autoExecute
       });
 
@@ -1840,9 +1840,9 @@ describe('QueueProcessor', () => {
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         autoExecute: true,
-        callerCatId: 'codex',
+        callerAgentId: 'codex',
       });
       // list() returns shallow-copied array with reference elements — mutating
       // createdAt here reaches the real entry inside the queue (coupling on purpose).
@@ -1870,9 +1870,9 @@ describe('QueueProcessor', () => {
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['codex'], // different cat slot — not paused
+        targetAgents: ['codex'], // different agent slot — not paused
         autoExecute: true,
-        callerCatId: 'opus',
+        callerAgentId: 'opus',
       });
 
       await processor.tryAutoExecute('t1');
@@ -1889,21 +1889,21 @@ describe('QueueProcessor', () => {
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         autoExecute: true,
-        callerCatId: 'gemini',
+        callerAgentId: 'gemini',
       });
       // Entry 2: codex slot free
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         autoExecute: true,
-        callerCatId: 'gemini',
+        callerAgentId: 'gemini',
       });
 
       // Mock: opus is busy, codex is free
-      deps.invocationTracker.has = mock.fn((threadId, catId) => catId === 'opus');
+      deps.invocationTracker.has = mock.fn((threadId, agentId) => agentId === 'opus');
 
       await processor.tryAutoExecute('t1');
       await new Promise((r) => setTimeout(r, 50));
@@ -1911,41 +1911,41 @@ describe('QueueProcessor', () => {
       // First start should be codex (skipped opus because slot is busy)
       assert.ok(deps.invocationTracker.startAll.mock.calls.length >= 1, 'should start at least one');
       const firstStartCall = deps.invocationTracker.startAll.mock.calls[0];
-      // startAll receives catIds[] as second arg
+      // startAll receives agentIds[] as second arg
       assert.deepEqual(firstStartCall.arguments[1], ['codex'], 'should start codex (free slot) first, not opus (busy)');
     });
 
     it('starts multiple free-slot entries in a single tryAutoExecute call (parallel dispatch)', async () => {
-      // Enqueue 3 entries for 3 different cats — all slots free
+      // Enqueue 3 entries for 3 different agents — all slots free
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         autoExecute: true,
-        callerCatId: 'gemini',
+        callerAgentId: 'gemini',
       });
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         autoExecute: true,
-        callerCatId: 'gemini',
+        callerAgentId: 'gemini',
       });
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['gemini'],
+        targetAgents: ['gemini'],
         autoExecute: true,
-        callerCatId: 'opus',
+        callerAgentId: 'opus',
       });
 
       await processor.tryAutoExecute('t1');
       await new Promise((r) => setTimeout(r, 100));
 
-      // All 3 should have been started (different cat slots, all free)
+      // All 3 should have been started (different agent slots, all free)
       const startCalls = deps.invocationTracker.startAll.mock.calls;
       assert.equal(startCalls.length, 3, 'should start all 3 entries in one call');
-      // startAll receives catIds[] as second arg — flatten to get primary cats
+      // startAll receives agentIds[] as second arg — flatten to get primary agents
       const startedCats = startCalls.map((c) => c.arguments[1][0]);
       assert.ok(startedCats.includes('opus'), 'opus should be started');
       assert.ok(startedCats.includes('codex'), 'codex should be started');
@@ -1953,16 +1953,16 @@ describe('QueueProcessor', () => {
     });
   });
 
-  // ── Tracker guard: prevent duplicate execution for CLI-active cats ──
+  // ── Tracker guard: prevent duplicate execution for CLI-active agents ──
 
   describe('tracker guard on completion chain (tryExecuteNextAcrossUsers)', () => {
-    it('does NOT start queued entry when target cat has active CLI invocation', async () => {
+    it('does NOT start queued entry when target agent has active CLI invocation', async () => {
       // Simulate: opus is running via CLI (tracked in invocationTracker but NOT in processingSlots)
-      const entry = enqueueEntry(deps.queue, { targetCats: ['opus'] });
+      const entry = enqueueEntry(deps.queue, { targetAgents: ['opus'] });
       deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
       // invocationTracker reports opus is active (CLI invocation)
-      deps.invocationTracker.has = mock.fn((_tid, catId) => catId === 'opus');
+      deps.invocationTracker.has = mock.fn((_tid, agentId) => agentId === 'opus');
 
       // codex completes → triggers tryExecuteNextAcrossUsers which finds the opus entry
       await processor.onInvocationComplete('t1', 'codex', 'succeeded');
@@ -1984,12 +1984,12 @@ describe('QueueProcessor', () => {
   });
 
   describe('tracker guard on processNext (tryExecuteNextForUser)', () => {
-    it('does NOT start queued entry when target cat has active CLI invocation', async () => {
-      const entry = enqueueEntry(deps.queue, { targetCats: ['opus'] });
+    it('does NOT start queued entry when target agent has active CLI invocation', async () => {
+      const entry = enqueueEntry(deps.queue, { targetAgents: ['opus'] });
       deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
       // invocationTracker reports opus is active (CLI invocation)
-      deps.invocationTracker.has = mock.fn((_tid, catId) => catId === 'opus');
+      deps.invocationTracker.has = mock.fn((_tid, agentId) => agentId === 'opus');
 
       const result = await processor.processNext('t1', 'u1');
 
@@ -2022,11 +2022,11 @@ describe('QueueProcessor', () => {
       throw new Error(`waitFor timed out after ${timeoutMs}ms`);
     }
 
-    it('single-cat execution: outboundHook.deliver called once with correct catId + content', async () => {
+    it('single-agent execution: outboundHook.deliver called once with correct agentId + content', async () => {
       const deliverCalls = [];
       const outboundHook = {
-        deliver: mock.fn(async (threadId, content, catId, richBlocks, threadMeta) => {
-          deliverCalls.push({ threadId, content, catId, richBlocks, threadMeta });
+        deliver: mock.fn(async (threadId, content, agentId, richBlocks, threadMeta) => {
+          deliverCalls.push({ threadId, content, agentId, richBlocks, threadMeta });
         }),
       };
       const streamingHook = {
@@ -2044,8 +2044,8 @@ describe('QueueProcessor', () => {
       const hookDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'text', catId: 'opus', content: 'Hello from opus', timestamp: Date.now() };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'Hello from opus', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2061,9 +2061,9 @@ describe('QueueProcessor', () => {
       await hookProcessor.processNext('t1', 'u1');
       await waitFor(() => deliverCalls.length >= 1);
 
-      assert.equal(deliverCalls.length, 1, 'deliver should be called once for single-cat execution');
+      assert.equal(deliverCalls.length, 1, 'deliver should be called once for single-agent execution');
       assert.equal(deliverCalls[0].threadId, 't1');
-      assert.equal(deliverCalls[0].catId, 'opus');
+      assert.equal(deliverCalls[0].agentId, 'opus');
       assert.equal(deliverCalls[0].content, 'Hello from opus');
       assert.ok(deliverCalls[0].threadMeta, 'threadMeta should be provided');
       assert.equal(deliverCalls[0].threadMeta.threadTitle, 'Test Thread');
@@ -2081,8 +2081,8 @@ describe('QueueProcessor', () => {
     it('replace-mode text overwrites server-side aggregated outbound and streaming content', async () => {
       const deliverCalls = [];
       const outboundHook = {
-        deliver: mock.fn(async (threadId, content, catId) => {
-          deliverCalls.push({ threadId, content, catId });
+        deliver: mock.fn(async (threadId, content, agentId) => {
+          deliverCalls.push({ threadId, content, agentId });
         }),
       };
       const streamingHook = {
@@ -2095,15 +2095,15 @@ describe('QueueProcessor', () => {
       const hookDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'text', catId: 'opus', content: '第一段。第二段。', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: '第一段。第二段。', timestamp: Date.now() };
             yield {
               type: 'text',
-              catId: 'opus',
+              agentId: 'opus',
               content: '第一段。插入一句。第二段。',
               textMode: 'replace',
               timestamp: Date.now(),
             };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2128,11 +2128,11 @@ describe('QueueProcessor', () => {
       assert.equal(endCall.arguments[1], '第一段。插入一句。第二段。');
     });
 
-    it('multi-cat execution: outboundHook.deliver called per-turn with each catId', async () => {
+    it('multi-agent execution: outboundHook.deliver called per-turn with each agentId', async () => {
       const deliverCalls = [];
       const outboundHook = {
-        deliver: mock.fn(async (threadId, content, catId, richBlocks, threadMeta) => {
-          deliverCalls.push({ threadId, content, catId, richBlocks, threadMeta });
+        deliver: mock.fn(async (threadId, content, agentId, richBlocks, threadMeta) => {
+          deliverCalls.push({ threadId, content, agentId, richBlocks, threadMeta });
         }),
       };
       const streamingHook = {
@@ -2145,10 +2145,10 @@ describe('QueueProcessor', () => {
       const hookDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'text', catId: 'opus', content: 'Opus says hi. ', timestamp: Date.now() };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
-            yield { type: 'text', catId: 'codex', content: 'Codex chimes in.', timestamp: Date.now() };
-            yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'Opus says hi. ', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'codex', content: 'Codex chimes in.', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2158,24 +2158,24 @@ describe('QueueProcessor', () => {
       });
       const hookProcessor = new QueueProcessor(hookDeps);
 
-      const entry = enqueueEntry(hookDeps.queue, { targetCats: ['opus'] });
+      const entry = enqueueEntry(hookDeps.queue, { targetAgents: ['opus'] });
       hookDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
       await hookProcessor.processNext('t1', 'u1');
       await waitFor(() => deliverCalls.length >= 2);
 
-      assert.equal(deliverCalls.length, 2, 'deliver should be called once per cat turn');
-      assert.equal(deliverCalls[0].catId, 'opus', 'first deliver should be for opus');
+      assert.equal(deliverCalls.length, 2, 'deliver should be called once per agent turn');
+      assert.equal(deliverCalls[0].agentId, 'opus', 'first deliver should be for opus');
       assert.equal(deliverCalls[0].content, 'Opus says hi. ', 'opus content should match');
-      assert.equal(deliverCalls[1].catId, 'codex', 'second deliver should be for codex');
+      assert.equal(deliverCalls[1].agentId, 'codex', 'second deliver should be for codex');
       assert.equal(deliverCalls[1].content, 'Codex chimes in.', 'codex content should match');
     });
 
     it('BUG-5: multi-turn delivers per-turn (no merge needed, token reusable)', async () => {
       const deliverCalls = [];
       const outboundHook = {
-        deliver: mock.fn(async (threadId, content, catId) => {
-          deliverCalls.push({ threadId, content, catId });
+        deliver: mock.fn(async (threadId, content, agentId) => {
+          deliverCalls.push({ threadId, content, agentId });
         }),
       };
       const streamingHook = {
@@ -2188,10 +2188,10 @@ describe('QueueProcessor', () => {
       const hookDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'text', catId: 'opus', content: 'Opus says hi. ', timestamp: Date.now() };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
-            yield { type: 'text', catId: 'codex', content: 'Codex chimes in.', timestamp: Date.now() };
-            yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'Opus says hi. ', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'codex', content: 'Codex chimes in.', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2201,16 +2201,16 @@ describe('QueueProcessor', () => {
       });
       const hookProcessor = new QueueProcessor(hookDeps);
 
-      const entry = enqueueEntry(hookDeps.queue, { targetCats: ['opus'] });
+      const entry = enqueueEntry(hookDeps.queue, { targetAgents: ['opus'] });
       hookDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
       await hookProcessor.processNext('t1', 'u1');
       await waitFor(() => deliverCalls.length >= 2);
 
       assert.equal(deliverCalls.length, 2, 'Multi-turn delivers per-turn');
-      assert.strictEqual(deliverCalls[0].catId, 'opus');
+      assert.strictEqual(deliverCalls[0].agentId, 'opus');
       assert.ok(deliverCalls[0].content.includes('Opus says hi.'));
-      assert.strictEqual(deliverCalls[1].catId, 'codex');
+      assert.strictEqual(deliverCalls[1].agentId, 'codex');
       assert.ok(deliverCalls[1].content.includes('Codex chimes in.'));
     });
 
@@ -2232,10 +2232,10 @@ describe('QueueProcessor', () => {
       // R5-P1 design: when delivery fails, placeholder is preserved as fallback indicator
       // for the next retry/invocation. Cleanup must NOT run on failure.
       // F151: mid-loop delivery retries failed turns in the final phase,
-      // so use catId-based failure to ensure opus consistently fails.
+      // so use agentId-based failure to ensure opus consistently fails.
       const outboundHook = {
-        deliver: mock.fn(async (_threadId, _content, catId) => {
-          if (catId === 'opus') throw new Error('delivery failed');
+        deliver: mock.fn(async (_threadId, _content, agentId) => {
+          if (agentId === 'opus') throw new Error('delivery failed');
         }),
       };
       const streamingHook = {
@@ -2248,10 +2248,10 @@ describe('QueueProcessor', () => {
       const hookDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'text', catId: 'opus', content: 'Turn 1. ', timestamp: Date.now() };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
-            yield { type: 'text', catId: 'codex', content: 'Turn 2.', timestamp: Date.now() };
-            yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'Turn 1. ', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'codex', content: 'Turn 2.', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2261,7 +2261,7 @@ describe('QueueProcessor', () => {
       });
       const hookProcessor = new QueueProcessor(hookDeps);
 
-      const entry = enqueueEntry(hookDeps.queue, { targetCats: ['opus'] });
+      const entry = enqueueEntry(hookDeps.queue, { targetAgents: ['opus'] });
       hookDeps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-1');
 
       await hookProcessor.processNext('t1', 'u1');
@@ -2293,8 +2293,8 @@ describe('QueueProcessor', () => {
       const hookDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'text', catId: 'opus', content: 'Success text', timestamp: Date.now() };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'Success text', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2321,8 +2321,8 @@ describe('QueueProcessor', () => {
       const lateDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'text', catId: 'opus', content: 'Late-bound delivery', timestamp: Date.now() };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'Late-bound delivery', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2331,8 +2331,8 @@ describe('QueueProcessor', () => {
 
       const deliverCalls = [];
       lateProcessor.setOutboundHook({
-        deliver: mock.fn(async (threadId, content, catId) => {
-          deliverCalls.push({ threadId, content, catId });
+        deliver: mock.fn(async (threadId, content, agentId) => {
+          deliverCalls.push({ threadId, content, agentId });
         }),
       });
 
@@ -2404,7 +2404,7 @@ describe('QueueProcessor', () => {
         },
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2461,7 +2461,7 @@ describe('QueueProcessor', () => {
       const silentDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'done', catId: 'opus', content: '', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', content: '', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2517,7 +2517,7 @@ describe('QueueProcessor', () => {
       const silentDeps = stubDeps({
         router: {
           routeExecution: mock.fn(async function* () {
-            yield { type: 'done', catId: 'opus', content: '', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', content: '', timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2651,7 +2651,7 @@ describe('QueueProcessor', () => {
       deps.messageStore.markDelivered = mock.fn(async (id) => ({
         id,
         content: 'c',
-        catId: null,
+        agentId: null,
         timestamp: Date.now(),
         mentions: [],
         userId: 'u1',
@@ -2692,14 +2692,14 @@ describe('QueueProcessor', () => {
           startAll: mock.fn(() => new AbortController()),
           complete: mock.fn(),
           completeAll: mock.fn(),
-          has: mock.fn((tid, catId) => catId === 'codex'),
+          has: mock.fn((tid, agentId) => agentId === 'codex'),
         },
       });
       const slowProcessor = new QueueProcessor(slowDeps);
 
       // urgent entry for codex (slot busy), normal entry for opus (slot free)
-      enqueueEntry(slowDeps.queue, { content: 'urgent-codex', targetCats: ['codex'], priority: 'urgent' });
-      enqueueEntry(slowDeps.queue, { content: 'normal-opus', targetCats: ['opus'], priority: 'normal' });
+      enqueueEntry(slowDeps.queue, { content: 'urgent-codex', targetAgents: ['codex'], priority: 'urgent' });
+      enqueueEntry(slowDeps.queue, { content: 'normal-opus', targetAgents: ['opus'], priority: 'normal' });
 
       // Trigger across-users chain (simulates codex slot completing, then scanning queue)
       // codex is still busy (has() returns true), opus is free
@@ -2757,15 +2757,15 @@ describe('QueueProcessor', () => {
       enqueueEntry(deps.queue, {
         userId: 'u1',
         source: 'user',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       });
       // Agent autoExecute entry queued
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         autoExecute: true,
-        callerCatId: 'opus',
+        callerAgentId: 'opus',
       });
 
       await processor.tryAutoExecute('t1');
@@ -2787,15 +2787,15 @@ describe('QueueProcessor', () => {
       enqueueEntry(deps.queue, {
         userId: 'u1',
         source: 'connector',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
       });
       // Agent A2A chain entry queued after
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         autoExecute: true,
-        callerCatId: 'opus',
+        callerAgentId: 'opus',
       });
 
       await processor.tryAutoExecute('t1');
@@ -2812,9 +2812,9 @@ describe('QueueProcessor', () => {
       enqueueEntry(deps.queue, {
         userId: 'system',
         source: 'agent',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         autoExecute: true,
-        callerCatId: 'opus',
+        callerAgentId: 'opus',
       });
 
       await processor.tryAutoExecute('t1');
@@ -2852,9 +2852,9 @@ describe('QueueProcessor', () => {
           update: mock.fn(async () => {}),
         },
         router: {
-          routeExecution: mock.fn(async function* (_userId, content, _threadId, _messageId, targetCats) {
+          routeExecution: mock.fn(async function* (_userId, content, _threadId, _messageId, targetAgents) {
             routedContents.push(content);
-            yield { type: 'done', catId: targetCats[0], timestamp: Date.now() };
+            yield { type: 'done', agentId: targetAgents[0], timestamp: Date.now() };
           }),
           ackCollectedCursors: mock.fn(async () => {}),
         },
@@ -2866,7 +2866,7 @@ describe('QueueProcessor', () => {
       const first = enqueueEntry(deps.queue, {
         content: 'FIRST: do task X',
         source: 'agent',
-        targetCats: ['antig-opus'],
+        targetAgents: ['antig-opus'],
         autoExecute: true,
       });
       deps.queue.backfillMessageId('t1', 'u1', first.id, 'msg-first');
@@ -2887,7 +2887,7 @@ describe('QueueProcessor', () => {
         userId: 'u1',
         content: 'SECOND: answer 3 questions first',
         source: 'agent',
-        targetCats: ['antig-opus'],
+        targetAgents: ['antig-opus'],
         intent: 'execute',
         autoExecute: true,
       });
@@ -2925,9 +2925,9 @@ describe('QueueProcessor', () => {
       it(label, async () => {
         let capturedEligible;
         deps.router.routeExecution = mock.fn(
-          async function* (_userId, _content, _threadId, _messageId, _targetCats, _intent, options) {
+          async function* (_userId, _content, _threadId, _messageId, _targetAgents, _intent, options) {
             capturedEligible = options?.frustrationAutoIssueEligible;
-            yield { type: 'done', catId: 'opus', isFinal: true, timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', isFinal: true, timestamp: Date.now() };
           },
         );
 

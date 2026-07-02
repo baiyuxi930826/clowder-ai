@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { readAgentSessions } from '../dist/domains/terminal/agent-sessions-reader.js';
 
 test('F198-C AC-C4: readAgentSessions returns list of job state snapshots from jobsDir', async () => {
-  const jobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-sessions-test-'));
+  const jobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-sessions-test-'));
 
   const job1 = join(jobsDir, 'abcd1234');
   const job2 = join(jobsDir, 'efgh5678');
@@ -41,12 +41,12 @@ test('F198-C AC-C4: readAgentSessions returns list of job state snapshots from j
 });
 
 test('F198-C AC-C4: readAgentSessions returns empty array when no jobs dir exists', async () => {
-  const sessions = await readAgentSessions('/tmp/nonexistent-cat-cafe-jobs-xyz');
+  const sessions = await readAgentSessions('/tmp/nonexistent-agent-studio-jobs-xyz');
   assert.deepEqual(sessions, [], 'must return empty array when jobsDir does not exist');
 });
 
 test('F198-C AC-C4: readAgentSessions skips dirs without state.json (malformed jobs)', async () => {
-  const jobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-sessions-skip-test-'));
+  const jobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-sessions-skip-test-'));
   const goodJob = join(jobsDir, 'good0001');
   const badJob = join(jobsDir, 'bad00002');
   mkdirSync(goodJob, { recursive: true });
@@ -60,7 +60,7 @@ test('F198-C AC-C4: readAgentSessions skips dirs without state.json (malformed j
 });
 
 test('F198-C P1-2: readAgentSessions strips output and linkScanPath from returned snapshots', async () => {
-  const jobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-sessions-strip-test-'));
+  const jobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-sessions-strip-test-'));
   const job1 = join(jobsDir, 'abcd9999');
   mkdirSync(job1, { recursive: true });
 
@@ -88,7 +88,7 @@ test('F198-C P1-2: readAgentSessions strips output and linkScanPath from returne
 });
 
 test('F198-C AC-C4: readAgentSessions handles malformed JSON gracefully', async () => {
-  const jobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-sessions-json-test-'));
+  const jobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-sessions-json-test-'));
   const goodJob = join(jobsDir, 'good0001');
   const brokenJob = join(jobsDir, 'broke002');
   mkdirSync(goodJob, { recursive: true });

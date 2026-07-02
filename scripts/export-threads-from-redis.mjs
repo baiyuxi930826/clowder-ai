@@ -8,13 +8,13 @@ const HELP = `Usage: node scripts/export-threads-from-redis.mjs [--redis-url <ur
 
 Defaults:
   --redis-url  REDIS_URL or redis://127.0.0.1:6399
-  --out-dir    .cat-cafe/thread-exports/repo
+  --out-dir    .agent-studio/thread-exports/repo
 `;
 
 function parseArgs(argv) {
   const out = {
     redisUrl: process.env.REDIS_URL ?? 'redis://127.0.0.1:6399',
-    outDir: path.resolve(process.cwd(), '.cat-cafe/thread-exports/repo'),
+    outDir: path.resolve(process.cwd(), '.agent-studio/thread-exports/repo'),
     threadIds: [],
     dryRun: false,
   };
@@ -44,10 +44,10 @@ function fmtTime(ts) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function catLabel(catId) {
-  if (catId === 'opus') return '布偶猫';
-  if (catId === 'codex') return '缅因猫';
-  if (catId === 'gemini') return '暹罗猫';
+function agentLabel(agentId) {
+  if (agentId === 'opus') return 'Lead Architect';
+  if (agentId === 'codex') return 'Code Reviewer';
+  if (agentId === 'gemini') return 'Frontend Designer';
   return null;
 }
 
@@ -88,14 +88,14 @@ async function scanAll(redis, pattern) {
 }
 
 async function loadMessages(redis, threadId) {
-  const ids = await redis.zrange(`cat-cafe:msg:thread:${threadId}`, 0, -1);
+  const ids = await redis.zrange(`agent-studio:msg:thread:${threadId}`, 0, -1);
   if (ids.length === 0) return [];
   const msgs = [];
   const CHUNK = 200;
   for (let i = 0; i < ids.length; i += CHUNK) {
     const chunk = ids.slice(i, i + CHUNK);
     const pipeline = redis.pipeline();
-    for (const id of chunk) pipeline.hgetall(`cat-cafe:msg:${id}`);
+    for (const id of chunk) pipeline.hgetall(`agent-studio:msg:${id}`);
     const rows = await pipeline.exec();
     for (let j = 0; j < rows.length; j++) {
       const data = rows[j]?.[1];
@@ -104,7 +104,7 @@ async function loadMessages(redis, threadId) {
         id: data.id,
         threadId: data.threadId || threadId,
         userId: data.userId || 'default-user',
-        catId: data.catId || null,
+        agentId: data.agentId || null,
         content: data.content || '',
         mentions: parseMentions(data.mentions),
         metadata: parseMetadata(data.metadata),
@@ -121,7 +121,7 @@ function toMarkdown(threadId, threadMeta, participants, messages) {
   const startTs = messages[0]?.timestamp ?? Number(threadMeta?.createdAt ?? Date.now());
   const endTs = messages[messages.length - 1]?.timestamp ?? Number(threadMeta?.lastActiveAt ?? startTs);
   const participantLabels = Array.from(participants)
-    .map((p) => catLabel(p) ?? p)
+    .map((p) => agentLabel(p) ?? p)
     .join(', ');
 
   const lines = [];
@@ -133,10 +133,10 @@ function toMarkdown(threadId, threadMeta, participants, messages) {
   lines.push('', '---', '');
 
   for (const m of messages) {
-    const speaker = m.catId ? (catLabel(m.catId) ?? m.catId) : userLabel(m.userId);
+    const speaker = m.agentId ? (agentLabel(m.agentId) ?? m.agentId) : userLabel(m.userId);
     lines.push(`[${fmtTime(m.timestamp)} ${speaker}] ${m.content}`.trimEnd());
     const model = m.metadata?.model ?? m.metadata?.providerModel;
-    if (m.catId && model) {
+    if (m.agentId && model) {
       lines.push(`*[${model}]*`);
     }
   }
@@ -157,14 +157,14 @@ function sameContent(file, content) {
 async function findThreadIds(redis, explicit) {
   if (explicit.length > 0) return [...new Set(explicit.filter(Boolean))];
   const ids = new Set();
-  const threadKeys = await scanAll(redis, 'cat-cafe:msg:thread:*');
+  const threadKeys = await scanAll(redis, 'agent-studio:msg:thread:*');
   for (const key of threadKeys) {
-    const id = key.slice('cat-cafe:msg:thread:'.length);
+    const id = key.slice('agent-studio:msg:thread:'.length);
     if (id) ids.add(id);
   }
-  const threadMeta = await scanAll(redis, 'cat-cafe:thread:thread_*');
+  const threadMeta = await scanAll(redis, 'agent-studio:thread:thread_*');
   for (const key of threadMeta) {
-    const id = key.slice('cat-cafe:thread:'.length);
+    const id = key.slice('agent-studio:thread:'.length);
     if (!id) continue;
     if (id.includes(':')) continue;
     ids.add(id);
@@ -183,14 +183,14 @@ async function main() {
   let updated = 0;
   for (const threadId of threadIds) {
     const [meta, participantsRaw, messages] = await Promise.all([
-      redis.hgetall(`cat-cafe:thread:${threadId}`),
-      redis.smembers(`cat-cafe:thread:${threadId}:participants`),
+      redis.hgetall(`agent-studio:thread:${threadId}`),
+      redis.smembers(`agent-studio:thread:${threadId}:participants`),
       loadMessages(redis, threadId),
     ]);
     if (messages.length === 0) continue;
     const participants = new Set(participantsRaw.map((x) => String(x)));
     for (const m of messages) {
-      if (m.catId) participants.add(m.catId);
+      if (m.agentId) participants.add(m.agentId);
       for (const p of m.mentions) participants.add(p);
     }
     const md = toMarkdown(threadId, meta, participants, messages);

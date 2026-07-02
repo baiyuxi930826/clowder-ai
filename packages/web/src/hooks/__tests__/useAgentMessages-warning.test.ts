@@ -11,9 +11,9 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -29,7 +29,7 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -42,9 +42,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -110,8 +110,8 @@ describe('useAgentMessages system_info warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'gpt52',
-        content: JSON.stringify({ type: 'warning', catId: 'gpt52', message: 'hello' }),
+        agentId: 'gpt52',
+        content: JSON.stringify({ type: 'warning', agentId: 'gpt52', message: 'hello' }),
       });
     });
 
@@ -132,7 +132,7 @@ describe('useAgentMessages system_info warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         content: JSON.stringify({ type: 'tool_activity', toolName: 'view_file' }),
       });
     });
@@ -148,7 +148,7 @@ describe('useAgentMessages system_info warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({
           type: 'mcp_server_status',
           provider: 'claude',
@@ -170,11 +170,11 @@ describe('useAgentMessages system_info warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         content: JSON.stringify({
           type: 'a2a_pingpong_terminated',
-          fromCatId: 'sonnet',
-          targetCatId: 'gpt52',
+          fromAgentId: 'sonnet',
+          targetAgentId: 'gpt52',
           pairCount: 4,
         }),
       });
@@ -202,7 +202,7 @@ describe('useAgentMessages system_info warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'provider_signal',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         content: JSON.stringify({
           type: 'warning',
           message: '上游模型服务端容量不足，系统将在 20s 后自动重试（1/3）',
@@ -214,7 +214,7 @@ describe('useAgentMessages system_info warning', () => {
       expect.objectContaining({
         type: 'system',
         variant: 'info',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         content: '⚠️ 上游模型服务端容量不足，系统将在 20s 后自动重试（1/3）',
       }),
     );
@@ -228,7 +228,7 @@ describe('useAgentMessages system_info warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'provider_signal',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         content: 'raw upstream notice',
       });
     });
@@ -237,7 +237,7 @@ describe('useAgentMessages system_info warning', () => {
       expect.objectContaining({
         type: 'system',
         variant: 'info',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         content: 'raw upstream notice',
       }),
     );
@@ -252,7 +252,7 @@ describe('useAgentMessages system_info warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'provider_signal',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         content: '',
       });
     });

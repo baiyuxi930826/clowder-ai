@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ThreadStore } from '../../dist/domains/cats/services/stores/ports/ThreadStore.js';
+import { ThreadStore } from '../../dist/domains/agents/services/stores/ports/ThreadStore.js';
 import { ensureEvalDomainThreads } from '../../dist/infrastructure/harness-eval/hub/eval-hub-thread-ensure.js';
 
 describe('ensureEvalDomainThreads', () => {
@@ -9,12 +9,12 @@ describe('ensureEvalDomainThreads', () => {
       domainId,
       displayName,
       systemThreadId,
-      evalCat: { catId: 'codex', handle: '@codex', model: 'gpt-5.5' },
+      evalAgent: { agentId: 'codex', handle: '@codex', model: 'gpt-5.5' },
       frequency: 'daily',
       sourceAdapter: 'test-adapter',
       threadPolicy: { role: 'working-home', stateSot: 'registry', allowedContent: [] },
       legacyScheduledTaskIds: [],
-      handoffTargetResolver: { featureId: 'F999', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+      handoffTargetResolver: { featureId: 'F999', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
       sla: { acknowledgeHours: 24, reevalWithinHours: 72 },
     };
   }

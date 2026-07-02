@@ -22,8 +22,8 @@ export interface ProviderGuide extends RuleFile {
   provider: string;
 }
 
-export interface L0CompiledForCat {
-  catId: string;
+export interface L0CompiledForAgent {
+  agentId: string;
   displayName: string;
   compiled: string;
   error: string | null;
@@ -32,12 +32,12 @@ export interface L0CompiledForCat {
 
 export interface L0PromptsBlock {
   template: RuleFile;
-  compiledByCat: L0CompiledForCat[];
+  compiledByAgent: L0CompiledForAgent[];
   customization: { templatePath: string; compileScript: string; verifyCommand: string };
 }
 
 export const FILE_LABELS: Record<string, string> = {
-  'cat-cafe-skills/refs/shared-rules.md': '家规（三猫共用协作规则）',
+  'agent-studio-skills/refs/shared-rules.md': '家规（开发团队共用协作规则）',
   'docs/SOP.md': '运维 SOP',
 };
 
@@ -189,7 +189,7 @@ export function RuleFileCard({
         </div>
         <span
           className="console-pill flex h-10 w-10 shrink-0 items-center justify-center"
-          style={{ borderRadius: '9999px', color: 'var(--cafe-text-secondary)' }}
+          style={{ borderRadius: '9999px', color: 'var(--studio-text-secondary)' }}
         >
           <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
             <path
@@ -206,7 +206,7 @@ export function RuleFileCard({
 
 /**
  * F203 Phase F — L0 system prompt section (read-only viewer).
- * Renders the L0 template card + per-cat compiled cards + customization paths.
+ * Renders the L0 template card + per-agent compiled cards + customization paths.
  */
 export function L0PromptsSection({
   l0Prompts,
@@ -218,8 +218,8 @@ export function L0PromptsSection({
   return (
     <SettingsSection
       title="L0 系统提示词"
-      description="shared-rules.md 编译成 governance L0 后，与 L0 template 一起进入 native system role / fallback prompt；这里展示 template 和 per-cat 实际编译产物。"
-      badge={<SettingsBadge tone="slate">1 template + {l0Prompts.compiledByCat.length} cats</SettingsBadge>}
+      description="shared-rules.md 编译成 governance L0 后，与 L0 template 一起进入 native system role / fallback prompt；这里展示 template 和 per-agent 实际编译产物。"
+      badge={<SettingsBadge tone="slate">1 template + {l0Prompts.compiledByAgent.length} agents</SettingsBadge>}
     >
       <div className="space-y-3">
         <RuleFileCard
@@ -227,16 +227,16 @@ export function L0PromptsSection({
           label="L0 Template（含占位）"
           onClick={() => onPreview(l0Prompts.template, 'L0 Template — system-prompt-l0.md')}
         />
-        {l0Prompts.compiledByCat.map((c) => {
+        {l0Prompts.compiledByAgent.map((c) => {
           const compiledFile: RuleFile = {
-            path: `compiled://${c.catId}`,
+            path: `compiled://${c.agentId}`,
             content: c.compiled,
             exists: c.error === null,
             consumption: c.consumption,
           };
           return (
             <RuleFileCard
-              key={c.catId}
+              key={c.agentId}
               file={compiledFile}
               label={c.displayName}
               onClick={() => onPreview(compiledFile, `${c.displayName} — compiled L0`)}
@@ -251,7 +251,7 @@ export function L0PromptsSection({
             backgroundColor: 'var(--console-panel-bg)',
             padding: '0.75rem',
             fontSize: 'var(--console-font-xs)',
-            color: 'var(--cafe-text-muted)',
+            color: 'var(--studio-text-muted)',
           }}
         >
           <SettingsText as="p" tone="secondary" className="font-medium">
@@ -261,7 +261,7 @@ export function L0PromptsSection({
             Template 真相源: <code>{l0Prompts.customization.templatePath}</code>
           </SettingsText>
           <SettingsText as="p" tone="muted">
-            Per-cat 渲染逻辑: <code>{l0Prompts.customization.compileScript}</code>
+            Per-agent 渲染逻辑: <code>{l0Prompts.customization.compileScript}</code>
           </SettingsText>
           <SettingsText as="p" tone="muted">
             改完验证: {l0Prompts.customization.verifyCommand}

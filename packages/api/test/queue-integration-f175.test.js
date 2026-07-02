@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
 describe('#564 regression: urgent connector does not break A2A chain', () => {
   it('urgent enqueue does not abort active signal', () => {
@@ -21,7 +21,7 @@ describe('#564 regression: urgent connector does not break A2A chain', () => {
       userId: 'u1',
       content: 'CI failed',
       source: 'connector',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       priority: 'urgent',
       sourceCategory: 'ci',
@@ -48,7 +48,7 @@ describe('#564 regression: urgent connector does not break A2A chain', () => {
         userId: 'u1',
         content: `urgent-${i}`,
         source: 'connector',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: 'execute',
         priority: 'urgent',
       });
@@ -69,7 +69,7 @@ describe('cross-priority auto-dequeue', () => {
       userId: 'u1',
       content: 'normal first',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       priority: 'normal',
     });
@@ -80,7 +80,7 @@ describe('cross-priority auto-dequeue', () => {
       userId: 'u2',
       content: 'urgent second',
       source: 'connector',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       priority: 'urgent',
     });
@@ -99,7 +99,7 @@ describe('cross-priority auto-dequeue', () => {
       userId: 'u1',
       content: 'normal',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       priority: 'normal',
     });
@@ -108,7 +108,7 @@ describe('cross-priority auto-dequeue', () => {
       userId: 'u2',
       content: 'urgent',
       source: 'connector',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       priority: 'urgent',
     });
@@ -132,7 +132,7 @@ describe('cross-priority auto-dequeue', () => {
       userId: 'u1',
       content: 'urgent',
       source: 'connector',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       priority: 'urgent',
     });
@@ -142,7 +142,7 @@ describe('cross-priority auto-dequeue', () => {
       userId: 'u1',
       content: 'normal-pinned',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       priority: 'normal',
     });

@@ -6,9 +6,9 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GameViewBuilder } from '../dist/domains/cats/services/game/GameViewBuilder.js';
-import { WerewolfAIPlayer } from '../dist/domains/cats/services/game/werewolf/WerewolfAIPlayer.js';
-import { createWerewolfDefinition } from '../dist/domains/cats/services/game/werewolf/WerewolfDefinition.js';
+import { GameViewBuilder } from '../dist/domains/agents/services/game/GameViewBuilder.js';
+import { WerewolfAIPlayer } from '../dist/domains/agents/services/game/werewolf/WerewolfAIPlayer.js';
+import { createWerewolfDefinition } from '../dist/domains/agents/services/game/werewolf/WerewolfDefinition.js';
 
 function create4pRuntime(voiceMode) {
   const def = createWerewolfDefinition(6);
@@ -18,12 +18,12 @@ function create4pRuntime(voiceMode) {
     gameType: 'werewolf',
     definition: def,
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P2', actorType: 'human', actorId: 'alice', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'codex', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gemini', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'haiku', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'codex', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gemini', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'haiku', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'day_discuss',
     round: 1,

@@ -14,12 +14,12 @@ interface MessageLike {
   content: string;
   visibility?: 'public' | 'whisper';
   whisperTo?: string[];
-  extra?: { crossPost?: { sourceThreadId: string }; targetCats?: string[] };
+  extra?: { crossPost?: { sourceThreadId: string }; targetAgents?: string[] };
   source?: { connector?: string; meta?: { targets?: string[]; initiator?: string } };
 }
 
 interface MentionData {
-  toCat: Record<string, string>;
+  toAgent: Record<string, string>;
   re: RegExp;
 }
 
@@ -40,24 +40,24 @@ export function parseDirection(message: MessageLike, getMentionData: () => Menti
     return { type: 'mention', targets: message.source.meta.targets, arrow: '→' };
   }
 
-  // F098-C1: Explicit targetCats from post_message API (takes priority over content parsing)
-  if (message.extra?.targetCats?.length) {
-    return { type: 'mention', targets: message.extra.targetCats, arrow: '→' };
+  // F098-C1: Explicit targetAgents from post_message API (takes priority over content parsing)
+  if (message.extra?.targetAgents?.length) {
+    return { type: 'mention', targets: message.extra.targetAgents, arrow: '→' };
   }
 
-  // Stream messages don't need direction (catId in header is enough)
+  // Stream messages don't need direction (agentId in header is enough)
   if (message.origin === 'stream') return null;
 
   // Only parse @mentions for callback messages
   if (message.origin !== 'callback') return null;
 
-  const { toCat, re } = getMentionData();
+  const { toAgent, re } = getMentionData();
   const found = new Set<string>();
   re.lastIndex = 0;
   for (let match = re.exec(message.content); match !== null; match = re.exec(message.content)) {
     const alias = match[1].toLowerCase();
-    const catId = toCat[alias];
-    if (catId && catId !== '__co-creator__') found.add(catId);
+    const agentId = toAgent[alias];
+    if (agentId && agentId !== '__co-creator__') found.add(agentId);
   }
 
   if (found.size > 0) {

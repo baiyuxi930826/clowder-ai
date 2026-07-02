@@ -1,13 +1,13 @@
-import type { CatId, TaskItem } from '@cat-cafe/shared';
+import type { AgentId, TaskItem } from '@agent-studio/shared';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 Object.assign(globalThis as Record<string, unknown>, { React });
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: ({ catId, size }: { catId: string; size: number }) => (
-    <span data-testid="cat-avatar" data-cat-id={catId} data-size={size} />
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: ({ agentId, size }: { agentId: string; size: number }) => (
+    <span data-testid="agent-avatar" data-agent-id={agentId} data-size={size} />
   ),
 }));
 
@@ -19,7 +19,7 @@ function makeTask(overrides: Partial<TaskItem> = {}): TaskItem {
     subjectKey: null,
     title: 'Fix the redirect bug',
     why: 'Users keep getting 404 after login',
-    ownerCatId: 'opus' as CatId,
+    ownerAgentId: 'opus' as AgentId,
     status: 'doing',
     createdBy: 'user',
     createdAt: Date.now() - 60_000,
@@ -36,27 +36,27 @@ describe('TaskCard', () => {
     expect(html).toContain('进行中'); // doing status label
   });
 
-  it('renders owner avatar when ownerCatId is set', async () => {
+  it('renders owner avatar when ownerAgentId is set', async () => {
     const { TaskCard } = await import('../TaskCard');
     const html = renderToStaticMarkup(<TaskCard task={makeTask()} onStatusChange={vi.fn()} />);
-    expect(html).toContain('data-cat-id="opus"');
+    expect(html).toContain('data-agent-id="opus"');
   });
 
-  it('does not render avatar when ownerCatId is null', async () => {
+  it('does not render avatar when ownerAgentId is null', async () => {
     const { TaskCard } = await import('../TaskCard');
-    const html = renderToStaticMarkup(<TaskCard task={makeTask({ ownerCatId: null })} onStatusChange={vi.fn()} />);
-    expect(html).not.toContain('data-cat-id');
+    const html = renderToStaticMarkup(<TaskCard task={makeTask({ ownerAgentId: null })} onStatusChange={vi.fn()} />);
+    expect(html).not.toContain('data-agent-id');
   });
 
   it('applies blocked highlight styles', async () => {
     const { TaskCard } = await import('../TaskCard');
     const html = renderToStaticMarkup(<TaskCard task={makeTask({ status: 'blocked' })} onStatusChange={vi.fn()} />);
-    expect(html).toContain('border-l-cafe-accent');
+    expect(html).toContain('border-l-studio-accent');
   });
 
   it('applies doing crosspost styles', async () => {
     const { TaskCard } = await import('../TaskCard');
     const html = renderToStaticMarkup(<TaskCard task={makeTask({ status: 'doing' })} onStatusChange={vi.fn()} />);
-    expect(html).toContain('border-l-cafe-crosspost');
+    expect(html).toContain('border-l-studio-crosspost');
   });
 });

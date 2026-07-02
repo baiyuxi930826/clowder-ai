@@ -1,7 +1,7 @@
-import type { CatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
 
 export interface ParsedMention {
-  targetCatId: CatId;
+  targetAgentId: AgentId;
   matched: boolean;
 }
 
@@ -12,27 +12,27 @@ const MENTION_BOUNDARY_LEFT = '(?<!\\w)';
 
 /**
  * Parse @-mentions from external platform message text.
- * Returns the **first-in-text** matched cat or defaultCatId.
+ * Returns the **first-in-text** matched agent or defaultAgentId.
  *
  * @param text — inbound message text
- * @param allPatterns — Map<CatId, mentionPatterns[]> from catRegistry
- * @param defaultCatId — fallback when no mention found
+ * @param allPatterns — Map<AgentId, mentionPatterns[]> from agentRegistry
+ * @param defaultAgentId — fallback when no mention found
  */
-export function parseMentions(text: string, allPatterns: Map<string, string[]>, defaultCatId: CatId): ParsedMention {
+export function parseMentions(text: string, allPatterns: Map<string, string[]>, defaultAgentId: AgentId): ParsedMention {
   let bestIndex = Infinity;
-  let bestCatId: string | undefined;
+  let bestAgentId: string | undefined;
 
-  for (const [catId, patterns] of allPatterns) {
+  for (const [agentId, patterns] of allPatterns) {
     for (const pattern of patterns) {
       const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(`${MENTION_BOUNDARY_LEFT}${escaped}(?=${MENTION_BOUNDARY_RIGHT}|$)`, 'i');
       const match = regex.exec(text);
       if (match && match.index < bestIndex) {
         bestIndex = match.index;
-        bestCatId = catId;
+        bestAgentId = agentId;
       }
     }
   }
 
-  return { targetCatId: (bestCatId ?? defaultCatId) as CatId, matched: Boolean(bestCatId) };
+  return { targetAgentId: (bestAgentId ?? defaultAgentId) as AgentId, matched: Boolean(bestAgentId) };
 }

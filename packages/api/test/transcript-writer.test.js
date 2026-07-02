@@ -23,14 +23,14 @@ describe('TranscriptWriter', () => {
   });
 
   async function loadModules() {
-    const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
+    const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
     return { TranscriptWriter };
   }
 
   const SESSION_INFO = {
     sessionId: 'sess-abc',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     cliSessionId: 'cli-123',
     seq: 0,
   };
@@ -81,7 +81,7 @@ describe('TranscriptWriter', () => {
         tmpDir,
         'threads',
         SESSION_INFO.threadId,
-        SESSION_INFO.catId,
+        SESSION_INFO.agentId,
         'sessions',
         SESSION_INFO.sessionId,
       );
@@ -97,7 +97,7 @@ describe('TranscriptWriter', () => {
       assert.equal(lines.length, 1);
       assert.equal(lines[0].v, 1);
       assert.equal(lines[0].threadId, 'thread-1');
-      assert.equal(lines[0].catId, 'opus');
+      assert.equal(lines[0].agentId, 'opus');
       assert.equal(lines[0].sessionId, 'sess-abc');
       assert.deepEqual(lines[0].event.content, [{ type: 'text', text: 'test message' }]);
     });
@@ -120,7 +120,7 @@ describe('TranscriptWriter', () => {
         tmpDir,
         'threads',
         SESSION_INFO.threadId,
-        SESSION_INFO.catId,
+        SESSION_INFO.agentId,
         'sessions',
         SESSION_INFO.sessionId,
       );
@@ -176,7 +176,7 @@ describe('TranscriptWriter', () => {
       assert.equal(digest.v, 1);
       assert.equal(digest.sessionId, 'sess-abc');
       assert.equal(digest.threadId, 'thread-1');
-      assert.equal(digest.catId, 'opus');
+      assert.equal(digest.agentId, 'opus');
       assert.equal(digest.seq, 0);
       assert.equal(digest.time.createdAt, 1000);
       assert.equal(digest.time.sealedAt, 2000);
@@ -402,14 +402,14 @@ describe('TranscriptWriter', () => {
       // Real AgentMessage shape for tool_use (from ClaudeAgentService)
       writer.appendEvent(SESSION_INFO, {
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         toolName: 'Edit',
         toolInput: { file_path: '/src/foo.ts' },
         timestamp: Date.now(),
       });
       writer.appendEvent(SESSION_INFO, {
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         toolName: 'Write',
         toolInput: { file_path: '/src/bar.ts' },
         timestamp: Date.now(),
@@ -418,7 +418,7 @@ describe('TranscriptWriter', () => {
       // Real AgentMessage shape for error (type='error' + error field)
       writer.appendEvent(SESSION_INFO, {
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         error: 'File not found: /src/missing.ts',
         timestamp: Date.now(),
       });
@@ -452,13 +452,13 @@ describe('TranscriptWriter', () => {
 
       writer.appendEvent(SESSION_INFO, {
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         content: '我接球继续 review，球在我手上。',
         timestamp: Date.now(),
       });
       writer.appendEvent(SESSION_INFO, {
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'context_health' }),
         timestamp: Date.now(),
       });
@@ -486,22 +486,22 @@ describe('TranscriptWriter', () => {
 
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'codex', content: 'Hello ', textMode: 'append', timestamp: Date.now() },
+        { type: 'text', agentId: 'codex', content: 'Hello ', textMode: 'append', timestamp: Date.now() },
         'inv-stream',
       );
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'codex', content: 'world', textMode: 'append', timestamp: Date.now() },
+        { type: 'text', agentId: 'codex', content: 'world', textMode: 'append', timestamp: Date.now() },
         'inv-stream',
       );
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'codex', content: 'Draft', textMode: 'replace', timestamp: Date.now() },
+        { type: 'text', agentId: 'codex', content: 'Draft', textMode: 'replace', timestamp: Date.now() },
         'inv-replace',
       );
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'codex', content: 'Final answer', textMode: 'replace', timestamp: Date.now() },
+        { type: 'text', agentId: 'codex', content: 'Final answer', textMode: 'replace', timestamp: Date.now() },
         'inv-replace',
       );
 
@@ -517,28 +517,28 @@ describe('TranscriptWriter', () => {
       );
     });
 
-    test('preserves repeated-cat turn boundaries within one invocation', async () => {
+    test('preserves repeated-agent turn boundaries within one invocation', async () => {
       const { TranscriptWriter } = await loadModules();
       const writer = new TranscriptWriter({ dataDir: tmpDir });
 
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'codex', content: 'Codex first ', textMode: 'append', timestamp: Date.now() },
+        { type: 'text', agentId: 'codex', content: 'Codex first ', textMode: 'append', timestamp: Date.now() },
         'inv-route',
       );
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'codex', content: 'turn', textMode: 'append', timestamp: Date.now() },
+        { type: 'text', agentId: 'codex', content: 'turn', textMode: 'append', timestamp: Date.now() },
         'inv-route',
       );
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'opus', content: 'Opus middle turn', textMode: 'append', timestamp: Date.now() },
+        { type: 'text', agentId: 'opus', content: 'Opus middle turn', textMode: 'append', timestamp: Date.now() },
         'inv-route',
       );
       writer.appendEvent(
         SESSION_INFO,
-        { type: 'text', catId: 'codex', content: 'Codex second turn', textMode: 'append', timestamp: Date.now() },
+        { type: 'text', agentId: 'codex', content: 'Codex second turn', textMode: 'append', timestamp: Date.now() },
         'inv-route',
       );
 
@@ -550,7 +550,7 @@ describe('TranscriptWriter', () => {
       assert.deepEqual(
         digest.recentMessages.map((msg) => msg.content),
         ['Codex first turn', 'Opus middle turn', 'Codex second turn'],
-        'same-cat streams separated by another visible turn must remain distinct recent messages',
+        'same-agent streams separated by another visible turn must remain distinct recent messages',
       );
     });
 
@@ -562,7 +562,7 @@ describe('TranscriptWriter', () => {
         SESSION_INFO,
         {
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: `先看实现，再补测试。
 
 {"tool_uses":[{"recipient_name":"functions.exec_command","parameters":{"cmd":"sed -n '1,220p' foo.ts"}}]}`,
@@ -593,7 +593,7 @@ describe('TranscriptWriter', () => {
         SESSION_INFO,
         {
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: `先看实现，再补测试。
 
 {`,
@@ -606,7 +606,7 @@ describe('TranscriptWriter', () => {
         SESSION_INFO,
         {
           type: 'text',
-          catId: 'codex',
+          agentId: 'codex',
           content: `"tool_uses":[{"recipient_name":"functions.exec_command","parameters":{"cmd":"echo leaked"}}]}`,
           textMode: 'append',
           timestamp: Date.now(),
@@ -635,7 +635,7 @@ describe('TranscriptWriter', () => {
       const continuityCapsule = {
         v: 1,
         threadId: 'thread-1',
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'independent',
         a2aEnabled: true,
         ballState: 'in_progress',
@@ -646,7 +646,7 @@ describe('TranscriptWriter', () => {
       };
       writer.appendEvent(SESSION_INFO, {
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'session_seal_requested', continuityCapsule }),
         timestamp: Date.now(),
       });
@@ -677,7 +677,7 @@ describe('TranscriptWriter', () => {
         tmpDir,
         'threads',
         SESSION_INFO.threadId,
-        SESSION_INFO.catId,
+        SESSION_INFO.agentId,
         'sessions',
         SESSION_INFO.sessionId,
       );

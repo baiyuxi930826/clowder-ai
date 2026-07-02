@@ -4,19 +4,19 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
 
-const H = { 'x-cat-cafe-user': 'user1' };
+const H = { 'x-agent-studio-user': 'user1' };
 
 describe('External Project Routes', () => {
   /** @type {import('fastify').FastifyInstance} */
   let app;
-  /** @type {import('../dist/domains/cats/services/stores/ports/BacklogStore.js').BacklogStore} */
+  /** @type {import('../dist/domains/agents/services/stores/ports/BacklogStore.js').BacklogStore} */
   let backlogStore;
 
   beforeEach(async () => {
     const { ExternalProjectStore } = await import('../dist/domains/projects/external-project-store.js');
     const { IntentCardStore } = await import('../dist/domains/projects/intent-card-store.js');
     const { NeedAuditFrameStore } = await import('../dist/domains/projects/need-audit-frame-store.js');
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { externalProjectRoutes } = await import('../dist/routes/external-projects.js');
     const { intentCardRoutes } = await import('../dist/routes/intent-card-routes.js');
 
@@ -288,7 +288,7 @@ describe('External Project Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/external-projects',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: { name: 'private', description: '', sourcePath: '/x' },
     });
     const id = createRes.json().project.id;
@@ -296,7 +296,7 @@ describe('External Project Routes', () => {
     const getRes = await app.inject({
       method: 'GET',
       url: `/api/external-projects/${id}`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
     });
     assert.equal(getRes.statusCode, 404);
   });
@@ -305,7 +305,7 @@ describe('External Project Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/external-projects',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: { name: 'private', description: '', sourcePath: '/x' },
     });
     const id = createRes.json().project.id;
@@ -313,7 +313,7 @@ describe('External Project Routes', () => {
     const delRes = await app.inject({
       method: 'DELETE',
       url: `/api/external-projects/${id}`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
     });
     assert.equal(delRes.statusCode, 404);
   });
@@ -406,7 +406,7 @@ describe('External Project Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/external-projects',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: { name: 'p', description: '', sourcePath: '/p' },
     });
     const projectId = createRes.json().project.id;
@@ -414,7 +414,7 @@ describe('External Project Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/external-projects/${projectId}/intent-cards`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
       payload: { actor: 'A', goal: 'G', originalText: 'T' },
     });
     assert.equal(res.statusCode, 404);
@@ -424,7 +424,7 @@ describe('External Project Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/external-projects',
-      headers: { 'x-cat-cafe-user': 'owner' },
+      headers: { 'x-agent-studio-user': 'owner' },
       payload: { name: 'p', description: '', sourcePath: '/p' },
     });
     const projectId = createRes.json().project.id;
@@ -432,7 +432,7 @@ describe('External Project Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/external-projects/${projectId}/frame`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
       payload: { sponsor: 'X', successMetric: 'Y' },
     });
     assert.equal(res.statusCode, 404);
@@ -650,7 +650,7 @@ describe('External Project Routes', () => {
       [
         '| ID | 名称 | Status | Owner | Link |',
         '|---|---|---|---|---|',
-        '| F001 | Test Feature | in-progress | 布偶猫 | [F001](features/F001.md) |',
+        '| F001 | Test Feature | in-progress | Lead Architect | [F001](features/F001.md) |',
       ].join('\n'),
     );
 
@@ -716,7 +716,7 @@ describe('External Project Routes', () => {
       [
         '| ID | 名称 | Status | Owner | Link |',
         '|---|---|---|---|---|',
-        '| F002 | Solo Feature | in-progress | 布偶猫 | [F002](features/F002.md) |',
+        '| F002 | Solo Feature | in-progress | Lead Architect | [F002](features/F002.md) |',
       ].join('\n'),
     );
 

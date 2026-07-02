@@ -7,7 +7,7 @@ code_anchors:
   - packages/api/src/domains/memory/interfaces.ts
   - packages/api/src/domains/memory/IndexBuilder.ts
   - packages/api/src/domains/memory/SqliteEvidenceStore.ts
-  - packages/api/src/domains/memory/CatCafeScanner.ts
+  - packages/api/src/domains/memory/AgentStudioScanner.ts
   - packages/api/src/domains/memory/GenericRepoScanner.ts
   - packages/api/src/domains/memory/ExpeditionBootstrapService.ts
   - packages/api/src/domains/memory/KnowledgeResolver.ts
@@ -36,7 +36,7 @@ cited_by:
 
 F102 owns the memory system contract: `IIndexBuilder`, `IEvidenceStore`, indexing, retrieval modes, local SQLite evidence, and resolver boundaries.
 
-F152 extends that architecture by adding scanner strategies and bootstrap orchestration for non-Cat-Cafe repositories. New sources should extend the scanner/indexing contract instead of creating parallel stores.
+F152 extends that architecture by adding scanner strategies and bootstrap orchestration for non-Agent-Studio repositories. New sources should extend the scanner/indexing contract instead of creating parallel stores.
 
 F209 extends the evidence retrieval surface: passage-level semantic recall, entity registry / aliases as retrievable anchors, typed evidence drill-down readers, and Perspective live query plans. F209 `entity_id` is a memory/evidence doorway with provenance; it does not replace roster truth owned by `identity-agent` / F032.
 
@@ -52,11 +52,11 @@ F211 is an upstream evidence source for Antigravity/runtime sessions. The runtim
 
 ## Extend By
 
-- Implement or extend a scanner strategy such as `RepoScanner`, `CatCafeScanner`, or `GenericRepoScanner`.
+- Implement or extend a scanner strategy such as `RepoScanner`, `AgentStudioScanner`, or `GenericRepoScanner`.
 - Keep storage changes behind `IEvidenceStore` and indexing changes behind `IIndexBuilder` / `IndexBuilder`.
 - Add provenance and resolver behavior as structured fields rather than splitting evidence into a new store family.
 - Use `KnowledgeResolver` / collection abstractions for cross-project or library search instead of bypassing evidence search.
-- Treat entity registry records as evidence anchors with provenance and scope controls, not as an authority for who a cat is.
+- Treat entity registry records as evidence anchors with provenance and scope controls, not as an authority for who a agent is.
 - Treat F211 runtime session output as evidence after transcript/digest materialization; do not reach back into live runtime binding state, external runtime registration, or agent-key auth from memory indexing code.
 
 ## Do NOT Unify With
@@ -65,7 +65,7 @@ F211 is an upstream evidence source for Antigravity/runtime sessions. The runtim
 - Do not create a second `EvidenceStore`, `MemoryStore`, or bootstrap database for a new feature without explaining why F102/F152 contracts cannot express it.
 - Do not mix private project data into global/library memory. Global methods can receive distilled methodology, not raw project content.
 - Do not treat callback auth/session credentials as memory; those belong to `callback-auth` and `identity-session`.
-- Do not let F209 `entity_id` / aliases override `cat-config.json`, roster, model, role, or reviewer eligibility truth.
+- Do not let F209 `entity_id` / aliases override `agent-config.json`, roster, model, role, or reviewer eligibility truth.
 - Do not let evidence indexing decide which Antigravity cascade/conversation is active. Active runtime binding and identity history belong to `identity-session`.
 
 ## Static Scan Hints

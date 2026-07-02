@@ -17,14 +17,14 @@ created: 2026-03-05
 
 ## Why
 
-猫猫的 session 被封印（context 达到阈值）后，新启动的 session 几乎"失忆"：
+智能体的 session 被封印（context 达到阈值）后，新启动的 session 几乎"失忆"：
 
-1. **猫猫崇崇（Task 列表）丢失** — 新猫不知道有哪些任务、做到哪了
+1. **智能体崇崇（Task 列表）丢失** — 新猫不知道有哪些任务、做到哪了
 2. **Extractive digest 只有机械信息** — 工具列表 + 文件列表，没有"在做什么、为什么、下一步"
 3. **Bootstrap 没有引导猫使用已有的查询工具** — MCP 工具已补齐（TD098 已完成 view 模式 + invocation detail + search 指针），但 bootstrap 引导路径未更新
 4. **没有线程级滚动记忆** — Session 5 对 Session 1 完全失明
 
-operator experience："Session chain 新启动的猫需要继承过去的猫的猫猫崇崇。现在是你之前的 chain 上下文超过了被封印了，然后启动后的新 session 的你，我估计是没自动继承这个 plan 的。"
+operator experience："Session chain 新启动的猫需要继承过去的猫的智能体崇崇。现在是你之前的 chain 上下文超过了被封印了，然后启动后的新 session 的你，我估计是没自动继承这个 plan 的。"
 
 operator明确的恢复哲学：**搜文件树那样搜 session chain → invocation → 文件树**。不是让快没 context 的旧猫写总结——那时候他已经记不清了。
 
@@ -57,7 +57,7 @@ operator明确的恢复哲学：**搜文件树那样搜 session chain → invoca
 
 | # | AC | Phase |
 |---|-----|-------|
-| AC-1 | 新 session bootstrap 包含当前 thread 的 Task 列表（猫猫崇崇）快照 | A |
+| AC-1 | 新 session bootstrap 包含当前 thread 的 Task 列表（智能体崇崇）快照 | A |
 | AC-2 | 新猫一醒来就知道"有 N 个任务，完成 M 个，当前在做哪个" | A |
 | AC-3 | Bootstrap 引导路径包含 `read_invocation_detail` 和 `view=handoff` 推荐 | A |
 | AC-4 | 封印重生的猫能通过已有 MCP 工具自主搜索旧 session 并恢复上下文 | A |
@@ -70,10 +70,10 @@ operator明确的恢复哲学：**搜文件树那样搜 session chain → invoca
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
 |----|---------------------------|---------|----------|------|
-| R1 | "新启动的猫需要继承过去的猫的猫猫崇崇" | AC-1, AC-2 | test: bootstrap 输出包含 task 列表 | [x] Phase A `e5082209` |
+| R1 | "新启动的猫需要继承过去的猫的智能体崇崇" | AC-1, AC-2 | test: bootstrap 输出包含 task 列表 | [x] Phase A `e5082209` |
 | R2 | "搜文件树那样搜 session chain → invocation → 文件树" | AC-3, AC-4 | test: bootstrap 引导路径 + 端到端查询 | [x] Phase A `e5082209` |
 | R3 | 恢复模式是"记忆模式"（知道之前做了什么，自行决定下一步） | AC-2 | manual: 新猫不被指令式驱动 | [x] Phase A — 快照是 data marker，非指令 |
-| R4 | 通用——所有猫封印后重启都继承上下文 | AC-1~AC-8 | test: 不同 catId 均生效 | [x] Phase A~C 全覆盖 |
+| R4 | 通用——所有猫封印后重启都继承上下文 | AC-1~AC-8 | test: 不同 agentId 均生效 | [x] Phase A~C 全覆盖 |
 | R5 | Bootstrap 不能超预算（Maine Coon review 发现） | AC-5 | test: serial/parallel/incremental 三路径 token cap | [x] Phase A — section-aware cap 2000 tokens |
 | R6 | Task 内容不能变成注入攻击（Maine Coon review 发现） | AC-6 | test: 恶意 title/why 截断+转义 | [x] Phase A — sanitize() + 12 injection tests |
 

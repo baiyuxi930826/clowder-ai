@@ -4,7 +4,7 @@
  * Pure function — no side effects, no store writes.
  * Caller is responsible for persisting via ExecutionDigestStore.
  */
-import type { DispatchExecutionDigest, DispatchMissionPack, DoneWhenResult } from '@cat-cafe/shared';
+import type { DispatchExecutionDigest, DispatchMissionPack, DoneWhenResult } from '@agent-studio/shared';
 
 export interface CompletionData {
   readonly summary: string;
@@ -17,7 +17,7 @@ export interface CompletionData {
 export interface CaptureContext {
   readonly projectPath: string;
   readonly threadId: string;
-  readonly catId: string;
+  readonly agentId: string;
   readonly userId: string;
 }
 
@@ -48,7 +48,7 @@ export function captureExecutionDigest(
     userId: ctx.userId,
     projectPath: ctx.projectPath,
     threadId: ctx.threadId,
-    catId: ctx.catId,
+    agentId: ctx.agentId,
     missionPack,
     completedAt: Date.now(),
     summary: completion.summary || 'No summary available',

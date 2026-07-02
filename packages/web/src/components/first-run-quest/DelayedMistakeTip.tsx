@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 interface DelayedMistakeTipProps {
-  catName?: string;
+  agentName?: string;
   onVisible?: () => void;
 }
 
-export function DelayedMistakeTip({ catName, onVisible }: DelayedMistakeTipProps) {
+export function DelayedMistakeTip({ agentName, onVisible }: DelayedMistakeTipProps) {
   const [visible, setVisible] = useState(false);
-  const cat = catName ?? '猫猫';
+  const agent = agentName ?? 'Agent';
   // Ref-based callback: avoids resetting the 1.5s timer when parent re-renders
   // with a new callback reference.
   const onVisibleRef = useRef(onVisible);
@@ -34,7 +34,7 @@ export function DelayedMistakeTip({ catName, onVisible }: DelayedMistakeTipProps
         <div className="flex items-center gap-2">
           <span className="text-lg">🤔</span>
           <span className="text-sm font-medium text-conn-amber-text">
-            似乎{cat}执行的不是那么合适…… 让我们再来一只猫猫监督 TA 干活吧！
+            似乎{agent}执行的不是那么合适…… 让我们添加一个 Review 角色监督 TA 干活吧！
           </span>
         </div>
       </div>

@@ -23,7 +23,7 @@ const STALE_THRESHOLD_MS = 3_600_000; // 1 hour after finishing
 /** F198 Phase C: metadata for a bg carrier daemon session. */
 export interface BgCarrierSessionInfo {
   invocationId: string;
-  catId: string;
+  agentId: string;
   daemonShortId: string;
   threadId: string;
   status: 'running' | 'done';
@@ -96,7 +96,7 @@ export class AgentPaneRegistry {
 
   // ── F198 Phase C AC-C1: bg carrier session tracking ──────────────────────
 
-  registerBgCarrier(opts: { invocationId: string; catId: string; daemonShortId: string; threadId: string }): void {
+  registerBgCarrier(opts: { invocationId: string; agentId: string; daemonShortId: string; threadId: string }): void {
     this.bgCarrierSessions.set(opts.invocationId, {
       ...opts,
       status: 'running',
@@ -129,7 +129,7 @@ export class AgentPaneRegistry {
     }
   }
 
-  /** P1-2: Set of all daemonShortIds known to Clowder AI (running + done). Used to scope /api/agent-sessions. */
+  /** P1-2: Set of all daemonShortIds known to Agent Studio (running + done). Used to scope /api/agent-sessions. */
   getRegisteredDaemonShortIds(): Set<string> {
     const ids = new Set<string>();
     for (const session of this.bgCarrierSessions.values()) {

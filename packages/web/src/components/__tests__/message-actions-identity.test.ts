@@ -92,7 +92,7 @@ describe('MessageActions identity source', () => {
           message: {
             id: 'msg-1',
             type: 'assistant',
-            catId: 'codex',
+            agentId: 'codex',
             content: 'hello',
             timestamp: Date.now(),
           },

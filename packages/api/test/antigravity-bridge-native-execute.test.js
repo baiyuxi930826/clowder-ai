@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, mock, test } from 'node:test';
-import { AntigravityBridge } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityBridge.js';
-import { AuditLogger } from '../dist/domains/cats/services/agents/providers/antigravity/executors/AuditLogger.js';
-import { ExecutorRegistry } from '../dist/domains/cats/services/agents/providers/antigravity/executors/ExecutorRegistry.js';
-import { RunCommandExecutor } from '../dist/domains/cats/services/agents/providers/antigravity/executors/RunCommandExecutor.js';
+import { AntigravityBridge } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityBridge.js';
+import { AuditLogger } from '../dist/domains/agents/services/agents/providers/antigravity/executors/AuditLogger.js';
+import { ExecutorRegistry } from '../dist/domains/agents/services/agents/providers/antigravity/executors/ExecutorRegistry.js';
+import { RunCommandExecutor } from '../dist/domains/agents/services/agents/providers/antigravity/executors/RunCommandExecutor.js';
 
 function tempStorePath() {
   return path.join(os.tmpdir(), `antigravity-sessions-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
@@ -422,18 +422,18 @@ describe('AntigravityBridge.nativeExecuteAndPush', () => {
           id: 'toolu_mcp',
           name: 'call_mcp_tool',
           argumentsJson: JSON.stringify({
-            ServerName: 'cat-cafe-memory',
-            ToolName: 'cat_cafe_list_session_chain',
-            Arguments: JSON.stringify({ threadId: 'thread-1', catId: 'antig-opus', limit: 5 }),
+            ServerName: 'agent-studio-memory',
+            ToolName: 'agent_studio_list_session_chain',
+            Arguments: JSON.stringify({ threadId: 'thread-1', agentId: 'antig-opus', limit: 5 }),
           }),
         },
         sourceTrajectoryStepInfo: { trajectoryId: 'traj-1', stepIndex: 3, cascadeId: 'c1' },
       },
       mcpTool: {
-        serverName: 'cat-cafe-memory',
+        serverName: 'agent-studio-memory',
         toolCall: {
-          name: 'cat_cafe_list_session_chain',
-          argumentsJson: JSON.stringify({ threadId: 'thread-1', catId: 'antig-opus', limit: 5 }),
+          name: 'agent_studio_list_session_chain',
+          argumentsJson: JSON.stringify({ threadId: 'thread-1', agentId: 'antig-opus', limit: 5 }),
         },
       },
     };
@@ -447,9 +447,9 @@ describe('AntigravityBridge.nativeExecuteAndPush', () => {
     assert.equal(handled, true);
     assert.equal(executeMock.mock.callCount(), 1);
     assert.deepEqual(executeMock.mock.calls[0].arguments[0], {
-      serverName: 'cat-cafe-memory',
-      toolName: 'cat_cafe_list_session_chain',
-      arguments: { threadId: 'thread-1', catId: 'antig-opus', limit: 5 },
+      serverName: 'agent-studio-memory',
+      toolName: 'agent_studio_list_session_chain',
+      arguments: { threadId: 'thread-1', agentId: 'antig-opus', limit: 5 },
     });
     const methods = rpcMock.mock.calls.map((c) => {
       const args = c.arguments;
@@ -463,7 +463,7 @@ describe('AntigravityBridge.nativeExecuteAndPush', () => {
     assert.ok(methods.includes('CancelCascadeSteps'), 'MCP result writeback must cancel the waiting step');
     assert.equal(bridge.sendMessage.mock.callCount(), 1);
     const textArg = bridge.sendMessage.mock.calls[0].arguments[1];
-    assert.match(textArg, /\[native-executor result for: cat-cafe-memory\/cat_cafe_list_session_chain\]/);
+    assert.match(textArg, /\[native-executor result for: agent-studio-memory\/agent_studio_list_session_chain\]/);
     assert.match(textArg, /ok/);
   });
 
@@ -677,9 +677,9 @@ describe('AntigravityBridge.nativeExecuteAndPush', () => {
           id: 'toolu_mcp',
           name: 'call_mcp_tool',
           argumentsJson: JSON.stringify({
-            ServerName: 'cat-cafe-memory',
-            ToolName: 'cat_cafe_list_session_chain',
-            Arguments: JSON.stringify({ threadId: 'thread-1', catId: 'antig-opus', limit: 5 }),
+            ServerName: 'agent-studio-memory',
+            ToolName: 'agent_studio_list_session_chain',
+            Arguments: JSON.stringify({ threadId: 'thread-1', agentId: 'antig-opus', limit: 5 }),
           }),
         },
         sourceTrajectoryStepInfo: { trajectoryId: 'traj-1', stepIndex: 3, cascadeId: 'c1' },
@@ -702,9 +702,9 @@ describe('AntigravityBridge.nativeExecuteAndPush', () => {
     assert.equal(handled, true);
     assert.equal(executeMock.mock.callCount(), 1);
     assert.deepEqual(executeMock.mock.calls[0].arguments[0], {
-      serverName: 'cat-cafe-memory',
-      toolName: 'cat_cafe_list_session_chain',
-      arguments: { threadId: 'thread-1', catId: 'antig-opus', limit: 5 },
+      serverName: 'agent-studio-memory',
+      toolName: 'agent_studio_list_session_chain',
+      arguments: { threadId: 'thread-1', agentId: 'antig-opus', limit: 5 },
     });
   });
 
@@ -744,17 +744,17 @@ describe('AntigravityBridge.nativeExecuteAndPush', () => {
           id: 'toolu_mcp',
           name: 'call_mcp_tool',
           argumentsJson: JSON.stringify({
-            ServerName: 'cat-cafe-memory',
-            ToolName: 'cat_cafe_list_session_chain',
-            Arguments: JSON.stringify({ threadId: 'thread-wrapper', catId: 'antig-opus', limit: 3 }),
+            ServerName: 'agent-studio-memory',
+            ToolName: 'agent_studio_list_session_chain',
+            Arguments: JSON.stringify({ threadId: 'thread-wrapper', agentId: 'antig-opus', limit: 3 }),
           }),
         },
         sourceTrajectoryStepInfo: { trajectoryId: 'traj-1', stepIndex: 3, cascadeId: 'c1' },
       },
       mcpTool: {
-        serverName: 'cat-cafe-memory',
+        serverName: 'agent-studio-memory',
         toolCall: {
-          name: 'cat_cafe_list_session_chain',
+          name: 'agent_studio_list_session_chain',
           argumentsJson: '{not-json',
         },
       },
@@ -769,9 +769,9 @@ describe('AntigravityBridge.nativeExecuteAndPush', () => {
     assert.equal(handled, true);
     assert.equal(executeMock.mock.callCount(), 1);
     assert.deepEqual(executeMock.mock.calls[0].arguments[0], {
-      serverName: 'cat-cafe-memory',
-      toolName: 'cat_cafe_list_session_chain',
-      arguments: { threadId: 'thread-wrapper', catId: 'antig-opus', limit: 3 },
+      serverName: 'agent-studio-memory',
+      toolName: 'agent_studio_list_session_chain',
+      arguments: { threadId: 'thread-wrapper', agentId: 'antig-opus', limit: 3 },
     });
   });
 

@@ -4,14 +4,14 @@
  * #320: Reads from unified TaskStore (kind=pr_tracking) instead of PrTrackingStore.
  *
  * Gate: list pr_tracking tasks → checkMergeable per PR → build ConflictSignals.
- * Execute: ConflictRouter handles dedup/delivery → ConnectorInvokeTrigger wakes cat.
+ * Execute: ConflictRouter handles dedup/delivery → ConnectorInvokeTrigger wakes agent.
  *
  * KD-9: Gate passes ALL mergeState results (including MERGEABLE) so ConflictRouter
  *       can clear fingerprints for re-conflict detection.
  */
-import type { CatId, TaskItem } from '@cat-cafe/shared';
-import { parsePrSubjectKey } from '@cat-cafe/shared';
-import type { ITaskStore } from '../../domains/cats/services/stores/ports/TaskStore.js';
+import type { AgentId, TaskItem } from '@agent-studio/shared';
+import { parsePrSubjectKey } from '@agent-studio/shared';
+import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';
 import type { ExecuteContext, TaskSpec_P1 } from '../scheduler/types.js';
 import type { ConflictAutoExecutor } from './ConflictAutoExecutor.js';
 import type { ConflictRouter, ConflictSignal } from './ConflictRouter.js';
@@ -85,7 +85,7 @@ export function createConflictCheckTaskSpec(opts: ConflictCheckTaskSpecOptions):
         const routeResult = await opts.conflictRouter.route(workItem.signal);
         if (routeResult.kind !== 'notified') return;
 
-        // F140 Phase C: try auto-resolve before waking cat
+        // F140 Phase C: try auto-resolve before waking agent
         if (opts.autoExecutor && workItem.signal.mergeState === 'CONFLICTING') {
           const result = await opts.autoExecutor.resolve(workItem.signal.repoFullName, workItem.signal.prNumber);
           if (result.kind === 'resolved') {
@@ -106,7 +106,7 @@ export function createConflictCheckTaskSpec(opts: ConflictCheckTaskSpecOptions):
           void opts.invokeTrigger
             .trigger(
               routeResult.threadId,
-              routeResult.catId as CatId,
+              routeResult.agentId as AgentId,
               workItem.task.userId ?? '',
               routeResult.content,
               routeResult.messageId,
@@ -114,7 +114,7 @@ export function createConflictCheckTaskSpec(opts: ConflictCheckTaskSpecOptions):
               policy,
             )
             .catch((err) => opts.log.warn({ err }, '[conflict-check] trigger failed (best-effort)'));
-          opts.log.info(`[conflict-check] Triggered ${routeResult.catId} for PR conflict`);
+          opts.log.info(`[conflict-check] Triggered ${routeResult.agentId} for PR conflict`);
         }
       },
     },

@@ -12,7 +12,7 @@ $config = @{
     installedAt = (Get-Date -Format "o")
 }
 
-$configPath = Join-Path $AppDir ".cat-cafe\desktop-config.json"
+$configPath = Join-Path $AppDir ".agent-studio\desktop-config.json"
 $configDir = Split-Path -Parent $configPath
 if (-not (Test-Path $configDir)) {
     New-Item -ItemType Directory -Path $configDir -Force | Out-Null

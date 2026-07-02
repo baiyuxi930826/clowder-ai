@@ -21,7 +21,7 @@ test('feature docs override backlog fields for same featId', async () => {
       [
         '| ID | 名称 | Status | Owner | Link |',
         '|----|------|--------|-------|------|',
-        '| F043 | Backlog Name | spec | 三猫 | [F043](docs/features/F043-mcp-unification.md) |',
+        '| F043 | Backlog Name | spec | 开发团队 | [F043](docs/features/F043-mcp-unification.md) |',
       ].join('\n'),
       'utf8',
     );
@@ -36,7 +36,7 @@ test('feature docs override backlog fields for same featId', async () => {
         '  - Keep feature docs as source-of-truth',
         '---',
         '',
-        '> **Owner**: 布偶猫',
+        '> **Owner**: Lead Architect',
         '',
         '# F043: MCP Unification',
       ].join('\n'),
@@ -50,7 +50,7 @@ test('feature docs override backlog fields for same featId', async () => {
     assert.ok(f043, 'F043 should exist');
     assert.equal(f043.name, 'Feature Doc Name');
     assert.equal(f043.status, 'in-progress');
-    assert.equal(f043.owner, '布偶猫');
+    assert.equal(f043.owner, 'Lead Architect');
     assert.deepEqual(f043.keyDecisions, ['Keep feature docs as source-of-truth']);
   } finally {
     process.chdir(previousCwd);
@@ -71,7 +71,7 @@ test('feature docs parse inline Status and Owner metadata from one quoted line',
         'name: Cross Thread Communication',
         '---',
         '',
-        '> **Status**: in-progress | **Owner**: 布偶猫',
+        '> **Status**: in-progress | **Owner**: Lead Architect',
         '',
         '# F193: Cross Thread Communication',
       ].join('\n'),
@@ -84,7 +84,7 @@ test('feature docs parse inline Status and Owner metadata from one quoted line',
 
     assert.ok(f193, 'F193 should be indexed from feature doc');
     assert.equal(f193.status, 'in-progress');
-    assert.equal(f193.owner, '布偶猫');
+    assert.equal(f193.owner, 'Lead Architect');
   } finally {
     process.chdir(previousCwd);
     await rm(root, { recursive: true, force: true });
@@ -133,7 +133,7 @@ test('directory entry matching Fxxx*.md does not crash importer', async () => {
       [
         '| ID | 名称 | Status | Owner | Link |',
         '|----|------|--------|-------|------|',
-        '| F043 | Backlog Name | spec | 三猫 | [F043](docs/features/F043-broken.md) |',
+        '| F043 | Backlog Name | spec | 开发团队 | [F043](docs/features/F043-broken.md) |',
       ].join('\n'),
       'utf8',
     );
@@ -145,7 +145,7 @@ test('directory entry matching Fxxx*.md does not crash importer', async () => {
 
     assert.ok(f043, 'F043 should still be available from backlog fallback');
     assert.equal(f043.status, 'spec');
-    assert.equal(f043.owner, '三猫');
+    assert.equal(f043.owner, '开发团队');
   } finally {
     process.chdir(previousCwd);
     await rm(root, { recursive: true, force: true });

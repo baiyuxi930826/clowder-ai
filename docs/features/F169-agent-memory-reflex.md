@@ -89,7 +89,7 @@ F169 不替代任何一层，是**把它们连起来运行**的 reflex runtime �
 **方案**：
 
 - 新增 `docs/compiled/F<ID>.md` 作为 **LLM 自动生成的 wiki 层**
-- 新增 MCP tool `cat_cafe_recompile_wiki(feat_id)`，猫可调用
+- 新增 MCP tool `agent_studio_recompile_wiki(feat_id)`，猫可调用
 - 触发：feat 状态变化（merge PR、close、update spec）时由猫 opportunistically 调用
 - **Schema 固定**（参考 Karpathy）：`purpose / current_status / timeline / lessons / cross_connections / open_questions`
 - 产物**不是 summary**（那是认知脚手架），是**结构化抽取 + 链接**（状态机产物）

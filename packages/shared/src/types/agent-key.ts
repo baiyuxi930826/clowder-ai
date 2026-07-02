@@ -1,9 +1,9 @@
 import type { AgentKeyFailureReason } from './agent-key-reasons.js';
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 export interface AgentKeyRecord {
   agentKeyId: string;
-  catId: CatId;
+  agentId: AgentId;
   userId: string;
   secretHash: string;
   salt: string;

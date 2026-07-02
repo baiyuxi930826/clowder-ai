@@ -6,7 +6,7 @@ import { ChatContainer } from '@/components/ChatContainer';
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetTargetCats = vi.fn();
+const mockSetTargetAgents = vi.fn();
 const mockSetCurrentThread = vi.fn();
 const mockClearUnread = vi.fn();
 const mockHandleAgentMessage = vi.fn();
@@ -16,7 +16,7 @@ const mockThinkingIndicator = vi.fn((props?: unknown) => {
 });
 
 let capturedSocketCallbacks: {
-  onIntentMode?: (data: { threadId: string; mode: string; targetCats: string[] }) => void;
+  onIntentMode?: (data: { threadId: string; mode: string; targetAgents: string[] }) => void;
   onMessage?: (msg: unknown) => void;
 } | null = null;
 
@@ -26,17 +26,17 @@ function createMockStoreState() {
     isLoading: false,
     hasActiveInvocation: false,
     intentMode: null,
-    targetCats: [] as string[],
-    catStatuses: {} as Record<string, string>,
-    catInvocations: {},
+    targetAgents: [] as string[],
+    agentStatuses: {} as Record<string, string>,
+    agentInvocations: {},
     activeInvocations: {},
     addMessage: vi.fn(),
     removeMessage: vi.fn(),
     setLoading: mockSetLoading,
     setHasActiveInvocation: mockSetHasActiveInvocation,
     setIntentMode: mockSetIntentMode,
-    setTargetCats: mockSetTargetCats,
-    clearCatStatuses: vi.fn(),
+    setTargetAgents: mockSetTargetAgents,
+    clearAgentStatuses: vi.fn(),
     setCurrentThread: mockSetCurrentThread,
     updateThreadTitle: vi.fn(),
     setCurrentGame: vi.fn(),
@@ -79,7 +79,7 @@ vi.mock('@/stores/taskStore', () => ({
 vi.mock('@/hooks/useSocket', () => ({
   useSocket: (callbacks: unknown) => {
     capturedSocketCallbacks = callbacks as {
-      onIntentMode?: (data: { threadId: string; mode: string; targetCats: string[] }) => void;
+      onIntentMode?: (data: { threadId: string; mode: string; targetAgents: string[] }) => void;
       onMessage?: (msg: unknown) => void;
     };
     return { cancelInvocation: vi.fn(), syncRooms: vi.fn() };
@@ -169,7 +169,7 @@ describe('ChatContainer intent_mode loading lock', () => {
     mockSetLoading.mockClear();
     mockSetHasActiveInvocation.mockClear();
     mockSetIntentMode.mockClear();
-    mockSetTargetCats.mockClear();
+    mockSetTargetAgents.mockClear();
     mockSetCurrentThread.mockClear();
     mockClearUnread.mockClear();
     mockHandleAgentMessage.mockClear();
@@ -194,13 +194,13 @@ describe('ChatContainer intent_mode loading lock', () => {
       capturedSocketCallbacks?.onIntentMode?.({
         threadId: 'thread-1',
         mode: 'execute',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
       });
     });
 
     expect(mockSetLoading).toHaveBeenCalledWith(true);
     expect(mockSetIntentMode).toHaveBeenCalledWith('execute');
-    expect(mockSetTargetCats).toHaveBeenCalledWith(['codex']);
+    expect(mockSetTargetAgents).toHaveBeenCalledWith(['codex']);
   });
 
   it('sets hasActiveInvocation when current thread receives intent_mode', () => {
@@ -212,7 +212,7 @@ describe('ChatContainer intent_mode loading lock', () => {
       capturedSocketCallbacks?.onIntentMode?.({
         threadId: 'thread-1',
         mode: 'execute',
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
       });
     });
 
@@ -222,10 +222,10 @@ describe('ChatContainer intent_mode loading lock', () => {
   it('renders ThinkingIndicator when a single active slot exists even if intentMode is missing', () => {
     storeState.hasActiveInvocation = true;
     storeState.activeInvocations = {
-      'inv-1': { catId: 'opencode', mode: 'execute', startedAt: Date.now() },
+      'inv-1': { agentId: 'opencode', mode: 'execute', startedAt: Date.now() },
     };
     storeState.intentMode = null;
-    storeState.targetCats = [];
+    storeState.targetAgents = [];
 
     act(() => {
       root.render(React.createElement(ChatContainer, { threadId: 'thread-1' }));
@@ -234,12 +234,12 @@ describe('ChatContainer intent_mode loading lock', () => {
     expect(mockThinkingIndicator).toHaveBeenCalledTimes(1);
   });
 
-  it('renders ThinkingIndicator during single-cat spawn_started before intent_mode registers a slot', () => {
+  it('renders ThinkingIndicator during single-agent spawn_started before intent_mode registers a slot', () => {
     storeState.hasActiveInvocation = true;
     storeState.activeInvocations = {};
     storeState.intentMode = null;
-    storeState.targetCats = ['codex'];
-    storeState.catStatuses = { codex: 'spawning' };
+    storeState.targetAgents = ['codex'];
+    storeState.agentStatuses = { codex: 'spawning' };
 
     act(() => {
       root.render(React.createElement(ChatContainer, { threadId: 'thread-1' }));
@@ -261,15 +261,15 @@ describe('ChatContainer intent_mode loading lock', () => {
       capturedSocketCallbacks?.onIntentMode?.({
         threadId: 'thread-main',
         mode: 'ideate',
-        targetCats: [],
+        targetAgents: [],
       });
     });
 
-    // Even with empty targetCats, setTargetCats is called to clear any previous value
+    // Even with empty targetAgents, setTargetAgents is called to clear any previous value
     expect(mockSetLoading).toHaveBeenCalledWith(true);
     expect(mockSetHasActiveInvocation).toHaveBeenCalledWith(true);
     expect(mockSetIntentMode).toHaveBeenCalledWith('ideate');
-    expect(mockSetTargetCats).toHaveBeenCalledWith([]);
+    expect(mockSetTargetAgents).toHaveBeenCalledWith([]);
   });
 
   it('does not drop onMessage during thread switch suppression window', () => {
@@ -285,7 +285,7 @@ describe('ChatContainer intent_mode loading lock', () => {
 
     capturedSocketCallbacks?.onMessage?.({
       type: 'text',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-2',
       content: 'hello',
       timestamp: Date.now(),

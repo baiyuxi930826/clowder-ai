@@ -54,7 +54,7 @@ export const telemetryRoutes: FastifyPluginAsync<TelemetryRoutesOptions> = async
    * Query params (all optional):
    *   traceId       — OTel trace ID (hex, matched directly)
    *   invocationId  — raw ID, HMAC'd before matching store
-   *   catId         — agent.id (Class D, matched directly)
+   *   agentId         — agent.id (Class D, matched directly)
    *   limit         — max results (default 100, max 500)
    *   expandLimit   — when literal "true", raises the cap from 500 to
    *                   `traceStore.stats().maxSpans` (still bounded). Intended
@@ -72,7 +72,7 @@ export const telemetryRoutes: FastifyPluginAsync<TelemetryRoutesOptions> = async
     Querystring: {
       traceId?: string;
       invocationId?: string;
-      catId?: string;
+      agentId?: string;
       limit?: string;
       expandLimit?: string;
     };
@@ -91,7 +91,7 @@ export const telemetryRoutes: FastifyPluginAsync<TelemetryRoutesOptions> = async
       traceId: request.query.traceId || undefined,
       // HMAC raw invocationId before matching pseudonymized store
       invocationId: request.query.invocationId ? hmacId(request.query.invocationId) : undefined,
-      catId: request.query.catId || undefined,
+      agentId: request.query.agentId || undefined,
       limit,
     });
 
@@ -221,7 +221,7 @@ async function computeRecentErrorRate(getMetricsText?: () => Promise<string>): P
     let okTotal = 0;
     let errorTotal = 0;
     for (const [key, value] of Object.entries(metrics)) {
-      if (!key.startsWith('cat_cafe_invocation_completed')) continue;
+      if (!key.startsWith('agent_studio_invocation_completed')) continue;
       if (key.includes('status="ok"')) okTotal += value;
       else if (key.includes('status="error"')) errorTotal += value;
     }

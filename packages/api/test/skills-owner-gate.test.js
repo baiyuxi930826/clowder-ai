@@ -8,7 +8,7 @@ import { lstat, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import Fastify from 'fastify';
 import { writeCapabilitiesConfig } from '../dist/config/capabilities/capability-orchestrator.js';
 import { writeMountRules } from '../dist/config/mount/mount-rules-store.js';
@@ -103,7 +103,7 @@ describe('Skills write-route owner gate (AC-E4)', () => {
         url: '/api/skills/sync',
         headers: {
           'x-test-session-user': OWNER_ID,
-          origin: 'https://cafe.example.com',
+          origin: 'https://studio.example.com',
           host: 'localhost:3003',
         },
         payload: { projectPath: projectDir },
@@ -126,7 +126,7 @@ describe('Skills write-route owner gate (AC-E4)', () => {
     const projectDir = await mkdtemp(join(tmpdir(), 'skills-sync-skill-remote-origin-'));
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio' }],
     });
 
     const app = await buildSkillsApp({ mainProjectRoot: mainRoot });
@@ -136,7 +136,7 @@ describe('Skills write-route owner gate (AC-E4)', () => {
         url: '/api/skills/sync-skill',
         headers: {
           'x-test-session-user': OWNER_ID,
-          origin: 'https://cafe.example.com',
+          origin: 'https://studio.example.com',
           host: 'localhost:3003',
         },
         payload: { projectPath: projectDir, skillName: 'debugging' },
@@ -169,7 +169,7 @@ describe('Skills write-route owner gate (AC-E4)', () => {
         headers: {
           origin: LOCAL_WRITE_HEADERS.origin,
           host: LOCAL_WRITE_HEADERS.host,
-          'x-cat-cafe-user': OWNER_ID,
+          'x-agent-studio-user': OWNER_ID,
         },
         payload: {},
       });
@@ -254,7 +254,7 @@ describe('Skills write-route owner gate (AC-E4)', () => {
     // Global config: debugging enabled without per-skill mountPaths restriction
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio' }],
     });
 
     const app = await buildSkillsApp({ mainProjectRoot: mainRoot });

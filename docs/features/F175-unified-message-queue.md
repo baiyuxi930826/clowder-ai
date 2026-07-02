@@ -11,11 +11,11 @@ intake_source: clowder-ai#575
 
 > **Status**: done | **Owner**: Ragdoll | **Priority**: P1
 >
-> **Close 2026-05-27**：Phase A/B/C 全部在 clowder-ai#575 中完成（gpt52 code review 8 轮全 approved），经 cat-cafe PR #1443 absorbed。operator 2026-05-27 实测确认拖动排序/独立显示/视觉分组/折叠全部工作。之前审计误判"Phase B/C 未完成"是因为 doc AC 未打勾但代码已在 absorbed PR 中。
+> **Close 2026-05-27**：Phase A/B/C 全部在 clowder-ai#575 中完成（gpt52 code review 8 轮全 approved），经 agent-studio PR #1443 absorbed。operator 2026-05-27 实测确认拖动排序/独立显示/视觉分组/折叠全部工作。之前审计误判"Phase B/C 未完成"是因为 doc AC 未打勾但代码已在 absorbed PR 中。
 >
 > **Inbound source**: [clowder-ai#575](https://github.com/zts212653/clowder-ai/pull/575)
 > **Original tag**: clowder-ai 仓内编号为 F169（unified-queue-design）
-> **Rename reason**: cat-cafe 本地 F169 已被 `agent-memory-reflex` vision 文档占用，同号不同物会污染 search_evidence（参见 `feedback_fake_feat_anchor_is_poison`）。已要求 mindfn 在 PR #575 源头完成 F169 → F175 rename。
+> **Rename reason**: agent-studio 本地 F169 已被 `agent-memory-reflex` vision 文档占用，同号不同物会污染 search_evidence（参见 `feedback_fake_feat_anchor_is_poison`）。已要求 mindfn 在 PR #575 源头完成 F169 → F175 rename。
 >
 > **Fixes**: clowder-ai#564 — urgent connector 消息不再通过 bypass 抢占 A2A 链，改走队列内优先级排序。
 
@@ -74,7 +74,7 @@ QueueProcessor 出队时：
       - source === 'user'
       - 同 userId
       - 同 intent
-      - 同完整 targetCats 集合（Set equality）
+      - 同完整 targetAgents 集合（Set equality）
     → 一起作为一次 invocation 的上下文
 
   if entry.source === 'connector' or 'agent':
@@ -122,9 +122,9 @@ QueueProcessor 出队时：
 
 ## 实现不变量（maintainer review 要求）
 
-1. **User-message batching 判定条件须等价现有 merge 语义**：source=user + 同 userId + 同 intent + 同完整 targetCats 集合（Set equality）
+1. **User-message batching 判定条件须等价现有 merge 语义**：source=user + 同 userId + 同 intent + 同完整 targetAgents 集合（Set equality）
 2. **Drag > priority 的精确边界**：只有显式手动 position 的 entry 才覆盖 priority
-3. **Batching 不重新推断 target**：用 entry 上已解析好的 targetCats，不在 batching 逻辑里重新推断
+3. **Batching 不重新推断 target**：用 entry 上已解析好的 targetAgents，不在 batching 逻辑里重新推断
 
 ## Acceptance Criteria
 
@@ -134,19 +134,19 @@ QueueProcessor 出队时：
 - [x] AC-A3: 出队逻辑 priority-first — urgent 消息在 normal 前面被处理
 - [x] AC-A4: 用户手动 position 覆盖 priority 排序（仅显式设置时）
 - [x] AC-A5: 用户消息不再强制 merge — 每条独立 QueueEntry
-- [x] AC-A6: 出队时 user-message batching — 连续同 userId + 同 intent + 同 targetCats 的 user entries 汇聚为一次 invocation
+- [x] AC-A6: 出队时 user-message batching — 连续同 userId + 同 intent + 同 targetAgents 的 user entries 汇聚为一次 invocation
 - [x] AC-A7: connector/agent 消息不受 MAX_QUEUE_DEPTH 限制
 - [x] AC-A8: reorder API 可用（`PATCH /queue/reorder`）
 - [x] AC-A9: 回归：urgent connector 不打断 A2A 链（#564 原始场景修复）
 - [x] AC-A10: 回归：跨优先级自动 dequeue — urgent 处理完后自动继续 normal
 
-### Phase B（前端编排）— ✅ 全部完成（clowder-ai#575 含 Phase B，cat-cafe#1443 absorbed）
+### Phase B（前端编排）— ✅ 全部完成（clowder-ai#575 含 Phase B，agent-studio#1443 absorbed）
 - [x] AC-B1: QueuePanel 支持拖动排序（@dnd-kit drag-and-drop）
 - [x] AC-B2: 每条消息独立显示、独立可删除
 - [x] AC-B3: 视觉分组（sourceCategory badge + urgent 标记）
 - [x] AC-B4: QueuePanel 收起/折叠（≥4 entries 自动收起）
 
-### Phase C（Spec + ADR）— ✅ 全部完成（clowder-ai#575 含 Phase C，cat-cafe#1443 absorbed）
+### Phase C（Spec + ADR）— ✅ 全部完成（clowder-ai#575 含 Phase C，agent-studio#1443 absorbed）
 - [x] AC-C1: F133 KD-4 修正完成
 - [x] AC-C2: F122 spec 标 "executor unification: complete"
 - [x] AC-C3: F047 spec 加 reorder
@@ -165,7 +165,7 @@ QueueProcessor 出队时：
 
 | 风险 | 缓解 |
 |------|------|
-| 取消 merge 后用户消息 batching 判定条件遗漏 | 严格对齐现有 merge 条件（userId + intent + targetCats Set equality），不能少不能多 |
+| 取消 merge 后用户消息 batching 判定条件遗漏 | 严格对齐现有 merge 条件（userId + intent + targetAgents Set equality），不能少不能多 |
 | priority ordering 改变出队顺序可能影响现有用户体验 | urgent 消息本来就走 bypass 不在队列里，现在进队列但排前面，用户可见性反而提高 |
 | connector/agent 队列无硬上限可能 runaway | 现有 guard 组合覆盖主要场景（去重 + depth limit + stale 清理），实践中监控 |
 | 前端拖动排序和后端 position 的一致性 | position 是 optional number，未设置时走默认排序，设置时同 userId 内优先（跨用户不干扰） |
@@ -177,9 +177,9 @@ QueueProcessor 出队时：
 | KD-1 | 存储独立，用户消息处理时汇聚 | 队列中每条消息独立入队可单条管理；出队时收集连续同条件的 user entries — 兼顾控制权和执行效率 | 2026-04-23 |
 | KD-2 | Priority 是排序维度不是旁路 | urgent 消息自动置顶但在队列内，用户可见可控；不再有绕过队列的抢占路径 | 2026-04-23 |
 | KD-3 | 队列容量按 source 分别限制 | user 消息有上限（防刷屏），connector/agent 不限制 — 系统消息不应因队列满而丢弃 | 2026-04-23 |
-| KD-4 | 跨优先级自动 dequeue | "猫猫不主动停"的协作语义；用户要停可以 steer/cancel | 2026-04-24 |
+| KD-4 | 跨优先级自动 dequeue | "智能体不主动停"的协作语义；用户要停可以 steer/cancel | 2026-04-24 |
 | KD-5 | 拖动排序覆盖 priority（仅同 userId 内显式 position） | operator 用户意图至上；跨用户不干扰，未手动排序的 entry 仍按 priority 排序 | 2026-04-24 |
-| KD-6 | 不做通用 targetCat batching | 跨 source 的 batching 是新执行语义，回归面不可控，留作独立 design issue | 2026-04-24 |
+| KD-6 | 不做通用 targetAgent batching | 跨 source 的 batching 是新执行语义，回归面不可控，留作独立 design issue | 2026-04-24 |
 | KD-7 | signal.aborted 安全门控保留 | 正确的并发保护，修复的是 signal 被错误 abort，不是门控本身 | 2026-04-24 |
 
 ## Review Gate

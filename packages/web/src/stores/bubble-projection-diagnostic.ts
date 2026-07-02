@@ -4,11 +4,11 @@
  * Pure function that takes raw `ChatMessage[]` and produces a diagnostic row
  * per assistant record: identity fields + projection key + content hash +
  * missingTurnStamp flag. Used to differentiate (a) "missing key collapses to
- * parent → multi-turn same-cat merged" vs (b) "projection path leak —
+ * parent → multi-turn same-agent merged" vs (b) "projection path leak —
  * same-key records still split" when alpha re-test still shows bubbles split.
  *
  * Companion to `projectCanonicalBubbles`. Same group key derivation:
- *   `projectionKey = ${catId}::${turnInvocationId ?? extra.stream.invocationId}`
+ *   `projectionKey = ${agentId}::${turnInvocationId ?? extra.stream.invocationId}`
  *
  * Why not call into `projectCanonicalBubbles` directly: that one collapses
  * records into bubbles; we need per-record visibility (what each record's
@@ -19,7 +19,7 @@ import type { ChatMessage } from './chat-types';
 
 export interface ProjectionDiagnosticRow {
   recordId: string;
-  catId: string | undefined;
+  agentId: string | undefined;
   origin: ChatMessage['origin'];
   parentInvocationId: string | undefined;
   turnInvocationId: string | undefined;
@@ -53,10 +53,10 @@ export function buildProjectionDiagnostic({ records }: DiagnosticInput): Project
     const parentInvocationId = m.extra?.stream?.invocationId;
     const turnInvocationId = m.extra?.stream?.turnInvocationId;
     const effectiveKey = turnInvocationId ?? parentInvocationId ?? '';
-    const projectionKey = `${m.catId ?? ''}::${effectiveKey}`;
+    const projectionKey = `${m.agentId ?? ''}::${effectiveKey}`;
     rows.push({
       recordId: m.id,
-      catId: m.catId,
+      agentId: m.agentId,
       origin: m.origin,
       parentInvocationId,
       turnInvocationId,

@@ -8,10 +8,10 @@
  * Gate: list pr_tracking tasks → fetch comments + reviews → filter by cursor → workItems.
  * Execute: ReviewFeedbackRouter → ConnectorInvokeTrigger → commitCursor.
  */
-import type { CatId, CommunityEvent, TaskItem } from '@cat-cafe/shared';
-import { parsePrSubjectKey } from '@cat-cafe/shared';
-import type { ITaskStore } from '../../domains/cats/services/stores/ports/TaskStore.js';
-import type { IThreadStore } from '../../domains/cats/services/stores/ports/ThreadStore.js';
+import type { AgentId, CommunityEvent, TaskItem } from '@agent-studio/shared';
+import { parsePrSubjectKey } from '@agent-studio/shared';
+import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';
+import type { IThreadStore } from '../../domains/agents/services/stores/ports/ThreadStore.js';
 import type { ICommunityEventLog } from '../../domains/community/CommunityEventLog.js';
 import { decideDelivery } from '../../domains/community/community-delivery-policy.js';
 import type { ExecuteContext, TaskSpec_P1 } from '../scheduler/types.js';
@@ -337,7 +337,7 @@ export function createReviewFeedbackTaskSpec(opts: ReviewFeedbackTaskSpecOptions
                 state: 'in_progress', // stateless function — state field not used
                 eventKind: 'pr.review_submitted',
                 authorAssociation: c.authorAssociation as
-                  | import('@cat-cafe/shared').GitHubAuthorAssociation
+                  | import('@agent-studio/shared').GitHubAuthorAssociation
                   | undefined,
               });
               if (decision === 'silent-log') return false;
@@ -351,7 +351,7 @@ export function createReviewFeedbackTaskSpec(opts: ReviewFeedbackTaskSpecOptions
                 state: 'in_progress', // stateless function — state field not used
                 eventKind: 'pr.review_submitted',
                 authorAssociation: r.authorAssociation as
-                  | import('@cat-cafe/shared').GitHubAuthorAssociation
+                  | import('@agent-studio/shared').GitHubAuthorAssociation
                   | undefined,
               });
               return decision !== 'silent-log';
@@ -423,7 +423,7 @@ export function createReviewFeedbackTaskSpec(opts: ReviewFeedbackTaskSpecOptions
         let effectiveThreadId = originalThreadId;
         if (opts.threadStore && completedCount >= maxReviews) {
           try {
-            // Preserve projectPath from the original thread so that cats invoked
+            // Preserve projectPath from the original thread so that agents invoked
             // in the rotated thread resolve the correct working directory (#949 cloud P1).
             const originalThread = await opts.threadStore.get(originalThreadId);
             const newThread = await opts.threadStore.create(
@@ -454,7 +454,7 @@ export function createReviewFeedbackTaskSpec(opts: ReviewFeedbackTaskSpecOptions
           },
           {
             threadId: effectiveThreadId,
-            catId: task.ownerCatId ?? '',
+            agentId: task.ownerAgentId ?? '',
             userId: task.userId ?? '',
             trackingInstructions: task.automationState?.trackingInstructions,
           },
@@ -480,19 +480,19 @@ export function createReviewFeedbackTaskSpec(opts: ReviewFeedbackTaskSpecOptions
             const hasChangesRequested = signal.newDecisions.some((d) => d.state === 'CHANGES_REQUESTED');
             const hasApproved = !hasChangesRequested && signal.newDecisions.some((d) => d.state === 'APPROVED');
             const suggestedSkill = hasChangesRequested ? 'receive-review' : hasApproved ? 'merge-gate' : undefined;
-            const coalesceTargetCatId = routeResult.catId || task.ownerCatId || 'unassigned';
+            const coalesceTargetAgentId = routeResult.agentId || task.ownerAgentId || 'unassigned';
 
             const policy: ConnectorTriggerPolicy = {
               priority: hasChangesRequested ? 'urgent' : 'normal',
               reason: 'github_review_feedback',
               sourceCategory: 'review',
               suggestedSkill,
-              coalesceKey: `${subjectKey}:review-feedback:${coalesceTargetCatId}`,
+              coalesceKey: `${subjectKey}:review-feedback:${coalesceTargetAgentId}`,
             };
             void opts.invokeTrigger
               .trigger(
                 routeResult.threadId,
-                routeResult.catId as CatId,
+                routeResult.agentId as AgentId,
                 task.userId ?? '',
                 routeResult.content,
                 routeResult.messageId,
@@ -520,7 +520,7 @@ export function createReviewFeedbackTaskSpec(opts: ReviewFeedbackTaskSpecOptions
     display: {
       label: 'Review 反馈',
       category: 'pr',
-      description: '聚合 PR review comments 通知猫猫',
+      description: '聚合 PR review comments 并通知 Agent',
       subjectKind: 'pr',
     },
   };

@@ -7,7 +7,7 @@ import type { Thread } from '@/stores/chat-types';
 import type { StorageLike } from './collapse-state';
 import type { ThreadGroup } from './thread-utils';
 
-export const PROJECT_PIN_KEY = 'cat-cafe:sidebar:pinned-projects';
+export const PROJECT_PIN_KEY = 'agent-studio:sidebar:pinned-projects';
 
 /**
  * Get the N most recently active threads (cross-project).
@@ -84,7 +84,7 @@ export function splitIntoActiveAndArchived(
 }
 
 // F095 Phase F: Custom project display names
-export const PROJECT_NAME_KEY = 'cat-cafe:sidebar:project-names';
+export const PROJECT_NAME_KEY = 'agent-studio:sidebar:project-names';
 
 /** Read custom project display names from storage. */
 export function readProjectNames(storage: StorageLike): Map<string, string> {

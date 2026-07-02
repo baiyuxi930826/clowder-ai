@@ -9,14 +9,14 @@ import { describe, test } from 'node:test';
 describe('InvocationRecordStore', () => {
   test('create() returns created outcome with invocationId', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const result = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'key-1',
     });
@@ -28,14 +28,14 @@ describe('InvocationRecordStore', () => {
 
   test('create() record has correct initial state', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const { invocationId } = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
       intent: 'ideate',
       idempotencyKey: 'key-2',
     });
@@ -46,7 +46,7 @@ describe('InvocationRecordStore', () => {
     assert.equal(record.userMessageId, null);
     assert.equal(record.threadId, 'thread-1');
     assert.equal(record.userId, 'user-1');
-    assert.deepEqual(record.targetCats, ['opus', 'codex']);
+    assert.deepEqual(record.targetAgents, ['opus', 'codex']);
     assert.equal(record.intent, 'ideate');
     assert.equal(record.idempotencyKey, 'key-2');
     assert.ok(record.createdAt > 0);
@@ -55,14 +55,14 @@ describe('InvocationRecordStore', () => {
 
   test('idempotency dedup returns duplicate on same key', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const first = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'dup-key',
     });
@@ -71,7 +71,7 @@ describe('InvocationRecordStore', () => {
     const second = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'dup-key',
     });
@@ -82,21 +82,21 @@ describe('InvocationRecordStore', () => {
 
   test('different threadId with same key does not dedup', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const first = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'same-key',
     });
     const second = store.create({
       threadId: 'thread-2',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'same-key',
     });
@@ -109,7 +109,7 @@ describe('InvocationRecordStore', () => {
 
   test('get() returns null for non-existent id', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
@@ -118,14 +118,14 @@ describe('InvocationRecordStore', () => {
 
   test('update() changes status and updatedAt', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const { invocationId } = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'upd-key',
     });
@@ -143,14 +143,14 @@ describe('InvocationRecordStore', () => {
 
   test('update() backfills userMessageId', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const { invocationId } = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'backfill-key',
     });
@@ -163,14 +163,14 @@ describe('InvocationRecordStore', () => {
 
   test('update() sets error on failed status', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const { invocationId } = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'err-key',
     });
@@ -182,39 +182,39 @@ describe('InvocationRecordStore', () => {
     assert.equal(record.error, 'CLI timeout');
   });
 
-  test('F8: update() stores usageByCat and get() returns it', async () => {
+  test('F8: update() stores usageByAgent and get() returns it', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const { invocationId } = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
       intent: 'ideate',
       idempotencyKey: 'usage-key',
     });
 
-    const usageByCat = {
+    const usageByAgent = {
       opus: { inputTokens: 1000, outputTokens: 500, costUsd: 0.03 },
       codex: { inputTokens: 200, outputTokens: 100 },
     };
 
     store.update(invocationId, { status: 'running' });
-    store.update(invocationId, { status: 'succeeded', usageByCat });
+    store.update(invocationId, { status: 'succeeded', usageByAgent });
 
     const record = store.get(invocationId);
     assert.ok(record);
     assert.equal(record.status, 'succeeded');
-    assert.deepEqual(record.usageByCat, usageByCat);
-    assert.equal(record.usageByCat.opus.inputTokens, 1000);
-    assert.equal(record.usageByCat.codex.outputTokens, 100);
+    assert.deepEqual(record.usageByAgent, usageByAgent);
+    assert.equal(record.usageByAgent.opus.inputTokens, 1000);
+    assert.equal(record.usageByAgent.codex.outputTokens, 100);
   });
 
   test('update() returns null for non-existent id', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
@@ -223,14 +223,14 @@ describe('InvocationRecordStore', () => {
 
   test('getByIdempotencyKey() finds record by composite key', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     const { invocationId } = store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'lookup-key',
     });
@@ -242,14 +242,14 @@ describe('InvocationRecordStore', () => {
 
   test('getByIdempotencyKey() returns null for wrong scope', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore();
     store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'scoped-key',
     });
@@ -260,7 +260,7 @@ describe('InvocationRecordStore', () => {
 
   test('bounded capacity evicts oldest records', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
 
     const store = new InvocationRecordStore({ maxRecords: 3 });
@@ -269,7 +269,7 @@ describe('InvocationRecordStore', () => {
       const result = store.create({
         threadId: 'thread-1',
         userId: 'user-1',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: 'execute',
         idempotencyKey: `cap-key-${i}`,
       });
@@ -288,7 +288,7 @@ describe('InvocationRecordStore', () => {
 
   test('F194 Phase B — listRunningByThread returns only running + matching thread/user', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
     const store = new InvocationRecordStore();
 
@@ -296,35 +296,35 @@ describe('InvocationRecordStore', () => {
     const r1 = store.create({
       threadId: 'thread-A',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k1',
     });
     const r2 = store.create({
       threadId: 'thread-A',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k2',
     });
     const r3 = store.create({
       threadId: 'thread-A',
       userId: 'user-2', // different user
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k3',
     });
     const r4 = store.create({
       threadId: 'thread-B', // different thread
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k4',
     });
     store.create({
       threadId: 'thread-A',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k5',
     }); // r5 stays 'queued' — verifies non-running records are excluded
@@ -349,14 +349,14 @@ describe('InvocationRecordStore', () => {
 
   test('F194 Phase B — listRunningByThread reflects status transitions in real time', async () => {
     const { InvocationRecordStore } = await import(
-      '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js'
+      '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js'
     );
     const store = new InvocationRecordStore();
 
     const r = store.create({
       threadId: 'thread-X',
       userId: 'user-Y',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'transition-key',
     });

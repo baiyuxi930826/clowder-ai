@@ -1,7 +1,7 @@
 /**
  * ConnectorMessageFormatter — Platform-agnostic message envelope generator.
  *
- * Converts cat reply metadata into a unified MessageEnvelope structure.
+ * Converts agent reply metadata into a unified MessageEnvelope structure.
  * Each platform adapter then converts the envelope to its native format
  * (Feishu interactive card, Telegram MarkdownV2, Slack Block Kit, etc.).
  *
@@ -25,7 +25,7 @@ export const DEFAULT_QUICK_ACTIONS: readonly CardAction[] = [
 ];
 
 export interface MessageEnvelope {
-  /** Cat identity line, e.g. "🐱 布偶猫/宪宪" */
+  /** Agent identity line, e.g. "Lead Architect" */
   readonly header: string;
   /** Thread context, e.g. "T12 飞书登录bug排查 · F088" */
   readonly subtitle: string;
@@ -40,8 +40,8 @@ export interface MessageEnvelope {
 }
 
 export interface FormatInput {
-  readonly catDisplayName: string;
-  readonly catEmoji: string;
+  readonly agentDisplayName: string;
+  readonly agentBadge: string;
   readonly threadShortId: string;
   readonly threadTitle?: string | undefined;
   readonly featId?: string | undefined;
@@ -53,7 +53,7 @@ export interface FormatInput {
 
 export class ConnectorMessageFormatter {
   format(input: FormatInput): MessageEnvelope {
-    const header = `${input.catEmoji} ${input.catDisplayName}`;
+    const header = `${input.agentBadge} ${input.agentDisplayName}`;
 
     // Build subtitle: "T12 飞书登录bug排查 · F088"
     let subtitle = input.threadShortId;
@@ -77,17 +77,17 @@ export class ConnectorMessageFormatter {
   }
 
   /**
-   * Format a minimal envelope with cat identity only (no thread metadata).
+   * Format a minimal envelope with agent identity only (no thread metadata).
    * Phase E: ensures every message is a distinct card even without threadMeta.
    */
   formatMinimal(input: {
-    catDisplayName: string;
-    catEmoji: string;
+    agentDisplayName: string;
+    agentBadge: string;
     body: string;
     origin?: MessageOrigin;
   }): MessageEnvelope {
     return {
-      header: `${input.catEmoji} ${input.catDisplayName}`,
+      header: `${input.agentBadge} ${input.agentDisplayName}`,
       subtitle: '',
       body: input.body,
       footer: new Date().toISOString().slice(11, 16),
@@ -95,10 +95,10 @@ export class ConnectorMessageFormatter {
     };
   }
 
-  /** Format a system/command response (no cat identity, lightweight envelope). */
+  /** Format a system/command response (no agent identity, lightweight envelope). */
   formatCommand(body: string, cardActions?: readonly CardAction[]): MessageEnvelope {
     return {
-      header: 'Clowder AI',
+      header: 'Baiyuxi Agent Studio',
       subtitle: '',
       body,
       footer: new Date().toISOString().slice(11, 16),

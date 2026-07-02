@@ -16,7 +16,7 @@ import type { TokenUsage } from '@/stores/chat-types';
 import { useChatStore } from '@/stores/chatStore';
 
 const THREAD_ID = 'thread-active';
-const CAT_ID = 'opus';
+const AGENT_ID = 'opus';
 const MSG_ID = 'msg-thinking-test';
 
 describe('F045: thinking-first placeholder metadata flow', () => {
@@ -28,9 +28,9 @@ describe('F045: thinking-first placeholder metadata flow', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -52,7 +52,7 @@ describe('F045: thinking-first placeholder metadata flow', () => {
     store.addMessage({
       id: MSG_ID,
       type: 'assistant',
-      catId: CAT_ID,
+      agentId: AGENT_ID,
       content: '',
       origin: 'stream',
       timestamp: Date.now(),
@@ -92,7 +92,7 @@ describe('F045: thinking-first placeholder metadata flow', () => {
     store.addMessage({
       id: MSG_ID,
       type: 'assistant',
-      catId: CAT_ID,
+      agentId: AGENT_ID,
       content: 'hi',
       origin: 'stream',
       metadata: { provider: 'anthropic', model: 'claude-opus-4-5-20250514' },
@@ -115,7 +115,7 @@ describe('F045: thinking-first placeholder metadata flow', () => {
     store.addMessage({
       id: MSG_ID,
       type: 'assistant',
-      catId: CAT_ID,
+      agentId: AGENT_ID,
       content: '',
       origin: 'stream',
       timestamp: Date.now(),

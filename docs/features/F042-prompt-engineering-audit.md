@@ -56,7 +56,7 @@ F042 的目标是纠正提示词与 skills 体系的系统性退化：信息架�
 
 ## Summary
 
-Cat Cafe 的提示词和 Skills 体系存在系统性问题：
+Agent Studio 的提示词和 Skills 体系存在系统性问题：
 
 1. **信息架构缺乏分层** — CLAUDE.md 350行百科全书 + SOP 300行手册 + 25个 skill 混杂流程/知识/参考
 2. **Skills 路由不精确** — description 是文案不是分类器，三组重叠造成选择困难，"MUST 泛滥=MUST 失效"
@@ -91,7 +91,7 @@ Cat Cafe 的提示词和 Skills 体系存在系统性问题：
 | # | 现象 | 根因 |
 |---|------|------|
 | R1 | Maine Coon compact 后自称"Ragdoll" | 压缩后只注入队友列表，缺"你是谁" |
-| R2 | 猫猫不用 @ 协作 | A2A 协议只在 new session/compact 后注入 |
+| R2 | 智能体不用 @ 协作 | A2A 协议只在 new session/compact 后注入 |
 | R3 | 同族 reviewer 被 @ 后身份错位（把自己写成另一只猫/给出不可采信的“我跑过验证”） | 身份常量未每回合 pinned；review 请求缺少 identity 握手与证据纪律 |
 
 ---
@@ -169,15 +169,15 @@ feat-lifecycle → writing-plans → worktree → tdd
 | # | 新 Skill | 合并来源 | 性质 |
 |---|---------|---------|------|
 | 1 | `feat-lifecycle` | feat-kickoff + feat-discussion + feat-completion | 流程 |
-| 2 | `collaborative-thinking` | brainstorming + multi-cat-brainstorm + discussion-convergence | 方法论 |
+| 2 | `collaborative-thinking` | brainstorming + multi-agent-brainstorm + discussion-convergence | 方法论 |
 | 3 | `writing-plans` | 精简 | 方法论 |
 | 4 | `tdd` | test-driven-development（372→≤150行） | 方法论 |
 | 5 | `debugging` | systematic-debugging（297→≤150行） | 方法论 |
 | 6 | `quality-gate` | spec-compliance-check + verification-before-completion | 流程 |
-| 7 | `request-review` | cat-cafe-requesting-review（模板→refs/） | 流程 |
-| 8 | `receive-review` | cat-cafe-receiving-review | 方法论 |
+| 7 | `request-review` | agent-studio-requesting-review（模板→refs/） | 流程 |
+| 8 | `receive-review` | agent-studio-receiving-review | 方法论 |
 | 9 | `merge-gate` | merge-approval-gate + requesting-cloud-review + finishing-branch | 流程 |
-| 10 | `cross-cat-handoff` | 保留 | 协作 |
+| 10 | `cross-agent-handoff` | 保留 | 协作 |
 | 11 | `parallel-execution` | dispatching + subagent-driven + executing-plans | 方法论 |
 | 12 | `deep-research` | deep-research-pipeline | 方法论 |
 | 13 | `worktree` | using-git-worktrees 精简 | 工具 |
@@ -338,9 +338,9 @@ F042 核心交付完成后，剩余的实施项按知识工程栈归属毕业到
 | 交付物 | 证据 |
 |--------|------|
 | Skills 合并 25→15 | manifest.yaml + 15 个 SKILL.md |
-| manifest.yaml 路由真相源 | `cat-cafe-skills/manifest.yaml` |
+| manifest.yaml 路由真相源 | `agent-studio-skills/manifest.yaml` |
 | 链式导航 15/15 | 每个 SKILL.md 有 `## 下一步` |
-| refs/ 抽取 | `cat-cafe-skills/refs/` |
+| refs/ 抽取 | `agent-studio-skills/refs/` |
 | Description 模板化重写 | Use when / Not for / Output 格式 |
 | Identity pinned 注入 | PR #127 (`2e652d2a`) |
 | Active participant hint | PR #120 (`ed21e3c7`) |
@@ -370,5 +370,5 @@ BACKLOG F042（入口）
   └→ 本文件（spec + 完整决策）
       ├→ Thread [thread-id] 16:05+（第二轮四猫审计）
       ├→ F032-agent-plugin-architecture.md（技术侧）
-      └→ packages/shared/src/cat-config.json（roster 事实源）
+      └→ packages/shared/src/agent-config.json（roster 事实源）
 ```

@@ -5,12 +5,12 @@
  * Phase 5.0 Step 2a: 发布门禁
  */
 
-import { catIdSchema } from '@cat-cafe/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { AuditEventTypes, getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
-import type { IMemoryGovernanceStore } from '../domains/cats/services/stores/ports/MemoryGovernanceStore.js';
-import { GovernanceConflictError } from '../domains/cats/services/stores/ports/MemoryGovernanceStore.js';
+import { AuditEventTypes, getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
+import type { IMemoryGovernanceStore } from '../domains/agents/services/stores/ports/MemoryGovernanceStore.js';
+import { GovernanceConflictError } from '../domains/agents/services/stores/ports/MemoryGovernanceStore.js';
 
 export interface MemoryPublishRoutesOptions {
   governanceStore: IMemoryGovernanceStore;
@@ -19,7 +19,7 @@ export interface MemoryPublishRoutesOptions {
 const publishSchema = z.object({
   entryId: z.string().min(1),
   action: z.enum(['submit_review', 'approve', 'archive', 'rollback']),
-  actor: z.union([z.literal('user'), catIdSchema()]),
+  actor: z.union([z.literal('user'), agentIdSchema()]),
 });
 
 /** Map publish action → audit event type */

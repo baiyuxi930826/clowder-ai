@@ -1,15 +1,15 @@
 /**
  * F152 Phase C: Distillation MCP Tools
- * cat_cafe_mark_generalizable — mark evidence item for global reflow
- * cat_cafe_nominate_for_global — nominate candidate for distillation
- * cat_cafe_review_distillation — approve/reject distillation candidate
+ * agent_studio_mark_generalizable — mark evidence item for global reflow
+ * agent_studio_nominate_for_global — nominate candidate for distillation
+ * agent_studio_review_distillation — approve/reject distillation candidate
  */
 
 import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 export const markGeneralizableInputSchema = {
   anchor: z.string().min(1).describe('Evidence anchor to mark'),
@@ -65,7 +65,7 @@ export async function handleNominateForGlobal(input: {
 export const reviewDistillationInputSchema = {
   candidateId: z.string().min(1).describe('Distillation candidate ID'),
   decision: z.enum(['approve', 'reject']).describe('Review decision'),
-  reviewerId: z.string().min(1).describe('Cat ID performing the review (e.g. "codex", "opus")'),
+  reviewerId: z.string().min(1).describe('Agent ID performing the review (e.g. "codex", "opus")'),
 };
 
 export async function handleReviewDistillation(input: {
@@ -92,7 +92,7 @@ export async function handleReviewDistillation(input: {
 
 export const distillationTools = [
   {
-    name: 'cat_cafe_mark_generalizable',
+    name: 'agent_studio_mark_generalizable',
     description:
       'Mark an evidence item (lesson/decision) as generalizable for cross-project reflow, or as project-private. ' +
       'Items marked generalizable=true become candidates for distillation to the global knowledge layer.',
@@ -100,7 +100,7 @@ export const distillationTools = [
     handler: handleMarkGeneralizable,
   },
   {
-    name: 'cat_cafe_nominate_for_global',
+    name: 'agent_studio_nominate_for_global',
     description:
       'Nominate a generalizable evidence item for distillation to global knowledge. ' +
       'The item must have generalizable=true. Creates a deidentified candidate for review.',
@@ -108,7 +108,7 @@ export const distillationTools = [
     handler: handleNominateForGlobal,
   },
   {
-    name: 'cat_cafe_review_distillation',
+    name: 'agent_studio_review_distillation',
     description:
       'Approve or reject a distillation candidate. Approved candidates are written to the global knowledge layer ' +
       'with project-specific identifiers removed. Rejected candidates are discarded.',

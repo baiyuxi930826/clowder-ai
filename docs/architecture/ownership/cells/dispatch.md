@@ -4,9 +4,9 @@ title: Dispatch / Queue
 summary: Invocation queue、busy gate、fairness、priority 与外部 wake 执行。
 canonical_features: [F175, F185]
 code_anchors:
-  - packages/api/src/domains/cats/services/agents/invocation/InvocationQueue.ts
-  - packages/api/src/domains/cats/services/agents/invocation/QueueProcessor.ts
-  - packages/api/src/domains/cats/services/agents/invocation/InvocationTracker.ts
+  - packages/api/src/domains/agents/services/agents/invocation/InvocationQueue.ts
+  - packages/api/src/domains/agents/services/agents/invocation/QueueProcessor.ts
+  - packages/api/src/domains/agents/services/agents/invocation/InvocationTracker.ts
   - packages/api/src/infrastructure/email/ConnectorInvokeTrigger.ts
   - packages/api/src/routes/messages.ts
 doc_anchors:

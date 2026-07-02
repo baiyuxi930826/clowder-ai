@@ -24,9 +24,9 @@ describe('RedisLabelStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =>
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisLabelStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisLabelStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisLabelStore.js');
     RedisLabelStore = storeModule.RedisLabelStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -212,8 +212,8 @@ describe('RedisLabelStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =>
 
 describe('LabelStoreFactory', () => {
   it('returns RedisLabelStore when redis provided', async () => {
-    const { createLabelStore } = await import('../dist/domains/cats/services/stores/factories/LabelStoreFactory.js');
-    const { RedisLabelStore } = await import('../dist/domains/cats/services/stores/redis/RedisLabelStore.js');
+    const { createLabelStore } = await import('../dist/domains/agents/services/stores/factories/LabelStoreFactory.js');
+    const { RedisLabelStore } = await import('../dist/domains/agents/services/stores/redis/RedisLabelStore.js');
 
     const fakeRedis = { hset: () => {} };
     const store = createLabelStore(fakeRedis);
@@ -221,7 +221,7 @@ describe('LabelStoreFactory', () => {
   });
 
   it('returns InMemoryLabelStore when no redis', async () => {
-    const { createLabelStore } = await import('../dist/domains/cats/services/stores/factories/LabelStoreFactory.js');
+    const { createLabelStore } = await import('../dist/domains/agents/services/stores/factories/LabelStoreFactory.js');
 
     const store = createLabelStore();
     assert.ok(store, 'should return a store');

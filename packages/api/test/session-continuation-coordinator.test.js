@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 // 设计图：docs/plans/2026-06-04-session-continuation-coordinator-design.md
 // 接口全 async（砚砚 P1：真实 threadStore 是 Redis async）。
 const { SessionContinuationCoordinator } = await import(
-  '../dist/domains/cats/services/agents/invocation/SessionContinuationCoordinator.js'
+  '../dist/domains/agents/services/agents/invocation/SessionContinuationCoordinator.js'
 );
 
 /** Minimal fake threadStore — 故意不提供 tracker/cancel/slot API（F220 边界硬隔离，砚砚 P1/Q5）。 */
@@ -26,7 +26,7 @@ function makeCapsule(overrides = {}) {
   return {
     v: 1,
     threadId: 't1',
-    catId: 'opus',
+    agentId: 'opus',
     mode: 'serial',
     a2aEnabled: true,
     ballState: 'in_progress',
@@ -80,7 +80,7 @@ describe('SessionContinuationCoordinator', () => {
           },
         },
       });
-      const r = await coord.prepareInvocationContext({ threadId: 't1', catId: 'opus', userId: 'u1', content: 'hello' });
+      const r = await coord.prepareInvocationContext({ threadId: 't1', agentId: 'opus', userId: 'u1', content: 'hello' });
       assert.equal(r.content, 'hello');
       assert.equal(r.sessionPolicy, 'reborn');
       assert.equal(r.consumedContinuation, undefined);
@@ -95,7 +95,7 @@ describe('SessionContinuationCoordinator', () => {
           consumePendingContinuation: () => Promise.resolve(capsule), // async store
         },
       });
-      const r = await coord.prepareInvocationContext({ threadId: 't1', catId: 'opus', userId: 'u1', content: 'hello' });
+      const r = await coord.prepareInvocationContext({ threadId: 't1', agentId: 'opus', userId: 'u1', content: 'hello' });
       assert.match(r.content, /System Continuation/, 'must inject continuation prompt');
       assert.ok(r.consumedContinuation, 'must return token so commit can restore-on-failure');
       assert.equal(r.sessionPolicy, 'resume');
@@ -108,22 +108,22 @@ describe('SessionContinuationCoordinator', () => {
           consumePendingContinuation: () => null,
         },
       });
-      const r = await coord.prepareInvocationContext({ threadId: 't1', catId: 'opus', userId: 'u1', content: 'hello' });
+      const r = await coord.prepareInvocationContext({ threadId: 't1', agentId: 'opus', userId: 'u1', content: 'hello' });
       assert.equal(r.content, 'hello');
       assert.equal(r.consumedContinuation, undefined);
     });
   });
 
   describe('commitInvocationOutcome (砚砚 P1: failure restore / 多 capsule / new 优先 / canceled_by_user / identity)', () => {
-    /** 捕获 setPendingContinuation 调用。strategyByCat：per-cat 策略（#836 是 per-cat，砚砚 re-review）。 */
+    /** 捕获 setPendingContinuation 调用。strategyByCat：per-agent 策略（#836 是 per-agent，砚砚 re-review）。 */
     function captureStore(strategyByCat = {}) {
       const calls = [];
       return {
         calls,
         threadStore: {
-          getMemberSessionStrategy: (_threadId, catId) => strategyByCat[catId],
-          setPendingContinuation: (threadId, catId, userId, capsule) =>
-            calls.push({ threadId, catId, userId, capsule }),
+          getMemberSessionStrategy: (_threadId, agentId) => strategyByCat[agentId],
+          setPendingContinuation: (threadId, agentId, userId, capsule) =>
+            calls.push({ threadId, agentId, userId, capsule }),
         },
       };
     }
@@ -135,7 +135,7 @@ describe('SessionContinuationCoordinator', () => {
       await coord.commitInvocationOutcome({
         finalStatus: 'succeeded',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         producedCapsules: [capsule],
       });
@@ -146,11 +146,11 @@ describe('SessionContinuationCoordinator', () => {
     it('failed + consumed token (no produced) → restores consumed capsule (砚砚 P1)', async () => {
       const { calls, threadStore } = captureStore();
       const coord = new SessionContinuationCoordinator({ threadStore });
-      const consumed = { capsule: makeCapsule(), threadId: 't1', catId: 'opus', userId: 'u1' };
+      const consumed = { capsule: makeCapsule(), threadId: 't1', agentId: 'opus', userId: 'u1' };
       await coord.commitInvocationOutcome({
         finalStatus: 'failed',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
       });
@@ -165,15 +165,15 @@ describe('SessionContinuationCoordinator', () => {
           getMemberSessionStrategy: () => {
             throw new Error('simulated Redis memberSS lookup failure');
           },
-          setPendingContinuation: (threadId, catId, userId, capsule) =>
-            calls.push({ threadId, catId, userId, capsule }),
+          setPendingContinuation: (threadId, agentId, userId, capsule) =>
+            calls.push({ threadId, agentId, userId, capsule }),
         },
       });
-      const consumed = { capsule: makeCapsule(), threadId: 't1', catId: 'opus', userId: 'u1' };
+      const consumed = { capsule: makeCapsule(), threadId: 't1', agentId: 'opus', userId: 'u1' };
       await coord.commitInvocationOutcome({
         finalStatus: 'failed',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
       });
@@ -187,14 +187,14 @@ describe('SessionContinuationCoordinator', () => {
       const consumed = {
         capsule: makeCapsule({ seal: { sessionId: 'OLD', sessionSeq: 1, reason: 'x' } }),
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
       };
       const fresh = makeCapsule({ seal: { sessionId: 'NEW', sessionSeq: 2, reason: 'y' } });
       await coord.commitInvocationOutcome({
         finalStatus: 'failed',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
         producedCapsules: [fresh],
@@ -206,11 +206,11 @@ describe('SessionContinuationCoordinator', () => {
     it('canceled_by_user + consumed → restores (canceled_by_user is a real finalStatus, 砚砚 P1)', async () => {
       const { calls, threadStore } = captureStore();
       const coord = new SessionContinuationCoordinator({ threadStore });
-      const consumed = { capsule: makeCapsule(), threadId: 't1', catId: 'opus', userId: 'u1' };
+      const consumed = { capsule: makeCapsule(), threadId: 't1', agentId: 'opus', userId: 'u1' };
       await coord.commitInvocationOutcome({
         finalStatus: 'canceled_by_user',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
       });
@@ -218,20 +218,20 @@ describe('SessionContinuationCoordinator', () => {
       assert.equal(calls[0].capsule, consumed.capsule);
     });
 
-    it('reborn capsule → that capsule skipped (#836, per-cat)', async () => {
+    it('reborn capsule → that capsule skipped (#836, per-agent)', async () => {
       const { calls, threadStore } = captureStore({ opus: 'reborn' });
       const coord = new SessionContinuationCoordinator({ threadStore });
       await coord.commitInvocationOutcome({
         finalStatus: 'succeeded',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         producedCapsules: [makeCapsule()],
       });
-      assert.equal(calls.length, 0, 'reborn cat capsule must not be stored');
+      assert.equal(calls.length, 0, 'reborn agent capsule must not be stored');
     });
 
-    // ── 砚砚 re-review P1: reborn 策略必须 per-cat（按数据自身 identity），不按 commit input 判 ──
+    // ── 砚砚 re-review P1: reborn 策略必须 per-agent（按数据自身 identity），不按 commit input 判 ──
 
     it('mixed produced: opus(resume) + codex(reborn) → only opus stored (砚砚 re-review P1)', async () => {
       const { calls, threadStore } = captureStore({ codex: 'reborn' }); // opus resume (unset), codex reborn
@@ -239,59 +239,59 @@ describe('SessionContinuationCoordinator', () => {
       await coord.commitInvocationOutcome({
         finalStatus: 'succeeded',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
-        producedCapsules: [makeCapsule({ catId: 'opus' }), makeCapsule({ catId: 'codex' })],
+        producedCapsules: [makeCapsule({ agentId: 'opus' }), makeCapsule({ agentId: 'codex' })],
       });
       assert.equal(calls.length, 1);
-      assert.equal(calls[0].catId, 'opus', 'only opus(resume) stored; codex(reborn) capsule skipped per-cat');
+      assert.equal(calls[0].agentId, 'opus', 'only opus(resume) stored; codex(reborn) capsule skipped per-agent');
     });
 
-    it('input cat reborn but a produced cat is resume → resume capsule still stored (砚砚 re-review P1)', async () => {
-      const { calls, threadStore } = captureStore({ opus: 'reborn' }); // input cat opus reborn; codex resume
+    it('input agent reborn but a produced agent is resume → resume capsule still stored (砚砚 re-review P1)', async () => {
+      const { calls, threadStore } = captureStore({ opus: 'reborn' }); // input agent opus reborn; codex resume
       const coord = new SessionContinuationCoordinator({ threadStore });
       await coord.commitInvocationOutcome({
         finalStatus: 'succeeded',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
-        producedCapsules: [makeCapsule({ catId: 'codex' })],
+        producedCapsules: [makeCapsule({ agentId: 'codex' })],
       });
       assert.equal(calls.length, 1);
-      assert.equal(calls[0].catId, 'codex', 'codex(resume) stored even though commit input cat opus is reborn');
+      assert.equal(calls[0].agentId, 'codex', 'codex(resume) stored even though commit input agent opus is reborn');
     });
 
-    it('restore skipped when TOKEN cat is reborn, even if input cat is resume (砚砚 re-review P1)', async () => {
-      const { calls, threadStore } = captureStore({ codex: 'reborn' }); // token cat codex reborn; input opus resume
+    it('restore skipped when TOKEN agent is reborn, even if input agent is resume (砚砚 re-review P1)', async () => {
+      const { calls, threadStore } = captureStore({ codex: 'reborn' }); // token agent codex reborn; input opus resume
       const coord = new SessionContinuationCoordinator({ threadStore });
-      const consumed = { capsule: makeCapsule({ catId: 'codex' }), threadId: 't1', catId: 'codex', userId: 'u1' };
+      const consumed = { capsule: makeCapsule({ agentId: 'codex' }), threadId: 't1', agentId: 'codex', userId: 'u1' };
       await coord.commitInvocationOutcome({
         finalStatus: 'failed',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
       });
-      assert.equal(calls.length, 0, 'codex(reborn) token must NOT be restored, despite input cat opus being resume');
+      assert.equal(calls.length, 0, 'codex(reborn) token must NOT be restored, despite input agent opus being resume');
     });
 
-    it('produced multiple capsules → each stored under its OWN catId (砚砚 P1#2)', async () => {
+    it('produced multiple capsules → each stored under its OWN agentId (砚砚 P1#2)', async () => {
       const { calls, threadStore } = captureStore();
       const coord = new SessionContinuationCoordinator({ threadStore });
-      const opusCap = makeCapsule({ catId: 'opus' });
-      const codexCap = makeCapsule({ catId: 'codex' });
+      const opusCap = makeCapsule({ agentId: 'opus' });
+      const codexCap = makeCapsule({ agentId: 'codex' });
       await coord.commitInvocationOutcome({
         finalStatus: 'succeeded',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         producedCapsules: [opusCap, codexCap],
       });
       assert.equal(calls.length, 2);
       assert.deepEqual(
-        calls.map((c) => c.catId).sort(),
+        calls.map((c) => c.agentId).sort(),
         ['codex', 'opus'],
-        'each capsule stored under its own catId, not commit input catId',
+        'each capsule stored under its own agentId, not commit input agentId',
       );
     });
 
@@ -302,38 +302,38 @@ describe('SessionContinuationCoordinator', () => {
       // produced.length > 0 but nothing stored → consumed must still be restored.
       const { calls, threadStore } = captureStore({ codex: 'reborn' }); // codex reborn, opus resume
       const coord = new SessionContinuationCoordinator({ threadStore });
-      const consumed = { capsule: makeCapsule({ catId: 'opus' }), threadId: 't1', catId: 'opus', userId: 'u1' };
+      const consumed = { capsule: makeCapsule({ agentId: 'opus' }), threadId: 't1', agentId: 'opus', userId: 'u1' };
       await coord.commitInvocationOutcome({
         finalStatus: 'failed',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
-        producedCapsules: [makeCapsule({ catId: 'codex' })], // all reborn → all skipped
+        producedCapsules: [makeCapsule({ agentId: 'codex' })], // all reborn → all skipped
       });
       assert.equal(calls.length, 1, 'consumed must be restored when all produced capsules were skipped');
-      assert.equal(calls[0].catId, 'opus', 'restore under consumed token identity');
+      assert.equal(calls[0].agentId, 'opus', 'restore under consumed token identity');
       assert.equal(calls[0].capsule, consumed.capsule);
     });
 
-    it('failed + consumed(A) + produced stored for different cat(B) → must restore consumed(A) (云端 P1#2)', async () => {
+    it('failed + consumed(A) + produced stored for different agent(B) → must restore consumed(A) (云端 P1#2)', async () => {
       // Scenario: consumed opus continuation; produced codex capsule (resume, stored).
       // storedCount>0 but no capsule supersedes consumed opus identity → opus must be restored.
       const { calls, threadStore } = captureStore(); // both resume
       const coord = new SessionContinuationCoordinator({ threadStore });
-      const consumed = { capsule: makeCapsule({ catId: 'opus' }), threadId: 't1', catId: 'opus', userId: 'u1' };
+      const consumed = { capsule: makeCapsule({ agentId: 'opus' }), threadId: 't1', agentId: 'opus', userId: 'u1' };
       await coord.commitInvocationOutcome({
         finalStatus: 'failed',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
-        producedCapsules: [makeCapsule({ catId: 'codex' })], // stored for codex, not opus
+        producedCapsules: [makeCapsule({ agentId: 'codex' })], // stored for codex, not opus
       });
       // codex capsule stored + opus consumed restored = 2 calls
       assert.equal(calls.length, 2, 'codex stored + opus consumed restored');
-      const codexCall = calls.find((c) => c.catId === 'codex');
-      const opusCall = calls.find((c) => c.catId === 'opus');
+      const codexCall = calls.find((c) => c.agentId === 'codex');
+      const opusCall = calls.find((c) => c.agentId === 'opus');
       assert.ok(codexCall, 'codex capsule stored');
       assert.ok(opusCall, 'opus consumed capsule restored');
       assert.equal(opusCall.capsule, consumed.capsule, 'restore the original consumed capsule');
@@ -346,9 +346,9 @@ describe('SessionContinuationCoordinator', () => {
       await coord.commitInvocationOutcome({
         finalStatus: 'succeeded',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
-        producedCapsules: [makeCapsule({ threadId: 'OTHER_THREAD', catId: 'opus' })],
+        producedCapsules: [makeCapsule({ threadId: 'OTHER_THREAD', agentId: 'opus' })],
       });
       assert.equal(calls.length, 0, 'capsule with mismatched threadId must be rejected');
     });
@@ -356,17 +356,17 @@ describe('SessionContinuationCoordinator', () => {
     it('restore uses consumed token identity, not commit input identity (砚砚 P2)', async () => {
       const { calls, threadStore } = captureStore();
       const coord = new SessionContinuationCoordinator({ threadStore });
-      // token consumed for codex; commit input cat is opus — restore must follow the token
-      const consumed = { capsule: makeCapsule({ catId: 'codex' }), threadId: 't1', catId: 'codex', userId: 'u1' };
+      // token consumed for codex; commit input agent is opus — restore must follow the token
+      const consumed = { capsule: makeCapsule({ agentId: 'codex' }), threadId: 't1', agentId: 'codex', userId: 'u1' };
       await coord.commitInvocationOutcome({
         finalStatus: 'failed',
         threadId: 't1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'u1',
         consumedContinuation: consumed,
       });
       assert.equal(calls.length, 1);
-      assert.equal(calls[0].catId, 'codex', 'restore under token identity (codex), not commit input (opus)');
+      assert.equal(calls[0].agentId, 'codex', 'restore under token identity (codex), not commit input (opus)');
     });
   });
 });

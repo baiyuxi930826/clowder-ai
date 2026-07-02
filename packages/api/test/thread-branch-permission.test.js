@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
 import { threadBranchRoutes } from '../dist/routes/thread-branch.js';
 
 function createMockSocketManager() {
@@ -67,7 +67,7 @@ describe('F109: Branch from system-created thread', () => {
     // Seed a system-created thread with a message
     const msg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'hello from system thread',
       mentions: [],
       timestamp: 1000,
@@ -112,7 +112,7 @@ describe('F109: Branch from system-created thread', () => {
 
     const msg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'message',
       mentions: [],
       timestamp: 1000,

@@ -13,7 +13,7 @@ describe('resolveProfileDir (read/write path consistency)', () => {
 
   beforeEach(async () => {
     tmp = mkdtempSync(join(tmpdir(), 'f231-pdir-'));
-    mod = await import('../dist/domains/cats/services/profile/profile-dir.js');
+    mod = await import('../dist/domains/agents/services/profile/profile-dir.js');
   });
 
   afterEach(() => rmSync(tmp, { recursive: true, force: true }));

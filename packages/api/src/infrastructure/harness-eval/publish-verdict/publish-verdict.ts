@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { CapabilityWakeupSourceSelector } from '../capability-wakeup/capability-wakeup-trial-provider.js';
 import { validateCapabilityWakeupSelector } from '../capability-wakeup/capability-wakeup-trial-provider.js';
-import { getEvalCatOverride } from '../domain/eval-domain-override.js';
+import { getEvalAgentOverride } from '../domain/eval-domain-override.js';
 import { loadDomains } from '../hub/eval-hub-read-model.js';
 import {
   assertCanCrossThreadHandoff,
@@ -52,7 +52,7 @@ const SAFE_VERDICT_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
  * F192 Phase H — Verdict Publishing Pipeline (砚砚 R0 Path B narrowed).
- * Eval cat calls cat_cafe_publish_verdict MCP → handler validates → generator
+ * Eval agent calls agent_studio_publish_verdict MCP → handler validates → generator
  * runs INSIDE isolated worktree (砚砚 R1 P1 #1 + R7 cloud: live tree NEVER touched)
  * → GitPublisher commits + pushes + opens auto-PR. Replaces PR #2091.
  */
@@ -98,9 +98,9 @@ export async function handlePublishVerdict(
   }
 
   // 砚砚 R11 P1 + AC-H1: completeness — schema validates "array", guard checks
-  // "non-empty". Cat owns metric/trace refs (NOT bundle-overridden); reject early
-  // before invoking generator if cat omitted them. snapshot/attribution placeholders
-  // also checked here (will be overridden by bundle but cat must still send shape).
+  // "non-empty". Agent owns metric/trace refs (NOT bundle-overridden); reject early
+  // before invoking generator if agent omitted them. snapshot/attribution placeholders
+  // also checked here (will be overridden by bundle but agent must still send shape).
   const handoffDecision = assertCanCrossThreadHandoff(packet);
   if (!handoffDecision.ok) {
     return { status: 400, error: 'handoff_incomplete', detail: `handoff_incomplete: ${handoffDecision.reason}` };
@@ -111,13 +111,13 @@ export async function handlePublishVerdict(
   const newlineError = assertNoNewlineInBulletFields(packet);
   if (newlineError) return newlineError;
 
-  // AC-H3 + 砚砚 R6 P1: catId from callback auth (MCP layer). Domain allowlist
+  // AC-H3 + 砚砚 R6 P1: agentId from callback auth (MCP layer). Domain allowlist
   // respects OQ-20 Redis override (symmetric with trigger-now), else static registry.
-  if (!input.catId) {
+  if (!input.agentId) {
     return {
       status: 401,
       error: 'unauthenticated',
-      detail: 'catId not provided — MCP layer must derive from callback',
+      detail: 'agentId not provided — MCP layer must derive from callback',
     };
   }
   const domains = loadDomains(deps.harnessFeedbackRoot);
@@ -129,25 +129,25 @@ export async function handlePublishVerdict(
       detail: `Domain '${packet.domainId}' not found in eval-domains/ registry`,
     };
   }
-  // 砚砚 R6 P1: prefer Redis override if set, fallback to static registry cat
-  let allowedCatId = domainEntry.evalCat.catId as string;
+  // 砚砚 R6 P1: prefer Redis override if set, fallback to static registry agent
+  let allowedAgentId = domainEntry.evalAgent.agentId as string;
   let overrideApplied = false;
   if (deps.redis) {
     try {
-      const override = await getEvalCatOverride(deps.redis, packet.domainId);
+      const override = await getEvalAgentOverride(deps.redis, packet.domainId);
       if (override) {
-        allowedCatId = override.catId;
+        allowedAgentId = override.agentId;
         overrideApplied = true;
       }
     } catch {
-      // Redis read failure: fall back to static cat (safer than open-fail)
+      // Redis read failure: fall back to static agent (safer than open-fail)
     }
   }
-  if (input.catId !== allowedCatId) {
+  if (input.agentId !== allowedAgentId) {
     return {
       status: 403,
       error: 'not_allowed',
-      detail: `catId '${input.catId}' is not the eval cat for domain '${packet.domainId}' (expected '${allowedCatId}'${overrideApplied ? ' via OQ-20 Redis override' : ' from registry'})`,
+      detail: `agentId '${input.agentId}' is not the eval agent for domain '${packet.domainId}' (expected '${allowedAgentId}'${overrideApplied ? ' via OQ-20 Redis override' : ' from registry'})`,
     };
   }
 
@@ -303,17 +303,17 @@ export async function handlePublishVerdict(
         const policy = computePublishPolicy(packet, attribution);
         const policyFooter =
           policy.mode === 'evidence_only_interim_pr'
-            ? `\n\n---\n**Cat-owned artifact gate — No operator merge needed.**\n(Interim: keep_observe + no actionable findings. Rollup mechanism deferred to future Phase. See docs/SOP.md § artifact-only-pr-merge-gate for cat merge contract.)`
+            ? `\n\n---\n**Agent-owned artifact gate — No operator merge needed.**\n(Interim: keep_observe + no actionable findings. Rollup mechanism deferred to future Phase. See docs/SOP.md § artifact-only-pr-merge-gate for agent merge contract.)`
             : policy.labels.includes('evidence-only')
-              ? `\n\n---\n**Cat-owned artifact gate — No operator merge needed.**\n(Actionable findings present; eval domain owner cat merges per docs/SOP.md § artifact-only-pr-merge-gate.)`
+              ? `\n\n---\n**Agent-owned artifact gate — No operator merge needed.**\n(Actionable findings present; eval domain owner agent merges per docs/SOP.md § artifact-only-pr-merge-gate.)`
               : '';
         return {
           // PR-2 R3 P1 (cloud): stage extra paths the generator wrote (cw raw inputs)
           // so the auto-PR includes all evidence referenced by provenance.json.
           paths: [artifact.verdictPath, artifact.bundleDir, ...(artifact.extraStagedPaths ?? [])],
-          commitMessage: `verdict(${packet.domainId}): ${packet.id} — ${packet.verdict}\n\n${packet.phenomenon}\n\n[published via cat_cafe_publish_verdict MCP]`,
+          commitMessage: `verdict(${packet.domainId}): ${packet.id} — ${packet.verdict}\n\n${packet.phenomenon}\n\n[published via agent_studio_publish_verdict MCP]`,
           prTitle: `verdict(${packet.domainId}): ${packet.id}`,
-          prBody: `Verdict published via cat_cafe_publish_verdict MCP tool.\n\nVerdict: ${packet.verdict}\nDomain: ${packet.domainId}\nPhenomenon: ${packet.phenomenon}\n\nReviewed by: ${packet.ownerAsk.targetOwnerCatId}\nAction: ${packet.ownerAsk.requestedAction}${policyFooter}`,
+          prBody: `Verdict published via agent_studio_publish_verdict MCP tool.\n\nVerdict: ${packet.verdict}\nDomain: ${packet.domainId}\nPhenomenon: ${packet.phenomenon}\n\nReviewed by: ${packet.ownerAsk.targetOwnerAgentId}\nAction: ${packet.ownerAsk.requestedAction}${policyFooter}`,
           labels: policy.labels,
           afterPublish: artifact.afterPublish,
         };

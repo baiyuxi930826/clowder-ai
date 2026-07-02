@@ -2,11 +2,11 @@
  * AC-C3: proxy 不可达时 fallback 直连 upstream
  *
  * When ANTHROPIC_PROXY_ENABLED is on (default) but the proxy port has nothing
- * listening, invoke-single-cat should fall back to the direct upstream URL
+ * listening, invoke-single-agent should fall back to the direct upstream URL
  * instead of routing through the unreachable proxy.
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -19,42 +19,42 @@ async function collect(iterable) {
   return msgs;
 }
 
-let invokeSingleCat;
+let invokeSingleAgent;
 
 describe('F115 AC-C3: proxy fallback to direct upstream', () => {
   before(async () => {
     const tempDir = await mkdtemp(join(tmpdir(), 'proxy-fallback-audit-'));
     process.env.AUDIT_LOG_DIR = tempDir;
-    const mod = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
-    invokeSingleCat = mod.invokeSingleCat;
+    const mod = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    invokeSingleAgent = mod.invokeSingleAgent;
   });
 
   it('falls back to direct upstream when proxy port is unreachable', async () => {
     const root = await mkdtemp(join(tmpdir(), 'f115-fallback-'));
     const apiDir = join(root, 'packages', 'api');
-    const catCafeDir = join(root, '.cat-cafe');
-    const previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    const agentStudioDir = join(root, '.agent-studio');
+    const previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     const previousHome = process.env.HOME;
     const previousTemplatePath = process.env.CAT_TEMPLATE_PATH;
     await mkdir(apiDir, { recursive: true });
-    await mkdir(catCafeDir, { recursive: true });
+    await mkdir(agentStudioDir, { recursive: true });
     await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n', 'utf-8');
-    // Write a minimal cat-template.json so resolveActiveProjectRoot() picks up `root`
+    // Write a minimal agent-template.json so resolveActiveProjectRoot() picks up `root`
     // via CAT_TEMPLATE_PATH (which takes priority over findMonorepoRoot). Without this,
-    // setup-cat-registry.js's CAT_TEMPLATE_PATH points to a tmp dir that has no accounts.
-    await writeFile(join(root, 'cat-template.json'), JSON.stringify({ version: 2, breeds: [], roster: {} }), 'utf-8');
-    process.env.CAT_TEMPLATE_PATH = join(root, 'cat-template.json');
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = root;
+    // setup-agent-registry.js's CAT_TEMPLATE_PATH points to a tmp dir that has no accounts.
+    await writeFile(join(root, 'agent-template.json'), JSON.stringify({ version: 2, roles: [], roster: {} }), 'utf-8');
+    process.env.CAT_TEMPLATE_PATH = join(root, 'agent-template.json');
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = root;
     process.env.HOME = root;
 
     // clowder-ai#340: Use well-known 'claude' ID so resolveForClient('anthropic') discovers it.
     // Protocol retired — derived at runtime from BUILTIN_ACCOUNT_MAP.
     await writeFile(
-      join(catCafeDir, 'cat-catalog.json'),
+      join(agentStudioDir, 'agent-catalog.json'),
       JSON.stringify(
         {
           version: 2,
-          breeds: [],
+          roles: [],
           accounts: {
             claude: {
               authType: 'api_key',
@@ -69,7 +69,7 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
       'utf-8',
     );
     await writeFile(
-      join(catCafeDir, 'credentials.json'),
+      join(agentStudioDir, 'credentials.json'),
       JSON.stringify(
         {
           claude: { apiKey: 'sk-test-fallback' },
@@ -84,7 +84,7 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     const service = {
       async *invoke(_prompt, options) {
         optionsSeen.push(options ?? {});
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -113,19 +113,19 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
       process.env.ANTHROPIC_PROXY_PORT = '19871';
       process.chdir(apiDir);
       await collect(
-        invokeSingleCat(deps, {
-          catId: 'opus',
+        invokeSingleAgent(deps, {
+          agentId: 'opus',
           service,
           prompt: 'test fallback',
           userId: 'user-f115-fallback',
           threadId: 'thread-f115-fallback',
-          isLastCat: true,
+          isLastAgent: true,
         }),
       );
     } finally {
       process.chdir(previousCwd);
-      if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-      else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+      if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+      else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
       if (previousHome === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome;
       if (previousTemplatePath === undefined) delete process.env.CAT_TEMPLATE_PATH;
@@ -138,41 +138,41 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     }
 
     const callbackEnv = optionsSeen[0]?.callbackEnv ?? {};
-    assert.equal(callbackEnv.CAT_CAFE_ANTHROPIC_PROFILE_MODE, 'api_key');
+    assert.equal(callbackEnv.AGENT_STUDIO_ANTHROPIC_PROFILE_MODE, 'api_key');
     // Should fall back to direct upstream, NOT http://127.0.0.1:19871/slug
     assert.equal(
-      callbackEnv.CAT_CAFE_ANTHROPIC_BASE_URL,
+      callbackEnv.AGENT_STUDIO_ANTHROPIC_BASE_URL,
       'https://api.test-gateway.example',
       'should fall back to direct upstream when proxy is unreachable',
     );
-    assert.equal(callbackEnv.CAT_CAFE_ANTHROPIC_API_KEY, 'sk-test-fallback');
+    assert.equal(callbackEnv.AGENT_STUDIO_ANTHROPIC_API_KEY, 'sk-test-fallback');
   });
 
   it('falls back to direct upstream when ANTHROPIC_PROXY_PORT is non-numeric (not subscription)', async () => {
     const root = await mkdtemp(join(tmpdir(), 'f115-nan-port-'));
     const apiDir = join(root, 'packages', 'api');
-    const catCafeDir = join(root, '.cat-cafe');
-    const previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+    const agentStudioDir = join(root, '.agent-studio');
+    const previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
     const previousHome2 = process.env.HOME;
     const previousTemplatePath2 = process.env.CAT_TEMPLATE_PATH;
     await mkdir(apiDir, { recursive: true });
-    await mkdir(catCafeDir, { recursive: true });
+    await mkdir(agentStudioDir, { recursive: true });
     await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n', 'utf-8');
-    // Write a minimal cat-template.json so resolveActiveProjectRoot() picks up `root`
+    // Write a minimal agent-template.json so resolveActiveProjectRoot() picks up `root`
     // via CAT_TEMPLATE_PATH (which takes priority over findMonorepoRoot). Without this,
-    // setup-cat-registry.js's CAT_TEMPLATE_PATH points to a tmp dir that has no accounts.
-    await writeFile(join(root, 'cat-template.json'), JSON.stringify({ version: 2, breeds: [], roster: {} }), 'utf-8');
-    process.env.CAT_TEMPLATE_PATH = join(root, 'cat-template.json');
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = root;
+    // setup-agent-registry.js's CAT_TEMPLATE_PATH points to a tmp dir that has no accounts.
+    await writeFile(join(root, 'agent-template.json'), JSON.stringify({ version: 2, roles: [], roster: {} }), 'utf-8');
+    process.env.CAT_TEMPLATE_PATH = join(root, 'agent-template.json');
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = root;
     process.env.HOME = root;
 
     // clowder-ai#340: Use well-known 'claude' ID so resolveForClient('anthropic') discovers it.
     await writeFile(
-      join(catCafeDir, 'cat-catalog.json'),
+      join(agentStudioDir, 'agent-catalog.json'),
       JSON.stringify(
         {
           version: 2,
-          breeds: [],
+          roles: [],
           accounts: {
             claude: {
               authType: 'api_key',
@@ -187,7 +187,7 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
       'utf-8',
     );
     await writeFile(
-      join(catCafeDir, 'credentials.json'),
+      join(agentStudioDir, 'credentials.json'),
       JSON.stringify(
         {
           claude: { apiKey: 'sk-nan-port' },
@@ -202,7 +202,7 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     const service = {
       async *invoke(_prompt, options) {
         optionsSeen.push(options ?? {});
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -230,19 +230,19 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
       process.env.ANTHROPIC_PROXY_PORT = 'abc'; // non-numeric!
       process.chdir(apiDir);
       await collect(
-        invokeSingleCat(deps, {
-          catId: 'opus',
+        invokeSingleAgent(deps, {
+          agentId: 'opus',
           service,
           prompt: 'test nan port',
           userId: 'user-f115-nan',
           threadId: 'thread-f115-nan',
-          isLastCat: true,
+          isLastAgent: true,
         }),
       );
     } finally {
       process.chdir(previousCwd);
-      if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-      else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+      if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+      else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
       if (previousHome2 === undefined) delete process.env.HOME;
       else process.env.HOME = previousHome2;
       if (previousTemplatePath2 === undefined) delete process.env.CAT_TEMPLATE_PATH;
@@ -257,13 +257,13 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     const callbackEnv = optionsSeen[0]?.callbackEnv ?? {};
     // Must stay api_key, NOT silently degrade to subscription
     assert.equal(
-      callbackEnv.CAT_CAFE_ANTHROPIC_PROFILE_MODE,
+      callbackEnv.AGENT_STUDIO_ANTHROPIC_PROFILE_MODE,
       'api_key',
       'should keep api_key mode even with invalid proxy port',
     );
     // Should fall back to direct upstream
     assert.equal(
-      callbackEnv.CAT_CAFE_ANTHROPIC_BASE_URL,
+      callbackEnv.AGENT_STUDIO_ANTHROPIC_BASE_URL,
       'https://api.nan-port.example',
       'should fall back to direct upstream with invalid proxy port',
     );

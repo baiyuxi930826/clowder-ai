@@ -13,7 +13,7 @@
  *
  * F230 B-hook: 2.1.170 pin removed — hook sidechannel works with any claude version.
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import {
@@ -22,7 +22,7 @@ import {
   createClaudeAgentServiceForCanary,
   FallbackCarrierWrapper,
   getCarrierHealthStore,
-} from '../dist/domains/cats/services/agents/providers/claude-carrier-factory.js';
+} from '../dist/domains/agents/services/agents/providers/claude-carrier-factory.js';
 
 // ─── Phase B: Tier selection via env (updated to check _carrierTier) ───
 
@@ -37,33 +37,33 @@ describe('canary factory — env-based tier selection', () => {
   });
 
   test('env set to non-canary value → print_sdk tier', () => {
-    const service = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'print' });
+    const service = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'print' });
     assert.equal(service._carrierTier, 'print_sdk');
   });
 
-  test('env CAT_CAFE_CLAUDE_CARRIER=bg_daemon → bg_daemon tier', () => {
-    const service = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'bg_daemon' });
+  test('env AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon → bg_daemon tier', () => {
+    const service = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
     assert.equal(service._carrierTier, 'bg_daemon');
   });
 
   test('env value with surrounding whitespace handled', () => {
-    const service = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: '  bg_daemon  ' });
+    const service = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: '  bg_daemon  ' });
     assert.equal(service._carrierTier, 'bg_daemon');
   });
 
-  test('catId is passed through to wrapper', () => {
+  test('agentId is passed through to wrapper', () => {
     const sonnetPrint = createClaudeAgentServiceForCanary('sonnet', {});
-    assert.equal(sonnetPrint.catId, 'sonnet');
-    const sonnetBg = createClaudeAgentServiceForCanary('sonnet', { CAT_CAFE_CLAUDE_CARRIER: 'bg_daemon' });
-    assert.equal(sonnetBg.catId, 'sonnet');
+    assert.equal(sonnetPrint.agentId, 'sonnet');
+    const sonnetBg = createClaudeAgentServiceForCanary('sonnet', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
+    assert.equal(sonnetBg.agentId, 'sonnet');
   });
 
   test('interactive_pty → interactive_pty tier (F230 B-hook, no pin)', () => {
     const service = createClaudeAgentServiceForCanary('opus', {
-      CAT_CAFE_CLAUDE_CARRIER: 'interactive_pty',
+      AGENT_STUDIO_CLAUDE_CARRIER: 'interactive_pty',
     });
     assert.equal(service._carrierTier, 'interactive_pty');
-    assert.equal(service.catId, 'opus');
+    assert.equal(service.agentId, 'opus');
   });
 });
 
@@ -86,14 +86,14 @@ describe('FallbackCarrierWrapper — wrapper contract', () => {
   });
 
   test('no fallback from target → _carrierFallbackFrom is undefined', () => {
-    const service = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'bg_daemon' });
+    const service = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
     assert.equal(service._carrierFallbackFrom, undefined);
   });
 
   test('health degradation causes tier skip → _carrierFallbackFrom is set', () => {
     const store = getCarrierHealthStore();
     store.reportFailure('bg_daemon', 'quota');
-    const service = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'bg_daemon' });
+    const service = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
     assert.equal(service._carrierTier, 'interactive_pty');
     assert.equal(service._carrierFallbackFrom, 'bg_daemon');
   });
@@ -106,7 +106,7 @@ describe('FallbackCarrierWrapper — capability probe proxying', () => {
 
   test('injectsL0Natively proxied from inner carrier', () => {
     // bg_daemon carrier has injectsL0Natively
-    const bg = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'bg_daemon' });
+    const bg = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
     // print_sdk carrier (ClaudeAgentService) has injectsL0Natively
     const print = createClaudeAgentServiceForCanary('opus', {});
     // Both should return boolean (may be true or false depending on implementation)
@@ -116,7 +116,7 @@ describe('FallbackCarrierWrapper — capability probe proxying', () => {
 
   test('usesChainKeyResume proxied from inner carrier', () => {
     // bg_daemon uses chain key resume
-    const bg = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'bg_daemon' });
+    const bg = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
     assert.equal(bg.usesChainKeyResume(), true, 'bg_daemon uses chain key resume');
     // print_sdk does not
     const print = createClaudeAgentServiceForCanary('opus', {});
@@ -157,11 +157,11 @@ describe('FallbackCarrierWrapper — in-invocation fallback (D3/D4)', () => {
     const store = getCarrierHealthStore();
     // Create a mock carrier that yields a quota error message
     const mockCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
-          yield { type: 'error', catId: 'opus', error: '429 rate limit exceeded', timestamp: Date.now() };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
+          yield { type: 'error', agentId: 'opus', error: '429 rate limit exceeded', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
         })();
       },
     };
@@ -185,7 +185,7 @@ describe('FallbackCarrierWrapper — in-invocation fallback (D3/D4)', () => {
 
     // Mock carrier that throws quota error on iteration
     const throwingCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
           throw new Error('You have reached your usage limit. Please wait.');
@@ -194,12 +194,12 @@ describe('FallbackCarrierWrapper — in-invocation fallback (D3/D4)', () => {
     };
 
     const fallbackCalls = [];
-    const mockFallbackFactory = (tier, catId) => ({
-      catId,
+    const mockFallbackFactory = (tier, agentId) => ({
+      agentId,
       invoke() {
         fallbackCalls.push(tier);
         return (async function* () {
-          yield { type: 'done', catId, timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
+          yield { type: 'done', agentId, timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
         })();
       },
     });
@@ -234,7 +234,7 @@ describe('FallbackCarrierWrapper — in-invocation fallback (D3/D4)', () => {
   test('thrown transient error rethrows without degradation', async () => {
     const store = getCarrierHealthStore();
     const throwingCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
           throw new Error('ECONNRESET: connection reset by peer');
@@ -263,7 +263,7 @@ describe('FallbackCarrierWrapper — in-invocation fallback (D3/D4)', () => {
     store.reportFailure('print_sdk', 'structural');
 
     const throwingCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
           throw new Error('claude --bg spawn failed: spawn claude ENOENT');
@@ -299,7 +299,7 @@ describe('FallbackCarrierWrapper — @gpt52 review bug fixes', () => {
 
     // Primary carrier throws structural error → triggers fallback to interactive_pty
     const primaryCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
           throw new Error('claude --bg spawn failed: spawn claude ENOENT');
@@ -308,8 +308,8 @@ describe('FallbackCarrierWrapper — @gpt52 review bug fixes', () => {
     };
 
     // Mock fallback factory: returns a carrier that ALSO throws structural
-    const mockFallbackFactory = (_tier, catId) => ({
-      catId,
+    const mockFallbackFactory = (_tier, agentId) => ({
+      agentId,
       invoke() {
         return (async function* () {
           throw new Error('claude -p exited code=1: config parse error');
@@ -371,10 +371,10 @@ describe('FallbackCarrierWrapper — @gpt52 review bug fixes', () => {
 
     // Mock carrier that completes successfully (probe success)
     const successCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
-          yield { type: 'text', catId: 'opus', content: 'hello', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: 'hello', timestamp: Date.now() };
         })();
       },
     };
@@ -406,7 +406,7 @@ describe('FallbackCarrierWrapper — api_key fallback guard', () => {
     store.reportFailure('print_sdk', 'structural');
 
     const throwingCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
           throw new Error('claude --bg spawn failed: spawn claude ENOENT');
@@ -449,7 +449,7 @@ describe('FallbackCarrierWrapper — cloud review fixes', () => {
 
     // Primary carrier throws structural → triggers fallback
     const primaryCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
           throw new Error('claude --bg spawn failed: spawn claude ENOENT');
@@ -458,12 +458,12 @@ describe('FallbackCarrierWrapper — cloud review fixes', () => {
     };
 
     // Fallback carrier YIELDS a quota error message (doesn't throw)
-    const mockFallbackFactory = (_tier, catId) => ({
-      catId,
+    const mockFallbackFactory = (_tier, agentId) => ({
+      agentId,
       invoke() {
         return (async function* () {
-          yield { type: 'error', catId, error: '429 rate limit exceeded', timestamp: Date.now() };
-          yield { type: 'done', catId, timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
+          yield { type: 'error', agentId, error: '429 rate limit exceeded', timestamp: Date.now() };
+          yield { type: 'done', agentId, timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
         })();
       },
     });
@@ -500,10 +500,10 @@ describe('FallbackCarrierWrapper — cloud review fixes', () => {
 
     // Successful stream should reset the transient counter
     const successCarrier = {
-      catId: 'opus',
+      agentId: 'opus',
       invoke() {
         return (async function* () {
-          yield { type: 'text', catId: 'opus', content: 'ok', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: 'ok', timestamp: Date.now() };
         })();
       },
     };
@@ -535,10 +535,10 @@ describe('regression: factory with fresh health store = current behavior', () =>
     const print = createClaudeAgentServiceForCanary('opus', {});
     assert.equal(print._carrierTier, 'print_sdk');
 
-    const bg = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'bg_daemon' });
+    const bg = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'bg_daemon' });
     assert.equal(bg._carrierTier, 'bg_daemon');
 
-    const pty = createClaudeAgentServiceForCanary('opus', { CAT_CAFE_CLAUDE_CARRIER: 'interactive_pty' });
+    const pty = createClaudeAgentServiceForCanary('opus', { AGENT_STUDIO_CLAUDE_CARRIER: 'interactive_pty' });
     assert.equal(pty._carrierTier, 'interactive_pty');
   });
 
@@ -552,12 +552,12 @@ describe('regression: factory with fresh health store = current behavior', () =>
 
 test('砚砚 Step-3 P1 re-review: opusService lazy wrapper invoke() returns AsyncIterable directly (not Promise)', () => {
   let inited = false;
-  const factory = (catId) => {
+  const factory = (agentId) => {
     inited = true;
     return {
-      catId,
+      agentId,
       async *invoke() {
-        yield { type: 'done', catId, timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
+        yield { type: 'done', agentId, timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
       },
     };
   };
@@ -580,10 +580,10 @@ test('砚砚 Step-3 P1 re-review: opusService lazy wrapper executes lazy init on
   const factory = () => {
     inited++;
     return {
-      catId: 'opus',
+      agentId: 'opus',
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'lazy ok', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
+        yield { type: 'text', agentId: 'opus', content: 'lazy ok', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now(), metadata: { provider: 'mock', model: 'm' } };
       },
     };
   };

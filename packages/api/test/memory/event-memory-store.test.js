@@ -19,7 +19,7 @@ function baseRecord(overrides = {}) {
   return {
     type: 'scaffold',
     trigger: 'human_brake',
-    cat: 'cat-opus',
+    agent: 'agent-opus',
     threadId: 'thread_a',
     messageId: 'msg_1',
     timestamp: 1000,
@@ -84,7 +84,7 @@ describe('EventMemoryStore (F227 PR-1)', () => {
       mark(
         baseRecord({
           trigger: 'human_brake',
-          cat: 'cat-opus',
+          agent: 'agent-opus',
           type: 'scaffold',
           threadId: 'thread_a',
           confidence: 'high',
@@ -93,8 +93,8 @@ describe('EventMemoryStore (F227 PR-1)', () => {
       );
       mark(
         baseRecord({
-          trigger: 'cat_brake',
-          cat: 'cat-codex',
+          trigger: 'agent_brake',
+          agent: 'agent-codex',
           type: 'detour',
           threadId: 'thread_a',
           confidence: 'low',
@@ -104,7 +104,7 @@ describe('EventMemoryStore (F227 PR-1)', () => {
       mark(
         baseRecord({
           trigger: 'lesson_settle',
-          cat: 'cat-opus',
+          agent: 'agent-opus',
           type: 'lesson',
           threadId: 'thread_b',
           confidence: 'mid',
@@ -119,8 +119,8 @@ describe('EventMemoryStore (F227 PR-1)', () => {
       assert.equal(r[0].trigger, 'human_brake');
     });
 
-    it('filters by cat', () => {
-      assert.equal(store.listEvents({ cat: 'cat-opus' }).length, 2);
+    it('filters by agent', () => {
+      assert.equal(store.listEvents({ agent: 'agent-opus' }).length, 2);
     });
 
     it('filters by type', () => {
@@ -136,7 +136,7 @@ describe('EventMemoryStore (F227 PR-1)', () => {
     });
 
     it('combines filters with AND semantics', () => {
-      assert.equal(store.listEvents({ cat: 'cat-opus', threadId: 'thread_a' }).length, 1);
+      assert.equal(store.listEvents({ agent: 'agent-opus', threadId: 'thread_a' }).length, 1);
     });
 
     it('filters by time window (since/until inclusive)', () => {
@@ -251,20 +251,20 @@ describe('EventMemoryStore (F227 PR-1)', () => {
     it('on a race, a higher-confidence writer upgrades the row; lower never downgrades [cloud-review P2]', () => {
       // backfill grades mid first; the live high write for the SAME coord+type must upgrade
       // it (confidence + metadata) — a real live brake is never stuck at a backfill grade.
-      const first = mark(baseRecord({ confidence: 'mid', cat: 'unknown' }));
-      const second = mark(baseRecord({ confidence: 'high', cat: 'opus' }));
+      const first = mark(baseRecord({ confidence: 'mid', agent: 'unknown' }));
+      const second = mark(baseRecord({ confidence: 'high', agent: 'opus' }));
       assert.equal(first.inserted, true);
       assert.equal(second.inserted, false, 'no new row on the same coord+type');
       assert.equal(store.listEvents().length, 1, 'still exactly one row');
       let [e] = store.listEvents();
       assert.equal(e.confidence, 'high', 'higher-confidence writer wins the race');
-      assert.equal(e.cat, 'opus', 'metadata upgraded to the higher-confidence (live) writer');
+      assert.equal(e.agent, 'opus', 'metadata upgraded to the higher-confidence (live) writer');
 
       // reverse order: a later mid must NOT downgrade the high or clobber its metadata
-      mark(baseRecord({ confidence: 'mid', cat: 'codex' }));
+      mark(baseRecord({ confidence: 'mid', agent: 'codex' }));
       [e] = store.listEvents();
       assert.equal(e.confidence, 'high', 'lower confidence does not downgrade');
-      assert.equal(e.cat, 'opus', 'metadata not clobbered by the lower-confidence writer');
+      assert.equal(e.agent, 'opus', 'metadata not clobbered by the lower-confidence writer');
     });
   });
 
@@ -302,15 +302,15 @@ describe('EventMemoryStore (F227 PR-1)', () => {
         raw.exec(`
           CREATE TABLE event_memory (
             eventId TEXT PRIMARY KEY, type TEXT NOT NULL, trigger_type TEXT NOT NULL,
-            cat TEXT NOT NULL, threadId TEXT NOT NULL, messageId TEXT NOT NULL,
+            agent TEXT NOT NULL, threadId TEXT NOT NULL, messageId TEXT NOT NULL,
             timestamp INTEGER NOT NULL, summary TEXT NOT NULL, cognitiveTransition TEXT,
             relatedHarness TEXT, confidence TEXT NOT NULL
           );
         `);
         const ins = raw.prepare(
           `INSERT INTO event_memory
-            (eventId, type, trigger_type, cat, threadId, messageId, timestamp, summary, cognitiveTransition, relatedHarness, confidence)
-           VALUES (?, 'scaffold', 'human_brake', 'cat-opus', 'thread_a', 'msg_1', 1000, ?, 'user_brake', NULL, 'high')`,
+            (eventId, type, trigger_type, agent, threadId, messageId, timestamp, summary, cognitiveTransition, relatedHarness, confidence)
+           VALUES (?, 'scaffold', 'human_brake', 'agent-opus', 'thread_a', 'msg_1', 1000, ?, 'user_brake', NULL, 'high')`,
         );
         ins.run('evt_legacy_1', 'first');
         ins.run('evt_legacy_2', 'dup'); // same (thread_a, msg_1, scaffold) — a legacy duplicate

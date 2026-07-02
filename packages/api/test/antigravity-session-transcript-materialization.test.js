@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -31,9 +31,9 @@ function makeDeps(overrides = {}) {
   };
 }
 
-async function waitForDigest(reader, sessionId, threadId, catId) {
+async function waitForDigest(reader, sessionId, threadId, agentId) {
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const digest = await reader.readDigest(sessionId, threadId, catId);
+    const digest = await reader.readDigest(sessionId, threadId, agentId);
     if (digest) return digest;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
@@ -52,17 +52,17 @@ describe('F211 A2 Antigravity session transcript materialization', () => {
   });
 
   test('rotated Antigravity session transcript keeps text, lifecycle, tool evidence, and seal reason digest', async () => {
-    const { invokeSingleCat } = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
+    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
-    const { SessionSealer } = await import('../dist/domains/cats/services/session/SessionSealer.js');
-    const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
-    const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { SessionSealer } = await import('../dist/domains/agents/services/session/SessionSealer.js');
+    const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
+    const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
 
     const threadId = 'thread-f211-transcript';
-    const catId = 'antig-opus';
+    const agentId = 'antig-opus';
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
     const transcriptWriter = new TranscriptWriter({ dataDir: tmpDir });
@@ -73,7 +73,7 @@ describe('F211 A2 Antigravity session transcript materialization', () => {
       async *invoke() {
         yield {
           type: 'session_init',
-          catId,
+          agentId,
           sessionId: 'cascade-old-transcript',
           sessionLifecycle: {
             runtime: 'antigravity-desktop',
@@ -84,47 +84,47 @@ describe('F211 A2 Antigravity session transcript materialization', () => {
         };
         yield {
           type: 'text',
-          catId,
+          agentId,
           content: 'I inspected the old cascade and will edit the file.',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_use',
-          catId,
+          agentId,
           toolName: 'Edit',
           toolInput: { file_path: '/repo/src/app.ts' },
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId,
+          agentId,
           content: 'Edited /repo/src/app.ts successfully.',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId, timestamp: Date.now() };
+        yield { type: 'done', agentId, timestamp: Date.now() };
       },
     };
     const deps = makeDeps({ sessionChainStore, sessionSealer, runtimeSessionStore, transcriptWriter });
 
     await collect(
-      invokeSingleCat(deps, {
-        catId,
+      invokeSingleAgent(deps, {
+        agentId,
         service: firstService,
         prompt: 'first cascade',
         userId: 'user-f211-transcript',
         threadId,
-        isLastCat: true,
+        isLastAgent: true,
       }),
     );
 
-    const oldSession = sessionChainStore.getActive(catId, threadId);
+    const oldSession = sessionChainStore.getActive(agentId, threadId);
     assert.ok(oldSession, 'first Antigravity session must create an active SessionRecord');
 
     const rotationService = {
       async *invoke() {
         yield {
           type: 'session_init',
-          catId,
+          agentId,
           sessionId: 'cascade-new-transcript',
           sessionLifecycle: {
             runtime: 'antigravity-desktop',
@@ -136,25 +136,25 @@ describe('F211 A2 Antigravity session transcript materialization', () => {
           metadata: { provider: 'antigravity', model: 'claude-opus-4-6', modelVerified: true },
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId, timestamp: Date.now() };
+        yield { type: 'done', agentId, timestamp: Date.now() };
       },
     };
 
     await collect(
-      invokeSingleCat(deps, {
-        catId,
+      invokeSingleAgent(deps, {
+        agentId,
         service: rotationService,
         prompt: 'rotate cascade',
         userId: 'user-f211-transcript',
         threadId,
-        isLastCat: true,
+        isLastAgent: true,
       }),
     );
 
-    const digest = await waitForDigest(transcriptReader, oldSession.id, threadId, catId);
+    const digest = await waitForDigest(transcriptReader, oldSession.id, threadId, agentId);
     assert.ok(digest, 'old session should be finalized with an extractive digest');
 
-    const eventResult = await transcriptReader.readEvents(oldSession.id, threadId, catId);
+    const eventResult = await transcriptReader.readEvents(oldSession.id, threadId, agentId);
     const eventTypes = eventResult.events.map((entry) => entry.event.type);
     assert.ok(eventTypes.includes('text'), 'old transcript should include visible assistant text');
     assert.ok(eventTypes.includes('tool_use'), 'old transcript should include tool_use evidence');

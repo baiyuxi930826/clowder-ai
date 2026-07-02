@@ -62,7 +62,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'GET',
       url: '/api/projects/index-state',
       query: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'e2e-user' },
+      headers: { 'x-agent-studio-user': 'e2e-user' },
     });
     assert.equal(res.json().status, 'missing');
 
@@ -71,7 +71,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'POST',
       url: '/api/projects/bootstrap',
       payload: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'e2e-user' },
+      headers: { 'x-agent-studio-user': 'e2e-user' },
     });
     assert.equal(res.statusCode, 202);
     assert.equal(res.json().started, true);
@@ -84,7 +84,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'GET',
       url: '/api/projects/index-state',
       query: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'e2e-user' },
+      headers: { 'x-agent-studio-user': 'e2e-user' },
     });
     const state = res.json();
     assert.equal(state.status, 'ready');
@@ -112,7 +112,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'POST',
       url: '/api/projects/bootstrap',
       payload: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     await new Promise((r) => setTimeout(r, 200));
 
@@ -123,7 +123,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'POST',
       url: '/api/projects/bootstrap',
       payload: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     await new Promise((r) => setTimeout(r, 100));
 
@@ -138,7 +138,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'POST',
       url: '/api/projects/bootstrap/snooze',
       payload: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     assert.equal(res.statusCode, 200);
     assert.ok(res.json().snoozedUntil);
@@ -149,7 +149,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'POST',
       url: '/api/projects/bootstrap',
       payload: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     await new Promise((r) => setTimeout(r, 100));
 
@@ -179,7 +179,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'POST',
       url: '/api/projects/bootstrap',
       payload: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     await new Promise((r) => setTimeout(r, 100));
 
@@ -187,7 +187,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'GET',
       url: '/api/projects/index-state',
       query: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     assert.equal(res.json().status, 'failed');
     assert.equal(res.json().error_message, 'disk error');
@@ -197,7 +197,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'POST',
       url: '/api/projects/bootstrap',
       payload: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     await new Promise((r) => setTimeout(r, 200));
 
@@ -205,7 +205,7 @@ describe('Expedition Bootstrap E2E', () => {
       method: 'GET',
       url: '/api/projects/index-state',
       query: { projectPath: tmpRoot },
-      headers: { 'x-cat-cafe-user': 'u' },
+      headers: { 'x-agent-studio-user': 'u' },
     });
     assert.equal(res.json().status, 'ready');
   });

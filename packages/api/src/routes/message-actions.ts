@@ -6,8 +6,8 @@
 
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 
 export interface MessageActionsRoutesOptions {

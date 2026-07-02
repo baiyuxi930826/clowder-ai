@@ -13,7 +13,7 @@ export interface AuditExplorerPanelProps {
   threadId: string;
   /** When set externally, auto-switch to session tab and show this session */
   externalSessionId?: string | null;
-  externalSessionCatId?: string;
+  externalSessionAgentId?: string;
   /** Called when viewer is closed, so parent can clear its state (enables reopen same session) */
   onCloseSession?: () => void;
 }
@@ -28,26 +28,26 @@ const TAB_LABELS: Record<AuditTab, string> = {
 export function AuditExplorerPanel({
   threadId,
   externalSessionId,
-  externalSessionCatId,
+  externalSessionAgentId,
   onCloseSession,
 }: AuditExplorerPanelProps) {
   const [tab, setTab] = useState<AuditTab>('events');
   const [expanded, setExpanded] = useState(true);
-  const [viewingSession, setViewingSession] = useState<{ id: string; catId?: string } | null>(null);
+  const [viewingSession, setViewingSession] = useState<{ id: string; agentId?: string } | null>(null);
 
   // Handle external session switch (from SessionChainPanel click or thread switch)
   React.useEffect(() => {
     if (externalSessionId) {
-      setViewingSession({ id: externalSessionId, catId: externalSessionCatId });
+      setViewingSession({ id: externalSessionId, agentId: externalSessionAgentId });
       setTab('session');
       setExpanded(true);
     } else {
       setViewingSession(null);
     }
-  }, [externalSessionId, externalSessionCatId]);
+  }, [externalSessionId, externalSessionAgentId]);
 
-  const handleViewSession = useCallback((sessionId: string, catId?: string) => {
-    setViewingSession({ id: sessionId, catId });
+  const handleViewSession = useCallback((sessionId: string, agentId?: string) => {
+    setViewingSession({ id: sessionId, agentId });
     setTab('session');
   }, []);
 
@@ -62,10 +62,10 @@ export function AuditExplorerPanel({
         type="button"
         data-testid="audit-explorer-header"
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between text-xs font-semibold text-cafe-secondary hover:text-cafe"
+        className="w-full flex items-center justify-between text-xs font-semibold text-studio-secondary hover:text-studio"
       >
         <span>审计 & Session</span>
-        <span className="text-micro text-cafe-muted">{expanded ? '▲' : '▼'}</span>
+        <span className="text-micro text-studio-muted">{expanded ? '▲' : '▼'}</span>
       </button>
 
       {expanded && (
@@ -78,7 +78,7 @@ export function AuditExplorerPanel({
                 key={t}
                 onClick={() => setTab(t)}
                 className={`flex-1 py-1 text-micro font-semibold transition-colors
-                  ${tab === t ? 'text-[var(--semantic-info)] border-b-2 border-[var(--semantic-info)]' : 'text-cafe-muted hover:text-cafe-secondary'}`}
+                  ${tab === t ? 'text-[var(--semantic-info)] border-b-2 border-[var(--semantic-info)]' : 'text-studio-muted hover:text-studio-secondary'}`}
               >
                 {TAB_LABELS[t]}
               </button>
@@ -92,11 +92,11 @@ export function AuditExplorerPanel({
             (viewingSession ? (
               <SessionEventsViewer
                 sessionId={viewingSession.id}
-                catId={viewingSession.catId}
+                agentId={viewingSession.agentId}
                 onClose={handleCloseViewer}
               />
             ) : (
-              <div className="text-xs text-cafe-muted py-2">
+              <div className="text-xs text-studio-muted py-2">
                 点击左侧 Session Chain 中的封存会话，或通过搜索找到 session
               </div>
             ))}

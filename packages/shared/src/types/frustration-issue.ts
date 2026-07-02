@@ -7,7 +7,7 @@
  * User skips → event recorded, no issue created.
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 import { generateId } from './ids.js';
 
 // ── Signal Types ───────────────────────────────────────────────
@@ -34,7 +34,7 @@ export type FrustrationIssueStatus = 'draft' | 'confirmed' | 'skipped' | 'false_
 // ── Context (auto-collected) ───────────────────────────────────
 
 export interface FrustrationContextMessage {
-  role: 'user' | 'cat' | 'system';
+  role: 'user' | 'agent' | 'system';
   content: string;
   timestamp: number;
 }
@@ -60,7 +60,7 @@ export interface FrustrationIssue {
   // Location
   threadId: string;
   userId: string;
-  catId: CatId;
+  agentId: AgentId;
   invocationId?: string;
 
   // Signal
@@ -92,7 +92,7 @@ export interface FrustrationIssue {
 export interface CreateFrustrationIssueInput {
   threadId: string;
   userId: string;
-  catId: CatId;
+  agentId: AgentId;
   invocationId?: string;
   signalType: FrustrationSignalType;
   signalDetail: Record<string, unknown>;
@@ -112,7 +112,7 @@ export function generateFrustrationIssueId(): FrustrationIssueId {
 export function createFrustrationIssue(input: CreateFrustrationIssueInput): FrustrationIssue {
   if (!input.threadId) throw new Error('threadId is required');
   if (!input.userId) throw new Error('userId is required');
-  if (!input.catId) throw new Error('catId is required');
+  if (!input.agentId) throw new Error('agentId is required');
   if (!input.signalType) throw new Error('signalType is required');
 
   return {
@@ -120,7 +120,7 @@ export function createFrustrationIssue(input: CreateFrustrationIssueInput): Frus
     status: 'draft',
     threadId: input.threadId,
     userId: input.userId,
-    catId: input.catId,
+    agentId: input.agentId,
     invocationId: input.invocationId,
     signalType: input.signalType,
     signalDetail: input.signalDetail,

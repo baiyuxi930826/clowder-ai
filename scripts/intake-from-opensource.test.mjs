@@ -17,10 +17,10 @@ function run(cmd, args, cwd, extraEnv = {}) {
     encoding: 'utf-8',
     env: {
       ...process.env,
-      GIT_AUTHOR_NAME: 'Clowder AI Test',
-      GIT_AUTHOR_EMAIL: 'cat-cafe@example.com',
-      GIT_COMMITTER_NAME: 'Clowder AI Test',
-      GIT_COMMITTER_EMAIL: 'cat-cafe@example.com',
+      GIT_AUTHOR_NAME: 'Baiyuxi Agent Studio Test',
+      GIT_AUTHOR_EMAIL: 'agent-studio@example.com',
+      GIT_COMMITTER_NAME: 'Baiyuxi Agent Studio Test',
+      GIT_COMMITTER_EMAIL: 'agent-studio@example.com',
       ...extraEnv,
     },
   });
@@ -36,7 +36,7 @@ function git(cwd, ...args) {
 
 function makeFixture() {
   const sandboxRoot = mkdtempSync(join(tmpdir(), 'cc-intake-ledger-'));
-  const repoRoot = join(sandboxRoot, 'cat-cafe');
+  const repoRoot = join(sandboxRoot, 'agent-studio');
   const targetRoot = join(sandboxRoot, 'clowder-ai');
 
   mkdirSync(join(repoRoot, 'scripts'), { recursive: true });
@@ -52,8 +52,8 @@ function makeFixture() {
   cpSync(JSYAML_DIR, join(repoRoot, 'node_modules', 'js-yaml'), { recursive: true });
 
   git(sandboxRoot, 'init', '-b', 'main', 'clowder-ai');
-  git(targetRoot, 'config', 'user.name', 'Clowder AI Test');
-  git(targetRoot, 'config', 'user.email', 'cat-cafe@example.com');
+  git(targetRoot, 'config', 'user.name', 'Baiyuxi Agent Studio Test');
+  git(targetRoot, 'config', 'user.email', 'agent-studio@example.com');
 
   return {
     sandboxRoot,
@@ -65,7 +65,7 @@ function makeFixture() {
 
 function makeRemoteFixture() {
   const sandboxRoot = mkdtempSync(join(tmpdir(), 'cc-intake-ledger-remote-'));
-  const repoRoot = join(sandboxRoot, 'cat-cafe');
+  const repoRoot = join(sandboxRoot, 'agent-studio');
   const remoteRoot = join(sandboxRoot, 'clowder-ai-remote.git');
   const targetRoot = join(sandboxRoot, 'clowder-ai');
 
@@ -76,8 +76,8 @@ function makeRemoteFixture() {
 
   git(sandboxRoot, 'init', '--bare', 'clowder-ai-remote.git');
   git(sandboxRoot, 'clone', remoteRoot, 'clowder-ai');
-  git(targetRoot, 'config', 'user.name', 'Clowder AI Test');
-  git(targetRoot, 'config', 'user.email', 'cat-cafe@example.com');
+  git(targetRoot, 'config', 'user.name', 'Baiyuxi Agent Studio Test');
+  git(targetRoot, 'config', 'user.email', 'agent-studio@example.com');
   git(targetRoot, 'checkout', '-b', 'main');
 
   return {
@@ -139,7 +139,7 @@ set -euo pipefail
 
 # Handle: gh pr view ... --json ...
 if [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "view" ]; then
-  cat <<'JSON'
+  agent <<'JSON'
 ${mockPrJson}
 JSON
   exit 0
@@ -147,7 +147,7 @@ fi
 
 # Handle: gh api --paginate "repos/.../pulls/.../files" --jq '.[].filename'
 if [ "\${1:-}" = "api" ]; then
-  cat <<'FILELIST'
+  agent <<'FILELIST'
 ${filesOneLine}
 FILELIST
   exit 0
@@ -185,9 +185,9 @@ describe('intake-from-opensource.sh --mode=plan high-risk guard', () => {
   it('flags high-risk files separately from safe cherry-pick files', () => {
     const fixture = makePlanFixture([
       'packages/api/src/index.ts',
-      'packages/api/src/domains/cats/services/agents/routing/route-serial.ts',
+      'packages/api/src/domains/agents/services/agents/routing/route-serial.ts',
       'packages/api/src/config/env-registry.ts',
-      'packages/api/src/domains/cats/services/agents/invocation/invoke-single-cat.ts',
+      'packages/api/src/domains/agents/services/agents/invocation/invoke-single-agent.ts',
     ]);
     fixtures.push(fixture.sandboxRoot);
 
@@ -266,8 +266,8 @@ describe('intake-from-opensource.sh --advance-ledger', () => {
 
     const writerRoot = join(fixture.sandboxRoot, 'clowder-ai-writer');
     git(fixture.sandboxRoot, 'clone', fixture.remoteRoot, 'clowder-ai-writer');
-    git(writerRoot, 'config', 'user.name', 'Clowder AI Test');
-    git(writerRoot, 'config', 'user.email', 'cat-cafe@example.com');
+    git(writerRoot, 'config', 'user.name', 'Baiyuxi Agent Studio Test');
+    git(writerRoot, 'config', 'user.email', 'agent-studio@example.com');
     git(writerRoot, 'checkout', '-b', 'main', 'origin/main');
     const remoteHead = commitFile(writerRoot, 'fix.txt', 'remote\n', 'fix: remote mainline change');
     git(writerRoot, 'push', 'origin', 'main');
@@ -323,7 +323,7 @@ describe('intake-from-opensource.sh --advance-ledger', () => {
 
 const BRAND_GOOD = {
   'packages/web/src/app/layout.tsx': `export const metadata = {
-  title: 'Clowder AI',
+  title: 'Baiyuxi Agent Studio',
   description: 'Your AI team collaboration space',
   icons: {
     icon: [
@@ -333,12 +333,12 @@ const BRAND_GOOD = {
     apple: '/icons/apple-touch-icon.png',
   },
 };`,
-  'packages/web/public/manifest.json': '{"name": "Clowder AI", "short_name": "Clowder AI"}',
-  'packages/web/src/components/SplitPaneView.tsx': '<h1>Clowder AI</h1>',
+  'packages/web/public/manifest.json': '{"name": "Baiyuxi Agent Studio", "short_name": "Baiyuxi Agent Studio"}',
+  'packages/web/src/components/SplitPaneView.tsx': '<h1>Baiyuxi Agent Studio</h1>',
   'packages/web/src/components/ChatContainerHeader.tsx':
-    "const INTERNAL_BASENAMES = ['cat-cafe', 'cat-cafe-runtime', 'clowder-ai'];\n<h1>Clowder AI</h1>",
+    "const INTERNAL_BASENAMES = ['agent-studio', 'agent-studio-runtime', 'clowder-ai'];\n<h1>Baiyuxi Agent Studio</h1>",
   'packages/web/src/utils/api-client.ts':
-    '/** Unified API client for Clowder AI frontend. */\n// Auth uses HttpOnly session cookie.',
+    '/** Unified API client for Baiyuxi Agent Studio frontend. */\n// Auth uses HttpOnly session cookie.',
   'packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts':
     "frontendBaseUrl: deps.frontendBaseUrl ?? 'http://localhost:3003',",
   'packages/web/public/icons/favicon.svg': '<svg></svg>',
@@ -346,7 +346,7 @@ const BRAND_GOOD = {
 
 function makeBrandFixture(overrides = {}) {
   const sandboxRoot = mkdtempSync(join(tmpdir(), 'cc-brand-guard-'));
-  const repoRoot = join(sandboxRoot, 'cat-cafe');
+  const repoRoot = join(sandboxRoot, 'agent-studio');
 
   mkdirSync(join(repoRoot, 'scripts'), { recursive: true });
   cpSync(SOURCE_SCRIPT, join(repoRoot, 'scripts', 'intake-from-opensource.sh'));
@@ -399,18 +399,18 @@ describe('intake-from-opensource.sh --validate-inbound', () => {
     assert.match(output, /No brand violations detected/);
   });
 
-  it('catches Clowder AI in layout.tsx', () => {
+  it('catches Baiyuxi Agent Studio in layout.tsx', () => {
     const f = makeBrandFixture({
-      'packages/web/src/app/layout.tsx': "title: 'Clowder AI', description: 'Your AI team collaboration space'",
+      'packages/web/src/app/layout.tsx': "title: 'Baiyuxi Agent Studio', description: 'Your AI team collaboration space'",
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
     assert.match(err.stdout, /brand violation/i);
   });
 
-  it('catches Clowder AI in ChatContainerHeader.tsx', () => {
+  it('catches Baiyuxi Agent Studio in ChatContainerHeader.tsx', () => {
     const f = makeBrandFixture({
-      'packages/web/src/components/ChatContainerHeader.tsx': '<h1>Clowder AI</h1>',
+      'packages/web/src/components/ChatContainerHeader.tsx': '<h1>Baiyuxi Agent Studio</h1>',
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
@@ -421,7 +421,7 @@ describe('intake-from-opensource.sh --validate-inbound', () => {
   it('catches brand contamination in api-client.ts', () => {
     const f = makeBrandFixture({
       'packages/web/src/utils/api-client.ts':
-        '/** Unified API client for Clowder AI frontend. */\nexport const API_URL = "";',
+        '/** Unified API client for Baiyuxi Agent Studio frontend. */\nexport const API_URL = "";',
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
@@ -439,7 +439,7 @@ describe('intake-from-opensource.sh --validate-inbound', () => {
     assert.match(err.stdout, /favicon/i);
   });
 
-  it('catches missing Clowder AI brand in ChatContainerHeader.tsx', () => {
+  it('catches missing Baiyuxi Agent Studio brand in ChatContainerHeader.tsx', () => {
     const f = makeBrandFixture({
       'packages/web/src/components/ChatContainerHeader.tsx':
         "const INTERNAL_BASENAMES = ['some-other'];\n<h1>Some App</h1>",
@@ -454,17 +454,17 @@ describe('intake-from-opensource.sh --validate-inbound', () => {
   it('catches polluted INTERNAL_BASENAMES even when title text is correct', () => {
     const f = makeBrandFixture({
       'packages/web/src/components/ChatContainerHeader.tsx':
-        "const INTERNAL_BASENAMES = ['clowder-ai'];\n<h1>Clowder AI</h1>",
+        "const INTERNAL_BASENAMES = ['clowder-ai'];\n<h1>Baiyuxi Agent Studio</h1>",
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
-    assert.match(err.stdout, /INTERNAL_BASENAMES must include cat-cafe/);
+    assert.match(err.stdout, /INTERNAL_BASENAMES must include agent-studio/);
   });
 
   it('catches polluted identity header even when api-client comment is correct', () => {
     const f = makeBrandFixture({
       'packages/web/src/utils/api-client.ts':
-        "/** Unified API client for Clowder AI frontend. */\nexport const API_URL = '';",
+        "/** Unified API client for Baiyuxi Agent Studio frontend. */\nexport const API_URL = '';",
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
@@ -473,13 +473,13 @@ describe('intake-from-opensource.sh --validate-inbound', () => {
 
   it('catches public brand term in manual-port file (system prompt)', () => {
     const f = makeBrandFixture({
-      'assets/system-prompts/system-prompt-l0.md': '# System Prompt\nYou are Clowder AI assistant.',
+      'assets/system-prompts/system-prompt-l0.md': '# System Prompt\nYou are Baiyuxi Agent Studio assistant.',
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
     assert.match(err.stdout, /brand violation/i);
     assert.match(err.stdout, /system-prompt/);
-    assert.match(err.stdout, /Clowder AI/);
+    assert.match(err.stdout, /Baiyuxi Agent Studio/);
   });
 
   it('fail-closes when dictionary helper exits non-zero', () => {
@@ -531,7 +531,7 @@ const flag = process.argv[2];
 if (flag === '--classify-path') {
   console.log(JSON.stringify({ classification: 'manual-port', risk: 'P1', reason: 'test' }));
 } else if (flag === '--public-terms') {
-  console.log(JSON.stringify([{ severity: 'P1', termClass: 'brand', publicPatterns: ['Clowder AI'] }]));
+  console.log(JSON.stringify([{ severity: 'P1', termClass: 'brand', publicPatterns: ['Baiyuxi Agent Studio'] }]));
 } else if (flag === '--manual-port-patterns') {
   console.log('assets/system-prompts/**');
 } else if (flag === '--brand-sensitive-patterns') {
@@ -556,7 +556,7 @@ const flag = process.argv[2];
 if (flag === '--classify-path') {
   console.log(JSON.stringify({ classification: 'manual-port', risk: 'P1', reason: 'test' }));
 } else if (flag === '--public-terms') {
-  console.log(JSON.stringify([{ severity: 'P1', termClass: 'brand', publicPatterns: ['Clowder AI'] }]));
+  console.log(JSON.stringify([{ severity: 'P1', termClass: 'brand', publicPatterns: ['Baiyuxi Agent Studio'] }]));
 } else if (flag === '--manual-port-patterns') {
   console.log('assets/system-prompts/**');
 } else if (flag === '--brand-sensitive-patterns') {
@@ -581,7 +581,7 @@ const flag = process.argv[2];
 if (flag === '--classify-path') {
   console.log(JSON.stringify({ classification: 'manual-port', risk: 'P1', reason: 'test' }));
 } else if (flag === '--public-terms') {
-  console.log(JSON.stringify([{ severity: 'P1', termClass: 'brand', publicPatterns: ['Clowder AI'] }]));
+  console.log(JSON.stringify([{ severity: 'P1', termClass: 'brand', publicPatterns: ['Baiyuxi Agent Studio'] }]));
 } else if (flag === '--manual-port-patterns') {
   console.log('assets/system-prompts/**');
 } else if (flag === '--brand-sensitive-patterns') {
@@ -612,12 +612,12 @@ if (flag === '--classify-path') {
 
 function makeHookFixture() {
   const sandboxRoot = mkdtempSync(join(tmpdir(), 'cc-hook-'));
-  const repoRoot = join(sandboxRoot, 'cat-cafe');
+  const repoRoot = join(sandboxRoot, 'agent-studio');
 
   mkdirSync(repoRoot, { recursive: true });
-  git(sandboxRoot, 'init', '-b', 'main', 'cat-cafe');
-  git(repoRoot, 'config', 'user.name', 'Clowder AI Test');
-  git(repoRoot, 'config', 'user.email', 'cat-cafe@example.com');
+  git(sandboxRoot, 'init', '-b', 'main', 'agent-studio');
+  git(repoRoot, 'config', 'user.name', 'Baiyuxi Agent Studio Test');
+  git(repoRoot, 'config', 'user.email', 'agent-studio@example.com');
 
   // Minimal package.json + biome stub so Biome Guard passes in this test repo.
   // The test is exercising the Brand Guard, not Biome; we just need Biome to not block.
@@ -678,7 +678,7 @@ describe('pre-commit hook brand guard (--from-index)', () => {
     // Stage content with public brand contamination (missing HttpOnly session cookie)
     writeFileSync(
       apiClient,
-      "/** Unified API client for Clowder AI frontend. */\nheaders.set('X-Clowder-User', getUserId());",
+      "/** Unified API client for Baiyuxi Agent Studio frontend. */\nheaders.set('X-Clowder-User', getUserId());",
       'utf-8',
     );
     git(f.repoRoot, 'add', 'packages/web/src/utils/api-client.ts');
@@ -700,7 +700,7 @@ describe('pre-commit hook brand guard (--from-index)', () => {
     // Stage a trivial change that keeps brand intact
     writeFileSync(
       apiClient,
-      '/** Unified API client for Clowder AI frontend. */\n// Auth uses HttpOnly session cookie.\n// trivial change',
+      '/** Unified API client for Baiyuxi Agent Studio frontend. */\n// Auth uses HttpOnly session cookie.\n// trivial change',
       'utf-8',
     );
     git(f.repoRoot, 'add', 'packages/web/src/utils/api-client.ts');
@@ -806,24 +806,24 @@ for ((i=1; i<=$#; i++)); do
 done
 
 if [ "\${1:-}" = "issue" ] && [ "\${2:-}" = "view" ]; then
-  if [ "$repo" != "zts212653/cat-cafe" ]; then
+  if [ "$repo" != "zts212653/agent-studio" ]; then
     exit 1
   fi
-  cat <<'JSON'
+  agent <<'JSON'
 ${mockIssueJson}
 JSON
   exit 0
 fi
 
 if [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "view" ]; then
-  if [ "$repo" = "zts212653/cat-cafe" ]; then
-    cat <<'JSON'
+  if [ "$repo" = "zts212653/agent-studio" ]; then
+    agent <<'JSON'
 ${mockAbsorbPrJson}
 JSON
     exit 0
   fi
   if [ "$repo" = "zts212653/clowder-ai" ]; then
-    cat <<'JSON'
+    agent <<'JSON'
 ${mockTargetPrJson}
 JSON
     exit 0
@@ -832,20 +832,20 @@ fi
 
 if [ "\${1:-}" = "api" ]; then
   path="\${2:-}"
-  if [[ "$path" =~ ^repos/zts212653/cat-cafe/issues/comments/ ]]; then
-    cat <<'JSON'
+  if [[ "$path" =~ ^repos/zts212653/agent-studio/issues/comments/ ]]; then
+    agent <<'JSON'
 ${mockIssueCommentJson}
 JSON
     exit 0
   fi
-  if [[ "$path" =~ ^repos/zts212653/cat-cafe/pulls/1236/reviews/ ]]; then
-    cat <<'JSON'
+  if [[ "$path" =~ ^repos/zts212653/agent-studio/pulls/1236/reviews/ ]]; then
+    agent <<'JSON'
 ${mockPullReviewJson}
 JSON
     exit 0
   fi
-  if [[ "$path" =~ ^repos/zts212653/cat-cafe/pulls/comments/ ]]; then
-    cat <<'JSON'
+  if [[ "$path" =~ ^repos/zts212653/agent-studio/pulls/comments/ ]]; then
+    agent <<'JSON'
 ${mockDiscussionCommentJson}
 JSON
     exit 0
@@ -1332,8 +1332,8 @@ describe('F238: intake plan classifies dictionary-flipped directories as manual-
     assert.match(plain, /guides\/onboarding\/welcome\.yaml/);
   });
 
-  it('still classifies cat-cafe-skills/** as manual-port (pre-existing)', () => {
-    const fixture = makePlanFixture(['cat-cafe-skills/opensource-ops/SKILL.md']);
+  it('still classifies agent-studio-skills/** as manual-port (pre-existing)', () => {
+    const fixture = makePlanFixture(['agent-studio-skills/opensource-ops/SKILL.md']);
     fixtures.push(fixture.sandboxRoot);
 
     const output = runPlan(fixture.repoRoot, { PATH: `${fixture.mockBin}:${process.env.PATH}` });
@@ -1349,7 +1349,7 @@ describe('F238: intake plan classifies dictionary-flipped directories as manual-
       'sop-definitions/development.yaml',
       'desktop/installer/setup.iss',
       'guides/onboarding/welcome.yaml',
-      'cat-cafe-skills/opensource-ops/SKILL.md',
+      'agent-studio-skills/opensource-ops/SKILL.md',
       'packages/api/src/foo.ts',
     ]);
     fixtures.push(fixture.sandboxRoot);

@@ -1,8 +1,8 @@
 /**
  * F070 Phase 3: ExecutionDigestStore — in-memory store for dispatch execution digests
  */
-import type { DispatchExecutionDigest } from '@cat-cafe/shared';
-import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
+import type { DispatchExecutionDigest } from '@agent-studio/shared';
+import { generateSortableId } from '../agents/services/stores/ports/MessageStore.js';
 
 export type CreateDigestInput = Omit<DispatchExecutionDigest, 'id'>;
 

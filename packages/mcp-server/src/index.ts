@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Clowder AI MCP Server (legacy all-in-one entrypoint)
+ * Baiyuxi Agent Studio MCP Server (legacy all-in-one entrypoint)
  * 保持向后兼容：聚合注册 collab + memory + signals。
  */
 
@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { installShutdownHandlers, startRefreshLoop } from './refresh-loop.js';
 import { registerFullToolset } from './server-toolsets.js';
-import { initCatCafeDir } from './utils/path-validator.js';
+import { initAgentStudioDir } from './utils/path-validator.js';
 
 function createBaseServer(name: string): McpServer {
   return new McpServer({
@@ -21,7 +21,7 @@ function createBaseServer(name: string): McpServer {
 }
 
 export function createServer(): McpServer {
-  const server = createBaseServer('cat-cafe-mcp');
+  const server = createBaseServer('agent-studio-mcp');
   registerFullToolset(server);
   return server;
 }
@@ -30,14 +30,14 @@ export function createServer(): McpServer {
  * 主函数
  */
 async function main(): Promise<void> {
-  initCatCafeDir();
+  initAgentStudioDir();
   const server = createServer();
   const transport = new StdioServerTransport();
-  console.error('[cat-cafe] MCP Server starting...');
+  console.error('[agent-studio] MCP Server starting...');
   await server.connect(transport);
-  console.error('[cat-cafe] MCP Server running on stdio');
+  console.error('[agent-studio] MCP Server running on stdio');
 
-  // F174 Phase C — keep callback token alive for long sessions where猫 has
+  // F174 Phase C — keep callback token alive for long sessions where智能体 has
   // no incidental tool calls. Best-effort; failures log but don't crash.
   // installShutdownHandlers stops the loop AND calls process.exit(0) so we
   // don't suppress Node's default SIGINT/SIGTERM termination behavior.
@@ -49,7 +49,7 @@ async function main(): Promise<void> {
 const isEntryPoint = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 if (isEntryPoint) {
   main().catch((err) => {
-    console.error('[cat-cafe] Fatal error:', err);
+    console.error('[agent-studio] Fatal error:', err);
     process.exit(1);
   });
 }

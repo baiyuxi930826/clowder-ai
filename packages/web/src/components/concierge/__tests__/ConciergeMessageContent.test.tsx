@@ -1,7 +1,7 @@
 /**
  * F229 AC-A3 Bug2: ConciergeMessageContent — inline marker buttons
  *
- * Markers [跳过去 Rn] / [原地看 Rn] in duty cat reply text must render as
+ * Markers [跳过去 Rn] / [原地看 Rn] in duty agent reply text must render as
  * clickable inline buttons (method A), NOT raw bracket text.
  *
  * AC-2: teleport marker → inline button → pushThreadRouteWithHistory

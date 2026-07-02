@@ -14,8 +14,8 @@ export interface ThreadArtifactDTO {
   type: ThreadArtifactType;
   /** 显示名（fileName / caption / filePath / PR 标题） */
   name: string;
-  /** 哪只猫产生的（null = 未知 / 系统） */
-  catId: string | null;
+  /** 哪个智能体产生的（null = 未知 / 系统） */
+  agentId: string | null;
   /** 产生 / 更新时间（毫秒 epoch；排序键，时间倒序） */
   createdAt: number;
   /** 跳回原消息的锚点 messageId（AC-A4；null = 无源消息，如 ledger 文件） */

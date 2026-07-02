@@ -16,7 +16,7 @@ import {
 // Open the DB at whatever version the production code uses (no pinned version)
 // so the existing pollution helpers keep working after a schema bump.
 async function openCurrentVersionDB() {
-  return openDB('cat-cafe-offline');
+  return openDB('agent-studio-offline');
 }
 
 // Write a polluted snapshot directly, bypassing saveThreadMessages' save-side filter.
@@ -214,9 +214,9 @@ describe('offline-store', () => {
       // Tear down any prior DB so we can re-create at v1 (legacy client state).
       // Must close before delete or fake-indexeddb blocks indefinitely.
       await _closeDBForTest();
-      await deleteDB('cat-cafe-offline');
+      await deleteDB('agent-studio-offline');
       // Simulate a legacy client: open at v1 with the old schema, populate
-      const legacyDb = await openDB('cat-cafe-offline', 1, {
+      const legacyDb = await openDB('agent-studio-offline', 1, {
         upgrade(db) {
           if (!db.objectStoreNames.contains('threads')) {
             db.createObjectStore('threads', { keyPath: 'id' });
@@ -246,7 +246,7 @@ describe('offline-store', () => {
     it('is a no-op for fresh installs (oldVersion === 0)', async () => {
       // Tear down so we open completely fresh
       await _closeDBForTest();
-      await deleteDB('cat-cafe-offline');
+      await deleteDB('agent-studio-offline');
       // First call: should create stores cleanly without throwing
       await saveThreads([{ id: 't-fresh' }] as any[]);
       const threads = await loadThreads();

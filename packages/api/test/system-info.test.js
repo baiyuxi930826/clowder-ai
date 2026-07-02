@@ -9,7 +9,7 @@ import { describe, it } from 'node:test';
 describe('AgentMessageType system_info', () => {
   it('types.ts includes system_info in AgentMessageType', async () => {
     // The types are compile-time only, but we can verify the module exports correctly
-    const {} = await import('../dist/domains/cats/services/types.js');
+    const {} = await import('../dist/domains/agents/services/types.js');
     // If the module imports successfully and TypeScript compiled, the type exists
     assert.ok(true, 'types.js compiled successfully with system_info');
   });
@@ -18,7 +18,7 @@ describe('AgentMessageType system_info', () => {
     // Verify the structure matches our expected format
     const sysInfoMsg = {
       type: 'system_info',
-      catId: 'opus',
+      agentId: 'opus',
       content: '⏹ 已取消',
       timestamp: Date.now(),
     };

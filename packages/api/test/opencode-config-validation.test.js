@@ -5,12 +5,12 @@ import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const configPath = resolve(__dirname, '..', '..', '..', 'cat-template.json');
+const configPath = resolve(__dirname, '..', '..', '..', 'agent-template.json');
 
-describe('cat-template.json — 金渐层 (opencode) validation', () => {
+describe('agent-template.json — 金渐层 (opencode) validation', () => {
   let config;
 
-  test('cat-template.json is valid JSON', () => {
+  test('agent-template.json is valid JSON', () => {
     const raw = readFileSync(configPath, 'utf-8');
     config = JSON.parse(raw);
     assert.ok(config);
@@ -19,22 +19,22 @@ describe('cat-template.json — 金渐层 (opencode) validation', () => {
   test('roster includes opencode entry', () => {
     const roster = config.roster;
     assert.ok(roster.opencode, 'opencode should be in roster');
-    assert.strictEqual(roster.opencode.family, 'golden-chinchilla');
+    assert.strictEqual(roster.opencode.family, 'tooling-engineer');
     assert.ok(roster.opencode.roles.includes('coding'));
   });
 
-  test('breeds includes golden-chinchilla', () => {
-    const breed = config.breeds.find((b) => b.id === 'golden-chinchilla');
-    assert.ok(breed, 'golden-chinchilla breed should exist');
-    assert.strictEqual(breed.catId, 'opencode');
-    assert.strictEqual(breed.name, '金渐层');
-    assert.ok(breed.mentionPatterns.includes('@opencode'));
-    assert.ok(breed.mentionPatterns.includes('@金渐层'));
+  test('roles includes tooling-engineer', () => {
+    const role = config.roles.find((b) => b.id === 'tooling-engineer');
+    assert.ok(role, 'tooling-engineer role should exist');
+    assert.strictEqual(role.agentId, 'opencode');
+    assert.strictEqual(role.name, '金渐层');
+    assert.ok(role.mentionPatterns.includes('@opencode'));
+    assert.ok(role.mentionPatterns.includes('@金渐层'));
   });
 
   test('opencode-default variant has correct clientId and model', () => {
-    const breed = config.breeds.find((b) => b.id === 'golden-chinchilla');
-    const variant = breed.variants.find((v) => v.id === 'opencode-default');
+    const role = config.roles.find((b) => b.id === 'tooling-engineer');
+    const variant = role.variants.find((v) => v.id === 'opencode-default');
     assert.ok(variant, 'opencode-default variant should exist');
     assert.strictEqual(variant.clientId, 'opencode');
     assert.strictEqual(variant.defaultModel, 'claude-opus-4-6');
@@ -42,17 +42,17 @@ describe('cat-template.json — 金渐层 (opencode) validation', () => {
   });
 
   test('defaultVariantId matches a variant', () => {
-    const breed = config.breeds.find((b) => b.id === 'golden-chinchilla');
-    const match = breed.variants.find((v) => v.id === breed.defaultVariantId);
-    assert.ok(match, `defaultVariantId ${breed.defaultVariantId} should match a variant`);
+    const role = config.roles.find((b) => b.id === 'tooling-engineer');
+    const match = role.variants.find((v) => v.id === role.defaultVariantId);
+    assert.ok(match, `defaultVariantId ${role.defaultVariantId} should match a variant`);
   });
 
-  test('cat-config-loader can parse the config without errors', async () => {
-    const { loadCatConfig } = await import('../dist/config/cat-config-loader.js');
-    // loadCatConfig reads from the repo root's cat-template.json
-    const result = loadCatConfig(configPath);
-    assert.ok(result.breeds.length > 0);
-    const goldenChinchilla = result.breeds.find((b) => b.id === 'golden-chinchilla');
-    assert.ok(goldenChinchilla, 'golden-chinchilla should be parsed');
+  test('agent-config-loader can parse the config without errors', async () => {
+    const { loadAgentConfig } = await import('../dist/config/agent-config-loader.js');
+    // loadAgentConfig reads from the repo root's agent-template.json
+    const result = loadAgentConfig(configPath);
+    assert.ok(result.roles.length > 0);
+    const goldenChinchilla = result.roles.find((b) => b.id === 'tooling-engineer');
+    assert.ok(goldenChinchilla, 'tooling-engineer should be parsed');
   });
 });

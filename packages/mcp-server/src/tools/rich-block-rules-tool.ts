@@ -3,13 +3,13 @@
  * MCP 工具: 按需获取富消息块完整使用规范
  *
  * F-BLOAT: 渐进式披露——系统提示词只含短引用，
- * 猫猫首次使用富块前调用此工具获取完整规则。
+ * 智能体首次使用富块前调用此工具获取完整规则。
  */
 
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 export async function handleGetRichBlockRules(): Promise<ToolResult> {
   const url = `${API_URL}/api/callbacks/rich-block-rules`;
@@ -34,7 +34,7 @@ export const richBlockRulesInputSchema = {};
 
 export const richBlockRulesTools = [
   {
-    name: 'cat_cafe_get_rich_block_rules',
+    name: 'agent_studio_get_rich_block_rules',
     description:
       'Get the full rich block usage rules (card/diff/checklist/media_gallery/audio/interactive). ' +
       'Call this BEFORE creating your first rich block in a session — it returns the full schema and constraints. ' +

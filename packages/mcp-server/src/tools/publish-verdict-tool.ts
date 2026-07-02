@@ -5,10 +5,10 @@ import type { ToolResult } from './file-tools.js';
 const PUBLISH_VERDICT_FETCH_TIMEOUT_MS = 120_000;
 
 /**
- * F192 Phase H AC-H4: cat_cafe_publish_verdict MCP tool.
+ * F192 Phase H AC-H4: agent_studio_publish_verdict MCP tool.
  *
  * 砚砚 R3 P1 #1 cloud: previously DOMAIN_INSTRUCTIONS referenced this tool but
- * it wasn't registered anywhere — cats would loop. Now wired to
+ * it wasn't registered anywhere — agents would loop. Now wired to
  * POST /api/eval-domains/:domainId/publish-verdict which calls
  * handlePublishVerdict (validates packet → resolves sourceRefs → invokes
  * isolated-worktree publisher → opens auto-PR).
@@ -30,12 +30,12 @@ const verdictPacketShape = z
   })
   .passthrough()
   .describe(
-    'VerdictHandoffPacket — 12 fields total (id, domainId, createdAt, phenomenon, harnessUnderEval, evidencePacket, dailyTrend, rootCauseHypothesis, verdict, ownerAsk, acceptanceReevalPlan, counterarguments; governance optional except delete_sunset). See instructions in your eval cat invocation packet for full schema.',
+    'VerdictHandoffPacket — 12 fields total (id, domainId, createdAt, phenomenon, harnessUnderEval, evidencePacket, dailyTrend, rootCauseHypothesis, verdict, ownerAsk, acceptanceReevalPlan, counterarguments; governance optional except delete_sunset). See instructions in your eval agent invocation packet for full schema.',
   );
 
 /**
  * a2a sourceRefs: basenames of pre-sanitized snapshot/attribution YAML files.
- * `kind` is OPTIONAL for backward compat (eval:a2a cats publishing without kind
+ * `kind` is OPTIONAL for backward compat (eval:a2a agents publishing without kind
  * still routes correctly through the discriminated union default).
  */
 const a2aSourceRefsShape = z
@@ -112,16 +112,16 @@ const taskOutcomeSourceRefsShape = z
       .min(1)
       .optional()
       .describe('Optional DB path override for replay; PR1 schema-only surface, real generator lands in PR2.'),
-    evidenceCatId: z
+    evidenceAgentId: z
       .string()
       .min(1)
       .optional()
-      .describe('Optional evidence anchor catId for cross-thread linking; PR1 schema-only surface.'),
+      .describe('Optional evidence anchor agentId for cross-thread linking; PR1 schema-only surface.'),
     episodeVerdicts: z
       .array(
         z.object({
           episodeId: z.string().min(1).describe('Task Outcome episodeId selected by this replay window.'),
-          verdict: taskOutcomeVerdictShape.describe('7-class per-episode task outcome verdict assigned by eval cat.'),
+          verdict: taskOutcomeVerdictShape.describe('7-class per-episode task outcome verdict assigned by eval agent.'),
         }),
       )
       .min(1)
@@ -134,7 +134,7 @@ const taskOutcomeSourceRefsShape = z
  * F192 publish_verdict eval:memory wire-up — memory-recall-snapshot sourceRefs.
  * Replayable selector against the recall metrics API (`GET /api/recall/metrics`):
  *   - windowDays: integer [1, 90] (API ceiling)
- *   - catId / toolName: optional filters (no newlines — markdown injection guard)
+ *   - agentId / toolName: optional filters (no newlines — markdown injection guard)
  *
  * Provider resolves selector → {recallMetrics, libraryHealth} which the generator
  * writes into bundle/snapshot.json + bundle/attribution.json + provenance.json
@@ -149,18 +149,18 @@ const memorySourceRefsShape = z
       .min(1)
       .max(90)
       .describe('Inclusive window in days [1, 90] — recall API ceiling (packages/api/src/routes/recall-metrics.ts).'),
-    catId: z
+    agentId: z
       .string()
       .min(1)
-      .refine((v) => !/[\r\n]/.test(v), 'catId must not contain newlines (markdown bullet injection)')
+      .refine((v) => !/[\r\n]/.test(v), 'agentId must not contain newlines (markdown bullet injection)')
       .optional()
-      .describe('Optional — restrict to a specific cat id (matches RecallMetricsComputer filters.catId).'),
+      .describe('Optional — restrict to a specific agent id (matches RecallMetricsComputer filters.agentId).'),
     toolName: z
       .string()
       .min(1)
       .refine((v) => !/[\r\n]/.test(v), 'toolName must not contain newlines (markdown bullet injection)')
       .optional()
-      .describe('Optional — restrict to a specific recall tool (e.g. cat_cafe_search_evidence).'),
+      .describe('Optional — restrict to a specific recall tool (e.g. agent_studio_search_evidence).'),
   })
   .describe('eval:memory sourceRefs — replayable recall metrics selector (windowDays + optional filters).');
 
@@ -177,10 +177,10 @@ export const publishVerdictInputSchema = {
     .describe('Your assigned eval domain (eval:a2a / eval:capability-wakeup in v2). Must match packet.domainId.'),
   packet: verdictPacketShape,
   sourceRefs: sourceRefsShape,
-  // 砚砚 R4 P1 + cloud R4 P1: catId is NOT a cat-supplied field — server
+  // 砚砚 R4 P1 + cloud R4 P1: agentId is NOT a agent-supplied field — server
   // derives it from the trusted callback principal (invocationId → registry).
-  // Removed from input schema; agentKeyCatId stays for shared-MCP routing.
-  agentKeyCatId: z
+  // Removed from input schema; agentKeyAgentId stays for shared-MCP routing.
+  agentKeyAgentId: z
     .string()
     .min(1)
     .optional()
@@ -206,15 +206,15 @@ type PublishVerdictToolInput = {
         windowStartMs: number;
         windowEndMs: number;
         databasePath?: string;
-        evidenceCatId?: string;
+        evidenceAgentId?: string;
       }
     | {
         kind: 'memory-recall-snapshot';
         windowDays: number;
-        catId?: string;
+        agentId?: string;
         toolName?: string;
       };
-  agentKeyCatId?: string | undefined;
+  agentKeyAgentId?: string | undefined;
 };
 
 export async function handlePublishVerdict(input: PublishVerdictToolInput): Promise<ToolResult> {
@@ -225,7 +225,7 @@ export async function handlePublishVerdict(input: PublishVerdictToolInput): Prom
       sourceRefs: input.sourceRefs,
     },
     {
-      agentKeyCatId: input.agentKeyCatId,
+      agentKeyAgentId: input.agentKeyAgentId,
       // publish_verdict is long-running and non-idempotent: let the original
       // POST finish instead of timing out at 10s and replaying the same packet.
       retryDelaysMs: [],
@@ -236,14 +236,14 @@ export async function handlePublishVerdict(input: PublishVerdictToolInput): Prom
 
 export const publishVerdictTools = [
   {
-    name: 'cat_cafe_publish_verdict',
+    name: 'agent_studio_publish_verdict',
     description:
       'F192 Phase H: publish your eval verdict as a structured commit + auto-PR. ' +
       'Use after your analysis converges to a verdict for your assigned eval domain. ' +
-      'Pass the complete VerdictHandoffPacket + sourceRefs (shape depends on your domain — see your eval cat invocation instructions for the exact selector shape). ' +
+      'Pass the complete VerdictHandoffPacket + sourceRefs (shape depends on your domain — see your eval agent invocation instructions for the exact selector shape). ' +
       'The handler validates schema, dispatches to the per-domain generator inside an isolated git worktree, commits + pushes the branch verdict/auto/<domain-slug>/<verdict-id>, and opens an auto-PR. Returns { commitSha, prUrl }. ' +
-      'GOTCHA: wired domains: eval:a2a (snapshot/attribution YAML basenames) + eval:capability-wakeup (replayable trial-window selector) + eval:memory (memory-recall-snapshot selector with windowDays + optional catId/toolName filters) + eval:task-outcome (task-outcome-snapshot replay window). Other domains return 501. ' +
-      'GOTCHA: catId must match the registered eval cat for the domain (or its OQ-20 Redis override); 403 not_allowed otherwise. ' +
+      'GOTCHA: wired domains: eval:a2a (snapshot/attribution YAML basenames) + eval:capability-wakeup (replayable trial-window selector) + eval:memory (memory-recall-snapshot selector with windowDays + optional agentId/toolName filters) + eval:task-outcome (task-outcome-snapshot replay window). Other domains return 501. ' +
+      'GOTCHA: agentId must match the registered eval agent for the domain (or its OQ-20 Redis override); 403 not_allowed otherwise. ' +
       'GOTCHA: DO NOT run git push/commit/add yourself; this tool owns the publish lifecycle.',
     inputSchema: publishVerdictInputSchema,
     handler: handlePublishVerdict,

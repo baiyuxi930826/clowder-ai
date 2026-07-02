@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 async function loadModule() {
-  return import('../dist/domains/cats/services/runtime-session/RuntimeSessionMetadata.js');
+  return import('../dist/domains/agents/services/runtime-session/RuntimeSessionMetadata.js');
 }
 
 function validMetadata(overrides = {}) {
@@ -12,12 +12,12 @@ function validMetadata(overrides = {}) {
     runtimeSessionId: 'cascade-1',
     runtimeConversationId: 'conversation-1',
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     userId: 'user-1',
-    surface: 'cat-cafe-dispatch',
+    surface: 'agent-studio-dispatch',
     identityHistory: [
       {
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         model: 'claude-opus-4-6',
         provider: 'anthropic',
         from: 1000,
@@ -42,12 +42,12 @@ describe('RuntimeSessionMetadata', () => {
     assert.equal(normalized.sessionId, 'session-1');
     assert.equal(normalized.runtime, 'antigravity-desktop');
     assert.equal(normalized.runtimeSessionId, 'cascade-1');
-    assert.equal(normalized.surface, 'cat-cafe-dispatch');
+    assert.equal(normalized.surface, 'agent-studio-dispatch');
     assert.equal(normalized.lifecycle.state, 'active');
     assert.equal(normalized.lifecycle.startedAt, 1000);
     assert.equal(normalized.lifecycle.lastObservedAt, 1000, 'lastObservedAt should not precede startedAt');
     assert.deepEqual(normalized.identityHistory[0], {
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       model: 'claude-opus-4-6',
       provider: 'anthropic',
       from: 1000,
@@ -143,7 +143,7 @@ describe('RuntimeSessionMetadata', () => {
     const metadata = normalizeRuntimeSessionMetadata(validMetadata());
 
     const updated = appendRuntimeIdentity(metadata, {
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       provider: 'google',
       from: 2000,
@@ -154,7 +154,7 @@ describe('RuntimeSessionMetadata', () => {
     assert.equal(updated.identityHistory.length, 2);
     assert.equal(updated.identityHistory[0].to, 2000, 'previous identity should close at the new start');
     assert.deepEqual(updated.identityHistory[1], {
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       provider: 'google',
       from: 2000,
@@ -169,7 +169,7 @@ describe('RuntimeSessionMetadata', () => {
     assert.throws(
       () =>
         appendRuntimeIdentity(metadata, {
-          catId: 'antigravity',
+          agentId: 'antigravity',
           model: 'gemini-3.1-pro',
           from: 999,
           source: 'trajectory',

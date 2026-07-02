@@ -12,13 +12,13 @@ vi.mock('@/hooks/useCoCreatorConfig', () => ({
   }),
 }));
 
-function makeMsg(id: string, type: 'user' | 'assistant' | 'system', catId?: string): ChatMessageData {
+function makeMsg(id: string, type: 'user' | 'assistant' | 'system', agentId?: string): ChatMessageData {
   return {
     id,
     type,
     content: `Content for ${id}`,
     timestamp: Date.now(),
-    ...(catId ? { catId } : {}),
+    ...(agentId ? { agentId } : {}),
   } as ChatMessageData;
 }
 
@@ -63,27 +63,27 @@ describe('MessageNavigator', () => {
     expect(buttons.length).toBe(3);
   });
 
-  it('applies cat-specific dot colors', () => {
+  it('applies agent-specific dot colors', () => {
     const msgs = [makeMsg('m1', 'user'), makeMsg('m2', 'assistant', 'opus'), makeMsg('m3', 'assistant', 'codex')];
     const html = render(msgs);
 
-    expect(html).toContain('bg-cafe-accent');
+    expect(html).toContain('bg-studio-accent');
     expect(html).toContain('#9B7EBD');
     expect(html).toContain('#5B8C5A');
   });
 
-  it('tolerates variant catIds before /api/cats loads', () => {
+  it('tolerates variant agentIds before /api/agents loads', () => {
     const msgs = [makeMsg('m1', 'user'), makeMsg('m2', 'assistant', 'opus-45'), makeMsg('m3', 'assistant', 'spark')];
     const html = render(msgs);
 
-    // base colors come from useCatData (populated by /api/cats)
+    // base colors come from useAgentData (populated by /api/agents)
     expect(html).toContain('#9B7EBD');
     expect(html).toContain('#5B8C5A');
-    expect(html).toContain('跳转到 布偶猫（opus-45） 的消息');
-    expect(html).toContain('跳转到 缅因猫（spark） 的消息');
+    expect(html).toContain('跳转到 Lead Architect（opus-45） 的消息');
+    expect(html).toContain('跳转到 Code Reviewer（spark） 的消息');
   });
 
-  it('resolves non-hyphen variant catIds during fallback', () => {
+  it('resolves non-hyphen variant agentIds during fallback', () => {
     const msgs = [
       makeMsg('m1', 'user'),
       makeMsg('m2', 'assistant', 'gpt52'),
@@ -92,40 +92,40 @@ describe('MessageNavigator', () => {
     ];
     const html = render(msgs);
 
-    // base colors come from useCatData
+    // base colors come from useAgentData
     expect(html).toContain('#5B8C5A'); // codex
     expect(html).toContain('#9B7EBD'); // opus
     expect(html).toContain('#5B9BD5'); // gemini
 
-    expect(html).toContain('跳转到 缅因猫（gpt52） 的消息');
-    expect(html).toContain('跳转到 布偶猫（sonnet） 的消息');
-    expect(html).toContain('跳转到 暹罗猫（gemini25） 的消息');
+    expect(html).toContain('跳转到 Code Reviewer（gpt52） 的消息');
+    expect(html).toContain('跳转到 Lead Architect（sonnet） 的消息');
+    expect(html).toContain('跳转到 Frontend Designer（gemini25） 的消息');
   });
 
-  it('treats messages with catId as assistant even when type is user', () => {
+  it('treats messages with agentId as assistant even when type is user', () => {
     const msgs = [makeMsg('m1', 'user'), makeMsg('m2', 'user', 'gpt52'), makeMsg('m3', 'assistant', 'codex')];
     const html = render(msgs);
 
-    expect(html).toContain('跳转到 缅因猫（gpt52） 的消息');
+    expect(html).toContain('跳转到 Code Reviewer（gpt52） 的消息');
 
     const ownerLabels = html.match(/跳转到 始皇帝 的消息/g) ?? [];
     expect(ownerLabels.length).toBe(1);
   });
 
-  it('applies dare fallback color and labels before /api/cats loads', () => {
+  it('applies dare fallback color and labels before /api/agents loads', () => {
     const msgs = [makeMsg('m1', 'user'), makeMsg('m2', 'assistant', 'dare'), makeMsg('m3', 'assistant', 'dare-agent')];
     const html = render(msgs);
 
     expect(html).toContain('#D4A76A');
-    expect(html).toContain('跳转到 狸花猫 的消息');
-    expect(html).toContain('跳转到 狸花猫（dare-agent） 的消息');
+    expect(html).toContain('跳转到 Runtime Engineer 的消息');
+    expect(html).toContain('跳转到 Runtime Engineer（dare-agent） 的消息');
   });
 
-  it('applies kimi fallback colors and labels before /api/cats loads', () => {
+  it('applies kimi fallback colors and labels before /api/agents loads', () => {
     const msgs = [makeMsg('m1', 'user'), makeMsg('m2', 'assistant', 'kimi'), makeMsg('m3', 'assistant', 'codex')];
     const html = render(msgs);
 
-    expect(html).toContain('跳转到 梵花猫 的消息');
+    expect(html).toContain('跳转到 Research Analyst 的消息');
   });
 
   it('includes accessibility labels', () => {
@@ -133,7 +133,7 @@ describe('MessageNavigator', () => {
     const html = render(msgs);
 
     expect(html).toContain('跳转到 始皇帝 的消息');
-    expect(html).toContain('跳转到 缅因猫 的消息');
+    expect(html).toContain('跳转到 Code Reviewer 的消息');
   });
 
   it('samples at fixed intervals when messages exceed MAX_DOTS (18)', () => {

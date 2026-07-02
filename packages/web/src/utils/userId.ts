@@ -3,7 +3,7 @@
  * F156 D-1: primary identity is now the HttpOnly session cookie, not this value.
  */
 
-const STORAGE_KEY = 'cat-cafe-userId';
+const STORAGE_KEY = 'agent-studio-userId';
 const DEFAULT_USER = 'default-user';
 
 export function getUserId(): string {

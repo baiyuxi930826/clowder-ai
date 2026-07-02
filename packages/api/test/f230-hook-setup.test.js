@@ -4,14 +4,14 @@
  * Tests the .claude/settings.json writer + hook capture script that
  * funnels Stop/PostToolUse events into a sidecar jsonl.
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { setupHookInfrastructure } from '../dist/domains/cats/services/agents/providers/pty/hook-setup.js';
+import { setupHookInfrastructure } from '../dist/domains/agents/services/agents/providers/pty/hook-setup.js';
 
 function makeTmpCwd() {
   return mkdtempSync(join(tmpdir(), `hook-test-${process.pid}-`));
@@ -95,7 +95,7 @@ test('hook setup: capture script reads stdin and appends to sidecar', async () =
   const result = await setupHookInfrastructure(tmpCwd, sidecarPath);
   try {
     const testData = JSON.stringify({ hook_event_name: 'Stop', session_id: 'test-1', last_assistant_message: 'hello' });
-    runHookCapture(result, testData, { ...process.env, CAT_CAFE_HOOK_SIDECAR: sidecarPath });
+    runHookCapture(result, testData, { ...process.env, AGENT_STUDIO_HOOK_SIDECAR: sidecarPath });
     assert.ok(existsSync(sidecarPath), 'sidecar file must be created');
     const lines = readFileSync(sidecarPath, 'utf8').trim().split('\n');
     assert.equal(lines.length, 1);
@@ -114,8 +114,8 @@ test('hook setup: capture script appends multiple events', async () => {
   try {
     const event1 = JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Read' });
     const event2 = JSON.stringify({ hook_event_name: 'Stop', last_assistant_message: 'done' });
-    runHookCapture(result, event1, { ...process.env, CAT_CAFE_HOOK_SIDECAR: sidecarPath });
-    runHookCapture(result, event2, { ...process.env, CAT_CAFE_HOOK_SIDECAR: sidecarPath });
+    runHookCapture(result, event1, { ...process.env, AGENT_STUDIO_HOOK_SIDECAR: sidecarPath });
+    runHookCapture(result, event2, { ...process.env, AGENT_STUDIO_HOOK_SIDECAR: sidecarPath });
     const lines = readFileSync(sidecarPath, 'utf8').trim().split('\n');
     assert.equal(lines.length, 2);
     assert.equal(JSON.parse(lines[0]).hook_event_name, 'PostToolUse');
@@ -170,7 +170,7 @@ test('hook setup: capture script injects CLAUDE_CODE_ENTRYPOINT into sidecar JSO
     const testData = JSON.stringify({ hook_event_name: 'Stop', session_id: 'test-ep' });
     runHookCapture(result, testData, {
       ...process.env,
-      CAT_CAFE_HOOK_SIDECAR: sidecarPath,
+      AGENT_STUDIO_HOOK_SIDECAR: sidecarPath,
       CLAUDE_CODE_ENTRYPOINT: 'cli',
     });
     const lines = readFileSync(sidecarPath, 'utf8').trim().split('\n');
@@ -190,7 +190,7 @@ test('hook setup: capture script omits _cc_entrypoint when env var is unset', as
   const result = await setupHookInfrastructure(tmpCwd, sidecarPath);
   try {
     const testData = JSON.stringify({ hook_event_name: 'Stop', session_id: 'test-noep' });
-    const env = { ...process.env, CAT_CAFE_HOOK_SIDECAR: sidecarPath };
+    const env = { ...process.env, AGENT_STUDIO_HOOK_SIDECAR: sidecarPath };
     delete env.CLAUDE_CODE_ENTRYPOINT;
     runHookCapture(result, testData, env);
     const lines = readFileSync(sidecarPath, 'utf8').trim().split('\n');
@@ -214,7 +214,7 @@ test('hook setup: capture script preserves valid JSON with enrichment on complex
     });
     runHookCapture(result, testData, {
       ...process.env,
-      CAT_CAFE_HOOK_SIDECAR: sidecarPath,
+      AGENT_STUDIO_HOOK_SIDECAR: sidecarPath,
       CLAUDE_CODE_ENTRYPOINT: 'cli',
     });
     const parsed = JSON.parse(readFileSync(sidecarPath, 'utf8').trim());

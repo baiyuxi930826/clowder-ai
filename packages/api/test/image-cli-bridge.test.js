@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 const { appendLocalImagePathHints, buildImageMediaItems, buildLocalImagePathHints, collectImageAccessDirectories } =
-  await import('../dist/domains/cats/services/agents/providers/image-cli-bridge.js');
+  await import('../dist/domains/agents/services/agents/providers/image-cli-bridge.js');
 
 test('buildLocalImagePathHints returns empty string for no images', () => {
   assert.equal(buildLocalImagePathHints([]), '');

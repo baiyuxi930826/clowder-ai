@@ -15,7 +15,7 @@ decision_id: ADR-020
 
 ## Context
 
-Cat Café 需要一个记忆系统，让猫猫能：
+Agent Studio 需要一个记忆系统，让智能体能：
 1. 搜索项目知识（feature specs、决策、教训、对话历史）
 2. 跨语言搜索（英文 query 命中中文文档）
 3. 自动生成 thread 摘要（不靠人工）
@@ -37,7 +37,7 @@ Cat Café 需要一个记忆系统，让猫猫能：
 用户消息 (飞书/Telegram/Hub)
   │
   ▼
-Connector Binding          外部 chat → Cat Café thread 的映射
+Connector Binding          外部 chat → Agent Studio thread 的映射
   connector:{id}:{externalChat} → threadId
   │
   ▼
@@ -45,11 +45,11 @@ Thread                     所有猫共享的"聊天室"
   title · participants · features · threadMemory
   消息归属单元, 摘要归属单元
   │
-  ├──→ Session Chain (opus)    每只猫在每个 thread 的独立链
-  │    seq: 0 → 1 → 2 → ...   按 catId × threadId 组织
+  ├──→ Session Chain (opus)    每个智能体在每个 thread 的独立链
+  │    seq: 0 → 1 → 2 → ...   按 agentId × threadId 组织
   │    ↓
   │    Active Slot             每猫每 thread 最多 1 个 active session
-  │    session-active:{catId}:{threadId} → sessionId
+  │    session-active:{agentId}:{threadId} → sessionId
   │    ↓
   │    CLI Resume              Claude Code --resume 的映射
   │    session-cli:{cliSessionId} → sessionId
@@ -59,7 +59,7 @@ Thread                     所有猫共享的"聊天室"
 
 **关键关系**：
 - **Thread** 是共享语义单元（摘要/搜索/消息都归 thread）
-- **Session Chain** 是 per-cat 运行时单元（恢复/审计/事件下钻）
+- **Session Chain** 是 per-agent 运行时单元（恢复/审计/事件下钻）
 - **两层不混**（KD-41：多猫 session 有重合，不重复摘要）
 
 ### 2. 检索架构 — 三种独立路径 (KD-44)
@@ -67,7 +67,7 @@ Thread                     所有猫共享的"聊天室"
 | 模式 | 路径 | 适用场景 |
 |------|------|---------|
 | **lexical** | FTS5 BM25 全文搜索 | Feature ID、精确术语（F042, Redis） |
-| **semantic** | 向量 NN（vec0 nearest-neighbor）→ hydrate evidence_docs | 跨语言（"cat naming" → "猫名故事"）、同义表达 |
+| **semantic** | 向量 NN（vec0 nearest-neighbor）→ hydrate evidence_docs | 跨语言（"agent naming" → "猫名故事"）、同义表达 |
 | **hybrid** | BM25 召回 + 向量 NN 召回 → RRF 融合（k=60） | **推荐日常使用** |
 
 每种模式有独立的召回路径（KD-44）：
@@ -185,7 +185,7 @@ ANTHROPIC_PROXY_ENABLED=1 → 本地反代 :9877（调度器自动读 proxy-upst
 ## Consequences
 
 ### 正面
-- 猫猫搜 "cat naming origin" 第一条就是花名册（中英混搜桥接）
+- 智能体搜 "agent naming origin" 第一条就是花名册（中英混搜桥接）
 - 380+ thread 自动生成 abstractive summary，不靠人工
 - 新猫/新 session 启动时自带项目上下文（SessionBootstrap auto-recall）
 - 五个概念关系清晰，端到端流转有文档

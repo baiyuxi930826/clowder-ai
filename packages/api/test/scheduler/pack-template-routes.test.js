@@ -56,8 +56,8 @@ describe('Pack Template Routes (AC-D3)', () => {
   });
 
   const validPayload = {
-    templateId: 'pack:quant-cats:morning-digest',
-    packId: 'quant-cats',
+    templateId: 'pack:quant-agents:morning-digest',
+    packId: 'quant-agents',
     label: 'Morning Digest',
     description: 'Summarize overnight market moves',
     category: 'signal',

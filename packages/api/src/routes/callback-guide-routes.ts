@@ -10,9 +10,9 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { getProjectResolvedCats } from '../config/resolved-cats.js';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { getProjectResolvedAgents } from '../config/resolved-agents.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { GuideLifecycleService } from '../domains/guides/GuideLifecycleService.js';
 import { createGuideStoreBridge, type IGuideSessionStore } from '../domains/guides/GuideSessionRepository.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
@@ -85,7 +85,7 @@ export async function registerCallbackGuideRoutes(
       const thread = await Promise.resolve(deps.threadStore.get(threadId));
       const projectRoot =
         thread?.projectPath && thread.projectPath !== 'default' ? thread.projectPath : resolveActiveProjectRoot();
-      return { memberCardCount: Object.keys(getProjectResolvedCats(projectRoot)).length };
+      return { memberCardCount: Object.keys(getProjectResolvedAgents(projectRoot)).length };
     });
 
   const getAvailableGuidesResponse = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -121,7 +121,7 @@ export async function registerCallbackGuideRoutes(
       status,
       currentStep,
       userId: record.userId,
-      catId: record.catId,
+      agentId: record.agentId,
     });
     if (result.ok) return { guideState: result.guideState };
     reply.status(result.code);

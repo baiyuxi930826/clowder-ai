@@ -4,7 +4,7 @@
  * F054: Story Export Page
  *
  * Renders story cards using the same visual style as real ChatMessage bubbles.
- * Designed for screenshots / long-image export for social media (小红薯).
+ * Designed for screenshots / long-image export.
  *
  * Usage: /story-export
  */
@@ -12,10 +12,10 @@
 import { useState } from 'react';
 import { MarkdownContent } from '@/components/MarkdownContent';
 import { hexToRgba } from '@/lib/color-utils';
-import { CAT_STYLES, STORY_CARDS, type StoryCard as StoryCardType, type StoryMessage } from './story-data';
+import { AGENT_STYLES, STORY_CARDS, type StoryCard as StoryCardType, type StoryMessage } from './story-data';
 
 function StoryBubble({ msg }: { msg: StoryMessage }) {
-  const style = CAT_STYLES[msg.speaker];
+  const style = AGENT_STYLES[msg.speaker];
   const isUser = msg.speaker === 'user';
   const [thinkingExpanded, setThinkingExpanded] = useState(true); // default expanded for export
 
@@ -33,7 +33,7 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
     <div className={`flex gap-2 mb-4 items-start ${isUser ? 'flex-row-reverse' : ''}`}>
       {/* Avatar */}
       <div
-        className="rounded-full ring-2 overflow-hidden flex-shrink-0 bg-cafe-surface-elevated flex items-center justify-center"
+        className="rounded-full ring-2 overflow-hidden flex-shrink-0 bg-studio-surface-elevated flex items-center justify-center"
         style={{
           width: 32,
           height: 32,
@@ -61,7 +61,7 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
             <div className="mb-1">
               <button
                 onClick={() => setThinkingExpanded((v) => !v)}
-                className="flex items-center gap-1.5 text-xs text-cafe-secondary hover:text-cafe-secondary transition-colors mb-1"
+                className="flex items-center gap-1.5 text-xs text-studio-secondary hover:text-studio-secondary transition-colors mb-1"
               >
                 <span
                   className="text-micro"
@@ -73,10 +73,10 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
                 >
                   &#9654;
                 </span>
-                <span>&#128173; 心里话</span>
+                <span>分析记录</span>
               </button>
               {thinkingExpanded && (
-                <div className="border-l-2 border-cafe pl-3 opacity-80">
+                <div className="border-l-2 border-studio pl-3 opacity-80">
                   <MarkdownContent content={msg.thinking} className={style.font} />
                 </div>
               )}
@@ -88,13 +88,13 @@ function StoryBubble({ msg }: { msg: StoryMessage }) {
 
         {/* Annotation */}
         {msg.annotation && (
-          <div className={`mt-1 text-xs text-cafe-muted ${isUser ? 'text-right' : ''}`}>{msg.annotation}</div>
+          <div className={`mt-1 text-xs text-studio-muted ${isUser ? 'text-right' : ''}`}>{msg.annotation}</div>
         )}
         {/* Reaction row */}
         {msg.reactions && (
           <div className={`mt-1 flex gap-1 ${isUser ? 'justify-end' : ''}`}>
             {msg.reactions.map((r, ri) => (
-              <span key={ri} className="text-xs bg-cafe-surface-elevated rounded-full px-1.5 py-0.5">
+              <span key={ri} className="text-xs bg-studio-surface-elevated rounded-full px-1.5 py-0.5">
                 {r}
               </span>
             ))}
@@ -120,10 +120,10 @@ function StoryCardView({ card, index }: { card: StoryCardType; index: number }) 
     <div className="mb-8">
       {/* Card divider / header */}
       <div className="mb-6 text-center">
-        <div className="text-xs text-cafe-muted mb-1">#{index + 1}</div>
-        <h2 className="text-xl font-bold text-cafe">{card.title}</h2>
-        {card.subtitle && <p className="text-sm text-cafe-secondary mt-1">{card.subtitle}</p>}
-        <div className="mt-3 mx-auto w-16 h-0.5 bg-cafe-surface rounded-full" />
+        <div className="text-xs text-studio-muted mb-1">#{index + 1}</div>
+        <h2 className="text-xl font-bold text-studio">{card.title}</h2>
+        {card.subtitle && <p className="text-sm text-studio-secondary mt-1">{card.subtitle}</p>}
+        <div className="mt-3 mx-auto w-16 h-0.5 bg-studio-surface rounded-full" />
       </div>
 
       {/* Messages */}
@@ -138,12 +138,12 @@ function StoryCardView({ card, index }: { card: StoryCardType; index: number }) 
 
 export default function StoryExportPage() {
   return (
-    <div className="min-h-screen bg-cafe-surface-elevated">
+    <div className="min-h-screen bg-studio-surface-elevated">
       {/* Header */}
-      <div className="bg-cafe-surface border-b border-cafe py-6 text-center">
-        <h1 className="text-2xl font-bold text-cafe">猫猫杀名场面集锦</h1>
-        <p className="text-sm text-cafe-secondary mt-1">当 AI 猫猫们互相贴标签猜词 · 一个co-creator的恶趣味编年史</p>
-        <p className="text-xs text-cafe-muted mt-2">七届 · 三只猫 · 无数名场面</p>
+      <div className="bg-studio-surface border-b border-studio py-6 text-center">
+        <h1 className="text-2xl font-bold text-studio">开发团队协作案例</h1>
+        <p className="text-sm text-studio-secondary mt-1">Baiyuxi Agent Studio 的角色协作与复盘导出</p>
+        <p className="text-xs text-studio-muted mt-2">计划、审查、设计、交付</p>
       </div>
 
       {/* Cards */}
@@ -153,9 +153,9 @@ export default function StoryExportPage() {
         ))}
 
         {/* Footer */}
-        <div className="text-center py-8 border-t border-cafe mt-4">
-          <p className="text-sm text-cafe-secondary">Clowder AI</p>
-          <p className="text-xs text-cafe-muted mt-1">三只 AI 猫猫 + 一个恶趣味co-creator</p>
+        <div className="text-center py-8 border-t border-studio mt-4">
+          <p className="text-sm text-studio-secondary">Baiyuxi Agent Studio</p>
+          <p className="text-xs text-studio-muted mt-1">个人开发团队 agent 工作台</p>
         </div>
       </div>
     </div>

@@ -10,7 +10,7 @@ import { lstat, mkdir, rm, symlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 
-import { type CapabilityEntry, type MountRules, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { type CapabilityEntry, type MountRules, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import { readCapabilitiesConfig, writeCapabilitiesConfig } from '../config/capabilities/capability-orchestrator.js';
 import { buildSkillMountTargets } from '../utils/skill-mount.js';
 import { parseManifestSkillMeta, readSkillMeta } from './skill-meta.js';
@@ -27,7 +27,7 @@ export interface AddSkillOptions {
   mountRules: MountRules;
   /** Plugin ID — present for plugin-provided skills. */
   pluginId?: string;
-  /** Capability entry ID in config. Defaults to skillName for cat-cafe skills.
+  /** Capability entry ID in config. Defaults to skillName for agent-studio skills.
    *  Plugin skills use namespaced IDs (e.g. `plugin:foo:my-skill`). */
   capabilityId?: string;
   /** Mount to specific mount points only; undefined = all active mount points. */
@@ -85,7 +85,7 @@ function findSkillEntry(
     (c) =>
       c.type === 'skill' &&
       c.id === capabilityId &&
-      c.source === 'cat-cafe' &&
+      c.source === 'agent-studio' &&
       (pluginId ? c.pluginId === pluginId : !c.pluginId),
   );
 }
@@ -192,7 +192,7 @@ export interface SkillInfo {
 }
 
 /**
- * List all cat-cafe managed skills configured for a project.
+ * List all agent-studio managed skills configured for a project.
  *
  * Pure config read — no filesystem checks. Consumers that need mount
  * status should call `classifyMountPath` per mount point themselves.
@@ -202,7 +202,7 @@ export async function listSkills(projectRoot: string): Promise<SkillInfo[]> {
   if (!config) return [];
 
   return config.capabilities
-    .filter((c) => c.type === 'skill' && c.source === 'cat-cafe')
+    .filter((c) => c.type === 'skill' && c.source === 'agent-studio')
     .map((c) => ({
       id: c.id,
       enabled: c.enabled ?? false,
@@ -241,7 +241,7 @@ export async function addSkill(
       id: capId,
       type: 'skill',
       enabled,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       ...(pluginId ? { pluginId } : {}),
       ...(opts.mountPaths ? { mountPaths: [...opts.mountPaths] } : {}),
     });

@@ -5,10 +5,10 @@ import { ContextHealthBar } from '../ContextHealthBar';
 
 Object.assign(globalThis as Record<string, unknown>, { React });
 
-function render(catId: string, health: Partial<React.ComponentProps<typeof ContextHealthBar>['health']> = {}): string {
+function render(agentId: string, health: Partial<React.ComponentProps<typeof ContextHealthBar>['health']> = {}): string {
   return renderToStaticMarkup(
     React.createElement(ContextHealthBar, {
-      catId,
+      agentId,
       health: {
         usedTokens: 60000,
         windowTokens: 150000,
@@ -23,12 +23,12 @@ function render(catId: string, health: Partial<React.ComponentProps<typeof Conte
 }
 
 describe('ContextHealthBar family variant colors', () => {
-  it('uses maine-coon green shade for gpt52', () => {
+  it('uses code-reviewer green shade for gpt52', () => {
     const html = render('gpt52');
     expect(html).toContain('var(--color-gpt52-primary)');
   });
 
-  it('uses ragdoll purple shade for sonnet', () => {
+  it('uses lead-architect purple shade for sonnet', () => {
     const html = render('sonnet');
     expect(html).toContain('var(--color-sonnet-primary)');
   });

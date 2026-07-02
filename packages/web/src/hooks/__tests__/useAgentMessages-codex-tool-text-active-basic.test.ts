@@ -10,7 +10,7 @@ const THREAD = 'thread-1';
 function tool(parent: string, ts: number, turn?: string) {
   return {
     type: 'tool_use' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: THREAD,
     toolName: 'shell',
     toolInput: { command: 'rg --files' },
@@ -23,7 +23,7 @@ function tool(parent: string, ts: number, turn?: string) {
 function text(parent: string, content: string, ts: number, turn?: string) {
   return {
     type: 'text' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: THREAD,
     content,
     origin: 'stream' as const,
@@ -36,9 +36,9 @@ function text(parent: string, content: string, ts: number, turn?: string) {
 function invocationCreated(parent: string, turn: string, ts = 1050) {
   return {
     type: 'system_info' as const,
-    catId: 'codex' as const,
+    agentId: 'codex' as const,
     threadId: THREAD,
-    content: JSON.stringify({ type: 'invocation_created', catId: 'codex', invocationId: turn }),
+    content: JSON.stringify({ type: 'invocation_created', agentId: 'codex', invocationId: turn }),
     invocationId: parent,
     turnInvocationId: turn,
     timestamp: ts,
@@ -53,7 +53,7 @@ describe('Codex active path — tool work-log + text converge', () => {
     const TURN = 'turn-inv-codex';
 
     useChatStore.setState({
-      catInvocations: { codex: { invocationId: PARENT, turnInvocationId: TURN } },
+      agentInvocations: { codex: { invocationId: PARENT, turnInvocationId: TURN } },
     });
 
     harness.render();
@@ -71,7 +71,7 @@ describe('Codex active path — tool work-log + text converge', () => {
     const TURN = 'turn-inv-codex';
 
     useChatStore.setState({
-      catInvocations: { codex: { invocationId: PARENT, turnInvocationId: TURN } },
+      agentInvocations: { codex: { invocationId: PARENT, turnInvocationId: TURN } },
     });
 
     harness.render();
@@ -79,7 +79,7 @@ describe('Codex active path — tool work-log + text converge', () => {
     harness.send(text(PARENT, '先看一下。', 1050, TURN));
     harness.send({
       ...tool(PARENT, 1100, TURN),
-      toolInput: { command: 'cat foo' },
+      toolInput: { command: 'agent foo' },
     });
     harness.send(text(PARENT, '结论是这样的，详细说明……', 1150, TURN));
 
@@ -120,7 +120,7 @@ describe('Codex active path — tool work-log + text converge', () => {
 
     harness.send({
       type: 'system_info' as const,
-      catId: 'codex' as const,
+      agentId: 'codex' as const,
       threadId: THREAD,
       content: JSON.stringify({
         type: 'invocation_usage',

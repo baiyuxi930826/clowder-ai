@@ -22,10 +22,10 @@ function mockTask(pr, overrides = {}) {
     threadId: pr.threadId ?? 't-default',
     subjectKey: `pr:${pr.repoFullName}#${pr.prNumber}`,
     title: `PR ${pr.repoFullName}#${pr.prNumber}`,
-    ownerCatId: pr.catId ?? 'opus',
+    ownerAgentId: pr.agentId ?? 'opus',
     status: 'todo',
     why: '',
-    createdBy: pr.catId ?? 'opus',
+    createdBy: pr.agentId ?? 'opus',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     userId: pr.userId ?? 'u-default',
@@ -95,7 +95,7 @@ function stubRouter(kind = 'notified') {
           return {
             kind: 'notified',
             threadId: tracking.threadId,
-            catId: tracking.catId,
+            agentId: tracking.agentId,
             messageId: 'msg-1',
             content: 'feedback msg',
           };
@@ -110,7 +110,7 @@ function stubRouter(kind = 'notified') {
 describe('#949: MR review thread rotation', () => {
   it('increments completedReviewCount after successful delivery', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
-    const task = mockTask({ repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-1', userId: 'u-1' });
+    const task = mockTask({ repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-1', userId: 'u-1' });
     const store = mockTaskStore([task]);
     const { router } = stubRouter();
     const spec = createReviewFeedbackTaskSpec({
@@ -136,7 +136,7 @@ describe('#949: MR review thread rotation', () => {
   it('rotates to a fresh thread when completedReviewCount reaches maxReviewsPerThread', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const task = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-saturated', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-saturated', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 0, lastDecisionCursor: 0, completedReviewCount: 3 },
@@ -183,7 +183,7 @@ describe('#949: MR review thread rotation', () => {
   it('does NOT rotate when completedReviewCount is below threshold', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const task = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-ok', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-ok', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 0, lastDecisionCursor: 0, completedReviewCount: 1 },
@@ -222,7 +222,7 @@ describe('#949: MR review thread rotation', () => {
   it('defaults maxReviewsPerThread to 3 when not specified', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const task = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-default', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-default', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 0, lastDecisionCursor: 0, completedReviewCount: 3 },
@@ -255,7 +255,7 @@ describe('#949: MR review thread rotation', () => {
   it('does not rotate when threadStore is not provided (graceful degradation)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const task = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-no-store', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-no-store', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 0, lastDecisionCursor: 0, completedReviewCount: 10 },
@@ -286,7 +286,7 @@ describe('#949: MR review thread rotation', () => {
   it('new thread title includes PR context for traceability', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const task = mockTask(
-      { repoFullName: 'org/repo', prNumber: 99, catId: 'sonnet', threadId: 'th-old', userId: 'u-1' },
+      { repoFullName: 'org/repo', prNumber: 99, agentId: 'sonnet', threadId: 'th-old', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 0, lastDecisionCursor: 0, completedReviewCount: 3 },
@@ -322,9 +322,9 @@ describe('#949: MR review thread rotation', () => {
 
   it('preserves projectPath from original thread when rotating (cloud P1)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
-    const originalProjectPath = '/home/user/cat-cafe';
+    const originalProjectPath = '/home/user/agent-studio';
     const task = mockTask(
-      { repoFullName: 'owner/repo', prNumber: 42, catId: 'opus', threadId: 'th-with-project', userId: 'u-1' },
+      { repoFullName: 'owner/repo', prNumber: 42, agentId: 'opus', threadId: 'th-with-project', userId: 'u-1' },
       {
         automationState: {
           review: { lastCommentCursor: 0, lastDecisionCursor: 0, completedReviewCount: 3 },
@@ -369,7 +369,7 @@ describe('#949: Verdict-without-pass suppression for connector source', () => {
   it('connector-sourced invocation (verdictPassWarningEnabled=false) skips verdict warning', async () => {
     // This test documents the expected behavior:
     // When route-serial processes a connector-sourced invocation, it should NOT
-    // emit the [球权提醒] warning even if the cat's output contains a verdict keyword.
+    // emit the [球权提醒] warning even if the agent's output contains a verdict keyword.
     //
     // P2 fix: uses verdictPassWarningEnabled (not frustrationAutoIssueEligible) so
     // that A2A/multi-mention callbacks still get verdict-pass handoff guards.
@@ -378,7 +378,7 @@ describe('#949: Verdict-without-pass suppression for connector source', () => {
     // We test the verdict-detect module directly to establish the baseline.
 
     const { shouldWarnVerdictWithoutPass } = await import(
-      '../../dist/domains/cats/services/agents/routing/verdict-detect.js'
+      '../../dist/domains/agents/services/agents/routing/verdict-detect.js'
     );
 
     // A typical MR review completion output — contains verdict keyword "LGTM"
@@ -386,14 +386,14 @@ describe('#949: Verdict-without-pass suppression for connector source', () => {
 
 检视结果: **LGTM ✅**
 
-[布偶猫 Sonnet (claude-sonnet-4-6) 🐾]`;
+[Lead Architect Sonnet (claude-sonnet-4-6) 🐾]`;
 
     // Without any ball-pass, the function SHOULD trigger (baseline)
     const shouldWarn = shouldWarnVerdictWithoutPass({
       text: reviewOutput,
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
     });
     assert.equal(shouldWarn, true, 'baseline: verdict without pass should trigger warning');
 

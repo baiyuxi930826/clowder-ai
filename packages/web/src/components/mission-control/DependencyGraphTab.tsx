@@ -1,6 +1,6 @@
 'use client';
 
-import { type BacklogItem, type BacklogStatus } from '@cat-cafe/shared';
+import { type BacklogItem, type BacklogStatus } from '@agent-studio/shared';
 import { Handle, type Node, type NodeProps, Position, ReactFlow, useEdgesState, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -41,9 +41,9 @@ function FeatureNode({ data }: NodeProps<Node<FeatureNodeData>>) {
       <Handle type="target" position={Position.Top} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" />
       <div className="flex items-center gap-1.5">
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.dot }} />
-        <span className="text-xs font-bold text-cafe-secondary">{data.featureId}</span>
+        <span className="text-xs font-bold text-studio-secondary">{data.featureId}</span>
       </div>
-      <p className="mt-1 line-clamp-2 text-xs leading-snug text-cafe-secondary">{data.name}</p>
+      <p className="mt-1 line-clamp-2 text-xs leading-snug text-studio-secondary">{data.name}</p>
       <Handle type="source" position={Position.Bottom} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" />
     </div>
   );
@@ -102,7 +102,7 @@ export function DependencyGraphTab({ items }: DependencyGraphTabProps) {
   if (allRecords.length === 0) {
     return (
       <div
-        className="flex items-center justify-center py-12 text-sm text-cafe-secondary"
+        className="flex items-center justify-center py-12 text-sm text-studio-secondary"
         data-testid="mc-dep-graph-empty"
       >
         暂无 Feature 依赖数据
@@ -122,8 +122,8 @@ export function DependencyGraphTab({ items }: DependencyGraphTabProps) {
               onClick={() => setScope(s)}
               className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                 scope === s
-                  ? 'bg-[var(--console-active-bg)] font-semibold text-cafe'
-                  : 'bg-[var(--console-hover-bg)] text-cafe-secondary hover:bg-[var(--console-active-bg)]'
+                  ? 'bg-[var(--console-active-bg)] font-semibold text-studio'
+                  : 'bg-[var(--console-hover-bg)] text-studio-secondary hover:bg-[var(--console-active-bg)]'
               }`}
               data-testid={`mc-dep-scope-${s}`}
             >
@@ -131,7 +131,7 @@ export function DependencyGraphTab({ items }: DependencyGraphTabProps) {
             </button>
           ))}
         </div>
-        <span className="text-xs text-cafe-secondary" data-testid="mc-dep-stats">
+        <span className="text-xs text-studio-secondary" data-testid="mc-dep-stats">
           {filtered.length} 个 Feature / {layouted.edges.length} 条依赖
         </span>
       </div>
@@ -142,7 +142,7 @@ export function DependencyGraphTab({ items }: DependencyGraphTabProps) {
         <LegendDot color="var(--mc-status-dispatched-dot)" label="执行中" />
         <LegendDot color="var(--mc-status-done-dot)" label="已完成" />
         <LegendDot color="var(--mc-status-open-dot)" label="待建议" />
-        <span className="text-xs text-cafe-secondary">
+        <span className="text-xs text-studio-secondary">
           <span style={{ color: EDGE_STYLES.evolved.stroke }}>── 演化</span>
           {' · '}
           <span style={{ color: EDGE_STYLES.blocked.stroke }}>- - 阻塞</span>
@@ -153,7 +153,7 @@ export function DependencyGraphTab({ items }: DependencyGraphTabProps) {
 
       {/* DAG graph or empty state */}
       {filtered.length === 0 ? (
-        <div className="flex items-center justify-center rounded-xl bg-[var(--console-card-bg)] shadow-[0_8px_22px_rgba(43,33,26,0.04)] py-16 text-sm text-cafe-secondary">
+        <div className="flex items-center justify-center rounded-xl bg-[var(--console-card-bg)] shadow-[0_8px_22px_rgba(43,33,26,0.04)] py-16 text-sm text-studio-secondary">
           当前筛选无有依赖关系的 Feature — 尝试切换到「全部」或刷新依赖数据
         </div>
       ) : (
@@ -194,7 +194,7 @@ function NodeDetailPanel({ data, onClose }: { data: FeatureNodeData; onClose: ()
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-full" style={{ backgroundColor: colors.dot }} />
-          <span className="text-sm font-bold text-cafe-secondary">{data.featureId}</span>
+          <span className="text-sm font-bold text-studio-secondary">{data.featureId}</span>
           <span
             className="rounded-md px-1.5 py-0.5 text-micro font-medium"
             style={{ backgroundColor: colors.bg, color: colors.border }}
@@ -202,27 +202,27 @@ function NodeDetailPanel({ data, onClose }: { data: FeatureNodeData; onClose: ()
             {STATUS_LABEL[data.status]}
           </span>
         </div>
-        <button type="button" onClick={onClose} className="text-xs text-cafe-secondary hover:text-cafe-secondary">
+        <button type="button" onClick={onClose} className="text-xs text-studio-secondary hover:text-studio-secondary">
           ✕
         </button>
       </div>
-      <p className="mt-1 text-xs text-cafe-secondary">{data.name}</p>
+      <p className="mt-1 text-xs text-studio-secondary">{data.name}</p>
       {data.evolvedFrom.length > 0 && (
         <div className="mt-2">
-          <span className="text-micro font-medium text-cafe-secondary">演化自：</span>
+          <span className="text-micro font-medium text-studio-secondary">演化自：</span>
           <span className="text-xs text-[var(--semantic-info)]">{data.evolvedFrom.join(', ')}</span>
         </div>
       )}
       {data.blockedBy.length > 0 && (
         <div className="mt-1">
-          <span className="text-micro font-medium text-cafe-secondary">被阻塞：</span>
+          <span className="text-micro font-medium text-studio-secondary">被阻塞：</span>
           <span className="text-xs text-conn-red-text">{data.blockedBy.join(', ')}</span>
         </div>
       )}
       {data.related.length > 0 && (
         <div className="mt-1">
-          <span className="text-micro font-medium text-cafe-secondary">关联：</span>
-          <span className="text-xs text-cafe-secondary">{data.related.join(', ')}</span>
+          <span className="text-micro font-medium text-studio-secondary">关联：</span>
+          <span className="text-xs text-studio-secondary">{data.related.join(', ')}</span>
         </div>
       )}
     </div>
@@ -233,7 +233,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <span className="flex items-center gap-1">
       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
-      <span className="text-xs text-cafe-secondary">{label}</span>
+      <span className="text-xs text-studio-secondary">{label}</span>
     </span>
   );
 }

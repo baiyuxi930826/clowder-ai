@@ -1,6 +1,6 @@
 /**
  * F8: Token usage integration tests
- * Verifies that setCatInvocation correctly stores and merges TokenUsage data,
+ * Verifies that setAgentInvocation correctly stores and merges TokenUsage data,
  * simulating what useAgentMessages does when receiving invocation_usage events.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -9,16 +9,16 @@ import { useChatStore } from '@/stores/chatStore';
 describe('F8: chatStore token usage', () => {
   beforeEach(() => {
     useChatStore.getState().clearMessages();
-    useChatStore.getState().clearCatStatuses();
+    useChatStore.getState().clearAgentStatuses();
   });
 
-  it('setCatInvocation stores usage data for a cat', () => {
+  it('setAgentInvocation stores usage data for a agent', () => {
     const store = useChatStore.getState();
-    store.setCatInvocation('opus', {
+    store.setAgentInvocation('opus', {
       usage: { inputTokens: 1000, outputTokens: 500, costUsd: 0.03 },
     });
 
-    const info = useChatStore.getState().catInvocations.opus;
+    const info = useChatStore.getState().agentInvocations.opus;
     expect(info).toBeDefined();
     expect(info?.usage).toEqual({
       inputTokens: 1000,
@@ -27,27 +27,27 @@ describe('F8: chatStore token usage', () => {
     });
   });
 
-  it('setCatInvocation merges usage with existing invocation info', () => {
+  it('setAgentInvocation merges usage with existing invocation info', () => {
     const store = useChatStore.getState();
 
     // First: session_started metrics
-    store.setCatInvocation('opus', {
+    store.setAgentInvocation('opus', {
       sessionId: 'sess-1',
       invocationId: 'inv-1',
       startedAt: 1000,
     });
 
     // Second: invocation_complete metrics
-    store.setCatInvocation('opus', {
+    store.setAgentInvocation('opus', {
       durationMs: 4500,
     });
 
     // Third: invocation_usage
-    store.setCatInvocation('opus', {
+    store.setAgentInvocation('opus', {
       usage: { inputTokens: 2000, outputTokens: 800, cacheReadTokens: 1500 },
     });
 
-    const info = useChatStore.getState().catInvocations.opus;
+    const info = useChatStore.getState().agentInvocations.opus;
     expect(info).toBeDefined();
     expect(info?.sessionId).toBe('sess-1');
     expect(info?.invocationId).toBe('inv-1');
@@ -65,7 +65,7 @@ describe('F8: chatStore token usage', () => {
     store.addMessage({
       id: 'msg-1',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       timestamp: 1000,
       metadata: { provider: 'anthropic', model: 'claude-opus-4-6' },
@@ -73,7 +73,7 @@ describe('F8: chatStore token usage', () => {
     store.addMessage({
       id: 'msg-2',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'world',
       timestamp: 2000,
       metadata: { provider: 'anthropic', model: 'claude-opus-4-6' },
@@ -88,22 +88,22 @@ describe('F8: chatStore token usage', () => {
     expect(msgs[1].metadata?.usage).toBeUndefined();
   });
 
-  it('stores usage for multiple cats independently', () => {
+  it('stores usage for multiple agents independently', () => {
     const store = useChatStore.getState();
 
-    store.setCatInvocation('opus', {
+    store.setAgentInvocation('opus', {
       usage: { inputTokens: 1000, outputTokens: 500, costUsd: 0.03 },
     });
-    store.setCatInvocation('codex', {
+    store.setAgentInvocation('codex', {
       usage: { inputTokens: 200, outputTokens: 100, cacheReadTokens: 50 },
     });
-    store.setCatInvocation('gemini', {
+    store.setAgentInvocation('gemini', {
       usage: { totalTokens: 150 },
     });
 
     const state = useChatStore.getState();
-    expect(state.catInvocations.opus?.usage?.costUsd).toBe(0.03);
-    expect(state.catInvocations.codex?.usage?.inputTokens).toBe(200);
-    expect(state.catInvocations.gemini?.usage?.totalTokens).toBe(150);
+    expect(state.agentInvocations.opus?.usage?.costUsd).toBe(0.03);
+    expect(state.agentInvocations.codex?.usage?.inputTokens).toBe(200);
+    expect(state.agentInvocations.gemini?.usage?.totalTokens).toBe(150);
   });
 });

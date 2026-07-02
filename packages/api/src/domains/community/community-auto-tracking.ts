@@ -13,9 +13,9 @@
  *   - Pure: zero direct IO outside injected parameters (no Redis, no HTTP)
  */
 
-import type { CatId, CommunityEvent } from '@cat-cafe/shared';
-import { createCatId } from '@cat-cafe/shared';
-import type { ITaskStore } from '../cats/services/stores/ports/TaskStore.js';
+import type { AgentId, CommunityEvent } from '@agent-studio/shared';
+import { createAgentId } from '@agent-studio/shared';
+import type { ITaskStore } from '../agents/services/stores/ports/TaskStore.js';
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -64,10 +64,10 @@ export async function registerRoutingTracking(
 
   const payload = event.payload as Record<string, unknown>;
   const threadId = typeof payload.ownerThreadId === 'string' ? payload.ownerThreadId : '';
-  const catId = typeof payload.catId === 'string' ? payload.catId : '';
+  const agentId = typeof payload.agentId === 'string' ? payload.agentId : '';
 
-  // Guard: can't register a useful task without both threadId and catId
-  if (!threadId || !catId) return;
+  // Guard: can't register a useful task without both threadId and agentId
+  if (!threadId || !agentId) return;
 
   const kind = event.subjectKey.startsWith('pr:') ? 'pr_tracking' : 'issue_tracking';
   // Human-readable title: strip the type prefix for display
@@ -113,14 +113,14 @@ export async function registerRoutingTracking(
       : undefined;
 
   // upsertBySubject is idempotent — returns existing task if subjectKey already has one
-  const catIdBranded: CatId = createCatId(catId);
+  const agentIdBranded: AgentId = createAgentId(agentId);
   await taskStore.upsertBySubject({
     kind,
     subjectKey: event.subjectKey,
     threadId,
-    ownerCatId: catIdBranded,
+    ownerAgentId: agentIdBranded,
     title,
-    why: `Auto-registered on case.routed: ${catId} thread ${threadId}`,
+    why: `Auto-registered on case.routed: ${agentId} thread ${threadId}`,
     createdBy: 'system',
     // Cloud R13 P1: record the resolving userId so the poller can deliver notifications
     // to the correct user. Without this, task.userId ?? '' resolves to '' in

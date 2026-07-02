@@ -22,14 +22,14 @@ test('thread export autosave uses ignored local backup output under launchd', ()
   const gitignore = readFileSync(resolve(repoRoot, '.gitignore'), 'utf8');
 
   assert.match(source, /PROJECT_DIR=.*SCRIPT_DIR\/\.\./);
-  assert.match(source, /EXPORT_OUT_DIR=.*\.cat-cafe\/thread-exports\/repo/);
+  assert.match(source, /EXPORT_OUT_DIR=.*\.agent-studio\/thread-exports\/repo/);
   assert.match(source, /<key>WorkingDirectory<\/key>[\s\S]*<string>\$\{PROJECT_DIR\}<\/string>/);
   assert.match(source, /<key>THREAD_EXPORT_REPO_DIR<\/key>[\s\S]*<string>\$\{EXPORT_OUT_DIR\}<\/string>/);
   assert.match(source, /--out-dir "\$EXPORT_OUT_DIR"/);
   assert.match(source, /THREAD_EXPORT_REPO_DIR="\$EXPORT_OUT_DIR" "\$SYNC_SCRIPT" sync/);
-  assert.match(exportSource, /--out-dir\s+\.cat-cafe\/thread-exports\/repo/);
-  assert.match(exportSource, /outDir: path\.resolve\(process\.cwd\(\), '\.cat-cafe\/thread-exports\/repo'\)/);
-  assert.match(syncSource, /REPO_DIR=.*\.cat-cafe\/thread-exports\/repo/);
+  assert.match(exportSource, /--out-dir\s+\.agent-studio\/thread-exports\/repo/);
+  assert.match(exportSource, /outDir: path\.resolve\(process\.cwd\(\), '\.agent-studio\/thread-exports\/repo'\)/);
+  assert.match(syncSource, /REPO_DIR=.*\.agent-studio\/thread-exports\/repo/);
   assert.match(gitignore, /^docs\/discussions\/exported-threads\/$/m);
   assert.doesNotMatch(source, /docs\/discussions\/exported-threads/);
 });

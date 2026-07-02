@@ -14,22 +14,22 @@ describe('MemoryPrTrackingStore', () => {
 
   it('registers and retrieves a PR entry', () => {
     const input = {
-      repoFullName: 'zts212653/cat-cafe',
+      repoFullName: 'zts212653/agent-studio',
       prNumber: 42,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       userId: 'user-1',
     };
 
     const entry = store.register(input);
 
-    assert.strictEqual(entry.repoFullName, 'zts212653/cat-cafe');
+    assert.strictEqual(entry.repoFullName, 'zts212653/agent-studio');
     assert.strictEqual(entry.prNumber, 42);
-    assert.strictEqual(entry.catId, 'opus');
+    assert.strictEqual(entry.agentId, 'opus');
     assert.strictEqual(entry.threadId, 'thread-1');
     assert.strictEqual(typeof entry.registeredAt, 'number');
 
-    const found = store.get('zts212653/cat-cafe', 42);
+    const found = store.get('zts212653/agent-studio', 42);
     assert.deepStrictEqual(found, entry);
   });
 
@@ -42,7 +42,7 @@ describe('MemoryPrTrackingStore', () => {
     store.register({
       repoFullName: 'owner/repo',
       prNumber: 10,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-old',
       userId: 'user-1',
     });
@@ -50,14 +50,14 @@ describe('MemoryPrTrackingStore', () => {
     store.register({
       repoFullName: 'owner/repo',
       prNumber: 10,
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-new',
       userId: 'user-2',
     });
 
     const found = store.get('owner/repo', 10);
     assert.ok(found);
-    assert.strictEqual(found.catId, 'codex');
+    assert.strictEqual(found.agentId, 'codex');
     assert.strictEqual(found.threadId, 'thread-new');
   });
 
@@ -65,7 +65,7 @@ describe('MemoryPrTrackingStore', () => {
     store.register({
       repoFullName: 'owner/repo',
       prNumber: 5,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       userId: 'user-1',
     });
@@ -84,7 +84,7 @@ describe('MemoryPrTrackingStore', () => {
     store.register({
       repoFullName: 'owner/repo',
       prNumber: 1,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-1',
       userId: 'u-1',
     });
@@ -95,7 +95,7 @@ describe('MemoryPrTrackingStore', () => {
     store.register({
       repoFullName: 'owner/repo',
       prNumber: 2,
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't-2',
       userId: 'u-1',
     });
@@ -111,7 +111,7 @@ describe('MemoryPrTrackingStore', () => {
     store.register({
       repoFullName: 'owner/repo-a',
       prNumber: 1,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-a',
       userId: 'u-1',
     });
@@ -119,7 +119,7 @@ describe('MemoryPrTrackingStore', () => {
     store.register({
       repoFullName: 'owner/repo-b',
       prNumber: 1,
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't-b',
       userId: 'u-1',
     });
@@ -128,7 +128,7 @@ describe('MemoryPrTrackingStore', () => {
     const b = store.get('owner/repo-b', 1);
     assert.ok(a);
     assert.ok(b);
-    assert.strictEqual(a.catId, 'opus');
-    assert.strictEqual(b.catId, 'codex');
+    assert.strictEqual(a.agentId, 'opus');
+    assert.strictEqual(b.agentId, 'codex');
   });
 });

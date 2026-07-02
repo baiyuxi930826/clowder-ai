@@ -15,9 +15,9 @@ const scriptDir = dirname(fileURLToPath(import.meta.url));
 const defaultRepoRoot = resolve(scriptDir, '..');
 const repoRoot = process.argv[2] ? resolve(process.argv[2]) : defaultRepoRoot;
 
-const manifestPath = join(repoRoot, 'cat-cafe-skills', 'manifest.yaml');
-const skillsRoot = join(repoRoot, 'cat-cafe-skills');
-const catTemplatePath = join(repoRoot, 'cat-template.json');
+const manifestPath = join(repoRoot, 'agent-studio-skills', 'manifest.yaml');
+const skillsRoot = join(repoRoot, 'agent-studio-skills');
+const agentTemplatePath = join(repoRoot, 'agent-template.json');
 
 function asArray(value) {
   return Array.isArray(value) ? value : [];
@@ -47,31 +47,31 @@ function hasYamlFrontmatter(content) {
 }
 
 function loadRosterHandles() {
-  if (!existsSync(catTemplatePath)) {
-    throw new Error(`cat-template.json not found: ${catTemplatePath}`);
+  if (!existsSync(agentTemplatePath)) {
+    throw new Error(`agent-template.json not found: ${agentTemplatePath}`);
   }
-  const raw = readFileSync(catTemplatePath, 'utf-8');
+  const raw = readFileSync(agentTemplatePath, 'utf-8');
   const parsed = JSON.parse(raw);
   if (!parsed.roster || typeof parsed.roster !== 'object') {
-    throw new Error('cat-template.json missing "roster" object');
+    throw new Error('agent-template.json missing "roster" object');
   }
 
   const handleSet = new Set(Object.keys(parsed.roster).map((id) => `@${id}`));
-  if (Array.isArray(parsed.breeds)) {
-    for (const breed of parsed.breeds) {
-      if (breed.catId) handleSet.add(`@${breed.catId}`);
-      for (const variant of Array.isArray(breed.variants) ? breed.variants : []) {
-        if (variant.catId) handleSet.add(`@${variant.catId}`);
+  if (Array.isArray(parsed.roles)) {
+    for (const role of parsed.roles) {
+      if (role.agentId) handleSet.add(`@${role.agentId}`);
+      for (const variant of Array.isArray(role.variants) ? role.variants : []) {
+        if (variant.agentId) handleSet.add(`@${variant.agentId}`);
       }
     }
   }
   const handles = [...handleSet].sort((a, b) => b.length - a.length);
 
   const nicknames = new Set();
-  if (Array.isArray(parsed.breeds)) {
-    for (const breed of parsed.breeds) {
-      if (breed.nickname && typeof breed.nickname === 'string') {
-        nicknames.add(breed.nickname);
+  if (Array.isArray(parsed.roles)) {
+    for (const role of parsed.roles) {
+      if (role.nickname && typeof role.nickname === 'string') {
+        nicknames.add(role.nickname);
       }
     }
   }
@@ -153,7 +153,7 @@ function lintManifestStructure(skillsMap) {
   return errors;
 }
 
-const NICKNAME_EXEMPT_PATTERNS = [/签名|signature/i, /来源：/, /教训/, /\[.*🐾\]/, /反面案例/];
+const NICKNAME_EXEMPT_PATTERNS = [/签名|signature/i, /来源：/, /教训/, /\[.*◆\]/, /反面案例/];
 
 const REFS_EXEMPT_FILES = new Set([
   'commit-signatures.md',
@@ -218,7 +218,7 @@ function lintHardcodedHandles(skillsMap, handles, nicknames) {
       }
       if (inCodeFence) continue;
 
-      if (line.includes('@猫名') || line.includes('@显示名')) continue;
+      if (line.includes('@Agent 名称') || line.includes('@显示名')) continue;
 
       const stripped = stripQuotedContent(line);
 
@@ -238,7 +238,7 @@ function lintHardcodedHandles(skillsMap, handles, nicknames) {
         if (!stripped.includes(name)) continue;
 
         errors.push(
-          `[hardcoded-name] ${relPath}:${index + 1} contains "${name}" — use role description instead (主执行猫/QA审查猫/视觉把关猫)`,
+          `[hardcoded-name] ${relPath}:${index + 1} contains "${name}" — use role description instead (主执行智能体/QA审查智能体/视觉把关智能体)`,
         );
       }
     }

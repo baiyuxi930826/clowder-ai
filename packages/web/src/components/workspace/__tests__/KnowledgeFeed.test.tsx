@@ -56,8 +56,8 @@ describe('KnowledgeFeed — Collection selector (AC-D1)', () => {
     collections: [
       {
         manifest: {
-          id: 'project:cat-cafe',
-          displayName: 'Clowder AI',
+          id: 'project:agent-studio',
+          displayName: 'Baiyuxi Agent Studio',
           sensitivity: 'internal',
           status: 'active',
         },
@@ -120,7 +120,7 @@ describe('KnowledgeFeed — Collection selector (AC-D1)', () => {
 
     // Should have default "auto" option + 2 active collections (not archived)
     const optionTexts = Array.from(options).map((o) => o.textContent);
-    expect(optionTexts.some((t) => t?.includes('Clowder AI'))).toBe(true);
+    expect(optionTexts.some((t) => t?.includes('Baiyuxi Agent Studio'))).toBe(true);
     expect(optionTexts.some((t) => t?.includes('Global Methods'))).toBe(true);
     expect(optionTexts.some((t) => t?.includes('Archived World'))).toBe(false);
   });
@@ -142,7 +142,7 @@ describe('KnowledgeFeed — Collection selector (AC-D1)', () => {
     expect(select).toBeTruthy();
 
     await act(async () => {
-      select.value = 'project:cat-cafe';
+      select.value = 'project:agent-studio';
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
@@ -175,7 +175,7 @@ describe('KnowledgeFeed — Collection selector (AC-D1)', () => {
     const approveCall = mockApiFetch.mock.calls.find((c: unknown[]) => c[0] === '/api/knowledge/approve');
     expect(approveCall).toBeTruthy();
     const body = JSON.parse((approveCall![1] as RequestInit).body as string);
-    expect(body.targetCollectionId).toBe('project:cat-cafe');
+    expect(body.targetCollectionId).toBe('project:agent-studio');
   });
 
   it('sends no targetCollectionId when default "auto" is selected', async () => {

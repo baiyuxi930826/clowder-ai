@@ -2,7 +2,7 @@
 
 // biome-ignore lint/correctness/noUnusedImports: React must be in scope for SSR JSX runtime in tests.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { apiFetch } from '@/utils/api-client';
 import type { AccountsResponse } from './hub-accounts.types';
 import { type AccountQuotaPoolGroup, buildAccountQuotaGroups } from './hub-quota-pools';
@@ -61,7 +61,7 @@ export function shouldSendQuotaRiskNotification({
 // --- Component ---
 
 export function HubQuotaBoardTab() {
-  const { cats } = useCatData();
+  const { agents } = useAgentData();
   const [quota, setQuota] = useState<QuotaResponse | null>(null);
   const [quotaError, setQuotaError] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<AccountsResponse['providers']>([]);
@@ -181,7 +181,7 @@ export function HubQuotaBoardTab() {
     }
   }, [fetchQuota]);
 
-  const accountGroups = buildAccountQuotaGroups(quota, profiles, cats);
+  const accountGroups = buildAccountQuotaGroups(quota, profiles, agents);
   const errors = [
     ...new Set(
       [
@@ -200,16 +200,16 @@ export function HubQuotaBoardTab() {
   return (
     <section className="console-list-card space-y-3 rounded-xl p-[18px] shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-lg font-bold text-cafe">配额看板</h3>
+        <h3 className="text-lg font-bold text-studio">配额看板</h3>
         <div className="flex items-center gap-3">
           {quota?.fetchedAt ? (
-            <span className="text-xs text-cafe-muted">{new Date(quota.fetchedAt).toLocaleTimeString()}</span>
+            <span className="text-xs text-studio-muted">{new Date(quota.fetchedAt).toLocaleTimeString()}</span>
           ) : null}
           <button
             type="button"
             onClick={onRefresh}
             disabled={refreshing}
-            className="rounded-full bg-cafe-accent px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] transition hover:bg-cafe-interactive disabled:opacity-50"
+            className="rounded-full bg-studio-accent px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] transition hover:bg-studio-interactive disabled:opacity-50"
           >
             {refreshing ? '刷新中...' : '刷新全部'}
           </button>
@@ -229,9 +229,9 @@ export function HubQuotaBoardTab() {
       ))}
 
       <section className="rounded-xl bg-[var(--console-field-bg)] px-4 py-3">
-        <p className="text-compact font-bold text-[var(--cafe-accent)]">F127 变化说明</p>
-        <p className="mt-1 text-compact leading-6 text-cafe-muted">
-          1. 从猫粮看板改名为配额看板
+        <p className="text-compact font-bold text-[var(--studio-accent)]">F127 变化说明</p>
+        <p className="mt-1 text-compact leading-6 text-studio-muted">
+          1. 从配额看板改名为配额看板
           <br />
           2. 按账号配置维度（非 Provider）分组
           <br />
@@ -249,9 +249,9 @@ function PoolGroupSection({ group }: { group: AccountQuotaPoolGroup }) {
     <section
       className={`rounded-xl px-4 py-4 ${group.tone === 'success' ? 'bg-conn-emerald-bg' : 'bg-[var(--console-field-bg)]'}`}
     >
-      <h4 className="text-lg font-bold text-cafe">{group.title}</h4>
+      <h4 className="text-lg font-bold text-studio">{group.title}</h4>
       <p
-        className={`mt-1 text-compact leading-6 ${group.tone === 'success' ? 'text-conn-emerald-text' : 'text-cafe-muted'}`}
+        className={`mt-1 text-compact leading-6 ${group.tone === 'success' ? 'text-conn-emerald-text' : 'text-studio-muted'}`}
       >
         {group.description}
       </p>
@@ -267,7 +267,7 @@ function PoolGroupSection({ group }: { group: AccountQuotaPoolGroup }) {
             />
           ))
         ) : (
-          <div className="rounded-[14px] bg-cafe-surface/80 px-4 py-3 text-xs text-cafe-muted">暂无 API Key 账号</div>
+          <div className="rounded-[14px] bg-studio-surface/80 px-4 py-3 text-xs text-studio-muted">暂无 API Key 账号</div>
         )}
       </div>
     </section>
@@ -287,7 +287,7 @@ function PoolSection({
 }) {
   // Compute worst utilization for group header dot
   const worstUtil = items.length > 0 ? Math.max(...items.map(toUtilization)) : -1;
-  const dotClass = worstUtil >= 0 ? riskDotClass(worstUtil) : 'text-cafe-muted';
+  const dotClass = worstUtil >= 0 ? riskDotClass(worstUtil) : 'text-studio-muted';
 
   return (
     <div className="console-list-card rounded-xl px-4 py-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
@@ -295,7 +295,7 @@ function PoolSection({
         <span className={`text-xs ${dotClass}`} aria-hidden="true">
           {'\u25CF'}
         </span>
-        <span className="text-xs font-semibold tracking-wide text-cafe-secondary">{title}</span>
+        <span className="text-xs font-semibold tracking-wide text-studio-secondary">{title}</span>
         {memberTags.map((tag) => (
           <span
             key={tag}
@@ -307,7 +307,7 @@ function PoolSection({
       </div>
       {items.length > 0
         ? items.map((item) => <QuotaPoolRow key={item.label} item={item} />)
-        : emptyText && <div className="ml-5 text-xs text-cafe-muted">{emptyText}</div>}
+        : emptyText && <div className="ml-5 text-xs text-studio-muted">{emptyText}</div>}
     </div>
   );
 }

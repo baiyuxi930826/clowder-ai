@@ -231,7 +231,7 @@ describe('CardBlock concierge teleport/go cross-thread navigation (Bug1: query �
     expect(pushStateSpy).toHaveBeenCalledWith({}, '', '/thread/thread_new_investigation');
   });
 
-  it('P1: relay triage confirmation posts user-selected targetCats', async () => {
+  it('P1: relay triage confirmation posts user-selected targetAgents', async () => {
     vi.mocked(apiFetch).mockResolvedValue({
       ok: true,
       json: async () => ({ status: 'completed', relayReceiptId: 'receipt-1' }),
@@ -240,12 +240,12 @@ describe('CardBlock concierge teleport/go cross-thread navigation (Bug1: query �
       id: 'triage-card',
       kind: 'card',
       v: 1,
-      title: '选择目标猫',
+      title: '选择目标角色',
       actions: [
         {
           action: 'concierge_triage_confirm',
           label: '确认传话给 @codex',
-          payload: { planId: 'plan-3', intent: 'relay', targetCats: ['codex'] },
+          payload: { planId: 'plan-3', intent: 'relay', targetAgents: ['codex'] },
         },
       ],
     };
@@ -265,7 +265,7 @@ describe('CardBlock concierge teleport/go cross-thread navigation (Bug1: query �
     expect(apiFetch).toHaveBeenCalledWith('/api/concierge/triage/plan-3/confirm', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ targetCats: ['codex'] }),
+      body: JSON.stringify({ targetAgents: ['codex'] }),
     });
   });
 });

@@ -2,7 +2,7 @@
  * F194 Phase Z10 AC-Z28 — persist + restore activeInvocations across F5.
  *
  * Bug (R14): F5 reload → store starts with `hasActiveInvocation=false` +
- * `activeInvocations={}` (defaults). First paint shows "猫状态空闲 + 没 cancel
+ * `activeInvocations={}` (defaults). First paint shows "智能体状态空闲 + 没 cancel
  * 按钮". `fetchQueue` fires async and updates state ~100ms-seconds later →
  * re-render shows "active" — but user sees the fake-idle gap.
  *
@@ -24,8 +24,8 @@ describe('F194 Phase Z10 AC-Z28 — offline-store active state round-trip', () =
     const activeState = {
       hasActiveInvocation: true,
       activeInvocations: {
-        'inv-1': { catId: 'codex', mode: 'execute', startedAt: 1000 },
-        'inv-2': { catId: 'opus-47', mode: 'execute', startedAt: 2000 },
+        'inv-1': { agentId: 'codex', mode: 'execute', startedAt: 1000 },
+        'inv-2': { agentId: 'opus-47', mode: 'execute', startedAt: 2000 },
       },
     };
 
@@ -46,7 +46,7 @@ describe('F194 Phase Z10 AC-Z28 — offline-store active state round-trip', () =
     const threadId = 'thread-z10-overwrite';
     await saveThreadActiveState(threadId, {
       hasActiveInvocation: true,
-      activeInvocations: { 'inv-old': { catId: 'codex', mode: 'execute' } },
+      activeInvocations: { 'inv-old': { agentId: 'codex', mode: 'execute' } },
     });
     await saveThreadActiveState(threadId, {
       hasActiveInvocation: false,

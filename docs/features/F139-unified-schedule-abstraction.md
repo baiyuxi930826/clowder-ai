@@ -40,10 +40,10 @@ operator experience："不建议你这个可配置是编辑到什么 Markdown �
   - `conflict-check` — 新增 PR 冲突检测（push to main → mergeable 状态变化）
   - `review-comments` — 新增 PR comments 检测（人类 + 猫的 GitHub comments）
 
-### Phase 1b: Actor + Cat Wake
+### Phase 1b: Actor + Agent Wake
 
 - **actor.role 能力命名空间**：memory-curator / repo-watcher / health-monitor（非 roster 身份角色）
-- **MCP async dispatch**：post_message → receipt tracking（assignedCatId / leaseKey / invocationId / completionState）
+- **MCP async dispatch**：post_message → receipt tracking（assignedAgentId / leaseKey / invocationId / completionState）
 - **costTier hint**：cheap → Sonnet，deep → Opus
 
 ### Phase 2: Cron + Persistence + UI + Context
@@ -72,8 +72,8 @@ operator experience："不建议你这个可配置是编辑到什么 Markdown �
 - [x] AC-A7: awareness / poller 两种 profile 可用
 - [x] AC-A8: 现有 TaskRunner 行为不回归，纯 interval pollers 收敛为统一调度（GithubReviewWatcher 保留 IMAP idle + reconnect fallback，不在 interval 收敛范围）
 
-### Phase 1b（Actor + Cat Wake）✅
-- [x] AC-B1: actor.role resolver 从 cat-config.json 匹配猫
+### Phase 1b（Actor + Agent Wake）✅
+- [x] AC-B1: actor.role resolver 从 agent-config.json 匹配猫
 - [x] AC-B2: MCP dispatch + receipt tracking 端到端
 - [x] AC-B3: costTier hint 影响选猫策略
 

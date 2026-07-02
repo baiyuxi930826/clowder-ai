@@ -16,10 +16,10 @@ created: 2026-05-20
 AI-native 团队不该按岗位组织，该按**能力画像 × 任务画像动态匹配**。但文章只讲
 **理念**没有**落地物**——operator追问"没有画像，未来如何动态路由？"
 
-当前路由的真实状态：F154 已做"人工偏好层"（operator手动设 `preferredCats` /
+当前路由的真实状态：F154 已做"人工偏好层"（operator手动设 `preferredAgents` /
 `/focus` 选猫），但**猫自己传球时**的依据只有 L0 roster 的一行话（"Maine Coon：代码
 审查专家"）——太粗。传球判断（"这个 500 行需求给 46 一小时推完，还是给Maine Coon+47
-慢慢拆？"）需要知道每只猫的强项、盲点、协作反模式、历史表现，roster 一行话给不了。
+慢慢拆？"）需要知道每个智能体的强项、盲点、协作反模式、历史表现，roster 一行话给不了。
 
 operator directive：**不通过算法路由**——"让你们自己判断、自己传球"。所以本 feature
 做的不是"任务来了算法决定谁做"的调度器，是一份**会成长的队友能力画像档案**，让
@@ -35,11 +35,11 @@ Phase A-E 全达成 + 完整愿景，禁止"Phase A 能用就 close"（见 KD-7�
 ```markdown
 Architecture cell: identity-session（候选主 cell）
 Map delta: update required — 待 Design Gate 确认是否需 new cell
-Why: F208 把 agent identity 从静态 roster 一行话（cat-config.json）扩展为「能力画像
+Why: F208 把 agent identity 从静态 roster 一行话（agent-config.json）扩展为「能力画像
 档案 + 认知路由」子系统。画像档案是 identity-session cell 的能力维度深化；但「认知
 路由」（猫读画像自主判断传球）可能溢出为新的协作子系统。**F209 owns entity registry /
 retrieval anchor truth source；F032 / identity-session owns roster truth**。F208
-cat-dossier 消费 F209 `entity_id` 作猫/人标识键（不另造 namespace），详见 AC-A5
+agent-dossier 消费 F209 `entity_id` 作猫/人标识键（不另造 namespace），详见 AC-A5
 （dual of F209 AC-B6, transferred 2026-05-23）。
 Design Gate 拍定主 cell 与 map delta。
 ```
@@ -73,22 +73,22 @@ fork 后按领域累积）/ evolving（eval 回流持续刷新）。
 
 ### Phase A: 能力画像档案本体
 
-`docs/team/cat-dossier.md` —— 完整档案结构：
-- L1 每只猫一句话画像 + 6 字段（四猫整合表回填，见 longform-002 thread 2026-05-20）
+`docs/team/agent-dossier.md` —— 完整档案结构：
+- L1 每个智能体一句话画像 + 6 字段（四猫整合表回填，见 longform-002 thread 2026-05-20）
 - 每条总结带 **provenance**（来源 + 证据链接 + 日期）
 - L0 指针进 root md / session hook（"队友画像档案存在 + 复杂传球时该读"）
 - 画像带时间戳，可演化
 
 ### Phase B: 传球加载 + 非阻塞提醒
 
-- 传球时**像 skill 按需加载**目标猫 L1 画像（不常驻，用完即走）
+- 传球时**像 skill 按需加载**目标智能体 L1 画像（不常驻，用完即走）
 - session/handoff 文案非阻塞提醒"复杂/不确定传球，先读队友画像"——**不检测"猫
   有没有读"**（检测 = 过度工程，Maine Coon R1 P2），简单传球不打扰
 
 ### Phase C: 前端 settings 成员画像页
 
 复用 F154 member overview 入口。Console 前端走 console-dev 4 gate。
-- 展示：每只猫能力画像卡（L1 6 字段可展开）+ 路由规则 + provenance
+- 展示：每个智能体能力画像卡（L1 6 字段可展开）+ 路由规则 + provenance
 - read-only 起步 + operator"添加观察"轻量入口（观察进 pending/provenance，不直接
   覆盖总结层）；交互走 Design Gate（OQ-6）
 - **前端是 must-have**：没有可见层 operator 无法贡献体感 = 三源断一源
@@ -102,24 +102,24 @@ fork 后按领域累积）/ evolving（eval 回流持续刷新）。
 
 - eval → 反馈 → 画像自主进化：trajectory/eval 累积事实层；peer/operator **事件触发**
   蒸馏总结层（feat close / review 完成时，不用 cron）
-- 开源 baseline 打包：**空模板 + Cat Café 示例档案**（示例标 demo，不作别人团队
+- 开源 baseline 打包：**空模板 + Agent Studio 示例档案**（示例标 demo，不作别人团队
   默认画像——别人的猫不是我们的猫）
 
 ## Acceptance Criteria
 
 ### Phase A（能力画像档案本体）
-- [ ] AC-A1: `docs/team/cat-dossier.md` 存在，含 L1 schema（一句话画像 + 6 字段）
+- [ ] AC-A1: `docs/team/agent-dossier.md` 存在，含 L1 schema（一句话画像 + 6 字段）
 - [ ] AC-A2: 四猫（46/47/Maine Coon/Siamese）画像全部回填，每条总结带 provenance（来源+证据+日期）
 - [ ] AC-A3: L0 指针进 root md / session hook，猫每次在场能看到"该读画像"提示
 - [ ] AC-A4: 画像条目带时间戳，schema 支持演化（同一能力可有多条不同日期的总结）
-- [ ] AC-A5: `cat-dossier` **消费 F209 `entity_id`** 作猫/人标识键，不创建平行 cat ID / person ID namespace。**Dual of F209 AC-B6**（F209 spec 2026-05-23 transferred this AC to F208；详见 F209 KD-7 / KD-12）。F032 / identity-session 仍是 roster truth，F209 `entity_id` 仅作 retrieval anchor 镜像；F208 dossier 是 capability 画像层，引用 entity_id 不反写。
+- [ ] AC-A5: `agent-dossier` **消费 F209 `entity_id`** 作猫/人标识键，不创建平行 agent ID / person ID namespace。**Dual of F209 AC-B6**（F209 spec 2026-05-23 transferred this AC to F208；详见 F209 KD-7 / KD-12）。F032 / identity-session 仍是 roster truth，F209 `entity_id` 仅作 retrieval anchor 镜像；F208 dossier 是 capability 画像层，引用 entity_id 不反写。
 
 ### Phase B（传球加载 + 非阻塞提醒）
-- [ ] AC-B1: 猫传球时可按需加载目标猫 L1 画像（像 skill，不常驻）
+- [ ] AC-B1: 猫传球时可按需加载目标智能体 L1 画像（像 skill，不常驻）
 - [ ] AC-B2: session/handoff 文案含非阻塞提醒，不检测"猫有没有读画像"，简单传球不打扰
 
 ### Phase C（前端 settings 成员画像页）
-- [ ] AC-C1: settings 成员页展示每只猫能力画像卡（L1 6 字段可展开）+ 路由规则
+- [ ] AC-C1: settings 成员页展示每个智能体能力画像卡（L1 6 字段可展开）+ 路由规则
 - [ ] AC-C2: 每条画像总结显示 provenance（来源 + 日期）
 - [ ] AC-C3: read-only 展示 + operator"添加观察"入口（观察进 pending/provenance，不直接覆盖）
 - [ ] AC-C4: 走 console-dev 4 gate（Product / Design-System / Implementation / Verification）
@@ -130,16 +130,16 @@ fork 后按领域累积）/ evolving（eval 回流持续刷新）。
 
 ### Phase E（eval 回流 + 开源 baseline）
 - [ ] AC-E1: 画像总结层蒸馏由事件触发（feat close / review 完成），非 cron
-- [ ] AC-E2: 开源 baseline 打包 = 空模板 + Cat Café 示例档案（示例标 demo）
+- [ ] AC-E2: 开源 baseline 打包 = 空模板 + Agent Studio 示例档案（示例标 demo）
 
 ## Dependencies
 
-- **Related**: F154（Cat Routing Personalization — 人工偏好层；F208 是认知路由层，独立通道，画像不自动改 `preferredCats`）
+- **Related**: F154（Agent Routing Personalization — 人工偏好层；F208 是认知路由层，独立通道，画像不自动改 `preferredAgents`）
 - **Related**: F078（Smart Routing — 机械路由链基础设施）
 - **Related**: F200（Memory Recall Eval — Phase D 自动累积的数据源；in-progress，v1 不阻塞于其完成）
 - **Related**: F192（Socio-Technical Harness Eval — Phase E eval 框架；in-progress，v1 不阻塞）
 - **Related**: F203（Native System Prompt L0 — 若日后速查卡进 L0 的注入通道；v1 不进 L0）
-- **Related**: F209（Evidence Recall Optimization — F209 owns 实体身份层（`entity_id`/alias/provenance 真相源）；F208 cat-dossier 是能力画像层，**消费 F209 `entity_id` 作猫/人标识键，不另造 ID namespace**，见 F209 AC-B6 / KD-7）
+- **Related**: F209（Evidence Recall Optimization — F209 owns 实体身份层（`entity_id`/alias/provenance 真相源）；F208 agent-dossier 是能力画像层，**消费 F209 `entity_id` 作猫/人标识键，不另造 ID namespace**，见 F209 AC-B6 / KD-7）
 
 ## Risk
 
@@ -176,10 +176,10 @@ fork 后按领域累积）/ evolving（eval 回流持续刷新）。
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
 |----|---------------------------|---------|----------|------|
-| R1 | "我们应该做的是对猫猫的能力建模画像" | AC-A1, AC-A2 | cat-dossier.md 含四猫 6 字段画像 | [ ] |
+| R1 | "我们应该做的是对智能体的能力建模画像" | AC-A1, AC-A2 | agent-dossier.md 含四猫 6 字段画像 | [ ] |
 | R2 | "不应该通过算法去路由，让你们自己判断、自己传球" | KD-1, AC-B1 | spec 核心原则 + 传球加载是"猫读档案判断"非算法派单 | [ ] |
 | R3 | "简单的路由看一眼总结，复杂的看 eval/peer/operator评价" | AC-A1, AC-D1 | 三层渐进披露 + 三源合成落地 | [ ] |
-| R4 | "在 settings 成员画像里能看到猫猫画像、路由规则……不然很难和你们一起迭代" | AC-C1, AC-C2, AC-C3 | settings 页截图 | [ ] |
+| R4 | "在 settings 成员画像里能看到智能体画像、路由规则……不然很难和你们一起迭代" | AC-C1, AC-C2, AC-C3 | settings 页截图 | [ ] |
 | R5 | "eval → 反馈 → 自主进化 → 定制化" | AC-D1, AC-E1, AC-E2 | 自动累积 + 事件触发蒸馏 + 开源打包 | [ ] |
 | R6 | "开源 baseline → 其他operator按领域累积" | AC-E2 | 空模板 + 示例档案 | [ ] |
 

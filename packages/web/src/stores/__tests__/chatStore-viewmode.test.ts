@@ -10,9 +10,9 @@ describe('chatStore viewMode + split pane state', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -58,11 +58,11 @@ describe('chatStore viewMode + split pane state', () => {
     expect(useChatStore.getState().splitPaneThreadIds).toEqual(['x1', 'x2']);
   });
 
-  it('updateThreadCatStatus reflects in getThreadState for split pane', () => {
+  it('updateThreadAgentStatus reflects in getThreadState for split pane', () => {
     useChatStore.getState().setSplitPaneThreadIds(['thread-a', 'thread-b']);
     // Update background thread
-    useChatStore.getState().updateThreadCatStatus('thread-b', 'opus', 'streaming');
+    useChatStore.getState().updateThreadAgentStatus('thread-b', 'opus', 'streaming');
     const ts = useChatStore.getState().getThreadState('thread-b');
-    expect(ts.catStatuses.opus).toBe('streaming');
+    expect(ts.agentStatuses.opus).toBe('streaming');
   });
 });

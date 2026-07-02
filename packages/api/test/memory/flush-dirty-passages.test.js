@@ -33,21 +33,21 @@ describe('flushDirtyThreads passage indexing (clowder-ai#652)', () => {
       {
         id: 'msg_flush_001',
         content: 'We should use Redis Streams for event sourcing.',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_flush1',
         timestamp: Date.now() - 3000,
       },
       {
         id: 'msg_flush_002',
         content: `Agreed, ${uniqueKeyword} is confirmed.`,
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_flush1',
         timestamp: Date.now() - 2000,
       },
       {
         id: 'msg_flush_003',
         content: 'Documenting this as a decision.',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_flush1',
         timestamp: Date.now(),
       },
@@ -82,7 +82,7 @@ describe('flushDirtyThreads passage indexing (clowder-ai#652)', () => {
     mockMessages.push({
       id: 'msg_flush_004',
       content: `New late-arriving message with ${uniqueKeyword} reference.`,
-      catId: 'user',
+      agentId: 'user',
       threadId: 'thread_flush1',
       timestamp: Date.now() + 1000,
     });
@@ -120,7 +120,7 @@ describe('flushDirtyThreads passage indexing (clowder-ai#652)', () => {
       {
         id: 'msg_early',
         content: 'Initial setup conversation about widgets.',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_fts1',
         timestamp: Date.now() - 5000,
       },
@@ -143,7 +143,7 @@ describe('flushDirtyThreads passage indexing (clowder-ai#652)', () => {
       {
         id: 'msg_new_decision',
         content: 'We decided to use the frobnicator pattern for this module.',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_fts1',
         timestamp: Date.now(),
       },

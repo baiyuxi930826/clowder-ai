@@ -43,7 +43,7 @@ operator在 [thread-id] 看到：
 
 我读图时：
 - 看到顶部Maine Coon GPT-5.5 那条**有 CLI Output**
-- 推断"所有 cat 消息都被折叠成 CLI Output"
+- 推断"所有 agent 消息都被折叠成 CLI Output"
 - **完全没问"那为什么 opus/codex 那些位置连 CLI Output 都没？"**
 
 这是采样偏差 + 第一性原理失败：
@@ -71,7 +71,7 @@ operator说"看不到说话气泡" = **整条 ChatMessage 不渲染（连头像�
 |---|---|---|
 | 现象 | opus/codex 互 @ 后 ChatMessage 整体不渲染（DOM 缺失）| 误以为内容被折叠 |
 | 数据层 | 消息在 store 里但渲染层跳过了它们 | （在数据层加了 messageRole 字段）|
-| 渲染层 | ChatMessage 早 return null / dedup 误杀 / merge 吃掉 / catData 缺失 | 改了 line 379-385 的内容分流 |
+| 渲染层 | ChatMessage 早 return null / dedup 误杀 / merge 吃掉 / agentData 缺失 | 改了 line 379-385 的内容分流 |
 | F097 关系 | 跟 F097 完全无关 | 误以为是 F097 设计冲突 |
 | 修法 | 还没修 | messageRole 分流 + 全链路 plumbing |
 
@@ -90,15 +90,15 @@ operator说"看不到说话气泡" = **整条 ChatMessage 不渲染（连头像�
 > - ✅ 顶部Maine Coon GPT-5.5 那条消息：完整渲染（头像 + 标题 + CLI Output 折叠卡）
 > - ✅ BriefingCard 系统消息：正常渲染
 > - ✅ DirectionPill 路由标签（"Maine Coon→Ragdoll"）：正常渲染
-> - ❌ opus / codex 互 @ 之后的所有 cat 消息：**整条 ChatMessage 不渲染**
->   - 没头像（CatAvatar）
+> - ❌ opus / codex 互 @ 之后的所有 agent 消息：**整条 ChatMessage 不渲染**
+>   - 没头像（AgentAvatar）
 >   - 没标题（catStyle 头部）
 >   - 没气泡 div（line 366-419 整块）
 >   - 没 CLI Output 折叠卡
 >   - 但 DOM 中可能仍有占位（待 F12 确认）
 >
 > 数据层验证（thread context API 返回）：
-> - catId='opus-47' 和 'codex' 的 message.content 不为空
+> - agentId='opus-47' 和 'codex' 的 message.content 不为空
 > - 多条消息真实存在于 messageStore
 >
 > 真问题：为什么 store 里有数据，但前端 ChatMessage 不渲染它们？
@@ -116,7 +116,7 @@ operator在 `[thread-id]` 看到：
 ### 根因（三层共谋）
 
 #### Layer 1：后端将所有 stream text 染色为 `origin: 'stream'`
-`packages/api/src/domains/cats/services/agents/routing/route-serial.ts:716-724`：
+`packages/api/src/domains/agents/services/agents/routing/route-serial.ts:716-724`：
 ```ts
 // Tag CLI stdout text with origin: 'stream' (thinking/internal)
 yield effectiveMsg.type === 'text'
@@ -174,7 +174,7 @@ type MessageRole = 'final' | 'thinking' | 'cli_stdout';
 // 默认 undefined → fallback 旧逻辑（向后兼容）
 ```
 
-- `final`：cat 的最终回复 → 主气泡（CollapsibleMarkdown）
+- `final`：agent 的最终回复 → 主气泡（CollapsibleMarkdown）
 - `thinking`：scratchpad / 思考过程 → ThinkingContent（折叠到 thinking 块）
 - `cli_stdout`：真 CLI tool execution noise → CliOutputBlock（折叠到 CLI 块）
 - `undefined`：旧消息或未标记 → 走当前行为（向后兼容，零破坏）
@@ -185,7 +185,7 @@ type MessageRole = 'final' | 'thinking' | 'cli_stdout';
 
 **目标**：route-serial / route-parallel yield 时按消息 kind 标 `messageRole`。
 
-- `packages/api/src/domains/cats/services/types.ts`：加 `messageRole?: MessageRole` 字段
+- `packages/api/src/domains/agents/services/types.ts`：加 `messageRole?: MessageRole` 字段
 - `route-serial.ts:716-724` / `route-parallel.ts:770`：
   - native CLI provider 最终 assistant text → `messageRole: 'final'`
   - 真 CLI scratchpad/tool stdout → `messageRole: 'cli_stdout'`
@@ -254,7 +254,7 @@ type MessageRole = 'final' | 'thinking' | 'cli_stdout';
 
 ### F167 A2A chain quality
 - DirectionPill / 传球状态 / cross-post 标记**不动**
-- final response 渲染恢复后，A2A 链可读性提升（用户看得到猫猫"说了什么"）
+- final response 渲染恢复后，A2A 链可读性提升（用户看得到智能体"说了什么"）
 
 ### Native CLI provider 多样性
 - codex / opus 不同 provider 的 stream text 语义可能不一致

@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 
-const STORAGE_KEY = 'cat-cafe-input-history';
+const STORAGE_KEY = 'agent-studio-input-history';
 const MAX_ENTRIES = 500;
 
 function loadEntries(): string[] {

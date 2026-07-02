@@ -2,7 +2,7 @@
 .SYNOPSIS
   Install dependencies for Audio Capture service on Windows.
 .DESCRIPTION
-  Creates <CAT_CAFE_HOME>\audio-capture-venv and installs sounddevice,
+  Creates <AGENT_STUDIO_HOME>\audio-capture-venv and installs sounddevice,
   FastAPI, Uvicorn, and NumPy. Audio Capture has no model download step.
 #>
 
@@ -23,7 +23,7 @@ Assert-Python310 -Bootstrap $BootstrapPython
 Assert-DiskSpace -RequiredGB 1
 Assert-Network
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "audio-capture-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "audio-capture-venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 if (-not (Test-Path $VenvPython)) {

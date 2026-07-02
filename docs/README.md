@@ -1,4 +1,4 @@
-# Clowder AI Documentation
+# Baiyuxi Agent Studio Documentation
 
 ## Overview
 - [Vision](./VISION.md) — Project vision and philosophy

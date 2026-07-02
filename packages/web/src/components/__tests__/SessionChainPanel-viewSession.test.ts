@@ -25,15 +25,15 @@ vi.mock('../SessionChainInputs', () => ({
   BindSessionInput: () => null,
   SessionIdTag: ({ id }: { id: string }) => React.createElement('span', null, id),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  formatCatName: (cat: { displayName: string; variantLabel?: string }) =>
-    cat.variantLabel ? `${cat.displayName}（${cat.variantLabel}）` : cat.displayName,
-  useCatData: () => ({
-    getCatById: (id: string) => {
-      const cats: Record<string, { id: string; displayName: string }> = {
-        opus: { id: 'opus', displayName: '布偶猫' },
+vi.mock('@/hooks/useAgentData', () => ({
+  formatAgentName: (agent: { displayName: string; variantLabel?: string }) =>
+    agent.variantLabel ? `${agent.displayName}（${agent.variantLabel}）` : agent.displayName,
+  useAgentData: () => ({
+    getAgentById: (id: string) => {
+      const agents: Record<string, { id: string; displayName: string }> = {
+        opus: { id: 'opus', displayName: 'Lead Architect' },
       };
-      return cats[id];
+      return agents[id];
     },
   }),
 }));
@@ -41,7 +41,7 @@ vi.mock('@/hooks/useCatData', () => ({
 const sealedSession = {
   id: 'sess-abc',
   cliSessionId: 'cli-abc',
-  catId: 'opus',
+  agentId: 'opus',
   seq: 2,
   status: 'sealed' as const,
   messageCount: 15,
@@ -79,7 +79,7 @@ describe('SessionChainPanel onViewSession', () => {
     const { SessionChainPanel } = await import('../SessionChainPanel');
     const defaultProps = {
       threadId: 't1',
-      catInvocations: {},
+      agentInvocations: {},
       onViewSession: vi.fn(),
       ...props,
     };

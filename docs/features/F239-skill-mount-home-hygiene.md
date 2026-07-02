@@ -18,7 +18,7 @@ ADR-025（2026-04-15）签字的 canonical skill mount policy 设计明确：
 - **第 8 条**："`setup.sh` / `install.sh` 停止将官方 skills 写入用户级目录" + "旧用户级 symlinks → 清理提示（不自动删除）"
 - **实施路线 Phase 5**: "安装脚本迁移 + 旧用户级 symlinks 清理提示 + 猫主动提醒"
 
-clowder-ai#931 → cat-cafe#2323（2026-06-16）完成了 Phase 5 part 1（install/setup 脚本不再默认写 HOME-level skill symlinks）。但**当前 `scripts/sync-skills.sh` 默认行为仍写 HOME-level**，**老用户机器上残留的 HOME-level symlinks 无清理路径**，导致 ADR-025 自相矛盾：spec 说"用户级目录不默认承载官方 skills"，但家里 `pnpm sync:skills` 默认行为正好相反。
+clowder-ai#931 → agent-studio#2323（2026-06-16）完成了 Phase 5 part 1（install/setup 脚本不再默认写 HOME-level skill symlinks）。但**当前 `scripts/sync-skills.sh` 默认行为仍写 HOME-level**，**老用户机器上残留的 HOME-level symlinks 无清理路径**，导致 ADR-025 自相矛盾：spec 说"用户级目录不默认承载官方 skills"，但家里 `pnpm sync:skills` 默认行为正好相反。
 
 operator 2026-06-16 16:17 UTC 拍板："两个都得做"（operator signoff）——拒绝"留 backlog"糖衣，要求实做完成 ADR-025 设计闭环。
 
@@ -40,7 +40,7 @@ DRY_RUN=false
 ```
 
 **老 symlinks 残留范围估算**：
-- cat-cafe-skills/ 当前有 ~40 个 skill（`ls cat-cafe-skills/ | wc -l`）
+- agent-studio-skills/ 当前有 ~40 个 skill（`ls agent-studio-skills/ | wc -l`）
 - 4 个 provider HOME 目录（claude/codex/gemini/kimi）
 - 老用户机器上残留 stale symlinks 上限 = 40 × 4 = 160 个 stale entries 可能（实际取决于装机时机）
 
@@ -62,7 +62,7 @@ DRY_RUN=false
 
 - **新命令**：`pnpm clean:stale-skill-links`（或 `scripts/clean-stale-skill-links.sh`）
 - **扫描逻辑**：遍历 `~/.{claude,codex,gemini,kimi}/skills/` 下所有 entry，判定：
-  - 是 symlink + target resolve 到当前机器某个 cat-cafe-skills/ 目录 → 候选清理（managed skill, HOME-level）
+  - 是 symlink + target resolve 到当前机器某个 agent-studio-skills/ 目录 → 候选清理（managed skill, HOME-level）
   - 非 symlink / target 是别处 → 保留（用户自己的 skill）
 - **交互**：默认 `--dry-run` 列出候选；`--apply` 才删除（不自动删，per ADR-025 第 8 条）
 - **可选 setup.sh 集成**：setup.sh 末尾检测 HOME-level stale symlinks 数量，>0 时打印 "Found N stale HOME-level skill symlinks. Run `pnpm clean:stale-skill-links` to review and clean." 提示（不自动跑）
@@ -90,18 +90,18 @@ DRY_RUN=false
 
 ### Phase A（`sync-skills.sh` --user opt-in）— ✅ 2026-06-16 (PR #2325 squash `6228ee96e`)
 
-- [x] AC-A1: `pnpm sync:skills`（不带 flag）跑完后 `~/.{claude,codex,gemini,kimi}/skills/` 不新增 / 不更新任何指向 cat-cafe-skills/ 的 symlink；项目级 `.{provider}/skills/` 正常更新（per-skill symlinks 全部就位）— 复核命令：`ls -la ~/.claude/skills/ .claude/skills/ | grep cat-cafe-skills` 前后对比
-- [x] AC-A2: `pnpm sync:skills --user` 跑完后 `~/.{claude,codex,gemini,kimi}/skills/` 出现指向当前 cat-cafe-skills/ 的 symlinks（与改造前同等行为）— 复核命令：同 AC-A1 + `--user` flag
+- [x] AC-A1: `pnpm sync:skills`（不带 flag）跑完后 `~/.{claude,codex,gemini,kimi}/skills/` 不新增 / 不更新任何指向 agent-studio-skills/ 的 symlink；项目级 `.{provider}/skills/` 正常更新（per-skill symlinks 全部就位）— 复核命令：`ls -la ~/.claude/skills/ .claude/skills/ | grep agent-studio-skills` 前后对比
+- [x] AC-A2: `pnpm sync:skills --user` 跑完后 `~/.{claude,codex,gemini,kimi}/skills/` 出现指向当前 agent-studio-skills/ 的 symlinks（与改造前同等行为）— 复核命令：同 AC-A1 + `--user` flag
 - [x] AC-A3: 新增 targeted test `packages/api/test/governance/sync-skills-cli.test.js`（或扩 setup-skills-sync.test.js）验证：(a) 默认参数下脚本输出不包含 HOME paths (b) `--user` flag 时输出包含 HOME paths — 复核命令：`node --test packages/api/test/governance/sync-skills-cli.test.js`
 - [x] AC-A4: `CONTRIBUTING.md` 已存在的 `pnpm sync:skills` step 更新为 `pnpm sync:skills --user`（contributor 想全局 = opt-in）— 复核：`git diff CONTRIBUTING.md`
 
 ### Phase B（老 symlinks cleanup）— ✅ 2026-06-16 (PR #2328 squash `3570d311b`)
 
 - [x] AC-B1: 新增 `scripts/clean-stale-skill-links.sh` + `package.json` 注册 `clean:stale-skill-links` script — 复核：`pnpm clean:stale-skill-links --help` 输出 usage
-- [x] AC-B2: 默认 `--dry-run` 模式：扫描 4 个 provider HOME skills 目录，列出"target 是 cat-cafe-skills/"的候选清理项，不删除任何文件 — 复核：在 staging 环境 `pnpm clean:stale-skill-links` 后 `ls -la ~/.claude/skills/` 未变
+- [x] AC-B2: 默认 `--dry-run` 模式：扫描 4 个 provider HOME skills 目录，列出"target 是 agent-studio-skills/"的候选清理项，不删除任何文件 — 复核：在 staging 环境 `pnpm clean:stale-skill-links` 后 `ls -la ~/.claude/skills/` 未变
 - [x] AC-B3: `--apply` 模式：删除候选 stale symlinks；非 symlink / target 是用户自有路径的 entry 必须保留不动 — 复核：staging tmp dir 模拟 mix of stale + user-owned symlinks，运行 `--apply` 后只 stale 被删
 - [x] AC-B4: targeted test 验证扫描 + 删除逻辑用 tmp 目录隔离（不动真实 ~/.claude/）— 复核：`node --test packages/api/test/governance/clean-stale-skill-links.test.js`
-- [x] AC-B5: `setup.sh` 末尾追加检测：扫描 HOME-level skill 目录是否有 cat-cafe-skills/ 指向的 stale link，count > 0 时打印 hint，**不自动跑** cleanup — 复核：staging 模拟 stale state，跑 setup.sh，验证 hint 出现且 symlinks 未被自动删
+- [x] AC-B5: `setup.sh` 末尾追加检测：扫描 HOME-level skill 目录是否有 agent-studio-skills/ 指向的 stale link，count > 0 时打印 hint，**不自动跑** cleanup — 复核：staging 模拟 stale state，跑 setup.sh，验证 hint 出现且 symlinks 未被自动删
 
 ## 需求点 Checklist
 
@@ -119,7 +119,7 @@ DRY_RUN=false
 
 ## Dependencies
 
-- **Evolved from**: ADR-025（canonical skill mount policy，2026-04-15 签字）+ clowder-ai#931 / cat-cafe#2323（Phase 5 part 1，2026-06-16）
+- **Evolved from**: ADR-025（canonical skill mount policy，2026-04-15 签字）+ clowder-ai#931 / agent-studio#2323（Phase 5 part 1，2026-06-16）
 - **Blocked by**: 无
 - **Related**: F228（multi-project skill mount management，Console UI 层，本 feat 是 CLI 工具层）/ F038（Skills 梳理 + 按需发现机制，parked）/ F070（portable governance bootstrap，runtime project-level path 由它接管）
 
@@ -128,9 +128,9 @@ DRY_RUN=false
 | 风险 | 缓解 |
 |------|------|
 | Phase A 改 `sync:skills` 默认行为破坏三猫 dev 习惯（之前依赖默认全局共享） | (1) CONTRIBUTING.md 同步更新明确 `--user` 是 contributor opt-in 路径 (2) 第一次跑新版默认行为时脚本输出 "Note: HOME-level skills no longer updated by default. Use --user to mount globally." 提示（一次性 awareness）(3) Maine Coon reviewer 评估 contributor 习惯影响 |
-| Phase B cleanup script 误删 user 自己 ln -s 到家目录的 cat-cafe-skills/（user 主动建的，不该删） | 严格 link target match：只清"target 是 cat-cafe-skills/ 源目录"的 symlinks；用户自建 link 走任意 target 路径不动；`--dry-run` 默认 + 显式 `--apply` 双重 confirm |
+| Phase B cleanup script 误删 user 自己 ln -s 到家目录的 agent-studio-skills/（user 主动建的，不该删） | 严格 link target match：只清"target 是 agent-studio-skills/ 源目录"的 symlinks；用户自建 link 走任意 target 路径不动；`--dry-run` 默认 + 显式 `--apply` 双重 confirm |
 | Phase B 跨平台兼容（macOS / Linux readlink 行为差异，Windows junction） | 限定 POSIX 路径（macOS / Linux），Windows skip（per ADR-025 第 7 条 Windows 用 junction, 不在本 feat scope）；测试用 tmp dir Mock + readlink GNU/BSD 兼容 |
-| Phase A targeted test 在 CI 中跑（CI 没有 cat-cafe-skills/ 真实 path）| 用 mock cat-cafe-skills tmp dir + 验证 sync-skills.sh **输出**包含正确 path，不实际跑 ln |
+| Phase A targeted test 在 CI 中跑（CI 没有 agent-studio-skills/ 真实 path）| 用 mock agent-studio-skills tmp dir + 验证 sync-skills.sh **输出**包含正确 path，不实际跑 ln |
 
 ## Key Decisions
 
@@ -155,12 +155,12 @@ Why: scripts/sync-skills.sh + GovernanceBootstrapService 路径无对应 cell；
 
 ## Eval / Tracking Contract
 
-- **Primary Users**: cat-cafe contributors (三猫 + future external contributors) running `pnpm sync:skills` for dev workflow
+- **Primary Users**: agent-studio contributors (三猫 + future external contributors) running `pnpm sync:skills` for dev workflow
 - **Activation Signal**: `pnpm sync:skills` 命令执行次数 + `--user` flag 使用比例（telemetry from CONTRIBUTING.md awareness）
 - **Friction Metric**: contributor 第一次跑新版默认看到 "no HOME mount" 后多久反应过来要 `--user`（若需要全局）；零 friction 目标 = CONTRIBUTING.md 双步说明 + 脚本输出 hint
 - **Regression Fixture**:
-  - F239-A: `pnpm sync:skills`（默认）→ `~/.claude/skills/` 不出现 cat-cafe-skills/ link
+  - F239-A: `pnpm sync:skills`（默认）→ `~/.claude/skills/` 不出现 agent-studio-skills/ link
   - F239-B: `pnpm sync:skills --user` → `~/.claude/skills/` 出现 link
   - F239-C: `pnpm clean:stale-skill-links --dry-run` → 列出但不删
   - F239-D: 用户自建 `~/.claude/skills/my-skill -> /some/other/path` → cleanup 不动
-- **Sunset Signal**: ADR-025 整体被 supersede（如未来出新 ADR 修改 canonical mount policy），或 cat-cafe 完全弃用 HOME-level skill 概念（极不可能）
+- **Sunset Signal**: ADR-025 整体被 supersede（如未来出新 ADR 修改 canonical mount policy），或 agent-studio 完全弃用 HOME-level skill 概念（极不可能）

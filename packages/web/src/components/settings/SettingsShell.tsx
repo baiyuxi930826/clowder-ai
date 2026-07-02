@@ -10,7 +10,7 @@ function SettingsShellInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeSection = searchParams.get('s') ?? (searchParams.get('ops') ? 'ops' : DEFAULT_SECTION);
-  const initialEditCatId = searchParams.get('cat') ?? undefined;
+  const initialEditAgentId = searchParams.get('agent') ?? undefined;
   const standalone = searchParams.get('standalone') === '1';
 
   const handleSelect = useCallback(
@@ -27,7 +27,7 @@ function SettingsShellInner() {
       <div className="flex h-full flex-col bg-[var(--console-panel-bg)]">
         <div className="m-3 flex flex-1 flex-col overflow-y-auto rounded-[18px] bg-[var(--console-shell-bg)] px-5 py-6 shadow-[var(--console-shadow-soft)] md:px-9 md:py-8">
           <div className="space-y-5">
-            <SettingsContent section={activeSection} initialEditCatId={initialEditCatId} />
+            <SettingsContent section={activeSection} initialEditAgentId={initialEditAgentId} />
           </div>
         </div>
       </div>
@@ -41,7 +41,7 @@ function SettingsShellInner() {
         data-console-panel="settings-nav"
       >
         <div className="px-4 pt-4 pb-2">
-          <h1 className="text-lg font-bold text-cafe">设置</h1>
+          <h1 className="text-lg font-bold text-studio">设置</h1>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           <SettingsNav activeSection={activeSection} onSelect={handleSelect} />
@@ -50,7 +50,7 @@ function SettingsShellInner() {
 
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="space-y-5 px-5 py-5 md:px-8 md:py-7">
-          <SettingsContent section={activeSection} initialEditCatId={initialEditCatId} />
+          <SettingsContent section={activeSection} initialEditAgentId={initialEditAgentId} />
         </div>
       </div>
     </div>

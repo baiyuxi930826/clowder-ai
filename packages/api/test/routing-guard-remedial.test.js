@@ -11,12 +11,12 @@ import {
   buildRemedialPrompt,
   hasValidRoutingExit,
   shouldRemediateRouting,
-} from '../dist/domains/cats/services/agents/routing/guards/routing-guard-remedial.js';
+} from '../dist/domains/agents/services/agents/routing/guards/routing-guard-remedial.js';
 
 const base = {
   lineStartMentions: [],
   toolNames: [],
-  structuredTargetCats: [],
+  structuredTargetAgents: [],
   hasCoCreatorLineStartMention: false,
 };
 
@@ -25,11 +25,11 @@ describe('F177 Phase H — shouldRemediateRouting', () => {
     assert.equal(shouldRemediateRouting({ ...base, needsGuard: true, attempted: false }), true);
   });
 
-  test('非 guard 猫（Claude 系，已有 Stop hook）无出口 → 不触发', () => {
+  test('非 guard 智能体（Claude 系，已有 Stop hook）无出口 → 不触发', () => {
     assert.equal(shouldRemediateRouting({ ...base, needsGuard: false, attempted: false }), false);
   });
 
-  test('one-shot guard：已补救过 → 不再触发（防 codex 烧猫粮）', () => {
+  test('one-shot guard：已补救过 → 不再触发（防 codex 烧智能体粮）', () => {
     assert.equal(shouldRemediateRouting({ ...base, needsGuard: true, attempted: true }), false);
   });
 
@@ -42,21 +42,21 @@ describe('F177 Phase H — shouldRemediateRouting', () => {
 
   test('有 hold_ball 工具 → 不触发', () => {
     assert.equal(
-      shouldRemediateRouting({ ...base, toolNames: ['cat_cafe_hold_ball'], needsGuard: true, attempted: false }),
+      shouldRemediateRouting({ ...base, toolNames: ['agent_studio_hold_ball'], needsGuard: true, attempted: false }),
       false,
     );
   });
 
   test('有 multi_mention 工具 → 不触发', () => {
     assert.equal(
-      shouldRemediateRouting({ ...base, toolNames: ['cat_cafe_multi_mention'], needsGuard: true, attempted: false }),
+      shouldRemediateRouting({ ...base, toolNames: ['agent_studio_multi_mention'], needsGuard: true, attempted: false }),
       false,
     );
   });
 
-  test('有 structuredTargetCats（cross_post）→ 不触发', () => {
+  test('有 structuredTargetAgents（cross_post）→ 不触发', () => {
     assert.equal(
-      shouldRemediateRouting({ ...base, structuredTargetCats: ['opus48'], needsGuard: true, attempted: false }),
+      shouldRemediateRouting({ ...base, structuredTargetAgents: ['opus48'], needsGuard: true, attempted: false }),
       false,
     );
   });
@@ -71,7 +71,7 @@ describe('F177 Phase H — shouldRemediateRouting', () => {
   test('fake-hold（说持球但无 hold_ball 工具、无其他出口）→ 触发 [gpt52 主 failure]', () => {
     // 判据只看"有无出口"，不看"持球"文本。说了持球却没调 hold_ball = 无出口 = 该补救。
     assert.equal(
-      shouldRemediateRouting({ ...base, toolNames: ['cat_cafe_search_evidence'], needsGuard: true, attempted: false }),
+      shouldRemediateRouting({ ...base, toolNames: ['agent_studio_search_evidence'], needsGuard: true, attempted: false }),
       true,
     );
   });
@@ -81,11 +81,11 @@ describe('F177 Phase H — hasValidRoutingExit', () => {
   test('无任何信号 → false', () => {
     assert.equal(hasValidRoutingExit(base), false);
   });
-  test('行首 @ / hold_ball / multi_mention / targetCats / co-creator 任一 → true', () => {
+  test('行首 @ / hold_ball / multi_mention / targetAgents / co-creator 任一 → true', () => {
     assert.equal(hasValidRoutingExit({ ...base, lineStartMentions: ['x'] }), true);
-    assert.equal(hasValidRoutingExit({ ...base, toolNames: ['mcp__cat-cafe__cat_cafe_hold_ball'] }), true);
-    assert.equal(hasValidRoutingExit({ ...base, toolNames: ['cat_cafe_multi_mention'] }), true);
-    assert.equal(hasValidRoutingExit({ ...base, structuredTargetCats: ['x'] }), true);
+    assert.equal(hasValidRoutingExit({ ...base, toolNames: ['mcp__agent-studio__agent_studio_hold_ball'] }), true);
+    assert.equal(hasValidRoutingExit({ ...base, toolNames: ['agent_studio_multi_mention'] }), true);
+    assert.equal(hasValidRoutingExit({ ...base, structuredTargetAgents: ['x'] }), true);
     assert.equal(hasValidRoutingExit({ ...base, hasCoCreatorLineStartMention: true }), true);
   });
 });

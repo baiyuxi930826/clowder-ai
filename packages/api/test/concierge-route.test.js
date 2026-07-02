@@ -3,12 +3,12 @@
  * Uses lightweight Fastify injection (no real HTTP server).
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 
-const USER_HEADER = { 'x-cat-cafe-user': 'test-user' };
+const USER_HEADER = { 'x-agent-studio-user': 'test-user' };
 
 describe('PUT /api/concierge/config', () => {
   let app;
@@ -17,7 +17,7 @@ describe('PUT /api/concierge/config', () => {
     const { conciergeRoutes } = await import('../dist/routes/concierge.js');
     const { MemoryConciergeConfigStore } = await import('../dist/domains/concierge/ConciergeConfigStore.js');
     const { ConciergeThreadService } = await import('../dist/domains/concierge/ConciergeThreadService.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const conciergeConfigStore = new MemoryConciergeConfigStore();
     const threadStore = new ThreadStore();
@@ -30,42 +30,42 @@ describe('PUT /api/concierge/config', () => {
     await app.register(conciergeRoutes, { conciergeConfigStore, conciergeThreadService });
   });
 
-  it('accepts an available duty cat (opus)', async () => {
+  it('accepts an available duty agent (opus)', async () => {
     const res = await app.inject({
       method: 'PUT',
       url: '/api/concierge/config',
       headers: { ...USER_HEADER, 'content-type': 'application/json' },
-      payload: { dutyCatProfileId: 'opus' },
+      payload: { dutyAgentProfileId: 'opus' },
     });
-    assert.equal(res.statusCode, 200, `expected 200 for available cat, got: ${res.body}`);
+    assert.equal(res.statusCode, 200, `expected 200 for available agent, got: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.config.dutyCatProfileId, 'opus');
+    assert.equal(body.config.dutyAgentProfileId, 'opus');
   });
 
-  it('rejects an unavailable duty cat (antigravity, available:false) with 400', async () => {
-    // Regression: catIdSchema() alone only checks registry membership.
-    // A cat with available:false passes catIdSchema() but AgentRouter drops it from
+  it('rejects an unavailable duty agent (antigravity, available:false) with 400', async () => {
+    // Regression: agentIdSchema() alone only checks registry membership.
+    // A agent with available:false passes agentIdSchema() but AgentRouter drops it from
     // validPreferred, causing the fallback responder to run without concierge context.
     const res = await app.inject({
       method: 'PUT',
       url: '/api/concierge/config',
       headers: { ...USER_HEADER, 'content-type': 'application/json' },
-      payload: { dutyCatProfileId: 'antigravity' },
+      payload: { dutyAgentProfileId: 'antigravity' },
     });
-    assert.equal(res.statusCode, 400, `expected 400 for unavailable cat 'antigravity', got: ${res.body}`);
+    assert.equal(res.statusCode, 400, `expected 400 for unavailable agent 'antigravity', got: ${res.body}`);
     const body = JSON.parse(res.body);
     assert.ok(
-      JSON.stringify(body).includes('unavailable') || JSON.stringify(body).includes('dutyCatProfileId'),
+      JSON.stringify(body).includes('unavailable') || JSON.stringify(body).includes('dutyAgentProfileId'),
       `expected error mentioning unavailability, got: ${res.body}`,
     );
   });
 
-  it('rejects an unknown catId with 400', async () => {
+  it('rejects an unknown agentId with 400', async () => {
     const res = await app.inject({
       method: 'PUT',
       url: '/api/concierge/config',
       headers: { ...USER_HEADER, 'content-type': 'application/json' },
-      payload: { dutyCatProfileId: 'totally-unknown-cat' },
+      payload: { dutyAgentProfileId: 'totally-unknown-agent' },
     });
     assert.equal(res.statusCode, 400);
   });
@@ -87,7 +87,7 @@ describe('PUT /api/concierge/config', () => {
       method: 'PUT',
       url: '/api/concierge/config',
       headers: { ...USER_HEADER, 'content-type': 'application/json' },
-      payload: { displayName: '猫猫球\r\nEVIL' },
+      payload: { displayName: '任务球\r\nEVIL' },
     });
     assert.equal(res.statusCode, 400, `expected 400 for newline in displayName, got: ${res.body}`);
   });
@@ -106,7 +106,7 @@ describe('PUT /api/concierge/config', () => {
     const res = await app.inject({
       method: 'PUT',
       url: '/api/concierge/config',
-      headers: { 'content-type': 'application/json' }, // no x-cat-cafe-user
+      headers: { 'content-type': 'application/json' }, // no x-agent-studio-user
       payload: { enabled: false },
     });
     assert.equal(res.statusCode, 401, `expected 401 without identity, got: ${res.body}`);
@@ -123,7 +123,7 @@ describe('PUT /api/concierge/config', () => {
       headers: {
         origin: 'http://localhost:3003', // trusted origin (default CORS list)
         'content-type': 'application/json',
-        // no session cookie, no x-cat-cafe-user
+        // no session cookie, no x-agent-studio-user
       },
       payload: { enabled: false },
     });
@@ -138,7 +138,7 @@ describe('POST /api/concierge/thread', () => {
     const { conciergeRoutes } = await import('../dist/routes/concierge.js');
     const { MemoryConciergeConfigStore } = await import('../dist/domains/concierge/ConciergeConfigStore.js');
     const { ConciergeThreadService } = await import('../dist/domains/concierge/ConciergeThreadService.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const conciergeConfigStore = new MemoryConciergeConfigStore();
     const threadStore = new ThreadStore();
@@ -153,7 +153,7 @@ describe('POST /api/concierge/thread', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/concierge/thread',
-      // no x-cat-cafe-user header; POST /concierge/thread has no body
+      // no x-agent-studio-user header; POST /concierge/thread has no body
     });
     assert.equal(res.statusCode, 401, `expected 401 without identity, got: ${res.body}`);
   });
@@ -162,7 +162,7 @@ describe('POST /api/concierge/thread', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/concierge/thread',
-      headers: { 'x-cat-cafe-user': 'authenticated-user' },
+      headers: { 'x-agent-studio-user': 'authenticated-user' },
     });
     assert.equal(res.statusCode, 200, `expected 200, got: ${res.body}`);
     const body = JSON.parse(res.body);

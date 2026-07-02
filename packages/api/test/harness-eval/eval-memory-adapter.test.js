@@ -6,7 +6,7 @@ const memoryDomain = {
   domainId: 'eval:memory',
   displayName: 'Memory Recall & Library Health Eval',
   systemThreadId: 'thread_eval_memory',
-  evalCat: { catId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
+  evalAgent: { agentId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
   frequency: 'daily',
   sourceAdapter: 'f200-f188-memory-eval',
   threadPolicy: {
@@ -15,7 +15,7 @@ const memoryDomain = {
     allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
   },
   legacyScheduledTaskIds: ['memory-recall-digest'],
-  handoffTargetResolver: { featureId: 'F200', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+  handoffTargetResolver: { featureId: 'F200', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
   sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
 };
 
@@ -75,7 +75,7 @@ describe('eval-memory-adapter', () => {
     assert.equal(packet.domainId, 'eval:memory');
     assert.ok(packet.phenomenon.includes('No actionable memory findings'));
     assert.equal(packet.ownerAsk.targetFeatureId, 'F200');
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus47');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus47');
   });
 
   it('builds fix verdict when a friction finding is present', () => {

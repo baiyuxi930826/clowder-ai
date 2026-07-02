@@ -24,8 +24,8 @@ describe('Session Hooks Routes', () => {
   const DEFAULT_HOOK_TOKEN = 'test-hook-token';
 
   async function setup({ digestMap, hookToken = DEFAULT_HOOK_TOKEN, noToken = false } = {}) {
-    const storeMod = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const sealerMod = await import('../dist/domains/cats/services/session/SessionSealer.js');
+    const storeMod = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const sealerMod = await import('../dist/domains/agents/services/session/SessionSealer.js');
     const routeMod = await import('../dist/routes/session-hooks.js');
     SessionChainStore = storeMod.SessionChainStore;
     SessionSealer = sealerMod.SessionSealer;
@@ -48,7 +48,7 @@ describe('Session Hooks Routes', () => {
 
   /** Helper: default auth headers for hook requests */
   function authHeaders(token = DEFAULT_HOOK_TOKEN) {
-    return { 'x-cat-cafe-hook-token': token };
+    return { 'x-agent-studio-hook-token': token };
   }
 
   // --- POST /api/sessions/seal ---
@@ -59,7 +59,7 @@ describe('Session Hooks Routes', () => {
       sessionChainStore.create({
         cliSessionId: 'cli-abc',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
 
@@ -74,7 +74,7 @@ describe('Session Hooks Routes', () => {
       const body = JSON.parse(res.payload);
       assert.equal(body.status, 'sealing');
       assert.equal(body.threadId, 'thread-1');
-      assert.equal(body.catId, 'opus');
+      assert.equal(body.agentId, 'opus');
       assert.ok(body.sessionId);
     });
 
@@ -96,7 +96,7 @@ describe('Session Hooks Routes', () => {
       const record = sessionChainStore.create({
         cliSessionId: 'cli-sealed',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
       // Manually seal it
@@ -146,15 +146,15 @@ describe('Session Hooks Routes', () => {
       // We need to know the sessionId to set up the digest mock,
       // but sessionId is generated internally. So we create, seal, then
       // grab the id to set up a fresh app with the right mock.
-      const storeMod = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-      const sealerMod = await import('../dist/domains/cats/services/session/SessionSealer.js');
+      const storeMod = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+      const sealerMod = await import('../dist/domains/agents/services/session/SessionSealer.js');
       const routeMod = await import('../dist/routes/session-hooks.js');
 
       const sessionChainStore = new storeMod.SessionChainStore();
       const record = sessionChainStore.create({
         cliSessionId: 'cli-digest',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
       // Seal it
@@ -195,15 +195,15 @@ describe('Session Hooks Routes', () => {
     });
 
     it('returns sealed digest continuity diagnostics when digest has capsule', async () => {
-      const storeMod = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-      const sealerMod = await import('../dist/domains/cats/services/session/SessionSealer.js');
+      const storeMod = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+      const sealerMod = await import('../dist/domains/agents/services/session/SessionSealer.js');
       const routeMod = await import('../dist/routes/session-hooks.js');
 
       const sessionChainStore = new storeMod.SessionChainStore();
       const record = sessionChainStore.create({
         cliSessionId: 'cli-sealed-capsule',
         threadId: 'thread-sealed-capsule',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
       sessionChainStore.update(record.id, {
@@ -214,7 +214,7 @@ describe('Session Hooks Routes', () => {
       const continuityCapsule = {
         v: 1,
         threadId: 'thread-sealed-capsule',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'independent',
         a2aEnabled: true,
         ballState: 'in_progress',
@@ -285,7 +285,7 @@ describe('Session Hooks Routes', () => {
       sessionChainStore.create({
         cliSessionId: 'cli-active',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
 
@@ -305,14 +305,14 @@ describe('Session Hooks Routes', () => {
       const record = sessionChainStore.create({
         cliSessionId: 'cli-active-compact',
         threadId: 'thread-compact',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
       record.compressionCount = 1;
       record.continuityCapsule = {
         v: 1,
         threadId: 'thread-compact',
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'serial',
         chainIndex: 1,
         chainTotal: 2,
@@ -342,15 +342,15 @@ describe('Session Hooks Routes', () => {
     });
 
     it('prefers current active compact continuity over older sealed digest', async () => {
-      const storeMod = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-      const sealerMod = await import('../dist/domains/cats/services/session/SessionSealer.js');
+      const storeMod = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+      const sealerMod = await import('../dist/domains/agents/services/session/SessionSealer.js');
       const routeMod = await import('../dist/routes/session-hooks.js');
 
       const sessionChainStore = new storeMod.SessionChainStore();
       const oldRecord = sessionChainStore.create({
         cliSessionId: 'cli-old-sealed',
         threadId: 'thread-compact-with-history',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
       sessionChainStore.update(oldRecord.id, {
@@ -360,7 +360,7 @@ describe('Session Hooks Routes', () => {
       const activeRecord = sessionChainStore.create({
         cliSessionId: 'cli-active-compact-with-history',
         threadId: 'thread-compact-with-history',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
       sessionChainStore.update(activeRecord.id, {
@@ -368,7 +368,7 @@ describe('Session Hooks Routes', () => {
         continuityCapsule: {
           v: 1,
           threadId: 'thread-compact-with-history',
-          catId: 'opus',
+          agentId: 'opus',
           mode: 'serial',
           chainIndex: 2,
           chainTotal: 2,
@@ -390,7 +390,7 @@ describe('Session Hooks Routes', () => {
         continuityCapsule: {
           v: 1,
           threadId: 'thread-compact-with-history',
-          catId: 'opus',
+          agentId: 'opus',
           mode: 'independent',
           a2aEnabled: false,
           ballState: 'completed',
@@ -452,7 +452,7 @@ describe('Session Hooks Routes', () => {
         const record = sessionChainStore.create({
           cliSessionId: 'cli-compress',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
         });
 
@@ -492,13 +492,13 @@ describe('Session Hooks Routes', () => {
         const record = sessionChainStore.create({
           cliSessionId: 'cli-compress-capsule',
           threadId: 'thread-compact',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
         });
         record.continuityCapsule = {
           v: 1,
           threadId: 'thread-compact',
-          catId: 'opus',
+          agentId: 'opus',
           mode: 'serial',
           chainIndex: 1,
           chainTotal: 2,
@@ -545,7 +545,7 @@ describe('Session Hooks Routes', () => {
         sessionChainStore.create({
           cliSessionId: 'cli-hybrid',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
         });
 
@@ -583,7 +583,7 @@ describe('Session Hooks Routes', () => {
         const record = sessionChainStore.create({
           cliSessionId: 'cli-hybrid-seal',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
         });
         // Pre-set compressionCount to maxCompressions
@@ -619,7 +619,7 @@ describe('Session Hooks Routes', () => {
         const record = sessionChainStore.create({
           cliSessionId: 'cli-hybrid-reason',
           threadId: 'thread-1',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
         });
         sessionChainStore.update(record.id, { compressionCount: 1 });
@@ -645,7 +645,7 @@ describe('Session Hooks Routes', () => {
       sessionChainStore.create({
         cliSessionId: 'cli-handoff',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
 
@@ -685,7 +685,7 @@ describe('Session Hooks Routes', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/sessions/seal',
-        headers: { 'x-cat-cafe-hook-token': 'wrong-token' },
+        headers: { 'x-agent-studio-hook-token': 'wrong-token' },
         payload: { cliSessionId: 'cli-abc', reason: 'test' },
       });
 
@@ -697,14 +697,14 @@ describe('Session Hooks Routes', () => {
       sessionChainStore.create({
         cliSessionId: 'cli-auth',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
 
       const res = await app.inject({
         method: 'POST',
         url: '/api/sessions/seal',
-        headers: { 'x-cat-cafe-hook-token': 'secret-token-123' },
+        headers: { 'x-agent-studio-hook-token': 'secret-token-123' },
         payload: { cliSessionId: 'cli-auth', reason: 'test-auth' },
       });
 
@@ -724,7 +724,7 @@ describe('Session Hooks Routes', () => {
 
       assert.equal(res.statusCode, 503);
       const body = JSON.parse(res.payload);
-      assert.ok(body.error.includes('CAT_CAFE_HOOK_TOKEN'));
+      assert.ok(body.error.includes('AGENT_STUDIO_HOOK_TOKEN'));
     });
 
     it('returns 401 for GET endpoint when token is missing', async () => {

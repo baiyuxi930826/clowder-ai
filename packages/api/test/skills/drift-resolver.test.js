@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import {
   readCapabilitiesConfig,
   withCapabilityLock,
@@ -76,7 +76,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'drift-resolver-'));
     projectRoot = join(tempDir, 'project');
-    skillsSource = join(tempDir, 'cat-cafe-skills');
+    skillsSource = join(tempDir, 'agent-studio-skills');
     await mkdir(projectRoot, { recursive: true });
     await mkdir(skillsSource, { recursive: true });
   });
@@ -195,7 +195,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
 
   test('syncDrift rolls back mounted new skills when final state write fails', async () => {
     await makeSkill('alpha');
-    await writeFile(join(projectRoot, '.cat-cafe'), 'not a directory');
+    await writeFile(join(projectRoot, '.agent-studio'), 'not a directory');
 
     await assert.rejects(() => syncDriftCompat(projectRoot, skillsSource, DEFAULT_MOUNT_RULES, {}));
 
@@ -346,7 +346,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
       symlink(expectedSymlinkTarget(claudeLink, join(skillsSource, 'debugging')), claudeLink),
       symlink(expectedSymlinkTarget(codexLink, join(skillsSource, 'debugging')), codexLink),
     ]);
-    await writeFile(join(projectRoot, '.cat-cafe'), 'not a directory');
+    await writeFile(join(projectRoot, '.agent-studio'), 'not a directory');
 
     await assert.rejects(() =>
       syncDriftCompat(projectRoot, skillsSource, rules, {}, { disabledSkills: ['debugging'] }),
@@ -540,7 +540,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
       ),
       customPaths: [{ alias: 'acp', path: customDir }],
     };
-    await writeFile(join(projectRoot, '.cat-cafe'), 'not a directory');
+    await writeFile(join(projectRoot, '.agent-studio'), 'not a directory');
 
     await assert.rejects(() => syncDriftCompat(projectRoot, skillsSource, rules, {}));
 
@@ -567,16 +567,16 @@ describe('DriftResolver (F228 Phase 2B)', () => {
     assert.deepEqual(after.newSkills, [], 'no new skills after sync');
     assert.deepEqual(after.removedSkills, [], 'no removed skills after sync');
 
-    // Verify capabilities.json has v2 skill entries with source='cat-cafe'
+    // Verify capabilities.json has v2 skill entries with source='agent-studio'
     const config = await readCapabilitiesConfig(projectRoot);
     assert.ok(config, 'capabilities.json should exist after sync');
     assert.equal(config.version, 2, 'should be v2 config');
-    const skillEntries = config.capabilities.filter((c) => c.type === 'skill' && c.source === 'cat-cafe');
+    const skillEntries = config.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio');
     const managedNames = skillEntries.map((c) => c.id).sort();
     assert.deepEqual(managedNames, ['debugging', 'tdd']);
   });
 
-  test('syncDrift removes Cat Cafe capabilities for source-deleted stale skills', async () => {
+  test('syncDrift removes Agent Studio capabilities for source-deleted stale skills', async () => {
     await makeSkill('tdd');
     await makeSkill('old-skill');
     await syncDriftCompat(projectRoot, skillsSource, DEFAULT_MOUNT_RULES, {});
@@ -589,7 +589,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
     const config = await readCapabilitiesConfig(projectRoot);
     assert.ok(config, 'capabilities.json should exist after drift sync');
     const managedIds = config.capabilities
-      .filter((c) => c.type === 'skill' && c.source === 'cat-cafe')
+      .filter((c) => c.type === 'skill' && c.source === 'agent-studio')
       .map((c) => c.id)
       .sort();
     assert.deepEqual(managedIds, ['tdd'], 'source-deleted skill capability should be pruned');
@@ -631,7 +631,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
     before.capabilities.push({
       id: 'debugging',
       type: 'skill',
-      source: 'cat-cafe',
+      source: 'agent-studio',
       enabled: true,
       pluginId: 'same-id-plugin',
       mountPaths: ['claude'],
@@ -747,20 +747,20 @@ describe('DriftResolver (F228 Phase 2B)', () => {
     assert.deepEqual(merged.cascadeDisabledSkills ?? [], [], 'no cascade entries when global has no disabled skills');
   });
 
-  test('readCatCafeSkillMountPolicy treats non-empty mountPaths as desired mounts even with enabled:false (maintainer P1)', async () => {
-    const { readCatCafeSkillMountPolicy } = await import('../../dist/routes/skills-drift.js');
+  test('readAgentStudioSkillMountPolicy treats non-empty mountPaths as desired mounts even with enabled:false (maintainer P1)', async () => {
+    const { readAgentStudioSkillMountPolicy } = await import('../../dist/routes/skills-drift.js');
 
     // Scenario: v1 migration or manual repair produces { enabled:false, mountPaths:['claude'] }
     const config = {
       version: 2,
       capabilities: [
-        { id: 'debugging', type: 'skill', source: 'cat-cafe', enabled: false, mountPaths: ['claude'] },
-        { id: 'tdd', type: 'skill', source: 'cat-cafe', enabled: true, mountPaths: [] },
-        { id: 'review', type: 'skill', source: 'cat-cafe', enabled: false },
+        { id: 'debugging', type: 'skill', source: 'agent-studio', enabled: false, mountPaths: ['claude'] },
+        { id: 'tdd', type: 'skill', source: 'agent-studio', enabled: true, mountPaths: [] },
+        { id: 'review', type: 'skill', source: 'agent-studio', enabled: false },
       ],
     };
 
-    const policy = readCatCafeSkillMountPolicy(config);
+    const policy = readAgentStudioSkillMountPolicy(config);
 
     // debugging: non-empty mountPaths = desired mounts, NOT disabled
     assert.ok(!policy.disabledSkills.includes('debugging'), 'non-empty mountPaths must not be classified as disabled');
@@ -787,7 +787,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
     const config = await readCapabilitiesConfig(projectRoot);
     assert.ok(config, 'capabilities.json should exist');
     const managedIds = config.capabilities
-      .filter((c) => c.type === 'skill' && c.source === 'cat-cafe')
+      .filter((c) => c.type === 'skill' && c.source === 'agent-studio')
       .map((c) => c.id);
     assert.ok(managedIds.includes('managed'), 'mounted skill should be in capabilities');
     assert.ok(managedIds.includes('user-owned'), 'overridden skill should be in capabilities');
@@ -922,7 +922,7 @@ describe('DriftResolver (F228 Phase 2B)', () => {
 
     // Step 4: Verify tdd is gone from capabilities.json
     config = await readCapabilitiesConfig(projectRoot);
-    const tddEntry = config?.capabilities.find((c) => c.type === 'skill' && c.source === 'cat-cafe' && c.id === 'tdd');
+    const tddEntry = config?.capabilities.find((c) => c.type === 'skill' && c.source === 'agent-studio' && c.id === 'tdd');
     assert.ok(
       !tddEntry || tddEntry.enabled === false,
       'config orphan tdd should be removed or disabled after drift-resolve',
@@ -1025,9 +1025,9 @@ describe('DriftResolver (F228 Phase 2B)', () => {
     await writeCapabilitiesConfig(projectRoot, { version: 2, capabilities: [] });
 
     // Make capabilities.json read-only so updateConfigAfterSync fails with EACCES.
-    // The .cat-cafe/ directory itself stays writable → backup mkdir succeeds,
+    // The .agent-studio/ directory itself stays writable → backup mkdir succeeds,
     // but writeFile to capabilities.json throws.
-    const capPath = join(projectRoot, '.cat-cafe', 'capabilities.json');
+    const capPath = join(projectRoot, '.agent-studio', 'capabilities.json');
     await chmod(capPath, 0o444);
 
     // syncDrift should fail because final config write is blocked

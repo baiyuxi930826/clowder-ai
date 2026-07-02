@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 function createMockSocketManager() {
   const messages = [];
@@ -29,17 +29,17 @@ describe('Callback routes: agent-key auth path', () => {
   let ownedThreadId;
 
   const TEST_USER = 'user-1';
-  const TEST_CAT = 'bengal';
+  const TEST_CAT = 'visual-qa';
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { AgentKeyRegistry } = await import('../dist/domains/cats/services/agents/agent-key/AgentKeyRegistry.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { AgentKeyRegistry } = await import('../dist/domains/agents/services/agents/agent-key/AgentKeyRegistry.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
 
     invocationRegistry = new InvocationRegistry();
     agentKeyRegistry = new AgentKeyRegistry({ ttlMs: 86400000 });
@@ -82,7 +82,7 @@ describe('Callback routes: agent-key auth path', () => {
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-agent-key-secret': secret },
-      payload: { content: 'hello from bengal' },
+      payload: { content: 'hello from visual-qa' },
     });
     assert.equal(res.statusCode, 400);
     const body = JSON.parse(res.body);
@@ -97,7 +97,7 @@ describe('Callback routes: agent-key auth path', () => {
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-agent-key-secret': secret },
-      payload: { content: 'hello from bengal', threadId: ownedThreadId },
+      payload: { content: 'hello from visual-qa', threadId: ownedThreadId },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -105,8 +105,8 @@ describe('Callback routes: agent-key auth path', () => {
   });
 
   test('post-message with agent-key synthesizes text-only audio rich blocks before storing', async () => {
-    const { initVoiceBlockSynthesizer } = await import('../dist/domains/cats/services/tts/VoiceBlockSynthesizer.js');
-    const cacheDir = mkdtempSync(path.join(os.tmpdir(), 'cat-cafe-agent-key-audio-'));
+    const { initVoiceBlockSynthesizer } = await import('../dist/domains/agents/services/tts/VoiceBlockSynthesizer.js');
+    const cacheDir = mkdtempSync(path.join(os.tmpdir(), 'agent-studio-agent-key-audio-'));
     initVoiceBlockSynthesizer(
       {
         getDefault: () => ({
@@ -399,7 +399,7 @@ describe('Callback routes: agent-key auth path', () => {
 
     const queued = messageStore.append({
       userId: TEST_USER,
-      catId: TEST_CAT,
+      agentId: TEST_CAT,
       content: 'same queued smoke report',
       mentions: [],
       origin: 'callback',
@@ -431,7 +431,7 @@ describe('Callback routes: agent-key auth path', () => {
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-agent-key-secret': secret },
-      payload: { content: '@opus hello from bengal', threadId: ownedThreadId },
+      payload: { content: '@opus hello from visual-qa', threadId: ownedThreadId },
     });
     assert.equal(res.statusCode, 200);
     const broadcast = socketManager.getMessages().find((m) => m.type === 'text');
@@ -506,9 +506,9 @@ describe('Callback routes: agent-key auth path', () => {
     assert.equal(res.statusCode, 200);
   });
 
-  // ---- F182 P1-1: agent_key path must use resolveCatTarget (not catRegistry.has) ----
+  // ---- F182 P1-1: agent_key path must use resolveAgentTarget (not agentRegistry.has) ----
 
-  test('F182 P1-1: agent-key post-message with disabled targetCat returns routing_warnings (soft degradation)', async () => {
+  test('F182 P1-1: agent-key post-message with disabled targetAgent returns routing_warnings (soft degradation)', async () => {
     const app = await createApp();
     const { secret } = await issueKey();
 
@@ -516,18 +516,18 @@ describe('Callback routes: agent-key auth path', () => {
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-agent-key-secret': secret },
-      payload: { content: 'hello', threadId: ownedThreadId, targetCats: ['antigravity'] },
+      payload: { content: 'hello', threadId: ownedThreadId, targetAgents: ['antigravity'] },
     });
 
     assert.equal(res.statusCode, 200, `expected soft-degradation 200, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
     assert.ok(Array.isArray(body.routing_warnings), 'must have routing_warnings array');
-    assert.equal(body.routing_warnings.length, 1, 'must have 1 routing warning for disabled cat');
-    assert.equal(body.routing_warnings[0].kind, 'cat_disabled', 'warning kind must be cat_disabled');
-    assert.equal(body.routing_warnings[0].catId, 'antigravity');
+    assert.equal(body.routing_warnings.length, 1, 'must have 1 routing warning for disabled agent');
+    assert.equal(body.routing_warnings[0].kind, 'agent_disabled', 'warning kind must be agent_disabled');
+    assert.equal(body.routing_warnings[0].agentId, 'antigravity');
   });
 
-  test('F182 P1-1: agent-key post-message drops disabled cat from persisted mentions', async () => {
+  test('F182 P1-1: agent-key post-message drops disabled agent from persisted mentions', async () => {
     const app = await createApp();
     const { secret } = await issueKey();
 
@@ -535,16 +535,16 @@ describe('Callback routes: agent-key auth path', () => {
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-agent-key-secret': secret },
-      payload: { content: 'hello', threadId: ownedThreadId, targetCats: ['antigravity'] },
+      payload: { content: 'hello', threadId: ownedThreadId, targetAgents: ['antigravity'] },
     });
 
     const messages = await messageStore.getByThread(ownedThreadId);
     const lastMsg = messages[messages.length - 1];
     assert.ok(lastMsg, 'message must be persisted');
-    assert.ok(!lastMsg.mentions.includes('antigravity'), 'disabled cat must NOT be in persisted mentions');
+    assert.ok(!lastMsg.mentions.includes('antigravity'), 'disabled agent must NOT be in persisted mentions');
   });
 
-  test('F182 P1-1: agent-key post-message with disabled targetCat includes KD-7 message field', async () => {
+  test('F182 P1-1: agent-key post-message with disabled targetAgent includes KD-7 message field', async () => {
     const app = await createApp();
     const { secret } = await issueKey();
 
@@ -552,7 +552,7 @@ describe('Callback routes: agent-key auth path', () => {
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-agent-key-secret': secret },
-      payload: { content: 'hello', threadId: ownedThreadId, targetCats: ['antigravity'] },
+      payload: { content: 'hello', threadId: ownedThreadId, targetAgents: ['antigravity'] },
     });
 
     assert.equal(res.statusCode, 200);
@@ -561,7 +561,7 @@ describe('Callback routes: agent-key auth path', () => {
   });
 
   // F182 AC-C1 allExplicitFailed: agent_key path must match invocation path contract
-  test('F182 P1-1: agent-key post-message all-disabled targetCats returns isError:true + routed:[]', async () => {
+  test('F182 P1-1: agent-key post-message all-disabled targetAgents returns isError:true + routed:[]', async () => {
     const app = await createApp();
     const { secret } = await issueKey();
 
@@ -570,7 +570,7 @@ describe('Callback routes: agent-key auth path', () => {
       url: '/api/callbacks/post-message',
       headers: { 'x-agent-key-secret': secret },
       // 'hello' has no @mention so contentTargets=[] + antigravity is disabled → allExplicitFailed
-      payload: { content: 'hello', threadId: ownedThreadId, targetCats: ['antigravity'] },
+      payload: { content: 'hello', threadId: ownedThreadId, targetAgents: ['antigravity'] },
     });
 
     assert.equal(res.statusCode, 200, `expected 200 soft-degradation, got ${res.statusCode}: ${res.body}`);

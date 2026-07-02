@@ -9,7 +9,7 @@ import {
   type PluginManifest,
   type PluginResourceDef,
   STANDARD_MOUNT_POINT_IDS,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { readMountRules } from '../../config/mount/mount-rules-store.js';
 import type { TaskSpec_P1 } from '../../infrastructure/scheduler/types.js';
 import { mountSkillSymlinks, unmountSkillSymlinks } from '../../skills/skill-manage.js';
@@ -269,7 +269,7 @@ export class PluginResourceActivator {
 
     // F228: Use mountSkillSymlinks for filesystem + injected deps for config.
     // Directory-level symlink pre-check: if a mount point skills dir is a symlink
-    // pointing to a different source (e.g. cat-cafe-skills), mountSkillSymlinks
+    // pointing to a different source (e.g. agent-studio-skills), mountSkillSymlinks
     // will record a conflict — not a hard error for plugin activation.
     const skillsSource = dirname(skillSourceDir);
     for (const mountPointId of STANDARD_MOUNT_POINT_IDS) {
@@ -278,7 +278,7 @@ export class PluginResourceActivator {
       try {
         await isManagedDirectoryLevelSkillsSymlink(skillsDir, skillsSource);
       } catch (err) {
-        // Legacy directory-level mount to a different source (e.g. cat-cafe-skills).
+        // Legacy directory-level mount to a different source (e.g. agent-studio-skills).
         // Only skip mount points not targeted by this plugin skill — for target mount points,
         // an invalid root symlink must hard-fail to prevent writing outside project.
         const isTarget = !mountPaths || mountPaths.includes(mountPointId);
@@ -549,7 +549,7 @@ export class PluginResourceActivator {
           id: capId,
           type: resource.type as CapabilityEntry['type'],
           enabled,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: manifest.id,
           ...(limbNodeId ? { limbNodeId } : {}),
           ...(scheduleTaskId ? { scheduleTaskId } : {}),

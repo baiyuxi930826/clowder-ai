@@ -23,7 +23,7 @@ export function MediaGalleryBlock({ block }: { block: RichMediaGalleryBlock }) {
 
   return (
     <>
-      <div className="rounded-lg border border-cafe p-3">
+      <div className="rounded-lg border border-studio p-3">
         {block.title && <div className="font-medium text-sm mb-2">{block.title}</div>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {items.map((item, i) => {
@@ -46,7 +46,7 @@ export function MediaGalleryBlock({ block }: { block: RichMediaGalleryBlock }) {
                   />
                 </button>
                 <CopyButton url={src} />
-                {item.caption && <figcaption className="text-xs text-cafe-secondary">{item.caption}</figcaption>}
+                {item.caption && <figcaption className="text-xs text-studio-secondary">{item.caption}</figcaption>}
               </figure>
             );
           })}

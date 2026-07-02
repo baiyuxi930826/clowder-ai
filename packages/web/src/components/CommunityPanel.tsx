@@ -24,7 +24,7 @@ interface CommunityIssueItem {
   replyState: string;
   consensusState?: string;
   assignedThreadId: string | null;
-  assignedCatId: string | null;
+  assignedAgentId: string | null;
   directionCard: { entries: Array<Record<string, unknown>>; consensus?: Record<string, unknown> } | null;
   updatedAt: number;
 }
@@ -36,7 +36,7 @@ interface PrBoardItem {
   status: string;
   group: string;
   prNumber?: number | null;
-  ownerCatId?: string | null;
+  ownerAgentId?: string | null;
   author?: string;
   replyState?: string;
   updatedAt: number;
@@ -66,16 +66,16 @@ const PR_SECTIONS = [
 ] as const;
 
 const ISSUE_STATE_COLORS: Record<string, string> = {
-  unreplied: 'text-cafe-accent',
-  discussing: 'text-cafe-crosspost',
+  unreplied: 'text-studio-accent',
+  discussing: 'text-studio-crosspost',
   'pending-decision': 'text-conn-amber-text',
   accepted: 'text-conn-green-text',
-  declined: 'text-cafe-muted',
+  declined: 'text-studio-muted',
   closed: 'text-gray-400',
 };
 
 const PR_GROUP_COLORS: Record<string, string> = {
-  unreplied: 'text-cafe-accent',
+  unreplied: 'text-studio-accent',
   replied: 'text-conn-green-text',
   'has-new-activity': 'text-conn-amber-text',
   merged: 'text-conn-green-text',
@@ -101,11 +101,11 @@ function SectionHeader({
     <button
       type="button"
       onClick={onToggle}
-      className="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-cafe-surface-elevated/50 transition-colors"
+      className="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-studio-surface-elevated/50 transition-colors"
     >
       <span className={`text-xs font-semibold ${color}`}>{label}</span>
-      <span className="text-micro text-cafe-muted bg-cafe-surface-elevated rounded-full px-1.5 py-0.5">{count}</span>
-      <span className="ml-auto text-micro text-cafe-muted">{collapsed ? '▸' : '▾'}</span>
+      <span className="text-micro text-studio-muted bg-studio-surface-elevated rounded-full px-1.5 py-0.5">{count}</span>
+      <span className="ml-auto text-micro text-studio-muted">{collapsed ? '▸' : '▾'}</span>
     </button>
   );
 }
@@ -131,7 +131,7 @@ function IssueRow({
     },
   ) => Promise<void>;
 }) {
-  const color = ISSUE_STATE_COLORS[item.state] ?? 'text-cafe-muted';
+  const color = ISSUE_STATE_COLORS[item.state] ?? 'text-studio-muted';
   const icon = TYPE_ICONS[item.issueType] ?? TYPE_ICONS.question;
   const hasDirectionCard =
     item.state === 'pending-decision' &&
@@ -148,8 +148,8 @@ function IssueRow({
       <div
         data-testid={`issue-row-${item.id}`}
         onClick={handleClick}
-        className={`flex items-center gap-2 px-3 py-1.5 hover:bg-cafe-surface-elevated/30 text-xs transition-colors ${
-          expanded ? 'bg-cafe-surface-elevated/50 border-l-2 border-l-cafe-accent' : ''
+        className={`flex items-center gap-2 px-3 py-1.5 hover:bg-studio-surface-elevated/30 text-xs transition-colors ${
+          expanded ? 'bg-studio-surface-elevated/50 border-l-2 border-l-studio-accent' : ''
         } ${item.assignedThreadId || hasDirectionCard ? 'cursor-pointer' : 'cursor-default opacity-70'}`}
       >
         <span className={color}>{icon}</span>
@@ -158,13 +158,13 @@ function IssueRow({
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="text-cafe-muted text-micro hover:text-cafe-accent hover:underline"
+          className="text-studio-muted text-micro hover:text-studio-accent hover:underline"
         >
           #{item.issueNumber}
         </a>
-        <span className="truncate flex-1 text-cafe-secondary">{item.title}</span>
-        {item.assignedCatId && <span className="text-micro text-cafe-accent/60">{item.assignedCatId}</span>}
-        <span className="text-micro text-cafe-muted">{relativeTime(item.updatedAt)}</span>
+        <span className="truncate flex-1 text-studio-secondary">{item.title}</span>
+        {item.assignedAgentId && <span className="text-micro text-studio-accent/60">{item.assignedAgentId}</span>}
+        <span className="text-micro text-studio-muted">{relativeTime(item.updatedAt)}</span>
         {item.state === 'unreplied' && (
           <button
             type="button"
@@ -173,13 +173,13 @@ function IssueRow({
               e.stopPropagation();
               onDispatch(item.id);
             }}
-            className="text-xs text-cafe-crosspost bg-cafe-crosspost/10 px-1.5 py-0.5 rounded hover:bg-cafe-crosspost/20 transition-colors"
+            className="text-xs text-studio-crosspost bg-studio-crosspost/10 px-1.5 py-0.5 rounded hover:bg-studio-crosspost/20 transition-colors"
           >
-            发送给系统猫
+            发送给系统 Agent
           </button>
         )}
         {item.replyState === 'unreplied' && item.state !== 'unreplied' && (
-          <span className="text-xs text-cafe-accent bg-cafe-accent/10 px-1 rounded">未回复</span>
+          <span className="text-xs text-studio-accent bg-studio-accent/10 px-1 rounded">未回复</span>
         )}
       </div>
       {expanded && hasDirectionCard && item.directionCard && (
@@ -202,7 +202,7 @@ function PrRow({
   repo: string;
   onNavigate: (threadId: string) => void;
 }) {
-  const color = PR_GROUP_COLORS[item.group] ?? 'text-cafe-muted';
+  const color = PR_GROUP_COLORS[item.group] ?? 'text-studio-muted';
   const handleClick = () => {
     if (item.threadId) onNavigate(item.threadId);
   };
@@ -210,7 +210,7 @@ function PrRow({
     <div
       data-testid={`pr-row-${item.taskId}`}
       onClick={handleClick}
-      className={`flex items-center gap-2 px-3 py-1.5 hover:bg-cafe-surface-elevated/30 text-xs ${item.threadId ? 'cursor-pointer' : 'cursor-default opacity-70'}`}
+      className={`flex items-center gap-2 px-3 py-1.5 hover:bg-studio-surface-elevated/30 text-xs ${item.threadId ? 'cursor-pointer' : 'cursor-default opacity-70'}`}
     >
       <span className={color}>{PR_ICON}</span>
       {item.prNumber != null && (
@@ -219,15 +219,15 @@ function PrRow({
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="text-cafe-muted text-micro hover:text-cafe-accent hover:underline"
+          className="text-studio-muted text-micro hover:text-studio-accent hover:underline"
         >
           #{item.prNumber}
         </a>
       )}
-      <span className="truncate flex-1 text-cafe-secondary">{item.title}</span>
-      {item.author && <span className="text-micro text-cafe-muted">@{item.author}</span>}
-      {item.ownerCatId && <span className="text-micro text-cafe-accent/60">{item.ownerCatId}</span>}
-      <span className="text-micro text-cafe-muted">{relativeTime(item.updatedAt)}</span>
+      <span className="truncate flex-1 text-studio-secondary">{item.title}</span>
+      {item.author && <span className="text-micro text-studio-muted">@{item.author}</span>}
+      {item.ownerAgentId && <span className="text-micro text-studio-accent/60">{item.ownerAgentId}</span>}
+      <span className="text-micro text-studio-muted">{relativeTime(item.updatedAt)}</span>
     </div>
   );
 }
@@ -235,7 +235,7 @@ function PrRow({
 export function CommunityPanel({ threadId }: { threadId?: string }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [repo, setRepo] = useState('zts212653/clowder-ai');
+  const [repo, setRepo] = useState('baiyuxi930826/clowder-ai');
   const [collapsedIssues, setCollapsedIssues] = useState<Record<string, boolean>>({
     accepted: true,
     declined: true,
@@ -245,7 +245,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
     closed: true,
   });
   const [stateFilter, setStateFilter] = useState('all');
-  const [catFilter, setCatFilter] = useState('all');
+  const [agentFilter, setAgentFilter] = useState('all');
   const [timeRange, setTimeRange] = useState('all');
   const [repos, setRepos] = useState<string[]>([]);
   const [expandedIssue, setExpandedIssue] = useState<string | null>(null);
@@ -347,7 +347,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
 
   const filteredIssues = (board?.issues ?? []).filter((i) => {
     if (stateFilter !== 'all' && i.state !== stateFilter) return false;
-    if (catFilter !== 'all' && i.assignedCatId !== catFilter) return false;
+    if (agentFilter !== 'all' && i.assignedAgentId !== agentFilter) return false;
     if (timeRange !== 'all' && TIME_RANGES[timeRange]) {
       if (i.updatedAt < Date.now() - TIME_RANGES[timeRange]) return false;
     }
@@ -355,7 +355,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
   });
   const issuesByState = (state: string) => filteredIssues.filter((i) => i.state === state);
 
-  const uniqueCats = [...new Set((board?.issues ?? []).map((i) => i.assignedCatId).filter(Boolean) as string[])];
+  const uniqueAgents = [...new Set((board?.issues ?? []).map((i) => i.assignedAgentId).filter(Boolean) as string[])];
 
   const prsByGroup = (group: string) => board?.prItems.filter((p) => p.group === group) ?? [];
 
@@ -370,36 +370,36 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
         onRepoChange={setRepo}
         stateFilter={stateFilter}
         onStateFilterChange={setStateFilter}
-        catFilter={catFilter}
-        onCatFilterChange={setCatFilter}
+        agentFilter={agentFilter}
+        onAgentFilterChange={setAgentFilter}
         timeRange={timeRange}
         onTimeRangeChange={setTimeRange}
-        uniqueCats={uniqueCats}
+        uniqueAgents={uniqueAgents}
         loading={loading}
         onSync={handleSync}
       />
 
       {/* Stats */}
-      <div className="flex items-center gap-3 px-3 py-1.5 text-micro text-cafe-muted border-b border-cafe-subtle/20">
+      <div className="flex items-center gap-3 px-3 py-1.5 text-micro text-studio-muted border-b border-studio-subtle/20">
         <span>Issues: {totalIssues}</span>
         <span>PRs: {totalPrs}</span>
-        {loading && <span className="text-cafe-crosspost">同步中...</span>}
+        {loading && <span className="text-studio-crosspost">同步中...</span>}
       </div>
 
       {/* Content */}
       <div className="flex-1 min-h-0 overflow-y-auto">
         {!board && !loading ? (
           <div className="flex flex-col items-center justify-center px-6 py-8 text-center">
-            <h3 className="text-sm font-semibold text-cafe-secondary mb-1">社区管理看板</h3>
-            <p className="text-xs text-cafe-muted leading-relaxed">
+            <h3 className="text-sm font-semibold text-studio-secondary mb-1">社区管理看板</h3>
+            <p className="text-xs text-studio-muted leading-relaxed">
               输入仓库地址后点击同步，查看社区 issue 和 PR 状态。
             </p>
           </div>
         ) : (
           <>
             {/* Issues */}
-            <div className="border-b border-cafe-subtle/20">
-              <div className="px-3 py-1.5 text-micro font-bold text-cafe-muted uppercase tracking-wider">Issues</div>
+            <div className="border-b border-studio-subtle/20">
+              <div className="px-3 py-1.5 text-micro font-bold text-studio-muted uppercase tracking-wider">Issues</div>
               {ISSUE_SECTIONS.map((sec) => {
                 const items = issuesByState(sec.key);
                 const isCollapsed = collapsedIssues[sec.key] ?? false;
@@ -408,7 +408,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
                     <SectionHeader
                       label={sec.label}
                       count={items.length}
-                      color={ISSUE_STATE_COLORS[sec.key] ?? 'text-cafe-muted'}
+                      color={ISSUE_STATE_COLORS[sec.key] ?? 'text-studio-muted'}
                       collapsed={isCollapsed}
                       onToggle={() => setCollapsedIssues((p) => ({ ...p, [sec.key]: !p[sec.key] }))}
                     />
@@ -431,7 +431,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
 
             {/* PRs */}
             <div>
-              <div className="px-3 py-1.5 text-micro font-bold text-cafe-muted uppercase tracking-wider">
+              <div className="px-3 py-1.5 text-micro font-bold text-studio-muted uppercase tracking-wider">
                 Pull Requests
               </div>
               {PR_SECTIONS.map((sec) => {
@@ -442,7 +442,7 @@ export function CommunityPanel({ threadId }: { threadId?: string }) {
                     <SectionHeader
                       label={sec.label}
                       count={items.length}
-                      color={PR_GROUP_COLORS[sec.key] ?? 'text-cafe-muted'}
+                      color={PR_GROUP_COLORS[sec.key] ?? 'text-studio-muted'}
                       collapsed={isCollapsed}
                       onToggle={() => setCollapsedPrs((p) => ({ ...p, [sec.key]: !p[sec.key] }))}
                     />

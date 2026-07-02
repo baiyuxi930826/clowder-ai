@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-const AUTH_HEADER = { 'X-Cat-Cafe-User': 'user-1' };
+const AUTH_HEADER = { 'X-Agent-Studio-User': 'user-1' };
 
 /** Minimal fake Redis (same as counter test). */
 function createFakeRedis() {
@@ -42,7 +42,7 @@ describe('GET /api/usage/tools', () => {
   beforeEach(async () => {
     const Fastify = (await import('fastify')).default;
     const { toolUsageRoutes, clearToolUsageCache } = await import('../dist/routes/tool-usage.js');
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
 
     clearToolUsageCache();
     fakeRedis = createFakeRedis();
@@ -52,8 +52,8 @@ describe('GET /api/usage/tools', () => {
     counter.recordToolUse('opus', 'Read');
     counter.recordToolUse('opus', 'Read');
     counter.recordToolUse('opus', 'Edit');
-    counter.recordToolUse('codex', 'mcp__cat-cafe__post_message');
-    counter.recordToolUse('codex', 'mcp:cat-cafe/search_evidence');
+    counter.recordToolUse('codex', 'mcp__agent-studio__post_message');
+    counter.recordToolUse('codex', 'mcp:agent-studio/search_evidence');
     counter.recordToolUse('opus', 'Skill', { skill: 'tdd' });
     await new Promise((r) => setTimeout(r, 80));
 
@@ -79,20 +79,20 @@ describe('GET /api/usage/tools', () => {
     assert.ok(body.period);
     assert.ok(body.summary);
     assert.equal(body.summary.totalCalls, 6);
-    assert.equal(body.summary.byCategory.native, 3);
-    assert.equal(body.summary.byCategory.mcp, 2);
-    assert.equal(body.summary.byCategory.skill, 1);
+    assert.equal(body.summary.byAgentegory.native, 3);
+    assert.equal(body.summary.byAgentegory.mcp, 2);
+    assert.equal(body.summary.byAgentegory.skill, 1);
     assert.ok(Array.isArray(body.topTools));
     assert.ok(Array.isArray(body.daily));
-    assert.ok(body.byCat.opus);
-    assert.ok(body.byCat.codex);
+    assert.ok(body.byAgent.opus);
+    assert.ok(body.byAgent.codex);
   });
 
-  test('filters by catId', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/usage/tools?days=1&catId=codex', headers: AUTH_HEADER });
+  test('filters by agentId', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/usage/tools?days=1&agentId=codex', headers: AUTH_HEADER });
     const body = JSON.parse(res.payload);
     assert.equal(body.summary.totalCalls, 2);
-    assert.equal(body.summary.byCategory.mcp, 2);
+    assert.equal(body.summary.byAgentegory.mcp, 2);
   });
 
   test('filters by category', async () => {
@@ -103,7 +103,7 @@ describe('GET /api/usage/tools', () => {
     });
     const body = JSON.parse(res.payload);
     assert.equal(body.summary.totalCalls, 1);
-    assert.equal(body.summary.byCategory.skill, 1);
+    assert.equal(body.summary.byAgentegory.skill, 1);
   });
 
   test('rejects invalid category', async () => {

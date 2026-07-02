@@ -9,24 +9,24 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import { projectSetupRoute } from '../../dist/routes/projects-setup.js';
 
-const HEADERS = { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' };
+const HEADERS = { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' };
 
-function buildApp(catCafeRoot) {
+function buildApp(agentStudioRoot) {
   const app = Fastify();
-  app.register(projectSetupRoute, { catCafeRoot });
+  app.register(projectSetupRoute, { agentStudioRoot });
   return app;
 }
 
 describe('POST /api/projects/setup', () => {
   let app;
   let testRoot;
-  /** Isolated catCafeRoot so tests don't pollute the real governance registry (#926) */
-  let fakeCatCafeRoot;
+  /** Isolated agentStudioRoot so tests don't pollute the real governance registry (#926) */
+  let fakeAgentStudioRoot;
 
   beforeEach(async () => {
-    fakeCatCafeRoot = join(tmpdir(), `catcafe-root-${randomUUID()}`);
-    await mkdir(fakeCatCafeRoot, { recursive: true });
-    app = buildApp(fakeCatCafeRoot);
+    fakeAgentStudioRoot = join(tmpdir(), `agentstudio-root-${randomUUID()}`);
+    await mkdir(fakeAgentStudioRoot, { recursive: true });
+    app = buildApp(fakeAgentStudioRoot);
     testRoot = join(tmpdir(), `setup-test-${randomUUID()}`);
     await mkdir(testRoot, { recursive: true });
   });
@@ -34,7 +34,7 @@ describe('POST /api/projects/setup', () => {
   afterEach(async () => {
     await app.close();
     await rm(testRoot, { recursive: true, force: true });
-    await rm(fakeCatCafeRoot, { recursive: true, force: true });
+    await rm(fakeAgentStudioRoot, { recursive: true, force: true });
   });
 
   it('mode=skip calls governance bootstrap only', async () => {

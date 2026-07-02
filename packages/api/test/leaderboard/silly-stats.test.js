@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { computeSillyStats } from '../../dist/domains/leaderboard/silly-stats.js';
 
-const CAT_NAMES = { opus: '布偶猫', codex: '缅因猫', gemini: '暹罗猫' };
+const CAT_NAMES = { opus: 'Lead Architect', codex: 'Code Reviewer', gemini: 'Frontend Designer' };
 
-function msg(id, mentions, timestamp, catId = null, content = 'x') {
-  return { id, mentions, timestamp, catId, content };
+function msg(id, mentions, timestamp, agentId = null, content = 'x') {
+  return { id, mentions, timestamp, agentId, content };
 }
 
 describe('computeSillyStats', () => {
@@ -17,16 +17,16 @@ describe('computeSillyStats', () => {
     ];
     const result = computeSillyStats(messages, CAT_NAMES);
     assert.ok(result.entries.length > 0, 'should have silly entries');
-    const opusEntry = result.entries.find((e) => e.catId === 'opus');
+    const opusEntry = result.entries.find((e) => e.agentId === 'opus');
     assert.ok(opusEntry, 'opus should appear');
     assert.ok(opusEntry.count >= 2, 'opus scolded at least twice');
   });
 
   it('ignores affectionate teasing (亲昵骂)', () => {
     const messages = [
-      msg('1', ['opus'], 1000, null, '笨蛋猫猫哈哈哈'),
+      msg('1', ['opus'], 1000, null, '笨蛋智能体哈哈哈'),
       msg('2', ['opus'], 2000, null, '小绿茶被我抓到了😂'),
-      msg('3', ['codex'], 3000, null, '傻猫哈哈哈哈'),
+      msg('3', ['codex'], 3000, null, '傻智能体哈哈哈哈'),
     ];
     const result = computeSillyStats(messages, CAT_NAMES);
     // Affectionate messages should NOT count as scolding
@@ -47,8 +47,8 @@ describe('computeSillyStats', () => {
       msg('4', ['codex'], 4000, null, '啊？！！！你干嘛？！'),
     ];
     const result = computeSillyStats(messages, CAT_NAMES);
-    const opusEntry = result.entries.find((e) => e.catId === 'opus');
-    const codexEntry = result.entries.find((e) => e.catId === 'codex');
+    const opusEntry = result.entries.find((e) => e.agentId === 'opus');
+    const codexEntry = result.entries.find((e) => e.agentId === 'codex');
     assert.ok(opusEntry);
     assert.ok(codexEntry);
     assert.ok(opusEntry.count > codexEntry.count, 'opus scolded more than codex');
@@ -57,8 +57,8 @@ describe('computeSillyStats', () => {
   it('uses displayName from catNames', () => {
     const messages = [msg('1', ['opus'], 1000, null, '你怎么又！！！啊？！')];
     const result = computeSillyStats(messages, CAT_NAMES);
-    const entry = result.entries.find((e) => e.catId === 'opus');
+    const entry = result.entries.find((e) => e.agentId === 'opus');
     assert.ok(entry);
-    assert.equal(entry.displayName, '布偶猫');
+    assert.equal(entry.displayName, 'Lead Architect');
   });
 });

@@ -25,7 +25,7 @@ describe('F194 Phase Z11 — projection keeps post_message speech separate from 
       {
         id: 'rec-stream',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'Confirmed — branch at 47c91e45c, single fix commit',
         timestamp: 1000,
         origin: 'stream',
@@ -36,7 +36,7 @@ describe('F194 Phase Z11 — projection keeps post_message speech separate from 
       {
         id: 'rec-callback',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '@codex Review continuity confirmed to 47c91e45 — APPROVE.',
         timestamp: 2000,
         origin: 'callback',
@@ -64,7 +64,7 @@ describe('F194 Phase Z11 — projection keeps post_message speech separate from 
       {
         id: 'rec-stream-only',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '接球。先 runtime preflight + 看最近 commits',
         timestamp: 1000,
         origin: 'stream',
@@ -85,7 +85,7 @@ describe('F194 Phase Z11 — projection keeps post_message speech separate from 
       {
         id: 'rec-cb-only',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'standalone post_message speech',
         timestamp: 1000,
         origin: 'callback',
@@ -107,7 +107,7 @@ describe('F194 Phase Z11 — projection keeps post_message speech separate from 
       {
         id: 's1',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'first stream chunk',
         timestamp: 1000,
         origin: 'stream',
@@ -116,7 +116,7 @@ describe('F194 Phase Z11 — projection keeps post_message speech separate from 
       {
         id: 's2',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'second stream chunk',
         timestamp: 1500,
         origin: 'stream',
@@ -125,7 +125,7 @@ describe('F194 Phase Z11 — projection keeps post_message speech separate from 
       {
         id: 'cb',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'final speech',
         timestamp: 2000,
         origin: 'callback',

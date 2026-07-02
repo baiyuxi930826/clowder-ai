@@ -1,6 +1,6 @@
 'use client';
 
-import type { SignalArticle, SignalArticleStatus, SignalTier } from '@cat-cafe/shared';
+import type { SignalArticle, SignalArticleStatus, SignalTier } from '@agent-studio/shared';
 import { useSearchParams } from 'next/navigation';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
@@ -287,8 +287,8 @@ export function SignalInboxView({ initialReferrerThread = null }: { initialRefer
           data-testid="signal-inbox-content-surface"
         >
           <div>
-            <h1 className="text-xl font-bold text-cafe">信号</h1>
-            <p className="mt-0.5 text-xs text-cafe-secondary">浏览、筛选和研读信号文章</p>
+            <h1 className="text-xl font-bold text-studio">信号</h1>
+            <p className="mt-0.5 text-xs text-studio-secondary">浏览、筛选和研读信号文章</p>
           </div>
           <SignalNav active="signals" initialReferrerThread={initialReferrerThread} />
           <SignalStatsCards stats={stats} />
@@ -310,7 +310,7 @@ export function SignalInboxView({ initialReferrerThread = null }: { initialRefer
                 ime={ime}
               />
               <div className="flex items-center justify-between px-2 pb-1">
-                <p className="text-xs font-semibold text-cafe-muted">
+                <p className="text-xs font-semibold text-studio-muted">
                   {loading ? '加载中...' : `共 ${filteredItems.length} 篇`}
                 </p>
                 <BatchActionBar

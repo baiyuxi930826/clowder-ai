@@ -23,7 +23,7 @@ interface SettingsCardProps {
 
 const variantStyles: Record<CardVariant, string> = {
   default: 'bg-[var(--console-card-bg)]',
-  highlight: 'bg-cafe-accent/5',
+  highlight: 'bg-studio-accent/5',
 };
 
 export function SettingsCard({

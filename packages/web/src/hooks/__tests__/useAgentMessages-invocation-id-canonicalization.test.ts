@@ -6,11 +6,11 @@
  *   parsed JSON content (parsed.invocationId) is the inner auth child id.
  *   When both arrive, we MUST canonicalize to outer so bubble identity stays
  *   stable across active path + background path. Otherwise active gets
- *   `msg-outer-cat`, bg gets `msg-inner-cat` → dup bubble.
+ *   `msg-outer-agent`, bg gets `msg-inner-agent` → dup bubble.
  *
  * Invariant pinned (observable through store writes):
- *   - invocation_created (active + bg)        → setCatInvocation invocationId === msg.invocationId
- *   - invocation_metrics.session_started      → setCatInvocation invocationId === msg.invocationId
+ *   - invocation_created (active + bg)        → setAgentInvocation invocationId === msg.invocationId
+ *   - invocation_metrics.session_started      → setAgentInvocation invocationId === msg.invocationId
  *   - task_progress (active + bg)             → taskProgress.lastInvocationId === msg.invocationId
  *   - web_search / thinking / rich_block (bg) → ensureActiveAssistantMessage uses outer for bubble derivation
  */
@@ -21,8 +21,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { useAgentMessages } from '@/hooks/useAgentMessages';
 
 const mockAddMessage = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockAppendToMessage = vi.fn();
 const mockAppendToolEvent = vi.fn();
 const mockAppendRichBlock = vi.fn();
@@ -30,7 +30,7 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockClearCatStatuses = vi.fn();
+const mockClearAgentStatuses = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -50,7 +50,7 @@ const mockSetThreadMessageStreaming = vi.fn();
 const mockAppendToThreadMessage = vi.fn();
 const mockAppendToolEventToThread = vi.fn();
 const mockAppendRichBlockToThread = vi.fn();
-const mockSetThreadCatInvocation = vi.fn();
+const mockSetThreadAgentInvocation = vi.fn();
 const mockSetThreadMessageMetadata = vi.fn();
 const mockSetThreadMessageUsage = vi.fn();
 const mockSetThreadMessageThinking = vi.fn();
@@ -59,21 +59,21 @@ const mockSetThreadLoading = vi.fn();
 const mockSetThreadHasActiveInvocation = vi.fn();
 const mockAddThreadActiveInvocation = vi.fn();
 const mockRemoveThreadActiveInvocation = vi.fn();
-const mockUpdateThreadCatStatus = vi.fn();
+const mockUpdateThreadAgentStatus = vi.fn();
 const mockBatchStreamChunkUpdate = vi.fn();
-const mockReplaceThreadTargetCats = vi.fn();
+const mockReplaceThreadTargetAgents = vi.fn();
 const mockReplaceThreadMessageId = vi.fn();
 const mockPatchThreadMessage = vi.fn();
 const mockRemoveThreadMessage = vi.fn();
 const mockGetThreadState = vi.fn(() => ({
   messages: [] as Array<{ id: string; type: string; isStreaming?: boolean; extra?: unknown }>,
-  catInvocations: {} as Record<string, { invocationId?: string }>,
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
-  catStatuses: {} as Record<string, string>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
+  agentStatuses: {} as Record<string, string>,
 }));
 
 const storeState = {
-  messages: [] as Array<{ id: string; type: string; catId?: string; content: string; timestamp: number }>,
+  messages: [] as Array<{ id: string; type: string; agentId?: string; content: string; timestamp: number }>,
   addMessage: mockAddMessage,
   appendToMessage: mockAppendToMessage,
   appendToolEvent: mockAppendToolEvent,
@@ -82,9 +82,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -96,7 +96,7 @@ const storeState = {
   addActiveInvocation: mockAddActiveInvocation,
   clearAllActiveInvocations: mockClearAllActiveInvocations,
   removeActiveInvocation: mockRemoveActiveInvocation,
-  catInvocations: {} as Record<string, { invocationId?: string }>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
 
   addMessageToThread: mockAddMessageToThread,
   clearThreadActiveInvocation: mockClearThreadActiveInvocation,
@@ -105,7 +105,7 @@ const storeState = {
   appendToThreadMessage: mockAppendToThreadMessage,
   appendToolEventToThread: mockAppendToolEventToThread,
   appendRichBlockToThread: mockAppendRichBlockToThread,
-  setThreadCatInvocation: mockSetThreadCatInvocation,
+  setThreadAgentInvocation: mockSetThreadAgentInvocation,
   setThreadMessageMetadata: mockSetThreadMessageMetadata,
   setThreadMessageUsage: mockSetThreadMessageUsage,
   setThreadMessageThinking: mockSetThreadMessageThinking,
@@ -114,9 +114,9 @@ const storeState = {
   setThreadHasActiveInvocation: mockSetThreadHasActiveInvocation,
   addThreadActiveInvocation: mockAddThreadActiveInvocation,
   removeThreadActiveInvocation: mockRemoveThreadActiveInvocation,
-  updateThreadCatStatus: mockUpdateThreadCatStatus,
+  updateThreadAgentStatus: mockUpdateThreadAgentStatus,
   batchStreamChunkUpdate: mockBatchStreamChunkUpdate,
-  replaceThreadTargetCats: mockReplaceThreadTargetCats,
+  replaceThreadTargetAgents: mockReplaceThreadTargetAgents,
   replaceThreadMessageId: mockReplaceThreadMessageId,
   patchThreadMessage: mockPatchThreadMessage,
   removeThreadMessage: mockRemoveThreadMessage,
@@ -163,12 +163,12 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     captured = undefined;
     storeState.currentThreadId = 'thread-A';
     storeState.messages = [];
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     mockGetThreadState.mockImplementation(() => ({
       messages: [],
-      catInvocations: {} as Record<string, { invocationId?: string }>,
-      activeInvocations: {} as Record<string, { catId: string; mode: string }>,
-      catStatuses: {} as Record<string, string>,
+      agentInvocations: {} as Record<string, { invocationId?: string }>,
+      activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
+      agentStatuses: {} as Record<string, string>,
     }));
     vi.clearAllMocks();
   });
@@ -179,22 +179,22 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     container.remove();
   });
 
-  // Active path (msg.threadId === currentThreadId) — uses flat setCatInvocation(catId, patch)
-  it('active invocation_created: outer wins over inner for setCatInvocation', () => {
+  // Active path (msg.threadId === currentThreadId) — uses flat setAgentInvocation(agentId, patch)
+  it('active invocation_created: outer wins over inner for setAgentInvocation', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: OUTER,
-        content: JSON.stringify({ type: 'invocation_created', catId: 'opus', invocationId: INNER }),
+        content: JSON.stringify({ type: 'invocation_created', agentId: 'opus', invocationId: INNER }),
         timestamp: 1000,
       });
     });
-    const calls = mockSetCatInvocation.mock.calls.filter((c) => c[0] === 'opus' && c[1]?.invocationId);
+    const calls = mockSetAgentInvocation.mock.calls.filter((c) => c[0] === 'opus' && c[1]?.invocationId);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls[0]?.[1]?.invocationId).toBe(OUTER);
     expect(calls[0]?.[1]?.invocationId).not.toBe(INNER);
@@ -207,7 +207,7 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: OUTER,
         content: JSON.stringify({
@@ -219,7 +219,7 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
         timestamp: 1100,
       });
     });
-    const calls = mockSetCatInvocation.mock.calls.filter((c) => c[0] === 'opus' && c[1]?.invocationId);
+    const calls = mockSetAgentInvocation.mock.calls.filter((c) => c[0] === 'opus' && c[1]?.invocationId);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls[0]?.[1]?.invocationId).toBe(OUTER);
   });
@@ -231,27 +231,27 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: OUTER,
         content: JSON.stringify({
           type: 'task_progress',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: INNER,
           tasks: [{ id: 't1', label: 'plan', status: 'pending' }],
         }),
         timestamp: 1200,
       });
     });
-    const calls = mockSetCatInvocation.mock.calls.filter(
+    const calls = mockSetAgentInvocation.mock.calls.filter(
       (c) => c[0] === 'opus' && c[1]?.taskProgress?.lastInvocationId,
     );
     expect(calls.length).toBeGreaterThan(0);
     expect(calls[0]?.[1]?.taskProgress?.lastInvocationId).toBe(OUTER);
   });
 
-  // Background path (msg.threadId !== currentThreadId) — uses thread-aware setThreadCatInvocation(threadId, catId, patch)
-  it('bg invocation_created: outer wins over inner for setThreadCatInvocation', () => {
+  // Background path (msg.threadId !== currentThreadId) — uses thread-aware setThreadAgentInvocation(threadId, agentId, patch)
+  it('bg invocation_created: outer wins over inner for setThreadAgentInvocation', () => {
     storeState.currentThreadId = 'thread-A';
     act(() => {
       root.render(React.createElement(Harness));
@@ -259,14 +259,14 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-B', // bg path
         invocationId: OUTER,
-        content: JSON.stringify({ type: 'invocation_created', catId: 'opus', invocationId: INNER }),
+        content: JSON.stringify({ type: 'invocation_created', agentId: 'opus', invocationId: INNER }),
         timestamp: 2000,
       });
     });
-    const calls = mockSetThreadCatInvocation.mock.calls.filter(
+    const calls = mockSetThreadAgentInvocation.mock.calls.filter(
       (c) => c[0] === 'thread-B' && c[1] === 'opus' && c[2]?.invocationId,
     );
     expect(calls.length).toBeGreaterThan(0);
@@ -282,7 +282,7 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-B',
         invocationId: OUTER,
         content: JSON.stringify({
@@ -294,7 +294,7 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
         timestamp: 2100,
       });
     });
-    const calls = mockSetThreadCatInvocation.mock.calls.filter(
+    const calls = mockSetThreadAgentInvocation.mock.calls.filter(
       (c) => c[0] === 'thread-B' && c[1] === 'opus' && c[2]?.invocationId,
     );
     expect(calls.length).toBeGreaterThan(0);
@@ -309,19 +309,19 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-B',
         invocationId: OUTER,
         content: JSON.stringify({
           type: 'task_progress',
-          catId: 'opus',
+          agentId: 'opus',
           invocationId: INNER,
           tasks: [{ id: 't1', label: 'plan', status: 'pending' }],
         }),
         timestamp: 2200,
       });
     });
-    const calls = mockSetThreadCatInvocation.mock.calls.filter(
+    const calls = mockSetThreadAgentInvocation.mock.calls.filter(
       (c) => c[0] === 'thread-B' && c[1] === 'opus' && c[2]?.taskProgress?.lastInvocationId,
     );
     expect(calls.length).toBeGreaterThan(0);
@@ -330,15 +330,15 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
 
   // Active path tool/effect events (web_search/thinking/rich_block) — outer-first effectiveInv
   // 砚砚 GPT-5.4 PR #1429 review observation: these 3 paths use `effectiveInv = msg.invocationId ?? parsedInv`
-  // for ensureActiveAssistantMessage; bubble id is `msg-{outer}-{cat}` per deriveBubbleId(invocationId, catId).
-  it('active web_search: bubble id uses outer (msg-{OUTER}-{cat}) not inner', () => {
+  // for ensureActiveAssistantMessage; bubble id is `msg-{outer}-{agent}` per deriveBubbleId(invocationId, agentId).
+  it('active web_search: bubble id uses outer (msg-{OUTER}-{agent}) not inner', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: OUTER,
         content: JSON.stringify({ type: 'web_search', invocationId: INNER, count: 1 }),
@@ -352,14 +352,14 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     expect(addedIds).not.toContain(wrongId);
   });
 
-  it('active thinking: bubble id uses outer (msg-{OUTER}-{cat}) not inner', () => {
+  it('active thinking: bubble id uses outer (msg-{OUTER}-{agent}) not inner', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: OUTER,
         content: JSON.stringify({ type: 'thinking', invocationId: INNER, text: 'planning...' }),
@@ -373,14 +373,14 @@ describe('useAgentMessages — outer/inner invocationId canonicalization (砚砚
     expect(addedIds).not.toContain(wrongId);
   });
 
-  it('active rich_block: bubble id uses outer (msg-{OUTER}-{cat}) not inner', () => {
+  it('active rich_block: bubble id uses outer (msg-{OUTER}-{agent}) not inner', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-A',
         invocationId: OUTER,
         content: JSON.stringify({

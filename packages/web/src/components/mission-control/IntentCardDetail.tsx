@@ -1,6 +1,6 @@
 'use client';
 
-import type { IntentCard, RiskSignal, SizeBand } from '@cat-cafe/shared';
+import type { IntentCard, RiskSignal, SizeBand } from '@agent-studio/shared';
 import { useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 import { BucketBadge, SourceBadge } from './TriageBadge';
@@ -52,7 +52,7 @@ export function IntentCardDetail({ card, onTriaged }: IntentCardDetailProps) {
       <div className="flex items-center gap-2">
         <SourceBadge tag={card.sourceTag} />
         {card.triage && <BucketBadge bucket={card.triage.bucket} />}
-        <span className="text-micro text-cafe-muted">{card.id}</span>
+        <span className="text-micro text-studio-muted">{card.id}</span>
       </div>
 
       {/* Core slots */}
@@ -68,15 +68,15 @@ export function IntentCardDetail({ card, onTriaged }: IntentCardDetailProps) {
       {/* Original text */}
       {card.originalText && (
         <div className="rounded-xl bg-[var(--console-hover-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
-          <div className="mb-1 text-micro font-semibold uppercase text-cafe-secondary">甲方原文</div>
-          <div className="text-cafe">{card.originalText}</div>
+          <div className="mb-1 text-micro font-semibold uppercase text-studio-secondary">甲方原文</div>
+          <div className="text-studio">{card.originalText}</div>
         </div>
       )}
 
       {/* Risk signals */}
       {card.riskSignals.length > 0 && (
         <div className="space-y-1">
-          <div className="text-micro font-semibold uppercase text-cafe-secondary">Risk Signals</div>
+          <div className="text-micro font-semibold uppercase text-studio-secondary">Risk Signals</div>
           <div className="flex flex-wrap gap-1">
             {card.riskSignals.map((signal) => (
               <span key={signal} className="rounded-full bg-conn-red-bg px-2 py-0.5 text-micro text-conn-red-text">
@@ -89,13 +89,13 @@ export function IntentCardDetail({ card, onTriaged }: IntentCardDetailProps) {
 
       {/* Triage form */}
       <div className="space-y-2 rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
-        <div className="text-micro font-semibold uppercase text-cafe-secondary">Triage 评估</div>
+        <div className="text-micro font-semibold uppercase text-studio-secondary">Triage 评估</div>
         <ScoreSlider label="Clarity" value={clarity} onChange={setClarity} />
         <ScoreSlider label="Groundedness" value={groundedness} onChange={setGroundedness} />
         <ScoreSlider label="Necessity" value={necessity} onChange={setNecessity} />
         <ScoreSlider label="Coupling" value={coupling} onChange={setCoupling} />
         <div className="flex items-center gap-2">
-          <span className="w-24 text-cafe-secondary">Size Band</span>
+          <span className="w-24 text-studio-secondary">Size Band</span>
           <div className="flex gap-1">
             {(['S', 'M', 'L', 'XL'] as SizeBand[]).map((s) => (
               <button
@@ -104,8 +104,8 @@ export function IntentCardDetail({ card, onTriaged }: IntentCardDetailProps) {
                 onClick={() => setSizeBand(s)}
                 className={`rounded px-2 py-0.5 text-micro font-medium ${
                   sizeBand === s
-                    ? 'bg-[var(--mc-accent)] text-[var(--cafe-surface)]'
-                    : 'bg-[var(--console-hover-bg)] text-cafe-secondary'
+                    ? 'bg-[var(--mc-accent)] text-[var(--studio-surface)]'
+                    : 'bg-[var(--console-hover-bg)] text-studio-secondary'
                 }`}
               >
                 {s}
@@ -117,14 +117,14 @@ export function IntentCardDetail({ card, onTriaged }: IntentCardDetailProps) {
           type="button"
           onClick={() => void handleTriage()}
           disabled={submitting}
-          className="mt-2 w-full rounded-lg bg-[var(--mc-accent)] py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
+          className="mt-2 w-full rounded-lg bg-[var(--mc-accent)] py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
         >
           {submitting ? '评估中...' : '提交 Triage'}
         </button>
       </div>
 
       {/* Metadata */}
-      <div className="space-y-1 text-cafe-secondary">
+      <div className="space-y-1 text-studio-secondary">
         <div>Source: {card.sourceDetail || '—'}</div>
         <div>Decision Owner: {card.decisionOwner || '—'}</div>
         <div>Confidence: {card.confidence}/3</div>
@@ -136,8 +136,8 @@ export function IntentCardDetail({ card, onTriaged }: IntentCardDetailProps) {
 function SlotRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-2">
-      <span className="w-24 shrink-0 font-medium text-cafe-secondary">{label}</span>
-      <span className="text-cafe">{value || '—'}</span>
+      <span className="w-24 shrink-0 font-medium text-studio-secondary">{label}</span>
+      <span className="text-studio">{value || '—'}</span>
     </div>
   );
 }
@@ -145,7 +145,7 @@ function SlotRow({ label, value }: { label: string; value: string }) {
 function ScoreSlider({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="w-24 text-cafe-secondary">{label}</span>
+      <span className="w-24 text-studio-secondary">{label}</span>
       <div className="flex gap-1">
         {[1, 2, 3].map((n) => (
           <button
@@ -154,8 +154,8 @@ function ScoreSlider({ label, value, onChange }: { label: string; value: number;
             onClick={() => onChange(n)}
             className={`h-6 w-6 rounded text-micro font-medium ${
               value === n
-                ? 'bg-[var(--mc-accent)] text-[var(--cafe-surface)]'
-                : 'bg-[var(--console-hover-bg)] text-cafe-secondary'
+                ? 'bg-[var(--mc-accent)] text-[var(--studio-surface)]'
+                : 'bg-[var(--console-hover-bg)] text-studio-secondary'
             }`}
           >
             {n}

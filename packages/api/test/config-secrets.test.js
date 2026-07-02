@@ -13,7 +13,7 @@ import { configSecretsRoutes } from '../dist/routes/config-secrets.js';
 
 const OWNER_ID = 'owner-1';
 const SESSION_HEADERS = { 'x-test-session-user': OWNER_ID };
-const TRUSTED_HEADER_ONLY = { 'x-cat-cafe-user': OWNER_ID };
+const TRUSTED_HEADER_ONLY = { 'x-agent-studio-user': OWNER_ID };
 const ORIGINAL_OWNER_ID = process.env.DEFAULT_OWNER_USER_ID;
 
 describe('POST /api/config/secrets', () => {

@@ -38,7 +38,7 @@ describe('ConfigRegistry', () => {
     assert.ok(snapshot.storage, 'has storage');
     assert.ok(snapshot.upload, 'has upload');
     assert.ok(snapshot.server, 'has server');
-    assert.ok(snapshot.cats, 'has cats');
+    assert.ok(snapshot.agents, 'has agents');
     assert.ok(snapshot.a2a, 'has a2a');
   });
 
@@ -102,15 +102,15 @@ describe('ConfigRegistry', () => {
     assert.equal(snapshot.server.redis, 'connected');
   });
 
-  it('populates cats from runtime config', async () => {
+  it('populates agents from runtime config', async () => {
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
 
-    assert.ok(snapshot.cats.opus, 'has opus');
-    assert.ok(snapshot.cats.opus.displayName, 'opus has displayName');
-    assert.ok(snapshot.cats.opus.clientId, 'opus has clientId');
-    assert.ok(snapshot.cats.opus.model, 'opus has model');
-    assert.equal(typeof snapshot.cats.opus.mcpSupport, 'boolean', 'opus has mcpSupport');
+    assert.ok(snapshot.agents.opus, 'has opus');
+    assert.ok(snapshot.agents.opus.displayName, 'opus has displayName');
+    assert.ok(snapshot.agents.opus.clientId, 'opus has clientId');
+    assert.ok(snapshot.agents.opus.model, 'opus has model');
+    assert.equal(typeof snapshot.agents.opus.mcpSupport, 'boolean', 'opus has mcpSupport');
   });
 
   it('surfaces co-creator metadata for the hub overview', async () => {
@@ -145,21 +145,21 @@ describe('ConfigRegistry', () => {
     assert.equal(snapshot.a2a.enabled, true);
   });
 
-  it('has perCatBudgets for all three cats', async () => {
+  it('has perAgentBudgets for all three agents', async () => {
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
 
-    assert.ok(snapshot.perCatBudgets, 'has perCatBudgets');
-    assert.ok(snapshot.perCatBudgets.opus, 'has opus budget');
-    assert.ok(snapshot.perCatBudgets.codex, 'has codex budget');
-    assert.ok(snapshot.perCatBudgets.gemini, 'has gemini budget');
+    assert.ok(snapshot.perAgentBudgets, 'has perAgentBudgets');
+    assert.ok(snapshot.perAgentBudgets.opus, 'has opus budget');
+    assert.ok(snapshot.perAgentBudgets.codex, 'has codex budget');
+    assert.ok(snapshot.perAgentBudgets.gemini, 'has gemini budget');
   });
 
-  it('perCatBudgets contains all budget fields', async () => {
+  it('perAgentBudgets contains all budget fields', async () => {
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
 
-    const opusBudget = snapshot.perCatBudgets.opus;
+    const opusBudget = snapshot.perAgentBudgets.opus;
     assert.ok(opusBudget.maxPromptTokens > 0, 'opus has maxPromptTokens');
     assert.ok(opusBudget.maxContextTokens > 0, 'opus has maxContextTokens');
     assert.ok(opusBudget.maxMessages > 0, 'opus has maxMessages');
@@ -171,21 +171,21 @@ describe('ConfigRegistry', () => {
     const snapshot = collectConfigSnapshot();
 
     assert.ok(snapshot.context.note, 'context has note');
-    assert.ok(snapshot.context.note.includes('perCatBudgets'), 'note mentions perCatBudgets');
+    assert.ok(snapshot.context.note.includes('perAgentBudgets'), 'note mentions perAgentBudgets');
   });
 
-  it('perCatBudgets reflects different budgets per cat', async () => {
+  it('perAgentBudgets reflects different budgets per agent', async () => {
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
 
     // MAX_PROMPT_TOKENS may flatten prompt budgets via env, so compare the
-    // cat-specific aggregate context budget that still differs by breed.
+    // agent-specific aggregate context budget that still differs by role.
     assert.ok(
-      snapshot.perCatBudgets.gemini.maxContextTokens > snapshot.perCatBudgets.codex.maxContextTokens,
+      snapshot.perAgentBudgets.gemini.maxContextTokens > snapshot.perAgentBudgets.codex.maxContextTokens,
       'gemini should have higher maxContextTokens than codex',
     );
     assert.ok(
-      snapshot.perCatBudgets.codex.maxContextTokens > snapshot.perCatBudgets.opus.maxContextTokens,
+      snapshot.perAgentBudgets.codex.maxContextTokens > snapshot.perAgentBudgets.opus.maxContextTokens,
       'codex should have higher maxContextTokens than opus',
     );
   });
@@ -223,12 +223,12 @@ describe('ConfigRegistry', () => {
 
     const categories = [
       'context',
-      'perCatBudgets',
+      'perAgentBudgets',
       'cli',
       'storage',
       'upload',
       'server',
-      'cats',
+      'agents',
       'a2a',
       'memory',
       'governance',
@@ -236,8 +236,8 @@ describe('ConfigRegistry', () => {
       'codexExecution',
       'ui',
     ];
-    for (const cat of categories) {
-      assert.ok(snapshot[cat], `has ${cat}`);
+    for (const agent of categories) {
+      assert.ok(snapshot[agent], `has ${agent}`);
     }
     assert.equal(snapshot.hindsight, undefined, 'hindsight section should not exist');
   });
@@ -246,7 +246,7 @@ describe('ConfigRegistry', () => {
     const { collectConfigSnapshot } = await import('../dist/config/ConfigRegistry.js');
     const snapshot = collectConfigSnapshot();
 
-    assert.equal(snapshot.codexExecution.model, snapshot.cats.codex.model);
+    assert.equal(snapshot.codexExecution.model, snapshot.agents.codex.model);
     assert.equal(snapshot.codexExecution.authMode, 'oauth');
     assert.equal(snapshot.codexExecution.passModelArg, true);
   });

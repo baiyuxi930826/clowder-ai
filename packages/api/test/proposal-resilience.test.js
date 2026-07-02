@@ -5,15 +5,15 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { createProposalTestContext } from './helpers/proposal-test-harness.js';
 
 describe('F128 partial-commit + dedup + self-heal', () => {
   test('initialMessage append failure does NOT roll back the thread or proposal (best-effort warning)', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     class FailingMessageStore extends MessageStore {
       append(msg) {
-        if (msg.catId === null && msg.userId === 'alice') {
+        if (msg.agentId === null && msg.userId === 'alice') {
           throw new Error('synthetic append failure');
         }
         return super.append(msg);
@@ -37,7 +37,7 @@ describe('F128 partial-commit + dedup + self-heal', () => {
   });
 
   test('self-heal works even when 60+ messages have accumulated after the marker failure', async () => {
-    const { InMemoryProposalStore } = await import('../dist/domains/cats/services/stores/ports/ProposalStore.js');
+    const { InMemoryProposalStore } = await import('../dist/domains/agents/services/stores/ports/ProposalStore.js');
     class FlakyMarkerStore extends InMemoryProposalStore {
       constructor() {
         super();
@@ -66,7 +66,7 @@ describe('F128 partial-commit + dedup + self-heal', () => {
     for (let i = 0; i < 60; i++) {
       await ctx.messageStore.append({
         userId: 'alice',
-        catId: null,
+        agentId: null,
         content: `filler ${i}`,
         mentions: [],
         timestamp: Date.now() + i,
@@ -82,7 +82,7 @@ describe('F128 partial-commit + dedup + self-heal', () => {
   });
 
   test('setCardMessageId failure: 200 with warning + retry self-heals via source thread scan', async () => {
-    const { InMemoryProposalStore } = await import('../dist/domains/cats/services/stores/ports/ProposalStore.js');
+    const { InMemoryProposalStore } = await import('../dist/domains/agents/services/stores/ports/ProposalStore.js');
     class FlakyMarkerStore extends InMemoryProposalStore {
       constructor() {
         super();
@@ -123,7 +123,7 @@ describe('F128 partial-commit + dedup + self-heal', () => {
   });
 
   test('concurrent retry during in-flight card append returns 503 (not phantom 200 deduped)', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     let releaseFirstAppend;
     const firstAppendBlocked = new Promise((resolve) => {
       releaseFirstAppend = resolve;
@@ -167,7 +167,7 @@ describe('F128 partial-commit + dedup + self-heal', () => {
   });
 
   test('card append failure cleans up proposal + releases dedup so retry creates a visible card', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     class FailFirstAppendStore extends MessageStore {
       constructor() {
         super();
@@ -205,7 +205,7 @@ describe('F128 partial-commit + dedup + self-heal', () => {
   });
 
   test('reserve success + create failure releases dedup so retry can reclaim', async () => {
-    const { InMemoryProposalStore } = await import('../dist/domains/cats/services/stores/ports/ProposalStore.js');
+    const { InMemoryProposalStore } = await import('../dist/domains/agents/services/stores/ports/ProposalStore.js');
     class FailFirstCreateStore extends InMemoryProposalStore {
       constructor() {
         super();
@@ -239,7 +239,7 @@ describe('F128 partial-commit + dedup + self-heal', () => {
   });
 
   test('dedup race: loser leaves no orphan proposal in the pending list', async () => {
-    const { InMemoryProposalStore } = await import('../dist/domains/cats/services/stores/ports/ProposalStore.js');
+    const { InMemoryProposalStore } = await import('../dist/domains/agents/services/stores/ports/ProposalStore.js');
     class SlowReserveStore extends InMemoryProposalStore {
       async reserveDedup(userId, clientRequestId, proposalId) {
         await new Promise((r) => setTimeout(r, 30));

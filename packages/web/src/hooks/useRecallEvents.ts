@@ -3,8 +3,8 @@
  * from the current invocation's event stream.
  *
  * Production data shapes:
- * - tool_use.label = "${catId} → ${toolName}" (e.g. "opus → search_evidence")
- * - tool_result.label = "${catId} ← result" (generic, no tool name)
+ * - tool_use.label = "${agentId} → ${toolName}" (e.g. "opus → search_evidence")
+ * - tool_result.label = "${agentId} ← result" (generic, no tool name)
  * - tool_result.detail = plain text from evidence-tools.ts, truncated by compactToolResultDetail
  */
 
@@ -43,15 +43,15 @@ export function anchorToHref(anchor: string | undefined): string | null {
   return `/memory/search?q=${encodeURIComponent(anchor)}`;
 }
 
-const SEARCH_TOOL_NAMES = ['search_evidence', 'cat_cafe_search_evidence'];
+const SEARCH_TOOL_NAMES = ['search_evidence', 'agent_studio_search_evidence'];
 const UNKNOWN_QUERY = '(unknown)';
 
 /**
  * Check if a tool_use label refers to search_evidence.
- * Handles both raw names and "${catId} → toolName" production format.
+ * Handles both raw names and "${agentId} → toolName" production format.
  */
 function isSearchEvidence(label: string): boolean {
-  // Strip catId prefix: "opus → search_evidence" → "search_evidence"
+  // Strip agentId prefix: "opus → search_evidence" → "search_evidence"
   const toolName = label.includes(' → ') ? label.split(' → ').pop()! : label;
   return SEARCH_TOOL_NAMES.some((name) => toolName === name || toolName.endsWith(name));
 }
@@ -233,7 +233,7 @@ export function parseTextResults(text: string): RecallResultItem[] {
  * Pure: filter ToolEvents to extract search_evidence calls with paired results.
  *
  * Pairing logic: search_evidence tool_result labels are generic
- * "${catId} ← result", not the tool name. Providers may also emit several
+ * "${agentId} ← result", not the tool name. Providers may also emit several
  * tool_use events before their results. New evidence output includes the query,
  * so prefer query matching; legacy untagged output falls back to FIFO.
  */

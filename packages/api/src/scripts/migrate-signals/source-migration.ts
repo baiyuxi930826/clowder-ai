@@ -6,8 +6,8 @@ import type {
   SignalSource,
   SignalSourceConfig,
   SignalTier,
-} from '@cat-cafe/shared';
-import { SignalSourceConfigSchema } from '@cat-cafe/shared';
+} from '@agent-studio/shared';
+import { SignalSourceConfigSchema } from '@agent-studio/shared';
 import { parse as parseYaml } from 'yaml';
 import { DEFAULT_SIGNAL_SOURCES } from '../../domains/signals/config/default-sources.js';
 import type { LegacyArticle } from './legacy-article-parser.js';
@@ -25,7 +25,7 @@ function parseTierBucket(key: string): SignalTier | undefined {
   return tier >= 1 && tier <= 4 ? (tier as SignalTier) : undefined;
 }
 
-function toCategory(value: string | undefined): SignalCategory {
+function toAgentegory(value: string | undefined): SignalCategory {
   const normalized = (value ?? '').toLowerCase();
   if (normalized.includes('preprint')) return 'papers';
   if (normalized.includes('research')) return 'research';
@@ -116,7 +116,7 @@ export async function parseLegacySources(legacySourcesFile: string): Promise<Leg
       if (feeds.length === 0) continue;
 
       const baseName = pickString(sourceRecord ?? {}, ['name']) ?? legacySourceId;
-      const category = toCategory(pickString(sourceRecord ?? {}, ['type']));
+      const category = toAgentegory(pickString(sourceRecord ?? {}, ['type']));
 
       feeds.forEach((feedValue, index) => {
         const feed = asRecord(feedValue);

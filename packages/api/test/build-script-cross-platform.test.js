@@ -12,7 +12,7 @@ const desktopPostInstallScriptPath = path.resolve(
   import.meta.dirname,
   '../../../desktop/scripts/post-install-offline.ps1',
 );
-const desktopInstallerScriptPath = path.resolve(import.meta.dirname, '../../../desktop/installer/cat-cafe.iss');
+const desktopInstallerScriptPath = path.resolve(import.meta.dirname, '../../../desktop/installer/agent-studio.iss');
 
 test('api build script avoids unix-only file copy commands', async () => {
   const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf8'));

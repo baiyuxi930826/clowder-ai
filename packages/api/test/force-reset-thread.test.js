@@ -20,7 +20,7 @@ import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 
 const { queueRoutes } = await import('../dist/routes/queue.js');
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
 const THREAD_ID = 'thread-force-reset';
 const USER_ID = 'user-1';
@@ -63,7 +63,7 @@ function makeTracker({ cancelAllReturn = [] } = {}) {
   return {
     has: () => false,
     getUserId: () => USER_ID,
-    cancel: () => ({ cancelled: false, catIds: [] }),
+    cancel: () => ({ cancelled: false, agentIds: [] }),
     getActiveSlots: () => [],
     cancelAll: (tid, uid, reason) => {
       cancelAllCalls.push({ tid, uid, reason });
@@ -112,7 +112,7 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
         id: 'inv-stuck-1',
         threadId: THREAD_ID,
         userId: USER_ID,
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         status: 'running',
         idempotencyKey: 'idem-1',
         intent: 'execute',
@@ -123,7 +123,7 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
         id: 'inv-stuck-2',
         threadId: THREAD_ID,
         userId: USER_ID,
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         status: 'running',
         idempotencyKey: 'idem-2',
         intent: 'execute',
@@ -144,7 +144,7 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/force-reset`,
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     assert.equal(res.statusCode, 200, `Expected 200, got ${res.statusCode}: ${res.body}`);
@@ -163,10 +163,10 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
     // suppresses auto-resume (stop everything) instead of pause+auto-recover re-busying the thread.
     assert.equal(cancelAllCall.reason, 'cancel_all', "force-reset must use 'cancel_all' abort reason");
 
-    // Per-cat releaseSlot must be called for each slot from cancelAll (NOT releaseThread — cross-user scope risk)
+    // Per-agent releaseSlot must be called for each slot from cancelAll (NOT releaseThread — cross-user scope risk)
     // cancelAllReturn=['opus','codex'] → two releaseSlot calls expected
     const releaseSlotOps = qp.actions.filter((a) => a.op === 'releaseSlot' && a.tid === THREAD_ID);
-    assert.equal(releaseSlotOps.length, 2, 'releaseSlot should be called once per cancelledCatId (not releaseThread)');
+    assert.equal(releaseSlotOps.length, 2, 'releaseSlot should be called once per cancelledAgentId (not releaseThread)');
     assert.equal(
       qp.actions.find((a) => a.op === 'releaseThread'),
       undefined,
@@ -180,7 +180,7 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/force-reset`,
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     assert.equal(res.statusCode, 200, `Expected 200, got ${res.statusCode}: ${res.body}`);
@@ -191,14 +191,14 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
 
   it('releases stale processingSlots via running records even when cancelAll returns [] (P1: codex 6949db49)', async () => {
     // Stale case codex flagged: tracker slot already gone (cancelAll → []), but a running record +
-    // its processingSlot persist. Pre-fix, slot release keyed only off cancelledCatIds → the orphan
+    // its processingSlot persist. Pre-fix, slot release keyed only off cancelledAgentIds → the orphan
     // processingSlot stayed pinning hasActiveExecution until TTL. Fix: also release slots for the
-    // running records' targetCats (user-scoped via listRunningByThread).
+    // running records' targetAgents (user-scoped via listRunningByThread).
     const staleRecord = {
       id: 'inv-stale',
       threadId: THREAD_ID,
       userId: USER_ID,
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       status: 'running',
       idempotencyKey: 'idem-stale',
       intent: 'execute',
@@ -216,25 +216,25 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/${THREAD_ID}/force-reset`,
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     assert.equal(res.statusCode, 200, `Expected 200, got ${res.statusCode}: ${res.body}`);
     assert.equal(JSON.parse(res.body).canceledRecords, 1);
 
-    // P1: even though cancelAll returned [], the stale record's targetCat must still get its
+    // P1: even though cancelAll returned [], the stale record's targetAgent must still get its
     // processingSlot released — otherwise hasActiveExecution stays true until the slot TTL.
     const releaseSlotOps = qp.actions.filter((a) => a.op === 'releaseSlot' && a.cid === 'codex');
-    assert.equal(releaseSlotOps.length, 1, 'stale record targetCat slot must be released even when cancelAll=[]');
+    assert.equal(releaseSlotOps.length, 1, 'stale record targetAgent slot must be released even when cancelAll=[]');
     assert.equal(recordStore.updates.filter((u) => u.input.status === 'canceled').length, 1);
 
-    // P2 (opus-4.6 cross-cat review): the stale cat must ALSO get a cancel broadcast + clearPause —
-    // else the frontend "正在回复中" never clears after force-reset (cancelAll=[] so the cat isn't in
-    // cancelledCatIds). All three (broadcast/clearPause/releaseSlot) must fire over slotsToRelease.
-    assert.ok(broadcasts.length > 0, 'stale record cat must get a cancel broadcast so frontend clears');
+    // P2 (opus-4.6 cross-agent review): the stale agent must ALSO get a cancel broadcast + clearPause —
+    // else the frontend "正在回复中" never clears after force-reset (cancelAll=[] so the agent isn't in
+    // cancelledAgentIds). All three (broadcast/clearPause/releaseSlot) must fire over slotsToRelease.
+    assert.ok(broadcasts.length > 0, 'stale record agent must get a cancel broadcast so frontend clears');
     assert.ok(
       qp.actions.some((a) => a.op === 'clearPause' && a.cid === 'codex'),
-      'clearPause must fire for the stale cat (aligned with orphan/normal cancel paths)',
+      'clearPause must fire for the stale agent (aligned with orphan/normal cancel paths)',
     );
   });
 
@@ -263,7 +263,7 @@ describe('force-reset: releases all stuck state for a thread (escape hatch)', ()
     const res = await app.inject({
       method: 'POST',
       url: `/api/threads/nonexistent-thread/force-reset`,
-      headers: { 'x-cat-cafe-user': USER_ID },
+      headers: { 'x-agent-studio-user': USER_ID },
     });
 
     assert.equal(res.statusCode, 404);

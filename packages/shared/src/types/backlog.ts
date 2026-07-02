@@ -1,4 +1,4 @@
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 export type BacklogPriority = 'p0' | 'p1' | 'p2' | 'p3';
 export type BacklogStatus = 'open' | 'suggested' | 'approved' | 'dispatched' | 'done';
@@ -7,7 +7,7 @@ export type BacklogSuggestionStatus = 'pending' | 'approved' | 'rejected';
 export type BacklogLeaseState = 'active' | 'released' | 'reclaimed';
 
 export interface BacklogClaimSuggestion {
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly why: string;
   readonly plan: string;
   readonly requestedPhase: ThreadPhase;
@@ -19,7 +19,7 @@ export interface BacklogClaimSuggestion {
 }
 
 export interface BacklogLease {
-  readonly ownerCatId: CatId;
+  readonly ownerAgentId: AgentId;
   readonly state: BacklogLeaseState;
   readonly acquiredAt: number;
   readonly heartbeatAt: number;
@@ -44,7 +44,7 @@ export type BacklogAuditAction =
   | 'lease_reclaimed';
 
 export interface BacklogAuditActor {
-  readonly kind: 'cat' | 'user';
+  readonly kind: 'agent' | 'user';
   readonly id: string;
 }
 
@@ -65,7 +65,7 @@ export interface BacklogItem {
   readonly priority: BacklogPriority;
   readonly tags: readonly string[];
   readonly status: BacklogStatus;
-  readonly createdBy: CatId | 'user';
+  readonly createdBy: AgentId | 'user';
   readonly suggestion?: BacklogClaimSuggestion;
   readonly lease?: BacklogLease;
   readonly dispatchedThreadId?: string;
@@ -88,7 +88,7 @@ export interface CreateBacklogItemInput {
   readonly summary: string;
   readonly priority: BacklogPriority;
   readonly tags: readonly string[];
-  readonly createdBy: CatId | 'user';
+  readonly createdBy: AgentId | 'user';
   readonly dependencies?: BacklogDependencies;
   /** Optional initial status for import (skips workflow transitions). Defaults to 'open'. */
   readonly initialStatus?: BacklogStatus;
@@ -108,7 +108,7 @@ export interface RefreshBacklogItemInput {
 }
 
 export interface SuggestBacklogClaimInput {
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly why: string;
   readonly plan: string;
   readonly requestedPhase: ThreadPhase;
@@ -134,20 +134,20 @@ export interface UpdateBacklogDispatchProgressInput {
 }
 
 export interface AcquireBacklogLeaseInput {
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly ttlMs: number;
   readonly actorId: string;
 }
 
 export interface HeartbeatBacklogLeaseInput {
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly ttlMs: number;
   readonly actorId: string;
 }
 
 export interface ReleaseBacklogLeaseInput {
   readonly actorId: string;
-  readonly catId?: CatId;
+  readonly agentId?: AgentId;
 }
 
 export interface ReclaimBacklogLeaseInput {

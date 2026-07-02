@@ -10,10 +10,10 @@
 
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { DeliveryCursorStore } from '../dist/domains/cats/services/stores/ports/DeliveryCursorStore.js';
-import { InvocationRecordStore } from '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
-import { ThreadStore } from '../dist/domains/cats/services/stores/ports/ThreadStore.js';
+import { DeliveryCursorStore } from '../dist/domains/agents/services/stores/ports/DeliveryCursorStore.js';
+import { InvocationRecordStore } from '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
+import { ThreadStore } from '../dist/domains/agents/services/stores/ports/ThreadStore.js';
 import {
   assertRedisIsolationOrThrow,
   cleanupPrefixedRedisKeys,
@@ -26,7 +26,7 @@ function invocationCreateInput(idempotencyKey, threadId = 'thread-race') {
   return {
     threadId,
     userId: 'user-race',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     idempotencyKey,
   };
@@ -73,13 +73,13 @@ describe('Concurrent fault drills - in-memory stores', () => {
     const messageStore = new MessageStore();
     const deliveryCursorStore = new DeliveryCursorStore();
     const userId = 'user-race';
-    const catId = 'opus';
+    const agentId = 'opus';
     const threadId = 'thread-race-cursor';
     const baseTs = Date.now();
 
     const base = messageStore.append({
       userId,
-      catId: null,
+      agentId: null,
       content: 'base',
       mentions: [],
       timestamp: baseTs,
@@ -90,17 +90,17 @@ describe('Concurrent fault drills - in-memory stores', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       return messageStore.append({
         userId,
-        catId: null,
+        agentId: null,
         content: 'new-after-ack',
         mentions: [],
         timestamp: baseTs + 1,
         threadId,
       });
     });
-    const ackPromise = Promise.resolve().then(() => deliveryCursorStore.ackCursor(userId, catId, threadId, base.id));
+    const ackPromise = Promise.resolve().then(() => deliveryCursorStore.ackCursor(userId, agentId, threadId, base.id));
 
     const [newMsg] = await Promise.all([appendPromise, ackPromise]);
-    const cursor = await deliveryCursorStore.getCursor(userId, catId, threadId);
+    const cursor = await deliveryCursorStore.getCursor(userId, agentId, threadId);
     assert.equal(cursor, base.id);
 
     const firstWindow = messageStore.getByThreadAfter(threadId, cursor, undefined, userId);
@@ -109,8 +109,8 @@ describe('Concurrent fault drills - in-memory stores', () => {
       [newMsg.id],
     );
 
-    await deliveryCursorStore.ackCursor(userId, catId, threadId, newMsg.id);
-    const secondCursor = await deliveryCursorStore.getCursor(userId, catId, threadId);
+    await deliveryCursorStore.ackCursor(userId, agentId, threadId, newMsg.id);
+    const secondCursor = await deliveryCursorStore.getCursor(userId, agentId, threadId);
     assert.equal(secondCursor, newMsg.id);
 
     const secondWindow = messageStore.getByThreadAfter(threadId, secondCursor, undefined, userId);
@@ -161,14 +161,14 @@ describe('Concurrent fault drills - Redis stores', { skip: redisIsolationSkipRea
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'concurrent-fault-drill');
 
-    const shared = await import('@cat-cafe/shared/utils');
+    const shared = await import('@agent-studio/shared/utils');
     createRedisClient = shared.createRedisClient;
     SessionStore = shared.SessionStore;
 
-    const invocMod = await import('../dist/domains/cats/services/stores/redis/RedisInvocationRecordStore.js');
-    const threadMod = await import('../dist/domains/cats/services/stores/redis/RedisThreadStore.js');
-    const messageMod = await import('../dist/domains/cats/services/stores/redis/RedisMessageStore.js');
-    const threadKeyMod = await import('../dist/domains/cats/services/stores/redis-keys/thread-keys.js');
+    const invocMod = await import('../dist/domains/agents/services/stores/redis/RedisInvocationRecordStore.js');
+    const threadMod = await import('../dist/domains/agents/services/stores/redis/RedisThreadStore.js');
+    const messageMod = await import('../dist/domains/agents/services/stores/redis/RedisMessageStore.js');
+    const threadKeyMod = await import('../dist/domains/agents/services/stores/redis-keys/thread-keys.js');
 
     RedisInvocationRecordStore = invocMod.RedisInvocationRecordStore;
     RedisThreadStore = threadMod.RedisThreadStore;
@@ -243,13 +243,13 @@ describe('Concurrent fault drills - Redis stores', { skip: redisIsolationSkipRea
     const sessionStore = new SessionStore(redis);
     const deliveryCursorStore = new DeliveryCursorStore(sessionStore);
     const userId = 'user-race';
-    const catId = 'opus';
+    const agentId = 'opus';
     const threadId = 'thread-race-cursor';
     const baseTs = Date.now();
 
     const base = await messageStore.append({
       userId,
-      catId: null,
+      agentId: null,
       content: 'base',
       mentions: [],
       timestamp: baseTs,
@@ -260,17 +260,17 @@ describe('Concurrent fault drills - Redis stores', { skip: redisIsolationSkipRea
       await new Promise((resolve) => setTimeout(resolve, 0));
       return messageStore.append({
         userId,
-        catId: null,
+        agentId: null,
         content: 'new-after-ack',
         mentions: [],
         timestamp: baseTs + 1,
         threadId,
       });
     });
-    const ackPromise = Promise.resolve().then(() => deliveryCursorStore.ackCursor(userId, catId, threadId, base.id));
+    const ackPromise = Promise.resolve().then(() => deliveryCursorStore.ackCursor(userId, agentId, threadId, base.id));
 
     const [newMsg] = await Promise.all([appendPromise, ackPromise]);
-    const cursor = await deliveryCursorStore.getCursor(userId, catId, threadId);
+    const cursor = await deliveryCursorStore.getCursor(userId, agentId, threadId);
     assert.equal(cursor, base.id);
 
     const firstWindow = await messageStore.getByThreadAfter(threadId, cursor, undefined, userId);
@@ -279,8 +279,8 @@ describe('Concurrent fault drills - Redis stores', { skip: redisIsolationSkipRea
       [newMsg.id],
     );
 
-    await deliveryCursorStore.ackCursor(userId, catId, threadId, newMsg.id);
-    const secondCursor = await deliveryCursorStore.getCursor(userId, catId, threadId);
+    await deliveryCursorStore.ackCursor(userId, agentId, threadId, newMsg.id);
+    const secondCursor = await deliveryCursorStore.getCursor(userId, agentId, threadId);
     assert.equal(secondCursor, newMsg.id);
 
     const secondWindow = await messageStore.getByThreadAfter(threadId, secondCursor, undefined, userId);

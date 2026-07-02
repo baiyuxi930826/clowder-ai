@@ -15,10 +15,10 @@ describe('LibraryCatalog', () => {
 
   it('registers a collection and retrieves by id', () => {
     catalog.register({
-      id: 'project:cat-cafe',
+      id: 'project:agent-studio',
       kind: 'project',
-      name: 'cat-cafe',
-      displayName: 'Clowder AI',
+      name: 'agent-studio',
+      displayName: 'Baiyuxi Agent Studio',
       root: '/tmp/docs',
       sensitivity: 'internal',
       scannerLevel: 0,
@@ -28,7 +28,7 @@ describe('LibraryCatalog', () => {
       updatedAt: '2026-05-03',
     });
     assert.equal(catalog.list().length, 1);
-    assert.equal(catalog.get('project:cat-cafe')?.displayName, 'Clowder AI');
+    assert.equal(catalog.get('project:agent-studio')?.displayName, 'Baiyuxi Agent Studio');
   });
 
   it('rejects duplicate collection ID', () => {

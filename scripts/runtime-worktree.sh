@@ -14,19 +14,19 @@ PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/quickstart-freshness.sh"
 # shellcheck source=scripts/lib/node-runtime-guard.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/node-runtime-guard.sh"
-DEFAULT_RUNTIME_DIR="$(cd "$PROJECT_DIR/.." && pwd)/cat-cafe-runtime"
+DEFAULT_RUNTIME_DIR="$(cd "$PROJECT_DIR/.." && pwd)/agent-studio-runtime"
 
-RUNTIME_DIR="${CAT_CAFE_RUNTIME_DIR:-$DEFAULT_RUNTIME_DIR}"
-RUNTIME_BRANCH="${CAT_CAFE_RUNTIME_BRANCH:-runtime/main-sync}"
-REMOTE_NAME="${CAT_CAFE_RUNTIME_REMOTE:-origin}"
+RUNTIME_DIR="${AGENT_STUDIO_RUNTIME_DIR:-$DEFAULT_RUNTIME_DIR}"
+RUNTIME_BRANCH="${AGENT_STUDIO_RUNTIME_BRANCH:-runtime/main-sync}"
+REMOTE_NAME="${AGENT_STUDIO_RUNTIME_REMOTE:-origin}"
 FORCE=false
 RUN_INSTALL=true
 SYNC_BEFORE_START=true
 START_ARGS=()
 
 usage() {
-  cat <<'EOF'
-Clowder AI Runtime Worktree Manager
+  sed -n '1,$p' <<'EOF'
+Baiyuxi Agent Studio Runtime Worktree Manager
 
 Usage:
   ./scripts/runtime-worktree.sh init   [--dir PATH] [--branch NAME] [--remote NAME] [--no-install]
@@ -35,13 +35,13 @@ Usage:
   ./scripts/runtime-worktree.sh status [--dir PATH] [--branch NAME] [--remote NAME]
 
 Defaults:
-  --dir    ../cat-cafe-runtime
+  --dir    ../agent-studio-runtime
   --branch runtime/main-sync
   --remote origin
 
 Safety:
   start refuses to kill an active API by default.
-  To intentionally restart runtime, set CAT_CAFE_RUNTIME_RESTART_OK=1.
+  To intentionally restart runtime, set AGENT_STUDIO_RUNTIME_RESTART_OK=1.
 EOF
 }
 
@@ -236,14 +236,14 @@ install_runtime_dependencies() {
 }
 
 seed_runtime_config_from_project() {
-  local source_config="$PROJECT_DIR/.cat-cafe"
-  local target_config="$RUNTIME_DIR/.cat-cafe"
+  local source_config="$PROJECT_DIR/.agent-studio"
+  local target_config="$RUNTIME_DIR/.agent-studio"
   local file
 
   [ "$RUNTIME_DIR" != "$PROJECT_DIR" ] || return 0
   [ -d "$source_config" ] || return 0
 
-  for file in cat-catalog.json accounts.json credentials.json; do
+  for file in agent-catalog.json accounts.json credentials.json; do
     [ -f "$source_config/$file" ] || continue
     [ ! -e "$target_config/$file" ] || continue
     mkdir -p "$target_config"
@@ -251,7 +251,7 @@ seed_runtime_config_from_project() {
     if [ "$file" = "credentials.json" ]; then
       chmod 600 "$target_config/$file" || true
     fi
-    info "seeded runtime config: .cat-cafe/$file"
+    info "seeded runtime config: .agent-studio/$file"
   done
 }
 
@@ -319,12 +319,12 @@ ensure_restart_authorized() {
     return 0
   fi
 
-  if [ "${CAT_CAFE_RUNTIME_RESTART_OK:-0}" = "1" ]; then
-    info "CAT_CAFE_RUNTIME_RESTART_OK=1; proceeding with explicit runtime restart."
+  if [ "${AGENT_STUDIO_RUNTIME_RESTART_OK:-0}" = "1" ]; then
+    info "AGENT_STUDIO_RUNTIME_RESTART_OK=1; proceeding with explicit runtime restart."
     return 0
   fi
 
-  die "API port appears active. Refusing to restart runtime by default (anti-self-TERM guard). If intentional, rerun with CAT_CAFE_RUNTIME_RESTART_OK=1."
+  die "API port appears active. Refusing to restart runtime by default (anti-self-TERM guard). If intentional, rerun with AGENT_STUDIO_RUNTIME_RESTART_OK=1."
 }
 
 ensure_runtime_clean() {
@@ -374,7 +374,7 @@ print_untracked_merge_blockers() {
         candidate="$candidate/$segment"
       fi
 
-      type=$(git -C "$RUNTIME_DIR" cat-file -t "$REMOTE_NAME/main:$candidate" 2>/dev/null || true)
+      type=$(git -C "$RUNTIME_DIR" ls-tree "$REMOTE_NAME/main" -- "$candidate" 2>/dev/null | awk 'NR == 1 { print $2 }' || true)
       if [ -n "$type" ] && [ "$type" != "tree" ]; then
         blocker="$candidate"
         note=" (incoming tracked path replaces local directory)"
@@ -383,7 +383,7 @@ print_untracked_merge_blockers() {
     done
 
     if [ -z "$blocker" ]; then
-      type=$(git -C "$RUNTIME_DIR" cat-file -t "$REMOTE_NAME/main:$path" 2>/dev/null || true)
+      type=$(git -C "$RUNTIME_DIR" ls-tree "$REMOTE_NAME/main" -- "$path" 2>/dev/null | awk 'NR == 1 { print $2 }' || true)
       if [ -n "$type" ]; then
         blocker="$path"
         note=""
@@ -555,10 +555,10 @@ start_runtime_worktree() {
     info "running in-place (deployment mode): $PROJECT_DIR"
     cd "$PROJECT_DIR"
     # In-place deployment: binary == workspace == PROJECT_DIR
-    export CAT_CAFE_RUNTIME_ROOT="$PROJECT_DIR"
-    export CAT_CAFE_WORKSPACE_ROOT="${CAT_CAFE_WORKSPACE_ROOT:-$PROJECT_DIR}"
-    export CAT_CAFE_PROVISION_GLOBAL_SIDECAR=1
-    exec env CAT_CAFE_STRICT_PROFILE_DEFAULTS=1 ./scripts/start-dev.sh --prod-web --profile=opensource ${START_ARGS[@]+"${START_ARGS[@]}"}
+    export AGENT_STUDIO_RUNTIME_ROOT="$PROJECT_DIR"
+    export AGENT_STUDIO_WORKSPACE_ROOT="${AGENT_STUDIO_WORKSPACE_ROOT:-$PROJECT_DIR}"
+    export AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=1
+    exec env AGENT_STUDIO_STRICT_PROFILE_DEFAULTS=1 ./scripts/start-dev.sh --prod-web --profile=opensource ${START_ARGS[@]+"${START_ARGS[@]}"}
   fi
 
   if ! worktree_exists; then
@@ -590,16 +590,16 @@ start_runtime_worktree() {
   # F061 PR #1414 — separate runtime binary root from user workspace root so
   # Antigravity MCP config command points at fresh runtime dist while
   # ALLOWED_WORKSPACE_DIRS scopes Bengal's shell tools to the user's actual
-  # project (the main cat-cafe repo where they're editing code).
-  export CAT_CAFE_RUNTIME_ROOT="$RUNTIME_DIR"
-  export CAT_CAFE_WORKSPACE_ROOT="${CAT_CAFE_WORKSPACE_ROOT:-$PROJECT_DIR}"
-  export CAT_CAFE_PROVISION_GLOBAL_SIDECAR=1
-  info "exporting CAT_CAFE_RUNTIME_ROOT=$CAT_CAFE_RUNTIME_ROOT"
-  info "exporting CAT_CAFE_WORKSPACE_ROOT=$CAT_CAFE_WORKSPACE_ROOT"
-  info "exporting CAT_CAFE_PROVISION_GLOBAL_SIDECAR=$CAT_CAFE_PROVISION_GLOBAL_SIDECAR"
+  # project (the main agent-studio repo where they're editing code).
+  export AGENT_STUDIO_RUNTIME_ROOT="$RUNTIME_DIR"
+  export AGENT_STUDIO_WORKSPACE_ROOT="${AGENT_STUDIO_WORKSPACE_ROOT:-$PROJECT_DIR}"
+  export AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=1
+  info "exporting AGENT_STUDIO_RUNTIME_ROOT=$AGENT_STUDIO_RUNTIME_ROOT"
+  info "exporting AGENT_STUDIO_WORKSPACE_ROOT=$AGENT_STUDIO_WORKSPACE_ROOT"
+  info "exporting AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=$AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR"
   # Runtime = production: auto-inject --prod-web for PWA + Tailscale support.
   # Bash 3.2 + set -u: empty-array expansion can throw "unbound variable".
-  exec env CAT_CAFE_STRICT_PROFILE_DEFAULTS=1 ./scripts/start-dev.sh --prod-web --profile=opensource ${START_ARGS[@]+"${START_ARGS[@]}"}
+  exec env AGENT_STUDIO_STRICT_PROFILE_DEFAULTS=1 ./scripts/start-dev.sh --prod-web --profile=opensource ${START_ARGS[@]+"${START_ARGS[@]}"}
 }
 
 RUNTIME_DIR="$(abs_path "$RUNTIME_DIR")"

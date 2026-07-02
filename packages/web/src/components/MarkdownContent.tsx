@@ -4,8 +4,8 @@ import { Children, isValidElement, type ReactNode, useCallback, useRef, useState
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
-import { UNKNOWN_CAT_COLOR } from '@/lib/color-defaults';
-import { getMentionColor, getMentionRe, getMentionToCat } from '@/lib/mention-highlight';
+import { UNKNOWN_AGENT_COLOR } from '@/lib/color-defaults';
+import { getMentionColor, getMentionRe, getMentionToAgent } from '@/lib/mention-highlight';
 import { useChatStore } from '@/stores/chatStore';
 import { MermaidDiagram } from './MermaidDiagram';
 import { createWorkspaceImageComponent, createWorkspaceLinkComponent } from './workspace-md-components';
@@ -18,23 +18,23 @@ function highlightMentions(text: string): ReactNode[] {
   let m: RegExpExecArray | null;
 
   const re = getMentionRe();
-  const toCat = getMentionToCat();
+  const toAgent = getMentionToAgent();
   const colorMap = getMentionColor();
 
   re.lastIndex = 0;
   while ((m = re.exec(text)) !== null) {
     if (m.index > lastIdx) parts.push(text.slice(lastIdx, m.index));
-    const catId = toCat[m[1].toLowerCase()] ?? 'opus';
-    const catColor = colorMap[catId] ?? UNKNOWN_CAT_COLOR.primary;
-    const r = Number.parseInt(catColor.slice(1, 3), 16);
-    const g = Number.parseInt(catColor.slice(3, 5), 16);
-    const b = Number.parseInt(catColor.slice(5, 7), 16);
+    const agentId = toAgent[m[1].toLowerCase()] ?? 'opus';
+    const agentColor = colorMap[agentId] ?? UNKNOWN_AGENT_COLOR.primary;
+    const r = Number.parseInt(agentColor.slice(1, 3), 16);
+    const g = Number.parseInt(agentColor.slice(3, 5), 16);
+    const b = Number.parseInt(agentColor.slice(5, 7), 16);
     parts.push(
       <span
         key={`m${m.index}`}
         className="font-semibold"
         style={{
-          color: catColor,
+          color: agentColor,
           backgroundColor: `rgba(${r}, ${g}, ${b}, 0.15)`,
           borderRadius: 4,
           padding: '1px 5px',
@@ -72,13 +72,13 @@ function CodeBlock({ children }: { children: ReactNode }) {
     <div className="relative group my-2">
       <button
         onClick={handleCopy}
-        className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded text-micro bg-cafe-surface-sunken text-cafe-muted md:opacity-0 md:group-hover:opacity-100 hover:bg-[var(--console-hover-bg)] transition-opacity"
+        className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded text-micro bg-studio-surface-sunken text-studio-muted md:opacity-0 md:group-hover:opacity-100 hover:bg-[var(--console-hover-bg)] transition-opacity"
       >
         {copied ? '已复制' : '复制'}
       </button>
       <pre
         ref={preRef}
-        className="bg-cafe-surface-sunken text-cafe rounded-lg p-3 overflow-x-auto text-xs leading-5 font-mono [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-inherit [&>code]:text-xs"
+        className="bg-studio-surface-sunken text-studio rounded-lg p-3 overflow-x-auto text-xs leading-5 font-mono [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-inherit [&>code]:text-xs"
       >
         {children}
       </pre>
@@ -244,7 +244,7 @@ const mdComponents: Components = {
     <h5 className="text-xs font-semibold mb-1 mt-1.5 first:mt-0 uppercase tracking-wide">{withMentions(children)}</h5>
   ),
   h6: ({ children }) => (
-    <h6 className="text-xs font-medium mb-1 mt-1.5 first:mt-0 text-cafe-muted">{withMentions(children)}</h6>
+    <h6 className="text-xs font-medium mb-1 mt-1.5 first:mt-0 text-studio-muted">{withMentions(children)}</h6>
   ),
 
   ul: ({ children }) => <ul className="list-disc pl-5 mb-2 space-y-0.5">{children}</ul>,
@@ -267,14 +267,14 @@ const mdComponents: Components = {
     ),
 
   blockquote: ({ children }) => (
-    <blockquote className="border-l-[3px] border-cafe pl-3 my-2 italic opacity-80">{children}</blockquote>
+    <blockquote className="border-l-[3px] border-studio pl-3 my-2 italic opacity-80">{children}</blockquote>
   ),
   a: ({ href, children }) => (
     <a href={href} target="_blank" rel="noopener noreferrer" className="text-conn-blue-text hover:underline break-all">
       {withMentions(children)}
     </a>
   ),
-  hr: () => <hr className="my-3 border-cafe" />,
+  hr: () => <hr className="my-3 border-studio" />,
 
   /* Code blocks with copy button */
   pre: ({ children }) => (isMermaidPre(children) ? children : <CodeBlock>{children}</CodeBlock>),
@@ -291,11 +291,11 @@ const mdComponents: Components = {
       <table className="min-w-full text-sm border-collapse">{children}</table>
     </div>
   ),
-  thead: ({ children }) => <thead className="bg-cafe-surface-elevated">{children}</thead>,
+  thead: ({ children }) => <thead className="bg-studio-surface-elevated">{children}</thead>,
   th: ({ children }) => (
-    <th className="border border-cafe px-2 py-1 text-left font-semibold text-xs">{withMentions(children)}</th>
+    <th className="border border-studio px-2 py-1 text-left font-semibold text-xs">{withMentions(children)}</th>
   ),
-  td: ({ children }) => <td className="border border-cafe px-2 py-1">{withMentions(children)}</td>,
+  td: ({ children }) => <td className="border border-studio px-2 py-1">{withMentions(children)}</td>,
 };
 
 /* ── Exported component ────────────────────────────────────── */

@@ -18,14 +18,14 @@ decision_id: ADR-022
 
 ## Context
 
-Cat Café 有多个分散的定时/周期性任务需求，但没有统一的调度抽象：
+Agent Studio 有多个分散的定时/周期性任务需求，但没有统一的调度抽象：
 
 | 现有场景 | 当前实现 | 问题 |
 |----------|----------|------|
 | 记忆摘要调度（F102） | `setInterval` 每 30 分钟 | 硬编码、重启丢状态、无静默 |
 | 健康提醒（F085） | Claude Code `/loop 90m` | 会话级、3 天过期 |
 | PR/CI 轮询 | 各自 `setInterval` | 各自为战 |
-| 未来：猫猫巡检 | 未实现 | 需要多猫调度 + 静默协议 |
+| 未来：智能体巡检 | 未实现 | 需要多猫调度 + 静默协议 |
 | 未来：精确定时 | 未实现 | "每天 9:00 生成日报" |
 
 当前调度器是一个 `setInterval` 壳（`packages/api/src/infrastructure/scheduler/`）：
@@ -126,7 +126,7 @@ actor: {
 
 **Why**：多猫场景下，`opus` 是 runtime binding 不是真相源。resolver 根据 roster/availability/thread affinity/cost hint 选猫。
 
-**注**：`role` 是**能力命名空间**（`memory-curator` / `repo-watcher` / `health-monitor`），不是 roster 身份角色（`architect` / `peer-reviewer`）。resolver 路径：能力角色 → cat-config.json roster 匹配 → 可用性 + 亲和 + 成本 → 选猫。
+**注**：`role` 是**能力命名空间**（`memory-curator` / `repo-watcher` / `health-monitor`），不是 roster 身份角色（`architect` / `peer-reviewer`）。resolver 路径：能力角色 → agent-config.json roster 匹配 → 可用性 + 亲和 + 成本 → 选猫。
 
 #### D-3: MCP dispatch = 异步 handoff，不是同步执行
 
@@ -134,7 +134,7 @@ actor: {
 
 ```typescript
 interface DispatchReceipt {
-  assignedCatId: string;
+  assignedAgentId: string;
   leaseKey: string;
   invocationId: string;
   dispatchedAt: number;
@@ -142,7 +142,7 @@ interface DispatchReceipt {
 }
 ```
 
-**Why**：这是 Cat Café 与龙虾（OpenClaw）最根本的架构差异。龙虾是单 agent 同步 turn；我们是多猫独立进程通过 MCP 通信。
+**Why**：这是 Agent Studio 与龙虾（OpenClaw）最根本的架构差异。龙虾是单 agent 同步 turn；我们是多猫独立进程通过 MCP 通信。
 
 #### D-4: 电闸 vs 备忘录分离
 
@@ -180,7 +180,7 @@ RUN_DISPATCHED | RUN_COMPLETED | RUN_TIMEOUT | RUN_FAILED
 
 #### 兼容层
 
-| 龙虾概念 | Cat Café 对应 | 兼容程度 |
+| 龙虾概念 | Agent Studio 对应 | 兼容程度 |
 |---------|--------------|---------|
 | `HEARTBEAT.md` | checklist（备忘录层） | **格式互认** — 自然语言 checklist 可直接导入 |
 | `HEARTBEAT_OK` | `outcome.whenNoSignal: 'drop'` | **语义一致** — 我们建模为 spec 字段 |
@@ -191,7 +191,7 @@ RUN_DISPATCHED | RUN_COMPLETED | RUN_TIMEOUT | RUN_FAILED
 
 #### 差异层（我们多出来的）
 
-| 维度 | 龙虾没有 | Cat Café 有 | 根因 |
+| 维度 | 龙虾没有 | Agent Studio 有 | 根因 |
 |------|---------|-------------|------|
 | Actor/Placement | 单 agent | role + resolver + lease + MCP dispatch | 多猫 |
 | typed signal gate | 字符串 OK/alert | 结构化 signal | 消除二次扫描 |
@@ -208,7 +208,7 @@ RUN_DISPATCHED | RUN_COMPLETED | RUN_TIMEOUT | RUN_FAILED
 **开发者扩展**：
 
 ```typescript
-// 方式 1：代码注册（内部开发者/猫猫）
+// 方式 1：代码注册（内部开发者/智能体）
 const myTask: TaskSpec = { id, profile, trigger, admission, run, state, outcome };
 taskRunner.register(myTask);
 

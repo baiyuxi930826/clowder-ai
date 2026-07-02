@@ -65,7 +65,7 @@ function makeGitHubDeps(overrides = {}) {
     isNoiseComment: () => false,
     // repo-scan deps
     repoAllowlist: ['owner/repo'],
-    inboxCatId: 'cat-1',
+    inboxAgentId: 'agent-1',
     defaultUserId: 'user-1',
     reconciliationDedup: {
       isNotified: async () => false,
@@ -144,7 +144,7 @@ describe('TaskSpec factory custom id (F202-2B Task 1)', () => {
   test('createRepoScanTaskSpec uses custom id when provided', () => {
     const spec = createRepoScanTaskSpec({
       repoAllowlist: ['owner/repo'],
-      inboxCatId: 'cat-1',
+      inboxAgentId: 'agent-1',
       defaultUserId: 'user-1',
       reconciliationDedup: {
         isNotified: async () => false,
@@ -378,7 +378,7 @@ describe('GitHub schedule factory registration (F202-2B Task 3)', () => {
       status: 'active',
       subjectKey: 'issue:owner/repo#99',
       threadId: 'thread-r5',
-      ownerCatId: 'cat1',
+      ownerAgentId: 'cat1',
       userId: 'user1',
       automationState: {},
     };
@@ -580,13 +580,13 @@ describe('GitHub plugin lifecycle (AC-B4)', () => {
   }
 
   function writeCapabilities(dir, caps) {
-    const capDir = join(dir, '.cat-cafe');
+    const capDir = join(dir, '.agent-studio');
     mkdirSync(capDir, { recursive: true });
     writeFileSync(join(capDir, 'capabilities.json'), JSON.stringify(caps));
   }
 
   function readCapabilities(dir) {
-    const p = join(dir, '.cat-cafe', 'capabilities.json');
+    const p = join(dir, '.agent-studio', 'capabilities.json');
     if (!existsSync(p)) return null;
     return JSON.parse(readFileSync(p, 'utf-8'));
   }
@@ -913,7 +913,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
 
     const entries = buildGitHubMigrationEntries(manifest, {
       GITHUB_REPO_ALLOWLIST: 'my-org/my-repo',
-      GITHUB_REPO_INBOX_CAT_ID: 'cat-123',
+      GITHUB_REPO_INBOX_CAT_ID: 'agent-123',
     });
     assert.strictEqual(entries.length, 2, 'should include repo-scan when deps present');
     assert.ok(entries.some((e) => e.id.includes('repo-scan')));
@@ -935,7 +935,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
       { GITHUB_TOKEN: 'plugin-token' },
       {
         GITHUB_REPO_ALLOWLIST: 'org/repo',
-        GITHUB_REPO_INBOX_CAT_ID: 'cat-1',
+        GITHUB_REPO_INBOX_CAT_ID: 'agent-1',
       },
     );
     const entries = buildGitHubMigrationEntries(manifest, migrationEnv);
@@ -954,7 +954,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
     assert.strictEqual(e.id, 'plugin:github:cicd-check');
     assert.strictEqual(e.type, 'schedule');
     assert.strictEqual(e.enabled, true);
-    assert.strictEqual(e.source, 'cat-cafe');
+    assert.strictEqual(e.source, 'agent-studio');
     assert.strictEqual(e.pluginId, 'github');
     assert.strictEqual(e.scheduleTaskId, 'schedule:github:cicd-check');
   });
@@ -970,7 +970,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
     // Env deps present BUT Redis deps unavailable
     const entries = buildGitHubMigrationEntries(
       manifest,
-      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' },
+      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' },
       { repoScanDepsAvailable: false },
     );
     assert.strictEqual(entries.length, 2, 'should preserve repo-scan as pending for later completion');
@@ -991,7 +991,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
         { type: 'schedule', name: 'repo-scan' },
       ],
     };
-    const env = { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' };
+    const env = { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' };
     const pendingCaps = {
       version: 1,
       capabilities: buildGitHubMigrationEntries(manifest, env, { repoScanDepsAvailable: false }),
@@ -1024,7 +1024,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
     const result = promotePendingGitHubMigrationEntries(
       pendingCaps,
       manifest,
-      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' },
+      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' },
       { repoScanDepsAvailable: true },
     );
 
@@ -1045,7 +1045,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
         { type: 'schedule', name: 'repo-scan' },
       ],
     };
-    const env = { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' };
+    const env = { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' };
     const pendingCaps = {
       version: 1,
       capabilities: buildGitHubMigrationEntries(manifest, env, { repoScanDepsAvailable: false }),
@@ -1135,7 +1135,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
         { type: 'schedule', name: 'repo-comment-poll' },
       ],
     };
-    const env = { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' };
+    const env = { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' };
     const pendingCaps = {
       version: 1,
       capabilities: buildGitHubMigrationEntries(manifest, env, { repoScanDepsAvailable: false }),
@@ -1166,7 +1166,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
           id: 'plugin:github:cicd-check',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'github',
           scheduleTaskId: 'schedule:github:cicd-check',
         },
@@ -1181,7 +1181,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
     const result = backfillMissingGitHubScheduleEntries(
       config,
       manifest,
-      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' },
+      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' },
       { repoScanDepsAvailable: true },
     );
     assert.strictEqual(result.changed, true);
@@ -1208,7 +1208,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
           id: 'plugin:github:cicd-check',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'github',
           scheduleTaskId: 'schedule:github:cicd-check',
         },
@@ -1223,7 +1223,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
     const result = backfillMissingGitHubScheduleEntries(
       config,
       manifest,
-      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' },
+      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' },
       { repoScanDepsAvailable: true, alreadyBackfilled: true },
     );
     assert.strictEqual(result.changed, false, 'one-time guard: must not resurrect disabled repo-comment-poll');
@@ -1242,7 +1242,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
           id: 'plugin:github:cicd-check',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'github',
           scheduleTaskId: 'schedule:github:cicd-check',
         },
@@ -1258,7 +1258,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
     const result = backfillMissingGitHubScheduleEntries(
       config,
       manifest,
-      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' },
+      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' },
       { repoScanDepsAvailable: true },
     );
     assert.ok(
@@ -1282,7 +1282,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
           id: 'plugin:github:cicd-check',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'github',
           scheduleTaskId: 'schedule:github:cicd-check',
         },
@@ -1318,7 +1318,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
           id: 'plugin:other:something',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'other',
           scheduleTaskId: 'schedule:other:something',
         },
@@ -1333,7 +1333,7 @@ describe('buildGitHubMigrationEntries (P2-B)', () => {
     const result = backfillMissingGitHubScheduleEntries(
       config,
       manifest,
-      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'cat-1' },
+      { GITHUB_REPO_ALLOWLIST: 'org/repo', GITHUB_REPO_INBOX_CAT_ID: 'agent-1' },
       { repoScanDepsAvailable: true },
     );
     assert.strictEqual(
@@ -1367,7 +1367,7 @@ describe('#949 wiring regression: threadStore reaches review-feedback factory', 
       },
       get: (threadId) => {
         if (threadId === 'th-old') {
-          return { id: 'th-old', projectPath: '/projects/cat-cafe', title: 'Original' };
+          return { id: 'th-old', projectPath: '/projects/agent-studio', title: 'Original' };
         }
         return null;
       },
@@ -1383,7 +1383,7 @@ describe('#949 wiring regression: threadStore reaches review-feedback factory', 
       threadId: 'th-old',
       subjectKey: 'pr:owner/repo#42',
       title: 'PR owner/repo#42',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
       status: 'todo',
       why: '',
       createdBy: 'opus',
@@ -1416,7 +1416,7 @@ describe('#949 wiring regression: threadStore reaches review-feedback factory', 
       route: async (_signal, tracking) => ({
         kind: 'notified',
         threadId: tracking.threadId,
-        catId: tracking.catId,
+        agentId: tracking.agentId,
         messageId: 'msg-1',
         content: 'feedback',
       }),

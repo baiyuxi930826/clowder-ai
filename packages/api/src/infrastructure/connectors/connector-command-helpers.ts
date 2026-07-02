@@ -8,7 +8,7 @@ import type { CommandResult } from './ConnectorCommandLayer.js';
 
 // --- F142: command info handlers ---
 
-interface CatRosterEntry {
+interface AgentRosterEntry {
   displayName: string;
   available?: boolean;
 }
@@ -18,11 +18,11 @@ export interface CommandInfoDeps {
     getParticipantsWithActivity(
       threadId: string,
     ):
-      | Array<{ catId: string; lastMessageAt: number; messageCount: number }>
-      | Promise<Array<{ catId: string; lastMessageAt: number; messageCount: number }>>;
+      | Array<{ agentId: string; lastMessageAt: number; messageCount: number }>
+      | Promise<Array<{ agentId: string; lastMessageAt: number; messageCount: number }>>;
   };
-  agentRegistry?: { has(catId: string): boolean };
-  catRoster?: Record<string, CatRosterEntry>;
+  agentRegistry?: { has(agentId: string): boolean };
+  agentRoster?: Record<string, AgentRosterEntry>;
   frontendBaseUrl: string;
 }
 
@@ -49,7 +49,7 @@ export function auditSlashCommand(trimmed: string, duration: number, registry?: 
 /** Hardcoded fallback when no registry is available */
 const FALLBACK_COMMANDS = [
   { cmd: '/commands', desc: '列出所有可用命令' },
-  { cmd: '/cats', desc: '查看当前 thread 的猫猫' },
+  { cmd: '/agents', desc: '查看当前 thread 的 Agent 成员' },
   { cmd: '/status', desc: '查看当前 thread 状态' },
   { cmd: '/where', desc: '查看当前绑定的 thread' },
   { cmd: '/new [标题]', desc: '创建新 thread 并切换' },
@@ -68,10 +68,10 @@ const COMMAND_BUTTON_LABELS: Record<string, string> = {
   '/unbind': '🔓 解绑',
   '/history': '📜 历史',
   '/where': '📍 位置',
-  '/cats': '🐾 猫猫',
+  '/agents': 'Agents',
   '/status': '📊 状态',
   '/focus': '🎯 聚焦',
-  '/ask': '💬 问猫',
+  '/ask': 'Ask Agent',
   '/commands': '❓ 帮助',
 };
 
@@ -93,47 +93,47 @@ export function buildCommandsList(registry?: CommandRegistry): CommandResult {
   return { kind: 'commands', response: `📋 可用命令：\n\n${lines.join('\n')}`, cardActions: commandActions };
 }
 
-export async function buildCatsInfo(threadId: string, deps: CommandInfoDeps): Promise<CommandResult> {
-  const roster = deps.catRoster ?? {};
+export async function buildAgentsInfo(threadId: string, deps: CommandInfoDeps): Promise<CommandResult> {
+  const roster = deps.agentRoster ?? {};
   const participantActivity = (await deps.participantStore?.getParticipantsWithActivity(threadId)) ?? [];
-  const allCatIds = Object.keys(roster);
-  const participantIds = new Set(participantActivity.map((p) => p.catId));
+  const allAgentIds = Object.keys(roster);
+  const participantIds = new Set(participantActivity.map((p) => p.agentId));
   const lines: string[] = [];
 
   if (participantActivity.length > 0) {
-    lines.push('🐾 参与猫：');
+    lines.push('参与 Agent：');
     for (const p of participantActivity) {
-      const available = roster[p.catId]?.available !== false;
-      const routable = available && (deps.agentRegistry?.has(p.catId) ?? false);
-      const name = roster[p.catId]?.displayName ?? p.catId;
+      const available = roster[p.agentId]?.available !== false;
+      const routable = available && (deps.agentRegistry?.has(p.agentId) ?? false);
+      const name = roster[p.agentId]?.displayName ?? p.agentId;
       lines.push(`  ${routable ? '✅' : '⚠️'} ${name}（${p.messageCount} 条消息）`);
     }
   }
 
-  const routableNotJoined = allCatIds.filter(
+  const routableNotJoined = allAgentIds.filter(
     (id) => !participantIds.has(id) && roster[id]?.available !== false && (deps.agentRegistry?.has(id) ?? false),
   );
   if (routableNotJoined.length > 0) {
-    lines.push('\n📡 可调度（未加入）：');
+    lines.push('\n可调度 Agent（未加入）：');
     for (const id of routableNotJoined) lines.push(`  ${roster[id]?.displayName ?? id}`);
   }
 
-  const notRoutable = allCatIds.filter((id) => !participantIds.has(id) && roster[id]?.available === false);
+  const notRoutable = allAgentIds.filter((id) => !participantIds.has(id) && roster[id]?.available === false);
   if (notRoutable.length > 0) {
-    lines.push('\n💤 不可调度：');
+    lines.push('\n不可调度：');
     for (const id of notRoutable) lines.push(`  ${roster[id]?.displayName ?? id}`);
   }
 
   return {
-    kind: 'cats',
-    response: lines.join('\n') || '没有找到猫猫。',
+    kind: 'agents',
+    response: lines.join('\n') || '没有找到 Agent。',
     contextThreadId: threadId,
   };
 }
 
 export async function buildStatusInfo(
   threadId: string,
-  thread: { title?: string | null; createdAt?: number; preferredCats?: string[] },
+  thread: { title?: string | null; createdAt?: number; preferredAgents?: string[] },
   deps: CommandInfoDeps,
 ): Promise<CommandResult> {
   const participants = (await deps.participantStore?.getParticipantsWithActivity(threadId)) ?? [];
@@ -147,15 +147,15 @@ export async function buildStatusInfo(
     '📊 Thread 状态',
     `  标题：${title}`,
     `  创建：${created}`,
-    `  参与猫：${participants.length} 只`,
+    `  参与 Agent：${participants.length} 个`,
     `  最近活跃：${lastActive}`,
   ];
 
-  // F154 Phase B (AC-B3): show preferred cat info
-  const preferred = thread.preferredCats;
+  // F154 Phase B (AC-B3): show preferred agent info
+  const preferred = thread.preferredAgents;
   if (preferred && preferred.length > 0) {
-    const names = preferred.map((id) => deps.catRoster?.[id]?.displayName ?? id);
-    lines.push(`  首选猫：${names.join(', ')}`);
+    const names = preferred.map((id) => deps.agentRoster?.[id]?.displayName ?? id);
+    lines.push(`  首选 Agent：${names.join(', ')}`);
   }
 
   lines.push(`  🔗 ${link}`);

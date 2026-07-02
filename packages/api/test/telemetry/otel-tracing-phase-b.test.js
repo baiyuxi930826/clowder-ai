@@ -2,8 +2,8 @@
  * F153 Phase B: OTel end-to-end tracing structural tests.
  *
  * Verifies that span creation logic is correctly wired in:
- * - cli-spawn.ts (cat_cafe.cli_session child span)
- * - invoke-single-cat.ts (cat_cafe.llm_call + cat_cafe.tool_use spans)
+ * - cli-spawn.ts (agent_studio.cli_session child span)
+ * - invoke-single-agent.ts (agent_studio.llm_call + agent_studio.tool_use spans)
  * - types.ts / ClaudeAgentService.ts (parentSpan threading)
  *
  * Uses source-level inspection (same pattern as cli-spawn-redaction.test.js)
@@ -19,18 +19,18 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_SPAWN_SRC = resolve(__dirname, '../../src/utils/cli-spawn.ts');
 const CLI_TYPES_SRC = resolve(__dirname, '../../src/utils/cli-types.ts');
-const TYPES_SRC = resolve(__dirname, '../../src/domains/cats/services/types.ts');
-const CLAUDE_SERVICE_SRC = resolve(__dirname, '../../src/domains/cats/services/agents/providers/ClaudeAgentService.ts');
-const INVOKE_SRC = resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts');
+const TYPES_SRC = resolve(__dirname, '../../src/domains/agents/services/types.ts');
+const CLAUDE_SERVICE_SRC = resolve(__dirname, '../../src/domains/agents/services/agents/providers/ClaudeAgentService.ts');
+const INVOKE_SRC = resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts');
 const SPAN_HELPERS_SRC = resolve(__dirname, '../../src/infrastructure/telemetry/span-helpers.ts');
 
 test('F153 Phase B: cli_session span creation in cli-spawn.ts', async (t) => {
   const src = readFileSync(CLI_SPAWN_SRC, 'utf8');
 
-  await t.test('creates cat_cafe.cli_session span when parentSpan is provided', () => {
+  await t.test('creates agent_studio.cli_session span when parentSpan is provided', () => {
     assert.ok(
-      /\.startSpan\(\s*['"]cat_cafe\.cli_session['"]/.test(src),
-      'Should create cat_cafe.cli_session span',
+      /\.startSpan\(\s*['"]agent_studio\.cli_session['"]/.test(src),
+      'Should create agent_studio.cli_session span',
     );
     assert.ok(src.includes('options.parentSpan'), 'Should check for parentSpan option');
     assert.ok(
@@ -49,12 +49,12 @@ test('F153 Phase B: cli_session span creation in cli-spawn.ts', async (t) => {
     // Must use camelCase keys that TelemetryRedactor CLASS_C handles,
     // not dotted snake_case which would bypass redaction.
     assert.ok(
-      !src.includes("'cat_cafe.invocation_id'"),
-      'Must not use dotted cat_cafe.invocation_id — bypasses redactor',
+      !src.includes("'agent_studio.invocation_id'"),
+      'Must not use dotted agent_studio.invocation_id — bypasses redactor',
     );
     assert.ok(
-      !src.includes("'cat_cafe.cli_session_id'"),
-      'Must not use dotted cat_cafe.cli_session_id — bypasses redactor',
+      !src.includes("'agent_studio.cli_session_id'"),
+      'Must not use dotted agent_studio.cli_session_id — bypasses redactor',
     );
     assert.ok(src.includes('invocationId: options.invocationId'), 'Should use camelCase invocationId');
     assert.ok(src.includes('sessionId: options.cliSessionId'), 'Should use camelCase sessionId');
@@ -101,7 +101,7 @@ test('F153 Phase B: parentSpan threading through call chain', async (t) => {
     );
   });
 
-  const PROVIDERS_DIR = resolve(__dirname, '../../src/domains/cats/services/agents/providers');
+  const PROVIDERS_DIR = resolve(__dirname, '../../src/domains/agents/services/agents/providers');
   const CLI_PROVIDERS = [
     'ClaudeAgentService.ts',
     'CodexAgentService.ts',
@@ -118,7 +118,7 @@ test('F153 Phase B: parentSpan threading through call chain', async (t) => {
     });
   }
 
-  await t.test('invoke-single-cat passes invocationSpan as parentSpan', () => {
+  await t.test('invoke-single-agent passes invocationSpan as parentSpan', () => {
     const src = readFileSync(INVOKE_SRC, 'utf8');
     assert.ok(src.includes('parentSpan: invocationSpan'), 'Should pass invocationSpan as parentSpan in baseOptions');
   });
@@ -128,12 +128,12 @@ test('F153 Phase B: llm_call retrospective span via span-helpers.ts', async (t) 
   const invokeSrc = readFileSync(INVOKE_SRC, 'utf8');
   const helperSrc = readFileSync(SPAN_HELPERS_SRC, 'utf8');
 
-  await t.test('invoke-single-cat delegates to recordLlmCallSpan', () => {
+  await t.test('invoke-single-agent delegates to recordLlmCallSpan', () => {
     assert.ok(invokeSrc.includes('recordLlmCallSpan'), 'Should call recordLlmCallSpan helper');
   });
 
-  await t.test('creates cat_cafe.llm_call span in helper', () => {
-    assert.ok(helperSrc.includes("'cat_cafe.llm_call'"), 'Helper should create cat_cafe.llm_call span');
+  await t.test('creates agent_studio.llm_call span in helper', () => {
+    assert.ok(helperSrc.includes("'agent_studio.llm_call'"), 'Helper should create agent_studio.llm_call span');
   });
 
   await t.test('uses retrospective startTime from durationApiMs', () => {
@@ -161,14 +161,14 @@ test('F153 Phase B: tool_use spans via span-helpers.ts', async (t) => {
   const invokeSrc = readFileSync(INVOKE_SRC, 'utf8');
   const helperSrc = readFileSync(SPAN_HELPERS_SRC, 'utf8');
 
-  await t.test('invoke-single-cat delegates to recordToolUseSpan', () => {
+  await t.test('invoke-single-agent delegates to recordToolUseSpan', () => {
     assert.ok(invokeSrc.includes('recordToolUseSpan'), 'Should call recordToolUseSpan helper');
   });
 
-  await t.test('creates cat_cafe.tool_use child span for MCP tools', () => {
+  await t.test('creates agent_studio.tool_use child span for MCP tools', () => {
     assert.ok(
-      helperSrc.includes('cat_cafe.tool_use') || helperSrc.includes("'cat_cafe.tool_use"),
-      'Helper should create cat_cafe.tool_use span for MCP tools',
+      helperSrc.includes('agent_studio.tool_use') || helperSrc.includes("'agent_studio.tool_use"),
+      'Helper should create agent_studio.tool_use span for MCP tools',
     );
   });
 

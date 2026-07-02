@@ -30,14 +30,14 @@ vi.mock('@/utils/api-client', () => ({
   apiFetch: (...args: unknown[]) => mocks.mockApiFetch(...args),
 }));
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [
-      { id: 'opus', displayName: '布偶猫', mentionPatterns: ['@opus'] },
-      { id: 'codex', displayName: '缅因猫', mentionPatterns: ['@codex'] },
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [
+      { id: 'opus', displayName: 'Lead Architect', mentionPatterns: ['@opus'] },
+      { id: 'codex', displayName: 'Code Reviewer', mentionPatterns: ['@codex'] },
     ],
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 

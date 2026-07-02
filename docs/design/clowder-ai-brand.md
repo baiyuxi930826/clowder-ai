@@ -1,4 +1,4 @@
-# Clowder AI Brand & Design Guidelines
+# Baiyuxi Agent Studio Brand & Design Guidelines
 
 > "Hard Rails. Soft Power. Shared Mission."
 

@@ -23,7 +23,7 @@ let recallSeq = 0;
 function insertRecallEvent(db, anchor) {
   recallSeq++;
   db.prepare(
-    `INSERT INTO recall_events (recall_id, cat_id, invocation_id, tool_name, query,
+    `INSERT INTO recall_events (recall_id, agent_id, invocation_id, tool_name, query,
      candidates_json, consumed_json, timestamp)
      VALUES (?, 'opus-46', 'inv-1', 'search', 'test', '[]', ?, ?)`,
   ).run(`recall-${anchor}-${recallSeq}`, JSON.stringify([{ anchor, consumed: true }]), Date.now());

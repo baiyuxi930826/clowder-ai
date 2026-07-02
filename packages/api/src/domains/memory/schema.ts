@@ -200,7 +200,7 @@ CREATE INDEX IF NOT EXISTS idx_evidence_docs_pack ON evidence_docs(pack_id);
 
 // F139 Phase 1b: actor receipt tracking
 export const SCHEMA_V7 = `
-ALTER TABLE task_run_ledger ADD COLUMN assigned_cat_id TEXT;
+ALTER TABLE task_run_ledger ADD COLUMN assigned_agent_id TEXT;
 `;
 
 // F139 Phase 3A: dynamic task definitions + error tracking
@@ -528,7 +528,7 @@ export function applyMigrations(db: Database.Database): void {
       db.exec(`
         CREATE TABLE IF NOT EXISTS recall_events (
           recall_id TEXT PRIMARY KEY,
-          cat_id TEXT NOT NULL,
+          agent_id TEXT NOT NULL,
           invocation_id TEXT NOT NULL,
           tool_name TEXT NOT NULL,
           query TEXT NOT NULL,
@@ -547,7 +547,7 @@ export function applyMigrations(db: Database.Database): void {
       `);
     } catch {}
     try {
-      db.exec('CREATE INDEX IF NOT EXISTS idx_recall_events_cat ON recall_events(cat_id)');
+      db.exec('CREATE INDEX IF NOT EXISTS idx_recall_events_agent ON recall_events(agent_id)');
     } catch {}
     try {
       db.exec('CREATE INDEX IF NOT EXISTS idx_recall_events_ts ON recall_events(timestamp)');
@@ -613,7 +613,7 @@ export function applyMigrations(db: Database.Database): void {
           trajectory_id TEXT PRIMARY KEY,
           invocation_id TEXT NOT NULL,
           thread_id TEXT NOT NULL,
-          cat_id TEXT NOT NULL,
+          agent_id TEXT NOT NULL,
           task_context TEXT,
           search_event_ids_json TEXT NOT NULL DEFAULT '[]',
           files_read_json TEXT NOT NULL DEFAULT '[]',
@@ -634,7 +634,7 @@ export function applyMigrations(db: Database.Database): void {
       db.exec('CREATE INDEX IF NOT EXISTS idx_trajectories_thread ON task_trajectories(thread_id)');
     } catch {}
     try {
-      db.exec('CREATE INDEX IF NOT EXISTS idx_trajectories_cat ON task_trajectories(cat_id)');
+      db.exec('CREATE INDEX IF NOT EXISTS idx_trajectories_agent ON task_trajectories(agent_id)');
     } catch {}
     try {
       db.exec('CREATE INDEX IF NOT EXISTS idx_trajectories_verified ON task_trajectories(output_verified)');

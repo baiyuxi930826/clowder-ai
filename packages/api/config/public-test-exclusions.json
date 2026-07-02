@@ -137,10 +137,10 @@
       "expiresOn": "2026-06-30"
     },
     {
-      "id": "cross-cat-context",
-      "match": "cross-cat-context\\.test",
+      "id": "cross-agent-context",
+      "match": "cross-agent-context\\.test",
       "category": "source_only",
-      "reason": "Cross-cat context routing is internal collaboration harness behavior, not public gate surface.",
+      "reason": "Cross-agent context routing is internal collaboration harness behavior, not public gate surface.",
       "owner": "@zts212653",
       "introducedBy": "78f3bc57c",
       "expiresOn": "2026-06-30"

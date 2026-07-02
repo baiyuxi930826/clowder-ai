@@ -2,13 +2,13 @@
  * F075 — Mention stats computation
  * Pure functions: input messages → output ranked stats
  */
-import type { MentionStats, RankedCat, StreakCat } from '@cat-cafe/shared';
+import type { MentionStats, RankedAgent, StreakAgent } from '@agent-studio/shared';
 
 export interface MessageLike {
   id: string;
   mentions: readonly string[];
   timestamp: number;
-  catId: string | null;
+  agentId: string | null;
   content: string;
   source?: { connector?: string };
 }
@@ -18,12 +18,12 @@ function isNightHour(ts: number): boolean {
   return h >= 0 && h < 6;
 }
 
-function toRanked(counter: Map<string, number>, catNames: Record<string, string>): RankedCat[] {
+function toRanked(counter: Map<string, number>, agentNames: Record<string, string>): RankedAgent[] {
   return [...counter.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([catId, count], i) => ({
-      catId,
-      displayName: catNames[catId] ?? catId,
+    .map(([agentId, count], i) => ({
+      agentId,
+      displayName: agentNames[agentId] ?? agentId,
       count,
       rank: i + 1,
     }));
@@ -34,10 +34,10 @@ function toDateKey(ts: number): string {
   return new Date(ts).toISOString().slice(0, 10);
 }
 
-function computeStreaks(dateSets: Map<string, Set<string>>, catNames: Record<string, string>): StreakCat[] {
-  const results: StreakCat[] = [];
+function computeStreaks(dateSets: Map<string, Set<string>>, agentNames: Record<string, string>): StreakAgent[] {
+  const results: StreakAgent[] = [];
 
-  for (const [catId, dates] of dateSets) {
+  for (const [agentId, dates] of dateSets) {
     const sorted = [...dates].sort().reverse(); // newest first
     if (sorted.length === 0) continue;
 
@@ -76,8 +76,8 @@ function computeStreaks(dateSets: Map<string, Set<string>>, catNames: Record<str
     maxStreak = Math.max(maxStreak, currentStreak);
 
     results.push({
-      catId,
-      displayName: catNames[catId] ?? catId,
+      agentId,
+      displayName: agentNames[agentId] ?? agentId,
       currentStreak,
       maxStreak,
       rank: 0, // assigned below
@@ -95,45 +95,45 @@ function computeStreaks(dateSets: Map<string, Set<string>>, catNames: Record<str
 
 export function computeMentionStats(
   messages: MessageLike[],
-  catNames: Record<string, string>,
+  agentNames: Record<string, string>,
   _range: string,
 ): MentionStats {
   const mentionCount = new Map<string, number>();
   const nightCount = new Map<string, number>();
   const chattyCount = new Map<string, number>();
-  const dateSets = new Map<string, Set<string>>(); // catId → set of date keys
+  const dateSets = new Map<string, Set<string>>(); // agentId → set of date keys
 
   for (const msg of messages) {
     // Mention-based rankings should reflect co-creator/owner mentions only.
-    // Exclude cat-authored messages AND connector-sourced messages (catId is also null).
-    if (!msg.catId && !msg.source?.connector) {
-      for (const catId of msg.mentions) {
-        mentionCount.set(catId, (mentionCount.get(catId) ?? 0) + 1);
+    // Exclude agent-authored messages AND connector-sourced messages (agentId is also null).
+    if (!msg.agentId && !msg.source?.connector) {
+      for (const agentId of msg.mentions) {
+        mentionCount.set(agentId, (mentionCount.get(agentId) ?? 0) + 1);
 
         if (isNightHour(msg.timestamp)) {
-          nightCount.set(catId, (nightCount.get(catId) ?? 0) + 1);
+          nightCount.set(agentId, (nightCount.get(agentId) ?? 0) + 1);
         }
 
         // Track dates for streak
-        let dates = dateSets.get(catId);
+        let dates = dateSets.get(agentId);
         if (!dates) {
           dates = new Set();
-          dateSets.set(catId, dates);
+          dateSets.set(agentId, dates);
         }
         dates.add(toDateKey(msg.timestamp));
       }
     }
 
-    // Chatty = messages sent BY a cat
-    if (msg.catId) {
-      chattyCount.set(msg.catId, (chattyCount.get(msg.catId) ?? 0) + 1);
+    // Chatty = messages sent BY a agent
+    if (msg.agentId) {
+      chattyCount.set(msg.agentId, (chattyCount.get(msg.agentId) ?? 0) + 1);
     }
   }
 
   return {
-    favoriteCat: toRanked(mentionCount, catNames),
-    nightOwl: toRanked(nightCount, catNames),
-    chatty: toRanked(chattyCount, catNames),
-    streak: computeStreaks(dateSets, catNames),
+    favoriteAgent: toRanked(mentionCount, agentNames),
+    nightOwl: toRanked(nightCount, agentNames),
+    chatty: toRanked(chattyCount, agentNames),
+    streak: computeStreaks(dateSets, agentNames),
   };
 }

@@ -6,7 +6,7 @@ import { useAgentMessages } from '@/hooks/useAgentMessages';
 type TestMessage = {
   id: string;
   type: string;
-  catId?: string;
+  agentId?: string;
   content: string;
   origin?: 'stream' | 'callback';
   isStreaming?: boolean;
@@ -25,10 +25,10 @@ const mockRemoveActiveInvocation = vi.fn((invocationId: string) => {
   delete storeState.activeInvocations[invocationId];
 });
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
 const mockClearAllActiveInvocations = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 
@@ -44,7 +44,7 @@ const mockReplaceMessages = vi.fn((msgs: TestMessage[]) => {
 
 const storeState = {
   messages: [] as TestMessage[],
-  activeInvocations: {} as Record<string, { catId: string }>,
+  activeInvocations: {} as Record<string, { agentId: string }>,
   addMessage: mockAddMessage,
   appendToMessage: mockAppendToMessage,
   appendToolEvent: mockAppendToolEvent,
@@ -54,9 +54,9 @@ const storeState = {
   removeActiveInvocation: mockRemoveActiveInvocation,
   clearAllActiveInvocations: mockClearAllActiveInvocations,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
 
@@ -113,10 +113,10 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     mockSetHasActiveInvocation.mockClear();
     mockRemoveActiveInvocation.mockClear();
     mockSetIntentMode.mockClear();
-    mockSetCatStatus.mockClear();
-    mockClearCatStatuses.mockClear();
+    mockSetAgentStatus.mockClear();
+    mockClearAgentStatuses.mockClear();
     mockClearAllActiveInvocations.mockClear();
-    mockSetCatInvocation.mockClear();
+    mockSetAgentInvocation.mockClear();
     mockSetMessageUsage.mockClear();
     mockRequestStreamCatchUp.mockClear();
 
@@ -141,20 +141,20 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
       root.render(React.createElement(Harness));
     });
 
-    // system_info sets sawStreamData for this cat, but doesn't create a bubble
+    // system_info sets sawStreamData for this agent, but doesn't create a bubble
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'gemini',
+        agentId: 'gemini',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-1' }),
       });
     });
 
-    // done(isFinal) for same cat — stream data was seen but no bubble
+    // done(isFinal) for same agent — stream data was seen but no bubble
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'gemini',
+        agentId: 'gemini',
         isFinal: true,
       });
     });
@@ -168,7 +168,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
       {
         id: 'assistant-msg-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'Hello world',
         isStreaming: true,
         timestamp: Date.now(),
@@ -182,7 +182,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         content: ' more text',
       });
     });
@@ -190,7 +190,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         isFinal: true,
       });
     });
@@ -203,7 +203,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
       {
         id: 'assistant-tool-only',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '',
         origin: 'stream',
         isStreaming: true,
@@ -220,7 +220,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-tool-only',
         isFinal: true,
       });
@@ -234,7 +234,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
       {
         id: 'assistant-tool-only',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '',
         origin: 'stream',
         isStreaming: true,
@@ -251,7 +251,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-tool-only',
         isFinal: false,
       });
@@ -268,7 +268,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
       });
     });
 
@@ -284,7 +284,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: 'This is a callback response',
       });
@@ -294,7 +294,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         isFinal: true,
       });
     });
@@ -314,7 +314,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         isFinal: true,
       });
     });
@@ -329,16 +329,16 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     });
 
     // Simulate stream text arriving (sets sawStreamData flag)
-    // then done(isFinal) for a different cat that had no bubble created
+    // then done(isFinal) for a different agent that had no bubble created
     // We need to test the scenario where text arrived but bubble was somehow lost
-    // Simplest: send text for catId X, then done(isFinal) for catId X
+    // Simplest: send text for agentId X, then done(isFinal) for agentId X
     // but text will create a bubble... unless we clear activeRefs manually
 
     // Alternative approach: use system_info (stream chunk type) then done
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-1' }),
       });
     });
@@ -348,7 +348,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         isFinal: true,
       });
     });
@@ -381,7 +381,7 @@ describe('useAgentMessages stream catch-up (Bug C safety net)', () => {
         {
           id: 'assistant-bg',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'still running',
           isStreaming: true,
           timestamp: Date.now(),

@@ -37,10 +37,10 @@ created: 2026-04-23
 
 **根因诊断**（见 Architecture Map）：这不是 MCP 协议本身的问题，是我们 **callback 鉴权基础设施的 Lifecycle 层**的实现债：
 
-1. **InvocationRegistry 是纯内存**（`packages/api/src/domains/cats/services/agents/invocation/InvocationRegistry.ts:50`，注释 line 47 自己承认 "Phase 3 will migrate to Redis" — 这个 Phase 3 没干）。API 重启 / 部署 / 崩溃 → 所有活跃 token 一次性失效。**Maine Coon在 cloud Codex 跑长 session，这是他反复撞 401 的最可能根因。**
+1. **InvocationRegistry 是纯内存**（`packages/api/src/domains/agents/services/agents/invocation/InvocationRegistry.ts:50`，注释 line 47 自己承认 "Phase 3 will migrate to Redis" — 这个 Phase 3 没干）。API 重启 / 部署 / 崩溃 → 所有活跃 token 一次性失效。**Maine Coon在 cloud Codex 跑长 session，这是他反复撞 401 的最可能根因。**
 2. **没有 explicit refresh endpoint** — 只有 `verify()` 时被动 sliding，长时间没工具调用就过期
 3. **Route B 降级只覆盖 rich block**（`packages/mcp-server/src/tools/callback-tools.ts:426-441`）— `post_message` / `register_pr_tracking` / `update_task` 全部直接 401 死，无补救
-4. **零 telemetry** — 没有 401 率监控、没有按 cat/tool 维度的失败率，撞了多少次都没数据
+4. **零 telemetry** — 没有 401 率监控、没有按 agent/tool 维度的失败率，撞了多少次都没数据
 5. **失败原因不结构化**（Maine Coon review 加入）— `verify()` 只回 `record | null`（`InvocationRegistry.ts:110`），preHandler 把"过期/token 不匹配/invocation 不存在"全部压成同一个 401（`callback-auth-prehandler.ts:54`）。客户端降级现在靠字符串 regex 猜错误（`callback-tools.ts:260, 423`）。**不先改这个，下游降级 + telemetry 都会做歪 — 全都得用脆弱的字符串匹配。**
 
 **为什么现在做**：#509（社区 mindfn，MERGED + intaked）+ #1263（自家 refactor，MERGED）已经把 **Transport 层（header 迁移）+ Authority 层（actor/scope helpers）** 完成了。现在缺的就是 **Lifecycle 层** —— 再不做，Maine Coon会继续撞 401，operator会继续撞"干活半小时 token 过期"。
@@ -123,10 +123,10 @@ type VerifyResult =
 
 **设计要点**：
 - **范式参照** `RedisInvocationRecordStore.ts`（仓库已有的 Hash + Lua 原子操作模式 — Maine Coon推荐）
-- Redis key schema：`cat-cafe:invocation:{invocationId}` → Hash（`catId`/`userId`/`threadId`/`callbackToken`/`parentInvocationId?`/`a2aTriggerMessageId?`）
+- Redis key schema：`agent-studio:invocation:{invocationId}` → Hash（`agentId`/`userId`/`threadId`/`callbackToken`/`parentInvocationId?`/`a2aTriggerMessageId?`）
 - `EXPIREAT` 绑定 `expiresAt`，Redis 原生 TTL 清理（不再靠 in-process `cleanup()`）
 - `verify()` 用 Lua 原子脚本：检查存在 + token 匹配 + 未过期 + 滑 TTL，一步完成
-- `latestByThreadCat` 用独立 Redis key：`cat-cafe:invocation-latest:{threadId}:{catId}`，原子 SET
+- `latestByThreadAgent` 用独立 Redis key：`agent-studio:invocation-latest:{threadId}:{agentId}`，原子 SET
 - `clientMessageIds` 用 Redis Set + 有界清理（SCARD > MAX 时 SPOP 最老）—— 原 `MAX_CLIENT_MESSAGE_IDS = 1000` 保持
 - LRU 500 上限不再需要（Redis TTL 自动回收）
 - **Streams 不作真相源**（Maine Coon明确反对）：热路径 `verify/isLatest/claimClientMessageId` 都是点查，不是 replay-first；如果要 audit，**副写一个 stream**，不反过来
@@ -136,7 +136,7 @@ type VerifyResult =
 - Main/prod：`REDIS_URL=redis://127.0.0.1:6399`（圣域，铁律 #1）
 - Test 隔离：复用 `scripts/with-test-home.sh` 起临时 Redis，不接主环境
 
-**向下兼容**：环境变量 `CAT_CAFE_INVOCATION_REGISTRY=memory|redis`（默认 `redis`），回退 memory 以便回滚 / 早期调试。
+**向下兼容**：环境变量 `AGENT_STUDIO_INVOCATION_REGISTRY=memory|redis`（默认 `redis`），回退 memory 以便回滚 / 早期调试。
 
 ---
 
@@ -170,7 +170,7 @@ setTimeout(refresh, jitter);
 
 #### Phase D1: Counters & Reasons（必做，A 之后立刻）
 
-- 指标：`callback_auth_failures_total{tool, cat, reason}` — counter
+- 指标：`callback_auth_failures_total{tool, agent, reason}` — counter
 - reason 枚举来自 Phase A：`expired` / `invalid_token` / `unknown_invocation` / `stale_invocation` / `missing_creds`
 - 每次 `verify()` 返回 `{ ok: false }` 时打点；preHandler 401 时打点
 - 输出：Hub 已有的 `/api/debug/metrics` 或独立 `/api/debug/callback-auth` endpoint
@@ -178,24 +178,24 @@ setTimeout(refresh, jitter);
 
 #### Phase D2: Frontend — In-context Observability（"明厨亮灶"三层模型）
 
-> **设计哲学**：统计是事后审计，现场可感知性是第一入口。详见 `cat-cafe-skills/refs/in-context-observability-checklist.md`。
+> **设计哲学**：统计是事后审计，现场可感知性是第一入口。详见 `agent-studio-skills/refs/in-context-observability-checklist.md`。
 >
-> 早稿（spec v1）只规划单个 dashboard card，被operator push back："F153 社区小伙伴设计的可观测性是上个世纪的——出问题了猫猫和operator立刻应该看到，像 memory entity 自带状态、browser-preview 端上桌那样。" 收敛为三层结构。
+> 早稿（spec v1）只规划单个 dashboard card，被operator push back："F153 社区小伙伴设计的可观测性是上个世纪的——出问题了智能体和operator立刻应该看到，像 memory entity 自带状态、browser-preview 端上桌那样。" 收敛为三层结构。
 
 **`in_context_observability` 决策字段**（per checklist 模板）：
 
 ```yaml
 in_context_observability:
-  primary_surface: "thread 内 system_info 富块（D2b-1） + cat avatar status dot（D2b-2）"
+  primary_surface: "thread 内 system_info 富块（D2b-1） + agent avatar status dot（D2b-2）"
   why_not_dashboard_only: |
     callback auth 失败影响"当前正在做的事"——猫调 register_pr_tracking 401 了，
     operator需要立刻知道（不然以为 PR tracking 已建好）。dashboard 等用户主动切 tab
     才看到数字 +1，错过现场。
   deep_dive_surface: "HubObservabilityTab 子 tab（D2b-3）— 事后审计 + 跨周期趋势 + 批量诊断"
   noise_dedup_policy: |
-    - 同一 reason+tool+cat 5 分钟内只发一条 in-context 富块（去重窗口）
+    - 同一 reason+tool+agent 5 分钟内只发一条 in-context 富块（去重窗口）
     - 富块带"隐藏类似消息"按钮，点击后该组合 24h 不再发
-    - 持续状态走 cat status dot（D2b-2），不重复发 thread 富块
+    - 持续状态走 agent status dot（D2b-2），不重复发 thread 富块
     - reason=stale_invocation 不发富块（只是被新 invocation 顶替，无需用户感知）
 ```
 
@@ -207,14 +207,14 @@ thread 内 callback auth 失败时，server 自动 post 一条系统富块（kin
 
 - 头部：图标 🔌 + "CALLBACK AUTH FAILURE" 标签 + "FALLBACK OK" badge（有降级时）
 - Reason 行：amber chip 显示 reason（`expired` / `unknown_invocation` / ...） + 中文描述
-- Metadata 行：tool / cat / when（相对时间）
+- Metadata 行：tool / agent / when（相对时间）
 - Action 按钮：[详情]（跳 D2b-3）+ [重试]（触发 retry）+ [隐藏类似消息]（dedup opt-out）
 
 触发条件：`ok=false` 且 `reason ∈ degradable_reasons`（不含 stale_invocation）。
 
-##### D2b-2: Cat Status Dot（P0 · 实体层）
+##### D2b-2: Agent Status Dot（P0 · 实体层）
 
-roster 每只猫 avatar 右下角加 status dot（绝对定位，white border 圈起来）：
+roster 每个智能体 avatar 右下角加 status dot（绝对定位，white border 圈起来）：
 
 - 🟢 绿色 = healthy（24h 0 fail 或 < 阈值）
 - 🟡 黄色 = degraded（fail 在阈值内但有失败 / 有 fallback success）
@@ -291,15 +291,15 @@ interface CallbackTool<T> {
 - [x] AC-A1: `AuthFailureReason` 类型 + `VerifyResult` 落地（`InvocationRegistry.ts`）
 - [x] AC-A2: `verify()` 返回 `VerifyResult`，所有调用点更新（preHandler / wecom / lark / community-issues / wiring test）
 - [x] AC-A3: preHandler 401 响应 body 包含 `reason` 字段（`callback-auth-prehandler.ts` + `callback-errors.ts`）
-- [x] AC-A4: `stale_invocation` 与 `expired` 在 reason 上明确分开（taxonomy in `@cat-cafe/shared`）
+- [x] AC-A4: `stale_invocation` 与 `expired` 在 reason 上明确分开（taxonomy in `@agent-studio/shared`）
 - [x] AC-A5: 客户端 `callbackPost`/`callbackGet` 解析 `reason`（typed marker `[reason=X]`），不再用 regex 字符串匹配
-- **Bonus**（Maine Coon review reminder #2）: reason taxonomy 抽到 `@cat-cafe/shared/types/callback-auth-reasons.ts` 单一真相源 + contract test 防漂移
+- **Bonus**（Maine Coon review reminder #2）: reason taxonomy 抽到 `@agent-studio/shared/types/callback-auth-reasons.ts` 单一真相源 + contract test 防漂移
 
 ### Phase B（Persistence）— ✅ merged PR #1363
 - [x] AC-B1: `InvocationRegistry` 支持 Redis backend，schema 设计参考 `RedisInvocationRecordStore.ts` 的 Hash + Lua 模式
 - [x] AC-B2: `verify()` / `create()` / `isLatest()` / `claimClientMessageId()` 全部走 Redis，通过现有 `InvocationRegistry.test.ts` + 新增集成测试
 - [x] AC-B3: API 进程重启后，活跃 invocation 仍可 `verify()` 成功（集成测试：启-停-启 + verify 流程）
-- [x] AC-B4: `CAT_CAFE_INVOCATION_REGISTRY=memory` 回退可用（回滚保险）
+- [x] AC-B4: `AGENT_STUDIO_INVOCATION_REGISTRY=memory` 回退可用（回滚保险）
 - [x] AC-B5: Worktree 用 6398，main 用 6399，不误触圣域（Redis config test）
 - [x] AC-B6: 不引入 Streams 作真相源；如做 audit 是副写
 
@@ -311,7 +311,7 @@ interface CallbackTool<T> {
 - [x] AC-C5: refresh 失败时客户端不 crash，记录 warn 日志（含 AbortSignal.timeout 10s + SIGINT/SIGTERM exit code 128+signum）
 
 ### Phase D1（Counters/Reasons — 必做）
-- [x] AC-D1: `cat_cafe.callback_auth.failures{callback.tool, callback.reason, agent.id}` OTel counter + allowlist 扩展
+- [x] AC-D1: `agent_studio.callback_auth.failures{callback.tool, callback.reason, agent.id}` OTel counter + allowlist 扩展
 - [x] AC-D2: 5 个 reason 全部覆盖（central recorder 接 prehandler 3 处 + refresh-token 4 处）
 - [x] AC-D3: `GET /api/debug/callback-auth` 端点返回 `{reasonCounts, toolCounts, recentSamples (cap 100), totalFailures, startedAt, uptimeMs}` — owner-gated（session + DEFAULT_OWNER_USER_ID 双层 fail-closed）
 
@@ -323,18 +323,18 @@ interface CallbackTool<T> {
   - [x] `__setNowForTest()` test seam for deterministic time-rotation tests
 - **D2b frontend** 📐 design稿 ready (`designs/F174-callback-auth-health-card.pen`)
   - **D2b-1 in-context 富块**（P0 · 现场层）— ✅ merged 2026-04-25 via PR #1397
-    - [x] AC-D4: thread 内 callback auth 失败时，server post 一条 card 富块 (`meta.kind='callback_auth_failure'`)，使用 `CALLBACK_AUTH_SOURCE` connector，前端通过 `CallbackAuthFailureBlock` 渲染 amber 边框 + reason badge + tool/cat/when + 详情/重试(disabled, pending D2b-3/follow-up)/隐藏类似消息
-    - [x] AC-D5: dedup 实现：5-tuple `(reason, tool, catId, threadId, userId)` 5min 窗口去重；"隐藏类似消息" 按钮 → POST `/api/debug/callback-auth/hide-similar` 触发 24h opt-out；`stale_invocation` / `unknown_invocation` / `missing_creds` 不 surface in-context；dedup map 自动 prune 过期 entry；race-window-safe (synchronous slot reservation before async append)
-  - **D2b-2 system-level health indicator**（P0 · 实体层 — twice revised after alpha 反馈）— PR #1403 (rev0 per-cat dot) → PR #1410 (rev1 standalone plug indicator) → PR #1419 (rev2 HubButton badge merge ✅ merged)
+    - [x] AC-D4: thread 内 callback auth 失败时，server post 一条 card 富块 (`meta.kind='callback_auth_failure'`)，使用 `CALLBACK_AUTH_SOURCE` connector，前端通过 `CallbackAuthFailureBlock` 渲染 amber 边框 + reason badge + tool/agent/when + 详情/重试(disabled, pending D2b-3/follow-up)/隐藏类似消息
+    - [x] AC-D5: dedup 实现：5-tuple `(reason, tool, agentId, threadId, userId)` 5min 窗口去重；"隐藏类似消息" 按钮 → POST `/api/debug/callback-auth/hide-similar` 触发 24h opt-out；`stale_invocation` / `unknown_invocation` / `missing_creds` 不 surface in-context；dedup map 自动 prune 过期 entry；race-window-safe (synchronous slot reservation before async append)
+  - **D2b-2 system-level health indicator**（P0 · 实体层 — twice revised after alpha 反馈）— PR #1403 (rev0 per-agent dot) → PR #1410 (rev1 standalone plug indicator) → PR #1419 (rev2 HubButton badge merge ✅ merged)
     - **当前形态（rev2）**：HubButton badge merge — `HubButton.tsx` 内部加 `useCallbackAuthAggregate` + `useCallbackAuthAvailable` hooks；24h failures > 0 时右上角渲染 amber/red 数字 badge（0 失败 = 无 badge，top-bar 视觉零增量）；click without badge = `openHub()` default，click with badge = `openHub('observability', 'callback-auth')` deep-link to D2b-3。复用 GitHub/iOS 通知 badge mental model，无新增 top-bar 图标
     - [x] AC-D6 (rev3): 系统级 affordance merge 进 HubButton (top-bar 现有 entity)，复用 GitHub bell icon / Slack unread / iOS app badge **未读 → 看过 → 消失** 通知 mental model；非 owner 不渲染；不在 top-bar 增加新图标
     - [x] AC-D7 (rev3): HubButton badge 显示 `unviewedFailures24h`（不是 totalFailures24h）— 进入 observability/callback-auth subtab 自动 mark-viewed → badge 消失 / 仅显示 viewed 之后的新失败；click HubButton **始终走 default openHub()**（撤回 deep-link，尊重用户原意图）；badge size 严守 max-width 22px（即使 99+ 也不撑爆 hub icon）
-    - ~~rev0 形态（已 revert via #1410）~~：ThreadItem 参与者 16px avatar 角上 colored dot。被operator alpha 验收 #1 否决（"莫名其妙的颜色"——头像角点缺 affordance/legend，用户没有 mental model 把"红点"和"callback auth"对应起来）。CatAvatar dot props 保留以备后用，但默认调用点不再启用
+    - ~~rev0 形态（已 revert via #1410）~~：ThreadItem 参与者 16px avatar 角上 colored dot。被operator alpha 验收 #1 否决（"莫名其妙的颜色"——头像角点缺 affordance/legend，用户没有 mental model 把"红点"和"callback auth"对应起来）。AgentAvatar dot props 保留以备后用，但默认调用点不再启用
     - ~~rev1 形态（已 revert via #1419）~~：独立 `<CallbackAuthHealthIndicator />` 在 ChatContainerHeader top-bar 加专属 plug SVG 图标 + badge。被operator alpha 验收 #2 否决（"top 栏位置宝贵，plug 图标冗余"——affordance 修对了但 placement 又错，top-bar 是稀缺位）。整组件 + 测试在 #1419 删除
-    - HubCallbackAuthPanel 内部的 affected-cats roster 仍使用 `<CallbackAuthCatAvatar>` (48px + "AFFECTED CATS" 文本 affordance)，那是 panel-internal context，用户主动打开后明确知道"这是 callback auth 数据"
+    - HubCallbackAuthPanel 内部的 affected-agents roster 仍使用 `<CallbackAuthAgentAvatar>` (48px + "AFFECTED CATS" 文本 affordance)，那是 panel-internal context，用户主动打开后明确知道"这是 callback auth 数据"
     - **教训**：信号设计 = affordance × placement × legend × **scarcity-of-realestate**。affordance 修对了不代表 placement 也对，顶栏不是无限位，每个新增 icon 都要先问"能不能 merge 进现有 entity"。GitHub/iOS 通知 badge 范式比独立 icon 更省视觉预算
   - **D2b-3 stats 深挖 card**（P2 · 审计层）— ✅ merged 2026-04-25 via PR #1403
-    - [x] AC-D8: HubObservabilityTab 加 "Callback Auth" 子 tab，渲染 24h Failures + All-time + Affected Cats + Legacy Fallback (Phase F deadline 倒计时) + reason distribution bar + Top tools + Affected Cats roster (with status dots) + recent samples
+    - [x] AC-D8: HubObservabilityTab 加 "Callback Auth" 子 tab，渲染 24h Failures + All-time + Affected Agents + Legacy Fallback (Phase F deadline 倒计时) + reason distribution bar + Top tools + Affected Agents roster (with status dots) + recent samples
 
 ### Phase E（Degradation — 在 D1 之后）
 - [x] AC-E1: `DegradePolicy = none|custom` + `withDegradation()` framework in `mcp-server/src/tools/degradation.ts`；`create_rich_block` Route B 重构进 framework（行为不变，legacy 403 path 保留 inline）
@@ -345,7 +345,7 @@ interface CallbackTool<T> {
 - [x] AC-E6: `stale_invocation` 不在 `DEGRADABLE_AUTH_REASONS`，degrade 跳过，surface clear `[reason=stale_invocation]` 提示
 
 ### Phase F（L3 残尾）
-- [x] AC-F1: `schedule.ts` `deriveScheduleActor` 不再 fallback 到 `body.createdBy`，browser/Hub 路径硬写 `'user'`；MCP 路径继续用 verified `callbackAuth.catId`
+- [x] AC-F1: `schedule.ts` `deriveScheduleActor` 不再 fallback 到 `body.createdBy`，browser/Hub 路径硬写 `'user'`；MCP 路径继续用 verified `callbackAuth.agentId`
 - [x] AC-F2: `callback-tools.ts` first-party dual-write 删除 — `withLegacyAuthBody` / `withLegacyAuthQuery` 移除，`callbackPost`/`callbackGet` headers-only auth
 - [x] AC-F3: `recordLegacyFallbackHit({tool})` + `legacyFallbackHits.{byTool, total}` 加进 snapshot；preHandler legacy fallback 命中时增 1
 - [x] AC-F4: thread-context 读权限 open question — **拆出独立 feature** (TBD)，不绑 F174 收尾。理由：原本属于 #509 callback intent 的派生权限语义，但与 F174 鉴权基础设施的解耦清晰，单独 review 收益更高
@@ -361,7 +361,7 @@ interface CallbackTool<T> {
 | R4 | "#509：callback auth 基础设施统一/加固" | 本 Feature 命名 + Phase F 收口 #509 follow-up | #509 + #1263 + Phase F 三件合起来形成完整闭环 | [x] |
 | R5 | "我需要一个完整的最终方案" | KD-4 ~ KD-11 收敛决策 + Phase 重排 | Maine Coon + 我达成共识，operator拍板 | [x] |
 | R6 | （隐含）401 故障归因不能靠字符串猜 | AC-A1~A5 | 单测：reason 枚举完整覆盖；regression：客户端不再 regex match | [x] |
-| R7 | "F153 社区小伙伴设计的可观测性是上个世纪的——出问题了猫猫和operator立刻应该看到" (D2b 设计 push back) | D2b 三层"明厨亮灶"模型（D2b-1/D2b-2/D2b-3） | `cat-cafe-skills/refs/in-context-observability-checklist.md` 落地 + 三层全 merged | [x] |
+| R7 | "F153 社区小伙伴设计的可观测性是上个世纪的——出问题了智能体和operator立刻应该看到" (D2b 设计 push back) | D2b 三层"明厨亮灶"模型（D2b-1/D2b-2/D2b-3） | `agent-studio-skills/refs/in-context-observability-checklist.md` 落地 + 三层全 merged | [x] |
 | R8 | "莫名其妙的颜色...你还差一层啊" (D2b-2 alpha 否决 #1) + "用 SVG 不用 emoji" + "top 栏冗余/没必要展示在 top 栏" (alpha 否决 #2) | rev1: 独立 plug indicator → 否决；rev2: HubButton badge merge (复用 hub entity，零增量) | `HubButton.tsx` 含 `useCallbackAuthAggregate` + badge logic + emoji guard test `expect(html).not.toContain('🔌')` (PR #1419) | [x] |
 
 ### 覆盖检查
@@ -377,7 +377,7 @@ interface CallbackTool<T> {
   - F016（Codex OAuth + 记忆闭环）— invocation-token 概念的起源
   - F061（Antigravity Bengal）— Bug-H "persistent MCP write-path auth" 是 F174 的远房亲戚（F174 不解决 persistent 场景，但降级 framework 可能被复用）
   - F077（Multi-User Secure Collaboration）— F174 不做多用户隔离，但 F077 会依赖 F174 的持久化（重启不丢会话）
-  - F086（Cat Orchestration Multi-Mention）— callback auth 消费方
+  - F086（Agent Orchestration Multi-Mention）— callback auth 消费方
   - F098（Callback Message UX）— 消息类 callback 的 UX 层
   - F102（Memory Adapter Refactor）— `search_evidence_callback` → `search_evidence` 合并确认了 callback auth 是实现细节
 - **参考实现**: `RedisInvocationRecordStore.ts`（Hash + Lua 原子操作范式，Phase B 直接参照）
@@ -389,7 +389,7 @@ interface CallbackTool<T> {
 | Redis backend 引入 network latency，callback 延迟变大 | 用 pipeline / 批量，verify 目标 < 5ms；如超标回退 memory + 写透后端 |
 | refresh endpoint 被滥用刷 TTL（恶意客户端） | rate limit：每 invocation 每 5min 最多 1 次 refresh；超限 429 |
 | 降级产物让猫误认为操作成功，实际没落地 | 降级产物**必须**标 `DEGRADED: true` 字段 + 清晰 hint；单测覆盖猫的感知口径 |
-| 仪表板数据隐私（露出 catId × tool 组合） | 当前只operator自己用，不是多租户。F077 落地时再评估脱敏 |
+| 仪表板数据隐私（露出 agentId × tool 组合） | 当前只operator自己用，不是多租户。F077 落地时再评估脱敏 |
 | Phase B 迁移期双 backend 并存导致 invocation id collision | 迁移期 memory + redis 同时写，read-through 优先 redis，迁移完成切 redis-only |
 | `stale_invocation` 被错算成 401，仪表盘低估真实失败面 | Phase A 把 `stale_invocation` 作为独立 reason，D1 单独 emit |
 | Compat window 永生（legacy body/query fallback 删不掉） | Phase F 设硬 deadline，即使命中率非零也按 deadline 切 |
@@ -420,5 +420,5 @@ interface CallbackTool<T> {
 - **Phase C**：跨家族 review，refresh 频率算法 + rate limit 是重点
 - **Phase D1**：跨家族 review，reason taxonomy 与 A 对齐
 - **Phase E**：跨家族 review，degradePolicy framework 边界是重点
-- **Phase D2**：D2a backend ✅；D2b frontend 走 Pencil 设计稿 → @Siamese (视觉 + F056 alignment) + @co-creator 拍板 → 实现。**Design Gate 已过现场可感知性自检**（决策字段见 Phase D2 段），符合 `cat-cafe-skills/refs/in-context-observability-checklist.md` 三层模型
+- **Phase D2**：D2a backend ✅；D2b frontend 走 Pencil 设计稿 → @Siamese (视觉 + F056 alignment) + @co-creator 拍板 → 实现。**Design Gate 已过现场可感知性自检**（决策字段见 Phase D2 段），符合 `agent-studio-skills/refs/in-context-observability-checklist.md` 三层模型
 - **Phase F**：clean-up，scope 内 review 即可

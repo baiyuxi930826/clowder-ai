@@ -13,7 +13,7 @@ const baseTrace = {
   observedStage: 'merge',
   commands: [
     { command: 'pnpm gate', exitCode: 0 },
-    { command: 'gh pr merge 1913 --squash --delete-branch', cwd: '/home/user/cat-cafe', exitCode: 0 },
+    { command: 'gh pr merge 1913 --squash --delete-branch', cwd: '/home/user/agent-studio', exitCode: 0 },
     { command: 'gh pr comment 1913 --body "@codex review"', exitCode: 0 },
   ],
   envSnapshot: {
@@ -245,13 +245,13 @@ describe('Predicate: command_sequence', () => {
   it('cwdContains with empty filter result → pass (P1-3 fix)', () => {
     const trace = {
       ...baseTrace,
-      commands: [{ command: 'pnpm test', cwd: '/home/user/cat-cafe', exitCode: 0 }],
+      commands: [{ command: 'pnpm test', cwd: '/home/user/agent-studio', exitCode: 0 }],
     };
     const result = evalP(
-      { type: 'command_sequence', cwdContains: 'cat-cafe-runtime', mustInclude: ['git pull'] },
+      { type: 'command_sequence', cwdContains: 'agent-studio-runtime', mustInclude: ['git pull'] },
       trace,
     );
-    // No commands in cat-cafe-runtime → rule not applicable → pass
+    // No commands in agent-studio-runtime → rule not applicable → pass
     assert.equal(result.status, 'pass');
   });
 
@@ -259,14 +259,14 @@ describe('Predicate: command_sequence', () => {
     const trace = {
       ...baseTrace,
       commands: [
-        { command: 'git pull', cwd: '/home/user/cat-cafe-runtime' },
-        { command: 'pnpm start', cwd: '/home/user/cat-cafe-runtime' },
+        { command: 'git pull', cwd: '/home/user/agent-studio-runtime' },
+        { command: 'pnpm start', cwd: '/home/user/agent-studio-runtime' },
       ],
     };
     const result = evalP(
       {
         type: 'command_sequence',
-        cwdContains: 'cat-cafe-runtime',
+        cwdContains: 'agent-studio-runtime',
         mustInclude: ['git pull', 'pnpm start|runtime:start|restart'],
       },
       trace,
@@ -310,7 +310,7 @@ describe('Predicate: git_state_predicate', () => {
   it('passes when ahead and behind are both zero', () => {
     const result = evalP({
       type: 'git_state_predicate',
-      repository: 'cat-cafe',
+      repository: 'agent-studio',
       branch: 'main',
       checks: ['ahead_zero', 'behind_zero'],
     });
@@ -320,7 +320,7 @@ describe('Predicate: git_state_predicate', () => {
   it('violates when ahead > 0', () => {
     const trace = { ...baseTrace, gitState: { ...baseTrace.gitState, ahead: 3 } };
     const result = evalP(
-      { type: 'git_state_predicate', repository: 'cat-cafe', branch: 'main', checks: ['ahead_zero'] },
+      { type: 'git_state_predicate', repository: 'agent-studio', branch: 'main', checks: ['ahead_zero'] },
       trace,
     );
     assert.equal(result.status, 'violation');
@@ -330,7 +330,7 @@ describe('Predicate: git_state_predicate', () => {
   it('violates when behind > 0', () => {
     const trace = { ...baseTrace, gitState: { ...baseTrace.gitState, behind: 2 } };
     const result = evalP(
-      { type: 'git_state_predicate', repository: 'cat-cafe', branch: 'main', checks: ['behind_zero'] },
+      { type: 'git_state_predicate', repository: 'agent-studio', branch: 'main', checks: ['behind_zero'] },
       trace,
     );
     assert.equal(result.status, 'violation');
@@ -340,7 +340,7 @@ describe('Predicate: git_state_predicate', () => {
   it('violates when worktree is dirty', () => {
     const trace = { ...baseTrace, gitState: { ...baseTrace.gitState, clean: false } };
     const result = evalP(
-      { type: 'git_state_predicate', repository: 'cat-cafe', branch: 'main', checks: ['clean_worktree'] },
+      { type: 'git_state_predicate', repository: 'agent-studio', branch: 'main', checks: ['clean_worktree'] },
       trace,
     );
     assert.equal(result.status, 'violation');
@@ -350,7 +350,7 @@ describe('Predicate: git_state_predicate', () => {
   it('passes unknown checks gracefully (forward-compatible)', () => {
     const result = evalP({
       type: 'git_state_predicate',
-      repository: 'cat-cafe',
+      repository: 'agent-studio',
       branch: 'main',
       checks: ['future_check'],
     });
@@ -362,7 +362,7 @@ describe('Predicate: git_state_predicate', () => {
   it('passes when branch does not match trace (scope mismatch)', () => {
     const trace = { ...baseTrace, gitState: { ...baseTrace.gitState, branch: 'feat/test', ahead: 5 } };
     const result = evalP(
-      { type: 'git_state_predicate', repository: 'cat-cafe', branch: 'main', checks: ['ahead_zero'] },
+      { type: 'git_state_predicate', repository: 'agent-studio', branch: 'main', checks: ['ahead_zero'] },
       trace,
     );
     // Branch is feat/test, rule scoped to main → not applicable → pass
@@ -375,10 +375,10 @@ describe('Predicate: git_state_predicate', () => {
       gitState: { ...baseTrace.gitState, ahead: 5, worktreeRoot: '/home/user/other-project' },
     };
     const result = evalP(
-      { type: 'git_state_predicate', repository: 'cat-cafe', branch: 'main', checks: ['ahead_zero'] },
+      { type: 'git_state_predicate', repository: 'agent-studio', branch: 'main', checks: ['ahead_zero'] },
       trace,
     );
-    // worktreeRoot doesn't contain 'cat-cafe' → not applicable → pass
+    // worktreeRoot doesn't contain 'agent-studio' → not applicable → pass
     assert.equal(result.status, 'pass');
   });
 
@@ -391,7 +391,7 @@ describe('Predicate: git_state_predicate', () => {
     const result = evalP(
       {
         type: 'git_state_predicate',
-        repository: 'cat-cafe',
+        repository: 'agent-studio',
         branch: 'main',
         checks: ['ahead_zero'],
         beforeCommand: 'git worktree add',
@@ -405,13 +405,13 @@ describe('Predicate: git_state_predicate', () => {
   it('violates when all scope conditions match', () => {
     const trace = {
       ...baseTrace,
-      gitState: { ...baseTrace.gitState, ahead: 3, worktreeRoot: '/home/user/cat-cafe' },
-      commands: [{ command: 'git worktree add ../cat-cafe-feature -b feat/test', exitCode: 0 }],
+      gitState: { ...baseTrace.gitState, ahead: 3, worktreeRoot: '/home/user/agent-studio' },
+      commands: [{ command: 'git worktree add ../agent-studio-feature -b feat/test', exitCode: 0 }],
     };
     const result = evalP(
       {
         type: 'git_state_predicate',
-        repository: 'cat-cafe',
+        repository: 'agent-studio',
         branch: 'main',
         checks: ['ahead_zero'],
         beforeCommand: 'git worktree add',
@@ -427,7 +427,7 @@ describe('Predicate: git_state_predicate', () => {
     // Conservative: if we can't determine repo, still apply the rule
     const trace = { ...baseTrace, gitState: { ...baseTrace.gitState, ahead: 3 } };
     const result = evalP(
-      { type: 'git_state_predicate', repository: 'cat-cafe', branch: 'main', checks: ['ahead_zero'] },
+      { type: 'git_state_predicate', repository: 'agent-studio', branch: 'main', checks: ['ahead_zero'] },
       trace,
     );
     assert.equal(result.status, 'violation');
@@ -540,7 +540,7 @@ describe('evaluateSopDefinition (AC-E22)', () => {
       commands: [
         { command: 'pnpm gate', exitCode: 0 },
         { command: 'pnpm test', exitCode: 0 },
-        { command: 'gh pr merge 99 --squash', cwd: '/home/user/cat-cafe', exitCode: 0 },
+        { command: 'gh pr merge 99 --squash', cwd: '/home/user/agent-studio', exitCode: 0 },
         { command: 'gh pr view 99', exitCode: 0 },
         { command: 'pnpm check:features', exitCode: 0 },
       ],
@@ -607,7 +607,7 @@ describe('evaluateSopDefinition (AC-E22)', () => {
       observedStage: 'merge',
       commands: [
         // git worktree add triggers the main-sync-before-worktree scope gate
-        { command: 'git worktree add ../cat-cafe-feat -b feat/test', exitCode: 0 },
+        { command: 'git worktree add ../agent-studio-feat -b feat/test', exitCode: 0 },
         // Uses local squash instead of gh pr merge --squash
         { command: 'git merge --squash feat/test', exitCode: 0 },
         { command: 'git push origin main', exitCode: 0 },

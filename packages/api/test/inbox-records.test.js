@@ -23,7 +23,7 @@ describe('readInboxRecords', () => {
   let paths;
 
   beforeEach(() => {
-    tempRoot = mkdtempSync('/tmp/cat-cafe-inbox-records-');
+    tempRoot = mkdtempSync('/tmp/agent-studio-inbox-records-');
     paths = resolveSignalPaths(tempRoot);
     mkdirSync(paths.inboxDir, { recursive: true });
   });

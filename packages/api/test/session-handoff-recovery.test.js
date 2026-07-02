@@ -8,11 +8,11 @@ describe('recoverStaleHandoffProposal (crash-window backfill)', () => {
   let handoffStore;
 
   beforeEach(async () => {
-    const mod = await import('../dist/domains/cats/services/session/sessionHandoffApprove.js');
+    const mod = await import('../dist/domains/agents/services/session/sessionHandoffApprove.js');
     recover = mod.recoverStaleHandoffProposal;
-    const chainMod = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const chainMod = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     chainStore = new chainMod.SessionChainStore();
-    const handoffMod = await import('../dist/domains/cats/services/stores/ports/SessionHandoffProposalStore.js');
+    const handoffMod = await import('../dist/domains/agents/services/stores/ports/SessionHandoffProposalStore.js');
     handoffStore = new handoffMod.InMemorySessionHandoffProposalStore();
   });
 
@@ -26,11 +26,11 @@ describe('recoverStaleHandoffProposal (crash-window backfill)', () => {
 
   // Build an 'approving' proposal whose note is persisted but checkpoint write was lost.
   const crashedAfterClaim = () => {
-    const session = chainStore.create({ cliSessionId: 'c1', threadId: 't1', catId: 'opus-45', userId: 'u1' });
+    const session = chainStore.create({ cliSessionId: 'c1', threadId: 't1', agentId: 'opus-45', userId: 'u1' });
     const prop = handoffStore.create({
       sourceThreadId: 't1',
       sourceSessionId: session.id,
-      sourceCatId: 'opus-45',
+      sourceAgentId: 'opus-45',
       userId: 'u1',
       note: { done: 'd', nextSteps: 'n' },
     });
@@ -44,7 +44,7 @@ describe('recoverStaleHandoffProposal (crash-window backfill)', () => {
     // commit point actually crossed (session sealing by this handoff) but proposal checkpoint lost
     chainStore.update(session.id, {
       status: 'sealing',
-      sealReason: 'cat_initiated_handoff',
+      sealReason: 'agent_initiated_handoff',
       catHandoffNote: { ...prop.note },
     });
     let enqueueCount = 0;
@@ -97,11 +97,11 @@ describe('recoverStaleHandoffProposal (crash-window backfill)', () => {
   });
 
   it('P1 (砚砚): crash AFTER claim BEFORE note checkpoint (no checkpoint) → expire, NOT completed', async () => {
-    const session = chainStore.create({ cliSessionId: 'c1', threadId: 't1', catId: 'opus-45', userId: 'u1' });
+    const session = chainStore.create({ cliSessionId: 'c1', threadId: 't1', agentId: 'opus-45', userId: 'u1' });
     const prop = handoffStore.create({
       sourceThreadId: 't1',
       sourceSessionId: session.id,
-      sourceCatId: 'opus-45',
+      sourceAgentId: 'opus-45',
       userId: 'u1',
       note: { done: 'd', nextSteps: 'n' },
     });

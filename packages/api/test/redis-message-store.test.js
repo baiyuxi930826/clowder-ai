@@ -23,9 +23,9 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisMessageStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisMessageStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisMessageStore.js');
     RedisMessageStore = storeModule.RedisMessageStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -56,7 +56,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('append() stores message and returns with id', async () => {
     const msg = await store.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'hello',
       mentions: ['opus'],
       timestamp: Date.now(),
@@ -87,9 +87,9 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
 
   it('getRecent() returns messages in chronological order', async () => {
     const now = Date.now();
-    await store.append({ userId: 'u', catId: null, content: 'first', mentions: [], timestamp: now });
-    await store.append({ userId: 'u', catId: 'opus', content: 'second', mentions: [], timestamp: now + 1 });
-    await store.append({ userId: 'u', catId: null, content: 'third', mentions: [], timestamp: now + 2 });
+    await store.append({ userId: 'u', agentId: null, content: 'first', mentions: [], timestamp: now });
+    await store.append({ userId: 'u', agentId: 'opus', content: 'second', mentions: [], timestamp: now + 1 });
+    await store.append({ userId: 'u', agentId: null, content: 'third', mentions: [], timestamp: now + 2 });
 
     const recent = await store.getRecent(10);
     assert.equal(recent.length, 3);
@@ -99,21 +99,21 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
 
   it('getRecent() filters by userId', async () => {
     const now = Date.now();
-    await store.append({ userId: 'alice', catId: null, content: 'alice msg', mentions: [], timestamp: now });
-    await store.append({ userId: 'bob', catId: null, content: 'bob msg', mentions: [], timestamp: now + 1 });
+    await store.append({ userId: 'alice', agentId: null, content: 'alice msg', mentions: [], timestamp: now });
+    await store.append({ userId: 'bob', agentId: null, content: 'bob msg', mentions: [], timestamp: now + 1 });
 
     const aliceOnly = await store.getRecent(10, 'alice');
     assert.equal(aliceOnly.length, 1);
     assert.equal(aliceOnly[0].content, 'alice msg');
   });
 
-  it('getMentionsFor() returns messages mentioning a specific cat', async () => {
+  it('getMentionsFor() returns messages mentioning a specific agent', async () => {
     const now = Date.now();
-    await store.append({ userId: 'u', catId: null, content: 'hi opus', mentions: ['opus'], timestamp: now });
-    await store.append({ userId: 'u', catId: null, content: 'hi codex', mentions: ['codex'], timestamp: now + 1 });
+    await store.append({ userId: 'u', agentId: null, content: 'hi opus', mentions: ['opus'], timestamp: now });
+    await store.append({ userId: 'u', agentId: null, content: 'hi codex', mentions: ['codex'], timestamp: now + 1 });
     await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'hi both',
       mentions: ['opus', 'codex'],
       timestamp: now + 2,
@@ -129,7 +129,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     const now = Date.now();
     await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: '@opus in tA',
       mentions: ['opus'],
       timestamp: now,
@@ -137,7 +137,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
     await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: '@opus in tB',
       mentions: ['opus'],
       timestamp: now + 1,
@@ -145,7 +145,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
     await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: '@opus in tA again',
       mentions: ['opus'],
       timestamp: now + 2,
@@ -164,9 +164,9 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
 
   it('getBefore() returns messages before timestamp', async () => {
     const base = Date.now();
-    await store.append({ userId: 'u', catId: null, content: 'old', mentions: [], timestamp: base });
-    await store.append({ userId: 'u', catId: null, content: 'mid', mentions: [], timestamp: base + 100 });
-    await store.append({ userId: 'u', catId: null, content: 'new', mentions: [], timestamp: base + 200 });
+    await store.append({ userId: 'u', agentId: null, content: 'old', mentions: [], timestamp: base });
+    await store.append({ userId: 'u', agentId: null, content: 'mid', mentions: [], timestamp: base + 100 });
+    await store.append({ userId: 'u', agentId: null, content: 'new', mentions: [], timestamp: base + 200 });
 
     const before = await store.getBefore(base + 200, 10);
     assert.equal(before.length, 2);
@@ -177,7 +177,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('getBefore() respects limit', async () => {
     const base = Date.now();
     for (let i = 0; i < 5; i++) {
-      await store.append({ userId: 'u', catId: null, content: `msg${i}`, mentions: [], timestamp: base + i });
+      await store.append({ userId: 'u', agentId: null, content: `msg${i}`, mentions: [], timestamp: base + i });
     }
 
     const before = await store.getBefore(base + 5, 2);
@@ -190,7 +190,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('augmentStreamMetadata() persists stream-only metadata onto callback messages', async () => {
     const msg = await store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'callback canonical',
       mentions: [],
       timestamp: Date.now(),
@@ -228,7 +228,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('hardDelete clears toolEvents from returned object and Redis', async () => {
     const msg = await store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'tool msg',
       mentions: [],
       timestamp: Date.now(),
@@ -255,7 +255,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('hardDelete clears thinking from returned object and Redis (F045 security)', async () => {
     const msg = await store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'response with thinking',
       mentions: [],
       timestamp: Date.now(),
@@ -279,7 +279,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('message TTL is set', async () => {
     const msg = await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'ttl test',
       mentions: [],
       timestamp: Date.now(),
@@ -292,7 +292,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('append() with same idempotencyKey returns existing message', async () => {
     const first = await store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'kickoff',
       mentions: [],
       timestamp: Date.now(),
@@ -302,7 +302,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
 
     const second = await store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'kickoff retried',
       mentions: [],
       timestamp: Date.now() + 1,
@@ -321,7 +321,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('F057-C2: mentionsUser round-trips through append/getById', async () => {
     const msg = await store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: '@co-creator 看看这个',
       mentions: ['opus'],
       timestamp: Date.now(),
@@ -338,7 +338,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     const now = Date.now();
     await store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: '@user please check',
       mentions: [],
       timestamp: now,
@@ -347,7 +347,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
     await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'normal message',
       mentions: [],
       timestamp: now + 1,
@@ -367,7 +367,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     // msgA sent first (base), msgB sent second (base+100) — both queued
     const msgA = await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'msgA-sent-first',
       mentions: [],
       timestamp: base,
@@ -376,7 +376,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
     const msgB = await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'msgB-sent-second',
       mentions: [],
       timestamp: base + 100,
@@ -409,7 +409,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     // agentReply at base (simulates invocation start time) — already delivered (no deliveryStatus)
     const agentReply = await store.append({
       userId: 'u',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'agent-reply',
       mentions: [],
       timestamp: base,
@@ -420,7 +420,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     // appear; only deliveredAt re-scoring (base+500 > base) makes it visible after cursor.
     const queuedMsg = await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'queued-user-msg',
       mentions: [],
       timestamp: base - 10,
@@ -441,7 +441,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   it('F148: origin=briefing survives append → getById round-trip', async () => {
     const msg = await store.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'briefing summary',
       mentions: [],
       timestamp: Date.now(),
@@ -460,7 +460,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     const now = Date.now();
     await store.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'briefing card',
       mentions: [],
       timestamp: now,
@@ -469,7 +469,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
     await store.append({
       userId: 'u',
-      catId: null,
+      agentId: null,
       content: 'normal',
       mentions: [],
       timestamp: now + 1,
@@ -489,7 +489,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     // Create messages with different delivery statuses
     const m1 = await store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'queued msg 1',
       mentions: [],
       timestamp: now,
@@ -498,7 +498,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
     const m2 = await store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'delivered msg',
       mentions: [],
       timestamp: now + 1,
@@ -506,7 +506,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
     const m3 = await store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'queued msg 2',
       mentions: [],
       timestamp: now + 2,
@@ -528,7 +528,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     const now = Date.now();
     await store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'normal msg',
       mentions: [],
       timestamp: now,
@@ -545,7 +545,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     for (let i = 0; i < 5; i++) {
       const msg = await store.append({
         userId: 'u1',
-        catId: null,
+        agentId: null,
         content: `queued ${i}`,
         mentions: [],
         timestamp: now + i,
@@ -568,7 +568,7 @@ describe('RedisMessageStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     const now = Date.now();
     const m1 = await store.append({
       userId: 'u1',
-      catId: null,
+      agentId: null,
       content: 'will be canceled',
       mentions: [],
       timestamp: now,

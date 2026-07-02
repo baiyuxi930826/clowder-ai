@@ -33,7 +33,7 @@ vi.mock('socket.io-client', () => ({
 const mockClearAllActiveInvocations = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockClearCatStatuses = vi.fn();
+const mockClearAgentStatuses = vi.fn();
 const mockSetStreaming = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockClearThreadActiveInvocation = vi.fn();
@@ -42,9 +42,9 @@ const mockGetThreadState = vi.fn(() => ({
   isLoading: false,
   hasActiveInvocation: false,
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentInvocations: {},
   currentGame: null,
   unreadCount: 0,
   lastActivity: 0,
@@ -58,8 +58,8 @@ const mockStoreState = {
   clearAllActiveInvocations: mockClearAllActiveInvocations,
   setLoading: mockSetLoading,
   setIntentMode: mockSetIntentMode,
-  clearCatStatuses: mockClearCatStatuses,
-  clearThreadCatStatuses: vi.fn(),
+  clearAgentStatuses: mockClearAgentStatuses,
+  clearThreadAgentStatuses: vi.fn(),
   setStreaming: mockSetStreaming,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   clearThreadActiveInvocation: mockClearThreadActiveInvocation,
@@ -68,7 +68,7 @@ const mockStoreState = {
   addMessageToThread: vi.fn(),
   appendToThreadMessage: vi.fn(),
   appendToolEventToThread: vi.fn(),
-  setThreadCatInvocation: vi.fn(),
+  setThreadAgentInvocation: vi.fn(),
   setThreadMessageMetadata: vi.fn(),
   setThreadMessageUsage: vi.fn(),
   setThreadMessageStreaming: vi.fn(),
@@ -78,9 +78,9 @@ const mockStoreState = {
   setQueuePaused: vi.fn(),
   setQueueFull: vi.fn(),
   setThreadIntentMode: vi.fn(),
-  setThreadTargetCats: vi.fn(),
-  updateThreadCatStatus: vi.fn(),
-  replaceThreadTargetCats: vi.fn(),
+  setThreadTargetAgents: vi.fn(),
+  updateThreadAgentStatus: vi.fn(),
+  replaceThreadTargetAgents: vi.fn(),
   addActiveInvocation: vi.fn(),
   addThreadActiveInvocation: vi.fn(),
 };
@@ -215,7 +215,7 @@ describe('useSocket reconnect catch-up (#276 intake)', () => {
     // Server says still processing
     mockApiFetch.mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve({ activeInvocations: [{ catId: 'opus', startedAt: Date.now() }] }),
+      json: () => Promise.resolve({ activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }] }),
     });
 
     const callbacks: SocketCallbacks = {
@@ -248,7 +248,7 @@ describe('useSocket reconnect catch-up (#276 intake)', () => {
   // F183 follow-up (R2/R4/R5 reconnect-window gap, 2026-05-02):
   // Server may broadcast agent_message during socket disconnect window.
   // Client missing the broadcast won't see the bubble until F5/thread-switch.
-  // Phase C's gap detection only fires on next live event arrival; if the cat
+  // Phase C's gap detection only fires on next live event arrival; if the agent
   // finishes during disconnect and no further event arrives, gap is never
   // detected. Fix: trigger requestStreamCatchUp(threadId) on every RECONNECT
   // (not initial connect) — reuses Phase C catchup version + debounce + retry
@@ -317,7 +317,7 @@ describe('useSocket reconnect catch-up (#276 intake)', () => {
       // session → reload restores joined-rooms set → reconnect should
       // catch-up all of them, not just the currently-mounted active thread.
       window.sessionStorage.setItem(
-        'cat-cafe:ws:joined-rooms:v1:test-user',
+        'agent-studio:ws:joined-rooms:v1:test-user',
         JSON.stringify(['thread:thread-1', 'thread:thread-bg-1', 'thread:thread-bg-2']),
       );
 

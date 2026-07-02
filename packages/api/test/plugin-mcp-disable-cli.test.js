@@ -28,8 +28,8 @@ describe('plugin MCP disable removes CLI config entries', () => {
 
   beforeEach(async () => {
     projectRoot = await makeTmpDir('mcp-disable');
-    // Create .cat-cafe directory
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    // Create .agent-studio directory
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
     // Create .mcp.json (Claude CLI config) with a plugin-owned MCP entry
     await mkdir(join(projectRoot, '.claude'), { recursive: true });
   });
@@ -41,11 +41,11 @@ describe('plugin MCP disable removes CLI config entries', () => {
   test('deactivateMcp disables before removing so CLI writer can clean up', async () => {
     const { PluginResourceActivator } = await import('../dist/domains/plugin/PluginResourceActivator.js');
 
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     let storedConfig = { version: 1, capabilities: [] };
 
     // Track the sequence of writeCapabilities calls to verify disable-then-remove
-    /** @type {Array<{action: string, entry: import('@cat-cafe/shared').CapabilityEntry | undefined}>} */
+    /** @type {Array<{action: string, entry: import('@agent-studio/shared').CapabilityEntry | undefined}>} */
     const writeLog = [];
 
     const capId = 'plugin:test-plugin:test-mcp';
@@ -69,7 +69,7 @@ describe('plugin MCP disable removes CLI config entries', () => {
     });
 
     // Seed: add a plugin MCP entry (enabled)
-    /** @type {import('@cat-cafe/shared').PluginManifest} */
+    /** @type {import('@agent-studio/shared').PluginManifest} */
     const manifest = /** @type {any} */ ({
       id: 'test-plugin',
       name: 'Test Plugin',
@@ -103,7 +103,7 @@ describe('plugin MCP disable removes CLI config entries', () => {
     await mkdir(join(pluginsDir, 'test-plugin'), { recursive: true });
 
     // Pre-seed: an enabled MCP entry
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     let storedConfig = {
       version: 1,
       capabilities: [
@@ -111,7 +111,7 @@ describe('plugin MCP disable removes CLI config entries', () => {
           id: capId,
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           mcpServer: { command: 'node', args: ['server.js'] },
         },
@@ -154,7 +154,7 @@ describe('limb→MCP type transition deregisters stale limb node', () => {
 
   beforeEach(async () => {
     projectRoot = await makeTmpDir('limb-type-transition');
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
     await mkdir(join(projectRoot, '.claude'), { recursive: true });
   });
 
@@ -170,7 +170,7 @@ describe('limb→MCP type transition deregisters stale limb node', () => {
     await mkdir(join(pluginsDir, 'test-plugin'), { recursive: true });
 
     // Pre-seed: an enabled limb entry with a limbNodeId
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     let storedConfig = {
       version: 1,
       capabilities: [
@@ -178,7 +178,7 @@ describe('limb→MCP type transition deregisters stale limb node', () => {
           id: capId,
           type: 'limb',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           limbNodeId: 'old-limb-node-123',
         },

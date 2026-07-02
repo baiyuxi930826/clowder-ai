@@ -14,7 +14,7 @@
  *  - rebuild(replay) 得逐字段相同 projection（INV-2，无漂移）。
  */
 
-import type { BallCustodyEvent, BallCustodyProjection, BallIntent } from '@cat-cafe/shared';
+import type { BallCustodyEvent, BallCustodyProjection, BallIntent } from '@agent-studio/shared';
 import type { IBallCustodyEventLog } from './BallCustodyEventLog.js';
 import type { IBallCustodyProjectionStore } from './BallCustodyProjectionStore.js';
 import { transition } from './ball-custody-state-machine.js';
@@ -46,7 +46,7 @@ function applyFieldEffects(proj: BallCustodyProjection, event: BallCustodyEvent,
   const p = event.payload;
   switch (event.kind) {
     case 'ball.handed':
-      if (typeof p.toCatId === 'string') proj.holder = p.toCatId;
+      if (typeof p.toAgentId === 'string') proj.holder = p.toAgentId;
       break;
     case 'ball.handed_cvo':
       if (typeof p.intent === 'string' && VALID_INTENTS.includes(p.intent as BallIntent)) {
@@ -55,7 +55,7 @@ function applyFieldEffects(proj: BallCustodyProjection, event: BallCustodyEvent,
       if (proj.state === 'parked') proj.holder = 'cvo';
       break;
     case 'ball.held':
-      if (typeof p.catId === 'string') proj.holder = p.catId;
+      if (typeof p.agentId === 'string') proj.holder = p.agentId;
       if (typeof p.fireAt === 'number') proj.heldUntil = p.fireAt;
       break;
     case 'task.blocked':
@@ -80,7 +80,7 @@ function applyFieldEffects(proj: BallCustodyProjection, event: BallCustodyEvent,
  * 只属于特定 state，球离开该 state 旧值就 stale，必须清，否则后续判定误用 stale 值：
  *   - heldUntil 绑 active(held)：换 holder（ball.handed）或离开 active 清（否则 hold_expired 误判已转走的球 dead）
  *   - blockedSinceAt/lastWakeAt 绑 blocked episode：离开 blocked 清（否则跨 episode 污染唤醒去重/晾龄）
- *   - intent 绑 parked(cvo)：离开 parked 清（否则球转回猫后残留 operator intent）
+ *   - intent 绑 parked(cvo)：离开 parked 清（否则球转回智能体后残留 operator intent）
  * 进入态的 setter 在 applyFieldEffects（task.blocked 设 blockedSinceAt+清 lastWakeAt、ball.held 设
  * heldUntil 等），与本函数「离开清」互补：setter 后 state 仍在归属态，不会被清。
  */

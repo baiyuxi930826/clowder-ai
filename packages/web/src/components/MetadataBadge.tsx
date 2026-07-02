@@ -16,7 +16,7 @@ function cachePercent(input?: number, cacheRead?: number): number | null {
 export function MetadataBadge({ metadata }: MetadataBadgeProps) {
   const [expanded, setExpanded] = useState(false);
 
-  // Read usage from message metadata (message-scoped, not per-cat aggregate)
+  // Read usage from message metadata (message-scoped, not per-agent aggregate)
   const usage = metadata.usage;
 
   const hasTokens = usage && (usage.inputTokens != null || usage.outputTokens != null || usage.totalTokens != null);
@@ -25,7 +25,7 @@ export function MetadataBadge({ metadata }: MetadataBadgeProps) {
   return (
     <button
       onClick={() => setExpanded((v) => !v)}
-      className="mt-1 text-micro text-cafe-muted hover:text-cafe-secondary transition-colors cursor-pointer select-none flex items-center gap-0 flex-wrap"
+      className="mt-1 text-micro text-studio-muted hover:text-studio-secondary transition-colors cursor-pointer select-none flex items-center gap-0 flex-wrap"
     >
       <span>
         {metadata.model || 'unknown'} · {metadata.provider || 'unknown'}
@@ -33,34 +33,34 @@ export function MetadataBadge({ metadata }: MetadataBadgeProps) {
 
       {hasTokens && (
         <span className="ml-1 animate-fade-in">
-          <span className="text-cafe-muted"> · </span>
+          <span className="text-studio-muted"> · </span>
           {usage.inputTokens != null && (
             <span className="tabular-nums">
               {formatTokenCount(usage.inputTokens)}
-              <span className="text-cafe-muted">↓</span>
+              <span className="text-studio-muted">↓</span>
             </span>
           )}
           {usage.outputTokens != null && (
             <span className="tabular-nums ml-0.5">
               {formatTokenCount(usage.outputTokens)}
-              <span className="text-cafe-muted">↑</span>
+              <span className="text-studio-muted">↑</span>
             </span>
           )}
           {!usage.inputTokens && !usage.outputTokens && usage.totalTokens != null && (
             <span className="tabular-nums">
               {formatTokenCount(usage.totalTokens)}
-              <span className="text-cafe-muted">tok</span>
+              <span className="text-studio-muted">tok</span>
             </span>
           )}
           {cachePct != null && cachePct > 0 && (
             <>
-              <span className="text-cafe-muted"> · </span>
+              <span className="text-studio-muted"> · </span>
               <span className="text-conn-emerald-text/80 tabular-nums">cached {cachePct}%</span>
             </>
           )}
           {usage.costUsd != null && (
             <>
-              <span className="text-cafe-muted"> · </span>
+              <span className="text-studio-muted"> · </span>
               <span
                 className="text-conn-amber-text animate-cost-glow tabular-nums"
                 title={usage.costEstimated ? '估算值 (基于定价表)' : undefined}
@@ -74,7 +74,7 @@ export function MetadataBadge({ metadata }: MetadataBadgeProps) {
       )}
 
       {expanded && metadata.sessionId && (
-        <span className="ml-1 text-cafe-muted">· {metadata.sessionId.slice(0, 12)}...</span>
+        <span className="ml-1 text-studio-muted">· {metadata.sessionId.slice(0, 12)}...</span>
       )}
     </button>
   );

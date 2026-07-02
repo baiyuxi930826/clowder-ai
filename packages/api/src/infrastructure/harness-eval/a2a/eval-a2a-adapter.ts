@@ -141,7 +141,7 @@ function buildFixPacketInput(
     ...(verdict === 'delete_sunset' ? { governance: { cvoAcceptRequired: true } } : {}),
     ownerAsk: {
       targetFeatureId: domain.handoffTargetResolver.featureId,
-      targetOwnerCatId: domain.handoffTargetResolver.ownerCatId,
+      targetOwnerAgentId: domain.handoffTargetResolver.ownerAgentId,
       requestedAction: requestedActionForVerdict(verdict, component, firstAction),
     },
     acceptanceReevalPlan: {
@@ -217,7 +217,7 @@ function buildKeepObservePacketInput(domain: EvalDomainRegistryEntry, input: Bui
     verdict: 'keep_observe',
     ownerAsk: {
       targetFeatureId: domain.handoffTargetResolver.featureId,
-      targetOwnerCatId: domain.handoffTargetResolver.ownerCatId,
+      targetOwnerAgentId: domain.handoffTargetResolver.ownerAgentId,
       requestedAction: 'No action required; keep observing the next scheduled eval.',
     },
     acceptanceReevalPlan: {

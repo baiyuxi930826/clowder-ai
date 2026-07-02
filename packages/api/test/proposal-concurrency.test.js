@@ -5,12 +5,12 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import { createProposalTestContext } from './helpers/proposal-test-harness.js';
 
 describe('F128 concurrency + stale-claim recovery', () => {
   test('concurrent approve + reject leaves no orphan thread', async () => {
-    const { InMemoryProposalStore } = await import('../dist/domains/cats/services/stores/ports/ProposalStore.js');
+    const { InMemoryProposalStore } = await import('../dist/domains/agents/services/stores/ports/ProposalStore.js');
     class SlowApprovalStore extends InMemoryProposalStore {
       async claimForApproval(input) {
         const claimed = super.claimForApproval(input);
@@ -34,7 +34,7 @@ describe('F128 concurrency + stale-claim recovery', () => {
   });
 
   test('reject wins over approve when reject claims first (no orphan thread)', async () => {
-    const { InMemoryProposalStore } = await import('../dist/domains/cats/services/stores/ports/ProposalStore.js');
+    const { InMemoryProposalStore } = await import('../dist/domains/agents/services/stores/ports/ProposalStore.js');
     class SlowApprovalStore extends InMemoryProposalStore {
       async claimForApproval(input) {
         await new Promise((r) => setTimeout(r, 30));

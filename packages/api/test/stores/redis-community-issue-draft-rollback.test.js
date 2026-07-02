@@ -18,7 +18,7 @@ const validInput = {
   sourceId: 'fi_rollback_test',
   title: 'Rollback test',
   bodyMarkdown: '## Test',
-  targetRepo: 'clowder-ai/cat-cafe',
+  targetRepo: 'clowder-ai/agent-studio',
   labels: ['test'],
   threadId: 'thread_t1',
   userId: 'usr_u1',
@@ -126,7 +126,7 @@ function createMockRedis({ execShouldThrow = false } = {}) {
 
 describe('F235 R4: RedisCommunityIssueDraftStore rollback + self-heal', () => {
   beforeEach(async () => {
-    const mod = await import('../../dist/domains/cats/services/stores/redis/RedisCommunityIssueDraftStore.js');
+    const mod = await import('../../dist/domains/agents/services/stores/redis/RedisCommunityIssueDraftStore.js');
     RedisCommunityIssueDraftStore = mod.RedisCommunityIssueDraftStore;
   });
 

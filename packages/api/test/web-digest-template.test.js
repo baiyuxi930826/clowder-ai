@@ -49,7 +49,7 @@ describe('webDigestTemplate', () => {
       deliveryThreadId: 'th-1',
     });
     await spec.run.execute(null, 'thread-th-1', {
-      assignedCatId: 'opus',
+      assignedAgentId: 'opus',
       deliver: deliverMock,
       fetchContent: fetchMock,
     });
@@ -73,11 +73,11 @@ describe('webDigestTemplate', () => {
     }));
     const spec = webDigestTemplate.createSpec('wd-5', {
       trigger: { type: 'cron', expression: '0 9 * * *' },
-      params: { url: 'https://x.com/user', topic: 'AI', targetCatId: 'gpt52' },
+      params: { url: 'https://x.com/user', topic: 'AI', targetAgentId: 'gpt52' },
       deliveryThreadId: 'th-2',
     });
     await spec.run.execute(null, 'thread-th-2', {
-      assignedCatId: 'opus',
+      assignedAgentId: 'opus',
       deliver: deliverMock,
       fetchContent: fetchMock,
       invokeTrigger: { trigger: (...args) => triggerCalls.push(args) },
@@ -117,7 +117,7 @@ describe('webDigestTemplate', () => {
     await assert.rejects(
       () =>
         spec.run.execute(null, 'thread-th-2', {
-          assignedCatId: 'opus',
+          assignedAgentId: 'opus',
           deliver: deliverMock,
           fetchContent: fetchMock,
         }),
@@ -140,7 +140,7 @@ describe('webDigestTemplate', () => {
       deliveryThreadId: 'th-1',
     });
     await assert.rejects(
-      () => spec.run.execute(null, 'thread-th-1', { assignedCatId: null, fetchContent: fetchMock }),
+      () => spec.run.execute(null, 'thread-th-1', { assignedAgentId: null, fetchContent: fetchMock }),
       /deliver not available/,
     );
   });
@@ -153,7 +153,7 @@ describe('webDigestTemplate', () => {
       deliveryThreadId: 'th-1',
     });
     await assert.rejects(
-      () => spec.run.execute(null, 'thread-th-1', { assignedCatId: null, deliver: deliverMock }),
+      () => spec.run.execute(null, 'thread-th-1', { assignedAgentId: null, deliver: deliverMock }),
       /fetchContent not available/,
     );
   });

@@ -274,12 +274,12 @@ export function CollectionGraph() {
     <div data-testid="collection-graph">
       <GraphSearchForm inputRef={inputRef} onSubmit={handleSubmit} />
 
-      {loading && <div className="text-sm text-cafe-secondary">加载图谱...</div>}
+      {loading && <div className="text-sm text-studio-secondary">加载图谱...</div>}
       {error && <div className="text-sm text-conn-red-text">错误: {error}</div>}
       {candidates.length > 0 && !loading && <GraphCandidates candidates={candidates} onSelect={handleNodeClick} />}
       {noMatch && !loading && <GraphNoMatch examples={noMatch.examples} message={noMatch.message} />}
       {graph && graph.nodes.length === 0 && !loading && (
-        <div className="text-sm text-cafe-secondary">该锚点暂无图谱数据。</div>
+        <div className="text-sm text-studio-secondary">该锚点暂无图谱数据。</div>
       )}
 
       {graph && graph.nodes.length > 0 && (

@@ -68,10 +68,10 @@ export async function collect(iterable) {
   return messages;
 }
 
-// ── Clowder AI identifiers ──
+// ── Baiyuxi Agent Studio identifiers ──
 
-export const CAT_CAFE_HANDLES = ['@opus', '@codex', '@gemini', '@sonnet', '@gpt52', '@opencode'];
-export const CAT_CAFE_CAT_IDS = ['opus', 'codex', 'gemini', 'sonnet', 'gpt52'];
+export const AGENT_STUDIO_HANDLES = ['@opus', '@codex', '@gemini', '@sonnet', '@gpt52', '@opencode'];
+export const AGENT_STUDIO_CAT_IDS = ['opus', 'codex', 'gemini', 'sonnet', 'gpt52'];
 
 // ── OMOC event fixtures ──
 
@@ -150,7 +150,7 @@ export const OMOC_BASH_TOOL = {
     tool: 'bash',
     state: {
       status: 'completed',
-      input: { command: 'cat src/auth/middleware.ts', description: 'Read auth middleware' },
+      input: { command: 'agent src/auth/middleware.ts', description: 'Read auth middleware' },
       output: 'export function authMiddleware() { ... }',
     },
   },

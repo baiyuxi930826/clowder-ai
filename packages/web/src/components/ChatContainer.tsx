@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useAgentHookHealth } from '@/hooks/useAgentHookHealth';
 import { useAgentMessages } from '@/hooks/useAgentMessages';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useChatHistory } from '@/hooks/useChatHistory';
 import { useChatSocketCallbacks } from '@/hooks/useChatSocketCallbacks';
 import { useCoCreatorConfig } from '@/hooks/useCoCreatorConfig';
@@ -50,10 +50,10 @@ import { syncLocalBootcampState } from './first-run-quest/syncLocalBootcampState
 import { useFirstProjectMistakeTipGate } from './first-run-quest/useFirstProjectMistakeTipGate';
 import { useFirstProjectPreviewAutoOpen } from './first-run-quest/useFirstProjectPreviewAutoOpen';
 import { GameOverlayConnector } from './game/GameOverlayConnector';
-import { HubCatEditor } from './HubCatEditor';
+import { HubAgentEditor } from './HubAgentEditor';
 import { HubCoCreatorEditor } from './HubCoCreatorEditor';
 import { BootcampIcon } from './icons/BootcampIcon';
-import { PawIcon } from './icons/PawIcon';
+import { AgentStudioLogo } from './icons/AgentStudioLogo';
 import { MessageActions } from './MessageActions';
 import { MessageNavigator } from './MessageNavigator';
 import { MobileStatusSheet } from './MobileStatusSheet';
@@ -125,10 +125,10 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   const {
     hasActive: hasActiveInvocation,
     activeInvocations,
-    catStatuses,
-    catInvocations,
+    agentStatuses,
+    agentInvocations,
     intentMode,
-    targetCats,
+    targetAgents,
   } = useThreadLiveness(threadId);
   const navigateToThread = useCallback((tid: string) => {
     pushThreadRouteWithHistory(tid, typeof window !== 'undefined' ? window : undefined);
@@ -158,10 +158,10 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   // Export mode: ?export=true triggers print-friendly layout (no scroll containers)
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const isExport = searchParams?.get('export') === 'true';
-  // AC-6: research=multi hint from Signal study "多猫研究" button
+  // AC-6: research=multi hint from Signal study multi-agent research button
   const isResearchMode = searchParams?.get('research') === 'multi';
   const { clearTasks } = useTaskStore();
-  const { cats, getCatById, refresh: refreshCats, isLoading, hasFetched } = useCatData();
+  const { agents, getAgentById, refresh: refreshAgents, isLoading, hasFetched } = useAgentData();
   const workspaceWorktreeId = useChatStore((s) => s.workspaceWorktreeId);
   usePreviewAutoOpen(workspaceWorktreeId, threadId);
   useWorkspaceNavigate(workspaceWorktreeId, threadId);
@@ -170,8 +170,8 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   const [statusPanelOpen, setStatusPanelOpen] = useState(true);
   const [mobileStatusOpen, setMobileStatusOpen] = useState(false);
   const [showBootcampList, setShowBootcampList] = useState(false);
-  const [editingCatId, setEditingCatId] = useState<string | null>(null);
-  const editingCat = editingCatId ? (getCatById(editingCatId) ?? null) : null;
+  const [editingAgentId, setEditingAgentId] = useState<string | null>(null);
+  const editingAgent = editingAgentId ? (getAgentById(editingAgentId) ?? null) : null;
   const [coCreatorEditorOpen, setCoCreatorEditorOpen] = useState(false);
   const coCreator = useCoCreatorConfig();
   const [showFirstRunQuestPrompt, setShowFirstRunQuestPrompt] = useState(false);
@@ -201,11 +201,11 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
     };
   }, []);
   // F063: resizable split pane — chatBasis as percentage (20-80), persisted
-  const [chatBasis, setChatBasis, resetChatBasis] = usePersistedState('cat-cafe:chatBasis', 50);
+  const [chatBasis, setChatBasis, resetChatBasis] = usePersistedState('agent-studio:chatBasis', 50);
   // clowder-ai#28: right status panel width in px, persisted
   const STATUS_PANEL_DEFAULT = 288; // w-72
   const [statusPanelWidth, setStatusPanelWidth, resetStatusPanelWidth] = usePersistedState(
-    'cat-cafe:statusPanelWidth',
+    'agent-studio:statusPanelWidth',
     STATUS_PANEL_DEFAULT,
   );
   const containerRef = useRef<HTMLDivElement>(null);
@@ -270,8 +270,8 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
       if (detail.sendContext) return; // belongs to another panel, not main thread
       if (detail.text) handleSend(detail.text);
     };
-    window.addEventListener('cat-cafe:interactive-send', handler);
-    return () => window.removeEventListener('cat-cafe:interactive-send', handler);
+    window.addEventListener('agent-studio:interactive-send', handler);
+    return () => window.removeEventListener('agent-studio:interactive-send', handler);
   }, [handleSend]);
 
   // F079: Vote modal
@@ -302,7 +302,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
           throw new Error(data.error ?? `Server error: ${res.status}`);
         }
         const data = await res.json();
-        // Build @mention notification message and send as user message to trigger cats
+        // Build @mention notification message and send as user message to trigger agents
         const mentions = config.voters.map((v) => `@${v}`).join(' ');
         const optionList = config.options.map((o) => `• ${o}`).join('\n');
         const notifyMsg = `${mentions}\n投票请求：${data.question}\n\n选项：\n${optionList}\n\n请在回复中包含 [VOTE:你的选项]，例如 [VOTE:${config.options[0]}]`;
@@ -323,7 +323,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   const messageSummary = useMemo(() => {
     const c = { total: messages.length, assistant: 0, system: 0, evidence: 0, followup: 0 };
     for (const msg of messages) {
-      const isAssistant = msg.type === 'assistant' || (msg.type === 'user' && !!msg.catId);
+      const isAssistant = msg.type === 'assistant' || (msg.type === 'user' && !!msg.agentId);
       if (isAssistant) c.assistant++;
       if (msg.type === 'system') {
         c.system++;
@@ -342,7 +342,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   const handleSkipFirstRunQuest = useCallback(() => {
     // #707: Persist skip to localStorage so refreshing doesn't re-trigger
     try {
-      localStorage.setItem('cat-cafe:first-run-quest-skipped', '1');
+      localStorage.setItem('agent-studio:first-run-quest-skipped', '1');
     } catch {
       /* localStorage may be unavailable in some contexts */
     }
@@ -408,26 +408,26 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
     }
   }, [currentBootcampPhase, threadId]);
   useEffect(() => {
-    // Pure backend-driven: show prompt only when no cats AND no bootcamp thread
+    // Pure backend-driven: show prompt only when no agents AND no bootcamp thread
     const isCurrentBootcamp = Boolean(storeThreads.find((thread) => thread.id === threadId)?.bootcampState);
     const hasAnyBootcamp = storeThreads.some((t) => t.bootcampState);
-    if (isCurrentBootcamp || hasAnyBootcamp || cats.length > 0 || isLoading) {
+    if (isCurrentBootcamp || hasAnyBootcamp || agents.length > 0 || isLoading) {
       setShowFirstRunQuestPrompt(false);
       return;
     }
     // Wait for thread store to populate before deciding — prevents flash on page refresh
     if (storeThreads.length === 0) return;
-    // Only show first-run prompt after a successful cat fetch — prevents false
-    // positives when /api/cats fails transiently (returns [] on network error).
+    // Only show first-run prompt after a successful agent fetch — prevents false
+    // positives when /api/agents fails transiently (returns [] on network error).
     if (!hasFetched) return;
     // #707: Don't re-show if user previously skipped
     try {
-      if (localStorage.getItem('cat-cafe:first-run-quest-skipped') === '1') return;
+      if (localStorage.getItem('agent-studio:first-run-quest-skipped') === '1') return;
     } catch {
       /* localStorage unavailable */
     }
     setShowFirstRunQuestPrompt(true);
-  }, [cats.length, isLoading, hasFetched, storeThreads, threadId]);
+  }, [agents.length, isLoading, hasFetched, storeThreads, threadId]);
 
   // ── Data sync: re-fetch thread state ──
   // MCP callbacks update Redis directly; the companion WebSocket `thread_updated`
@@ -439,7 +439,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
         res.ok
           ? (res.json() as Promise<{
               bootcampState?: Thread['bootcampState'];
-              firstRunQuestState?: { phase: string; firstCatName?: string };
+              firstRunQuestState?: { phase: string; firstAgentName?: string };
             }>)
           : null,
       )
@@ -629,7 +629,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
     onIndexEvent: handleIndexSocketEvent,
   });
 
-  const handleEditCat = useCallback((catId: string) => setEditingCatId(catId), []);
+  const handleEditAgent = useCallback((agentId: string) => setEditingAgentId(agentId), []);
   const handleEditCoCreator = useCallback(() => setCoCreatorEditorOpen(true), []);
   // F212 follow-up — UI-layer dedup for adjacent identical CliDiagnostics panels.
   // Compute once per messages change; map is keyed by messageId.
@@ -641,8 +641,8 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
         <MessageActions key={msg.id} message={msg} threadId={threadId}>
           <ChatMessage
             message={msg}
-            getCatById={getCatById}
-            onEditCat={handleEditCat}
+            getAgentById={getAgentById}
+            onEditAgent={handleEditAgent}
             onEditCoCreator={handleEditCoCreator}
             hideDiagnosticsPanel={dedupInfo?.hideDiagnosticsPanel}
             dedupCount={dedupInfo?.dedupCount}
@@ -650,7 +650,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
         </MessageActions>
       );
     },
-    [threadId, getCatById, handleEditCat, handleEditCoCreator, cliDedupMap],
+    [threadId, getAgentById, handleEditAgent, handleEditCoCreator, cliDedupMap],
   );
 
   const { cancelInvocation, syncRooms, socketConnected } = useSocket(socketCallbacks, threadId);
@@ -660,10 +660,10 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   // active-thread flat intentMode has not been restored yet (for example after
   // queue hydration or a missed intent_mode event). In that case we still need
   // the top cancel affordance — otherwise the thread looks active in the
-  // execution bar but offers no single-cat cancel control.
+  // execution bar but offers no single-agent cancel control.
   const activeInvocationCount = Object.keys(activeInvocations).length;
   const singleSpawningTarget =
-    targetCats.length === 1 && targetCats[0] !== undefined && catStatuses[targetCats[0]] === 'spawning';
+    targetAgents.length === 1 && targetAgents[0] !== undefined && agentStatuses[targetAgents[0]] === 'spawning';
   const showThinkingIndicator =
     intentMode === 'execute' ||
     (intentMode == null && hasActiveInvocation && (activeInvocationCount === 1 || singleSpawningTarget));
@@ -723,7 +723,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
         }
         bottomChromeObserverRafRef.current = requestAnimationFrame(() => {
           bottomChromeObserverRafRef.current = null;
-          window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+          window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
         });
       });
 
@@ -821,7 +821,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   }
 
   // Export mode: print-friendly layout — no sidebars, no scroll containers.
-  // data-export-ready signals to Puppeteer that messages + cat data are fully loaded and rendered.
+  // data-export-ready signals to Puppeteer that messages + agent data are fully loaded and rendered.
   if (isExport) {
     const exportReady = !isLoadingHistory && messages.length > 0 && !isLoading;
     return (
@@ -877,7 +877,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
               setStatusPanelOpen(true);
             }
           }}
-          defaultCatId={targetCats[0] || 'opus'}
+          defaultAgentId={targetAgents[0] || 'opus'}
         />
 
         {intentMode === 'ideate' && <ParallelStatusBar onStop={handleStop} threadId={threadId} />}
@@ -892,7 +892,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
             data-bootcamp-host="chat-messages"
             data-chat-container
           >
-            {isLoadingHistory && <div className="text-center py-3 text-sm text-cafe-muted">加载历史消息...</div>}
+            {isLoadingHistory && <div className="text-center py-3 text-sm text-studio-muted">加载历史消息...</div>}
             <ConnectionStatusBar
               api={connectionStatus.api}
               socket={connectionStatus.socket}
@@ -915,14 +915,14 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
               </div>
             )}
             {!hasMore && messages.length > 0 && (
-              <div className="text-center py-3 text-xs text-cafe-muted">没有更多消息了</div>
+              <div className="text-center py-3 text-xs text-studio-muted">没有更多消息了</div>
             )}
             {messages.length === 0 && !isLoadingHistory ? (
               <div className="text-center mt-20">
-                <PawIcon className="w-12 h-12 text-cafe-muted mx-auto mb-4" />
-                <p className="text-lg text-cafe-secondary mb-1">欢迎来到 Clowder AI!</p>
-                <p className="text-sm text-cafe-muted" suppressHydrationWarning>
-                  {cats.length > 0 ? '输入 @布偶 召唤布偶猫开始聊天' : '还没有可用成员，先开始新手教程创建第一只猫猫'}
+                <AgentStudioLogo className="w-12 h-12 mx-auto mb-4" />
+                <p className="text-lg text-studio-secondary mb-1">欢迎来到 Baiyuxi Agent Studio</p>
+                <p className="text-sm text-studio-muted" suppressHydrationWarning>
+                  {agents.length > 0 ? '输入 @architect 或 @codex 邀请开发团队角色开始协作' : '还没有可用成员，先通过新手教程创建第一个开发角色'}
                 </p>
                 {showSetupCard && govStatus && (
                   <div className="mt-6 text-left">
@@ -976,11 +976,11 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                       <button
                         type="button"
                         onClick={() => setShowBootcampList(true)}
-                        className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-cafe-accent/20 bg-accent-50 text-cafe-accent hover:bg-accent-100 transition-colors text-sm font-medium"
+                        className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
                         data-testid="empty-state-bootcamp-list"
                       >
                         <BootcampIcon className="w-4 h-4" />
-                        我的训练营（{bootcampCount}）
+                        我的新手工作流（{bootcampCount}）
                       </button>
                     );
                   }
@@ -988,11 +988,11 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                     <button
                       type="button"
                       onClick={() => setShowBootcampList(true)}
-                      className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-cafe-accent/20 bg-accent-50 text-cafe-accent hover:bg-accent-100 transition-colors text-sm font-medium"
+                      className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
                       data-testid="empty-state-bootcamp"
                     >
                       <BootcampIcon className="w-4 h-4" />
-                      第一次来？开始猫猫训练营
+                      第一次来？开始 Agent 新手工作流
                     </button>
                   );
                 })()}
@@ -1029,14 +1029,14 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
             (() => {
               const currentThread = storeThreads.find((t) => t.id === threadId);
               const questState = (currentThread as Record<string, unknown> | undefined)?.firstRunQuestState as
-                | { phase: string; firstCatName?: string }
+                | { phase: string; firstAgentName?: string }
                 | undefined;
               if (!questState) return null;
               return (
                 <QuestBanner
                   phase={questState.phase}
-                  firstCatName={questState.firstCatName}
-                  onAddSecondCat={() => setShowQuestWizard(true)}
+                  firstAgentName={questState.firstAgentName}
+                  onAddSecondAgent={() => setShowQuestWizard(true)}
                   onStartBootcamp={() => setShowBootcampList(true)}
                   onComplete={() => assignDocumentRoute('/hub', typeof window !== 'undefined' ? window : undefined)}
                 />
@@ -1045,7 +1045,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
 
           {isResearchMode && (
             <div className="mx-4 mb-2 rounded-lg border border-[var(--semantic-success)] bg-[var(--semantic-success-surface)] px-3 py-2 text-xs text-conn-emerald-text">
-              多猫研究模式 — 文章上下文已注入。请输入研究问题，猫猫会自动调用 multi_mention 邀请其他猫参与分析。
+              多角色研究模式 - 文章上下文已注入。请输入研究问题，系统会自动调用 multi_mention 邀请其他开发角色参与分析。
             </div>
           )}
           <div
@@ -1061,7 +1061,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
               const qs = (ct as Record<string, unknown> | undefined)?.firstRunQuestState as
                 | { phase: string }
                 | undefined;
-              return qs?.phase === 'quest-2-cat-intro' ? 'quest-input-highlight rounded-xl mx-1' : '';
+              return qs?.phase === 'quest-2-agent-intro' ? 'quest-input-highlight rounded-xl mx-1' : '';
             })()}
           >
             <ChatInput
@@ -1082,7 +1082,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
           {isGameActive && overlayMinimized && gameView?.threadId === threadId && (
             <button
               onClick={() => useGameStore.getState().restoreOverlay()}
-              className="mx-4 mb-2 flex items-center justify-center gap-2 rounded-lg border border-[var(--color-cafe-accent)] bg-[var(--accent-50)] px-3 py-2 text-sm text-[var(--color-cafe-accent)] hover:bg-[var(--color-cocreator-surface)] transition-colors"
+              className="mx-4 mb-2 flex items-center justify-center gap-2 rounded-lg border border-[var(--color-studio-accent)] bg-[var(--accent-50)] px-3 py-2 text-sm text-[var(--color-studio-accent)] hover:bg-[var(--color-cocreator-surface)] transition-colors"
             >
               🎮 返回游戏
             </button>
@@ -1179,9 +1179,9 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
               {rightPanelMode === 'status' && (
                 <RightStatusPanel
                   intentMode={intentMode}
-                  targetCats={targetCats}
-                  catStatuses={catStatuses}
-                  catInvocations={catInvocations}
+                  targetAgents={targetAgents}
+                  agentStatuses={agentStatuses}
+                  agentInvocations={agentInvocations}
                   activeInvocations={activeInvocations}
                   hasActiveInvocation={hasActiveInvocation}
                   threadId={threadId}
@@ -1200,9 +1200,9 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
         open={mobileStatusOpen}
         onClose={() => setMobileStatusOpen(false)}
         intentMode={intentMode}
-        targetCats={targetCats}
-        catStatuses={catStatuses}
-        catInvocations={catInvocations}
+        targetAgents={targetAgents}
+        agentStatuses={agentStatuses}
+        agentInvocations={agentInvocations}
         activeInvocations={activeInvocations}
         hasActiveInvocation={hasActiveInvocation}
         threadId={threadId}
@@ -1215,22 +1215,22 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
               className="w-full max-w-md rounded-2xl border border-conn-amber-ring bg-[var(--console-card-bg)] p-6 shadow-2xl"
               onClick={(event) => event.stopPropagation()}
             >
-              <h3 className="text-lg font-semibold text-cafe">开始猫猫新手教程？</h3>
-              <p className="mt-2 text-sm text-cafe-secondary">
-                当前还没有可用成员。我们可以先带你创建第一只猫猫，再开始首个协作任务。
+              <h3 className="text-lg font-semibold text-studio">开始 Agent 新手教程？</h3>
+              <p className="mt-2 text-sm text-studio-secondary">
+                当前还没有可用成员。我们可以先带你创建第一个开发角色，再开始首个协作任务。
               </p>
               <div className="mt-5 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={handleSkipFirstRunQuest}
-                  className="rounded-lg border border-[var(--console-border-soft)] px-3 py-2 text-sm text-cafe-secondary hover:bg-[var(--console-hover-bg)]"
+                  className="rounded-lg border border-[var(--console-border-soft)] px-3 py-2 text-sm text-studio-secondary hover:bg-[var(--console-hover-bg)]"
                 >
                   跳过
                 </button>
                 <button
                   type="button"
                   onClick={handleStartFirstRunQuest}
-                  className="rounded-lg bg-cafe-accent px-3 py-2 text-sm font-medium text-[var(--cafe-surface)] hover:opacity-90"
+                  className="rounded-lg bg-studio-accent px-3 py-2 text-sm font-medium text-[var(--studio-surface)] hover:opacity-90"
                 >
                   开始教程
                 </button>
@@ -1246,15 +1246,15 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
       />
       <BootcampListModal open={showBootcampList} onClose={handleBootcampModalClose} currentThreadId={threadId} />
       {showVoteModal && <VoteConfigModal onSubmit={handleVoteSubmit} onCancel={() => setShowVoteModal(false)} />}
-      {editingCat && (
-        <HubCatEditor
+      {editingAgent && (
+        <HubAgentEditor
           open
-          cat={editingCat}
+          agent={editingAgent}
           draft={null}
-          onClose={() => setEditingCatId(null)}
+          onClose={() => setEditingAgentId(null)}
           onSaved={async () => {
-            await refreshCats();
-            setEditingCatId(null);
+            await refreshAgents();
+            setEditingAgentId(null);
           }}
         />
       )}
@@ -1275,10 +1275,10 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
         if (phase === 'phase-7.5-add-teammate' || phase === 'phase-10-retro') return null;
         const isLifecyclePhase = /^phase-(5|6|7|8|9|10|11)-/.test(phase);
         if (!isLifecyclePhase && messages.length > 0) return null;
-        const leadCat = cats.find((c) => c.id === raw.leadCat) ?? cats[0];
-        const catName = leadCat?.displayName ?? leadCat?.nickname ?? leadCat?.name;
-        if (!catName) return null;
-        return <BootcampGuideOverlay phase={phase} catName={catName} hasMessages={messages.length > 0} />;
+        const leadAgent = agents.find((c) => c.id === raw.leadAgent) ?? agents[0];
+        const agentName = leadAgent?.displayName ?? leadAgent?.nickname ?? leadAgent?.name;
+        if (!agentName) return null;
+        return <BootcampGuideOverlay phase={phase} agentName={agentName} hasMessages={messages.length > 0} />;
       })()}
     </div>
   );

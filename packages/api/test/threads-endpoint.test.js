@@ -18,11 +18,11 @@ describe('Thread API', () => {
   let originalRuntimeRoot;
 
   beforeEach(async () => {
-    originalWorkspaceRoot = process.env.CAT_CAFE_WORKSPACE_ROOT;
-    originalRuntimeRoot = process.env.CAT_CAFE_RUNTIME_ROOT;
+    originalWorkspaceRoot = process.env.AGENT_STUDIO_WORKSPACE_ROOT;
+    originalRuntimeRoot = process.env.AGENT_STUDIO_RUNTIME_ROOT;
     tmpRoots = [];
 
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     threadStore = new ThreadStore();
@@ -33,10 +33,10 @@ describe('Thread API', () => {
 
   afterEach(async () => {
     if (app) await app.close();
-    if (originalWorkspaceRoot === undefined) delete process.env.CAT_CAFE_WORKSPACE_ROOT;
-    else process.env.CAT_CAFE_WORKSPACE_ROOT = originalWorkspaceRoot;
-    if (originalRuntimeRoot === undefined) delete process.env.CAT_CAFE_RUNTIME_ROOT;
-    else process.env.CAT_CAFE_RUNTIME_ROOT = originalRuntimeRoot;
+    if (originalWorkspaceRoot === undefined) delete process.env.AGENT_STUDIO_WORKSPACE_ROOT;
+    else process.env.AGENT_STUDIO_WORKSPACE_ROOT = originalWorkspaceRoot;
+    if (originalRuntimeRoot === undefined) delete process.env.AGENT_STUDIO_RUNTIME_ROOT;
+    else process.env.AGENT_STUDIO_RUNTIME_ROOT = originalRuntimeRoot;
     await Promise.all(tmpRoots.map((dir) => rm(dir, { recursive: true, force: true })));
   });
 
@@ -71,16 +71,16 @@ describe('Thread API', () => {
     assert.equal(body.projectPath, 'default');
   });
 
-  it('POST /api/threads binds bootcamp threads without projectPath to CAT_CAFE_WORKSPACE_ROOT', async () => {
+  it('POST /api/threads binds bootcamp threads without projectPath to AGENT_STUDIO_WORKSPACE_ROOT', async () => {
     const workspaceRoot = await createTempWorkspace();
-    process.env.CAT_CAFE_WORKSPACE_ROOT = workspaceRoot;
+    process.env.AGENT_STUDIO_WORKSPACE_ROOT = workspaceRoot;
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads',
       payload: {
         userId: 'alice',
-        title: '猫猫训练营',
+        title: '智能体训练营',
         bootcampState: { v: 1, phase: 'phase-1-intro', startedAt: Date.now() },
       },
     });
@@ -92,15 +92,15 @@ describe('Thread API', () => {
 
   it('POST /api/threads refuses bootcamp threads in runtime mode when workspace root is missing', async () => {
     const runtimeRoot = await createTempWorkspace();
-    delete process.env.CAT_CAFE_WORKSPACE_ROOT;
-    process.env.CAT_CAFE_RUNTIME_ROOT = runtimeRoot;
+    delete process.env.AGENT_STUDIO_WORKSPACE_ROOT;
+    process.env.AGENT_STUDIO_RUNTIME_ROOT = runtimeRoot;
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads',
       payload: {
         userId: 'alice',
-        title: '猫猫训练营',
+        title: '智能体训练营',
         bootcampState: { v: 1, phase: 'phase-1-intro', startedAt: Date.now() },
       },
     });
@@ -124,9 +124,9 @@ describe('Thread API', () => {
 
   it('POST /api/threads with backlogItemId links the thread when item exists', async () => {
     // Pre-create the backlog item so validation passes
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const backlogStore = new BacklogStore();
     const item = backlogStore.create({
@@ -156,9 +156,9 @@ describe('Thread API', () => {
   });
 
   it('POST /api/threads rejects non-existent backlogItemId with 400', async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const backlogStore = new BacklogStore();
     // No items created — 'ghost-feat' does not exist
@@ -181,9 +181,9 @@ describe('Thread API', () => {
   });
 
   it('POST /api/threads rejects cross-user backlogItemId with 400', async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const backlogStore = new BacklogStore();
     // Create item owned by bob
@@ -244,7 +244,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const body = JSON.parse(res.body);
     // alice has 2 custom + default thread
@@ -281,7 +281,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?q=thread',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -297,7 +297,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads?q=${t.id}`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -318,7 +318,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?backlogItemIds=b-alice-1,b-bob-1',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -337,7 +337,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads?backlogItemIds=${encodeURIComponent(ids)}`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 400);
     const body = JSON.parse(res.body);
@@ -349,7 +349,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads?backlogItemIds=${encodeURIComponent(ids)}`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
   });
@@ -365,7 +365,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?hasBacklogItemId=true',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -390,7 +390,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?hasBacklogItemId=false',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -413,7 +413,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?featureIds=f058,f042',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -432,7 +432,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?featureIds=F063',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -447,7 +447,7 @@ describe('Thread API', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads?featureIds=${encodeURIComponent(ids)}`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 400);
     const body = JSON.parse(res.body);
@@ -755,7 +755,7 @@ describe('Thread API', () => {
           v: 1,
           scopes: {
             review: {
-              avoidCats: ['opus'],
+              avoidAgents: ['opus'],
               reason: 'budget\ninject',
             },
           },
@@ -825,10 +825,10 @@ describe('Thread soft-delete preserves data (Phase D)', () => {
   let memoryStore;
 
   beforeEach(async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
-    const { MemoryStore } = await import('../dist/domains/cats/services/stores/ports/MemoryStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
+    const { MemoryStore } = await import('../dist/domains/agents/services/stores/ports/MemoryStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     threadStore = new ThreadStore();
@@ -857,7 +857,7 @@ describe('Thread soft-delete preserves data (Phase D)', () => {
     // Add some messages
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'test message 1',
       mentions: [],
       timestamp: Date.now(),
@@ -865,7 +865,7 @@ describe('Thread soft-delete preserves data (Phase D)', () => {
     });
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'test message 2',
       mentions: [],
       timestamp: Date.now() + 1,
@@ -914,7 +914,7 @@ describe('Thread soft-delete preserves data (Phase D)', () => {
 
 describe('Thread delete invocation protection (#35)', () => {
   it('DELETE returns 409 when thread has active invocation', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     const threadStore = new ThreadStore();
@@ -945,7 +945,7 @@ describe('Thread delete invocation protection (#35)', () => {
   });
 
   it('DELETE succeeds when no active invocation', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     const threadStore = new ThreadStore();
@@ -977,7 +977,7 @@ describe('Thread delete invocation protection (#35)', () => {
   });
 
   it('guardDelete blocks start() during async delete window', async () => {
-    const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+    const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
     const tracker = new InvocationTracker();
     const threadId = 'race-test-thread';
@@ -1008,9 +1008,9 @@ describe('Thread delete invocation protection (#35)', () => {
 
 describe('Thread delete audit failure resilience (P1 fix)', () => {
   it('DELETE succeeds even when audit log append rejects', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
-    const { getEventAuditLog } = await import('../dist/domains/cats/services/orchestration/EventAuditLog.js');
+    const { getEventAuditLog } = await import('../dist/domains/agents/services/orchestration/EventAuditLog.js');
 
     const threadStore = new ThreadStore();
     const thread = threadStore.create('alice', 'Audit Fail Thread');
@@ -1058,7 +1058,7 @@ describe('F095 Phase D: Soft delete + trash bin', () => {
   let threadStore;
 
   beforeEach(async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
 
     threadStore = new ThreadStore();
@@ -1094,7 +1094,7 @@ describe('F095 Phase D: Soft delete + trash bin', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const body = JSON.parse(res.body);
     const ids = body.threads.map((t) => t.id);
@@ -1163,7 +1163,7 @@ describe('F095 Phase D: Soft delete + trash bin', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?deleted=true',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -1186,7 +1186,7 @@ describe('F095 Phase D: Soft delete + trash bin', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?deleted=true',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -1203,7 +1203,7 @@ describe('F095 Phase D: Soft delete + trash bin', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads?deleted=true&includeConcierge=true',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -1251,11 +1251,11 @@ describe('GET /api/messages with threadId', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
     messageStore = new MessageStore();
@@ -1276,7 +1276,7 @@ describe('GET /api/messages with threadId', () => {
   it('returns only messages for the specified thread', async () => {
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'thread-a msg',
       mentions: [],
       timestamp: 1000,
@@ -1284,7 +1284,7 @@ describe('GET /api/messages with threadId', () => {
     });
     messageStore.append({
       userId: 'default-user',
-      catId: null,
+      agentId: null,
       content: 'thread-b msg',
       mentions: [],
       timestamp: 2000,
@@ -1303,7 +1303,7 @@ describe('GET /api/messages with threadId', () => {
   it('thread query filters by userId (regression: cross-user leak)', async () => {
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'alice in thread',
       mentions: [],
       timestamp: 1000,
@@ -1311,7 +1311,7 @@ describe('GET /api/messages with threadId', () => {
     });
     messageStore.append({
       userId: 'bob',
-      catId: null,
+      agentId: null,
       content: 'bob in thread',
       mentions: [],
       timestamp: 2000,
@@ -1321,7 +1321,7 @@ describe('GET /api/messages with threadId', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages?threadId=shared-thread',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const body = JSON.parse(res.body);
     assert.equal(body.messages.length, 1);
@@ -1332,7 +1332,7 @@ describe('GET /api/messages with threadId', () => {
     for (let i = 0; i < 5; i++) {
       messageStore.append({
         userId: 'default-user',
-        catId: null,
+        agentId: null,
         content: `t-msg ${i}`,
         mentions: [],
         timestamp: 1000 + i * 100,

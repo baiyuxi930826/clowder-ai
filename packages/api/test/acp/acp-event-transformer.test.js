@@ -6,10 +6,10 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 const { transformAcpEvent, createAcpSessionState } = await import(
-  '../../dist/domains/cats/services/agents/providers/acp/acp-event-transformer.js'
+  '../../dist/domains/agents/services/agents/providers/acp/acp-event-transformer.js'
 );
 
-const catId = 'gemini';
+const agentId = 'gemini';
 const metadata = { provider: 'google', model: 'gemini-2.5-pro' };
 
 describe('transformAcpEvent', () => {
@@ -21,9 +21,9 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'Hello world' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'text');
-    assert.equal(result.catId, catId);
+    assert.equal(result.agentId, agentId);
     assert.equal(result.content, 'Hello world');
     assert.deepEqual(result.metadata, metadata);
     assert.ok(result.timestamp > 0);
@@ -37,9 +37,9 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'Let me think...' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'system_info');
-    assert.equal(result.catId, catId);
+    assert.equal(result.agentId, agentId);
     const parsed = JSON.parse(result.content);
     assert.equal(parsed.type, 'thinking');
     assert.equal(parsed.text, 'Let me think...');
@@ -54,7 +54,7 @@ describe('transformAcpEvent', () => {
         toolInput: { path: '/tmp/test.txt' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'tool_use');
     assert.equal(result.toolName, 'read_file');
     assert.deepEqual(result.toolInput, { path: '/tmp/test.txt' });
@@ -65,13 +65,13 @@ describe('transformAcpEvent', () => {
       sessionId: 's1',
       update: {
         sessionUpdate: 'tool_call',
-        name: 'cat_cafe_post_message',
+        name: 'agent_studio_post_message',
         input: { content: 'hello' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'tool_use');
-    assert.equal(result.toolName, 'cat_cafe_post_message');
+    assert.equal(result.toolName, 'agent_studio_post_message');
     assert.deepEqual(result.toolInput, { content: 'hello' });
   });
 
@@ -84,7 +84,7 @@ describe('transformAcpEvent', () => {
         tool_input: { query: 'test' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'tool_use');
     assert.equal(result.toolName, 'search_evidence');
     assert.deepEqual(result.toolInput, { query: 'test' });
@@ -99,20 +99,20 @@ describe('transformAcpEvent', () => {
         sessionUpdate: 'tool_call',
         toolCallId: 'tc-001',
         status: 'completed',
-        title: 'cat_cafe_list_threads',
+        title: 'agent_studio_list_threads',
         content: { type: 'text', text: '{"threads":[]}' },
         locations: [],
         kind: 'tool_call',
       },
     };
     const state = createAcpSessionState();
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.ok(Array.isArray(result), 'F197: completed+content single event must split to array');
     assert.equal(result.length, 2);
     assert.equal(result[0].type, 'tool_use');
-    assert.equal(result[0].toolName, 'cat_cafe_list_threads');
+    assert.equal(result[0].toolName, 'agent_studio_list_threads');
     assert.equal(result[1].type, 'tool_result');
-    assert.equal(result[1].toolName, 'cat_cafe_list_threads');
+    assert.equal(result[1].toolName, 'agent_studio_list_threads');
     assert.equal(result[1].content, '{"threads":[]}');
   });
 
@@ -124,7 +124,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'some content' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'tool_use');
     assert.equal(result.toolName, undefined);
   });
@@ -144,7 +144,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'partial chunk...' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(result, null, 'F197 KD-5: progress update must not re-emit tool_use');
   });
 
@@ -161,7 +161,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'final content' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(result.type, 'tool_result', 'completed for existing pending → result only');
     assert.equal(result.toolName, 'read_file');
     assert.equal(result.content, 'final content');
@@ -180,7 +180,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'orphan completed' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.ok(Array.isArray(result), 'AC-A3: orphan completed must split to [tool_use, tool_result]');
     assert.equal(result.length, 2);
     assert.equal(result[0].type, 'tool_use');
@@ -201,7 +201,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'error: command not found' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(result.type, 'tool_result', 'failed status routes to tool_result same as completed');
     assert.equal(result.content, 'error: command not found');
   });
@@ -217,7 +217,7 @@ describe('transformAcpEvent', () => {
         toolInput: { query: 'F197' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(result.type, 'tool_use', 'no status / pending → single tool_use');
     assert.equal(result.toolName, 'search_evidence');
     assert.ok(state.emittedToolUseByCallId.has('tc-pending'), 'state must record emittedToolUse');
@@ -234,7 +234,7 @@ describe('transformAcpEvent', () => {
         toolName: 'search_evidence',
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(result.type, 'tool_use');
     assert.equal(result.toolName, 'search_evidence');
   });
@@ -256,10 +256,10 @@ describe('transformAcpEvent', () => {
       },
     };
     // First final → tool_result (single message)
-    const first = transformAcpEvent(update, catId, metadata, state);
+    const first = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(first.type, 'tool_result');
     // Second final (replay/duplicate) → MUST be null, not another tool_result
-    const second = transformAcpEvent(update, catId, metadata, state);
+    const second = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(second, null, 'KD-5: duplicate final update must be dropped');
   });
 
@@ -276,10 +276,10 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: '{"results":[]}' },
       },
     };
-    const first = transformAcpEvent(update, catId, metadata, state);
+    const first = transformAcpEvent(update, agentId, metadata, state);
     assert.ok(Array.isArray(first));
     assert.equal(first.length, 2);
-    const second = transformAcpEvent(update, catId, metadata, state);
+    const second = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(second, null, 'KD-5: replayed tool_call(completed) must be dropped');
   });
 
@@ -298,7 +298,7 @@ describe('transformAcpEvent', () => {
         // NO content field at all
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.ok(Array.isArray(result), 'final status must still produce pair even without content');
     assert.equal(result.length, 2);
     assert.equal(result[0].type, 'tool_use');
@@ -322,7 +322,7 @@ describe('transformAcpEvent', () => {
           title: 'search_evidence',
         },
       },
-      catId,
+      agentId,
       metadata,
       state,
     );
@@ -339,7 +339,7 @@ describe('transformAcpEvent', () => {
           content: { type: 'text', text: '{"hits":3}' },
         },
       },
-      catId,
+      agentId,
       metadata,
       state,
     );
@@ -366,7 +366,7 @@ describe('transformAcpEvent', () => {
           content: { type: 'text', text: 'final from tool_call' },
         },
       },
-      catId,
+      agentId,
       metadata,
       state,
     );
@@ -383,7 +383,7 @@ describe('transformAcpEvent', () => {
           content: { type: 'text', text: 'duplicate final' },
         },
       },
-      catId,
+      agentId,
       metadata,
       state,
     );
@@ -405,7 +405,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'mid-stream chunk' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata, state);
+    const result = transformAcpEvent(update, agentId, metadata, state);
     assert.equal(result, null, 'KD-6: no-status content must not be treated as final');
   });
 
@@ -417,7 +417,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'Step 1: Read file\nStep 2: Edit' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'system_info');
     const parsed = JSON.parse(result.content);
     assert.equal(parsed.type, 'plan');
@@ -432,7 +432,7 @@ describe('transformAcpEvent', () => {
         content: { type: 'text', text: 'echoed prompt' },
       },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result, null);
   });
 
@@ -447,7 +447,7 @@ describe('transformAcpEvent', () => {
         sessionId: 's1',
         update: { sessionUpdate, content: { type: 'text', text: 'ignored' } },
       };
-      const result = transformAcpEvent(update, catId, metadata);
+      const result = transformAcpEvent(update, agentId, metadata);
       assert.equal(result, null, `Expected null for ${sessionUpdate}`);
     }
   });
@@ -457,7 +457,7 @@ describe('transformAcpEvent', () => {
       sessionId: 's1',
       update: { sessionUpdate: 'agent_message_chunk' },
     };
-    const result = transformAcpEvent(update, catId, metadata);
+    const result = transformAcpEvent(update, agentId, metadata);
     assert.equal(result.type, 'text');
     assert.equal(result.content, '');
   });

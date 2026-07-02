@@ -1,9 +1,9 @@
-// F152 Phase A: GenericRepoScanner — scans non-cat-cafe repos
+// F152 Phase A: GenericRepoScanner — scans non-agent-studio repos
 // Three-tier scanning: authoritative → derived → soft_clue (KD-2, KD-10)
 
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { extractAnchor, extractFrontmatter } from './CatCafeScanner.js';
+import { extractAnchor, extractFrontmatter } from './AgentStudioScanner.js';
 import type { EvidenceKind, ProvenanceTier, RepoScanner, ScannedEvidence } from './interfaces.js';
 
 /** Directories to always skip */

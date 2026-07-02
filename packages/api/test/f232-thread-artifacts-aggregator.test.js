@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { aggregateThreadArtifacts, collectAllThreadMessages } = await import(
-  '../dist/domains/cats/services/agents/routing/thread-artifacts-aggregator.js'
+  '../dist/domains/agents/services/agents/routing/thread-artifacts-aggregator.js'
 );
 
-function msg(id, timestamp, blocks, catId = 'opus-48') {
-  return { id, catId, timestamp, extra: { rich: { blocks } } };
+function msg(id, timestamp, blocks, agentId = 'opus-48') {
+  return { id, agentId, timestamp, extra: { rich: { blocks } } };
 }
 
 test('media_gallery block → one image artifact per item', () => {
@@ -78,25 +78,25 @@ test('audio block → audio artifact (title preferred, else truncated text)', ()
   assert.equal(r[0].name.length, 24); // truncated to AUDIO_NAME_MAX
 });
 
-test('PR task → pr artifact (ref strips pr: prefix, catId from owner)', () => {
+test('PR task → pr artifact (ref strips pr: prefix, agentId from owner)', () => {
   const r = aggregateThreadArtifacts({
     messages: [],
     fileLedger: [],
     prTasks: [
-      { subjectKey: 'pr:org/repo#123', title: 'cache fix', ownerCatId: 'opus-47', status: 'open', updatedAt: 80 },
+      { subjectKey: 'pr:org/repo#123', title: 'cache fix', ownerAgentId: 'opus-47', status: 'open', updatedAt: 80 },
     ],
   });
   assert.equal(r[0].type, 'pr');
   assert.equal(r[0].name, 'cache fix');
   assert.equal(r[0].ref, 'org/repo#123');
-  assert.equal(r[0].catId, 'opus-47');
+  assert.equal(r[0].agentId, 'opus-47');
 });
 
 test('PR task without subjectKey is skipped', () => {
   const r = aggregateThreadArtifacts({
     messages: [],
     fileLedger: [],
-    prTasks: [{ subjectKey: null, title: 'x', ownerCatId: 'c', status: 'open', updatedAt: 1 }],
+    prTasks: [{ subjectKey: null, title: 'x', ownerAgentId: 'c', status: 'open', updatedAt: 1 }],
   });
   assert.equal(r.length, 0);
 });
@@ -110,13 +110,13 @@ test('file ledger entry → file artifact', () => {
   assert.equal(r[0].type, 'file');
   assert.equal(r[0].name, 'foo.ts');
   assert.equal(r[0].ref, 'src/foo.ts');
-  assert.equal(r[0].catId, 'opus-48');
+  assert.equal(r[0].agentId, 'opus-48');
 });
 
 test('dedup by ref keeps latest createdAt; result is time-desc', () => {
   const r = aggregateThreadArtifacts({
     messages: [],
-    prTasks: [{ subjectKey: 'pr:o/r#1', title: 'pr', ownerCatId: 'c', status: 'open', updatedAt: 10 }],
+    prTasks: [{ subjectKey: 'pr:o/r#1', title: 'pr', ownerAgentId: 'c', status: 'open', updatedAt: 10 }],
     fileLedger: [
       { ref: 'a.ts', label: 'a.ts', updatedAt: 30, updatedBy: 'c' },
       { ref: 'a.ts', label: 'a.ts', updatedAt: 50, updatedBy: 'c' }, // dup ref, newer wins
@@ -148,12 +148,12 @@ test('non-collected blocks (card / html_widget) are ignored', () => {
 test('collectAllThreadMessages paginates a REAL store with no overlap (oldest→newest cursor)', async () => {
   // 砚砚 P1: mock 不能伪造分页顺序——必须用真实 MessageStore（返回 oldest→newest），
   // 否则错 cursor（page[last]）会重叠重扫，250 条返回上万条。
-  const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
   const store = new MessageStore();
   const base = Date.now();
   // 250 > THREAD_SCAN_PAGE(200) → 强制多页
   for (let i = 0; i < 250; i++) {
-    store.append({ userId: 'u', catId: 'opus-48', content: `m${i}`, mentions: [], timestamp: base + i, threadId: 'T' });
+    store.append({ userId: 'u', agentId: 'opus-48', content: `m${i}`, mentions: [], timestamp: base + i, threadId: 'T' });
   }
   const all = await collectAllThreadMessages(store, 'T');
   const uniqueIds = new Set(all.map((m) => m.id));
@@ -244,13 +244,13 @@ test('getByThreadBefore (in-memory) uses effective order time — queued→deliv
   // 与 Redis zset score 一致。但 in-memory getByThreadBefore 原本只比较 raw msg.timestamp——
   // 当游标传 deliveredAt（> 原始 timestamp），cursor 消息自身 timestamp < deliveredAt 仍满足边界，
   // 被再次包含 → collectAllThreadMessages 在同一页无限循环（dev/test 非 Redis 部署 hang）。
-  const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
   const store = new MessageStore();
   const base = Date.now();
-  store.append({ userId: 'u', catId: 'c', content: 'older', mentions: [], timestamp: base + 50, threadId: 'T' });
+  store.append({ userId: 'u', agentId: 'c', content: 'older', mentions: [], timestamp: base + 50, threadId: 'T' });
   const queued = store.append({
     userId: 'u',
-    catId: 'c',
+    agentId: 'c',
     content: 'queued',
     mentions: [],
     timestamp: base + 100,

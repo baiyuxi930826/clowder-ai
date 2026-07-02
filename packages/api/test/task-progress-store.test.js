@@ -57,7 +57,7 @@ class MockRedisHash {
 describe('RedisTaskProgressStore', () => {
   test('setSnapshot/getSnapshot/getThreadSnapshots/deleteSnapshot', async () => {
     const { RedisTaskProgressStore } = await import(
-      '../dist/domains/cats/services/agents/invocation/RedisTaskProgressStore.js'
+      '../dist/domains/agents/services/agents/invocation/RedisTaskProgressStore.js'
     );
 
     const redis = new MockRedisHash();
@@ -65,7 +65,7 @@ describe('RedisTaskProgressStore', () => {
 
     const snapshot = {
       threadId: 'thread_1',
-      catId: 'opus',
+      agentId: 'opus',
       tasks: [
         { id: 't1', subject: 'Read files', status: 'completed' },
         { id: 't2', subject: 'Fix bug', status: 'pending' },
@@ -91,7 +91,7 @@ describe('RedisTaskProgressStore', () => {
 
   test('setSnapshot uses default ttl unless overridden', async () => {
     const { RedisTaskProgressStore } = await import(
-      '../dist/domains/cats/services/agents/invocation/RedisTaskProgressStore.js'
+      '../dist/domains/agents/services/agents/invocation/RedisTaskProgressStore.js'
     );
 
     const redis = new MockRedisHash();
@@ -99,7 +99,7 @@ describe('RedisTaskProgressStore', () => {
 
     await store.setSnapshot({
       threadId: 'thread_2',
-      catId: 'opus',
+      agentId: 'opus',
       tasks: [],
       status: 'running',
       updatedAt: 1,
@@ -109,7 +109,7 @@ describe('RedisTaskProgressStore', () => {
     await store.setSnapshot(
       {
         threadId: 'thread_2',
-        catId: 'codex',
+        agentId: 'codex',
         tasks: [],
         status: 'running',
         updatedAt: 2,
@@ -121,7 +121,7 @@ describe('RedisTaskProgressStore', () => {
 
   test('deleteThread clears the whole hash key', async () => {
     const { RedisTaskProgressStore } = await import(
-      '../dist/domains/cats/services/agents/invocation/RedisTaskProgressStore.js'
+      '../dist/domains/agents/services/agents/invocation/RedisTaskProgressStore.js'
     );
 
     const redis = new MockRedisHash();
@@ -129,14 +129,14 @@ describe('RedisTaskProgressStore', () => {
 
     await store.setSnapshot({
       threadId: 'thread_3',
-      catId: 'opus',
+      agentId: 'opus',
       tasks: [],
       status: 'running',
       updatedAt: 1,
     });
     await store.setSnapshot({
       threadId: 'thread_3',
-      catId: 'codex',
+      agentId: 'codex',
       tasks: [],
       status: 'running',
       updatedAt: 2,

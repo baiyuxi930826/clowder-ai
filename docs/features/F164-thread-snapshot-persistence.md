@@ -27,12 +27,12 @@ F080 当时明确写了"不做前端本地缓存"，当时的决策是合理的�
 核心：给 `threadStates` 加 IndexedDB 镜像，冷启动先读快照立刻渲染，再后台拉 API 增量替换。
 
 **技术方案**：
-- 引入 `idb` 库（~1.2KB gzip），创建 `cat-cafe-offline` IndexedDB database
+- 引入 `idb` 库（~1.2KB gzip），创建 `agent-studio-offline` IndexedDB database
 - 两个 object store：`threads`（thread 摘要 + unread）、`messages`（per-thread 最近 50 条）
 - **Write-through**：`setThreads()`/`replaceMessages()`/`pushMessage()` 成功后异步写 IndexedDB，不阻塞主线程
 - **Cold-start read**：`ThreadSidebar` mount 时先 `await idb.getAll('threads')` 立刻渲染；`useChatHistory` 先读 IndexedDB 快照再 kick off API fetch
 - **Hydration 策略**：API 成功 → 替换快照；API 失败 → 保留快照 + 显示离线标记
-- **不持久化**：`activeInvocations`、`catStatuses`、streaming draft、queue、`isStreaming` 占位气泡（实时态，存了反而有害——PR #1261 修复了 `isStreaming` 渗入 IDB 导致 F5 双气泡的 bug）
+- **不持久化**：`activeInvocations`、`agentStatuses`、streaming draft、queue、`isStreaming` 占位气泡（实时态，存了反而有害——PR #1261 修复了 `isStreaming` 渗入 IDB 导致 F5 双气泡的 bug）
 
 **改动范围**：
 - `packages/web/src/stores/chatStore.ts`：threadStates write-through 逻辑
@@ -84,7 +84,7 @@ F080 当时明确写了"不做前端本地缓存"，当时的决策是合理的�
 | KD-1 | 持久化 `threadStates` 而非新建 `offlineSnapshotStore` | threadStates 已是 thread 级缓存结构，少一层映射（Ragdoll提议，Maine Coon确认） | 2026-04-15 |
 | KD-2 | 用 IndexedDB 不用 localStorage | 体积、性能、结构化查询，消息多了 localStorage 会炸 | 2026-04-15 |
 | KD-3 | 不改 Service Worker API 缓存策略 | `/api/*` NetworkOnly 是合理的，全局缓存容易把旧会话/旧队列缓存脏（Ragdoll+Maine Coon共识） | 2026-04-15 |
-| KD-4 | 不做完全离线聊天 | 核心价值是猫猫回复，离线发消息没意义，scope 控制 | 2026-04-15 |
+| KD-4 | 不做完全离线聊天 | 核心价值是智能体回复，离线发消息没意义，scope 控制 | 2026-04-15 |
 
 ## Review Gate
 

@@ -12,9 +12,9 @@ created: 2026-03-11
 >
 > ### F188 Phase F 关联（2026-05-10）
 >
-> F102 owns `search_evidence` (semantic retrieval entry, `IEvidenceStore.search()`). 而 F188 Phase F 新增的 `cat_cafe_graph_resolve` 和 `cat_cafe_list_recent` 是 **F188 agent-facing navigation tools** — graph_resolve 复用 F188 Phase C `GraphResolver`；list_recent 是新增 `RecentBrowseResolver` (metadata browse read-model)。**不属于 F102 索引层，不扩 `IEvidenceStore`**（Maine Coon 二审 P2 architecture boundary）。
+> F102 owns `search_evidence` (semantic retrieval entry, `IEvidenceStore.search()`). 而 F188 Phase F 新增的 `agent_studio_graph_resolve` 和 `agent_studio_list_recent` 是 **F188 agent-facing navigation tools** — graph_resolve 复用 F188 Phase C `GraphResolver`；list_recent 是新增 `RecentBrowseResolver` (metadata browse read-model)。**不属于 F102 索引层，不扩 `IEvidenceStore`**（Maine Coon 二审 P2 architecture boundary）。
 >
-> 三入口路由（精确 anchor / 零先验 / 语义模糊）在 `CLAUDE.md` / `AGENTS.md` / `GEMINI.md` / `OPENCODE.md` 同步，single source of truth 在 `cat-cafe-skills/refs/memory-routing-partial.md`。
+> 三入口路由（精确 anchor / 零先验 / 语义模糊）在 `CLAUDE.md` / `AGENTS.md` / `GEMINI.md` / `OPENCODE.md` 同步，single source of truth 在 `agent-studio-skills/refs/memory-routing-partial.md`。
 >
 > ### 给其他猫的快速现状（2026-05-22 更新）
 >
@@ -65,7 +65,7 @@ services (6 个接口)
   - 知识真相源 = `docs/*.md` 文件；approved marker 必须先 materialize 到 .md 才算沉淀
 - **联邦检索**：`KnowledgeResolver` 融合两个同质 SQLite index（全局 read-only + 项目 read-write），用 RRF rank fusion，不混用 raw filesystem 和 SQLite MATCH
 - **过期知识防护**：`superseded_by` 字段 + `supersedes/invalidates` 关系，过时高相似决策比查不到更危险
-- 猫猫出征新项目 → 带走全局层（skills/家规/记忆），新项目自动初始化空的 `evidence.sqlite`
+- 智能体出征新项目 → 带走全局层（skills/家规/记忆），新项目自动初始化空的 `evidence.sqlite`
 
 ## What
 
@@ -166,7 +166,7 @@ CREATE TABLE edges (
 CREATE TABLE markers (
   id TEXT PRIMARY KEY,
   content TEXT NOT NULL,
-  source TEXT NOT NULL,        -- cat_id + thread_id
+  source TEXT NOT NULL,        -- agent_id + thread_id
   status TEXT DEFAULT 'captured',  -- KD-12: captured/normalized/approved/rejected/needs_review/materialized/indexed
   target_kind TEXT,            -- 预期 materialize 的类型
   created_at TEXT NOT NULL
@@ -287,8 +287,8 @@ metadata filter → FTS5 search → edges 1-hop expand → [embedding rerank] �
 
 > **触发**：operator指示"Hindsight 去掉，把记忆组件跑起来"。
 > **外部输入**：Artem Zhutov《Grep Is Dead》— QMD 本地检索层方案（collection 分层 + BM25/vec/hybrid + `/recall` 协议）。
-> **两猫共识**：F102 引擎和 QMD 同构（都是 SQLite FTS5 + sqlite-vec + RRF），不引入 QMD，扩大 F102 数据源 + 给猫猫检索协议。
-> **operator核心指示**：功能做完必须修改提示词/skills，让猫猫感知到并主动使用。否则建了也白建。
+> **两猫共识**：F102 引擎和 QMD 同构（都是 SQLite FTS5 + sqlite-vec + RRF），不引入 QMD，扩大 F102 数据源 + 给智能体检索协议。
+> **operator核心指示**：功能做完必须修改提示词/skills，让智能体感知到并主动使用。否则建了也白建。
 
 **D-1. Hindsight 全量清理（三层拆解）**
 
@@ -312,7 +312,7 @@ metadata filter → FTS5 search → edges 1-hop expand → [embedding rerank] �
 - **分层检索策略**（summary-first, raw-on-demand）：
   1. 先搜 `docs + memory`（feature/decision/plan/lesson/memory）
   2. 不够再搜 `threads-summary`（kind=session）
-  3. 还不够才下钻 raw transcript（通过现有 MCP `cat_cafe_get_thread_context`）
+  3. 还不够才下钻 raw transcript（通过现有 MCP `agent_studio_get_thread_context`）
 
 **D-3b. 自动 edges 提取 + Memory invalidation（GitNexus 理念吸收）**
 
@@ -345,7 +345,7 @@ search(query, {
 
 现有 27 个记忆/检索相关 MCP 工具，分 4 条平行链路。Phase D 收敛为两层架构：
 
-**Layer 1: 统一检索入口（猫猫日常用）**
+**Layer 1: 统一检索入口（智能体日常用）**
 
 | 工具 | 定位 |
 |------|------|
@@ -389,16 +389,16 @@ search_evidence(query, {
 | `feat_index` | 元数据查询，不是内容检索 |
 | `list_tasks` | 任务管理，不是记忆 |
 
-**SystemPromptBuilder 也要改**：不能再把 session-chain 三件套排成"默认找历史的第一选择"。要先教猫猫用统一 `search_evidence`，再教怎么 drill-down。
+**SystemPromptBuilder 也要改**：不能再把 session-chain 三件套排成"默认找历史的第一选择"。要先教智能体用统一 `search_evidence`，再教怎么 drill-down。
 
 **D-6. 提示词 + Skill 集成（operator重点指示：最重要的一步）**
 
 **这不是"有了再说"的事——这是 Phase D 的验收门槛。**
 
-- **系统提示词注入**：在 CLAUDE.md / AGENTS.md 中告知猫猫"你有记忆组件，该这样用"
+- **系统提示词注入**：在 CLAUDE.md / AGENTS.md 中告知智能体"你有记忆组件，该这样用"
   - 类似 Claude 的 memory 机制：系统提示词里告诉 agent 它有 memory、该怎么查
   - 包含检索策略表（什么场景用什么模式）
-- **Recall Skill**：写一个 `recall` skill（或融入现有 skill），让猫猫开工前自动检索
+- **Recall Skill**：写一个 `recall` skill（或融入现有 skill），让智能体开工前自动检索
   - 取当前任务标题 / feature_id / thread topic
   - 先查 docs + memory，不够再查 threads-summary
   - 只注入 5-10 条最相关的 snippet 到上下文
@@ -431,7 +431,7 @@ search_evidence(query, {
 - `summary` = **从 messageStore 读消息内容拼接 turn-by-turn 文本**（KD-32/33：不靠 threadMemory.summary，不导出 markdown）
   - `[speaker] content` 格式，截取合理长度
   - 340 个 thread 全部入库（不再跳过无 summary 的）
-- `keywords = [参与者 catId, backlogItemId, feature_ids]`
+- `keywords = [参与者 agentId, backlogItemId, feature_ids]`
 - **dirty-thread + 30s debounce flush** 基础设施
   - `messageStore.append()` 后标记 threadId dirty
   - 每 30 秒批量刷新 dirty threads 到 SQLite
@@ -453,7 +453,7 @@ search_evidence(query, {
 - lesson/pitfall 召回质量改进（keywords 补充 + FTS5 索引调优）
 - session digest 路径修复（确认 transcriptDataDir 解析正确）
 
-### Phase F: 多项目记忆 — 猫猫出征新家/接手老项目（F-1/F-2/F-3 ✅，F-4 ✅）
+### Phase F: 多项目记忆 — 智能体出征新家/接手老项目（F-1/F-2/F-3 ✅，F-4 ✅）
 
 > **触发**：operator问"猫出征到 dare/studio-flow 怎么办？记忆系统怎么办？"
 > **核心决策**：KD-35（两种策略）+ KD-36（遗留项目 frontmatter formatter）
@@ -480,9 +480,9 @@ search_evidence(query, {
 **F-4. 全局知识层（跟猫走）** ✅ PR #886
 
 - ~~编译 `global_knowledge.sqlite`：从 Skills/家规/MEMORY.md/lessons-learned 编译只读索引~~
-- ~~放在猫猫 home 目录（`~/.cat-cafe/global_knowledge.sqlite`），不在项目里~~
+- ~~放在智能体 home 目录（`~/.agent-studio/global_knowledge.sqlite`），不在项目里~~
 - ~~`KnowledgeResolver` 联邦检索：search 时同时查 project + global 两个 SQLite，RRF 融合~~
-- ~~猫出征新项目 → 带走全局层，在新项目搜"Redis 坑"能命中 cat-cafe 的教训~~
+- ~~猫出征新项目 → 带走全局层，在新项目搜"Redis 坑"能命中 agent-studio 的教训~~
 
 **当前可用度**（无需 Phase F 即可用）：
 - 新项目 docs 自动索引 ✅（如果按标准目录建）
@@ -493,7 +493,7 @@ search_evidence(query, {
 
 **Phase F 后新增**：
 - 遗留项目任意 `.md` 可索引
-- 跨项目检索（在 dare 里搜 cat-cafe 的教训）
+- 跨项目检索（在 dare 里搜 agent-studio 的教训）
 - frontmatter 自动补全工具
 
 ### Phase G: Abstractive Summary + Durable Memory Lifecycle（✅ 基础设施 + 运行时验收已合入）
@@ -504,7 +504,7 @@ search_evidence(query, {
 
 **G-1. Thread-level Abstractive Digest + Durable Candidate Extraction（KD-37/38/41）**
 
-> **operator关键修正（KD-41）**：摘要单元是 **thread**（不是 session），触发方式是**定时任务**（不是 seal）。理由：(a) session strategy 可配置（compress/handoff/hybrid），不一定有 seal；(b) thread 是所有猫共享的对话空间，对每只猫的 session 分别摘要 = 同一段对话重复摘要；(c) 定时任务比事件驱动更稳健。
+> **operator关键修正（KD-41）**：摘要单元是 **thread**（不是 session），触发方式是**定时任务**（不是 seal）。理由：(a) session strategy 可配置（compress/handoff/hybrid），不一定有 seal；(b) thread 是所有猫共享的对话空间，对每个智能体的 session 分别摘要 = 同一段对话重复摘要；(c) 定时任务比事件驱动更稳健。
 >
 > **Maine Coon(GPT-5.4) 关键收紧**：digest 和 candidate extraction 合并成**一次 Opus 调用**。输出 schema、candidate 硬边界、skip path 仍然适用。
 
@@ -783,7 +783,7 @@ interface EvidenceItemWithDrillDown extends EvidenceItem {
 ### 建议实现顺序
 
 1. ~~先开 `EMBED_MODE=on`~~ ✅ 已完成（PR #618 auto-derive from EMBED_ENABLED）
-2. ~~验证 Recall 提升~~ ✅ 已验证：hybrid 搜 "cat naming origin story" 命中花名册
+2. ~~验证 Recall 提升~~ ✅ 已验证：hybrid 搜 "agent naming origin story" 命中花名册
 3. ~~如果要保留 shadow 模式~~ ✅ 已废弃 shadow（直接 off → on）
 
 ### Gap-4: semantic/hybrid 模式未正确实现（Phase C 缺口）
@@ -796,7 +796,7 @@ interface EvidenceItemWithDrillDown extends EvidenceItem {
 - `mode=hybrid` 应该 BM25 召回 + 向量 NN 召回 → 合并去重 → RRF 融合。当前只做 rerank。
 - `mode=lexical` 应该纯 BM25。当前行为恰好是对的（rerank 在 embedDeps=null 时跳过）。
 
-**影响**：搜 "why are cats named Ragdoll Maine Coon Siamese" 时，BM25 召回不到猫名故事，
+**影响**：搜 "why are agents named Ragdoll Maine Coon Siamese" 时，BM25 召回不到猫名故事，
 embedding 无法补救（rerank 只重排已召回的，不发现新文档）。
 
 **正确实现**：
@@ -846,8 +846,8 @@ Hub 里新增一个"知识动态"页面，集中展示所有从 thread 对话中
 
 **H-2. 自然语言联动（Workspace Navigator 集成）**
 
-operator说"帮我看看这周有什么新知识" → 猫猫用 workspace-navigator 打开知识 Feed 页面。
-operator说"把那条 lesson 写入 Skills" → 猫猫调 IMaterializationService 执行。
+operator说"帮我看看这周有什么新知识" → 智能体用 workspace-navigator 打开知识 Feed 页面。
+operator说"把那条 lesson 写入 Skills" → 智能体调 IMaterializationService 执行。
 
 **H-3. 后端：Candidate → MarkerQueue → Materialization 全链路**
 
@@ -872,7 +872,7 @@ approved → IMaterializationService.materialize()
 | 角色 | 体验 |
 |------|------|
 | **项目 Owner（operator）** | Feed 里看涌现知识 · 一键确认/撤回 · 自然语言操作 |
-| **猫猫团队** | auto-recall 自动引用已沉淀知识 · 不重蹈覆辙 |
+| **智能体团队** | auto-recall 自动引用已沉淀知识 · 不重蹈覆辙 |
 | **新人/新猫** | Onboarding 自动化 · "这个项目的核心决策是什么？" → 搜到 ADR/LL |
 | **跨项目的猫** | 全局层 global_knowledge.sqlite 带着走 · 在新项目搜到旧教训 |
 
@@ -907,7 +907,7 @@ approved → IMaterializationService.materialize()
 6. 知识成长可视化 — 像 GitHub contribution graph 看积累（Ragdoll）
 7. 知识对话 — "我们为什么放弃 Hindsight？" → 综合叙事回答（Ragdoll，IReflectionService 终态）
 
-**猫猫主动提议模式**（两猫一致）：
+**智能体主动提议模式**（两猫一致）：
 - 对话中温和提醒："这条像一个 decision，要沉淀吗？"
 - Feed 里正式处理：结构化 candidate + approve/dismiss
 
@@ -931,7 +931,7 @@ Workspace 面板顶部：
 - 设计稿 2：`designs/F102-knowledge-emergence-workspace-integration.pen` — Workspace Before/After 对比（[开发]/[知识] 模式切换器）
 - SVG/图标资产：Lucide icon set（sparkles/check/file-text/lightbulb/bell/search/send）— 实现前从 .pen 导出
 - 任意页面/任意 thread 都能联动打开知识 Feed（和 Workspace 其他功能一样）
-- operator说"帮我看看知识"→ 猫猫用 workspace-navigator 切到知识模式
+- operator说"帮我看看知识"→ 智能体用 workspace-navigator 切到知识模式
 
 **H-7. 实现前必做清单（operator铁律：设计 → 代码一致性）**
 
@@ -941,15 +941,15 @@ Workspace 面板顶部：
 | **设计对照** | 代码实现后必须截图和 .pen 设计稿逐像素对比 |
 | **风格一致** | 复用现有 Hub 配色/字体/圆角/间距，不引入新风格变量 |
 | **任意页面联动** | 不管在哪个 thread/页面，都能通过自然语言或按钮打开知识 Feed |
-| **配套 Skill** | 猫猫得知道有 Knowledge Feed 能力 → 写 skill 或更新 CLAUDE.md/AGENTS.md |
+| **配套 Skill** | 智能体得知道有 Knowledge Feed 能力 → 写 skill 或更新 CLAUDE.md/AGENTS.md |
 
-**H-8. 配套 Skill（让猫猫知道有这个能力）** ✅
+**H-8. 配套 Skill（让智能体知道有这个能力）** ✅
 
-猫猫如果不知道 Knowledge Feed 存在，就不会主动提议沉淀知识、不会帮operator打开 Feed。已完成：
+智能体如果不知道 Knowledge Feed 存在，就不会主动提议沉淀知识、不会帮operator打开 Feed。已完成：
 
-1. ✅ **CLAUDE.md/AGENTS.md 更新** — 在记忆系统段落加"知识涌现 Feed"指引 + 猫猫主动提醒职责
+1. ✅ **CLAUDE.md/AGENTS.md 更新** — 在记忆系统段落加"知识涌现 Feed"指引 + 智能体主动提醒职责
 2. ✅ **workspace-navigator 扩展** — `POST /api/workspace/navigate` 支持 `action: 'knowledge-feed'`，前端 chatStore.setWorkspaceMode 联动
-3. ✅ **猫猫主动提议的 prompt guidance** — CLAUDE.md/AGENTS.md 写明"对话中发现有价值的 decision/lesson 时，主动提醒operator"
+3. ✅ **智能体主动提议的 prompt guidance** — CLAUDE.md/AGENTS.md 写明"对话中发现有价值的 decision/lesson 时，主动提醒operator"
 
 > **待做**：IMaterializationService（approved → docs/*.md 自动写入） · Siamese精细视觉设计
 
@@ -990,7 +990,7 @@ L2 检索投影：evidence_passages / passage_fts（SQLite）
 **约束**：
 - 热路径不变——新消息仍从 Redis 写 passage（<5ms 延迟）
 - JSONL fallback 只在 rebuild/reconcile 时触发（不影响实时性能）
-- Session → thread 映射天然存在（JSONL 目录结构 `threads/<threadId>/<catId>/sessions/`）
+- Session → thread 映射天然存在（JSONL 目录结构 `threads/<threadId>/<agentId>/sessions/`）
 
 **I-2. search_evidence 时间范围过滤（P2）**
 
@@ -1016,7 +1016,7 @@ L2 检索投影：evidence_passages / passage_fts（SQLite）
 
 **J-1. 主入口：`/memory` 独立路由页面（左侧 sidebar 底部按钮）**
 
-位置：左侧 sidebar 底部按钮区（ThreadSidebar），排列顺序：`[猫猫新手训练营] [Memory] [IM Hub]`。SVG 图标，不用 emoji。（operator 2026-03-31 拍板）
+位置：左侧 sidebar 底部按钮区（ThreadSidebar），排列顺序：`[智能体新手训练营] [Memory] [IM Hub]`。SVG 图标，不用 emoji。（operator 2026-03-31 拍板）
 
 ```
 /memory
@@ -1076,25 +1076,25 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 
 ## Phase D 完成后的预期效果
 
-> operator指示：做完后要讲清楚"operator日常使用感受到什么优化"和"猫猫自己感受到什么优化"。跑一段时间才知道做得好不好。
+> operator指示：做完后要讲清楚"operator日常使用感受到什么优化"和"智能体自己感受到什么优化"。跑一段时间才知道做得好不好。
 
 ### operator视角（日常使用中的变化）
 
 **之前**：
-- operator问"我们之前怎么决定的？"→ 猫猫 grep docs/ → 翻一堆文件 → 可能漏掉关键讨论
-- operator问"上次那个 Redis 坑是怎么回事？"→ 猫猫不记得在哪个 thread → grep 关键词 → 找到 threadId → 拉全量消息 → 人肉翻
+- operator问"我们之前怎么决定的？"→ 智能体 grep docs/ → 翻一堆文件 → 可能漏掉关键讨论
+- operator问"上次那个 Redis 坑是怎么回事？"→ 智能体不记得在哪个 thread → grep 关键词 → 找到 threadId → 拉全量消息 → 人肉翻
 - operator让猫做新 feature → 猫从零开始，不知道历史上类似功能踩过什么坑
 - 改了一个 ADR → 没人提醒依赖这个 ADR 的 3 个 feature docs 需要同步更新
 
 **之后**：
-- operator问"我们之前怎么决定的？"→ 猫猫自动 `search_evidence("memory adapter 决策", scope=docs)` → 直接返回 ADR-005 + F102 spec + 相关讨论摘要，带 score 排序
-- operator问"上次那个 Redis 坑？"→ 猫猫 `search_evidence("Redis 坑", scope=all)` → 命中 LL-001 lesson + session digest → 一步到位，不用先找 threadId
+- operator问"我们之前怎么决定的？"→ 智能体自动 `search_evidence("memory adapter 决策", scope=docs)` → 直接返回 ADR-005 + F102 spec + 相关讨论摘要，带 score 排序
+- operator问"上次那个 Redis 坑？"→ 智能体 `search_evidence("Redis 坑", scope=all)` → 命中 LL-001 lesson + session digest → 一步到位，不用先找 threadId
 - operator让猫做新 feature → **开工前自动 recall**（系统提示词 + skill 驱动）→ 猫带着历史上下文开始工作，不重蹈覆辙
 - 改了 ADR → `incrementalUpdate` 自动查 edges → 提醒"F042/F088 依赖这个 ADR，需要 review"
 
-**operator最直观的感受**：猫猫回答问题时不再说"让我搜搜看"然后翻半天。它们开工时自带上下文，像一个有记忆的同事而不是每次都从零开始的实习生。
+**operator最直观的感受**：智能体回答问题时不再说"让我搜搜看"然后翻半天。它们开工时自带上下文，像一个有记忆的同事而不是每次都从零开始的实习生。
 
-### 猫猫视角（自身工作流的变化）
+### 智能体视角（自身工作流的变化）
 
 **之前**：
 - 4 条平行检索链路（evidence/session/thread/grep），不知道该用哪个
@@ -1118,7 +1118,7 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 | 增量 freshness | 改 doc 后 ≤30 秒可检索新内容 |
 | Embedding fail-open | 检索成功率不下降 |
 | MCP 工具数量 | 从 4 条平行链路 → 1 个入口 + 8 个 drill-down |
-| 猫猫检索步骤 | 从"grep → threadId → grab → 人肉翻"→ "search_evidence 一步" |
+| 智能体检索步骤 | 从"grep → threadId → grab → 人肉翻"→ "search_evidence 一步" |
 
 ## Acceptance Criteria
 
@@ -1164,8 +1164,8 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 - [x] AC-D6: Session digest 索引为 `kind='session'`，默认检索权重低于 feature/decision — **PR #518 merged**
 - [x] AC-D7: 检索接口支持 `mode`（lexical/semantic/hybrid）和 `scope`（docs/memory/threads/all）参数 — **PR #513 merged**
 - [x] AC-D8: Memory status 可观测（docs_count / last_rebuild_at / backend） — **PR #511 merged**
-- [x] AC-D9: **CLAUDE.md / AGENTS.md 提示词更新**——告知猫猫记忆组件存在、检索策略、使用方式 — **PR #509 merged**
-- [x] AC-D10: **Recall Skill 或等效 SOP 集成**——猫猫开工前自动/主动检索相关上下文 — **PR #509 merged（等效 SOP：CLAUDE.md/AGENTS.md 策略表）**
+- [x] AC-D9: **CLAUDE.md / AGENTS.md 提示词更新**——告知智能体记忆组件存在、检索策略、使用方式 — **PR #509 merged**
+- [x] AC-D10: **Recall Skill 或等效 SOP 集成**——智能体开工前自动/主动检索相关上下文 — **PR #509 merged（等效 SOP：CLAUDE.md/AGENTS.md 策略表）**
 - [x] AC-D11: feat-lifecycle 集成——立项/状态变更/关闭时自动 `incrementalUpdate` — **PR #521 merged（POST /api/evidence/reindex）**
 - [x] AC-D12: 修改 feature 文档后 30 秒内可检索到新标题/摘要（增量 freshness） — **PR #521 merged**
 - [x] AC-D13: Embedding load 失败时检索成功率不下降（fail-open lexical 保底） — **Phase C AC-C4 已实现，PR #511 验证**
@@ -1200,13 +1200,13 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 
 - [x] AC-I7: `searchPassages()` 返回增加 `created_at`、`passageId`（含 messageId/invocationId）字段，猫和人都能定位到具体消息 — **PR #885 merged**
 - [x] AC-I8: `searchPassages()` 支持上下文窗口参数（类似 grep `-C`），返回命中 passage 前后 N 条 passage — **PR #885 merged**
-- [x] AC-I9: MCP `search_evidence(depth=raw)` 返回值包含 passage 级细节（speaker + timestamp + 上下文），猫猫可直接引用具体消息 — **PR #885 merged**
+- [x] AC-I9: MCP `search_evidence(depth=raw)` 返回值包含 passage 级细节（speaker + timestamp + 上下文），智能体可直接引用具体消息 — **PR #885 merged**
 - [x] AC-I10: CLAUDE.md / SystemPromptBuilder 中 `search_evidence` 用法指南更新——教猫用 `depth=raw` 做消息级定位，而非只用 drill-down 工具链 — **PR #885 merged**
 
 ### Phase F-1/F-2/F-3（多项目记忆 — Project Onboarding & Ingestion）✅
 - [x] AC-F1-1: `project-init` CLI 命令存在（`pnpm project:init <dir>`），在目标目录创建 13 个标准 KIND_DIRS 子目录 + 基础骨架文件（ROADMAP.md / VISION.md）
 - [x] AC-F1-2: 初始化后 `IndexBuilder.rebuild()` 能正常运行，产出健康的 evidence.sqlite（docsIndexed >= 0, ok=true）
-- [x] AC-F1-3: 已有 cat-cafe 标准目录的项目（如 cat-cafe 自身）跑 `project:init` 不覆盖已有文件（幂等安全）
+- [x] AC-F1-3: 已有 agent-studio 标准目录的项目（如 agent-studio 自身）跑 `project:init` 不覆盖已有文件（幂等安全）
 - [x] AC-F2-1: `discoverFiles()` 增加通用递归 fallback——KIND_DIRS 扫完后，递归扫 docsRoot 下剩余 `.md` 文件（排除 node_modules / .git / archive）
 - [x] AC-F2-2: 递归发现的 `.md` 文件 kind 推断链：frontmatter `doc_kind` → 父目录名匹配 KIND_DIRS → 默认 `plan`
 - [x] AC-F2-3: 遗留项目（无标准目录结构，只有散落的 `.md`）rebuild 后 `search_evidence` 可搜到这些文档
@@ -1276,7 +1276,7 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 | KD-23 | **不引入 QMD 外部依赖**——F102 引擎与 QMD 同构（SQLite FTS5 + sqlite-vec + RRF），扩大数据源即可 | 两猫共识：双轨维护成本 > 收益，违反 KD-1 | 2026-03-16 |
 | KD-24 | **thread 检索 summary-first, raw-on-demand**——默认搜 session digest，不搜 raw transcript | 聊天噪音会淹没文档；Artem 方案的核心也是分层 | 2026-03-16 |
 | KD-25 | **检索路由 BM25-first**——大多数查询先 lexical，semantic 是增强层不是主路 | 冷启动快、稳定、三猫并发友好 | 2026-03-16 |
-| KD-26 | **提示词/Skill 集成是验收门槛**——功能做完必须修改系统提示词，否则猫猫不会用 | operator直接指示："就算做了超酷功能，没有感知到也不会用" | 2026-03-16 |
+| KD-26 | **提示词/Skill 集成是验收门槛**——功能做完必须修改系统提示词，否则智能体不会用 | operator直接指示："就算做了超酷功能，没有感知到也不会用" | 2026-03-16 |
 | KD-27 | **MCP 工具两层收敛**——统一入口 `search_evidence` + drill-down 层（thread/session/reflect），废弃 4 个冗余工具 | 两猫+operator共识：不能老一套新一套双轨并存 | 2026-03-16 |
 | KD-28 | **search_evidence 加 `depth` 参数**（summary/raw）——默认 summary-first，raw-on-demand | Maine Coon补充：scope 不够，depth 维度决定噪音量 | 2026-03-16 |
 | KD-29 | **edges 只从显式锚点提取**（frontmatter），不从语义相似度推断——推断关系不可信 | Maine Coon红线：错边会把猫带去错误历史 | 2026-03-16 |
@@ -1291,10 +1291,10 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 | KD-38 | **Thread-level durable candidate extraction**——digest + candidate extraction 合并为一次 Opus 调用（定时任务触发，不绑 seal）；candidate 只允许 decision/lesson/method，必须带证据，不直写长期真相源 | 三猫共识（LC 调研 + Maine Coon收紧 + operator打回 seal 绑定）：吸收 LC"lifecycle 节点触发 durable write"，保留 marker→materialize 门禁 | 2026-03-20 |
 | KD-39 | **定时任务跑 thread 增量摘要**——每 30min 扫描增量达标的 thread 调 Opus，不和 session seal 绑定 | operator修正：session strategy 可配置（不一定有 seal），绑定 seal = 绑定特定策略；定时任务更稳健 | 2026-03-20 |
 | KD-40 | **ThreadMemory 用 abstractive summary 替代拼接**——有 abstractive 时 bootstrap 直接用，不需要独立凝结层 | 简化：定时任务每次合并增量 + 上次摘要 = 渐进凝结，不需要额外步骤 | 2026-03-20 |
-| KD-41 | **摘要单元是 thread（不是 session）**——thread 是所有猫共享的对话空间，对每只猫的 session 分别摘要 = 同一段对话重复摘要 | operator指出：多猫 session 有重合，保存多份很奇怪；thread 概念全部猫都用，应该基于 thread 而不是 session | 2026-03-20 |
+| KD-41 | **摘要单元是 thread（不是 session）**——thread 是所有猫共享的对话空间，对每个智能体的 session 分别摘要 = 同一段对话重复摘要 | operator指出：多猫 session 有重合，保存多份很奇怪；thread 概念全部猫都用，应该基于 thread 而不是 session | 2026-03-20 |
 | KD-42 | **LSM-style compaction + 双写（read model + append-only segment ledger）**——`evidence_docs.summary` 是 read model，`summary_segments` 是 append-only provenance。L2 凝结 deferred 但 segment ledger 让升级成本很低 | Maine Coon坚持 segment ledger 防漂移/不可审计/错误放大，架构师采纳——成本仅多一张表一次 INSERT，收益是完整可审计性 | 2026-03-20 |
 | KD-43 | **一次 delta batch 产出 1..N 个 topic segments**（Opus 按话题切分，最多 3 段，不确定退化 1 段）——跨时间窗只 link 不 merge，merge 留给 L2 | operator提出动态语义窗口（一个增量可能混多个话题），Maine Coon约束：连续/覆盖/最多 3 段/不回改旧 segment/必须带 topicKey + boundaryReason | 2026-03-20 |
-| KD-44 | **三种检索模式各有独立路径**——lexical=纯 BM25，semantic=纯向量 NN（跳过 BM25），hybrid=BM25+NN 双路召回 → RRF 融合。Phase C 只实现了 rerank（BM25 上重排序），不是真的 semantic/hybrid | operator实测：semantic 搜 "why are cats named Ragdoll Maine Coon Siamese" 搜不到猫名故事——因为 BM25 没召回，rerank 无法补救。真的 semantic 应该直接 NN 搜索 | 2026-03-21 |
+| KD-44 | **三种检索模式各有独立路径**——lexical=纯 BM25，semantic=纯向量 NN（跳过 BM25），hybrid=BM25+NN 双路召回 → RRF 融合。Phase C 只实现了 rerank（BM25 上重排序），不是真的 semantic/hybrid | operator实测：semantic 搜 "why are agents named Ragdoll Maine Coon Siamese" 搜不到猫名故事——因为 BM25 没召回，rerank 无法补救。真的 semantic 应该直接 NN 搜索 | 2026-03-21 |
 | KD-45 | **消息真相源三层分层（L0/L1/L2）**——L0 Redis（热状态，TTL-bound）/ L1 Session JSONL（永久原文）/ L2 evidence_passages（检索投影）。L2 构建必须以 L1 为终极兜底，不能只依赖 L0 | 金渐层深度使用暴露：JSONL 永久保存但搜索链路绕过它；Ragdoll+Maine Coon共识 | 2026-03-30 |
 | KD-46 | **KD-32 修正：Redis 默认 7 天 TTL，非永久**——KD-32 假设"真相源在 Redis（TTL=0 永久）"，实际 `DEFAULT_TTL_SECONDS = 604800`（7 天），.env 未覆盖。Passage 索引不能假设 Redis 永久可用 | 代码审计 + .env 检查确认 | 2026-03-30 |
 | KD-47 | **时间过滤必须排在 JSONL backfill 之后**——先保证旧消息永远能搜到，再做按时间切片搜。否则时间过滤会放大"明明 transcript 在但搜不到"的体验落差 | Maine Coon风险分析 | 2026-03-30 |
@@ -1307,7 +1307,7 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 
 **严重度**: P1（功能不可用）
 **位置**: `packages/web/src/hooks/useRecallEvents.ts:112`
-**根因**: 参数名不匹配 — `parseDetail()` 解析 `params.q`，但 MCP 工具 `cat_cafe_search_evidence` 的参数名是 `query`（见 `packages/mcp-server/src/tools/evidence-tools.ts:16`）。`toStoredToolEvent` 序列化出 `{"query":"...","mode":"hybrid"}`，前端找 `.q` 永远 undefined → fallback 到 `'(unknown)'`。
+**根因**: 参数名不匹配 — `parseDetail()` 解析 `params.q`，但 MCP 工具 `agent_studio_search_evidence` 的参数名是 `query`（见 `packages/mcp-server/src/tools/evidence-tools.ts:16`）。`toStoredToolEvent` 序列化出 `{"query":"...","mode":"hybrid"}`，前端找 `.q` 永远 undefined → fallback 到 `'(unknown)'`。
 **修法**: `params.q` → `params.query`（一行修）
 
 ### Issue 2: Memory Hub 搜索展示粗糙，后端元数据未被前端利用
@@ -1329,9 +1329,9 @@ Knowledge Feed（Phase H）从 Workspace "知识模式"迁移到 `/memory` Tab 1
 ### Issue 3: Recall Feed 展开后只显示 1 条结果（实际 5 hits）
 
 **严重度**: P1（关键信息丢失）
-**位置**: `packages/api/src/domains/cats/services/agents/routing/route-helpers.ts:178`
+**位置**: `packages/api/src/domains/agents/services/agents/routing/route-helpers.ts:178`
 **根因**: `tool_result` 的 detail 被 `truncateDetail(raw, 220)` 硬截断到 220 字符。search_evidence 返回 5 条结果（每条含 `[confidence] title` + `anchor` + `type` + `snippet`），完整文本远超 220 字符，截断后 `parseTextResults()` 只能解析出第 1 条，其余 4 条丢失。
-**影响**: operator看到 "5 hits" 但展开只看到 1 条结果，无法知道猫猫到底搜到了什么。
+**影响**: operator看到 "5 hits" 但展开只看到 1 条结果，无法知道智能体到底搜到了什么。
 **修法**: 对 `search_evidence` 类 tool_result 使用更大的 detail 限制（如 1500 字符），或单独序列化结构化结果（不依赖截断文本解析）。
 
 ### Issue 4: Knowledge Feed "已沉淀" 标签语义不准确（Maine Coon愿景守护 2026-04-01）
@@ -1456,13 +1456,13 @@ Batch 3: /memory 体验层收口 ✅ PR #915
 | `F102_TOPIC_SEGMENTS` | 同上（abstractive 的子功能） |
 | `F102_DURABLE_CANDIDATES` | 同上 + marker/materialization 流水线 |
 | `F102_LEGACY_SCAN` | 无特殊前提（有 .md 就能跑） |
-| `F102_GLOBAL_KNOWLEDGE` | 需要 `~/.cat-cafe/` + Skills 体系 |
+| `F102_GLOBAL_KNOWLEDGE` | 需要 `~/.agent-studio/` + Skills 体系 |
 
 **Phase A~E 的全部功能（FTS5 + 向量检索 + thread passages + session chain drill-down）在 flag off 时照常工作。增强功能是 additive，不影响基础能力。**
 
 ## Phase K: Contract Closure — 对外契约闭环（2026-04-13 重新打开）
 
-> **起因**：其他线程的猫猫投诉"F102 没做完"。Maine Coon(GPT-5.4) 审计后定位到 4 项未闭环，
+> **起因**：其他线程的智能体投诉"F102 没做完"。Maine Coon(GPT-5.4) 审计后定位到 4 项未闭环，
 > 其中 2 项是契约缺口（P1），2 项是能力增强（P3 deferred）。
 > **operator指示**：不做脚手架，完整挂在 F102 issue 里实现。
 

@@ -12,22 +12,22 @@ created: 2026-05-11
 
 ## Why
 
-F188 Phase F 上线 LIVE Recall sidebar 后operator发现：ACP 路径下的 search_evidence 调用，UI 卡片只显示 query/mode/scope/time，**永远不显示 `[N hits]` 也永远展开不出 results**。其它 provider（catagent 直连 Anthropic / Codex）显示正常。（**初诊误称 "Claude Code CLI via ACP"，Maine Coon 一审 P1-1 校正：repo 里 ACP 当前仅服务 Gemini。详见后文 ACP scope 节。**）
+F188 Phase F 上线 LIVE Recall sidebar 后operator发现：ACP 路径下的 search_evidence 调用，UI 卡片只显示 query/mode/scope/time，**永远不显示 `[N hits]` 也永远展开不出 results**。其它 provider（agentrunner 直连 Anthropic / Codex）显示正常。（**初诊误称 "Claude Code CLI via ACP"，Maine Coon 一审 P1-1 校正：repo 里 ACP 当前仅服务 Gemini。详见后文 ACP scope 节。**）
 
 operator experience（2026-05-11 跟 47 dogfooding F188 Phase F 时）：
 > "为啥我这里看到的是你啥也没生效？是没搜到吗？"
 > "截图里 你看到第一个嘛？有 hit 才能展开！然后剩下的 都不行 你说我没展开是错的我就是展开了啥也没看到才以为你什么都没搜到的"
 
-**ACP scope（Maine Coon 一审 P1-1 校正）**：当前 repo 里 ACP 只服务 **Gemini**（`packages/api/src/index.ts:990` 只在 `clientId: google` 分支 instantiate `GeminiAcpAdapter`）。Opus-47 / Codex 走 Anthropic API 直连 (catagent) 不走 ACP。所以本 fix 影响的是**Siamese/Gemini 在 ACP 路径下**的 Recall sidecar + FM-5 metric，不是 47/Maine Coon。
+**ACP scope（Maine Coon 一审 P1-1 校正）**：当前 repo 里 ACP 只服务 **Gemini**（`packages/api/src/index.ts:990` 只在 `clientId: google` 分支 instantiate `GeminiAcpAdapter`）。Opus-47 / Codex 走 Anthropic API 直连 (agentrunner) 不走 ACP。所以本 fix 影响的是**Siamese/Gemini 在 ACP 路径下**的 Recall sidecar + FM-5 metric，不是 47/Maine Coon。
 
-**根因（Maine Coon 一审 P1-2 校正）**：`packages/api/src/domains/cats/services/agents/providers/acp/acp-event-transformer.ts:83-112` 把 ACP 的两个 sessionUpdate 都转成 `type: 'tool_use'`。但 Gemini CLI v0.36 **实际 production format** 是单事件 `sessionUpdate: 'tool_call'` + `status: 'completed'` + `title` + result `content` 一打包（见 `packages/api/test/acp/acp-event-transformer.test.js:93-110` fixture）。`tool_call_update` 只是部分场景。
+**根因（Maine Coon 一审 P1-2 校正）**：`packages/api/src/domains/agents/services/agents/providers/acp/acp-event-transformer.ts:83-112` 把 ACP 的两个 sessionUpdate 都转成 `type: 'tool_use'`。但 Gemini CLI v0.36 **实际 production format** 是单事件 `sessionUpdate: 'tool_call'` + `status: 'completed'` + `title` + result `content` 一打包（见 `packages/api/test/acp/acp-event-transformer.test.js:93-110` fixture）。`tool_call_update` 只是部分场景。
 
 ```typescript
 case 'tool_call': {              // 现状：Gemini 把 completed+content 也走这条
-  return { type: 'tool_use', catId, toolName, toolInput, ... };  // ← 漏了 result-side
+  return { type: 'tool_use', agentId, toolName, toolInput, ... };  // ← 漏了 result-side
 }
 case 'tool_call_update': {       // 现状：部分场景的 progress/final update
-  return { type: 'tool_use', catId, toolName, content: content?.text, ... };  // ← 漏了 tool_result emit
+  return { type: 'tool_use', agentId, toolName, content: content?.text, ... };  // ← 漏了 tool_result emit
 }
 ```
 
@@ -82,7 +82,7 @@ case 'tool_call_update': {       // 现状：部分场景的 progress/final upda
 
 ## Architecture Ownership
 
-Architecture cell: `cats/services/agents/providers/acp` (F149 Phase B 之前确立的 cell)
+Architecture cell: `agents/services/agents/providers/acp` (F149 Phase B 之前确立的 cell)
 Map delta: **none** — 只修 cell 内的 transformer 逻辑，不改 ownership / boundary / extension point
 Why: 这是 cell 内部行为修复（ACP sessionUpdate kind → AgentMessage type 映射），不引入新概念，不改 cell 跟下游 (route-serial / route-parallel / useRecallEvents) 的契约
 
@@ -116,7 +116,7 @@ Why: 这是 cell 内部行为修复（ACP sessionUpdate kind → AgentMessage ty
 ### 4. Sunset Signal
 
 - 当 ACP protocol 演进出 explicit `tool_result` sessionUpdate kind 时（如 ACP 1.x），transformer 可以从"按 status 分流"简化为"按 kind 直接映射"
-- 当 cat-cafe 内部统一 AgentMessage schema 把 `tool_use`/`tool_result` 合并为单一 lifecycle event（如带 phase: 'started'/'completed'）时，本 fix 的分流逻辑可整体下线
+- 当 agent-studio 内部统一 AgentMessage schema 把 `tool_use`/`tool_result` 合并为单一 lifecycle event（如带 phase: 'started'/'completed'）时，本 fix 的分流逻辑可整体下线
 
 ## In-context Observability Decision
 

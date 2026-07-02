@@ -5,16 +5,16 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createCatId } from '@cat-cafe/shared';
-import { GeminiAgentService } from '../domains/cats/services/agents/providers/GeminiAgentService.js';
-import type { AgentMessage } from '../domains/cats/services/types.js';
+import { createAgentId } from '@agent-studio/shared';
+import { GeminiAgentService } from '../domains/agents/services/agents/providers/GeminiAgentService.js';
+import type { AgentMessage } from '../domains/agents/services/types.js';
 
 const SCHEMA_VERSION = 1;
 const PROFILE_MODEL_SUFFIX = ' (antigravity-cli profile)';
 
 export interface AgyProfileSmokeTarget {
   readonly profileId: string;
-  readonly catId: string;
+  readonly agentId: string;
   readonly modelLabel: string;
   readonly marker: string;
 }
@@ -28,7 +28,7 @@ export interface AgyProfileSmokeArgs {
 
 export interface AgyProfileSmokeResult {
   readonly profileId: string;
-  readonly catId: string;
+  readonly agentId: string;
   readonly expectedModel: string;
   readonly ok: boolean;
   readonly stage: string;
@@ -46,12 +46,12 @@ export function buildDefaultAgyProfileSmokeTargets(): readonly AgyProfileSmokeTa
   ];
 }
 
-function target(profileId: string, catId: string, modelLabel: string): AgyProfileSmokeTarget {
+function target(profileId: string, agentId: string, modelLabel: string): AgyProfileSmokeTarget {
   return {
     profileId,
-    catId,
+    agentId,
     modelLabel,
-    marker: `CAT_CAFE_AGY_PROFILE_SMOKE_OK_${profileId.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase()}`,
+    marker: `AGENT_STUDIO_AGY_PROFILE_SMOKE_OK_${profileId.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase()}`,
   };
 }
 
@@ -62,7 +62,7 @@ function expandHome(path: string): string {
 }
 
 function defaultHomeRoot(): string {
-  return join(homedir(), '.cat-cafe', 'agy-profiles');
+  return join(homedir(), '.agent-studio', 'agy-profiles');
 }
 
 function defaultWorkingDirectory(): string {
@@ -162,7 +162,7 @@ export function summarizeAgyProfileSmokeEvents(
 
   return {
     profileId: target.profileId,
-    catId: target.catId,
+    agentId: target.agentId,
     expectedModel: target.modelLabel,
     ok: stage === 'passed',
     stage,
@@ -175,7 +175,7 @@ export function summarizeAgyProfileSmokeEvents(
 
 async function runTarget(target: AgyProfileSmokeTarget, homeRoot: string, workingDirectory: string) {
   const service = new GeminiAgentService({
-    catId: createCatId(target.catId),
+    agentId: createAgentId(target.agentId),
     model: target.modelLabel,
     adapter: 'antigravity-cli',
     agyProfile: {

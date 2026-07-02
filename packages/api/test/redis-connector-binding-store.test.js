@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import {
@@ -21,7 +21,7 @@ describe('RedisConnectorThreadBindingStore', { skip: redisIsolationSkipReason(RE
 
     const storeModule = await import('../dist/infrastructure/connectors/RedisConnectorThreadBindingStore.js');
     RedisConnectorThreadBindingStore = storeModule.RedisConnectorThreadBindingStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });

@@ -23,9 +23,9 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisAuthorizationRuleStore');
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisAuthorizationRuleStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisAuthorizationRuleStore.js');
     RedisAuthorizationRuleStore = storeModule.RedisAuthorizationRuleStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
     redis = createRedisClient({ url: REDIS_URL });
     try {
@@ -53,14 +53,14 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
 
   it('add() creates rule with generated id', async () => {
     const rule = await store.add({
-      catId: 'opus',
+      agentId: 'opus',
       action: 'git_commit',
       scope: 'global',
       decision: 'allow',
       createdBy: 'user-1',
     });
     assert.ok(rule.id.length > 0);
-    assert.equal(rule.catId, 'opus');
+    assert.equal(rule.agentId, 'opus');
     assert.equal(rule.action, 'git_commit');
     assert.equal(rule.scope, 'global');
     assert.equal(rule.decision, 'allow');
@@ -68,24 +68,24 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
   });
 
   it('list() returns all rules', async () => {
-    await store.add({ catId: 'opus', action: 'a', scope: 'global', decision: 'allow', createdBy: 'u' });
-    await store.add({ catId: 'codex', action: 'b', scope: 'global', decision: 'deny', createdBy: 'u' });
+    await store.add({ agentId: 'opus', action: 'a', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await store.add({ agentId: 'codex', action: 'b', scope: 'global', decision: 'deny', createdBy: 'u' });
 
     const all = await store.list();
     assert.equal(all.length, 2);
   });
 
-  it('list() filters by catId', async () => {
-    await store.add({ catId: 'opus', action: 'a', scope: 'global', decision: 'allow', createdBy: 'u' });
-    await store.add({ catId: 'codex', action: 'b', scope: 'global', decision: 'deny', createdBy: 'u' });
+  it('list() filters by agentId', async () => {
+    await store.add({ agentId: 'opus', action: 'a', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await store.add({ agentId: 'codex', action: 'b', scope: 'global', decision: 'deny', createdBy: 'u' });
 
-    const filtered = await store.list({ catId: 'opus' });
+    const filtered = await store.list({ agentId: 'opus' });
     assert.equal(filtered.length, 1);
-    assert.equal(filtered[0].catId, 'opus');
+    assert.equal(filtered[0].agentId, 'opus');
   });
 
   it('remove() deletes a rule', async () => {
-    const rule = await store.add({ catId: 'opus', action: 'x', scope: 'global', decision: 'allow', createdBy: 'u' });
+    const rule = await store.add({ agentId: 'opus', action: 'x', scope: 'global', decision: 'allow', createdBy: 'u' });
     const removed = await store.remove(rule.id);
     assert.equal(removed, true);
 
@@ -99,7 +99,7 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
   });
 
   it('match() returns exact action match', async () => {
-    await store.add({ catId: 'opus', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await store.add({ agentId: 'opus', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u' });
 
     const matched = await store.match('opus', 'git_commit', 'thread-1');
     assert.ok(matched);
@@ -108,7 +108,7 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
   });
 
   it('match() supports glob wildcard', async () => {
-    await store.add({ catId: 'opus', action: 'git_*', scope: 'global', decision: 'deny', createdBy: 'u' });
+    await store.add({ agentId: 'opus', action: 'git_*', scope: 'global', decision: 'deny', createdBy: 'u' });
 
     const matched = await store.match('opus', 'git_push', 'thread-1');
     assert.ok(matched);
@@ -116,9 +116,9 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
   });
 
   it('match() prefers thread-scoped over global', async () => {
-    await store.add({ catId: 'opus', action: 'deploy', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await store.add({ agentId: 'opus', action: 'deploy', scope: 'global', decision: 'allow', createdBy: 'u' });
     await store.add({
-      catId: 'opus',
+      agentId: 'opus',
       action: 'deploy',
       scope: 'thread',
       decision: 'deny',
@@ -133,13 +133,13 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
   });
 
   it('match() returns null when no rule matches', async () => {
-    await store.add({ catId: 'codex', action: 'test', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await store.add({ agentId: 'codex', action: 'test', scope: 'global', decision: 'allow', createdBy: 'u' });
     const matched = await store.match('opus', 'deploy', 'thread-1');
     assert.equal(matched, null);
   });
 
-  it('match() supports wildcard catId', async () => {
-    await store.add({ catId: '*', action: 'run_tests', scope: 'global', decision: 'allow', createdBy: 'u' });
+  it('match() supports wildcard agentId', async () => {
+    await store.add({ agentId: '*', action: 'run_tests', scope: 'global', decision: 'allow', createdBy: 'u' });
     const matched = await store.match('gemini', 'run_tests', 'thread-1');
     assert.ok(matched);
     assert.equal(matched.decision, 'allow');
@@ -151,16 +151,16 @@ describe('RedisAuthorizationRuleStore', { skip: redisIsolationSkipReason(REDIS_U
     await cleanupPrefixedRedisKeys(redis, CLEANUP_PATTERNS);
 
     const r1 = await smallStore.add({
-      catId: 'opus',
+      agentId: 'opus',
       action: 'a1',
       scope: 'global',
       decision: 'allow',
       createdBy: 'u',
     });
-    await smallStore.add({ catId: 'opus', action: 'a2', scope: 'global', decision: 'allow', createdBy: 'u' });
-    await smallStore.add({ catId: 'opus', action: 'a3', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await smallStore.add({ agentId: 'opus', action: 'a2', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await smallStore.add({ agentId: 'opus', action: 'a3', scope: 'global', decision: 'allow', createdBy: 'u' });
     // Should evict r1
-    await smallStore.add({ catId: 'opus', action: 'a4', scope: 'global', decision: 'allow', createdBy: 'u' });
+    await smallStore.add({ agentId: 'opus', action: 'a4', scope: 'global', decision: 'allow', createdBy: 'u' });
 
     const all = await smallStore.list();
     assert.equal(all.length, 3);
@@ -177,9 +177,9 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisPendingRequestStore');
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisPendingRequestStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisPendingRequestStore.js');
     RedisPendingRequestStore = storeModule.RedisPendingRequestStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
     redis = createRedisClient({ url: REDIS_URL });
     try {
@@ -208,14 +208,14 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   it('create() returns record with waiting status', async () => {
     const record = await store.create({
       invocationId: 'inv-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       action: 'git_commit',
       reason: 'Need to commit code',
     });
     assert.ok(record.requestId.length > 0);
     assert.equal(record.status, 'waiting');
-    assert.equal(record.catId, 'opus');
+    assert.equal(record.agentId, 'opus');
     assert.equal(record.action, 'git_commit');
     assert.ok(record.createdAt > 0);
   });
@@ -223,7 +223,7 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   it('get() returns created record', async () => {
     const created = await store.create({
       invocationId: 'inv-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       action: 'test',
       reason: 'testing',
@@ -242,7 +242,7 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   it('respond() updates status to granted', async () => {
     const record = await store.create({
       invocationId: 'inv-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       action: 'deploy',
       reason: 'need deploy',
@@ -259,7 +259,7 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   it('respond() returns null for already-responded', async () => {
     const record = await store.create({
       invocationId: 'inv-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       action: 'deploy',
       reason: 'need deploy',
@@ -275,9 +275,9 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   });
 
   it('listWaiting() returns only waiting records', async () => {
-    await store.create({ invocationId: 'i1', catId: 'opus', threadId: 't1', action: 'a', reason: 'r' });
-    const rec2 = await store.create({ invocationId: 'i2', catId: 'opus', threadId: 't1', action: 'b', reason: 'r' });
-    await store.create({ invocationId: 'i3', catId: 'opus', threadId: 't1', action: 'c', reason: 'r' });
+    await store.create({ invocationId: 'i1', agentId: 'opus', threadId: 't1', action: 'a', reason: 'r' });
+    const rec2 = await store.create({ invocationId: 'i2', agentId: 'opus', threadId: 't1', action: 'b', reason: 'r' });
+    await store.create({ invocationId: 'i3', agentId: 'opus', threadId: 't1', action: 'c', reason: 'r' });
 
     // Respond to one
     await store.respond(rec2.requestId, 'denied', 'once');
@@ -288,8 +288,8 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   });
 
   it('listWaiting() filters by threadId', async () => {
-    await store.create({ invocationId: 'i1', catId: 'opus', threadId: 't1', action: 'a', reason: 'r' });
-    await store.create({ invocationId: 'i2', catId: 'opus', threadId: 't2', action: 'b', reason: 'r' });
+    await store.create({ invocationId: 'i1', agentId: 'opus', threadId: 't1', action: 'a', reason: 'r' });
+    await store.create({ invocationId: 'i2', agentId: 'opus', threadId: 't2', action: 'b', reason: 'r' });
 
     const t1 = await store.listWaiting('t1');
     assert.equal(t1.length, 1);
@@ -299,7 +299,7 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   it('context field persists through create/get', async () => {
     const record = await store.create({
       invocationId: 'i1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       action: 'deploy',
       reason: 'need deploy',
@@ -313,7 +313,7 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   it('concurrent respond(): only one wins (Lua CAS atomic)', async () => {
     const record = await store.create({
       invocationId: 'i-race',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't-race',
       action: 'deploy',
       reason: 'concurrent test',
@@ -342,7 +342,7 @@ describe('RedisPendingRequestStore', { skip: redisIsolationSkipReason(REDIS_URL)
   it('verified get() after respond() reads updated state from Redis', async () => {
     const record = await store.create({
       invocationId: 'i1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       action: 'a',
       reason: 'r',
@@ -367,9 +367,9 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisAuthorizationAuditStore');
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisAuthorizationAuditStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisAuthorizationAuditStore.js');
     RedisAuthorizationAuditStore = storeModule.RedisAuthorizationAuditStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
     redis = createRedisClient({ url: REDIS_URL });
     try {
@@ -399,7 +399,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     const entry = await store.append({
       requestId: 'req-1',
       invocationId: 'inv-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       action: 'git_commit',
       reason: 'need commit',
@@ -407,7 +407,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
       decidedBy: 'user-1',
     });
     assert.ok(entry.id.length > 0);
-    assert.equal(entry.catId, 'opus');
+    assert.equal(entry.agentId, 'opus');
     assert.equal(entry.decision, 'allow');
     assert.ok(entry.createdAt > 0);
     assert.ok(entry.decidedAt > 0);
@@ -417,7 +417,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     await store.append({
       requestId: 'r1',
       invocationId: 'i1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       action: 'a',
       reason: 'r',
@@ -426,7 +426,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     await store.append({
       requestId: 'r2',
       invocationId: 'i2',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't1',
       action: 'b',
       reason: 'r',
@@ -439,11 +439,11 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     assert.ok(all[0].createdAt >= all[1].createdAt);
   });
 
-  it('list() filters by catId', async () => {
+  it('list() filters by agentId', async () => {
     await store.append({
       requestId: 'r1',
       invocationId: 'i1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       action: 'a',
       reason: 'r',
@@ -452,23 +452,23 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     await store.append({
       requestId: 'r2',
       invocationId: 'i2',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't1',
       action: 'b',
       reason: 'r',
       decision: 'deny',
     });
 
-    const filtered = await store.list({ catId: 'opus' });
+    const filtered = await store.list({ agentId: 'opus' });
     assert.equal(filtered.length, 1);
-    assert.equal(filtered[0].catId, 'opus');
+    assert.equal(filtered[0].agentId, 'opus');
   });
 
   it('list() filters by threadId', async () => {
     await store.append({
       requestId: 'r1',
       invocationId: 'i1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       action: 'a',
       reason: 'r',
@@ -477,7 +477,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     await store.append({
       requestId: 'r2',
       invocationId: 'i2',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't2',
       action: 'b',
       reason: 'r',
@@ -494,7 +494,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
       await store.append({
         requestId: `r${i}`,
         invocationId: `i${i}`,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 't1',
         action: `a${i}`,
         reason: 'r',
@@ -514,7 +514,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
       await smallStore.append({
         requestId: `r${i}`,
         invocationId: `i${i}`,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 't1',
         action: `a${i}`,
         reason: 'r',
@@ -526,7 +526,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     await smallStore.append({
       requestId: 'r5',
       invocationId: 'i5',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       action: 'a5',
       reason: 'r',
@@ -541,7 +541,7 @@ describe('RedisAuthorizationAuditStore', { skip: redisIsolationSkipReason(REDIS_
     const entry = await store.append({
       requestId: 'r1',
       invocationId: 'i1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't1',
       action: 'deploy',
       reason: 'need deploy',

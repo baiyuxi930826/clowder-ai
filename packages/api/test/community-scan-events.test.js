@@ -58,7 +58,7 @@ async function buildScanSpec(extraOpts = {}) {
 
   const spec = createRepoScanTaskSpec({
     repoAllowlist: ['owner/repo'],
-    inboxCatId: 'codex',
+    inboxAgentId: 'codex',
     defaultUserId: 'user-1',
     reconciliationDedup: {
       isNotified: async (_repo, type, number) => notified.has(`${type}:${number}`),
@@ -208,7 +208,7 @@ describe('Task 7b — RepoScan emits community events', () => {
       isEchoReview: () => false,
       isNoiseComment: () => false,
       repoAllowlist: ['owner/repo'],
-      inboxCatId: 'codex',
+      inboxAgentId: 'codex',
       defaultUserId: 'user-1',
       reconciliationDedup: {
         isNotified: async () => false,

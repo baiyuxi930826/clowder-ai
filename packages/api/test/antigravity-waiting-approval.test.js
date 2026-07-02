@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { AntigravityAgentService } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
-import { AntigravityBridge } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityBridge.js';
+import { AntigravityAgentService } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { AntigravityBridge } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityBridge.js';
 
 function createBridge() {
   return new AntigravityBridge({ port: 1234, csrfToken: 'test', useTls: false });
@@ -162,7 +162,7 @@ describe('Antigravity waiting approval', () => {
   test('service auto-approves via resolveOutstandingSteps when autoApprove=true (default)', async () => {
     const resolveOutstandingSteps = mock.fn(async () => {});
     const bridge = createMockServiceBridge({ resolveOutstandingSteps });
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('open browser'));
 
@@ -185,7 +185,7 @@ describe('Antigravity waiting approval', () => {
         throw new Error('transient trajectory failure');
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('open browser'));
 
@@ -200,7 +200,7 @@ describe('Antigravity waiting approval', () => {
       throw new Error('ResolveOutstandingSteps: 400 — invalid');
     });
     const bridge = createMockServiceBridge({ resolveOutstandingSteps });
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('open browser'));
 
@@ -246,7 +246,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('open browser'));
 
@@ -276,7 +276,7 @@ describe('Antigravity waiting approval', () => {
       approvePendingInteraction,
       waitingSteps: [firstWaitingStep, secondWaitingStep],
     });
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('write file'));
 
@@ -315,7 +315,7 @@ describe('Antigravity waiting approval', () => {
       waitingSteps: [firstWaitingStep, secondWaitingStep],
       response: 'later write approved after partial failure',
     });
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('write file'));
 
@@ -350,7 +350,7 @@ describe('Antigravity waiting approval', () => {
       waitingSteps: [firstWaitingStep, secondWaitingStep],
       response: 'generic resolve recovered after approval failures',
     });
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('write file'));
 
@@ -372,7 +372,7 @@ describe('Antigravity waiting approval', () => {
       const resolveOutstandingSteps = mock.fn(async () => {});
       const bridge = createMockServiceBridge({ resolveOutstandingSteps });
       // No explicit autoApprove option — should read from env
-      const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+      const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
       const messages = await collect(service.invoke('open browser'));
 
@@ -409,7 +409,7 @@ describe('Antigravity waiting approval', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 1, terminalSeen: true, lastActivityAt: Date.now() },
       };
     });
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('open browser'));
 
@@ -463,7 +463,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('run command'));
 
@@ -527,7 +527,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('write file'));
 
@@ -621,7 +621,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('write file'));
 
@@ -693,7 +693,7 @@ describe('Antigravity waiting approval', () => {
         throw new Error('Antigravity stall: no activity for 60213ms (steps=1, status=CASCADE_RUN_STATUS_RUNNING)');
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('write file'));
 
@@ -761,7 +761,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('write file then run command'));
 
@@ -822,7 +822,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('open browser'));
 
@@ -896,7 +896,7 @@ describe('Antigravity waiting approval', () => {
         },
       ),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('follow-up question'));
 
@@ -954,7 +954,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('long task'));
 
@@ -992,7 +992,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('long task'));
 
@@ -1036,7 +1036,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('long task'));
 
@@ -1059,7 +1059,7 @@ describe('Antigravity waiting approval', () => {
       }),
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       autoApprove: false,
@@ -1077,7 +1077,7 @@ describe('Antigravity waiting approval', () => {
     const resolveOutstandingSteps = mock.fn(async () => {});
     const bridge = createMockServiceBridge({ resolveOutstandingSteps });
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       autoApprove: false,
@@ -1121,7 +1121,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('test'));
 
@@ -1162,7 +1162,7 @@ describe('Antigravity waiting approval', () => {
       }),
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -1208,7 +1208,7 @@ describe('Antigravity waiting approval', () => {
       }),
     };
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'claude-opus-4-6',
       bridge,
       modelCapacityRetryDelaysMs: [],
@@ -1248,7 +1248,7 @@ describe('Antigravity waiting approval', () => {
         };
       }),
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
 
     const messages = await collect(service.invoke('test'));
 

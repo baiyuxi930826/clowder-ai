@@ -8,7 +8,7 @@
  *
  * Bug: when `ownInvocationId === persistedInvocationId` (first-in-chain,
  * no parentInvocationId option), `turnInvocationId` is NOT stamped. Frontend
- * `getBubbleInvocationId` then degrades to parent → multi-turn same-cat
+ * `getBubbleInvocationId` then degrades to parent → multi-turn same-agent
  * (A2A handoff `codex → sonnet → codex`) collapses to one bubble (R13).
  *
  * Z9 fix: stamp `turnInvocationId = ownInvocationId` unconditionally when
@@ -16,8 +16,8 @@
  * for bubble identity.
  *
  * 砚砚 R0 push back: NOT per-raw-record mint (would split hydrate);
- * per visible cat turn (all stream/tool/rich/callback records share turn id).
- * ownInvocationId is already per visible cat turn (one per invokeSingleCat
+ * per visible agent turn (all stream/tool/rich/callback records share turn id).
+ * ownInvocationId is already per visible agent turn (one per invokeSingleAgent
  * invocation_created event) so stamping it unconditionally is the right
  * semantic.
  */
@@ -25,17 +25,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-function createMockServiceWithInvocationCreated(catId, text, innerInvocationId) {
+function createMockServiceWithInvocationCreated(agentId, text, innerInvocationId) {
   return {
     async *invoke() {
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'invocation_created', invocationId: innerInvocationId }),
         timestamp: Date.now(),
       };
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -87,8 +87,8 @@ describe('F194 Phase Z9 AC-Z25 — route-serial always stamps turnInvocationId',
     //   → extra.stream = { invocationId } only (no turnInvocationId)
     //   → frontend getBubbleInvocationId falls back to parent
     //   → if a later turn in same chain (different ownInvocationId) appears,
-    //     this record's bubble identity collides with later turns of same cat
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    //     this record's bubble identity collides with later turns of same agent
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       { opus: createMockServiceWithInvocationCreated('opus', '回答', 'unused-mock') },
@@ -114,7 +114,7 @@ describe('F194 Phase Z9 AC-Z25 — route-serial always stamps turnInvocationId',
   });
 
   it('chained turn (parentInvocationId set): turnInvocationId = ownInvocationId, different from parent', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const outerParent = 'parent-chain-z9';
     const deps = createMockDeps(
@@ -133,6 +133,6 @@ describe('F194 Phase Z9 AC-Z25 — route-serial always stamps turnInvocationId',
     const extra = appendCalls[0].extra;
     assert.equal(extra.stream.invocationId, outerParent, 'parent = outer chain');
     assert.ok(extra.stream.turnInvocationId, 'turn stamped');
-    assert.notEqual(extra.stream.turnInvocationId, outerParent, 'turn ≠ parent (per-cat-turn distinct)');
+    assert.notEqual(extra.stream.turnInvocationId, outerParent, 'turn ≠ parent (per-agent-turn distinct)');
   });
 });

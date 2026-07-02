@@ -33,8 +33,8 @@ vi.mock('@/utils/api-client', () => ({
   apiFetch: (...args: [string, RequestInit?]) => mockApiFetch(...args),
 }));
 
-// Mock useCatData to return enough cats for a 7-player game (6 cat seats in player mode)
-const mockCats = ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini'].map((id) => ({
+// Mock useAgentData to return enough agents for a 7-player game (6 agent seats in player mode)
+const mockAgents = ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini'].map((id) => ({
   id,
   displayName: id,
   color: { primary: '#888', secondary: '#666' },
@@ -45,8 +45,8 @@ const mockCats = ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini'].map((id
   roleDescription: '',
   personality: '',
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ cats: mockCats, isLoading: false }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ agents: mockAgents, isLoading: false }),
 }));
 
 beforeAll(() => {
@@ -143,9 +143,9 @@ describe('sendGameCommand respects sendTemporarilyDisabled', () => {
     expect(onSend).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="game-lobby"]')).toBeTruthy();
 
-    // Select all required cats (7-player mode needs catSeatsNeeded=6 cats)
-    for (const catId of ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini']) {
-      const toggle = container.querySelector(`[data-testid="cat-toggle-${catId}"]`) as HTMLButtonElement;
+    // Select all required agents (7-player mode needs agentSeatsNeeded=6 agents)
+    for (const agentId of ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini']) {
+      const toggle = container.querySelector(`[data-testid="agent-toggle-${agentId}"]`) as HTMLButtonElement;
       expect(toggle).toBeTruthy();
       act(() => {
         toggle.click();
@@ -352,9 +352,9 @@ describe('game start calls dedicated API (not message pipeline)', () => {
     // Lobby opens, confirm to trigger game API call
     expect(container.querySelector('[data-testid="game-lobby"]')).toBeTruthy();
 
-    // Select all required cats (7-player mode needs catSeatsNeeded=6 cats)
-    for (const catId of ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini']) {
-      const toggle = container.querySelector(`[data-testid="cat-toggle-${catId}"]`) as HTMLButtonElement;
+    // Select all required agents (7-player mode needs agentSeatsNeeded=6 agents)
+    for (const agentId of ['opus', 'sonnet', 'codex', 'gpt52', 'spark', 'gemini']) {
+      const toggle = container.querySelector(`[data-testid="agent-toggle-${agentId}"]`) as HTMLButtonElement;
       expect(toggle).toBeTruthy();
       act(() => {
         toggle.click();

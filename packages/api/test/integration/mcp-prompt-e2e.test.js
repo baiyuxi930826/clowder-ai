@@ -3,18 +3,18 @@
  * 验证: 注入的 skill 引用 + 真实凭证 → 回调端点成功响应
  *
  * 模拟场景: Codex/Gemini 通过 refs/mcp-callbacks.md 获取 curl 模板后，
- * 用 invokeSingleCat 设置的 env vars 构造请求 → 全部 200/正确数据。
+ * 用 invokeSingleAgent 设置的 env vars 构造请求 → 全部 200/正确数据。
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
 
-const { InvocationRegistry } = await import('../../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
-const { MessageStore } = await import('../../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { TaskStore } = await import('../../dist/domains/cats/services/stores/ports/TaskStore.js');
+const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { TaskStore } = await import('../../dist/domains/agents/services/stores/ports/TaskStore.js');
 const { buildMcpCallbackInstructions, needsMcpInjection } = await import(
-  '../../dist/domains/cats/services/agents/invocation/McpPromptInjector.js'
+  '../../dist/domains/agents/services/agents/invocation/McpPromptInjector.js'
 );
 const { callbacksRoutes } = await import('../../dist/routes/callbacks.js');
 
@@ -65,7 +65,7 @@ describe('MCP Prompt Injection E2E', () => {
     // 3. Verify the instructions reference the tool name (skill-based, no inline URLs)
     assert.ok(instructions.includes('post-message'));
 
-    // 4. Create real credentials (same as invokeSingleCat does)
+    // 4. Create real credentials (same as invokeSingleAgent does)
     const { invocationId, callbackToken } = await registry.create('user-1', 'codex', 'thread-e2e');
 
     // 5. Simulate what Codex would do: POST to post-message with env var values
@@ -85,14 +85,14 @@ describe('MCP Prompt Injection E2E', () => {
     const messages = messageStore.getByThread('thread-e2e', 10, 'user-1');
     const codexMsg = messages.find((m) => m.content === 'Hello from Codex via HTTP callback!');
     assert.ok(codexMsg, 'message should be stored in messageStore');
-    assert.equal(codexMsg.catId, 'codex');
+    assert.equal(codexMsg.agentId, 'codex');
   });
 
   test('injected thread-context endpoint succeeds with real credentials', async () => {
     // Pre-populate some messages
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '你好',
       mentions: [],
       timestamp: Date.now(),
@@ -100,7 +100,7 @@ describe('MCP Prompt Injection E2E', () => {
     });
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '你好co-creator',
       mentions: [],
       timestamp: Date.now() + 1,
@@ -150,9 +150,9 @@ describe('MCP Prompt Injection E2E', () => {
     const task = taskStore.create({
       threadId: 'thread-e2e',
       title: '设计图标',
-      why: '暹罗猫负责视觉',
+      why: 'Frontend Designer负责视觉',
       createdBy: 'user',
-      ownerCatId: 'gemini',
+      ownerAgentId: 'gemini',
     });
 
     const instructions = buildMcpCallbackInstructions({});

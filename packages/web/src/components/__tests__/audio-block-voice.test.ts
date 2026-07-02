@@ -8,8 +8,8 @@ import { AudioBlock } from '@/components/rich/AudioBlock';
 
 Object.assign(globalThis as Record<string, unknown>, { React });
 
-function render(block: Parameters<typeof AudioBlock>[0]['block'], catId = 'codex'): string {
-  return renderToStaticMarkup(React.createElement(AudioBlock, { block, catId }));
+function render(block: Parameters<typeof AudioBlock>[0]['block'], agentId = 'codex'): string {
+  return renderToStaticMarkup(React.createElement(AudioBlock, { block, agentId }));
 }
 
 // We test the data-driven logic, not React rendering (no jsdom needed)
@@ -56,7 +56,7 @@ describe('AudioBlock voice message detection', () => {
       kind: 'audio',
       v: 1,
       url: '/api/tts/audio/abc.wav',
-      text: '喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵喵',
+      text: '团队团队团队团队团队团队团队团队团队团队团队团队团队团队团队团队',
     });
 
     // Long transcript should wrap and keep full content visible.

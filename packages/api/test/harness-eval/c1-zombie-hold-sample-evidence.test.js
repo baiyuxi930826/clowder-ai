@@ -31,7 +31,7 @@ function makeSpan({ spanId, traceId = 'trace-1', events = [], parentSpanId } = {
     traceId,
     spanId,
     ...(parentSpanId ? { parentSpanId } : {}),
-    name: 'cat_cafe.hold_ball_callback',
+    name: 'agent_studio.hold_ball_callback',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,

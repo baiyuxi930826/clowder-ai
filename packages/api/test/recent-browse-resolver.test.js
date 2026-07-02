@@ -78,11 +78,11 @@ describe('RecentBrowseResolver (AC-F2)', () => {
 
     const resolver = new RecentBrowseResolver(
       fakeCatalog([
-        { id: 'project:cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:studio', sensitivity: 'internal', kind: 'project' },
         { id: 'global:methods', sensitivity: 'internal', kind: 'global' },
       ]),
       new Map([
-        ['project:cafe', storeA],
+        ['project:studio', storeA],
         ['global:methods', storeB],
       ]),
     );
@@ -95,7 +95,7 @@ describe('RecentBrowseResolver (AC-F2)', () => {
     assert.equal(items[2].anchor, 'F101'); // 09:00Z (next day cutoff)
     // source field populated
     assert.equal(items[0].source, 'global:methods');
-    assert.equal(items[1].source, 'project:cafe');
+    assert.equal(items[1].source, 'project:studio');
   });
 
   test('private collection requires explicit callerCollections include (KD-8 server-side)', async () => {
@@ -111,11 +111,11 @@ describe('RecentBrowseResolver (AC-F2)', () => {
     const resolver = new RecentBrowseResolver(
       fakeCatalog([
         { id: 'world:lexander', sensitivity: 'private', kind: 'world' },
-        { id: 'project:cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:studio', sensitivity: 'internal', kind: 'project' },
       ]),
       new Map([
         ['world:lexander', privateStore],
-        ['project:cafe', publicStore],
+        ['project:studio', publicStore],
       ]),
     );
 
@@ -128,7 +128,7 @@ describe('RecentBrowseResolver (AC-F2)', () => {
     const { items: withCaller } = await resolver.list({
       since: '7d',
       limit: 10,
-      callerCollections: ['world:lexander', 'project:cafe'],
+      callerCollections: ['world:lexander', 'project:studio'],
     });
     assert.equal(withCaller.length, 2);
     assert.ok(withCaller.some((i) => i.anchor === 'world:lexander:dragon'));
@@ -163,8 +163,8 @@ describe('RecentBrowseResolver (AC-F2)', () => {
     };
 
     const resolver = new RecentBrowseResolver(
-      fakeCatalog([{ id: 'project:cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cafe', spyStore]]),
+      fakeCatalog([{ id: 'project:studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:studio', spyStore]]),
     );
 
     await resolver.list({ since: '7d', limit: 5, kinds: ['feature', 'decision'] });
@@ -206,8 +206,8 @@ describe('RecentBrowseResolver (AC-F2)', () => {
     };
 
     const resolver = new RecentBrowseResolver(
-      fakeCatalog([{ id: 'project:cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cafe', spyStore]]),
+      fakeCatalog([{ id: 'project:studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:studio', spyStore]]),
     );
 
     // scope=docs admits ['feature','decision','lesson','plan',...] — `kinds=['feature']`
@@ -238,18 +238,18 @@ describe('RecentBrowseResolver (AC-F2)', () => {
 
     const resolver = new RecentBrowseResolver(
       fakeCatalog([
-        { id: 'project:cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:studio', sensitivity: 'internal', kind: 'project' },
         { id: 'remote:noindex', sensitivity: 'internal', kind: 'remote' },
       ]),
       new Map([
-        ['project:cafe', storeWithDb],
+        ['project:studio', storeWithDb],
         ['remote:noindex', storeWithoutDb],
       ]),
     );
 
     const { items } = await resolver.list({ since: '7d', limit: 10 });
     assert.equal(items.length, 1, 'only the store with getDb contributes');
-    assert.equal(items[0].source, 'project:cafe');
+    assert.equal(items[0].source, 'project:studio');
   });
 
   test('archived collection excluded from recent results (P1-3)', async () => {
@@ -264,11 +264,11 @@ describe('RecentBrowseResolver (AC-F2)', () => {
 
     const resolver = new RecentBrowseResolver(
       fakeCatalog([
-        { id: 'project:cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:studio', sensitivity: 'internal', kind: 'project' },
         { id: 'domain:old', sensitivity: 'internal', kind: 'domain', status: 'archived' },
       ]),
       new Map([
-        ['project:cafe', activeStore],
+        ['project:studio', activeStore],
         ['domain:old', archivedStore],
       ]),
     );

@@ -4,14 +4,14 @@
  * streak = 连续 same-pair（不区分方向）在 pushToWorklist 上的 push 次数。
  * streak >= 2 → warnPingPong
  * streak >= 4 → blockPingPong（不加入 list）
- * 不同 pair 的 push / 第三只猫插入 / resetStreak → 重置为 {new pair, count=1} 或空
+ * 不同 pair 的 push / 第三个智能体插入 / resetStreak → 重置为 {new pair, count=1} 或空
  */
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 async function loadRegistry() {
-  return await import('../dist/domains/cats/services/agents/routing/WorklistRegistry.js');
+  return await import('../dist/domains/agents/services/agents/routing/WorklistRegistry.js');
 }
 
 describe('F167 L1: WorklistRegistry ping-pong streak', () => {
@@ -92,20 +92,20 @@ describe('F167 L1: WorklistRegistry ping-pong streak', () => {
     }
   });
 
-  test('third-cat injection resets streak (A↔B once, then C→A)', async () => {
+  test('third-agent injection resets streak (A↔B once, then C→A)', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await loadRegistry();
-    const threadId = 'test-streak-third-cat';
+    const threadId = 'test-streak-third-agent';
     const entry = registerWorklist(threadId, ['opus'], 10);
     try {
       pushToWorklist(threadId, ['codex'], 'opus'); // {opus,codex}=1
       entry.executedIndex = 1;
       pushToWorklist(threadId, ['opus'], 'codex'); // {opus,codex}=2, warn
-      // Now simulate a third cat (gemini) becoming the current cat via executedIndex advance
+      // Now simulate a third agent (gemini) becoming the current agent via executedIndex advance
       entry.list.push('gemini');
       entry.executedIndex = 3; // gemini now current — but we're skipping to show insertion
-      // Actually: third cat enters via being caller — gemini→opus is a different pair
+      // Actually: third agent enters via being caller — gemini→opus is a different pair
       const result = pushToWorklist(threadId, ['opus'], 'gemini');
-      assert.ok(!result.warnPingPong, 'third-cat caller must reset streak');
+      assert.ok(!result.warnPingPong, 'third-agent caller must reset streak');
       assert.equal(entry.streakPair.count, 1);
     } finally {
       unregisterWorklist(threadId, entry);
@@ -128,7 +128,7 @@ describe('F167 L1: WorklistRegistry ping-pong streak', () => {
     }
   });
 
-  test('multi-target push (cats.length > 1) does not increment streak', async () => {
+  test('multi-target push (agents.length > 1) does not increment streak', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await loadRegistry();
     const threadId = 'test-streak-multi-target';
     const entry = registerWorklist(threadId, ['opus'], 10);
@@ -145,7 +145,7 @@ describe('F167 L1: WorklistRegistry ping-pong streak', () => {
     }
   });
 
-  test('push without callerCatId does not update streak (initial user→cat routing)', async () => {
+  test('push without callerAgentId does not update streak (initial user→agent routing)', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await loadRegistry();
     const threadId = 'test-streak-no-caller';
     const entry = registerWorklist(threadId, ['opus'], 10);
@@ -162,25 +162,25 @@ describe('F167 L1: WorklistRegistry ping-pong streak', () => {
 /**
  * F167 Phase D: isSubstantiveTool — tool_call 作为"干活"的客观信号。
  *
- * 黑名单：cat_cafe_post_message / cat_cafe_multi_mention / cat_cafe_hold_ball
+ * 黑名单：agent_studio_post_message / agent_studio_multi_mention / agent_studio_hold_ball
  * 这三个是路由/持球本身（传球/持球工具），不算工作证据。
  * 其他所有 tool（文件 I/O、MCP task、search、git 等）都算实质工作。
  *
- * 兼容 provider 前缀（mcp__cat-cafe__*）— substring 匹配。
+ * 兼容 provider 前缀（mcp__agent-studio__*）— substring 匹配。
  */
 describe('F167 Phase D: isSubstantiveTool helper', () => {
   test('routing tools (post_message / multi_mention / hold_ball) are NOT substantive', async () => {
     const { isSubstantiveTool } = await loadRegistry();
-    assert.equal(isSubstantiveTool('cat_cafe_post_message'), false);
-    assert.equal(isSubstantiveTool('cat_cafe_multi_mention'), false);
-    assert.equal(isSubstantiveTool('cat_cafe_hold_ball'), false);
+    assert.equal(isSubstantiveTool('agent_studio_post_message'), false);
+    assert.equal(isSubstantiveTool('agent_studio_multi_mention'), false);
+    assert.equal(isSubstantiveTool('agent_studio_hold_ball'), false);
   });
 
   test('provider-prefixed routing tools are also NOT substantive', async () => {
     const { isSubstantiveTool } = await loadRegistry();
-    assert.equal(isSubstantiveTool('mcp__cat-cafe__cat_cafe_post_message'), false);
-    assert.equal(isSubstantiveTool('mcp__cat-cafe__cat_cafe_multi_mention'), false);
-    assert.equal(isSubstantiveTool('mcp__cat-cafe__cat_cafe_hold_ball'), false);
+    assert.equal(isSubstantiveTool('mcp__agent-studio__agent_studio_post_message'), false);
+    assert.equal(isSubstantiveTool('mcp__agent-studio__agent_studio_multi_mention'), false);
+    assert.equal(isSubstantiveTool('mcp__agent-studio__agent_studio_hold_ball'), false);
   });
 
   test('file/search/task tools are substantive (evidence of real work)', async () => {
@@ -190,9 +190,9 @@ describe('F167 Phase D: isSubstantiveTool helper', () => {
     assert.equal(isSubstantiveTool('Write'), true);
     assert.equal(isSubstantiveTool('Grep'), true);
     assert.equal(isSubstantiveTool('Bash'), true);
-    assert.equal(isSubstantiveTool('cat_cafe_update_task'), true);
-    assert.equal(isSubstantiveTool('cat_cafe_search_evidence'), true);
-    assert.equal(isSubstantiveTool('cat_cafe_create_task'), true);
+    assert.equal(isSubstantiveTool('agent_studio_update_task'), true);
+    assert.equal(isSubstantiveTool('agent_studio_search_evidence'), true);
+    assert.equal(isSubstantiveTool('agent_studio_create_task'), true);
   });
 
   test('empty string returns false (defensive)', async () => {
@@ -204,7 +204,7 @@ describe('F167 Phase D: isSubstantiveTool helper', () => {
 /**
  * F167 Phase D: updateStreakOnPush with callerActivity.
  *
- * streak 累加条件从"同 pair 连续次数"升级为"同 pair + 猫没干实质活 + 内容短"。
+ * streak 累加条件从"同 pair 连续次数"升级为"同 pair + 智能体没干实质活 + 内容短"。
  * 客观坐标系：
  *   - hadSubstantiveToolCall=true   → 干活（豁免）
  *   - outputLength > OUTPUT_LEN_T(200) → 讨论/设计（豁免）
@@ -294,7 +294,7 @@ describe('F167 Phase D: updateStreakOnPush with callerActivity', () => {
 
   test('P1 (cloud Codex review): substantive streak-reset requires actual enqueue — dedup skip must NOT reset', async () => {
     // Reward-hack vector cloud Codex flagged: a long-content callback that
-    // targets a cat ALREADY pending in the worklist would still reset a
+    // targets a agent ALREADY pending in the worklist would still reset a
     // near-blocked streak to 1 via isSubstantiveActivity, even though nothing
     // was actually enqueued. Fix: streak updates only fire on actual push.
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await loadRegistry();
@@ -302,7 +302,7 @@ describe('F167 Phase D: updateStreakOnPush with callerActivity', () => {
     const entry = registerWorklist(threadId, ['opus'], 10);
     try {
       // Preload streak=3 (pure inertia). Advance executedIndex after each push
-      // so caller_mismatch guard passes on the next iteration (current cat = caller).
+      // so caller_mismatch guard passes on the next iteration (current agent = caller).
       const inertia = { hadSubstantiveToolCall: false, outputLength: 30 };
       pushToWorklist(threadId, ['codex'], 'opus', undefined, undefined, inertia);
       entry.executedIndex = 1; // current = 'codex'
@@ -311,7 +311,7 @@ describe('F167 Phase D: updateStreakOnPush with callerActivity', () => {
       pushToWorklist(threadId, ['codex'], 'opus', undefined, undefined, inertia);
       entry.executedIndex = 3; // current = 'codex' (matches next caller)
       assert.equal(entry.streakPair.count, 3, 'precondition: streak=3');
-      assert.equal(entry.list[entry.executedIndex], 'codex', 'precondition: current cat is codex');
+      assert.equal(entry.list[entry.executedIndex], 'codex', 'precondition: current agent is codex');
 
       // Inject duplicate 'opus' into pending tail so dedup will skip.
       entry.list.push('opus'); // list=[opus, codex, opus, codex, opus]; pending tail=[codex, opus]

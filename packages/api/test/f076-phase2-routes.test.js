@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
 
-const H = { 'x-cat-cafe-user': 'user1' };
+const H = { 'x-agent-studio-user': 'user1' };
 
 /** Helper: create a project and return its id */
 async function createProject(app, headers = H) {
@@ -37,7 +37,7 @@ describe('F076 Phase 2: Intent Card + Risk Detection Routes', () => {
     const { ExternalProjectStore } = await import('../dist/domains/projects/external-project-store.js');
     const { IntentCardStore } = await import('../dist/domains/projects/intent-card-store.js');
     const { NeedAuditFrameStore } = await import('../dist/domains/projects/need-audit-frame-store.js');
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { externalProjectRoutes } = await import('../dist/routes/external-projects.js');
     const { intentCardRoutes } = await import('../dist/routes/intent-card-routes.js');
 
@@ -134,7 +134,7 @@ describe('F076 Phase 2: Intent Card + Risk Detection Routes', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/external-projects/${projectId}/risk-summary`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -148,7 +148,7 @@ describe('F076 Phase 2: Resolution Routes', () => {
   beforeEach(async () => {
     const { ExternalProjectStore } = await import('../dist/domains/projects/external-project-store.js');
     const { NeedAuditFrameStore } = await import('../dist/domains/projects/need-audit-frame-store.js');
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { ResolutionStore } = await import('../dist/domains/projects/resolution-store.js');
     const { externalProjectRoutes } = await import('../dist/routes/external-projects.js');
     const { resolutionRoutes } = await import('../dist/routes/resolution-routes.js');
@@ -328,7 +328,7 @@ describe('F076 Phase 2: Resolution Routes', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/external-projects/${projectId}/resolutions`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -342,7 +342,7 @@ describe('F076 Phase 2: Slice Routes', () => {
   beforeEach(async () => {
     const { ExternalProjectStore } = await import('../dist/domains/projects/external-project-store.js');
     const { NeedAuditFrameStore } = await import('../dist/domains/projects/need-audit-frame-store.js');
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { SliceStore } = await import('../dist/domains/projects/slice-store.js');
     const { externalProjectRoutes } = await import('../dist/routes/external-projects.js');
     const { sliceRoutes } = await import('../dist/routes/slice-routes.js');
@@ -556,7 +556,7 @@ describe('F076 Phase 2: Slice Routes', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/external-projects/${projectId}/slices`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -630,7 +630,7 @@ describe('F076 Phase 2: Reflux Pattern Routes', () => {
   beforeEach(async () => {
     const { ExternalProjectStore } = await import('../dist/domains/projects/external-project-store.js');
     const { NeedAuditFrameStore } = await import('../dist/domains/projects/need-audit-frame-store.js');
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     const { RefluxPatternStore } = await import('../dist/domains/projects/reflux-pattern-store.js');
     const { externalProjectRoutes } = await import('../dist/routes/external-projects.js');
     const { refluxRoutes } = await import('../dist/routes/reflux-routes.js');
@@ -759,7 +759,7 @@ describe('F076 Phase 2: Reflux Pattern Routes', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/external-projects/${projectId}/reflux-patterns`,
-      headers: { 'x-cat-cafe-user': 'other' },
+      headers: { 'x-agent-studio-user': 'other' },
     });
     assert.equal(res.statusCode, 404);
   });

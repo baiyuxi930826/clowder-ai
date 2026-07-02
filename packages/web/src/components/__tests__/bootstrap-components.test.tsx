@@ -181,7 +181,7 @@ describe('BootstrapPromptCard', () => {
     expect(html).toContain('数据安全');
   });
 
-  it('uses cafe semantic color classes', () => {
+  it('uses studio semantic color classes', () => {
     const html = renderToStaticMarkup(
       <BootstrapPromptCard
         indexState={missingState}
@@ -191,8 +191,8 @@ describe('BootstrapPromptCard', () => {
         onSnooze={() => {}}
       />,
     );
-    expect(html).toContain('cafe-accent');
-    expect(html).toContain('cafe-surface');
+    expect(html).toContain('studio-accent');
+    expect(html).toContain('studio-surface');
   });
 });
 
@@ -222,9 +222,9 @@ describe('BootstrapProgressPill', () => {
     expect(html).toContain('5 / 20 文档');
   });
 
-  it('uses cafe semantic colors', () => {
+  it('uses studio semantic colors', () => {
     const html = renderToStaticMarkup(<BootstrapProgressPill progress={scanningProgress} />);
-    expect(html).toContain('cafe-accent');
+    expect(html).toContain('studio-accent');
   });
 });
 

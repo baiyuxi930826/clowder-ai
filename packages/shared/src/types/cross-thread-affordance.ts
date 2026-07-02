@@ -7,7 +7,7 @@
  * - E4 feat_index owner enrichment
  *
  * All three subsystems share the same SuggestedCrossPostAction shape
- * so cats see a consistent prompt regardless of which tool surfaces it.
+ * so agents see a consistent prompt regardless of which tool surfaces it.
  */
 
 export type SuggestedCrossPostActionSource = 'dispatch_gate' | 'search_evidence' | 'list_recent' | 'feat_index';
@@ -20,8 +20,8 @@ export interface SuggestedCrossPostAction {
   readonly type: 'cross_post';
   readonly threadId?: string;
   readonly featureId?: string;
-  readonly ownerCatId?: string;
-  readonly targetCats?: readonly string[];
+  readonly ownerAgentId?: string;
+  readonly targetAgents?: readonly string[];
   readonly reason?: string;
   /** Which tool/subsystem produced this suggestion */
   readonly source: SuggestedCrossPostActionSource;
@@ -29,10 +29,10 @@ export interface SuggestedCrossPostAction {
 
 /**
  * Dispatch gate state for cross-feature tasks (E1).
- * - 'missing': external F-ID detected but cat didn't provide gate decision
+ * - 'missing': external F-ID detected but agent didn't provide gate decision
  *   (persisted for later list_tasks highlighting)
- * - 'dispatched': cat confirmed the info was cross-posted to the owning thread
- * - 'not_dispatched': cat explicitly decided not to dispatch (must provide reason)
+ * - 'dispatched': agent confirmed the info was cross-posted to the owning thread
+ * - 'not_dispatched': agent explicitly decided not to dispatch (must provide reason)
  */
 export interface DispatchGateState {
   readonly status: 'missing' | 'dispatched' | 'not_dispatched';

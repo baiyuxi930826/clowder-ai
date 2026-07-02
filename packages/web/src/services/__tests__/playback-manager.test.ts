@@ -69,7 +69,7 @@ function makeCallbacks(): PlaybackManagerCallbacks & { states: PlaybackManagerSt
 }
 
 function streamStart(invocationId = 'inv-1') {
-  return { type: 'voice_stream_start' as const, invocationId, threadId: 't1', catId: 'opus' };
+  return { type: 'voice_stream_start' as const, invocationId, threadId: 't1', agentId: 'opus' };
 }
 
 function chunk(invocationId = 'inv-1', index = 0) {
@@ -77,7 +77,7 @@ function chunk(invocationId = 'inv-1', index = 0) {
     type: 'voice_chunk' as const,
     invocationId,
     threadId: 't1',
-    catId: 'opus',
+    agentId: 'opus',
     audioBase64: 'AAAA',
     index,
     format: 'mp3',

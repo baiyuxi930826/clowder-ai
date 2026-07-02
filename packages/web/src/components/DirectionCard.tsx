@@ -27,7 +27,7 @@ interface RouteRecommendation {
 }
 
 interface TriageEntry {
-  catId: string;
+  agentId: string;
   verdict: 'WELCOME' | 'NEEDS-DISCUSSION' | 'POLITELY-DECLINE';
   questions: QuestionResult[];
   authoredByRole?: string;
@@ -86,7 +86,7 @@ function QuestionGrid({ questions }: { questions: QuestionResult[] }) {
         const style = Q_STYLES[q.result] ?? Q_STYLES.UNKNOWN;
         return (
           <div key={q.id} data-testid={`q-${q.id}`} className={`text-center py-1 rounded ${style.bg}`}>
-            <span className="block text-micro text-cafe-muted">{Q_LABELS[q.id] ?? q.id}</span>
+            <span className="block text-micro text-studio-muted">{Q_LABELS[q.id] ?? q.id}</span>
             <span className={`text-micro font-semibold ${style.text}`}>{q.result}</span>
           </div>
         );
@@ -99,12 +99,12 @@ function EvidenceRefs({ refs }: { refs: string[] }) {
   if (refs.length === 0) return null;
   return (
     <div className="mb-2">
-      <div className="text-micro font-semibold text-cafe-muted uppercase tracking-wider mb-1">Evidence</div>
+      <div className="text-micro font-semibold text-studio-muted uppercase tracking-wider mb-1">Evidence</div>
       <div className="flex flex-wrap gap-1">
         {refs.map((ref) => (
           <span
             key={ref}
-            className="text-micro px-1.5 py-0.5 rounded bg-cafe-surface-sunken text-cafe-secondary border border-cafe-subtle/30 flex items-center gap-1"
+            className="text-micro px-1.5 py-0.5 rounded bg-studio-surface-sunken text-studio-secondary border border-studio-subtle/30 flex items-center gap-1"
           >
             <DocIcon />
             {ref}
@@ -151,12 +151,12 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
   const verdict = narratorEntry.verdict;
   const verdictStyle = VERDICT_STYLES[verdict] ?? VERDICT_STYLES.WELCOME;
   const isDecline = verdict === 'POLITELY-DECLINE';
-  const borderColor = isDecline ? 'border-l-red-500' : 'border-l-cafe-accent';
+  const borderColor = isDecline ? 'border-l-red-500' : 'border-l-studio-accent';
 
   return (
     <div
       data-testid={`direction-card-${issueId}`}
-      className={`mx-3 mb-2 bg-cafe-surface-canvas border border-cafe-subtle/40 ${borderColor} border-l-[3px] rounded-lg p-3 shadow-sm animate-in fade-in slide-in-from-top-1 duration-200`}
+      className={`mx-3 mb-2 bg-studio-surface-canvas border border-studio-subtle/40 ${borderColor} border-l-[3px] rounded-lg p-3 shadow-sm animate-in fade-in slide-in-from-top-1 duration-200`}
     >
       {/* Header: badges */}
       <div className="flex items-center gap-2 mb-2">
@@ -171,7 +171,7 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
 
       {/* Narrative */}
       {narratorEntry.narrative && (
-        <div className="text-xs text-cafe-text leading-relaxed mb-2 p-2 bg-cafe-surface-elevated rounded border border-cafe-subtle/20">
+        <div className="text-xs text-studio-text leading-relaxed mb-2 p-2 bg-studio-surface-elevated rounded border border-studio-subtle/20">
           {narratorEntry.narrative}
         </div>
       )}
@@ -184,9 +184,9 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
 
       {/* Route recommendation + role dropdown */}
       {routeRec && (
-        <div className="flex items-center gap-2 p-2 bg-cafe-surface-sunken rounded border border-cafe-subtle/20 mb-2">
-          <span className="text-micro font-semibold text-cafe-muted whitespace-nowrap">Route</span>
-          <span className="text-xs font-medium text-cafe-interactive flex items-center gap-1">
+        <div className="flex items-center gap-2 p-2 bg-studio-surface-sunken rounded border border-studio-subtle/20 mb-2">
+          <span className="text-micro font-semibold text-studio-muted whitespace-nowrap">Route</span>
+          <span className="text-xs font-medium text-studio-interactive flex items-center gap-1">
             {routeRec.kind === 'existing-thread' && (
               <>
                 <ArrowIcon />
@@ -207,13 +207,13 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
             )}
           </span>
           <span className="flex-1" />
-          <span className="text-micro font-semibold text-cafe-muted">Role</span>
+          <span className="text-micro font-semibold text-studio-muted">Role</span>
           <select
             data-testid={`role-select-${issueId}`}
             defaultValue={narratorEntry.recommendedOwnerRole ?? 'case-owner'}
             disabled
             title="Role assignment — Phase D"
-            className="text-micro px-1.5 py-1 rounded border border-cafe-subtle/30 bg-cafe-surface-canvas text-cafe-secondary disabled:opacity-50"
+            className="text-micro px-1.5 py-1 rounded border border-studio-subtle/30 bg-studio-surface-canvas text-studio-secondary disabled:opacity-50"
           >
             {ROLE_OPTIONS.map((role) => (
               <option key={role} value={role}>
@@ -233,7 +233,7 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
               data-testid={`btn-decline-${issueId}`}
               disabled={resolving}
               onClick={() => handleResolve('declined')}
-              className="text-micro font-semibold px-3 py-1.5 rounded border border-red-500/30 text-red-600 dark:text-red-400 bg-cafe-surface-canvas hover:border-red-500 transition-colors flex items-center gap-1 disabled:opacity-50"
+              className="text-micro font-semibold px-3 py-1.5 rounded border border-red-500/30 text-red-600 dark:text-red-400 bg-studio-surface-canvas hover:border-red-500 transition-colors flex items-center gap-1 disabled:opacity-50"
             >
               <XIcon />
               Decline
@@ -243,7 +243,7 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
               data-testid={`btn-discuss-${issueId}`}
               disabled
               title="Discuss workflow — Phase D"
-              className="text-micro font-semibold px-3 py-1.5 rounded border border-amber-500/30 text-amber-600 dark:text-amber-400 bg-cafe-surface-canvas transition-colors flex items-center gap-1 disabled:opacity-50"
+              className="text-micro font-semibold px-3 py-1.5 rounded border border-amber-500/30 text-amber-600 dark:text-amber-400 bg-studio-surface-canvas transition-colors flex items-center gap-1 disabled:opacity-50"
             >
               <ChatIcon />
               Discuss
@@ -254,7 +254,7 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
               data-testid={`btn-override-accept-${issueId}`}
               disabled={resolving}
               onClick={() => handleResolve('accepted')}
-              className="text-micro font-semibold px-3 py-1.5 rounded border border-transparent text-green-600/40 dark:text-green-400/40 bg-cafe-surface-canvas hover:text-green-600 hover:border-green-500/30 transition-colors flex items-center gap-1 disabled:opacity-50"
+              className="text-micro font-semibold px-3 py-1.5 rounded border border-transparent text-green-600/40 dark:text-green-400/40 bg-studio-surface-canvas hover:text-green-600 hover:border-green-500/30 transition-colors flex items-center gap-1 disabled:opacity-50"
             >
               <CheckIcon />
               Override: Accept
@@ -277,7 +277,7 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
               data-testid={`btn-discuss-${issueId}`}
               disabled
               title="Discuss workflow — Phase D"
-              className="text-micro font-semibold px-3 py-1.5 rounded border border-amber-500/30 text-amber-600 dark:text-amber-400 bg-cafe-surface-canvas transition-colors flex items-center gap-1 disabled:opacity-50"
+              className="text-micro font-semibold px-3 py-1.5 rounded border border-amber-500/30 text-amber-600 dark:text-amber-400 bg-studio-surface-canvas transition-colors flex items-center gap-1 disabled:opacity-50"
             >
               <ChatIcon />
               Discuss
@@ -287,7 +287,7 @@ export function DirectionCard({ issueId, directionCard, onResolve }: DirectionCa
               data-testid={`btn-decline-${issueId}`}
               disabled={resolving}
               onClick={() => handleResolve('declined')}
-              className="text-micro font-semibold px-3 py-1.5 rounded border border-cafe-subtle/30 text-cafe-muted bg-cafe-surface-canvas hover:border-red-500/30 hover:text-red-600 transition-colors flex items-center gap-1 disabled:opacity-50"
+              className="text-micro font-semibold px-3 py-1.5 rounded border border-studio-subtle/30 text-studio-muted bg-studio-surface-canvas hover:border-red-500/30 hover:text-red-600 transition-colors flex items-center gap-1 disabled:opacity-50"
             >
               <XIcon />
               Decline

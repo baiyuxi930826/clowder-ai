@@ -15,7 +15,7 @@ created: 2026-02-26
 - 2026-02-14 operator提议
 
 ## What
-- **F26**: ✅ f59740f + R1 fix 70e8321, PR #6. RightStatusPanel active/history 分区 + CatTaskProgress checklist + invoke-single-cat task 提取. 计划: 2026-02-14-ui-dashboard-upgrade.md
+- **F26**: ✅ f59740f + R1 fix 70e8321, PR #6. RightStatusPanel active/history 分区 + CatTaskProgress checklist + invoke-single-agent task 提取. 计划: 2026-02-14-ui-dashboard-upgrade.md
 
 ## Acceptance Criteria
 - [x] AC-A1: 本文档已补齐模板核心结构（Status/Why/What/Dependencies/Risk/Timeline）。

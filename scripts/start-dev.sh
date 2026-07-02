@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Clowder AI 启动脚本（底层实现）
+# Baiyuxi Agent Studio 启动脚本（底层实现）
 # 用户入口:
 #   pnpm start                        — runtime worktree 稳定启动（由 runtime-worktree.sh 注入 --prod-web）
 #   pnpm start:direct                 — 当前目录稳定启动（package.json 注入 --prod-web + --profile=opensource + 非 watch API + 优先当前 .env 端口）
@@ -12,7 +12,7 @@
 #   ./scripts/start-dev.sh --quick    — 仅跳过重复构建；不改变 dev/prod 模式
 #   ./scripts/start-dev.sh --memory   — 使用内存存储 (重启丢数据)
 #   ./scripts/start-dev.sh --no-redis — 同 --memory
-#   ./scripts/start-dev.sh --daemon   — 后台运行 (日志输出到 cat-cafe-daemon.log)
+#   ./scripts/start-dev.sh --daemon   — 后台运行 (日志输出到 agent-studio-daemon.log)
 #   ./scripts/start-dev.sh --stop     — 停止后台 daemon
 #   ./scripts/start-dev.sh --status   — 查看 daemon 状态
 #   ./scripts/start-dev.sh --profile=dev          — 家里开发默认值 (proxy ON, sidecar ON)
@@ -38,10 +38,10 @@
 # Redis 数据目录 (可通过 env 覆盖):
 #   REDIS_PORT=6399
 #   REDIS_PROFILE=dev
-#   REDIS_DATA_DIR=~/.cat-cafe/redis-dev
-#   REDIS_BACKUP_DIR=~/.cat-cafe/redis-backups/dev
+#   REDIS_DATA_DIR=~/.agent-studio/redis-dev
+#   REDIS_BACKUP_DIR=~/.agent-studio/redis-backups/dev
 # Parallel 本地实例若仅改 REDIS_PORT，默认会自动隔离到独立目录:
-#   REDIS_PORT=6389 -> ~/.cat-cafe/redis-dev-6389
+#   REDIS_PORT=6389 -> ~/.agent-studio/redis-dev-6389
 
 set -e
 set -o pipefail
@@ -56,7 +56,7 @@ source "$SCRIPT_DIR/lib/redis-rdb-first.sh"
 source "$SCRIPT_DIR/download-source-overrides.sh"
 cd "$PROJECT_DIR"
 
-echo "🐱 Clowder AI 启动"
+echo "▶ Baiyuxi Agent Studio 启动"
 echo "================"
 
 # 颜色定义
@@ -94,7 +94,7 @@ done
 #     默认模式: CLI env > .env.local > .env（CLI 值在 source 后恢复）
 #     RESPECT_DOTENV_PORTS 模式: .env.local > .env（CLI 端口值不恢复）
 #   对于其他键: .env.local > .env（无 CLI 恢复机制）
-#   例外：CAT_CAFE_PROVISION_GLOBAL_SIDECAR 是 machine-global sidecar
+#   例外：AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR 是 machine-global sidecar
 #   owner marker，只能来自 wrapper/CLI 环境；dotenv 不得授予 ownership。
 #   安全注意: .env.local 全量 source，不再限于 DARE 白名单。
 CLI_FRONTEND_PORT_OVERRIDE="${FRONTEND_PORT-}"
@@ -108,14 +108,14 @@ CLI_ANTHROPIC_PROXY_PORT_OVERRIDE="${ANTHROPIC_PROXY_PORT-}"
 CLI_WHISPER_PORT_OVERRIDE="${WHISPER_PORT-}"
 CLI_TTS_PORT_OVERRIDE="${TTS_PORT-}"
 CLI_LLM_POSTPROCESS_PORT_OVERRIDE="${LLM_POSTPROCESS_PORT-}"
-CLI_CAT_CAFE_PROVISION_GLOBAL_SIDECAR_OVERRIDE="${CAT_CAFE_PROVISION_GLOBAL_SIDECAR-}"
+CLI_AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR_OVERRIDE="${AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR-}"
 
 clear_inherited_profile_env() {
-    [ "${CAT_CAFE_STRICT_PROFILE_DEFAULTS:-0}" = "1" ] || return 0
+    [ "${AGENT_STUDIO_STRICT_PROFILE_DEFAULTS:-0}" = "1" ] || return 0
     [ -n "$PROFILE" ] || return 0
 
     # Public direct-launch wrappers should honor the requested profile rather
-    # than ambient Clowder AI shell exports leaked from another checkout.
+    # than ambient Baiyuxi Agent Studio shell exports leaked from another checkout.
     unset ANTHROPIC_PROXY_ENABLED ASR_ENABLED TTS_ENABLED LLM_POSTPROCESS_ENABLED EMBED_ENABLED AUDIO_SERVICE_ENABLED
     unset MESSAGE_TTL_SECONDS THREAD_TTL_SECONDS TASK_TTL_SECONDS SUMMARY_TTL_SECONDS
     unset REDIS_PROFILE
@@ -135,7 +135,7 @@ if [ -f .env.local ]; then
     set +a
 fi
 
-PREFER_DOTENV_PORTS="${CAT_CAFE_RESPECT_DOTENV_PORTS:-0}"
+PREFER_DOTENV_PORTS="${AGENT_STUDIO_RESPECT_DOTENV_PORTS:-0}"
 
 restore_cli_override() {
     local name="$1"
@@ -158,16 +158,16 @@ if [ "$PREFER_DOTENV_PORTS" != "1" ]; then
     restore_cli_override "LLM_POSTPROCESS_PORT" "$CLI_LLM_POSTPROCESS_PORT_OVERRIDE"
 fi
 
-if [ -n "$CLI_CAT_CAFE_PROVISION_GLOBAL_SIDECAR_OVERRIDE" ]; then
-    export CAT_CAFE_PROVISION_GLOBAL_SIDECAR="$CLI_CAT_CAFE_PROVISION_GLOBAL_SIDECAR_OVERRIDE"
+if [ -n "$CLI_AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR_OVERRIDE" ]; then
+    export AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR="$CLI_AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR_OVERRIDE"
 else
-    unset CAT_CAFE_PROVISION_GLOBAL_SIDECAR
+    unset AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR
 fi
 
 # === F182 大赛 / 多 worktree 并发：WORKTREE_PORT_OFFSET 派生 + 主动覆盖 ===
-# 砚砚 review: cat-cafe/docs/plans/2026-04-30-worktree-port-offset.md
+# 砚砚 review: agent-studio/docs/plans/2026-04-30-worktree-port-offset.md
 # OFFSET 非 0 时主动覆盖（不是检查）：
-#   - 端口派生值优先级高于 .env.local + CAT_CAFE_RESPECT_DOTENV_PORTS
+#   - 端口派生值优先级高于 .env.local + AGENT_STUDIO_RESPECT_DOTENV_PORTS
 #   - Sidecar **强制 export 0**（不依赖用户配置 — 否则 profile=dev 会重置回 1，砚砚 review P1-1）
 #   - REDIS_DATA_DIR / REDIS_BACKUP_DIR **unset** 让后续 default_redis_*_dir 用新 port 重派生（P1-2）
 apply_worktree_port_offset() {
@@ -186,14 +186,14 @@ apply_worktree_port_offset() {
     derive_stderr_file="$(mktemp "${TMPDIR:-/tmp}/derive-worktree-ports.XXXXXX")"
     if ! derive_stdout="$(node "$script_dir/derive-worktree-ports.mjs" "$offset" 2>"$derive_stderr_file")"; then
         local derive_stderr
-        derive_stderr="$(cat "$derive_stderr_file")"
+        derive_stderr="$(sed -n '1,$p' "$derive_stderr_file")"
         rm -f "$derive_stderr_file"
         echo "[start-dev] WORKTREE_PORT_OFFSET=$offset 派生失败: ${derive_stderr:-<no stderr>}" >&2
         exit 2
     fi
     # 透传 stderr（Node warning 等让用户看见，但不进 eval）
     if [ -s "$derive_stderr_file" ]; then
-        cat "$derive_stderr_file" >&2
+        sed -n '1,$p' "$derive_stderr_file" >&2
     fi
     rm -f "$derive_stderr_file"
 
@@ -410,11 +410,11 @@ if [ "${ASR_ENABLED:-0}" = "1" ] || [ "${TTS_ENABLED:-0}" = "1" ] \
    || [ "${AUDIO_SERVICE_ENABLED:-0}" = "1" ]; then
     echo "[start-dev] *_ENABLED detected — transferring to API service flags; sidecar lifecycle is owned by the API startup reconciler."
 fi
-preserve_explicit_service_flag_for_api "ASR_ENABLED" "CAT_CAFE_SERVICE_ASR_ENABLED"
-preserve_explicit_service_flag_for_api "TTS_ENABLED" "CAT_CAFE_SERVICE_TTS_ENABLED"
-preserve_explicit_service_flag_for_api "LLM_POSTPROCESS_ENABLED" "CAT_CAFE_SERVICE_LLM_POSTPROCESS_ENABLED"
-preserve_explicit_service_flag_for_api "EMBED_ENABLED" "CAT_CAFE_SERVICE_EMBED_ENABLED"
-preserve_explicit_service_flag_for_api "AUDIO_SERVICE_ENABLED" "CAT_CAFE_SERVICE_AUDIO_ENABLED"
+preserve_explicit_service_flag_for_api "ASR_ENABLED" "AGENT_STUDIO_SERVICE_ASR_ENABLED"
+preserve_explicit_service_flag_for_api "TTS_ENABLED" "AGENT_STUDIO_SERVICE_TTS_ENABLED"
+preserve_explicit_service_flag_for_api "LLM_POSTPROCESS_ENABLED" "AGENT_STUDIO_SERVICE_LLM_POSTPROCESS_ENABLED"
+preserve_explicit_service_flag_for_api "EMBED_ENABLED" "AGENT_STUDIO_SERVICE_EMBED_ENABLED"
+preserve_explicit_service_flag_for_api "AUDIO_SERVICE_ENABLED" "AGENT_STUDIO_SERVICE_AUDIO_ENABLED"
 ASR_ENABLED=0
 TTS_ENABLED=0
 LLM_POSTPROCESS_ENABLED=0
@@ -435,13 +435,13 @@ default_redis_storage_key() {
 default_redis_data_dir() {
     local key
     key=$(default_redis_storage_key "${1:-$REDIS_PROFILE}" "${2:-$REDIS_PORT}")
-    printf '%s/.cat-cafe/redis-%s' "$HOME" "$key"
+    printf '%s/.agent-studio/redis-%s' "$HOME" "$key"
 }
 
 default_redis_backup_dir() {
     local key
     key=$(default_redis_storage_key "${1:-$REDIS_PROFILE}" "${2:-$REDIS_PORT}")
-    printf '%s/.cat-cafe/redis-backups/%s' "$HOME" "$key"
+    printf '%s/.agent-studio/redis-backups/%s' "$HOME" "$key"
 }
 
 REDIS_STORAGE_KEY=$(default_redis_storage_key "$REDIS_PROFILE" "$REDIS_PORT")
@@ -466,10 +466,10 @@ REDIS_LOGFILE="${REDIS_DATA_DIR}/redis-${REDIS_PORT}.log"
 STARTED_REDIS=false
 CLEANUP_RUNNING=false
 MANAGED_PIDS=()
-DAEMON_STATE_DIR="${HOME}/.cat-cafe"
+DAEMON_STATE_DIR="${HOME}/.agent-studio"
 DAEMON_PID_FILE="${DAEMON_STATE_DIR}/daemon.pid"
 DAEMON_LOG_PATH_FILE="${DAEMON_STATE_DIR}/daemon.log-path"
-DAEMON_LOG_FILE="${PROJECT_DIR}/cat-cafe-daemon.log"
+DAEMON_LOG_FILE="${PROJECT_DIR}/agent-studio-daemon.log"
 
 export MESSAGE_TTL_SECONDS THREAD_TTL_SECONDS TASK_TTL_SECONDS SUMMARY_TTL_SECONDS
 
@@ -613,8 +613,8 @@ guard_port_kill_ownership() {
 
     [ "${#foreign[@]}" -eq 0 ] && return 0
 
-    if [ "${CAT_CAFE_RUNTIME_RESTART_OK:-0}" = "1" ]; then
-        echo -e "${YELLOW}  ⚠ 端口 $port ($name) 存在跨 worktree 占用；CAT_CAFE_RUNTIME_RESTART_OK=1，继续强制释放。${NC}"
+    if [ "${AGENT_STUDIO_RUNTIME_RESTART_OK:-0}" = "1" ]; then
+        echo -e "${YELLOW}  ⚠ 端口 $port ($name) 存在跨 worktree 占用；AGENT_STUDIO_RUNTIME_RESTART_OK=1，继续强制释放。${NC}"
         return 0
     fi
 
@@ -623,7 +623,7 @@ guard_port_kill_ownership() {
         echo "    - $entry"
     done
     echo "  为避免误杀 runtime/alpha，请改用隔离端口（例如 3201/3202）或显式授权："
-    echo "    CAT_CAFE_RUNTIME_RESTART_OK=1 pnpm dev:direct"
+    echo "    AGENT_STUDIO_RUNTIME_RESTART_OK=1 pnpm dev:direct"
     return 1
 }
 
@@ -798,7 +798,7 @@ api_launch_command() {
     if [ "$DEBUG_MODE" = true ]; then
         env_prefix="${env_prefix}LOG_LEVEL=debug "
     fi
-    if [ "${CAT_CAFE_DIRECT_NO_WATCH:-0}" = "1" ]; then
+    if [ "${AGENT_STUDIO_DIRECT_NO_WATCH:-0}" = "1" ]; then
         printf '%s' "cd packages/api && exec env ${env_prefix}pnpm run start"
     else
         printf '%s' "cd packages/api && exec env ${env_prefix}pnpm run dev"
@@ -896,7 +896,7 @@ file_mtime_epoch() {
 }
 
 maybe_quarantine_stale_aof_dir() {
-    [ "${CAT_CAFE_DISABLE_STALE_AOF_GUARD:-0}" = "1" ] && return 0
+    [ "${AGENT_STUDIO_DISABLE_STALE_AOF_GUARD:-0}" = "1" ] && return 0
 
     local dump_path="$REDIS_DATA_DIR/$REDIS_DBFILE"
     local append_dir_name="${REDIS_APPEND_DIR:-appendonlydir}"
@@ -934,7 +934,7 @@ maybe_quarantine_stale_aof_dir() {
     [ "$aof_file_count" -gt 0 ] || return 0
 
     local stale_detected=false
-    local ratio_threshold="${CAT_CAFE_STALE_AOF_RATIO_THRESHOLD:-100}"
+    local ratio_threshold="${AGENT_STUDIO_STALE_AOF_RATIO_THRESHOLD:-100}"
     local base_ratio=0
     if [ "$largest_base_size" -gt 0 ]; then
         base_ratio=$((dump_size / largest_base_size))
@@ -1053,7 +1053,7 @@ run_logged_step() {
     shift 2
 
     local log_file rc
-    log_file=$(mktemp "${TMPDIR:-/tmp}/cat-cafe-build-XXXXXX")
+    log_file=$(mktemp "${TMPDIR:-/tmp}/agent-studio-build-XXXXXX")
 
     if "$@" >"$log_file" 2>&1; then
         tail -n "$success_tail_lines" "$log_file"
@@ -1062,7 +1062,7 @@ run_logged_step() {
     else
         rc=$?
         echo -e "${RED}  ✗ ${label} 失败，完整日志如下：${NC}" >&2
-        cat "$log_file" >&2
+        sed -n '1,$p' "$log_file" >&2
         echo -e "${RED}  日志文件: $log_file${NC}" >&2
         return "$rc"
     fi
@@ -1094,13 +1094,13 @@ build_packages() {
 }
 
 configure_mcp_server_path() {
-    export CAT_CAFE_MCP_SERVER_PATH="${CAT_CAFE_MCP_SERVER_PATH:-$PROJECT_DIR/packages/mcp-server/dist/index.js}"
+    export AGENT_STUDIO_MCP_SERVER_PATH="${AGENT_STUDIO_MCP_SERVER_PATH:-$PROJECT_DIR/packages/mcp-server/dist/index.js}"
 
-    if [ -f "$CAT_CAFE_MCP_SERVER_PATH" ]; then
-        echo -e "${GREEN}  ✓ MCP callback path: $CAT_CAFE_MCP_SERVER_PATH${NC}"
+    if [ -f "$AGENT_STUDIO_MCP_SERVER_PATH" ]; then
+        echo -e "${GREEN}  ✓ MCP callback path: $AGENT_STUDIO_MCP_SERVER_PATH${NC}"
     else
-        echo -e "${YELLOW}  ⚠ MCP callback path 不存在: $CAT_CAFE_MCP_SERVER_PATH${NC}"
-        echo -e "${YELLOW}    布偶猫将无法使用 cat_cafe_* MCP 工具（含权限申请）${NC}"
+        echo -e "${YELLOW}  ⚠ MCP callback path 不存在: $AGENT_STUDIO_MCP_SERVER_PATH${NC}"
+        echo -e "${YELLOW}    Lead Architect将无法使用 agent_studio_* MCP 工具（含权限申请）${NC}"
     fi
 }
 
@@ -1129,7 +1129,7 @@ setup_storage() {
     echo -e "${YELLOW}  ⚠ Redis 未运行，尝试在端口 $REDIS_PORT 启动...${NC}"
     if command -v redis-server &> /dev/null; then
         maybe_quarantine_stale_aof_dir
-        cat_cafe_redis_start_daemon \
+        agent_studio_redis_start_daemon \
             --port "$REDIS_PORT" \
             --bind 127.0.0.1 \
             --dir "$REDIS_DATA_DIR" \
@@ -1184,11 +1184,11 @@ cleanup() {
     fi
     wait 2>/dev/null || true
     # Only remove PID file if we are the daemon that wrote it (avoid orphaning a parallel daemon)
-    if [ -f "$DAEMON_PID_FILE" ] && [ "$(cat "$DAEMON_PID_FILE" 2>/dev/null)" = "$$" ]; then
+    if [ -f "$DAEMON_PID_FILE" ] && [ "$(sed -n '1p' "$DAEMON_PID_FILE" 2>/dev/null)" = "$$" ]; then
         rm -f "$DAEMON_PID_FILE"
         rm -f "$DAEMON_LOG_PATH_FILE"
     fi
-    echo "再见！🐾"
+    echo "再见！"
 }
 
 trap cleanup EXIT
@@ -1196,7 +1196,7 @@ trap 'trap - EXIT; cleanup; exit 130' INT
 trap 'trap - EXIT; cleanup; exit 143' TERM
 
 guard_main_branch_start() {
-    if [ "${CAT_CAFE_ALLOW_MAIN_DEV:-0}" = "1" ]; then
+    if [ "${AGENT_STUDIO_ALLOW_MAIN_DEV:-0}" = "1" ]; then
         return
     fi
 
@@ -1213,7 +1213,7 @@ guard_main_branch_start() {
         return
     fi
 
-    if [ "$repo_name" = "cat-cafe" ] && [ "$branch" = "main" ]; then
+    if [ "$repo_name" = "agent-studio" ] && [ "$branch" = "main" ]; then
         echo ""
         echo -e "${RED}✗ 检测到当前在 main 分支启动开发服务，已阻止。${NC}"
         echo "  目的：避免热更新重启中断会话。"
@@ -1223,7 +1223,7 @@ guard_main_branch_start() {
         echo "    2) pnpm runtime:start -- --quick"
         echo ""
         echo "  临时绕过（不推荐）："
-        echo "    CAT_CAFE_ALLOW_MAIN_DEV=1 pnpm start"
+        echo "    AGENT_STUDIO_ALLOW_MAIN_DEV=1 pnpm start"
         exit 1
     fi
 }
@@ -1251,7 +1251,7 @@ guard_runtime_redis_sanctuary() {
 }
 
 ensure_api_native_addons() {
-    [ "${CAT_CAFE_SKIP_NATIVE_ADDON_GUARD:-0}" = "1" ] && return 0
+    [ "${AGENT_STUDIO_SKIP_NATIVE_ADDON_GUARD:-0}" = "1" ] && return 0
     [ -f "$PROJECT_DIR/packages/api/package.json" ] || return 0
 
     if (cd "$PROJECT_DIR/packages/api" && node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); db.close();" >/dev/null 2>&1); then
@@ -1319,7 +1319,7 @@ main() {
     if [ "${ANTHROPIC_PROXY_ENABLED:-0}" = "1" ]; then
         if [ -f "scripts/anthropic-proxy.mjs" ]; then
             echo "  启动 Anthropic Proxy (端口 $PROXY_PORT)..."
-            PROXY_UPSTREAMS="${ANTHROPIC_PROXY_UPSTREAMS_PATH:-$PROJECT_DIR/.cat-cafe/proxy-upstreams.json}"
+            PROXY_UPSTREAMS="${ANTHROPIC_PROXY_UPSTREAMS_PATH:-$PROJECT_DIR/.agent-studio/proxy-upstreams.json}"
             background_eval_with_null_stdin "ANTHROPIC_PROXY_PORT=$PROXY_PORT node scripts/anthropic-proxy.mjs --port $PROXY_PORT --upstreams \"$PROXY_UPSTREAMS\""
             PROXY_PID=$!
             sleep 1
@@ -1337,13 +1337,13 @@ main() {
 
     # Sidecar services (ASR / TTS / LLM postprocess / Embedding / Audio
     # capture) are no longer direct-spawned here. The API startup reconciler
-    # reads .cat-cafe/services.json and brings up the services the user
+    # reads .agent-studio/services.json and brings up the services the user
     # enabled in Console; legacy *_ENABLED .env flags have already been
-    # transferred to CAT_CAFE_SERVICE_*_ENABLED upstream of this point.
+    # transferred to AGENT_STUDIO_SERVICE_*_ENABLED upstream of this point.
 
     API_LAUNCH_CMD="$(api_launch_command)"
-    if [ "${CAT_CAFE_DIRECT_NO_WATCH:-0}" = "1" ]; then
-        echo -e "${YELLOW}  ⚠ API 使用非 watch 模式 (CAT_CAFE_DIRECT_NO_WATCH=1)${NC}"
+    if [ "${AGENT_STUDIO_DIRECT_NO_WATCH:-0}" = "1" ]; then
+        echo -e "${YELLOW}  ⚠ API 使用非 watch 模式 (AGENT_STUDIO_DIRECT_NO_WATCH=1)${NC}"
     fi
 
     # API Server
@@ -1387,7 +1387,7 @@ main() {
 
     echo ""
     echo "========================"
-    echo -e "${GREEN}🎉 Clowder AI 已启动！${NC}"
+    echo -e "${GREEN}🎉 Baiyuxi Agent Studio 已启动！${NC}"
     [ -n "$PROFILE" ] && echo -e "  Profile: ${CYAN}${PROFILE}${NC}"
     echo ""
     print_config_summary
@@ -1421,9 +1421,9 @@ if [[ "${1:-}" == "--stop" ]] || [[ "${1:-}" == "stop" ]]; then
         echo "没有找到运行中的 daemon（$DAEMON_PID_FILE 不存在）"
         exit 1
     fi
-    DAEMON_PID=$(cat "$DAEMON_PID_FILE")
+    DAEMON_PID=$(sed -n '1p' "$DAEMON_PID_FILE")
     if kill -0 "$DAEMON_PID" 2>/dev/null; then
-        echo "正在停止 Clowder AI daemon (PID: $DAEMON_PID)..."
+        echo "正在停止 Baiyuxi Agent Studio daemon (PID: $DAEMON_PID)..."
         kill -TERM "$DAEMON_PID" 2>/dev/null || true
         for i in $(seq 1 15); do
             kill -0 "$DAEMON_PID" 2>/dev/null || break
@@ -1435,7 +1435,7 @@ if [[ "${1:-}" == "--stop" ]] || [[ "${1:-}" == "stop" ]]; then
         fi
         rm -f "$DAEMON_PID_FILE"
         rm -f "$DAEMON_LOG_PATH_FILE"
-        echo "Clowder AI daemon 已停止 🐾"
+        echo "Baiyuxi Agent Studio daemon 已停止"
     else
         echo "Daemon 进程 (PID: $DAEMON_PID) 已不存在，清理 PID 文件"
         rm -f "$DAEMON_PID_FILE"
@@ -1446,14 +1446,14 @@ fi
 
 if [[ "${1:-}" == "--status" ]] || [[ "${1:-}" == "status" ]]; then
     if [ ! -f "$DAEMON_PID_FILE" ]; then
-        echo "Clowder AI daemon 未运行（无 PID 文件）"
+        echo "Baiyuxi Agent Studio daemon 未运行（无 PID 文件）"
         exit 1
     fi
-    DAEMON_PID=$(cat "$DAEMON_PID_FILE")
+    DAEMON_PID=$(sed -n '1p' "$DAEMON_PID_FILE")
     if kill -0 "$DAEMON_PID" 2>/dev/null; then
         REAL_LOG="$DAEMON_LOG_FILE"
-        [ -f "$DAEMON_LOG_PATH_FILE" ] && REAL_LOG=$(cat "$DAEMON_LOG_PATH_FILE")
-        echo -e "${GREEN}Clowder AI daemon 运行中${NC} (PID: $DAEMON_PID)"
+        [ -f "$DAEMON_LOG_PATH_FILE" ] && REAL_LOG=$(sed -n '1p' "$DAEMON_LOG_PATH_FILE")
+        echo -e "${GREEN}Baiyuxi Agent Studio daemon 运行中${NC} (PID: $DAEMON_PID)"
         [ -f "$REAL_LOG" ] && echo "  日志: $REAL_LOG"
         echo "  停止: pnpm stop  或  ./scripts/start-dev.sh --stop"
         echo "  查看日志: tail -f $REAL_LOG"
@@ -1467,9 +1467,9 @@ fi
 
 if [ "$DAEMON_MODE" = true ]; then
     if [ -f "$DAEMON_PID_FILE" ]; then
-        EXISTING_PID=$(cat "$DAEMON_PID_FILE")
+        EXISTING_PID=$(sed -n '1p' "$DAEMON_PID_FILE")
         if kill -0 "$EXISTING_PID" 2>/dev/null; then
-            echo -e "${RED}Clowder AI daemon 已在运行 (PID: $EXISTING_PID)${NC}"
+            echo -e "${RED}Baiyuxi Agent Studio daemon 已在运行 (PID: $EXISTING_PID)${NC}"
             echo "  停止: pnpm stop  或  ./scripts/start-dev.sh --stop"
             echo "  查看日志: tail -f $DAEMON_LOG_FILE"
             exit 1
@@ -1487,7 +1487,7 @@ if [ "$DAEMON_MODE" = true ]; then
     done
 
     mkdir -p "$DAEMON_STATE_DIR"
-    echo "🐱 Clowder AI 以后台模式启动..."
+    echo "▶ Baiyuxi Agent Studio 以后台模式启动..."
     echo "  日志输出: $DAEMON_LOG_FILE"
     nohup "$0" "${RESTART_ARGS[@]}" > "$DAEMON_LOG_FILE" 2>&1 &
     DAEMON_PID=$!

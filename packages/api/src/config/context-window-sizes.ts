@@ -1,6 +1,6 @@
 /**
  * Context Window Size Fallback Table
- * F24: Hardcoded model → context window mapping for cats whose CLI
+ * F24: Hardcoded model → context window mapping for agents whose CLI
  * doesn't report window size (Codex exec, Gemini -p).
  *
  * Claude CLI reports exact values via modelUsage[model].contextWindow,
@@ -53,7 +53,7 @@ export const OPENCODE_DEFAULT_CONTEXT_WINDOW = 128_000;
 
 export function getContextWindowFallback(model: string): number | undefined {
   // Normalize provider-prefixed model IDs before lookup. The account routing
-  // path in invoke-single-cat sets `callbackEnv.CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE`
+  // path in invoke-single-agent sets `callbackEnv.AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE`
   // to a `safeProvider/model` form (see L1459 `safeProvider/safeModel`), and
   // OpenCodeAgentService propagates that prefixed string as `metadata.model`.
   // Without normalization, lookups like `anthropic/claude-opus-4-6` or

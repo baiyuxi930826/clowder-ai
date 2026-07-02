@@ -1,7 +1,7 @@
 'use client';
 
 import { KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { reconnectGame } from '@/hooks/useGameReconnect';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
 import { usePathCompletion } from '@/hooks/usePathCompletion';
@@ -13,7 +13,7 @@ import { apiFetch } from '@/utils/api-client';
 import { compressImage } from '@/utils/compressImage';
 import { ChatInputActionButton } from './ChatInputActionButton';
 import { ChatInputMenus } from './ChatInputMenus';
-import { buildCatOptions, type CatOption, detectMenuTrigger, GAME_LIST, WEREWOLF_MODES } from './chat-input-options';
+import { buildAgentOptions, type AgentOption, detectMenuTrigger, GAME_LIST, WEREWOLF_MODES } from './chat-input-options';
 import { deriveImageLifecycleStatus, isImageLifecycleBlockingSend } from './chat-input-upload-state';
 import { GameLobby, type GameStartPayload } from './game/GameLobby';
 import { HistorySearchModal } from './HistorySearchModal';
@@ -24,7 +24,7 @@ import { PathCompletionMenu } from './PathCompletionMenu';
 import { ReplyPreviewBar } from './ReplyPreviewBar';
 import { pushThreadRouteWithHistory } from './ThreadSidebar/thread-navigation';
 import { hasPendingThreadDraft, syncDraftToStorage, threadDrafts, threadImageDrafts } from './thread-drafts';
-import { WhisperCatSelector, WhisperTargetChips } from './WhisperCatSelector';
+import { WhisperAgentSelector, WhisperTargetChips } from './WhisperAgentSelector';
 
 /** Module-level draft storage — survives component unmount/remount across thread switches */
 export { syncDraftToStorage, threadDrafts, threadImageDrafts } from './thread-drafts';
@@ -59,11 +59,11 @@ export function ChatInput({
   uploadStatus = 'idle',
   uploadError = null,
 }: ChatInputProps) {
-  const { cats } = useCatData();
+  const { agents } = useAgentData();
   const ime = useIMEGuard();
-  const catOptions = useMemo(() => buildCatOptions(cats), [cats]);
-  // F108 Scene 2: whisper-eligible cats (CatData[] for WhisperCatSelector)
-  const whisperCats = useMemo(() => cats.filter((c) => c.roster?.available !== false), [cats]);
+  const agentOptions = useMemo(() => buildAgentOptions(agents), [agents]);
+  // F108 Scene 2: whisper-eligible agents (AgentData[] for WhisperAgentSelector)
+  const whisperAgents = useMemo(() => agents.filter((c) => c.roster?.available !== false), [agents]);
 
   // #699: Reply-to (quote) state — thread-scoped to prevent split-pane leaks
   const rawReplyToMessage = useChatStore((s) => s.replyToMessage);
@@ -71,21 +71,21 @@ export function ChatInput({
   // Only surface the reply when it belongs to this ChatInput's thread
   const replyToMessage = rawReplyToMessage?.threadId === threadId ? rawReplyToMessage : null;
 
-  // F122B AC-B10: track which cats are actively executing (for whisper disable)
+  // F122B AC-B10: track which agents are actively executing (for whisper disable)
   const activeInvocations = useChatStore((s) => s.activeInvocations);
-  const storeTargetCats = useChatStore((s) => s.targetCats);
-  const activeCatIds = useMemo(() => {
+  const storeTargetAgents = useChatStore((s) => s.targetAgents);
+  const activeAgentIds = useMemo(() => {
     const ids = new Set<string>();
     for (const inv of Object.values(activeInvocations ?? {})) {
-      ids.add(inv.catId);
+      ids.add(inv.agentId);
     }
     // Defensive fallback: legacy paths set hasActiveInvocation=true without
-    // populating activeInvocations slots. Use targetCats as degraded source.
-    if (ids.size === 0 && hasActiveInvocation && storeTargetCats?.length) {
-      for (const catId of storeTargetCats) ids.add(catId);
+    // populating activeInvocations slots. Use targetAgents as degraded source.
+    if (ids.size === 0 && hasActiveInvocation && storeTargetAgents?.length) {
+      for (const agentId of storeTargetAgents) ids.add(agentId);
     }
     return ids;
-  }, [activeInvocations, hasActiveInvocation, storeTargetCats]);
+  }, [activeInvocations, hasActiveInvocation, storeTargetAgents]);
 
   const [input, setInput] = useState(() => (threadId ? (threadDrafts.get(threadId) ?? '') : ''));
   const [showMentions, setShowMentions] = useState(false);
@@ -103,8 +103,8 @@ export function ChatInput({
   // When all whisper targets are idle → show Send button, not Queue.
   const whisperTargetsAllIdle = useMemo(() => {
     if (!whisperMode || whisperTargets.size === 0) return false;
-    return ![...whisperTargets].some((catId) => activeCatIds.has(catId));
-  }, [whisperMode, whisperTargets, activeCatIds]);
+    return ![...whisperTargets].some((agentId) => activeAgentIds.has(agentId));
+  }, [whisperMode, whisperTargets, activeAgentIds]);
 
   const [mobileToolbar, setMobileToolbar] = useState(false);
   const [ghostSuggestion, setGhostSuggestion] = useState<string | null>(null);
@@ -180,7 +180,7 @@ export function ChatInput({
       setReplyTo({
         id: pendingChatInsert.replyToId,
         content: parentMsg?.content ?? '(原消息未加载)',
-        senderCatId: parentMsg?.catId ?? null,
+        senderAgentId: parentMsg?.agentId ?? null,
         threadId,
       });
     }
@@ -195,20 +195,20 @@ export function ChatInput({
     });
   }, []);
 
-  const filteredCatOptions = useMemo(() => {
-    if (!mentionFilter) return catOptions;
+  const filteredAgentOptions = useMemo(() => {
+    if (!mentionFilter) return agentOptions;
     const lower = mentionFilter.toLowerCase();
-    return catOptions.filter(
+    return agentOptions.filter(
       (opt) =>
         opt.label.toLowerCase().includes(lower) ||
         opt.insert.toLowerCase().includes(lower) ||
         opt.id.toLowerCase().includes(lower),
     );
-  }, [catOptions, mentionFilter]);
+  }, [agentOptions, mentionFilter]);
 
   const activeMenu = showMentions ? 'mention' : showGameMenu ? 'game' : null;
   const gameMenuItems = gameStep === 'list' ? GAME_LIST : WEREWOLF_MODES;
-  const activeOptions = activeMenu === 'mention' ? filteredCatOptions : (gameMenuItems as unknown as CatOption[]);
+  const activeOptions = activeMenu === 'mention' ? filteredAgentOptions : (gameMenuItems as unknown as AgentOption[]);
 
   const addHistoryEntry = useInputHistoryStore((s) => s.addEntry);
   const findHistoryMatch = useInputHistoryStore((s) => s.findMatch);
@@ -310,7 +310,7 @@ export function ChatInput({
   );
 
   const insertMention = useCallback(
-    (option: CatOption) => {
+    (option: AgentOption) => {
       const before = input.slice(0, mentionStart);
       const after = input.slice(textareaRef.current?.selectionStart ?? mentionStart + 1);
       setInput(before + option.insert + after);
@@ -336,24 +336,24 @@ export function ChatInput({
         setShowGameMenu(false);
         setMentionStart(trigger.start);
         setMentionFilter(trigger.filter);
-        // Bare @ defaults to first individual cat so Enter doesn't accidentally
+        // Bare @ defaults to first individual agent so Enter doesn't accidentally
         // insert a group mention like @thread.  When filter is active the user is
         // intentionally narrowing, so start at 0.
         if (trigger.filter) {
           setSelectedIdx(0);
         } else {
-          const idx = catOptions.findIndex((opt) => !opt.isGroup);
-          // idx = -1 when no individual cats loaded yet → point past all options
+          const idx = agentOptions.findIndex((opt) => !opt.isGroup);
+          // idx = -1 when no individual agents loaded yet → point past all options
           // so the existing Enter guard (opt === undefined → closeMenus) fires
           // instead of accidentally inserting @thread
-          setSelectedIdx(idx >= 0 ? idx : catOptions.length);
+          setSelectedIdx(idx >= 0 ? idx : agentOptions.length);
         }
       } else {
         closeMenus();
         setMentionFilter('');
       }
     },
-    [closeMenus, catOptions],
+    [closeMenus, agentOptions],
   );
 
   const handleHistorySelect = useCallback(
@@ -403,7 +403,7 @@ export function ChatInput({
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
         if (activeMenu === 'mention') {
-          const opt = filteredCatOptions[selectedIdx];
+          const opt = filteredAgentOptions[selectedIdx];
           if (!opt) {
             closeMenus();
             return;
@@ -481,7 +481,7 @@ export function ChatInput({
 
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      // F39+F108B: Enter while cat running → queue send; whisper to idle targets → normal send
+      // F39+F108B: Enter while agent running → queue send; whisper to idle targets → normal send
       if (hasActiveInvocation && !whisperTargetsAllIdle) handleQueueSend();
       else handleSend();
     }
@@ -538,32 +538,32 @@ export function ChatInput({
     setImages((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
-  const toggleWhisperTarget = useCallback((catId: string) => {
+  const toggleWhisperTarget = useCallback((agentId: string) => {
     setWhisperTargets((prev) => {
       const next = new Set(prev);
-      if (next.has(catId)) next.delete(catId);
-      else next.add(catId);
+      if (next.has(agentId)) next.delete(agentId);
+      else next.add(agentId);
       return next;
     });
   }, []);
 
-  // Clamp selectedIdx when catOptions shrink — only when mention menu is active.
-  // selectedIdx is shared by mention/game menus; clamping to catOptions.length
+  // Clamp selectedIdx when agentOptions shrink — only when mention menu is active.
+  // selectedIdx is shared by mention/game menus; clamping to agentOptions.length
   // when game menu is open would corrupt game selection.
   useEffect(() => {
     if (!showMentions) return;
-    setSelectedIdx((i) => Math.min(i, Math.max(0, filteredCatOptions.length - 1)));
-  }, [filteredCatOptions, showMentions]);
+    setSelectedIdx((i) => Math.min(i, Math.max(0, filteredAgentOptions.length - 1)));
+  }, [filteredAgentOptions, showMentions]);
 
-  // Reconcile whisperTargets: remove invalid ids + remove newly-active cats (B10)
+  // Reconcile whisperTargets: remove invalid ids + remove newly-active agents (B10)
   useEffect(() => {
     if (!whisperMode) return;
-    const validIds = new Set(whisperCats.map((c) => c.id));
+    const validIds = new Set(whisperAgents.map((c) => c.id));
     setWhisperTargets((prev) => {
-      const filtered = new Set([...prev].filter((id) => validIds.has(id) && !activeCatIds.has(id)));
+      const filtered = new Set([...prev].filter((id) => validIds.has(id) && !activeAgentIds.has(id)));
       return filtered.size === prev.size ? prev : filtered;
     });
-  }, [whisperCats, whisperMode, activeCatIds]);
+  }, [whisperAgents, whisperMode, activeAgentIds]);
 
   const handleGameClick = useCallback(() => {
     setShowMentions(false);
@@ -576,7 +576,7 @@ export function ChatInput({
   const handleWhisperToggle = useCallback(() => {
     setWhisperMode((prev) => {
       if (!prev) {
-        // F108B P1-1: Default to NO cats selected (design spec Scene 1: "默认都不选")
+        // F108B P1-1: Default to NO agents selected (design spec Scene 1: "默认都不选")
         setWhisperTargets(new Set());
       }
       return !prev;
@@ -643,18 +643,18 @@ export function ChatInput({
 
   return (
     <div className="relative bg-[var(--console-shell-bg)] safe-area-bottom">
-      {/* F39: Queue status bar — visible when cat is running */}
+      {/* F39: Queue status bar — visible when agent is running */}
       {hasActiveInvocation && (
         <div data-testid="active-invocation-banner" className="px-4 pt-2 flex items-center gap-2">
           <span className="inline-block w-2 h-2 rounded-full bg-[var(--color-cocreator-primary)] animate-pulse" />
-          <span className="text-xs text-[var(--color-cocreator-primary)] font-medium">猫猫正在回复中...</span>
-          <span className="text-xs text-cafe-muted flex-1">继续输入，消息会排队</span>
+          <span className="text-xs text-[var(--color-cocreator-primary)] font-medium">Agent 正在回复中...</span>
+          <span className="text-xs text-studio-muted flex-1">继续输入，消息会排队</span>
           {onStop && (
             <button
               type="button"
               data-testid="banner-cancel-btn"
               onClick={onStop}
-              className="text-xs text-cafe-muted hover:text-cafe-primary transition-colors px-2 py-0.5 rounded-md hover:bg-cafe-surface-elevated flex-shrink-0"
+              className="text-xs text-studio-muted hover:text-studio-primary transition-colors px-2 py-0.5 rounded-md hover:bg-studio-surface-elevated flex-shrink-0"
             >
               取消
             </button>
@@ -676,7 +676,7 @@ export function ChatInput({
       )}
 
       <ChatInputMenus
-        catOptions={filteredCatOptions}
+        agentOptions={filteredAgentOptions}
         showMentions={showMentions}
         showGameMenu={showGameMenu}
         gameStep={gameStep}
@@ -698,16 +698,16 @@ export function ChatInput({
       />
 
       {whisperMode && !showMentions && !showGameMenu && (
-        <WhisperCatSelector
-          cats={whisperCats}
+        <WhisperAgentSelector
+          agents={whisperAgents}
           selected={whisperTargets}
-          activeCatIds={activeCatIds}
+          activeAgentIds={activeAgentIds}
           onToggle={toggleWhisperTarget}
         />
       )}
 
       {imageLifecycleStatus === 'preparing' && (
-        <div className="px-4 pt-2 text-xs text-cafe-secondary" role="status">
+        <div className="px-4 pt-2 text-xs text-studio-secondary" role="status">
           图片处理中，完成后可发送
         </div>
       )}
@@ -723,13 +723,13 @@ export function ChatInput({
       )}
 
       {whisperMode && (
-        <WhisperTargetChips cats={whisperCats} selected={whisperTargets} onToggle={toggleWhisperTarget} />
+        <WhisperTargetChips agents={whisperAgents} selected={whisperTargets} onToggle={toggleWhisperTarget} />
       )}
 
       <ImagePreview files={images} onRemove={handleRemoveImage} />
 
       {/* #699: Reply preview bar — matches ReplyPill styling with sender theme color */}
-      {replyToMessage && <ReplyPreviewBar replyToMessage={replyToMessage} cats={cats} onClear={clearReplyTo} />}
+      {replyToMessage && <ReplyPreviewBar replyToMessage={replyToMessage} agents={agents} onClear={clearReplyTo} />}
 
       <input
         ref={fileInputRef}
@@ -760,8 +760,8 @@ export function ChatInput({
           onClick={() => setMobileToolbar((v) => !v)}
           className={`p-3 rounded-xl transition-all md:hidden ${
             mobileToolbar
-              ? 'text-cafe-accent bg-cafe-surface-sunken rotate-45'
-              : 'text-cafe-muted hover:text-cafe-accent hover:bg-cafe-surface'
+              ? 'text-studio-accent bg-studio-surface-sunken rotate-45'
+              : 'text-studio-muted hover:text-studio-accent hover:bg-studio-surface'
           }`}
           aria-label="展开工具栏"
         >
@@ -778,7 +778,7 @@ export function ChatInput({
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled || sendTemporarilyDisabled || images.length >= 5}
-          className="hidden md:block p-3 rounded-xl text-cafe-muted hover:text-cafe-accent hover:bg-cafe-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="hidden md:block p-3 rounded-xl text-studio-muted hover:text-studio-accent hover:bg-studio-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           aria-label="Attach images"
         >
           <AttachIcon className="w-5 h-5" />
@@ -789,8 +789,8 @@ export function ChatInput({
           disabled={disabled || sendTemporarilyDisabled}
           className={`hidden md:block p-3 rounded-xl transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
             whisperMode
-              ? 'text-cafe-accent bg-accent-50'
-              : 'text-cafe-muted hover:text-cafe-accent hover:bg-cafe-surface'
+              ? 'text-studio-accent bg-accent-50'
+              : 'text-studio-muted hover:text-studio-accent hover:bg-studio-surface'
           }`}
           aria-label="Whisper mode"
           title="悄悄话模式"
@@ -808,7 +808,7 @@ export function ChatInput({
           ref={gameBtnRef}
           onClick={handleGameClick}
           disabled={disabled || sendTemporarilyDisabled}
-          className="hidden md:block p-3 rounded-xl text-cafe-muted hover:text-cafe-accent hover:bg-cafe-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="hidden md:block p-3 rounded-xl text-studio-muted hover:text-studio-accent hover:bg-studio-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           aria-label="Game mode"
           title="游戏模式"
         >
@@ -831,11 +831,11 @@ export function ChatInput({
                 ? '悄悄话...'
                 : hasActiveInvocation && !whisperTargetsAllIdle
                   ? '继续输入，消息会排队...'
-                  : '输入消息... (@ 召唤猫猫)'
+                  : '输入消息... (@ 邀请 Agent)'
             }
-            className={`w-full resize-none rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 placeholder:text-cafe-muted ${
+            className={`w-full resize-none rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 placeholder:text-studio-muted ${
               whisperMode
-                ? 'border-cafe-accent/30 bg-accent-50/50 focus:ring-cafe-accent'
+                ? 'border-studio-accent/30 bg-accent-50/50 focus:ring-studio-accent'
                 : 'border-[var(--console-border-soft)] bg-transparent focus:bg-[var(--console-card-bg)] focus:ring-[var(--console-input-stroke)]'
             }`}
             rows={1}
@@ -848,7 +848,7 @@ export function ChatInput({
               aria-hidden="true"
             >
               <span className="invisible">{input}</span>
-              <span className="text-cafe-muted">{ghostSuggestion.slice(input.length)}</span>
+              <span className="text-studio-muted">{ghostSuggestion.slice(input.length)}</span>
             </div>
           )}
         </div>
@@ -873,7 +873,7 @@ export function ChatInput({
       {lobbyMode && (
         <GameLobby
           mode={lobbyMode}
-          cats={cats}
+          agents={agents}
           onConfirm={(payload) => {
             startGame(payload);
           }}

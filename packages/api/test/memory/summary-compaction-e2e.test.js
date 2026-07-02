@@ -23,7 +23,7 @@ describe('SummaryCompaction e2e', () => {
     return Array.from({ length: count }, (_, i) => ({
       id: `msg-${startId + i}`,
       content: `Message ${startId + i} about project decisions`,
-      catId: 'opus',
+      agentId: 'opus',
       timestamp: Date.now() - (count - i) * 60_000,
     }));
   }

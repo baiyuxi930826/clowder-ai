@@ -21,10 +21,10 @@ import { after, before, describe, it } from 'node:test';
 import {
   ClaudeInteractivePtyCarrierService,
   ptyTranscriptDir,
-} from '../dist/domains/cats/services/agents/providers/ClaudeInteractivePtyCarrierService.js';
-import { acquireTranscriptDirWatch } from '../dist/domains/cats/services/agents/providers/pty/pty-utils.js';
+} from '../dist/domains/agents/services/agents/providers/ClaudeInteractivePtyCarrierService.js';
+import { acquireTranscriptDirWatch } from '../dist/domains/agents/services/agents/providers/pty/pty-utils.js';
 
-// Set env so getCatModel('opus') resolves without registry (test-env has no cat-catalog)
+// Set env so getAgentModel('opus') resolves without registry (test-env has no agent-catalog)
 process.env.CAT_OPUS_MODEL = 'claude-opus-4-8';
 
 // ─── Hook sidecar JSONL fixture builders (F230 B-hook) ────────────────────────
@@ -220,7 +220,7 @@ describe('ClaudeInteractivePtyCarrierService — Step 3: tool_use (B-hook)', { t
 
   it('PostToolUse hook event → AgentMessage stream contains type=tool_use', async () => {
     const sidecarPath = await writeSidecar(tmpDir, [
-      postToolUseLine('cat_cafe_search_evidence', { query: 'F230' }),
+      postToolUseLine('agent_studio_search_evidence', { query: 'F230' }),
       stopEventLine('Done with tool call'),
     ]);
 
@@ -239,7 +239,7 @@ describe('ClaudeInteractivePtyCarrierService — Step 3: tool_use (B-hook)', { t
 
     const toolUse = msgs.find((m) => m.type === 'tool_use');
     assert.ok(toolUse, 'tool_use yielded');
-    assert.equal(toolUse.toolName, 'cat_cafe_search_evidence', 'toolName matches');
+    assert.equal(toolUse.toolName, 'agent_studio_search_evidence', 'toolName matches');
     assert.deepEqual(toolUse.toolInput, { query: 'F230' }, 'toolInput matches');
 
     // done present (stream terminated normally via Stop event)
@@ -300,7 +300,7 @@ describe('ClaudeInteractivePtyCarrierService — Step 5: env delta contract', { 
 
 // ─── Step 6: MCP config shape (P1-2 regression) ─────────────────────────────
 // When callbackEnv + mcpServerPath present, --mcp-config must point to a
-// JSON config file ({ mcpServers: { "cat-cafe": { command, args } } }),
+// JSON config file ({ mcpServers: { "agent-studio": { command, args } } }),
 // NOT directly to the MCP server JS path.
 
 describe('ClaudeInteractivePtyCarrierService — Step 6: MCP config shape', { timeout: 10_000 }, () => {
@@ -334,7 +334,7 @@ describe('ClaudeInteractivePtyCarrierService — Step 6: MCP config shape', { ti
       mcpServerPath: fakeMcpServerPath, // test seam
     });
 
-    await collect(carrier.invoke('test', { callbackEnv: { CAT_CAFE_SOME_CALLBACK: 'val' } }));
+    await collect(carrier.invoke('test', { callbackEnv: { AGENT_STUDIO_SOME_CALLBACK: 'val' } }));
 
     assert.ok(capturedOpts, 'driverFactory was called');
     const extraArgs = capturedOpts.extraArgs ?? [];
@@ -358,10 +358,10 @@ describe('ClaudeInteractivePtyCarrierService — Step 6: MCP config shape', { ti
       assert.fail(`--mcp-config file is not valid JSON at ${mcpConfigValue}: ${err.message}`);
     }
     assert.ok(config.mcpServers, 'config.mcpServers present');
-    const catCafe = config.mcpServers['cat-cafe'];
-    assert.ok(catCafe, 'mcpServers["cat-cafe"] present');
-    assert.equal(catCafe.command, 'node', 'mcpServers["cat-cafe"].command === "node"');
-    assert.deepEqual(catCafe.args, [fakeMcpServerPath], 'mcpServers["cat-cafe"].args === [mcpServerPath]');
+    const agentStudio = config.mcpServers['agent-studio'];
+    assert.ok(agentStudio, 'mcpServers["agent-studio"] present');
+    assert.equal(agentStudio.command, 'node', 'mcpServers["agent-studio"].command === "node"');
+    assert.deepEqual(agentStudio.args, [fakeMcpServerPath], 'mcpServers["agent-studio"].args === [mcpServerPath]');
 
     // --strict-mcp-config must also be present
     assert.ok(extraArgs.includes('--strict-mcp-config'), '--strict-mcp-config present in extraArgs');
@@ -652,7 +652,7 @@ describe(
       const validId = '11223344-aabb-ccdd-eeff-001122334455';
 
       // Create a tmpDir with the matching .jsonl file so the fail-safe check passes
-      const td = await mkdtemp(join(tmpdir(), 'cat-cafe-step11-'));
+      const td = await mkdtemp(join(tmpdir(), 'agent-studio-step11-'));
       try {
         await writeFile(
           join(td, `${validId}.jsonl`),
@@ -1044,7 +1044,7 @@ describe(
   () => {
     let tmpDir;
     before(async () => {
-      tmpDir = await mkdtemp(join(tmpdir(), 'cat-cafe-step16-'));
+      tmpDir = await mkdtemp(join(tmpdir(), 'agent-studio-step16-'));
     });
     after(async () => {
       await rm(tmpDir, { recursive: true, force: true });
@@ -1109,7 +1109,7 @@ describe(
   () => {
     let tmpDir;
     before(async () => {
-      tmpDir = await mkdtemp(join(tmpdir(), 'cat-cafe-step17-'));
+      tmpDir = await mkdtemp(join(tmpdir(), 'agent-studio-step17-'));
     });
     after(async () => {
       await rm(tmpDir, { recursive: true, force: true });
@@ -1283,7 +1283,7 @@ describe(
           // No hookSidecarPathOverride — exercise real setupHookInfrastructure + sidecar dir lifecycle
           driverFactory: (opts) => {
             // Capture sidecar path injected via env delta by carrier
-            capturedSidecarPath = opts.env?.CAT_CAFE_HOOK_SIDECAR;
+            capturedSidecarPath = opts.env?.AGENT_STUDIO_HOOK_SIDECAR;
             const d = new MockPtyDriver();
             d.injectResult = { transcriptPath: '', sessionId: '' };
             // Override injectPrompt to write a Stop event to sidecar so carrier terminates
@@ -1309,7 +1309,7 @@ describe(
         );
 
         // Sidecar path must have been set (proves we exercised the non-override path)
-        assert.ok(capturedSidecarPath, 'sidecar path was set via env delta (CAT_CAFE_HOOK_SIDECAR)');
+        assert.ok(capturedSidecarPath, 'sidecar path was set via env delta (AGENT_STUDIO_HOOK_SIDECAR)');
 
         // P2 assertion: sidecar temp dir must be cleaned up by finally block
         const { existsSync } = await import('node:fs');
@@ -1342,7 +1342,7 @@ describe(
           cwd: tmpCwd,
           // No hookSidecarPathOverride — exercises real setupHookInfrastructure
           driverFactory: (opts) => {
-            const sidecarPath = opts.env?.CAT_CAFE_HOOK_SIDECAR;
+            const sidecarPath = opts.env?.AGENT_STUDIO_HOOK_SIDECAR;
             const d = new MockPtyDriver();
             // skipTranscriptAck → driver returns empty sessionId
             d.injectResult = { transcriptPath: '', sessionId: '' };

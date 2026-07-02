@@ -51,8 +51,8 @@ function setupMocks() {
   const search = vi.fn().mockResolvedValue(undefined);
 
   mocks.useWorkspace.mockReturnValue({
-    worktrees: [{ id: 'cat-cafe-runtime', branch: 'runtime/main-sync', root: '/tmp/repo' }],
-    worktreeId: 'cat-cafe-runtime',
+    worktrees: [{ id: 'agent-studio-runtime', branch: 'runtime/main-sync', root: '/tmp/repo' }],
+    worktreeId: 'agent-studio-runtime',
     tree: [],
     file: null,
     searchResults: [],
@@ -76,7 +76,7 @@ function setupMocks() {
   });
   mocks.useChatStore.mockImplementation((sel: (s: Record<string, unknown>) => unknown) => {
     const store: Record<string, unknown> = {
-      workspaceWorktreeId: 'cat-cafe-runtime',
+      workspaceWorktreeId: 'agent-studio-runtime',
       workspaceOpenFilePath: null,
       workspaceOpenTabs: [],
       currentProjectPath: '/tmp/repo',
@@ -87,7 +87,7 @@ function setupMocks() {
       setWorkspaceOpenFile: vi.fn(),
       workspaceExpanded: true,
       setWorkspaceExpanded: vi.fn(),
-      currentWorktree: { id: 'cat-cafe-runtime', branch: 'runtime/main-sync', root: '/tmp/repo' },
+      currentWorktree: { id: 'agent-studio-runtime', branch: 'runtime/main-sync', root: '/tmp/repo' },
       setPendingChatInsert: vi.fn(),
       setRightPanelMode: vi.fn(),
       workspaceEditToken: null,
@@ -191,7 +191,7 @@ describe('WorkspacePanel search feedback', () => {
     const input = container.querySelector('input[type="text"]') as HTMLInputElement;
     await act(async () => {
       const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
-      valueSetter?.call(input, '猫');
+      valueSetter?.call(input, '智能体');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     const form = container.querySelector('form');

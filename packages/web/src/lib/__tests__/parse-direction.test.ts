@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { parseDirection } from '../parse-direction';
 
-// Minimal mock: alias (lowercase, no @) → catId
-const mockToCat: Record<string, string> = {
+// Minimal mock: alias (lowercase, no @) → agentId
+const mockToAgent: Record<string, string> = {
   opus: 'opus',
-  布偶猫: 'opus',
+  'Lead Architect': 'opus',
   codex: 'codex',
-  缅因猫: 'codex',
+  'Code Reviewer': 'codex',
   gpt52: 'gpt52',
 };
 
 // Mock regex matching the same aliases (case-insensitive, boundary-aware)
-const aliases = Object.keys(mockToCat).sort((a, b) => b.length - a.length);
+const aliases = Object.keys(mockToAgent).sort((a, b) => b.length - a.length);
 const mockRe = new RegExp(`@(${aliases.join('|')})(?=$|\\s|[,.:;!?])`, 'gi');
 
-const getMocks = () => ({ toCat: mockToCat, re: mockRe });
+const getMocks = () => ({ toAgent: mockToAgent, re: mockRe });
 
 describe('parseDirection', () => {
   it('returns null for stream origin messages', () => {
@@ -40,8 +40,8 @@ describe('parseDirection', () => {
     expect(result?.targets).toHaveLength(2);
   });
 
-  it('deduplicates same cat from different aliases', () => {
-    const msg = { origin: 'callback' as const, content: '@codex @缅因猫' };
+  it('deduplicates same agent from different aliases', () => {
+    const msg = { origin: 'callback' as const, content: '@codex @Code Reviewer' };
     expect(parseDirection(msg, getMocks)).toEqual({
       type: 'mention',
       targets: ['codex'],
@@ -115,11 +115,11 @@ describe('parseDirection', () => {
     expect(result?.targets).toEqual(['codex', 'gpt52']);
   });
 
-  it('uses extra.targetCats when present (F098-C1)', () => {
+  it('uses extra.targetAgents when present (F098-C1)', () => {
     const msg = {
       origin: 'callback' as const,
       content: 'Review done',
-      extra: { targetCats: ['codex', 'gpt52'] },
+      extra: { targetAgents: ['codex', 'gpt52'] },
     };
     const result = parseDirection(msg, getMocks);
     expect(result).toEqual({
@@ -129,26 +129,26 @@ describe('parseDirection', () => {
     });
   });
 
-  it('extra.targetCats takes priority over content @mention parsing (F098-C1)', () => {
+  it('extra.targetAgents takes priority over content @mention parsing (F098-C1)', () => {
     const msg = {
       origin: 'callback' as const,
       content: '@codex some content',
-      extra: { targetCats: ['gpt52'] },
+      extra: { targetAgents: ['gpt52'] },
     };
     const result = parseDirection(msg, getMocks);
     expect(result?.targets).toEqual(['gpt52']);
   });
 
-  it('filters out __co-creator__ pseudo-cat from @mention results (P1-2)', () => {
-    // getMentionToCat maps @co-creator/@co-creator to __co-creator__ — must not leak into UI
-    const ownerToCat: Record<string, string> = {
-      ...mockToCat,
+  it('filters out __co-creator__ pseudo-agent from @mention results (P1-2)', () => {
+    // getMentionToAgent maps @co-creator/@co-creator to __co-creator__ — must not leak into UI
+    const ownerToAgent: Record<string, string> = {
+      ...mockToAgent,
       landy: '__co-creator__',
       'co-creator': '__co-creator__',
     };
-    const ownerAliases = Object.keys(ownerToCat).sort((a, b) => b.length - a.length);
+    const ownerAliases = Object.keys(ownerToAgent).sort((a, b) => b.length - a.length);
     const ownerRe = new RegExp(`@(${ownerAliases.join('|')})(?=$|\\s|[,.:;!?])`, 'gi');
-    const getOwnerMocks = () => ({ toCat: ownerToCat, re: ownerRe });
+    const getOwnerMocks = () => ({ toAgent: ownerToAgent, re: ownerRe });
 
     // Only @co-creator → should return null (owner filtered out)
     const msg1 = { origin: 'callback' as const, content: '通知co-creator\n@co-creator' };

@@ -29,12 +29,12 @@ describe('buildConciergeSearchContext', () => {
   it('numbers results R1..R{n} and writes to HandleMap', async () => {
     const store = new MemoryConciergeHandleMapStore();
     const evidenceStore = fakeEvidenceStore([
-      { anchor: 'thread-thread_abc', title: 'F229 讨论', kind: 'thread', summary: '前台猫设计' },
+      { anchor: 'thread-thread_abc', title: 'F229 讨论', kind: 'thread', summary: '前台智能体设计' },
       { anchor: 'feature:F155', title: 'F155 引导系统', kind: 'feature', summary: '引导流程' },
     ]);
 
     const result = await buildConciergeSearchContext({
-      userMessage: '怎么用前台猫？',
+      userMessage: '怎么用前台智能体？',
       threadId: 'concierge_t1',
       handleMapStore: store,
       evidenceStore,
@@ -118,7 +118,7 @@ describe('buildConciergeSearchContext', () => {
   it('handles non-thread anchors (feature/doc)', async () => {
     const store = new MemoryConciergeHandleMapStore();
     const evidenceStore = fakeEvidenceStore([
-      { anchor: 'feature:F229', title: 'F229 前台猫', kind: 'feature', summary: '...' },
+      { anchor: 'feature:F229', title: 'F229 前台智能体', kind: 'feature', summary: '...' },
     ]);
 
     await buildConciergeSearchContext({
@@ -202,7 +202,7 @@ describe('buildConciergeSearchContext', () => {
         kind: 'thread',
         summary: '...',
         drillDown: {
-          tool: 'cat_cafe_get_thread_context',
+          tool: 'agent_studio_get_thread_context',
           params: { threadId: 'thread_abc', messageId: 'msg_456', before: '3', after: '3' },
           hint: '打开原文窗口',
         },

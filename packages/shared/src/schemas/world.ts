@@ -5,7 +5,7 @@ import { z } from 'zod';
 export const WorldStatusSchema = z.enum(['draft', 'active', 'archived']);
 export const SceneStatusSchema = z.enum(['draft', 'active', 'completed']);
 export const WorldModeSchema = z.enum(['build', 'perform', 'replay']);
-export const WorldActorKindSchema = z.enum(['user', 'cat', 'system']);
+export const WorldActorKindSchema = z.enum(['user', 'agent', 'system']);
 export const CanonStatusSchema = z.enum(['draft', 'proposed', 'accepted', 'rejected']);
 
 export const WorldEventTypeSchema = z.enum([
@@ -110,7 +110,7 @@ export const CharacterRecordSchema = z.object({
   voiceAndImage: CharacterVoiceAndImageSchema,
   growthState: CharacterGrowthStateSchema,
   maskOverlay: CharacterMaskOverlaySchema.optional(),
-  baseCatId: z.string().optional(),
+  baseAgentId: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -196,7 +196,7 @@ export const WorldActionSchema = z.discriminatedUnion('type', [
 export const WorldActionEnvelopeSchema = z.object({
   worldId: z.string().min(1),
   sceneId: z.string().min(1),
-  actorCatId: z.string().min(1),
+  actorAgentId: z.string().min(1),
   mode: WorldModeSchema,
   actions: z.array(WorldActionSchema).min(1),
   idempotencyKey: z.string().min(1),

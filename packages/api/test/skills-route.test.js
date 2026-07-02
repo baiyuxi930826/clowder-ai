@@ -1,6 +1,6 @@
 /**
  * Skills route tests
- * GET /api/skills — Clowder AI 共享 Skills 看板数据
+ * GET /api/skills — Baiyuxi Agent Studio 共享 Skills 看板数据
  */
 
 import assert from 'node:assert/strict';
@@ -9,7 +9,7 @@ import { lstat, mkdir, readdir, readlink, realpath, rm, stat, symlink, writeFile
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import Fastify from 'fastify';
 import {
   readCapabilitiesConfig,
@@ -19,7 +19,7 @@ import { writeMountRules } from '../dist/config/mount/mount-rules-store.js';
 import { skillsRoutes } from '../dist/routes/skills.js';
 import { skillsWriteRoutes } from '../dist/routes/skills-write.js';
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 const OWNER_SESSION_HEADERS = {
   'x-test-session-user': 'you',
   origin: 'http://localhost:3003',
@@ -35,7 +35,7 @@ function resolveRepoSkillsDir() {
     cwd: process.cwd(),
     encoding: 'utf8',
   }).trim();
-  return join(repoRoot, 'cat-cafe-skills');
+  return join(repoRoot, 'agent-studio-skills');
 }
 
 async function listSourceSkillNames(sourceSkillsDir) {
@@ -114,7 +114,7 @@ describe('Skills Route', () => {
     const projectDir = await realpath(rawProjectDir);
     const sourceSkillsDir = resolveRepoSkillsDir();
     const sourceSkillNames = await listSourceSkillNames(sourceSkillsDir);
-    assert.ok(sourceSkillNames.length > 0, 'expected source cat-cafe skills');
+    assert.ok(sourceSkillNames.length > 0, 'expected source agent-studio skills');
     const pluginSkillName = `plugin-owned-registration-${Date.now()}`;
 
     await writeCapabilitiesConfig(projectDir, {
@@ -124,14 +124,14 @@ describe('Skills Route', () => {
           id,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: [],
         })),
         {
           id: pluginSkillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-registration-plugin',
           mountPaths: [],
         },
@@ -304,7 +304,7 @@ describe('Skills Route', () => {
       .split('\n')[0]
       .replace(/^worktree\s+/, '')
       .trim();
-    const mainSkillsDir = join(mainRepo, 'cat-cafe-skills');
+    const mainSkillsDir = join(mainRepo, 'agent-studio-skills');
 
     await Promise.all([
       mkdir(projectDir, { recursive: true }),
@@ -483,7 +483,7 @@ describe('Skills Route', () => {
           id,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude', 'codex', 'gemini'],
         })),
       }),
@@ -558,7 +558,7 @@ describe('Skills Route', () => {
         id,
         type: 'skill',
         enabled: true,
-        source: 'cat-cafe',
+        source: 'agent-studio',
         mountPaths: ['claude', 'codex', 'gemini', 'kimi'],
       })),
     });
@@ -677,7 +677,7 @@ describe('Skills Route', () => {
     }
   });
 
-  it('GET /api/skills treats globally disabled cat-cafe skills as not required mounts', async () => {
+  it('GET /api/skills treats globally disabled agent-studio skills as not required mounts', async () => {
     const projectDir = testTempPath(`skills-route-test-disabled-skill-health-${Date.now()}`);
     const homeDir = testTempPath(`skills-route-test-disabled-skill-health-home-${Date.now()}`);
     const sourceSkillsDir = resolveRepoSkillsDir();
@@ -693,7 +693,7 @@ describe('Skills Route', () => {
     ]);
     await writeCapabilitiesConfig(projectDir, {
       version: 1,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio' }],
     });
     for (const provider of ['claude', 'codex', 'gemini', 'kimi']) {
       for (const skillName of sourceSkillNames) {
@@ -743,7 +743,7 @@ describe('Skills Route', () => {
     await Promise.all([mkdir(mainRoot, { recursive: true }), mkdir(projectDir, { recursive: true }), mkdir(homeDir)]);
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     await writeCapabilitiesConfig(projectDir, { version: 2, capabilities: [] });
     process.env.HOME = homeDir;
@@ -798,7 +798,7 @@ describe('Skills Route', () => {
         id,
         type: 'skill',
         enabled: false,
-        source: 'cat-cafe',
+        source: 'agent-studio',
         mountPaths: id === 'debugging' ? ['claude'] : [],
       })),
     });
@@ -836,9 +836,9 @@ describe('Skills Route', () => {
     }
   });
 
-  it('GET /api/skills ignores same-id plugin capabilities for Cat Cafe source skill policy', async () => {
+  it('GET /api/skills ignores same-id plugin capabilities for Agent Studio source skill policy', async () => {
     // Use 'feat-lifecycle' — confirmed globally enabled in real config.
-    // Avoids test env pollution from disabled skills in .cat-cafe/capabilities.json.
+    // Avoids test env pollution from disabled skills in .agent-studio/capabilities.json.
     const skillName = 'feat-lifecycle';
     const projectDir = testTempPath(`skills-route-test-plugin-same-id-policy-${Date.now()}`);
     const homeDir = testTempPath(`skills-route-test-plugin-same-id-policy-home-${Date.now()}`);
@@ -846,7 +846,7 @@ describe('Skills Route', () => {
 
     await Promise.all([mkdir(projectDir, { recursive: true }), mkdir(homeDir, { recursive: true })]);
     // Seed project config with a disabled same-id plugin entry.
-    // The test verifies the plugin disable doesn't leak into the Cat Cafe source skill.
+    // The test verifies the plugin disable doesn't leak into the Agent Studio source skill.
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
       capabilities: [
@@ -875,11 +875,11 @@ describe('Skills Route', () => {
 
       assert.equal(res.statusCode, 200);
       const body = JSON.parse(res.body);
-      const target = body.skills.find((skill) => skill.name === skillName && skill.source === 'cat-cafe');
-      assert.ok(target, `${skillName} Cat Cafe source skill should still be listed`);
-      assert.equal(target.source, 'cat-cafe');
-      assert.equal(target.globalEnabled, true, 'same-id plugin disable must not disable Cat Cafe skill');
-      assert.deepEqual(target.mountPaths, [], 'unmounted Cat Cafe skill should report actual mounted providers');
+      const target = body.skills.find((skill) => skill.name === skillName && skill.source === 'agent-studio');
+      assert.ok(target, `${skillName} Agent Studio source skill should still be listed`);
+      assert.equal(target.source, 'agent-studio');
+      assert.equal(target.globalEnabled, true, 'same-id plugin disable must not disable Agent Studio skill');
+      assert.deepEqual(target.mountPaths, [], 'unmounted Agent Studio skill should report actual mounted providers');
       assert.deepEqual(target.mountHealth, {
         enabledMountPoints: ['claude', 'codex', 'gemini', 'kimi'],
         mountedCount: 0,
@@ -895,7 +895,7 @@ describe('Skills Route', () => {
     }
   });
 
-  it('POST /api/skills/sync does not remount globally disabled cat-cafe skills', async () => {
+  it('POST /api/skills/sync does not remount globally disabled agent-studio skills', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const mainRoot = testTempPath(`skills-route-test-disabled-skill-sync-main-${Date.now()}`);
@@ -908,7 +908,7 @@ describe('Skills Route', () => {
     await symlink(join(sourceSkillsDir, 'debugging'), staleDisabledLink);
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
@@ -930,7 +930,7 @@ describe('Skills Route', () => {
       await assert.rejects(() => lstat(staleDisabledLink), /ENOENT/, 'disabled skill must not remain mounted');
       const projectConfig = await readCapabilitiesConfig(projectDir);
       const disabledDebugging = projectConfig?.capabilities.find(
-        (cap) => cap.type === 'skill' && cap.source === 'cat-cafe' && cap.id === 'debugging',
+        (cap) => cap.type === 'skill' && cap.source === 'agent-studio' && cap.id === 'debugging',
       );
       assert.ok(disabledDebugging, 'sync should persist globally disabled source skill policy');
       assert.equal(disabledDebugging.enabled, false);
@@ -1003,7 +1003,7 @@ describe('Skills Route', () => {
     const globalConfig = await readCapabilitiesConfig(dirname(sourceSkillsDir));
     const globallyDisabled = new Set(
       globalConfig?.capabilities
-        .filter((cap) => cap.type === 'skill' && cap.source === 'cat-cafe' && !cap.pluginId && cap.enabled === false)
+        .filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && cap.enabled === false)
         .map((cap) => cap.id) ?? [],
     );
     const skillName = sourceSkillNames.find((name) => !globallyDisabled.has(name));
@@ -1056,7 +1056,7 @@ describe('Skills Route', () => {
     const globalConfig = await readCapabilitiesConfig(dirname(sourceSkillsDir));
     const globallyDisabled = new Set(
       globalConfig?.capabilities
-        .filter((cap) => cap.type === 'skill' && cap.source === 'cat-cafe' && !cap.pluginId && cap.enabled === false)
+        .filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && cap.enabled === false)
         .map((cap) => cap.id) ?? [],
     );
     const skillName = sourceSkillNames.find((name) => !globallyDisabled.has(name));
@@ -1068,7 +1068,7 @@ describe('Skills Route', () => {
           id: skillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude'],
         },
       ],
@@ -1096,7 +1096,7 @@ describe('Skills Route', () => {
       }
       const config = await readCapabilitiesConfig(projectDir);
       const cap = config?.capabilities.find(
-        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'cat-cafe' && !entry.pluginId,
+        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
       );
       assert.deepEqual(cap?.mountPaths, ['claude']);
       assert.equal(cap?.enabled, true);
@@ -1124,7 +1124,7 @@ describe('Skills Route', () => {
           id: skillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude', 'kimi'],
         },
       ],
@@ -1159,7 +1159,7 @@ describe('Skills Route', () => {
       );
       const config = await readCapabilitiesConfig(projectDir);
       const cap = config?.capabilities.find(
-        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'cat-cafe' && !entry.pluginId,
+        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
       );
       assert.deepEqual(cap?.mountPaths, ['claude']);
       assert.equal(cap?.enabled, true);
@@ -1189,7 +1189,7 @@ describe('Skills Route', () => {
           id: skillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['codex'],
         },
       ],
@@ -1201,7 +1201,7 @@ describe('Skills Route', () => {
           id: skillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude', 'codex'],
         },
       ],
@@ -1230,7 +1230,7 @@ describe('Skills Route', () => {
       assert.ok(body.conflicts?.length > 0, 'conflicts should be reported');
       const config = await readCapabilitiesConfig(projectDir);
       const cap = config?.capabilities.find(
-        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'cat-cafe' && !entry.pluginId,
+        (entry) => entry.type === 'skill' && entry.id === skillName && entry.source === 'agent-studio' && !entry.pluginId,
       );
       assert.deepEqual(cap?.mountPaths, ['claude', 'codex']);
       assert.equal(cap?.enabled, true);
@@ -1361,8 +1361,8 @@ describe('Skills Route', () => {
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
       capabilities: [
-        { id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', pluginId },
-        { id: disabledSkillName, type: 'skill', enabled: false, source: 'cat-cafe', pluginId },
+        { id: skillName, type: 'skill', enabled: true, source: 'agent-studio', pluginId },
+        { id: disabledSkillName, type: 'skill', enabled: false, source: 'agent-studio', pluginId },
       ],
     });
 
@@ -1438,7 +1438,7 @@ describe('Skills Route', () => {
     );
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', pluginId }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', pluginId }],
     });
 
     const app = await buildSessionSkillsApp();
@@ -1469,7 +1469,7 @@ describe('Skills Route', () => {
     }
   });
 
-  it('POST /api/skills/sync converts legacy Cat Cafe directory mounts before plugin sync', async () => {
+  it('POST /api/skills/sync converts legacy Agent Studio directory mounts before plugin sync', async () => {
     const previousOwner = process.env.DEFAULT_OWNER_USER_ID;
     process.env.DEFAULT_OWNER_USER_ID = 'you';
     const mainRoot = testTempPath(`skills-route-test-plugin-sync-legacy-root-main-${Date.now()}`);
@@ -1502,11 +1502,11 @@ describe('Skills Route', () => {
     );
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', pluginId }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', pluginId }],
     });
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio' }],
     });
 
     const app = await buildSessionSkillsApp({ mainProjectRoot: mainRoot });
@@ -1520,13 +1520,13 @@ describe('Skills Route', () => {
 
       assert.equal(res.statusCode, 200, res.payload);
       const rootStat = await lstat(providerRoot);
-      assert.equal(rootStat.isDirectory(), true, 'legacy Cat Cafe root should become a real provider directory');
-      assert.equal(rootStat.isSymbolicLink(), false, 'legacy Cat Cafe directory symlink should be converted');
+      assert.equal(rootStat.isDirectory(), true, 'legacy Agent Studio root should become a real provider directory');
+      assert.equal(rootStat.isSymbolicLink(), false, 'legacy Agent Studio directory symlink should be converted');
 
-      const catCafeSkillLink = join(providerRoot, 'debugging');
-      assert.equal((await lstat(catCafeSkillLink)).isSymbolicLink(), true, 'Cat Cafe skills should remain mounted');
+      const agentStudioSkillLink = join(providerRoot, 'debugging');
+      assert.equal((await lstat(agentStudioSkillLink)).isSymbolicLink(), true, 'Agent Studio skills should remain mounted');
       assert.equal(
-        resolve(dirname(catCafeSkillLink), await readlink(catCafeSkillLink)),
+        resolve(dirname(agentStudioSkillLink), await readlink(agentStudioSkillLink)),
         resolve(sourceSkillsDir, 'debugging'),
       );
 
@@ -1572,7 +1572,7 @@ describe('Skills Route', () => {
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
       capabilities: [
-        { id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', pluginId, mountPaths: ['claude'] },
+        { id: skillName, type: 'skill', enabled: true, source: 'agent-studio', pluginId, mountPaths: ['claude'] },
       ],
     });
     for (const provider of ['codex', 'gemini', 'kimi']) {
@@ -1640,7 +1640,7 @@ describe('Skills Route', () => {
 
     await writeCapabilitiesConfig(projectDir, {
       version: 2,
-      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'cat-cafe', pluginId, mountPaths: [] }],
+      capabilities: [{ id: skillName, type: 'skill', enabled: true, source: 'agent-studio', pluginId, mountPaths: [] }],
     });
     for (const provider of ['claude', 'codex', 'gemini', 'kimi']) {
       const staleDir = join(projectDir, `.${provider}/skills`);

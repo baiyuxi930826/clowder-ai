@@ -28,7 +28,7 @@ function stateColor(state: string): string {
   if (state === 'done') return 'text-green-400';
   if (state === 'error' || state === 'failed') return 'text-conn-red-text';
   if (state === 'working') return 'text-amber-400 animate-pulse';
-  return 'text-cafe-muted';
+  return 'text-studio-muted';
 }
 
 export function HubAgentSessionsTab() {
@@ -77,11 +77,11 @@ export function HubAgentSessionsTab() {
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-cafe-text">后台 Daemon 会话</h2>
+        <h2 className="text-sm font-semibold text-studio-text">后台 Daemon 会话</h2>
         <button
           onClick={() => void refresh()}
           disabled={loading}
-          className="rounded-lg bg-cafe-accent px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover disabled:opacity-50"
+          className="rounded-lg bg-studio-accent px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover disabled:opacity-50"
         >
           {loading ? '加载中…' : '刷新'}
         </button>
@@ -90,7 +90,7 @@ export function HubAgentSessionsTab() {
       {error && <div className="text-xs text-conn-red-text bg-conn-red-bg rounded p-2">{error}</div>}
 
       {!loading && sessions.length === 0 && !error && (
-        <div className="text-xs text-cafe-muted text-center py-8">没有找到后台会话 (当前 ~/.claude/jobs/ 为空)</div>
+        <div className="text-xs text-studio-muted text-center py-8">没有找到后台会话 (当前 ~/.claude/jobs/ 为空)</div>
       )}
 
       {sessions.length > 0 && (
@@ -101,35 +101,35 @@ export function HubAgentSessionsTab() {
               className="rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)] space-y-1"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-cafe-text">{s.daemonShortId}</span>
+                <span className="font-mono text-xs text-studio-text">{s.daemonShortId}</span>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs font-medium ${stateColor(s.state)}`}>{s.state}</span>
                   {/* AC-C5: takeover entry — opens attach command overlay */}
                   <button
                     type="button"
                     onClick={() => setAttachOverlay(attachOverlay === s.daemonShortId ? null : s.daemonShortId)}
-                    className="text-micro px-1.5 py-0.5 rounded-lg bg-[var(--console-card-bg)] text-cafe-muted shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:text-cafe hover:bg-[var(--console-hover-bg)] transition-colors"
+                    className="text-micro px-1.5 py-0.5 rounded-lg bg-[var(--console-card-bg)] text-studio-muted shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:text-studio hover:bg-[var(--console-hover-bg)] transition-colors"
                   >
                     接管
                   </button>
                 </div>
               </div>
-              {s.detail && <div className="text-xs text-cafe-muted truncate">{s.detail}</div>}
-              {s.cwd && <div className="text-xs text-cafe-muted truncate font-mono">{s.cwd}</div>}
-              <div className="flex gap-4 text-micro text-cafe-muted">
+              {s.detail && <div className="text-xs text-studio-muted truncate">{s.detail}</div>}
+              {s.cwd && <div className="text-xs text-studio-muted truncate font-mono">{s.cwd}</div>}
+              <div className="flex gap-4 text-micro text-studio-muted">
                 {s.createdAt && <span>创建 {formatTs(s.createdAt)}</span>}
                 {s.updatedAt && <span>更新 {formatTs(s.updatedAt)}</span>}
               </div>
               {/* AC-C5: attach command overlay — daemon 的接管路径是 claude attach */}
               {attachOverlay === s.daemonShortId && (
-                <div className="flex items-center gap-2 rounded bg-cafe-surface-elevated px-2 py-1.5 mt-1">
-                  <code className="flex-1 text-xs font-mono text-cafe-text select-all">
+                <div className="flex items-center gap-2 rounded bg-studio-surface-elevated px-2 py-1.5 mt-1">
+                  <code className="flex-1 text-xs font-mono text-studio-text select-all">
                     claude attach {s.daemonShortId}
                   </code>
                   <button
                     type="button"
                     onClick={() => void handleCopy(s.daemonShortId)}
-                    className="text-micro px-1.5 py-0.5 rounded-lg bg-[var(--console-card-bg)] text-cafe-muted shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:text-cafe hover:bg-[var(--console-hover-bg)] transition-colors flex-shrink-0"
+                    className="text-micro px-1.5 py-0.5 rounded-lg bg-[var(--console-card-bg)] text-studio-muted shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:text-studio hover:bg-[var(--console-hover-bg)] transition-colors flex-shrink-0"
                   >
                     {copied ? '已复制 ✓' : '复制'}
                   </button>

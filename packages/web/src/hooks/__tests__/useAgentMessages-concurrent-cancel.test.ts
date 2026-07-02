@@ -1,8 +1,8 @@
 /**
- * F108 P1: Cancelling one cat during concurrent execution must NOT clear other cats' state.
+ * F108 P1: Cancelling one agent during concurrent execution must NOT clear other agents' state.
  *
  * Root cause: done(isFinal) handler unconditionally calls setIntentMode(null),
- * clearCatStatuses(), setLoading(false) — even when other cats are still active.
+ * clearAgentStatuses(), setLoading(false) — even when other agents are still active.
  *
  * Fix: only clear global state when the LAST active invocation ends.
  */
@@ -19,9 +19,9 @@ const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockClearAllActiveInvocations = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockRemoveActiveInvocation = vi.fn();
@@ -34,7 +34,7 @@ const mockGetThreadState = vi.fn(() => ({
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -45,7 +45,7 @@ const storeState: Record<string, unknown> = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -58,9 +58,9 @@ const storeState: Record<string, unknown> = {
   setHasActiveInvocation: mockSetHasActiveInvocation,
   clearAllActiveInvocations: mockClearAllActiveInvocations,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   removeActiveInvocation: mockRemoveActiveInvocation,
@@ -78,12 +78,12 @@ const storeState: Record<string, unknown> = {
   getThreadState: mockGetThreadState,
   currentThreadId: 'thread-1',
 
-  // F108: Two cats actively running
+  // F108: Two agents actively running
   activeInvocations: {
-    'inv-opus': { catId: 'opus', mode: 'execute', startedAt: Date.now() },
-    'inv-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+    'inv-opus': { agentId: 'opus', mode: 'execute', startedAt: Date.now() },
+    'inv-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
   },
-  catInvocations: {},
+  agentInvocations: {},
 };
 
 let captured: ReturnType<typeof useAgentMessages> | undefined;
@@ -117,12 +117,12 @@ describe('F108 P1: concurrent cancel isolation', () => {
     root = createRoot(container);
     captured = undefined;
 
-    // Reset two-cat concurrent state
+    // Reset two-agent concurrent state
     storeState.activeInvocations = {
-      'inv-opus': { catId: 'opus', mode: 'execute', startedAt: Date.now() },
-      'inv-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'inv-opus': { agentId: 'opus', mode: 'execute', startedAt: Date.now() },
+      'inv-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
     };
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.messages = [];
     storeState.currentThreadId = 'thread-1';
 
@@ -141,9 +141,9 @@ describe('F108 P1: concurrent cancel isolation', () => {
       mockSetHasActiveInvocation,
       mockClearAllActiveInvocations,
       mockSetIntentMode,
-      mockSetCatStatus,
-      mockClearCatStatuses,
-      mockSetCatInvocation,
+      mockSetAgentStatus,
+      mockClearAgentStatuses,
+      mockSetAgentInvocation,
       mockSetMessageUsage,
       mockRemoveActiveInvocation,
       mockRequestStreamCatchUp,
@@ -163,29 +163,29 @@ describe('F108 P1: concurrent cancel isolation', () => {
     container.remove();
   });
 
-  it('done(isFinal) for one cat does NOT clear global state when another cat is still active', () => {
+  it('done(isFinal) for one agent does NOT clear global state when another agent is still active', () => {
     act(() => root.render(React.createElement(Harness)));
 
     // Cancel codex — opus is still running
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         isFinal: true,
       });
     });
 
     // Global state should NOT be cleared — opus is still active
     expect(mockSetIntentMode).not.toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).not.toHaveBeenCalled();
-    // setLoading(false) should not be called while another cat runs
+    expect(mockClearAgentStatuses).not.toHaveBeenCalled();
+    // setLoading(false) should not be called while another agent runs
     expect(mockSetLoading).not.toHaveBeenCalledWith(false);
   });
 
-  it('done(isFinal) for the LAST cat DOES clear global state', () => {
-    // Only one cat active
+  it('done(isFinal) for the LAST agent DOES clear global state', () => {
+    // Only one agent active
     storeState.activeInvocations = {
-      'inv-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'inv-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
     };
 
     act(() => root.render(React.createElement(Harness)));
@@ -193,24 +193,24 @@ describe('F108 P1: concurrent cancel isolation', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         isFinal: true,
       });
     });
 
-    // Now global state SHOULD be cleared — no more active cats
+    // Now global state SHOULD be cleared — no more active agents
     expect(mockSetIntentMode).toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).toHaveBeenCalled();
+    expect(mockClearAgentStatuses).toHaveBeenCalled();
     expect(mockSetLoading).toHaveBeenCalledWith(false);
   });
 
-  it('error(isFinal) for one cat does NOT clear global state when another cat is still active', () => {
+  it('error(isFinal) for one agent does NOT clear global state when another agent is still active', () => {
     act(() => root.render(React.createElement(Harness)));
 
     act(() => {
       captured?.handleAgentMessage({
         type: 'error',
-        catId: 'codex',
+        agentId: 'codex',
         error: 'something broke',
         isFinal: true,
       });
@@ -218,13 +218,13 @@ describe('F108 P1: concurrent cancel isolation', () => {
 
     // Global state should NOT be cleared — opus is still active
     expect(mockSetIntentMode).not.toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).not.toHaveBeenCalled();
+    expect(mockClearAgentStatuses).not.toHaveBeenCalled();
   });
 
-  it('error(isFinal) for the LAST cat DOES clear global state (including clearCatStatuses)', () => {
-    // Only one cat active
+  it('error(isFinal) for the LAST agent DOES clear global state (including clearAgentStatuses)', () => {
+    // Only one agent active
     storeState.activeInvocations = {
-      'inv-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'inv-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
     };
 
     act(() => root.render(React.createElement(Harness)));
@@ -232,21 +232,21 @@ describe('F108 P1: concurrent cancel isolation', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'error',
-        catId: 'codex',
+        agentId: 'codex',
         error: 'something broke',
         isFinal: true,
       });
     });
 
-    // Now global state SHOULD be cleared — no more active cats
+    // Now global state SHOULD be cleared — no more active agents
     expect(mockSetIntentMode).toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).toHaveBeenCalled();
+    expect(mockClearAgentStatuses).toHaveBeenCalled();
     expect(mockSetLoading).toHaveBeenCalledWith(false);
   });
 
   it('recoverable non-final error keeps the invocation cancelable while showing the error', () => {
     storeState.activeInvocations = {
-      'inv-antig': { catId: 'antig-opus', mode: 'execute', startedAt: Date.now() },
+      'inv-antig': { agentId: 'antig-opus', mode: 'execute', startedAt: Date.now() },
     };
 
     act(() => root.render(React.createElement(Harness)));
@@ -254,7 +254,7 @@ describe('F108 P1: concurrent cancel isolation', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'error',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         invocationId: 'inv-antig',
         error: 'The model produced an invalid tool call.',
         errorCode: 'upstream_error',
@@ -271,11 +271,11 @@ describe('F108 P1: concurrent cancel isolation', () => {
       variant: 'error',
       content: 'Error: The model produced an invalid tool call.',
     });
-    expect(mockSetCatStatus).not.toHaveBeenCalledWith('antig-opus', 'error');
+    expect(mockSetAgentStatus).not.toHaveBeenCalledWith('antig-opus', 'error');
     expect(mockSetStreaming).not.toHaveBeenCalledWith(expect.any(String), false);
     expect(mockRemoveActiveInvocation).not.toHaveBeenCalled();
     expect(storeState.activeInvocations).toEqual({
-      'inv-antig': { catId: 'antig-opus', mode: 'execute', startedAt: expect.any(Number) },
+      'inv-antig': { agentId: 'antig-opus', mode: 'execute', startedAt: expect.any(Number) },
     });
   });
 });
@@ -283,13 +283,13 @@ describe('F108 P1: concurrent cancel isolation', () => {
 /**
  * clearDoneTimeout safety net bug:
  *
- * clearDoneTimeout() is called unconditionally on the FIRST cat's done/error(isFinal),
- * killing the 5-minute safety timer. If a subsequent cat's done(isFinal) is lost
+ * clearDoneTimeout() is called unconditionally on the FIRST agent's done/error(isFinal),
+ * killing the 5-minute safety timer. If a subsequent agent's done(isFinal) is lost
  * (WebSocket issue, server not yielding it), stale invocation slots persist forever,
  * causing ThreadExecutionBar to show "执行中" until F5.
  *
  * Fix: move clearDoneTimeout() inside the `remainingInvocations === 0` block so
- * the timer stays alive while ANY cat is still running.
+ * the timer stays alive while ANY agent is still running.
  */
 describe('clearDoneTimeout safety net during concurrent execution', () => {
   let container: HTMLDivElement;
@@ -311,12 +311,12 @@ describe('clearDoneTimeout safety net during concurrent execution', () => {
     root = createRoot(container);
     captured = undefined;
 
-    // Two cats actively running
+    // Two agents actively running
     storeState.activeInvocations = {
-      'inv-opus': { catId: 'opus', mode: 'execute', startedAt: Date.now() },
-      'inv-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'inv-opus': { agentId: 'opus', mode: 'execute', startedAt: Date.now() },
+      'inv-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
     };
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.messages = [];
     storeState.currentThreadId = 'thread-1';
 
@@ -334,9 +334,9 @@ describe('clearDoneTimeout safety net during concurrent execution', () => {
       mockSetHasActiveInvocation,
       mockClearAllActiveInvocations,
       mockSetIntentMode,
-      mockSetCatStatus,
-      mockClearCatStatuses,
-      mockSetCatInvocation,
+      mockSetAgentStatus,
+      mockClearAgentStatuses,
+      mockSetAgentInvocation,
       mockSetMessageUsage,
       mockRemoveActiveInvocation,
       mockRequestStreamCatchUp,
@@ -357,14 +357,14 @@ describe('clearDoneTimeout safety net during concurrent execution', () => {
     vi.useRealTimers();
   });
 
-  it('done(isFinal) for first cat preserves safety timeout for remaining cats', () => {
+  it('done(isFinal) for first agent preserves safety timeout for remaining agents', () => {
     act(() => root.render(React.createElement(Harness)));
 
     // Codex finishes — opus is still running
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         isFinal: true,
       });
     });
@@ -378,14 +378,14 @@ describe('clearDoneTimeout safety net during concurrent execution', () => {
     expect(mockClearAllActiveInvocations).toHaveBeenCalled();
   });
 
-  it('error(isFinal) for first cat preserves safety timeout for remaining cats', () => {
+  it('error(isFinal) for first agent preserves safety timeout for remaining agents', () => {
     act(() => root.render(React.createElement(Harness)));
 
     // Codex errors — opus is still running
     act(() => {
       captured?.handleAgentMessage({
         type: 'error',
-        catId: 'codex',
+        agentId: 'codex',
         error: 'something broke',
         isFinal: true,
       });
@@ -400,10 +400,10 @@ describe('clearDoneTimeout safety net during concurrent execution', () => {
     expect(mockClearAllActiveInvocations).toHaveBeenCalled();
   });
 
-  it('done(isFinal) for the LAST cat clears safety timeout (no false alarm)', () => {
-    // Only one cat active
+  it('done(isFinal) for the LAST agent clears safety timeout (no false alarm)', () => {
+    // Only one agent active
     storeState.activeInvocations = {
-      'inv-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'inv-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
     };
 
     act(() => root.render(React.createElement(Harness)));
@@ -411,7 +411,7 @@ describe('clearDoneTimeout safety net during concurrent execution', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         isFinal: true,
       });
     });
@@ -425,7 +425,7 @@ describe('clearDoneTimeout safety net during concurrent execution', () => {
       vi.advanceTimersByTime(5 * 60 * 1000 + 100);
     });
 
-    // Safety timeout should NOT fire — properly cleared when last cat finished
+    // Safety timeout should NOT fire — properly cleared when last agent finished
     expect(mockClearAllActiveInvocations).not.toHaveBeenCalled();
   });
 });

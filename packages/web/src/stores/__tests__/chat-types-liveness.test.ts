@@ -1,14 +1,14 @@
 import { assert, describe, it } from 'vitest';
-import type { CatInvocationInfo, CatStatusType, LivenessWarningSnapshot } from '../chat-types';
+import type { AgentInvocationInfo, AgentStatusType, LivenessWarningSnapshot } from '../chat-types';
 
-describe('F118 CatStatusType liveness extension', () => {
+describe('F118 AgentStatusType liveness extension', () => {
   it('accepts alive_but_silent status', () => {
-    const s: CatStatusType = 'alive_but_silent';
+    const s: AgentStatusType = 'alive_but_silent';
     assert.equal(s, 'alive_but_silent');
   });
 
   it('accepts suspected_stall status', () => {
-    const s: CatStatusType = 'suspected_stall';
+    const s: AgentStatusType = 'suspected_stall';
     assert.equal(s, 'suspected_stall');
   });
 
@@ -26,8 +26,8 @@ describe('F118 CatStatusType liveness extension', () => {
     assert.equal(snap.silenceDurationMs, 125000);
   });
 
-  it('CatInvocationInfo accepts livenessWarning field', () => {
-    const info: CatInvocationInfo = {
+  it('AgentInvocationInfo accepts livenessWarning field', () => {
+    const info: AgentInvocationInfo = {
       livenessWarning: {
         level: 'suspected_stall',
         state: 'idle-silent',

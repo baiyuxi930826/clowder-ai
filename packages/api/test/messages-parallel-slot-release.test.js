@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { InvocationQueue } from '../dist/domains/cats/services/agents/invocation/InvocationQueue.js';
-import { InvocationTracker } from '../dist/domains/cats/services/agents/invocation/InvocationTracker.js';
+import { InvocationQueue } from '../dist/domains/agents/services/agents/invocation/InvocationQueue.js';
+import { InvocationTracker } from '../dist/domains/agents/services/agents/invocation/InvocationTracker.js';
 import { messagesRoutes } from '../dist/routes/messages.js';
 import { queueRoutes } from '../dist/routes/queue.js';
 
@@ -69,7 +69,7 @@ function makeQueueProcessor() {
 }
 
 describe('POST /api/messages parallel slot release', () => {
-  it('drops finished cats from InvocationTracker before the whole batch completes', async () => {
+  it('drops finished agents from InvocationTracker before the whole batch completes', async () => {
     const gate = deferred();
     const tracker = new InvocationTracker();
     const invocationQueue = new InvocationQueue();
@@ -78,15 +78,15 @@ describe('POST /api/messages parallel slot release', () => {
 
     const router = {
       resolveTargetsAndIntent: async () => ({
-        targetCats: ['opus', 'codex'],
+        targetAgents: ['opus', 'codex'],
         intent: { intent: 'ideate', explicit: true, promptTags: [] },
       }),
       routeExecution: async function* () {
-        yield { type: 'text', catId: 'opus', content: 'first', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', isFinal: false, timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'first', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', isFinal: false, timestamp: Date.now() };
         await gate.promise;
-        yield { type: 'text', catId: 'codex', content: 'second', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'second', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
       ackCollectedCursors: async () => {},
     };
@@ -122,39 +122,39 @@ describe('POST /api/messages parallel slot release', () => {
     const queueRes = await app.inject({
       method: 'GET',
       url: `/api/threads/${threadId}/queue`,
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(queueRes.statusCode, 200);
     assert.deepEqual(
       JSON.parse(queueRes.body)
-        .activeInvocations.map((slot) => slot.catId)
+        .activeInvocations.map((slot) => slot.agentId)
         .sort(),
       ['codex'],
-      'queue endpoint should already reflect only the still-running cat',
+      'queue endpoint should already reflect only the still-running agent',
     );
     assert.ok(
       broadcastEvents.some(
-        (event) => event.threadId === threadId && event.message.type === 'done' && event.message.catId === 'opus',
+        (event) => event.threadId === threadId && event.message.type === 'done' && event.message.agentId === 'opus',
       ),
-      'socket broadcast should emit the finished cat before the batch ends',
+      'socket broadcast should emit the finished agent before the batch ends',
     );
     assert.deepEqual(
       tracker
         .getActiveSlots(threadId)
-        .map((slot) => slot.catId)
+        .map((slot) => slot.agentId)
         .sort(),
       ['codex'],
-      'after opus done(non-final), only the still-running cat should remain active',
+      'after opus done(non-final), only the still-running agent should remain active',
     );
 
     gate.resolve();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    assert.equal(tracker.has(threadId), false, 'all slots should clear once the last cat finishes');
+    assert.equal(tracker.has(threadId), false, 'all slots should clear once the last agent finishes');
 
     await app.close();
   });
 
-  it('drops errored cats from InvocationTracker before the whole batch completes', async () => {
+  it('drops errored agents from InvocationTracker before the whole batch completes', async () => {
     const gate = deferred();
     const tracker = new InvocationTracker();
     const invocationQueue = new InvocationQueue();
@@ -163,15 +163,15 @@ describe('POST /api/messages parallel slot release', () => {
 
     const router = {
       resolveTargetsAndIntent: async () => ({
-        targetCats: ['opus', 'codex'],
+        targetAgents: ['opus', 'codex'],
         intent: { intent: 'ideate', explicit: true, promptTags: [] },
       }),
       routeExecution: async function* () {
-        yield { type: 'text', catId: 'opus', content: 'first', timestamp: Date.now() };
-        yield { type: 'error', catId: 'opus', error: 'tool failed', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'first', timestamp: Date.now() };
+        yield { type: 'error', agentId: 'opus', error: 'tool failed', timestamp: Date.now() };
         await gate.promise;
-        yield { type: 'text', catId: 'codex', content: 'second', timestamp: Date.now() };
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'second', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
       ackCollectedCursors: async () => {},
     };
@@ -207,34 +207,34 @@ describe('POST /api/messages parallel slot release', () => {
     const queueRes = await app.inject({
       method: 'GET',
       url: `/api/threads/${threadId}/queue`,
-      headers: { 'x-cat-cafe-user': 'user-a' },
+      headers: { 'x-agent-studio-user': 'user-a' },
     });
     assert.equal(queueRes.statusCode, 200);
     assert.deepEqual(
       JSON.parse(queueRes.body)
-        .activeInvocations.map((slot) => slot.catId)
+        .activeInvocations.map((slot) => slot.agentId)
         .sort(),
       ['codex'],
-      'queue endpoint should drop errored cats immediately too',
+      'queue endpoint should drop errored agents immediately too',
     );
     assert.ok(
       broadcastEvents.some(
-        (event) => event.threadId === threadId && event.message.type === 'error' && event.message.catId === 'opus',
+        (event) => event.threadId === threadId && event.message.type === 'error' && event.message.agentId === 'opus',
       ),
-      'socket broadcast should emit the erroring cat before the batch ends',
+      'socket broadcast should emit the erroring agent before the batch ends',
     );
     assert.deepEqual(
       tracker
         .getActiveSlots(threadId)
-        .map((slot) => slot.catId)
+        .map((slot) => slot.agentId)
         .sort(),
       ['codex'],
-      'after opus error, only the still-running cat should remain active',
+      'after opus error, only the still-running agent should remain active',
     );
 
     gate.resolve();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    assert.equal(tracker.has(threadId), false, 'all slots should clear once the last cat finishes');
+    assert.equal(tracker.has(threadId), false, 'all slots should clear once the last agent finishes');
 
     await app.close();
   });

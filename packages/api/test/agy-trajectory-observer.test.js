@@ -22,7 +22,7 @@ const {
   resolveAgyAppDataDir,
   sameAgyDbFileIdentity,
   sameAgyStepsPrefixFingerprint,
-} = await import('../dist/domains/cats/services/agents/providers/agy-trajectory-observer.js');
+} = await import('../dist/domains/agents/services/agents/providers/agy-trajectory-observer.js');
 
 const STEPS_SCHEMA = `CREATE TABLE steps (
   idx integer, step_type integer NOT NULL DEFAULT 0, status integer NOT NULL DEFAULT 0,

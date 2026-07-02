@@ -1,6 +1,6 @@
 'use client';
 
-import type { BacklogItem, CatId, ExternalProject, MissionHubSelfClaimScope, ThreadPhase } from '@cat-cafe/shared';
+import type { BacklogItem, AgentId, ExternalProject, MissionHubSelfClaimScope, ThreadPhase } from '@agent-studio/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useExternalProjectStore } from '@/stores/externalProjectStore';
 import { useMissionControlStore } from '@/stores/missionControlStore';
@@ -27,7 +27,7 @@ interface ThreadSituationSummary {
   id: string;
   title?: string;
   lastActiveAt: number;
-  participants: CatId[];
+  participants: AgentId[];
   backlogItemId?: string;
 }
 
@@ -49,10 +49,10 @@ function detectSelfClaimPolicyBlocker(rawError: string): SelfClaimPolicyBlocker 
 function formatMissionHubError(rawError: string): string {
   const blocker = detectSelfClaimPolicyBlocker(rawError);
   if (blocker === 'once') {
-    return 'Self-claim 被 once 策略阻断：该猫的自领额度已用完。';
+    return 'Self-claim 被 once 策略阻断：该角色的自领额度已用完。';
   }
   if (blocker === 'thread') {
-    return 'Self-claim 被 thread 策略阻断：该猫已有 active lease 线程，请先释放或回收。';
+    return 'Self-claim 被 thread 策略阻断：该角色已有 active lease 线程，请先释放或回收。';
   }
   return rawError;
 }
@@ -255,13 +255,13 @@ export function MissionControlPage() {
   );
 
   const handleSuggest = useCallback(
-    async (payload: { itemId: string; catId: string; why: string; plan: string; requestedPhase: ThreadPhase }) =>
+    async (payload: { itemId: string; agentId: string; why: string; plan: string; requestedPhase: ThreadPhase }) =>
       withSubmitGuard(async () => {
         const response = await apiFetch(`/api/backlog/items/${encodeURIComponent(payload.itemId)}/suggest-claim`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            catId: payload.catId,
+            agentId: payload.agentId,
             why: payload.why,
             plan: payload.plan,
             requestedPhase: payload.requestedPhase,
@@ -308,13 +308,13 @@ export function MissionControlPage() {
   );
 
   const handleSelfClaim = useCallback(
-    async (payload: { itemId: string; catId: string; why: string; plan: string; requestedPhase: ThreadPhase }) =>
+    async (payload: { itemId: string; agentId: string; why: string; plan: string; requestedPhase: ThreadPhase }) =>
       withSubmitGuard(async () => {
         const response = await apiFetch(`/api/backlog/items/${encodeURIComponent(payload.itemId)}/self-claim`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            catId: payload.catId,
+            agentId: payload.agentId,
             why: payload.why,
             plan: payload.plan,
             requestedPhase: payload.requestedPhase,
@@ -327,13 +327,13 @@ export function MissionControlPage() {
   );
 
   const handleAcquireLease = useCallback(
-    async (payload: { itemId: string; catId: string; ttlMs?: number }) =>
+    async (payload: { itemId: string; agentId: string; ttlMs?: number }) =>
       withSubmitGuard(async () => {
         const response = await apiFetch(`/api/backlog/items/${encodeURIComponent(payload.itemId)}/lease/acquire`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            catId: payload.catId,
+            agentId: payload.agentId,
             ...(payload.ttlMs ? { ttlMs: payload.ttlMs } : {}),
           }),
         });
@@ -344,13 +344,13 @@ export function MissionControlPage() {
   );
 
   const handleHeartbeatLease = useCallback(
-    async (payload: { itemId: string; catId: string; ttlMs?: number }) =>
+    async (payload: { itemId: string; agentId: string; ttlMs?: number }) =>
       withSubmitGuard(async () => {
         const response = await apiFetch(`/api/backlog/items/${encodeURIComponent(payload.itemId)}/lease/heartbeat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            catId: payload.catId,
+            agentId: payload.agentId,
             ...(payload.ttlMs ? { ttlMs: payload.ttlMs } : {}),
           }),
         });
@@ -361,13 +361,13 @@ export function MissionControlPage() {
   );
 
   const handleReleaseLease = useCallback(
-    async (payload: { itemId: string; catId?: string }) =>
+    async (payload: { itemId: string; agentId?: string }) =>
       withSubmitGuard(async () => {
         const response = await apiFetch(`/api/backlog/items/${encodeURIComponent(payload.itemId)}/lease/release`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            ...(payload.catId ? { catId: payload.catId } : {}),
+            ...(payload.agentId ? { agentId: payload.agentId } : {}),
           }),
         });
         if (!response.ok) throw new Error(await parseError(response));
@@ -440,13 +440,13 @@ export function MissionControlPage() {
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className={`${CONTENT_SURFACE_CLASS} flex min-h-full flex-col`} data-testid="mission-content-surface">
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-xl font-bold text-cafe">Mission Hub</h1>
+            <h1 className="text-xl font-bold text-studio">Mission Hub</h1>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => void handleImportFromDocs()}
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs font-medium text-cafe-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition-colors hover:bg-[var(--console-hover-bg)] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs font-medium text-studio-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition-colors hover:bg-[var(--console-hover-bg)] disabled:opacity-40"
                 data-testid="mc-import-docs"
               >
                 导入 Backlog
@@ -454,7 +454,7 @@ export function MissionControlPage() {
               <button
                 type="button"
                 onClick={() => setShowImportModal(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs font-medium text-cafe-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition-colors hover:bg-[var(--console-hover-bg)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--console-card-bg)] px-3 py-1.5 text-xs font-medium text-studio-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition-colors hover:bg-[var(--console-hover-bg)]"
                 data-testid="mc-import-project"
               >
                 + 导入项目
@@ -475,8 +475,8 @@ export function MissionControlPage() {
               onClick={() => setActiveTab('features')}
               className={`px-5 py-2.5 text-sm font-semibold transition-colors ${
                 activeTab === 'features'
-                  ? 'rounded-lg bg-[var(--console-active-bg)] text-cafe'
-                  : 'text-cafe-muted hover:text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+                  ? 'rounded-lg bg-[var(--console-active-bg)] text-studio'
+                  : 'text-studio-muted hover:text-studio-secondary hover:bg-[var(--console-hover-bg)]'
               }`}
               data-testid="mc-tab-features"
             >
@@ -487,8 +487,8 @@ export function MissionControlPage() {
               onClick={() => setActiveTab('dependencies')}
               className={`px-5 py-2.5 text-sm font-semibold transition-colors ${
                 activeTab === 'dependencies'
-                  ? 'rounded-lg bg-[var(--console-active-bg)] text-cafe'
-                  : 'text-cafe-muted hover:text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+                  ? 'rounded-lg bg-[var(--console-active-bg)] text-studio'
+                  : 'text-studio-muted hover:text-studio-secondary hover:bg-[var(--console-hover-bg)]'
               }`}
               data-testid="mc-tab-dependencies"
             >
@@ -501,8 +501,8 @@ export function MissionControlPage() {
                 onClick={() => setActiveTab(p.id)}
                 className={`px-5 py-2.5 text-sm font-semibold transition-colors ${
                   activeTab === p.id
-                    ? 'rounded-lg bg-[var(--console-active-bg)] text-cafe'
-                    : 'text-cafe-muted hover:bg-[var(--console-hover-bg)]'
+                    ? 'rounded-lg bg-[var(--console-active-bg)] text-studio'
+                    : 'text-studio-muted hover:bg-[var(--console-hover-bg)]'
                 }`}
               >
                 {p.name}
@@ -512,17 +512,17 @@ export function MissionControlPage() {
 
           <div className="flex flex-wrap items-center gap-5 console-divider-b py-2.5">
             <StatusDot
-              color="bg-cafe-status-degraded"
+              color="bg-studio-status-degraded"
               label={`${pendingCount} 待审批`}
               textColor="text-[var(--semantic-warning-text)]"
             />
             <StatusDot
-              color="bg-cafe-status-active"
+              color="bg-studio-status-active"
               label={`${activeCount} 执行中`}
               textColor="text-[var(--semantic-info-text)]"
             />
             <StatusDot
-              color="bg-cafe-status-healthy"
+              color="bg-studio-status-healthy"
               label={`${doneCount} 已完成`}
               textColor="text-[var(--semantic-success-text)]"
             />
@@ -561,8 +561,8 @@ export function MissionControlPage() {
                       type="button"
                       className={`px-3 py-1.5 text-xs font-medium transition-colors ${
                         rightPanelTab === 'suggestion'
-                          ? 'rounded-lg bg-[var(--console-active-bg)] text-cafe'
-                          : 'text-cafe-muted hover:bg-[var(--console-hover-bg)]'
+                          ? 'rounded-lg bg-[var(--console-active-bg)] text-studio'
+                          : 'text-studio-muted hover:bg-[var(--console-hover-bg)]'
                       }`}
                       onClick={() => setRightPanelTab('suggestion')}
                       data-testid="mc-right-tab-suggestion"
@@ -573,8 +573,8 @@ export function MissionControlPage() {
                       type="button"
                       className={`px-3 py-1.5 text-xs font-medium transition-colors ${
                         rightPanelTab === 'sop'
-                          ? 'rounded-lg bg-[var(--console-active-bg)] text-cafe'
-                          : 'text-cafe-muted hover:bg-[var(--console-hover-bg)]'
+                          ? 'rounded-lg bg-[var(--console-active-bg)] text-studio'
+                          : 'text-studio-muted hover:bg-[var(--console-hover-bg)]'
                       }`}
                       onClick={() => setRightPanelTab('sop')}
                       data-testid="mc-right-tab-sop"
@@ -585,8 +585,8 @@ export function MissionControlPage() {
                       type="button"
                       className={`px-3 py-1.5 text-xs font-medium transition-colors ${
                         rightPanelTab === 'threads'
-                          ? 'rounded-lg bg-[var(--console-active-bg)] text-cafe'
-                          : 'text-cafe-muted hover:bg-[var(--console-hover-bg)]'
+                          ? 'rounded-lg bg-[var(--console-active-bg)] text-studio'
+                          : 'text-studio-muted hover:bg-[var(--console-hover-bg)]'
                       }`}
                       onClick={() => setRightPanelTab('threads')}
                       data-testid="mc-right-tab-threads"
@@ -630,7 +630,7 @@ export function MissionControlPage() {
             )}
           </div>
 
-          {loading && items.length === 0 && <p className="pt-3 text-xs text-cafe-muted">加载 backlog 中...</p>}
+          {loading && items.length === 0 && <p className="pt-3 text-xs text-studio-muted">加载 backlog 中...</p>}
         </div>
       </main>
     </div>

@@ -62,10 +62,10 @@ export function WorldPanel({ worldId, apiBase = '' }: WorldPanelProps) {
   }, [fetchWorld]);
 
   return (
-    <div className="flex flex-col h-full bg-cafe-surface/80 text-sm">
+    <div className="flex flex-col h-full bg-studio-surface/80 text-sm">
       <div className="flex items-center gap-2 px-3 py-2 console-divider-b">
-        <span className="font-semibold text-cafe-primary">{world?.name ?? worldId}</span>
-        <span className="text-xs text-cafe-secondary">[{world?.status ?? '...'}]</span>
+        <span className="font-semibold text-studio-primary">{world?.name ?? worldId}</span>
+        <span className="text-xs text-studio-secondary">[{world?.status ?? '...'}]</span>
         <div className="ml-auto flex gap-1">
           {(Object.keys(MODE_LABELS) as WorldMode[]).map((m) => (
             <button
@@ -73,8 +73,8 @@ export function WorldPanel({ worldId, apiBase = '' }: WorldPanelProps) {
               onClick={() => setMode(m)}
               className={`px-2 py-0.5 rounded text-xs transition-colors ${
                 mode === m
-                  ? 'bg-cafe-accent text-[var(--cafe-accent-foreground)]'
-                  : 'bg-cafe-surface hover:bg-cafe-primary/10 text-cafe-secondary'
+                  ? 'bg-studio-accent text-[var(--studio-accent-foreground)]'
+                  : 'bg-studio-surface hover:bg-studio-primary/10 text-studio-secondary'
               }`}
             >
               {MODE_LABELS[m]}
@@ -99,24 +99,24 @@ function BuildView({ world, characters }: { world: WorldSummary | null; characte
     <div className="space-y-3">
       {world?.constitution && (
         <section>
-          <h3 className="text-xs font-semibold text-cafe-secondary uppercase tracking-wider mb-1">Constitution</h3>
-          <p className="text-cafe-primary text-xs leading-relaxed">{world.constitution}</p>
+          <h3 className="text-xs font-semibold text-studio-secondary uppercase tracking-wider mb-1">Constitution</h3>
+          <p className="text-studio-primary text-xs leading-relaxed">{world.constitution}</p>
         </section>
       )}
       <section>
-        <h3 className="text-xs font-semibold text-cafe-secondary uppercase tracking-wider mb-1">
+        <h3 className="text-xs font-semibold text-studio-secondary uppercase tracking-wider mb-1">
           Characters ({characters.length})
         </h3>
         {characters.length === 0 ? (
-          <p className="text-cafe-secondary text-xs italic">No characters yet</p>
+          <p className="text-studio-secondary text-xs italic">No characters yet</p>
         ) : (
           <ul className="space-y-1">
             {characters.map((ch) => (
               <li key={ch.characterId} className="text-xs">
-                <span className="font-medium text-cafe-primary">{ch.coreIdentity?.name ?? ch.characterId}</span>
-                {ch.coreIdentity?.role && <span className="text-cafe-secondary ml-1">({ch.coreIdentity.role})</span>}
+                <span className="font-medium text-studio-primary">{ch.coreIdentity?.name ?? ch.characterId}</span>
+                {ch.coreIdentity?.role && <span className="text-studio-secondary ml-1">({ch.coreIdentity.role})</span>}
                 {ch.innerDrive?.motivation && (
-                  <span className="text-cafe-secondary ml-1">— {ch.innerDrive.motivation}</span>
+                  <span className="text-studio-secondary ml-1">— {ch.innerDrive.motivation}</span>
                 )}
               </li>
             ))}
@@ -132,15 +132,15 @@ function PerformView({ world, events }: { world: WorldSummary | null; events: Wo
   return (
     <div className="space-y-3">
       <section>
-        <h3 className="text-xs font-semibold text-cafe-secondary uppercase tracking-wider mb-1">Active Scene</h3>
-        <p className="text-cafe-primary text-xs">{world?.name ?? 'Loading...'}</p>
+        <h3 className="text-xs font-semibold text-studio-secondary uppercase tracking-wider mb-1">Active Scene</h3>
+        <p className="text-studio-primary text-xs">{world?.name ?? 'Loading...'}</p>
       </section>
       <section>
-        <h3 className="text-xs font-semibold text-cafe-secondary uppercase tracking-wider mb-1">
+        <h3 className="text-xs font-semibold text-studio-secondary uppercase tracking-wider mb-1">
           Recent ({recentEvents.length})
         </h3>
         {recentEvents.length === 0 ? (
-          <p className="text-cafe-secondary text-xs italic">No events yet</p>
+          <p className="text-studio-secondary text-xs italic">No events yet</p>
         ) : (
           <EventList events={recentEvents} />
         )}
@@ -152,11 +152,11 @@ function PerformView({ world, events }: { world: WorldSummary | null; events: Wo
 function ReplayView({ events }: { events: WorldEvent[] }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold text-cafe-secondary uppercase tracking-wider mb-2">
+      <h3 className="text-xs font-semibold text-studio-secondary uppercase tracking-wider mb-2">
         Event Log ({events.length})
       </h3>
       {events.length === 0 ? (
-        <p className="text-cafe-secondary text-xs italic">No events recorded</p>
+        <p className="text-studio-secondary text-xs italic">No events recorded</p>
       ) : (
         <EventList events={events} />
       )}
@@ -168,14 +168,14 @@ function EventList({ events }: { events: WorldEvent[] }) {
   return (
     <ul className="space-y-1.5">
       {events.map((ev) => (
-        <li key={ev.eventId} className="text-xs border-l-2 border-cafe-primary/30 pl-2 py-0.5">
+        <li key={ev.eventId} className="text-xs border-l-2 border-studio-primary/30 pl-2 py-0.5">
           <div className="flex items-center gap-1">
-            <span className="font-mono text-cafe-secondary">[{ev.type}]</span>
-            <span className="text-cafe-secondary">{ev.actor.id}</span>
-            <span className="text-cafe-secondary/50 ml-auto text-micro">{ev.createdAt.slice(11, 19)}</span>
+            <span className="font-mono text-studio-secondary">[{ev.type}]</span>
+            <span className="text-studio-secondary">{ev.actor.id}</span>
+            <span className="text-studio-secondary/50 ml-auto text-micro">{ev.createdAt.slice(11, 19)}</span>
           </div>
           {'content' in ev.payload && ev.payload.content != null && (
-            <p className="text-cafe-primary mt-0.5 leading-relaxed">{String(ev.payload.content).slice(0, 200)}</p>
+            <p className="text-studio-primary mt-0.5 leading-relaxed">{String(ev.payload.content).slice(0, 200)}</p>
           )}
         </li>
       ))}

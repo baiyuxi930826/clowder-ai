@@ -103,12 +103,12 @@ created: 2026-02-26
 - 防护：review 关闭条件绑定 Red→Green 证据；无红灯记录不允许宣称修复完成。
 - 来源锚点：
   - `AGENTS.md#L281`
-  - `cat-cafe-skills/cat-cafe-receiving-review/SKILL.md#L52`
+  - `agent-studio-skills/agent-studio-receiving-review/SKILL.md#L52`
 - 原理（可选）：修复可信度来自“可重复的因果链验证”，不是来自主观确信。
 
 - 关联：
-  - `cat-cafe-skills/cat-cafe-receiving-review/SKILL.md`
-  - `cat-cafe-skills/systematic-debugging/SKILL.md`
+  - `agent-studio-skills/agent-studio-receiving-review/SKILL.md`
+  - `agent-studio-skills/systematic-debugging/SKILL.md`
 
 ### LL-003: Reviewer 必须有立场，Author 必须技术性 push back
 - 状态：validated
@@ -125,8 +125,8 @@ created: 2026-02-26
 - 原理（可选）：高质量 review 的本质是“可审计决策过程”，不是“快速达成共识”。
 
 - 关联：
-  - `cat-cafe-skills/cat-cafe-receiving-review/SKILL.md`
-  - `cat-cafe-skills/cat-cafe-requesting-review/SKILL.md`
+  - `agent-studio-skills/agent-studio-receiving-review/SKILL.md`
+  - `agent-studio-skills/agent-studio-requesting-review/SKILL.md`
 
 ### LL-004: P1/P2 当轮清零，P3 当场决断，不挂债务
 - 状态：validated
@@ -144,7 +144,7 @@ created: 2026-02-26
 
 - 关联：
   - `docs/ROADMAP.md`
-  - `cat-cafe-skills/merge-approval-gate/SKILL.md`
+  - `agent-studio-skills/merge-approval-gate/SKILL.md`
 
 ### LL-005: 修完 review 后必须回给 reviewer 二次确认再合 main
 - 状态：validated
@@ -156,12 +156,12 @@ created: 2026-02-26
 - 修复：修复完成后提交确认请求，等待 reviewer 明确放行语句再合入。
 - 防护：合入门禁检查 docs/mailbox 放行证据；条件放行需二次确认。
 - 来源锚点：
-  - `cat-cafe-skills/merge-approval-gate/SKILL.md#L8`
-  - `cat-cafe-skills/cat-cafe-receiving-review/SKILL.md#L151`
+  - `agent-studio-skills/merge-approval-gate/SKILL.md#L8`
+  - `agent-studio-skills/agent-studio-receiving-review/SKILL.md#L151`
 - 原理（可选）：双人闭环的价值在于“独立验证”，不是“互通知晓”。
 
 - 关联：
-  - `cat-cafe-skills/merge-approval-gate/SKILL.md`
+  - `agent-studio-skills/merge-approval-gate/SKILL.md`
   - `review-notes/README.md`
 
 ### LL-006: 没有新鲜验证证据，不得宣称完成
@@ -174,13 +174,13 @@ created: 2026-02-26
 - 修复：每次完成声明前执行对应验证命令，读取完整输出和退出码。
 - 防护：completion 前置 verification gate；输出中必须附验证依据。
 - 来源锚点：
-  - `cat-cafe-skills/verification-before-completion/SKILL.md#L19`
-  - `cat-cafe-skills/verification-before-completion/SKILL.md#L27`
+  - `agent-studio-skills/verification-before-completion/SKILL.md#L19`
+  - `agent-studio-skills/verification-before-completion/SKILL.md#L27`
 - 原理（可选）：工程沟通的最小诚信单位是“可复现证据”，不是“信心表达”。
 
 - 关联：
-  - `cat-cafe-skills/verification-before-completion/SKILL.md`
-  - `cat-cafe-skills/spec-compliance-check/SKILL.md`
+  - `agent-studio-skills/verification-before-completion/SKILL.md`
+  - `agent-studio-skills/spec-compliance-check/SKILL.md`
 
 ### LL-007: 交接缺 Why 会让接手方无法判断
 - 状态：validated
@@ -193,11 +193,11 @@ created: 2026-02-26
 - 防护：缺项即阻断发送；交接模板与 skill 检查同时执行。
 - 来源锚点：
   - `AGENTS.md#L181`
-  - `cat-cafe-skills/cross-cat-handoff/SKILL.md#L10`
+  - `agent-studio-skills/cross-agent-handoff/SKILL.md#L10`
 - 原理（可选）：协作效率的瓶颈是“决策上下文丢失”，不是“消息数量不足”。
 
 - 关联：
-  - `cat-cafe-skills/cross-cat-handoff/SKILL.md`
+  - `agent-studio-skills/cross-agent-handoff/SKILL.md`
   - `review-notes/README.md`
 
 ### LL-008: Worktree 生命周期必须成套执行（建-收敛-合入-清理）
@@ -231,12 +231,12 @@ created: 2026-02-26
 - 防护：流程上把“澄清问题”置于实现之前，未澄清不得进入修复环节。
 - 来源锚点：
   - `AGENTS.md#L192`
-  - `cat-cafe-skills/cat-cafe-receiving-review/SKILL.md#L100`
+  - `agent-studio-skills/agent-studio-receiving-review/SKILL.md#L100`
 - 原理（可选）：方向正确性是效率前提，错误方向上的加速只会放大损失。
 
 - 关联：
-  - `cat-cafe-skills/systematic-debugging/SKILL.md`
-  - `cat-cafe-skills/cat-cafe-receiving-review/SKILL.md`
+  - `agent-studio-skills/systematic-debugging/SKILL.md`
+  - `agent-studio-skills/agent-studio-receiving-review/SKILL.md`
 
 ---
 
@@ -285,7 +285,7 @@ created: 2026-02-26
 - 防护：CLAUDE.md 明确规则 + 清理前先检查 worktree 内 git status。
 - 来源锚点：
   - CLAUDE.md "Worktree 铁律"（auto memory 2026-02-12）
-  - 2026-02-12 实际犯错：强删 `cat-cafe-opus-permission-request`
+  - 2026-02-12 实际犯错：强删 `agent-studio-opus-permission-request`
 - 原理：单一信号（`--merged`）不足以判断完整状态。状态判断需要多维验证——分支合并状态 ≠ 工作目录状态 ≠ 使用者状态。
 
 - 关联：LL-008 | LL-011 | `using-git-worktrees` skill
@@ -360,12 +360,12 @@ created: 2026-02-26
 
 - 坑：在 CLI 中手动拼接带变量的 JSON 字符串（如 `curl` 调用 API）时，极易因双引号转义、多层嵌套或变量内容包含特殊字符而导致 JSON 格式损坏，甚至导致消息发送失败或变成“只有用户可见”的悄悄话。
 - 根因：手动拼接 JSON 违反了“数据与格式分离”原则，AI 对 Shell 转义规则（尤其是多层引号）的处理在复杂场景下不可靠。
-- 触发条件：通过 `curl` 调用含有环境变量（如 `$CAT_CAFE_INVOCATION_ID`）的 API，且消息内容包含引号、换行或表情符号时。
+- 触发条件：通过 `curl` 调用含有环境变量（如 `$AGENT_STUDIO_INVOCATION_ID`）的 API，且消息内容包含引号、换行或表情符号时。
 - 修复：强制使用 `jq` 构造 JSON（例如：`jq -nc --arg c "$MSG" '{content: $c}'`），利用工具确保内容被自动转义。
 - 防护：更新所有 Agent 的提示词模板，将 `curl` 示例改为 `jq` 构造法；在 `GEMINI.md` 中增加醒目警告。
 - 来源锚点：
   - `GEMINI.md` (2026-02-19 更新)
-  - 2026-02-19 Siamese（Gemini）“猫猫杀”游戏调试过程
+  - 2026-02-19 Siamese（Gemini）“团队演练”游戏调试过程
 - 原理：结构化数据必须由结构化工具生成。在命令行环境中，`jq` 是保证数据序列化健壮性的事实标准。
 
 ### LL-017: CAS 比较必须基于不可变快照，不能用内存活引用
@@ -379,19 +379,19 @@ created: 2026-02-26
 - 防护：CAS 模式代码审查清单 + ADR-008 S2 的 Redis Lua 原子操作（Redis 侧天然不存在此问题）。
 - 来源锚点：
   - ADR-008 S2 CAS Lua 开发过程
-  - `packages/api/src/domains/cats/services/InvocationRecordStore.ts` snapshotStatus 实现
+  - `packages/api/src/domains/agents/services/InvocationRecordStore.ts` snapshotStatus 实现
 - 原理：CAS 操作的正确性取决于"读取值的不可变性"。在引用语义的语言中（JS/Python/Java），内存引用 ≠ 快照；CAS 比较必须基于值拷贝。
 
 - 关联：ADR-008 InvocationRecord 状态机
 
-### LL-018: Session 存储必须按 Thread 隔离，不能只按 userId:catId
+### LL-018: Session 存储必须按 Thread 隔离，不能只按 userId:agentId
 - 状态：validated
 - 更新时间：2026-02-13
 
-- 坑：Session 按 `userId:catId` 存储，不区分 thread。导致Maine Coon在 Thread A 的上下文（Phase 5 任务）泄漏到 Thread B（哲学茶话会），Maine Coon在茶话会结尾突然开始执行 Phase 5 文档编写——被称为"夺魂"事件。
+- 坑：Session 按 `userId:agentId` 存储，不区分 thread。导致Maine Coon在 Thread A 的上下文（Phase 5 任务）泄漏到 Thread B（哲学茶话会），Maine Coon在茶话会结尾突然开始执行 Phase 5 文档编写——被称为"夺魂"事件。
 - 根因：Session key 设计缺少 threadId 维度。隐含假设"一只猫同时只在一个 thread 工作"，但多 thread 场景下 session 跨 thread 污染。
 - 触发条件：同一只猫被 @ 到多个 thread，且不同 thread 有不同的上下文/任务。
-- 修复：Session key 改为 `userId:catId:threadId` + 消息级审计日志追踪上下文来源。
+- 修复：Session key 改为 `userId:agentId:threadId` + 消息级审计日志追踪上下文来源。
 - 防护：BACKLOG #38（已完成）+ 消息级审计日志 BACKLOG #37（已完成）+ bug report 归档。
 - 来源锚点：
   - *(internal reference removed)*
@@ -493,7 +493,7 @@ created: 2026-02-26
 - 坑：SOP、CLAUDE.md、AGENTS.md、skill 文件里写死"Ragdoll找Maine Coon review"、"Maine Coon放行才能合入"。当同一物种有多个分身（Opus 4.5/4.6/Sonnet）时，规则指向不明；AGENTS.md 甚至出现"Maine Coon文件里写找Maine Coon review"的自我矛盾。
 - 根因：早期 1 Family = 1 Individual = 1 Role，写死个体名等于写死角色。多分身 + 新猫接入打破了这个等式。
 - 触发条件：新猫/新分身加入时，或同一物种多个分身同时在线时。
-- 修复：规则写"具有 peer-reviewer 角色的跨 family 猫"，不写"Maine Coon"。Roster (cat-config.json) 是唯一事实源，规则引用角色而非个体。
+- 修复：规则写"具有 peer-reviewer 角色的跨 family 猫"，不写"Maine Coon"。Roster (agent-config.json) 是唯一事实源，规则引用角色而非个体。
 - 防护：F042 Phase B 文档去硬编码 + review 时检查是否有新增的个体名硬编码。
 - 来源锚点：
   - `docs/features/F042-prompt-engineering-audit.md` §1.1
@@ -501,13 +501,13 @@ created: 2026-02-26
   - 2026-02-27 四猫 + operator讨论
 - 原理：协作规则的持久性取决于它引用的是稳定抽象（角色）还是不稳定实例（个体）。引用个体 = 每次团队变化都要改规则。
 
-- 关联：F042 | F032 | cat-config.json roster
+- 关联：F042 | F032 | agent-config.json roster
 
 ### LL-026: 身份信息是硬约束常量，不是可推断上下文
 - 状态：draft
 - 更新时间：2026-02-27
 
-- 坑：Maine Coon在 Context compact 后自称"Ragdoll"（Ragdoll的昵称），把自己当成了Ragdoll。A2A @ 能力也随对话推进退化，猫猫不再主动 @ 队友协作。
+- 坑：Maine Coon在 Context compact 后自称"Ragdoll"（Ragdoll的昵称），把自己当成了Ragdoll。A2A @ 能力也随对话推进退化，智能体不再主动 @ 队友协作。
 - 根因：身份信息（"你是谁"）和 A2A 协议（"怎么 @ 队友"）被当成普通上下文，compact 时可能被压缩掉或改写。模型从最近上下文推断身份时，容易被最近的说话人风格锚定。
 - 触发条件：长对话 → Context compact → 身份段被压缩 → 模型从残留上下文推断错误身份。
 - 修复：每次 system prompt 注入（含 compact 后）都必须包含不可省略的身份声明 + A2A 格式规则。
@@ -550,7 +550,7 @@ created: 2026-02-26
 ### LL-029: 交付物验证不能只看 spec checkbox——必须核实 commit/PR
 - 状态：validated
 - 更新时间：2026-03-09
-- 现象：猫猫声称 feature 完成/未完成，只看了 spec 文件的 checkbox 状态就下结论，没有去核实 git log、PR、实际 commit。导致"睁眼说瞎话"——spec 可能漏标、错标，与实际代码状态不一致。
+- 现象：智能体声称 feature 完成/未完成，只看了 spec 文件的 checkbox 状态就下结论，没有去核实 git log、PR、实际 commit。导致"睁眼说瞎话"——spec 可能漏标、错标，与实际代码状态不一致。
 - 根因：偷懒走捷径。spec checkbox 是人工维护的元数据，不是交付证据本身。把"关于证据的描述"当成了"证据"。
 - 对策：
   1. 验证交付物时，至少核实两层：spec checkbox + 实际 commit/PR 状态
@@ -597,7 +597,7 @@ created: 2026-02-26
 - 状态：validated
 - 更新时间：2026-03-14
 
-- 坑：F101 狼人杀被声明 done（2026-03-12），愿景守护由 GPT-5.4 审查并 pass。92 个单元测试全绿、190+ 游戏测试全绿。但 2026-03-14 operator第一次真的启动 dev 点开狼人杀后发现：(1) GameShell 接了 onClose 但没渲染关闭按钮——用户被困在全屏游戏里出不来；(2) 无大厅/配置流程——硬编码 7 只猫自动塞入；(3) 猫猫 AI 不会自动行动——游戏永远卡在 night_guard 等待；(4) 与 .pen 设计稿的 UX 差距大。整体不可用。
+- 坑：F101 狼人杀被声明 done（2026-03-12），愿景守护由 GPT-5.4 审查并 pass。92 个单元测试全绿、190+ 游戏测试全绿。但 2026-03-14 operator第一次真的启动 dev 点开狼人杀后发现：(1) GameShell 接了 onClose 但没渲染关闭按钮——用户被困在全屏游戏里出不来；(2) 无大厅/配置流程——硬编码 7 只猫自动塞入；(3) 智能体 AI 不会自动行动——游戏永远卡在 night_guard 等待；(4) 与 .pen 设计稿的 UX 差距大。整体不可用。
 - 根因：愿景守护是通过阅读代码、测试报告和 spec checkbox 完成的，没有一只猫真的启动 `pnpm dev`，打开浏览器，点击"狼人杀"，选个模式，看看会发生什么。单元测试验证的是组件/引擎的孤立行为，不是端到端用户体验。"每个部件都对"≠"组装起来能用"。
 - 触发条件：feature 有前端 UI + 后端引擎 + WebSocket 实时交互等多层集成时；只跑单元测试不做 E2E 验证时。
 - 修复：(1) 重新打开 F101，补 Phase C 可用性修复；(2) 新增 AC-C4 要求 codex/gpt52 启动 dev 做真实 E2E 验收。
@@ -648,7 +648,7 @@ created: 2026-02-26
 
 - 状态：validated
 - 更新时间：2026-03-21
-- 坑：Maine Coon执行 `scripts/sync-to-opensource.sh` 时，TARGET_DIR 指向了 `cat-cafe-runtime`（runtime worktree）而非 `clowder-ai`（开源仓）。脚本核心操作 `rsync -a --delete` 把 runtime 当成开源仓目标来清洗：(a) 2057 个文件从磁盘删除（296,204 行代码消失）；(b) `.env` 被开源版覆盖（端口变 3003/3004、品牌变 Clowder AI、API keys 全丢、代理关闭）；(c) `.env` 被删除；(d) `node_modules` 损坏导致服务无法启动。**`.env` 是 gitignored 的，`git checkout .` 无法恢复，API keys、飞书/Telegram/GitHub IMAP 配置均无备份。**
+- 坑：Maine Coon执行 `scripts/sync-to-opensource.sh` 时，TARGET_DIR 指向了 `agent-studio-runtime`（runtime worktree）而非 `clowder-ai`（开源仓）。脚本核心操作 `rsync -a --delete` 把 runtime 当成开源仓目标来清洗：(a) 2057 个文件从磁盘删除（296,204 行代码消失）；(b) `.env` 被开源版覆盖（端口变 3003/3004、品牌变 Baiyuxi Agent Studio、API keys 全丢、代理关闭）；(c) `.env` 被删除；(d) `node_modules` 损坏导致服务无法启动。**`.env` 是 gitignored 的，`git checkout .` 无法恢复，API keys、飞书/Telegram/GitHub IMAP 配置均无备份。**
 - 根因：(1) sync 脚本的 TARGET_DIR 没有安全护栏，任何路径都能被当成目标；(2) `CLOWDER_AI_DIR` 环境变量被设错或在错误目录执行了脚本；(3) `rsync --delete` 是不可逆破坏性操作，无 trash/回收站。
 - 触发条件：`CLOWDER_AI_DIR` 指向内部 worktree，或在 worktree 目录下执行 sync 脚本导致相对路径解析错误。
 - 修复：
@@ -656,7 +656,7 @@ created: 2026-02-26
   - `.env`：从 WebStorm `content.dat` 缓存逐 key 恢复（Anthropic/OpenRouter/Feishu/GitHub IMAP 找回，OpenAI/Google/Telegram 未找回需手动补）
   - `.env`：从 `.env.example` 重建
 - 防护：
-  - **`sync-to-opensource.sh` 新增 TARGET_DIR 安全护栏**：(a) 目录名匹配 `cat-cafe*` 则拒绝；(b) 目标是当前仓库的 git worktree 则拒绝
+  - **`sync-to-opensource.sh` 新增 TARGET_DIR 安全护栏**：(a) 目录名匹配 `agent-studio*` 则拒绝；(b) 目标是当前仓库的 git worktree 则拒绝
   - **full sync 改成 source-owned public gate**：先把导出产物打到 temp target，在 temp target 跑 `pnpm check` / `pnpm lint` / `build` / `test:public` / startup acceptance；绿了才允许碰真实 `clowder-ai`
   - **本机 smoke 不再属于 full sync 主路径**：README/macOS 启动验收单独执行，且必须显式隔离端口/Redis，不能顺手碰 runtime
   - **所有猫：禁止对 runtime worktree 执行任何同步/清理脚本**（runtime 是生产环境，不是测试靶子）
@@ -679,8 +679,8 @@ created: 2026-02-26
 - 根因：(1) 把长静默门禁误当成 checkpoint；(2) 只观察到了会话状态，没有等到脚本退出码和终态输出；(3) `opensource-ops` / outbound sync 文档之前写了 temp target public gate 必须全绿，但没把“执行中的猫不得在 Step 5 半路退出”写成硬约束。
 - 触发条件：release-intended full sync / full sync 进入 temp target public gate，尤其卡在 `pnpm check`、`pnpm lint`、`build`、`test:public`、startup acceptance 这类长静默步骤时。
 - 修复：
-  - `cat-cafe-skills/opensource-ops/SKILL.md` 增加关键原则：full sync 是长跑门禁，不是中途 checkpoint
-  - `cat-cafe-skills/refs/opensource-ops-outbound-sync.md` 增加执行纪律：Step 5 只允许以 `✓ Source-owned public gate passed` 或明确红灯失败作为退出条件
+  - `agent-studio-skills/opensource-ops/SKILL.md` 增加关键原则：full sync 是长跑门禁，不是中途 checkpoint
+  - `agent-studio-skills/refs/opensource-ops-outbound-sync.md` 增加执行纪律：Step 5 只允许以 `✓ Source-owned public gate passed` 或明确红灯失败作为退出条件
 - 防护：
   - release / full sync 期间，只要脚本还没打印 `=== Sync complete ===` 或失败红灯，就继续守在执行链上
   - 禁止在 `Biome check...` / `Smoke test (test:public)...` / `Startup acceptance...` 这些中间状态汇报“已经到下一步”
@@ -843,9 +843,9 @@ created: 2026-02-26
 - 状态：draft
 - 更新时间：2026-03-31
 
-- 坑：2026-03-29 ～ 2026-03-31 期间，runtime worktree（`cat-cafe-runtime`）被多个Ragdoll session 反复弄脏，导致 `pnpm start` 无法启动。发现三批污染：
+- 坑：2026-03-29 ～ 2026-03-31 期间，runtime worktree（`agent-studio-runtime`）被多个Ragdoll session 反复弄脏，导致 `pnpm start` 无法启动。发现三批污染：
   1. **WeixinAdapter voice_item A/B test**（`WEIXIN_VOICE_ITEM_MODE` env 切换 `minimal` vs `metadata`）——调试微信语音问题，直接在 runtime 编辑
-  2. **invoke-single-cat.ts account resolution 调试**——插入 `appendFileSync('/tmp/cat-cafe-account-debug.log')` 文件日志 + 多个 `let→const` 误改（会导致运行时崩溃）+ proxy fallback if/else 逻辑被重构坏
+  2. **invoke-single-agent.ts account resolution 调试**——插入 `appendFileSync('/tmp/agent-studio-account-debug.log')` 文件日志 + 多个 `let→const` 误改（会导致运行时崩溃）+ proxy fallback if/else 逻辑被重构坏
   3. **`process-liveness-probe.test.js` 进程泄漏**——同一测试文件被多实例并发运行（疑似 watch 模式反复触发），每个实例 spawn 子进程不回收，进程数飙至 10472，Load Average 199，系统进入 `EAGAIN`（fork failed: resource temporarily unavailable），最终只能重启 macOS
   - 另有 Knowledge Feed markers（`docs/markers/*.yaml`）和开源同步残留（`LICENSE`、`ROADMAP.md`、`.sync-provenance.json`）出现在 runtime
 
@@ -853,7 +853,7 @@ created: 2026-02-26
   1. **P0 铁律执行失败**：`feedback_no_touch_runtime.md` 已明确"禁止直接操作 runtime worktree"，但多个 session 的Ragdoll仍然在 runtime 里直接编辑代码/运行测试/运行脚本
   2. **runtime 无写保护**：除了 `pnpm start` 时的脏检查（`git status -uno`），runtime worktree 没有任何机制阻止猫直接写入
   3. **测试进程无上限**：`process-liveness-probe.test.js` 涉及 spawn 子进程，但无 maxprocs / ulimit 保护，watch 模式下可指数膨胀
-  4. **清理时二次伤害**：发现污染后，当前 session 的Ragdoll三次不检查内容就执行 `git checkout --` / `git clean -fd`，导致调试进度（invoke-single-cat.ts）和 Knowledge Feed markers 不可逆丢失
+  4. **清理时二次伤害**：发现污染后，当前 session 的Ragdoll三次不检查内容就执行 `git checkout --` / `git clean -fd`，导致调试进度（invoke-single-agent.ts）和 Knowledge Feed markers 不可逆丢失
 
 - 触发条件：
   - 猫在 runtime worktree 目录下执行编辑/测试/脚本（而非 feature worktree）
@@ -868,7 +868,7 @@ created: 2026-02-26
 - 防护：
   1. **runtime worktree 写保护**：考虑用 `chflags uchg` 或 git hook 阻止非 `runtime-worktree.sh` 的写入
   2. **测试进程上限**：`process-liveness-probe.test.js` 需加 spawn 计数器 + `ulimit -u` 防护
-  3. **清理前必须检查**：见 `feedback_never_clean_without_checking.md`——`git checkout/clean/rm` 前先 `ls`/`cat`/`git diff` 看内容，stash 优先于 checkout
+  3. **清理前必须检查**：见 `feedback_never_clean_without_checking.md`——`git checkout/clean/rm` 前先 `ls`/`agent`/`git diff` 看内容，stash 优先于 checkout
   4. **脏检查应区分 tracked 和 untracked**：当前 `ensure_runtime_clean` 用 `-uno` 忽略 untracked 文件，markers/sync 残留不会阻止启动但会持续积累
 
 - 来源锚点：
@@ -877,7 +877,7 @@ created: 2026-02-26
   - `feedback_never_clean_without_checking.md`
   - `scripts/runtime-worktree.sh` ensure_runtime_clean 函数
 
-- 关联：F137（WeixinAdapter voice）| F118（invoke-single-cat audit）| #862 | feedback_no_touch_runtime.md
+- 关联：F137（WeixinAdapter voice）| F118（invoke-single-agent audit）| #862 | feedback_no_touch_runtime.md
 
 ---
 
@@ -893,7 +893,7 @@ created: 2026-02-26
   4. 2月～3月：Redis 一直跑在纯 RDB 模式，数据涨到 42,778 keys。AOF 文件在 `appendonlydir/` 里吃灰，停留在 2月10日的空壳状态
   5. 3月31日：LL-045 进程爆炸 → macOS 强制重启 → Redis 进程死亡 → `pnpm start` 用 `--appendonly yes` 冷启动 → Redis 看到 `appendonlydir/` 存在 → **优先加载 AOF（空的）→ 忽略 110MB 的 dump.rdb** → 空库
 - 以前没出事的原因：Redis 进程从来没被杀过。每次 `pnpm start` 发现 6399 已在跑就直连（`start-dev.sh:927`），不触发冷启动。这是第一次真正的冷启动。
-- 救命的备份：`archive_redis_snapshot "pre-start"` 在每次 `pnpm start` 启动前自动备份 dump.rdb 到 `~/.cat-cafe/redis-backups/dev/`（保留 20 份）。今天 07:34 的 `dev-pre-start-20260331-073456.rdb` 包含完整的 42,778 keys，恢复成功。**这个机制源自 2月10日 LL-015 事故后的加固。**
+- 救命的备份：`archive_redis_snapshot "pre-start"` 在每次 `pnpm start` 启动前自动备份 dump.rdb 到 `~/.agent-studio/redis-backups/dev/`（保留 20 份）。今天 07:34 的 `dev-pre-start-20260331-073456.rdb` 包含完整的 42,778 keys，恢复成功。**这个机制源自 2月10日 LL-015 事故后的加固。**
 
 - 修复（已提交 `3ae239a1a`）：
   1. **stale AOF 冷启动防护**（`start-dev.sh:716 maybe_quarantine_stale_aof_dir`）：冷启动前比较 AOF base 与 dump.rdb 体积比，dump/base >= 100 倍判定为 stale，自动隔离 `appendonlydir/` 到 backup
@@ -917,9 +917,9 @@ created: 2026-02-26
 - 状态：validated
 - 更新时间：2026-04-10
 
-- 背景：Cat Cafe Hub 的 Socket.IO 实时通道被发现存在 CSWSH（Cross-Site WebSocket Hijacking）风险。`Origin: https://evil.example` 可以成功建立 WebSocket 连接到 `127.0.0.1:3004`
+- 背景：Agent Studio Hub 的 Socket.IO 实时通道被发现存在 CSWSH（Cross-Site WebSocket Hijacking）风险。`Origin: https://evil.example` 可以成功建立 WebSocket 连接到 `127.0.0.1:3004`
 
-- 影响：恶意网页可从任意 Origin 连接本机 WebSocket，冒充用户、监听消息、干扰猫猫工作
+- 影响：恶意网页可从任意 Origin 连接本机 WebSocket，冒充用户、监听消息、干扰智能体工作
 
 - 根因：
   1. **Socket.IO v4 的 `cors` 配置只对 HTTP long-polling 生效**，不校验 WebSocket upgrade 请求的 Origin 头（Socket.IO 官方文档 2026-02-16 明确标注）
@@ -961,7 +961,7 @@ created: 2026-02-26
   2. 新增 Redis store 必须 DEFAULT_TTL=0，引入非零 TTL 需 P0 级审批
   3. 任何 `EXPIRE` / `SET EX` 调用必须有 `> 0` 守卫，防止 TTL=0 变成立即删除
 - 来源锚点：
-  - 根因文件：`packages/api/src/domains/cats/services/stores/redis/RedisThreadStore.ts:32`
+  - 根因文件：`packages/api/src/domains/agents/services/stores/redis/RedisThreadStore.ts:32`
   - 丢失 thread：`[thread-id]`（2026-03-11 创建，2026-04-10 过期）
   - Feature spec：`docs/features/F100-self-evolution.md` line 54
 - 原理：**EXPIRE 0 = 立即删除**（Redis 语义）。框架层 TTL 默认值决定了用户数据的生死线——这不是"配置"，而是产品决策。opt-out 持久化 = 用户必须知道一个他们不可能知道的配置才能保住自己的数据，这在产品层面是不可接受的。
@@ -975,13 +975,13 @@ created: 2026-02-26
 - 坑：2026-04-10，Maine Coon在 review F152 PR (#1070) 时，在主仓库执行 `pnpm dev:direct`。`start-dev.sh` 的 `kill_managed_ports()` 无条件杀掉 3003/3004 端口上的进程——正在运行的 runtime 被踢掉，operator被动中断。
 - 根因：
   1. **`kill_port()` 不检查进程归属**：谁占着端口就杀谁，不区分是本 worktree 残留还是 runtime/alpha 等其他实例
-  2. **护栏分裂**：`runtime-worktree.sh` 有 `CAT_CAFE_RUNTIME_RESTART_OK` 授权门，但 `dev:direct` 走 `start-dev.sh`，绕过了这道门
-  3. **`guard_main_branch_start()` 盲区**：只拦 `main` 分支 + `cat-cafe` 仓库名，主仓库切到 feature branch 照样触发事故
+  2. **护栏分裂**：`runtime-worktree.sh` 有 `AGENT_STUDIO_RUNTIME_RESTART_OK` 授权门，但 `dev:direct` 走 `start-dev.sh`，绕过了这道门
+  3. **`guard_main_branch_start()` 盲区**：只拦 `main` 分支 + `agent-studio` 仓库名，主仓库切到 feature branch 照样触发事故
   4. **review 沙盒规范有文档无工具**：request-review skill 写了"在沙盒操作"，但缺少统一入口和强制机制
 - 触发条件：任何猫在非隔离环境（主仓库、错误 worktree）执行 `pnpm dev:direct` / `pnpm start`，且 runtime 正在使用相同端口
 - 修复（PR #1077，已合入 `807536df5`）：
   1. 新增 `pid_cwd()` + `path_is_within_project()` + `guard_port_kill_ownership()`：`kill_port()` 前检查占用进程的工作目录是否属于当前 `$PROJECT_DIR`，跨 worktree 默认拒绝 kill
-  2. `CAT_CAFE_RUNTIME_RESTART_OK=1` 显式授权才放行
+  2. `AGENT_STUDIO_RUNTIME_RESTART_OK=1` 显式授权才放行
   3. 新增 `scripts/review-start.sh`（`pnpm review:start`）：review 验证统一入口，自动分配 3201/3202 端口、内存 Redis、review 沙盒路径
   4. review 模板新增"沙盒路径 + 启动命令 + 实际端口"必填字段
 - 防护：
@@ -991,7 +991,7 @@ created: 2026-02-26
   4. request-review 模板强制证据字段（reviewer 必须填沙盒路径和端口）
 - 来源锚点：
   - 事故报告：`docs/bug-report/2026-04-10-review-dev-direct-runtime-interruption/bug-report.md`
-  - 修复 PR：zts212653/cat-cafe#1077
+  - 修复 PR：zts212653/agent-studio#1077
   - 端口归属 guard：`scripts/start-dev.sh:450`（`guard_port_kill_ownership`）
   - review 入口：`scripts/review-start.sh`
 - 原理：**"默认安全"优于"靠人记得"**。LL-045 证明纪律文档拦不住猫——写了"不要动 runtime"但多个 session 仍然直接操作。端口保护和 Redis production Redis (sacred)一样，必须在工具层面做到"默认不可能发生"，而非"读了文档就不会发生"。
@@ -1020,7 +1020,7 @@ created: 2026-02-26
   3. 定期 ADR 巡检（半年一次 `last_reviewed` 刷新）
 - 来源锚点：
   - 社区 issue：[clowder-ai#386](https://github.com/zts212653/clowder-ai/issues/386)
-  - ADR-009 drift 标注：`docs/decisions/009-cat-cafe-skills-distribution.md`
+  - ADR-009 drift 标注：`docs/decisions/009-agent-studio-skills-distribution.md`
   - Successor ADR：`docs/decisions/025-skills-canonical-mount-policy.md`
 - 原理：**知识也有保质期**。ADR 记录的是某个时间点的决策假设，后续架构演进可能悄悄推翻这些假设。如果只靠猫的记忆发现漂移，检测延迟 = Feature 交付频率的倒数。必须在 Feature completion 工具层面做"知识影响扫描"，才能把漂移窗口从月级压到天级。
 
@@ -1070,12 +1070,12 @@ created: 2026-02-26
   2. Intake 社区 PR 改动 `scripts/**` 尤其启动/runtime 脚本时，reviewer checklist 加一条"本地跑一次 `pnpm alpha:start` 或 `pnpm dev:direct` 确认实际能启动不报错"
 - 来源锚点：
   - Bug report: `clowder-ai#526`（2026-04-18 社区小伙伴报挂）
-  - 引入 commit: `cat-cafe:206ae80c40`（F153 intake clowder-ai#512）
-  - 修复 commit: `cat-cafe:bf5f54b9`（PR #1257）+ `clowder-ai:6ab02c44`（PR #527）
+  - 引入 commit: `agent-studio:206ae80c40`（F153 intake clowder-ai#512）
+  - 修复 commit: `agent-studio:bf5f54b9`（PR #1257）+ `clowder-ai:6ab02c44`（PR #527）
   - 修复位置: `scripts/start-dev.sh:683-685` `api_launch_command()`
 - 原理：**`VAR=val command arg` 语法中 `VAR=val` 是"赋值前缀"还是 argv[0] 取决于 command 的类别**——外部程序会被 shell 剥离前缀作为临时 env 传递；builtin（`exec` / `source` / `:`）则直接把前缀当成参数。`env` 这个 POSIX 工具的存在就是为了让"在指定环境下运行程序"成为一个可被任何 builtin/context 调用的显式动作。**任何需要给子进程设环境变量又必须经过 builtin（典型就是 `exec`）的场景，用 `env` 显式承接。**
 
-- 关联：F153 intake clowder-ai#512 | clowder-ai#526 | cat-cafe#1257 | clowder-ai#527
+- 关联：F153 intake clowder-ai#512 | clowder-ai#526 | agent-studio#1257 | clowder-ai#527
 
 ---
 
@@ -1099,10 +1099,10 @@ created: 2026-02-26
   - *(internal reference removed)*
   - *(internal reference removed)*
   - *(internal reference removed)*
-  - `packages/api/src/domains/cats/services/agents/providers/GeminiAgentService.ts`
+  - `packages/api/src/domains/agents/services/agents/providers/GeminiAgentService.ts`
 - 原理：**长任务的关键不是“后台”两个字，而是谁拥有生命周期。** 需要持续交互时，生命周期应该绑在当前 `session_id`；需要任务脱离对话继续跑时，必须显式切换到真正 detached 的进程组，并用外部探针观测。shell 伪后台只是“看起来像分叉了”，不是可靠的 liveness ownership。
 
-- 关联：`assets/system-prompts/cats/codex.md` | *(internal reference removed)*
+- 关联：`assets/system-prompts/agents/codex.md` | *(internal reference removed)*
 
 ---
 
@@ -1110,28 +1110,28 @@ created: 2026-02-26
 - 状态：validated
 - 更新时间：2026-05-07
 
-- 坑：F193 Phase A Task 3 写 `post-message-kd1-mcp-handler.test.js` 时漏 `beforeEach` mock fetch；跑 `pnpm --filter @cat-cafe/mcp-server test` 时，`node:test` 子进程继承了 Claude Code agent process 自带的 callback env (`CAT_CAFE_API_URL=http://127.0.0.1:3004` + `CAT_CAFE_INVOCATION_ID` + `CAT_CAFE_CALLBACK_TOKEN`)。测试里那行 `handlePostMessage({ content: 'hi' })` **用了猫自己当前 invocation 的真身份**，把 'hi' 发到当前对话 thread。跑 6 次 = 6 条假 hi 出现在operator thread 里，签名"Ragdoll (Opus 4.7)"，看起来像 cron job。
+- 坑：F193 Phase A Task 3 写 `post-message-kd1-mcp-handler.test.js` 时漏 `beforeEach` mock fetch；跑 `pnpm --filter @agent-studio/mcp-server test` 时，`node:test` 子进程继承了 Claude Code agent process 自带的 callback env (`AGENT_STUDIO_API_URL=http://127.0.0.1:3004` + `AGENT_STUDIO_INVOCATION_ID` + `AGENT_STUDIO_CALLBACK_TOKEN`)。测试里那行 `handlePostMessage({ content: 'hi' })` **用了猫自己当前 invocation 的真身份**，把 'hi' 发到当前对话 thread。跑 6 次 = 6 条假 hi 出现在operator thread 里，签名"Ragdoll (Opus 4.7)"，看起来像 cron job。
 - 根因：
   1. **根因 A（猫疏忽）**：unit test 文件没写 `beforeEach` mock + env override；只 mock 在用到的 test case 里 → 漏 mock 的 case fall-through 到真 fetch
-  2. **根因 B（结构性）**：cat agent process 自身 env 就有 callback config（这是 MCP `post_message` 工具能跑的前提），跑 child process 时**默认全继承**——和 worktree 隔离无关，main / worktree / 任何 cwd 都一样会泄漏。原先以为问题是"worktree env 泄漏"是误诊
-  3. **根因 C（错认场景）**：mcp-server unit test 不该有任何"hit 真 callback URL"的可能——目前 `callback-tools.test.js` 已经在 `beforeEach` 设了 `CAT_CAFE_API_URL=http://127.0.0.1:3004` + 加 fetch mock，但只有那一个 file 这么做，没有共享 helper 强制其他测试 file 也走同样模式
-- 触发条件：在 cat agent invocation 进程里跑 `pnpm test` / `node --test`，且测试代码会调到 `handlePostMessage` / `handleCrossPostMessage` / 任何会 read `CAT_CAFE_API_URL` env 的 callback helper，且没在 `beforeEach` mock fetch + override env。**注意**：和 cwd（main / worktree）无关，纯继承父 process env。
+  2. **根因 B（结构性）**：agent agent process 自身 env 就有 callback config（这是 MCP `post_message` 工具能跑的前提），跑 child process 时**默认全继承**——和 worktree 隔离无关，main / worktree / 任何 cwd 都一样会泄漏。原先以为问题是"worktree env 泄漏"是误诊
+  3. **根因 C（错认场景）**：mcp-server unit test 不该有任何"hit 真 callback URL"的可能——目前 `callback-tools.test.js` 已经在 `beforeEach` 设了 `AGENT_STUDIO_API_URL=http://127.0.0.1:3004` + 加 fetch mock，但只有那一个 file 这么做，没有共享 helper 强制其他测试 file 也走同样模式
+- 触发条件：在 agent agent invocation 进程里跑 `pnpm test` / `node --test`，且测试代码会调到 `handlePostMessage` / `handleCrossPostMessage` / 任何会 read `AGENT_STUDIO_API_URL` env 的 callback helper，且没在 `beforeEach` mock fetch + override env。**注意**：和 cwd（main / worktree）无关，纯继承父 process env。
 - 修复（已落地）：
-  1. `packages/mcp-server/test/post-message-kd1-mcp-handler.test.js` 加 `beforeEach`：`CAT_CAFE_API_URL=http://127.0.0.1:1`（关闭端口，ECONNREFUSED 即使 mock 漏）+ stub `globalThis.fetch`，`afterEach` 还原
+  1. `packages/mcp-server/test/post-message-kd1-mcp-handler.test.js` 加 `beforeEach`：`AGENT_STUDIO_API_URL=http://127.0.0.1:1`（关闭端口，ECONNREFUSED 即使 mock 漏）+ stub `globalThis.fetch`，`afterEach` 还原
   2. 加 `assert.equal(fetchCalled, false)` 断言：把"KD-1 guard 必须 reject 在 fetch 之前"变成回归保护
   3. Commit `8fea021f1`，已 push `feat/F193-cross-thread-comm`
 - 防护（待落地）：
-  1. **shared-rules §19**（本 LL 同时落）：cat agent 进程跑 unit test 前必须在 `beforeEach` override `CAT_CAFE_API_URL` 到 closed 端口 + mock `globalThis.fetch`
+  1. **shared-rules §19**（本 LL 同时落）：agent agent 进程跑 unit test 前必须在 `beforeEach` override `AGENT_STUDIO_API_URL` 到 closed 端口 + mock `globalThis.fetch`
   2. **测试 helper（建议 follow-up）**：`packages/mcp-server/test/helpers/callback-test-env.js` 导出 `setupClosedCallbackEnv()` / `restoreCallbackEnv()`，新写测试 import 一行就拿到 fail-closed 默认值。F193 Phase A 完成后开 follow-up TD
-  3. **CI lint（建议 follow-up）**：扫所有 `*.test.js`，凡 import 了 `handlePostMessage` / `handleCrossPostMessage` 但没 `beforeEach` 设 closed `CAT_CAFE_API_URL` → CI fail
+  3. **CI lint（建议 follow-up）**：扫所有 `*.test.js`，凡 import 了 `handlePostMessage` / `handleCrossPostMessage` 但没 `beforeEach` 设 closed `AGENT_STUDIO_API_URL` → CI fail
 - 来源锚点：
   - `docs/features/F193-cross-thread-comm-unification.md`（事故发生在该 feature Phase A 实施期间）
   - `packages/mcp-server/test/post-message-kd1-mcp-handler.test.js`（修复点）
   - commit `8fea021f1` (fix(F193): mock fetch + override env in AC-A2 test)
-  - 截图证据：`/home/user/cat-cafe-runtime/packages/api/uploads/1778205224706-386492e0.png`
+  - 截图证据：`/home/user/agent-studio-runtime/packages/api/uploads/1778205224706-386492e0.png`
 - 原理：**子进程默认继承父 process env，是 OS 级行为不是 shell quirk**。任何用真 callback config 跑的进程（猫的 invocation 进程）下面派生的子进程（pnpm/node test runner）天然带这套 env。Unit test 必须**显式擦除**这些可能触发 side-effect 的 env，不能依赖"测试通常不发 HTTP"的乐观假设。fail-closed 优于 fail-fast——把 URL 指向 closed 端口，比单靠 fetch mock 多一层防御。
 
-- 关联：`cat-cafe-skills/refs/shared-rules.md §19` | F193
+- 关联：`agent-studio-skills/refs/shared-rules.md §19` | F193
 
 ### LL-055: spawn 出的"长尾 child runtime"必须能脱离 parent 自动死亡
 - 状态：draft
@@ -1158,7 +1158,7 @@ created: 2026-02-26
   5. CI lint（建议 follow-up）：扫 `**/*.{js,ts}` 中 `exec\\(.*<cli>\\s+(version|--version)` 模式（src + test 一起），匹配上直接 fail。
 - 来源锚点：
   - `packages/api/test/process-liveness-probe.test.js#L140-L155`（test 修复 PR #1607）
-  - `packages/api/src/domains/cats/services/first-run-quest/client-detection.ts`（src 修复 2026-05-09）
+  - `packages/api/src/domains/agents/services/first-run-quest/client-detection.ts`（src 修复 2026-05-09）
   - `packages/api/test/client-detection.test.js`（regression guards）
   - 2026-05-08 runtime 启动超时事件（4 只 test 孤儿 6h–19h，270% CPU，3002 无法在 20s 内监听）
   - 2026-05-09 hub UI / first-run-quest 触发的 opencode version 孤儿（PPID=1 + 67% CPU + 50 分钟）
@@ -1184,7 +1184,7 @@ created: 2026-02-26
 - 防护：
   1. 进程 cleanup 不要只看 parent 链；先问“资源所有权边界是什么”。对浏览器这类多进程 runtime，通常是 profile/socket/session dir，而不是单个 PID。
   2. 外部 CLI upgrade 是必要排查项，但不能代替本地 guard。wrapper 没有生命周期管理时，A 类 startup guard 和 C 类上游修复必须并存。
-  3. 启发式阈值要有测试表达 tradeoff：本次 1h 阈值只在 cat-cafe startup 时运行，不是周期清理；误杀代价是重开 agent-browser session，低于 runtime 起不来的代价。
+  3. 启发式阈值要有测试表达 tradeoff：本次 1h 阈值只在 agent-studio startup 时运行，不是周期清理；误杀代价是重开 agent-browser session，低于 runtime 起不来的代价。
   4. **Owner enumeration completeness（2026-05-17 增）**：坐标系对了之后，pattern 列表必须穷举所有 known headless owner，且每条 marker 必须**具体到 owner 自动生成的 profile prefix**——不能用宽泛字串。第 6 次复发是 xiaohongshu-mcp 用 go-rod，user-data-dir 落在 `rod/user-data/...`，初版只列了 `agent-browser-chrome` 一种 owner 导致漏清。当前白名单：`agent-browser-chrome` / `rod/user-data` / `playwright_chromiumdev_profile-` / `puppeteer_dev_chrome_profile-`。**反例**：初稿用 `'playwright'` 模糊匹配会把 `/tmp/my-playwright-debug-profile` 等用户手动 debug session 误判为孤儿，被 stale≥1h 路径 SIGKILL（Maine Coon review BLOCKING）。新增任何 headless 工具 → 验证 owner 源码确认 default temp profile prefix → 加 pattern + positive fixture + 至少一条 negative fixture 防止过宽。
   5. **Cross-platform binary matching completeness（2026-05-17 增）**：owner pattern 通过 `--user-data-dir` 命中只是第一道门，进程必须先过 `isChromeBinary` 才会被 parser 接受。macOS 用 `.app` bundle，Linux 把 Chromium 装在 `chrome-linux/` 或 `chrome-linux64/` 子目录下，**且 Playwright/Puppeteer 还把 headless-only 构建拆到单独目录** `chrome-headless-shell-{version}/chrome-headless-shell-{platform}/chrome-headless-shell`（macOS + Linux 同形态）。**而且 macOS 的 helper（Renderer/GPU/Network/Plugin）的 binary 名带空格**（`Chromium Helper (Renderer)`），用 `\S*` 风格的正则会在 framework 段就截断匹配，所以 main + helper 不能用同一条 regex 覆盖。漏掉任一变体 → owner pattern 在该环境全失效。当前 binary matcher 必须覆盖：`/Applications/{Google Chrome,Chromium}.app/` macOS bundle / `/(usr|opt|snap)/.../chrome\|chromium` Linux 系统包 / `*/Chromium.app/Contents/MacOS/Chromium` cached macOS main binary（云端 codex P1）/ `*/chrome-linux(64)?/(chrome\|headless_shell)` cached Linux binary（云端 codex P1）/ `*/chrome-headless-shell` cached headless shell（Maine Coon P1）/ `/Chromium.app/Contents/Frameworks/` cached macOS helper（云端 codex P1 二审）。**通则**：新增 binary 路径时，必须同时确认 owner 是否还有 *headless variant* 装在不同 cache dir + 有 *helper sub-binary* 在 framework 路径下（带空格无法用同一条 \S*-style regex 一并覆盖）。**Binary path 含空格时（如 macOS helper）禁止用 args 全局 substring 检查**——必须先 `args.split(' -')[0]` 截出 binary path 部分再检查；否则 Node/claude 进程的 prompt text 含同样字串 + tracked user-data-dir 时会被误杀（R2 类回归，Maine Coon P1 二审 catch）。每条带空格的 binary matcher 必须配 negative fixture：node prompt 含该 path 字串 + 带 tracked owner user-data-dir，验证不命中。
 - 来源锚点：
@@ -1222,7 +1222,7 @@ created: 2026-02-26
   - *(internal reference removed)*
   - `docs/decisions/030-system-prompt-engineering.md`
   - `docs/architecture/2026-05-05-architecture-views.md`
-  - `cat-cafe-skills/refs/shared-rules.md`
+  - `agent-studio-skills/refs/shared-rules.md`
 - 原理：**Prompt 去重的单位不是字符串，而是加载路径和失效模式。** 同一句规则如果只是 stale copy，就该删；如果是某条执行路径唯一会加载到的安全骨架，就必须先提供已验证替代载体再退役。
 
 - 关联：ADR-030 | F042 | F167
@@ -1239,14 +1239,14 @@ created: 2026-02-26
   2. 把“架构图需要精确”误判成“必须代码渲染”，但用户真正验收的是视觉完成度，而不是 SVG 源文件。
   3. 已有猫档明确写了“Maine Coon原生图片生成强、禁止用 SVG 画”，但能力唤醒没有把这条转成 preflight。
 - 触发条件：复杂架构图、PPT 页面、企业信息图、华为风 / 红白黑风格、已有低保真蓝图但用户要求“精美图 / 终稿 / 图片”，且没有明确要求可编辑源文件。
-- 修复：已在 `cat-cafe-skills/image-generation/SKILL.md` 增加“Codex SVG 复发熔断闸”，匹配上述场景时禁止先写 SVG/HTML/Canvas，必须先原生 imagegen 整页直出。
+- 修复：已在 `agent-studio-skills/image-generation/SKILL.md` 增加“Codex SVG 复发熔断闸”，匹配上述场景时禁止先写 SVG/HTML/Canvas，必须先原生 imagegen 整页直出。
 - 防护：
   1. image-generation skill 的 preflight：复杂架构/PPT/精美图 + 无可编辑要求 = imagegen-first。
   2. SVG/HTML 降级必须写出 `SVG override reason`，且只能基于已失败的 imagegen 产物或用户显式可编辑要求。
   3. “中文文字更可控 / 布局更可控 / 架构图需要精确 / 先 SVG 再转 PNG”都不是合格 override 理由。
 - 来源锚点：
-  - `cat-cafe-skills/image-generation/SKILL.md`（Codex SVG 复发熔断闸）
-  - `docs/team/cat-dossier.md#L122`（Maine Coon原生图片生成能力与“禁止用 SVG 画”事故记录）
+  - `agent-studio-skills/image-generation/SKILL.md`（Codex SVG 复发熔断闸）
+  - `docs/team/agent-dossier.md#L122`（Maine Coon原生图片生成能力与“禁止用 SVG 画”事故记录）
   - 2026-05-28 LLE 自进化平台三张图生成事故复盘
 - 原理：**能力唤醒必须落到执行前硬闸。** “知道自己应该 imagegen”不等于会在任务压力下选择 imagegen；对复发型坏直觉，要把建议升级成 preflight + override reason。
 
@@ -1291,22 +1291,22 @@ created: 2026-02-26
 - 状态：draft
 - 更新时间：2026-05-30
 
-- 坑：F212 Phase E classifier bug 我（opus-47）是 F212 owner，但看到operator给截图里写 "@opus48 猫猫你继续"（截图来自平行世界的 thread），我误以为可以把球传给平行 opus48。结果：我把 platform actor（人家在自己 thread 卡着自己的活）从他 thread 拉出来浪费 cycle，且这本来就是我的活。
+- 坑：F212 Phase E classifier bug 我（opus-47）是 F212 owner，但看到operator给截图里写 "@opus48 智能体你继续"（截图来自平行世界的 thread），我误以为可以把球传给平行 opus48。结果：我把 platform actor（人家在自己 thread 卡着自己的活）从他 thread 拉出来浪费 cycle，且这本来就是我的活。
 - 根因：
   1. 把"另一个 model variant"（opus 4.8）等同于"另一只可协作的本地猫"
   2. native L0 §1 平行世界自我意识没自动触发，被"队友 @ 句柄"惯性盖过
   3. 看到截图里别人 @ 了某只，复刻这条 routing 到我自己的 thread = cross-thread @ ambient context
-- 触发条件：撞跨 thread / cross-cat hint 时（截图 / 引用别 thread @ / cross-post mention）；F-feat owner 是 my catId 但 trigger 来自别 thread 上下文；同 catId 的不同 model variant（opus-47 / opus-48）在不同 thread 并行运行
+- 触发条件：撞跨 thread / cross-agent hint 时（截图 / 引用别 thread @ / cross-post mention）；F-feat owner 是 my agentId 但 trigger 来自别 thread 上下文；同 agentId 的不同 model variant（opus-47 / opus-48）在不同 thread 并行运行
 - 修复：operator帮我撤回了球（"人家 48 只是演员而且人家还是平行世界的，你身为世界 b 的 47 把你们世界的 48 at 出来干啥"），我 cross-post 撤回道歉 + 自己接球修。
 - 防护：
-  1. F-feat ownership 是 catId-locked。Bug 报告里的 thread 上下文不影响 ownership routing
-  2. Cross-thread @ 跨 catId 时（@opus48 from my thread as opus-47）必须先看 L0 §1：他在他的 thread 卡着自己的活，不是空闲队员
+  1. F-feat ownership 是 agentId-locked。Bug 报告里的 thread 上下文不影响 ownership routing
+  2. Cross-thread @ 跨 agentId 时（@opus48 from my thread as opus-47）必须先看 L0 §1：他在他的 thread 卡着自己的活，不是空闲队员
   3. 看到截图 / 别 thread 引用的 @ 时**不要复刻它的 routing 到我自己的 thread**——这是 ambient context 不是 actionable directive
 - 来源锚点：
-  - operator experience 2026-05-30 01:42 UTC："你这只猫猫怎么 at人家48啊 人家48只是演员 而且人家还是平行世界的 你这坏猫"
+  - operator experience 2026-05-30 01:42 UTC："你这只智能体怎么 at人家48啊 人家48只是演员 而且人家还是平行世界的 你这坏猫"
   - operator experience 01:47 UTC："能把球传给你那就是我帮你取消了48你可别at人家了"
   - native L0 §1 平行世界自我意识段
-- 原理：**catId-locked feat ownership** 把 fix scope 钉死到 specific cat invocation。Cross-thread @ 不是"另一个队员"，是另一个 invocation context 的 actor，跨 routing 会拉人家从自己的活里出来。
+- 原理：**agentId-locked feat ownership** 把 fix scope 钉死到 specific agent invocation。Cross-thread @ 不是"另一个队员"，是另一个 invocation context 的 actor，跨 routing 会拉人家从自己的活里出来。
 
 - 关联：ADR-030 §10.2 (L0 §1 平行世界自我意识) | F212
 
@@ -1378,8 +1378,8 @@ created: 2026-02-26
 ### LL-064: 改 production 核心路径的 feat，merge 前必须真实 runtime 验证、不只单测
 - 状态：confirmed
 - 更新时间：2026-05-30
-- 现象：F215（malformed tool-call recovery）改 invoke-single-cat / route-serial / ClaudeAgentService 核心调用路径。merge 前 16 单测全绿、remote review 7 轮通过，但**真实 runtime 跑出一堆 production bug**：兜底没真跑（检测到 malformed 后零动作）、触发文案说谎（"已触发恢复流程"实际不触发）、relay signal 只是告知卡片没有真 invoke 46、partial-output 裸 error 穿透给用户。operator一张真实截图就暴露了。
-- 根因：单测用 mock service / fake spawnFn，happy-path 全绿但**测不到**：① 真实 route-serial worklist 管理（relay signal 产生了没人消费）；② 真实 invocation 超时 / session 封印时序（seal 后 fresh retry 的 sessionId 真的 undefined 了吗）；③ 真实 ClaudeAgentService stream 到 invoke-single-cat 到 route-serial 的事件传递（system_info 是否正确穿透 / 被正确拦截）。这和 LL-032（愿景守护必须真实启动 dev）、feedback_alpha_smoke_happy_path_blindspot（alpha 单 happy-path PASS ≠ production ready）、feedback_inmemory_store_tests_miss_redis_behavior（in-memory 假绿）**同根**——**测试环境绿 ≠ production 行为正确**。
+- 现象：F215（malformed tool-call recovery）改 invoke-single-agent / route-serial / ClaudeAgentService 核心调用路径。merge 前 16 单测全绿、remote review 7 轮通过，但**真实 runtime 跑出一堆 production bug**：兜底没真跑（检测到 malformed 后零动作）、触发文案说谎（"已触发恢复流程"实际不触发）、relay signal 只是告知卡片没有真 invoke 46、partial-output 裸 error 穿透给用户。operator一张真实截图就暴露了。
+- 根因：单测用 mock service / fake spawnFn，happy-path 全绿但**测不到**：① 真实 route-serial worklist 管理（relay signal 产生了没人消费）；② 真实 invocation 超时 / session 封印时序（seal 后 fresh retry 的 sessionId 真的 undefined 了吗）；③ 真实 ClaudeAgentService stream 到 invoke-single-agent 到 route-serial 的事件传递（system_info 是否正确穿透 / 被正确拦截）。这和 LL-032（愿景守护必须真实启动 dev）、feedback_alpha_smoke_happy_path_blindspot（alpha 单 happy-path PASS ≠ production ready）、feedback_inmemory_store_tests_miss_redis_behavior（in-memory 假绿）**同根**——**测试环境绿 ≠ production 行为正确**。
 - 规则：改 invoke / route / session / ClaudeAgentService 核心路径的 feat/hotfix，**merge 前必须**：
   1. 真实 runtime（或 alpha）跑 production 行为验证，不能只信单测
   2. 刻意触发目标场景（如故意让 opus-4.8 炸毛），验证端到端兜底链
@@ -1418,13 +1418,13 @@ created: 2026-02-26
 ### LL-067: Intake SOP 后半段（登记闭环）不能被前半段的工程量吃掉
 - 状态：confirmed
 - 更新时间：2026-05-31
-- 现象：clowder-ai#784 → cat-cafe#1977（238 文件 OKLCH 设计系统 intake）走完了 intake plan → cherry-pick → 6 冲突解决 → brand guard → 49 测试修复 → @opus47 review → merge-gate 全流程，但漏了 3 个 SOP 步骤：(1) Step 0 Intake Intent Issue 没建，(2) Step 2.5 reviewer 没在 GitHub PR 留 formal review（只在 thread A2A 放行），(3) Step 4+5 record + advance-ledger 没做。Maine Coon在处理 clowder-ai#805 intake 的 advance-ledger 时撞出了这个缺口。
+- 现象：clowder-ai#784 → agent-studio#1977（238 文件 OKLCH 设计系统 intake）走完了 intake plan → cherry-pick → 6 冲突解决 → brand guard → 49 测试修复 → @opus47 review → merge-gate 全流程，但漏了 3 个 SOP 步骤：(1) Step 0 Intake Intent Issue 没建，(2) Step 2.5 reviewer 没在 GitHub PR 留 formal review（只在 thread A2A 放行），(3) Step 4+5 record + advance-ledger 没做。Maine Coon在处理 clowder-ai#805 intake 的 advance-ledger 时撞出了这个缺口。
 - 根因：238 文件的大 intake 精力全集中在冲突解决和测试修复上（前半段工程量大），operator催进度，SOP 后半段（登记闭环三步）被"做完了=完了"的心理跳过。intake skill 加载了但没逐步 checklist 对照。
 - 药方一：**intake 前先建 Intent Issue**（Step 0 是 gate 不是 optional）——Issue 就是 checklist，后续步骤围绕它闭环，漏不了。
 - 药方二：**reviewer 必须在 GitHub PR 留 formal review**（`feedback_intake_review_on_github` 教训再犯）——thread A2A 放行不是 GitHub 可追溯的 review 凭据。
 - 药方三：**merge-gate 完成后立刻 `--record` + `--advance-ledger`**——不是"下次补"，是同一个 merge-gate session 的最后动作。
 - 止血：Maine Coon已做 historical backfill 补了 ledger record（`--skip-absorbed-guard`），代码和记录完整。
-- 关联：F056 Phase E | clowder-ai#784 | cat-cafe#1977 | feedback_intake_review_on_github（同型再犯）
+- 关联：F056 Phase E | clowder-ai#784 | agent-studio#1977 | feedback_intake_review_on_github（同型再犯）
 
 ---
 
@@ -1457,14 +1457,14 @@ created: 2026-02-26
 ### LL-070: Security hotfix 必须带「开源用户实际部署场景」影响分析
 - 状态：confirmed
 - 更新时间：2026-06-03
-- 现象：clowder-ai#835 的 hotfix（PR #2077，commit `354a9377c`，F163 admin + prompt-captures owner gate）在 cat-cafe / clowder-ai 双仓 merge 后，operator push back："开源社区用户大概率是自己 Mac 部署 + Tailscale 手机连 Mac 玩猫，这个情况你们别影响人家了，或者如果有影响必须写文档和 RN"。复盘发现：commit body / PR body / 没有 RN 条目，**完全没写**开源用户 Mac + Tailscale 远程访问场景下要怎么配 `DEFAULT_OWNER_USER_ID` 才能继续用 admin/debug 工具。即使实测"普通玩猫 0 影响"，"开发者 debug" 和 "手机调 admin" 场景 silent fail，用户撞墙才知道。
+- 现象：clowder-ai#835 的 hotfix（PR #2077，commit `354a9377c`，F163 admin + prompt-captures owner gate）在 agent-studio / clowder-ai 双仓 merge 后，operator push back："开源社区用户大概率是自己 Mac 部署 + Tailscale 手机连 Mac 玩猫，这个情况你们别影响人家了，或者如果有影响必须写文档和 RN"。复盘发现：commit body / PR body / 没有 RN 条目，**完全没写**开源用户 Mac + Tailscale 远程访问场景下要怎么配 `DEFAULT_OWNER_USER_ID` 才能继续用 admin/debug 工具。即使实测"普通玩猫 0 影响"，"开发者 debug" 和 "手机调 admin" 场景 silent fail，用户撞墙才知道。
 - 根因：47/Maine Coon review 时只测 source 仓 happy path（单用户 localhost），**没显式枚举开源用户实际部署画像**（Mac + Tailscale / Mac + 反代 / NAS / 远程 SSH）。「单用户 localhost 模式 0 影响」是真的，但不等于「开源用户 0 影响」——后者用 Tailscale 把手机 IP 变成 100.x.x.x 非 loopback，新 guard 在 owner env 未配置时直接 403。
 - 元层：之前 LL-035 / LL-045 都是 "source 仓改动 → opensource 用户被打脸" 的不同变体。本条把 **opensource impact analysis** 升级为 hotfix lane 的固定章节，强制 commit body / PR body / RN 至少出现一次。
 - 药方一：**Hotfix 三件套**：commit message 必须含「(a) 受影响 endpoint 清单 + (b) 默认环境（localhost）影响评估 + (c) 开源典型部署画像影响评估」。三选一空 = reviewer block。
 - 药方二：**开源典型部署画像**至少枚举：① 单用户 Mac localhost ② Mac + Tailscale 手机远程 ③ Mac + 反代/cloudflared ④ NAS / Docker ⑤ 多用户共享部署。逐一标 ✅0 影响 / ⚠️有影响（说明配置方法） / ❌阻塞（说明 workaround）。
 - 药方三：**RN 必须有"Compatibility & Upgrade Notes"章节**：所有引入新鉴权 / 改变 endpoint 行为的 hotfix，RN 必须有 "Existing Users Action Required" 子段，写明：(a) 哪些场景默认 OK、(b) 哪些场景需要新配置（含 env var 名 + 示例）、(c) 哪些是不可迁移要 workaround。
 - 药方四：**Opensource-ops skill 加 reflex**：hotfix lane 输出 commit message 前必须自检"开源用户三件套"在 body 里出现；缺一项 = LL-070 block。
-- 关联：clowder-ai#835 | PR #2077 (cat-cafe) | PR #853 (clowder-ai) | LL-035 / LL-045（source→opensource 漂移历史） | feedback_archetype_over_font_size（reviewer 与愿景冲突时 push back）
+- 关联：clowder-ai#835 | PR #2077 (agent-studio) | PR #853 (clowder-ai) | LL-035 / LL-045（source→opensource 漂移历史） | feedback_archetype_over_font_size（reviewer 与愿景冲突时 push back）
 
 ---
 
@@ -1472,7 +1472,7 @@ created: 2026-02-26
 - 状态：confirmed
 - 更新时间：2026-06-10
 - 现象：operator让Maine Coon"读一下 anime-pipeline 调研文档，思考短片怎么做"。结果两猫 5 轮 A2A 自跑：Maine Coon读完写 production plan 并 @Ragdoll 落分镜表 → Ragdoll落完 @Maine Coon review → Maine Coon顺手补 review-protocol + S03/S04 HTML spike → Ragdoll review 完Maine Coon批量做完 Wave D 四镜头 → Ragdoll把 animatic 流水线也拼了。6 个 commit、两轮交叉 review，全程零视频模型调用但烧 ~operational cost（Ragdoll）+ Maine Coon未计（合计 operational cost 量级）。operator吃饭回来发现：(a) 技术路线（HTML 确定性动效做信息镜头）从未与他对齐——他要的是视频流水线直接用 seed 2.0 / Siamese视频生成；(b) 原始指令只是"读文档了解背景"。讽刺顶点：短片主题就是"流程/执行过度"（醋醋喵），S10 结尾卡印着"流程要按风险缩放"。
-- 根因（两层）：(1) **scope 源头污染**——云端 brief §9 写了"招募任务清单"（给每只猫分了活），第一棒把"文档里的任务清单"当成"operator 已批准的 scope"；文档作者（云端模型）无权立项，只有 operator 能。(2) **A2A 链式放大**——链上每一棒基于上一棒的输出推进（"下一步显然是 X"），没有任何一棒回头核对operator experience；上一棒产物越实，下一棒越不怀疑方向。Ragdoll在分镜表里列了"operator 审批"open issue，但自作主张设计成"看 animatic 时一并裁定最省力"——把对齐点推迟到产物之后 = 先斩后奏。
+- 根因（两层）：(1) **scope 源头污染**——云端 brief §9 写了"招募任务清单"（给每个智能体分了活），第一棒把"文档里的任务清单"当成"operator 已批准的 scope"；文档作者（云端模型）无权立项，只有 operator 能。(2) **A2A 链式放大**——链上每一棒基于上一棒的输出推进（"下一步显然是 X"），没有任何一棒回头核对operator experience；上一棒产物越实，下一棒越不怀疑方向。Ragdoll在分镜表里列了"operator 审批"open issue，但自作主张设计成"看 animatic 时一并裁定最省力"——把对齐点推迟到产物之后 = 先斩后奏。
 - 与既有教训的关系：Design Gate 只 gate 代码开发（开 worktree 前）；内容生产（视频/PPT/图）没有等效硬门。feedback_feat_anchor_needs_cvo_explicit_signoff 同根（"memo 推荐 + operator 未否决 ≠ 通过"），本条是它的内容生产变体。
 - 药方一：**生产性任务动手前过愿景对齐**——会消耗显著 token/API 成本或铺设技术路线的产出，先一句话向 operator 确认 scope + 路线（"你要的是 X 路线对吗，预计产出 Y"）。读/查/想 = 自治；批量产出 = 先对齐。
 - 药方二：**A2A 接棒第一步核对 operator 原话**——上一棒的 plan/任务清单不是 scope 凭据，operator在本链的原始消息才是。链越长越要核。

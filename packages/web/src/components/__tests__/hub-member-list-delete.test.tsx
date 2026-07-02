@@ -2,9 +2,9 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { HubMemberOverviewCard } from '@/components/HubMemberOverviewCard';
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 
-function makeCat(overrides: Partial<CatData> & { id: string; clientId: string }): CatData {
+function makeAgent(overrides: Partial<AgentData> & { id: string; clientId: string }): AgentData {
   return {
     displayName: overrides.id,
     color: { primary: '#000', secondary: '#111' },
@@ -22,10 +22,10 @@ const PROVIDER_TYPES = ['anthropic', 'openai', 'antigravity', 'google', 'dare', 
 
 describe('#723 list-level member deletion coverage', () => {
   it.each(PROVIDER_TYPES)('renders delete button at list level for %s provider', (clientId) => {
-    const cat = makeCat({ id: `cat-${clientId}`, clientId });
+    const agent = makeAgent({ id: `agent-${clientId}`, clientId });
     const html = renderToStaticMarkup(
       React.createElement(HubMemberOverviewCard, {
-        cat,
+        agent,
         onDelete: () => {},
         onEdit: () => {},
       }),
@@ -35,23 +35,23 @@ describe('#723 list-level member deletion coverage', () => {
   });
 
   it('does not render delete button when onDelete is omitted', () => {
-    const cat = makeCat({ id: 'cat-no-delete', clientId: 'anthropic' });
+    const agent = makeAgent({ id: 'agent-no-delete', clientId: 'anthropic' });
     const html = renderToStaticMarkup(
       React.createElement(HubMemberOverviewCard, {
-        cat,
+        agent,
         onEdit: () => {},
       }),
     );
     expect(html).not.toContain('删除成员');
   });
 
-  it('delete button fires onDelete with the correct cat data', () => {
+  it('delete button fires onDelete with the correct agent data', () => {
     const onDelete = vi.fn();
-    const cat = makeCat({ id: 'cat-callback', clientId: 'openai' });
+    const agent = makeAgent({ id: 'agent-callback', clientId: 'openai' });
 
     const html = renderToStaticMarkup(
       React.createElement(HubMemberOverviewCard, {
-        cat,
+        agent,
         onDelete,
         onEdit: () => {},
       }),
@@ -59,15 +59,15 @@ describe('#723 list-level member deletion coverage', () => {
     expect(html).toContain('aria-label="删除成员"');
   });
 
-  it('disabled cats also get delete button at list level', () => {
-    const cat = makeCat({
-      id: 'cat-disabled',
+  it('disabled agents also get delete button at list level', () => {
+    const agent = makeAgent({
+      id: 'agent-disabled',
       clientId: 'antigravity',
       roster: { family: 'test', roles: [], lead: false, available: false, evaluation: '' },
     });
     const html = renderToStaticMarkup(
       React.createElement(HubMemberOverviewCard, {
-        cat,
+        agent,
         onDelete: () => {},
         onEdit: () => {},
       }),

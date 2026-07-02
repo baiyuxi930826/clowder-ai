@@ -8,7 +8,7 @@ export const settingsResourceRowClass = 'settings-resource-row flex items-center
 export const settingsResourceActionGroupClass = 'settings-resource-actions flex shrink-0 items-center gap-2.5';
 
 export const settingsResourceAvatarClass =
-  'settings-resource-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--console-active-bg)] text-xs font-bold text-cafe-interactive';
+  'settings-resource-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--console-active-bg)] text-xs font-bold text-studio-interactive';
 
 function joinClasses(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
@@ -30,8 +30,8 @@ export function SettingsResourceIconButton({
       className={joinClasses(
         'settings-resource-action flex h-[30px] w-[30px] items-center justify-center rounded-lg transition-colors disabled:cursor-default disabled:opacity-50',
         tone === 'danger'
-          ? 'text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-accent'
-          : 'text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-accent',
+          ? 'text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-accent'
+          : 'text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-accent',
         className,
       )}
     >
@@ -71,7 +71,7 @@ export function SettingsResourceToggleSwitch({
         disabled
           ? 'bg-[var(--console-border-soft)]'
           : enabled
-            ? 'bg-[var(--cafe-accent,#c96442)]'
+            ? 'bg-[var(--studio-accent,#c96442)]'
             : 'bg-[var(--console-border-soft)]',
       )}
     >

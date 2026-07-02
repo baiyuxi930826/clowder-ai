@@ -2,24 +2,24 @@
  * Session Chain Routes
  * F24: API endpoints for session chain + context health data.
  *
- * GET   /api/threads/:threadId/sessions            - List sessions (optional catId filter)
+ * GET   /api/threads/:threadId/sessions            - List sessions (optional agentId filter)
  * GET   /api/sessions/:sessionId                   - Get single session record
  * POST  /api/sessions/:sessionId/unseal            - Manual unseal fallback (#F062)
- * PATCH /api/threads/:threadId/sessions/:catId/bind - Manual bind CLI session ID (#72)
+ * PATCH /api/threads/:threadId/sessions/:agentId/bind - Manual bind CLI session ID (#72)
  */
 
-import { type CatId, catRegistry } from '@cat-cafe/shared';
+import { type AgentId, agentRegistry } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { z } from 'zod';
-import { AuditEventTypes, getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
-import type { RuntimeSessionMetadata } from '../domains/cats/services/runtime-session/RuntimeSessionMetadata.js';
-import type { IRuntimeSessionStore } from '../domains/cats/services/runtime-session/RuntimeSessionStore.js';
-import { backfillBoundSessionHistory } from '../domains/cats/services/session/BoundSessionHistoryImporter.js';
-import type { ISessionSealer } from '../domains/cats/services/session/SessionSealer.js';
-import type { TranscriptReader } from '../domains/cats/services/session/TranscriptReader.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { ISessionChainStore } from '../domains/cats/services/stores/ports/SessionChainStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { AuditEventTypes, getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
+import type { RuntimeSessionMetadata } from '../domains/agents/services/runtime-session/RuntimeSessionMetadata.js';
+import type { IRuntimeSessionStore } from '../domains/agents/services/runtime-session/RuntimeSessionStore.js';
+import { backfillBoundSessionHistory } from '../domains/agents/services/session/BoundSessionHistoryImporter.js';
+import type { ISessionSealer } from '../domains/agents/services/session/SessionSealer.js';
+import type { TranscriptReader } from '../domains/agents/services/session/TranscriptReader.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { ISessionChainStore } from '../domains/agents/services/stores/ports/SessionChainStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { canAccessThread, isSharedDefaultThread } from '../domains/guides/guide-state-access.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
@@ -103,12 +103,12 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
 
   app.get<{
     Params: { threadId: string };
-    Querystring: { catId?: string };
+    Querystring: { agentId?: string };
   }>('/api/threads/:threadId/sessions', async (request, reply) => {
     const userId = resolveUserId(request, { defaultUserId: 'default-user' });
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const { threadId } = request.params;
@@ -118,26 +118,26 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
       return { error: 'Access denied' };
     }
 
-    const { catId } = request.query;
-    const callerCatId = request.headers['x-cat-id'] as string | undefined;
+    const { agentId } = request.query;
+    const callerAgentId = request.headers['x-agent-id'] as string | undefined;
 
-    // When caller identifies as a specific cat (MCP tool), restrict to own sessions only.
-    // Query param `catId` is ignored when it differs from caller — prevents cross-cat enumeration.
-    const effectiveCatId = callerCatId ?? catId;
+    // When caller identifies as a specific agent (MCP tool), restrict to own sessions only.
+    // Query param `agentId` is ignored when it differs from caller — prevents cross-agent enumeration.
+    const effectiveAgentId = callerAgentId ?? agentId;
 
-    if (effectiveCatId) {
-      if (callerCatId && catId && catId !== callerCatId) {
+    if (effectiveAgentId) {
+      if (callerAgentId && agentId && agentId !== callerAgentId) {
         reply.status(403);
-        return { error: `Cannot query sessions for cat '${catId}' — you are '${callerCatId}'` };
+        return { error: `Cannot query sessions for agent '${agentId}' — you are '${callerAgentId}'` };
       }
-      const sessions = await sessionChainStore.getChain(effectiveCatId as CatId, threadId);
+      const sessions = await sessionChainStore.getChain(effectiveAgentId as AgentId, threadId);
       const visibleSessions = isSharedDefaultThread(thread)
         ? sessions.filter((session) => session.userId === userId)
         : sessions;
       return reply.send({ sessions: await attachRuntimeSessionSummaries(visibleSessions, runtimeSessionStore) });
     }
 
-    // No catId filter at all (hub UI god-view) — default thread stays user-scoped.
+    // No agentId filter at all (hub UI god-view) — default thread stays user-scoped.
     const sessions = await sessionChainStore.getChainByThread(threadId);
     const visibleSessions = isSharedDefaultThread(thread)
       ? sessions.filter((session) => session.userId === userId)
@@ -151,7 +151,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
     const userId = resolveUserId(request, { defaultUserId: 'default-user' });
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const { sessionId } = request.params;
@@ -183,7 +183,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
     const userId = resolveUserId(request, { defaultUserId: 'default-user' });
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const { sessionId } = request.params;
@@ -210,14 +210,14 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
       return { error: `Session status ${session.status} cannot be reopened` };
     }
 
-    const active = await sessionChainStore.getActive(session.catId, session.threadId);
+    const active = await sessionChainStore.getActive(session.agentId, session.threadId);
     if (active && active.id !== session.id) {
       // Only displace the active session if it's empty (no messages).
       // A non-empty active session is real work — refuse to destroy it.
       if ((active.messageCount ?? 0) > 0) {
         reply.status(409);
         return {
-          error: 'Another active session with messages already exists for this cat/thread',
+          error: 'Another active session with messages already exists for this agent/thread',
           activeSessionId: active.id,
         };
       }
@@ -255,7 +255,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
     const reopened = await sessionChainStore.create({
       cliSessionId: session.cliSessionId,
       threadId: session.threadId,
-      catId: session.catId,
+      agentId: session.agentId,
       userId: session.userId,
     });
 
@@ -267,7 +267,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
           mode: 'unseal_reopen',
           fromSessionId: session.id,
           toSessionId: reopened.id,
-          catId: session.catId,
+          agentId: session.agentId,
           cliSessionId: session.cliSessionId,
           userId,
         },
@@ -283,24 +283,24 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
     });
   });
 
-  // PATCH /api/threads/:threadId/sessions/:catId/bind — Manual bind (#72)
-  // Allows co-creator to bind a known-good CLI session ID to a cat's thread session.
+  // PATCH /api/threads/:threadId/sessions/:agentId/bind — Manual bind (#72)
+  // Allows co-creator to bind a known-good CLI session ID to a agent's thread session.
   // If active session exists → update cliSessionId; otherwise → create new session.
   app.patch<{
-    Params: { threadId: string; catId: string };
-  }>('/api/threads/:threadId/sessions/:catId/bind', async (request, reply) => {
+    Params: { threadId: string; agentId: string };
+  }>('/api/threads/:threadId/sessions/:agentId/bind', async (request, reply) => {
     const userId = resolveUserId(request, { defaultUserId: 'default-user' });
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
-    const { threadId, catId } = request.params;
+    const { threadId, agentId } = request.params;
 
-    // Validate catId against runtime registry
-    if (!catRegistry.has(catId)) {
+    // Validate agentId against runtime registry
+    if (!agentRegistry.has(agentId)) {
       reply.status(400);
-      return { error: `Invalid catId: ${catId}. Must be one of: ${catRegistry.getAllIds().join(', ')}` };
+      return { error: `Invalid agentId: ${agentId}. Must be one of: ${agentRegistry.getAllIds().join(', ')}` };
     }
 
     // Validate body
@@ -324,7 +324,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
     }
 
     // Check for active session
-    const active = await sessionChainStore.getActive(catId as CatId, threadId);
+    const active = await sessionChainStore.getActive(agentId as AgentId, threadId);
     if (active && !canAccessSessionRecord(thread, active, userId)) {
       reply.status(403);
       return { error: 'Access denied' };
@@ -350,7 +350,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
       session = await sessionChainStore.create({
         cliSessionId,
         threadId,
-        catId: catId as CatId,
+        agentId: agentId as AgentId,
         userId,
       });
       mode = 'created';
@@ -361,7 +361,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
       .append({
         type: AuditEventTypes.SESSION_BIND,
         threadId,
-        data: { catId, cliSessionId, mode, sessionId: session.id, userId },
+        data: { agentId, cliSessionId, mode, sessionId: session.id, userId },
       })
       .catch(() => {
         /* best-effort */
@@ -372,7 +372,7 @@ export async function sessionChainRoutes(app: FastifyInstance, opts: SessionChai
       transcriptReader,
       messageStore,
       threadId,
-      catId: catId as CatId,
+      agentId: agentId as AgentId,
       userId,
     });
 

@@ -2,7 +2,7 @@
  * Skill Sync Config — capabilities.json write helpers for sync operations.
  *
  * Contains updateConfigAfterSync (used by syncProject) and the underlying
- * config mutation functions (updateSkillMountPaths, removeCatCafeSkillCapabilities,
+ * config mutation functions (updateSkillMountPaths, removeAgentStudioSkillCapabilities,
  * readSkillsSyncState, writeSkillsSyncState).
  *
  * These were previously in skills-state.ts; moved here because their only
@@ -12,7 +12,7 @@
 import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { type MountRules, type SkillsSyncState, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { type MountRules, type SkillsSyncState, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import { readCapabilitiesConfig, writeCapabilitiesConfig } from '../config/capabilities/capability-orchestrator.js';
 import { resolveEffectiveSkillMountPaths } from '../config/governance/skill-sync.js';
 
@@ -67,12 +67,12 @@ export async function updateSkillMountPaths(
   // should not leak into the global enabled state.
   const hasForce = opts?.forceDisabled === true || opts?.forceEnabled === true;
   const resolvedEnabled = opts?.forceDisabled === true ? false : opts?.forceEnabled === true ? true : undefined;
-  const isCatCafeSkill = (cap: (typeof config.capabilities)[number]) =>
-    cap.type === 'skill' && cap.source === 'cat-cafe' && !cap.pluginId;
-  const existingIds = new Set(config.capabilities.filter(isCatCafeSkill).map((c) => c.id));
+  const isAgentStudioSkill = (cap: (typeof config.capabilities)[number]) =>
+    cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId;
+  const existingIds = new Set(config.capabilities.filter(isAgentStudioSkill).map((c) => c.id));
 
   for (const cap of config.capabilities) {
-    if (isCatCafeSkill(cap) && nameSet.has(cap.id)) {
+    if (isAgentStudioSkill(cap) && nameSet.has(cap.id)) {
       // F228: always write mountPaths — empty = no active mount points in project scope.
       cap.mountPaths = [...mountPointIds];
       // Force flags additionally write enabled/globalEnabled (global-scope toggles).
@@ -91,7 +91,7 @@ export async function updateSkillMountPaths(
       config.capabilities.push({
         id: skillName,
         type: 'skill',
-        source: 'cat-cafe',
+        source: 'agent-studio',
         enabled: resolvedEnabled ?? true,
         globalEnabled: resolvedEnabled ?? true,
         mountPaths: [...mountPointIds],
@@ -103,10 +103,10 @@ export async function updateSkillMountPaths(
 }
 
 /**
- * Remove source-tree Cat Cafe skill capabilities that no longer exist.
+ * Remove source-tree Agent Studio skill capabilities that no longer exist.
  * Plugin-owned skill capabilities are intentionally preserved.
  */
-export async function removeCatCafeSkillCapabilities(projectRoot: string, skillNames: string[]): Promise<void> {
+export async function removeAgentStudioSkillCapabilities(projectRoot: string, skillNames: string[]): Promise<void> {
   if (skillNames.length === 0) return;
   const config = await readCapabilitiesConfig(projectRoot);
   if (!config) return;
@@ -114,7 +114,7 @@ export async function removeCatCafeSkillCapabilities(projectRoot: string, skillN
   const nameSet = new Set(skillNames);
   const before = config.capabilities.length;
   config.capabilities = config.capabilities.filter(
-    (cap) => !(cap.type === 'skill' && cap.source === 'cat-cafe' && !cap.pluginId && nameSet.has(cap.id)),
+    (cap) => !(cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && nameSet.has(cap.id)),
   );
   if (config.capabilities.length !== before) {
     await writeCapabilitiesConfig(projectRoot, config);
@@ -213,7 +213,7 @@ export async function updateConfigAfterSync(projectRoot: string, ctx: ConfigSync
     const deferredList = ctx.removedNames.filter((n) => deferred.has(n));
     const fullList = ctx.removedNames.filter((n) => !deferred.has(n));
     if (deferredList.length > 0) await updateSkillMountPaths(projectRoot, deferredList, [], { forceDisabled: true });
-    if (fullList.length > 0) await removeCatCafeSkillCapabilities(projectRoot, fullList);
+    if (fullList.length > 0) await removeAgentStudioSkillCapabilities(projectRoot, fullList);
   }
   if (ctx.disabledNames.length > 0) {
     const localMountPathDisabled: string[] = [];

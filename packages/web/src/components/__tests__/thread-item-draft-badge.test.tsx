@@ -7,32 +7,32 @@ import type { WhisperOptions } from '@/hooks/useSendMessage';
 import type { DeliveryMode, Thread } from '@/stores/chat-types';
 import { DEFAULT_THREAD_STATE, useChatStore } from '@/stores/chatStore';
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 
-vi.mock('@/components/ThreadCatStatus', () => ({
-  ThreadCatStatus: () => null,
+vi.mock('@/components/ThreadAgentStatus', () => ({
+  ThreadAgentStatus: () => null,
 }));
 
-vi.mock('@/components/ThreadSidebar/ThreadCatSettings', () => ({
-  ThreadCatSettings: () => null,
+vi.mock('@/components/ThreadSidebar/ThreadAgentSettings', () => ({
+  ThreadAgentSettings: () => null,
 }));
 
 vi.mock('@/components/icons/HubIcon', () => ({
   HubIcon: () => React.createElement('span', null, 'hub'),
 }));
 
-vi.mock('@/components/icons/PawIcon', () => ({
-  PawIcon: () => React.createElement('span', null, 'paw'),
+vi.mock('@/components/icons/StatusDotIcon', () => ({
+  StatusDotIcon: () => React.createElement('span', null, 'status'),
 }));
 
 vi.mock('@/components/icons/SendIcon', () => ({
@@ -139,9 +139,9 @@ describe('ThreadItem draft badge', () => {
       hasActiveInvocation: false,
       activeInvocations: {},
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
       queue: [],
       queuePaused: false,

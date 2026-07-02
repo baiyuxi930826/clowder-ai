@@ -19,7 +19,7 @@ operator指出参考 Codex App 的组织方式：
 
 ```
 Codex App 侧栏:
-├── cat-cafe (Project = 目录)
+├── agent-studio (Project = 目录)
 │   ├── /home/user/relay-st...   (Thread)
 │   ├── Study identity injection discussion    (Thread)
 │   ├── 调研 Claude Code Agent Teams ...       (Thread)
@@ -38,7 +38,7 @@ Codex App 侧栏:
 
 2. **文件系统即记忆**: 目录结构本身就是知识的组织方式 — CLAUDE.md, AGENTS.md, GEMINI.md, docs/, src/ 都是项目记忆的一部分。
 
-3. **跨项目天然隔离**: 当猫咖帮operator做别的项目时（非 cat-cafe 本身），`AgentServiceOptions.workingDirectory` 已支持设置不同 cwd。Project = Directory 让这个变得自然。
+3. **跨项目天然隔离**: 当猫咖帮operator做别的项目时（非 agent-studio 本身），`AgentServiceOptions.workingDirectory` 已支持设置不同 cwd。Project = Directory 让这个变得自然。
 
 4. **与 Phase 3.5 一致**: Task (毛线球) 附着到 Thread, Thread 归属 Project。Task 的文件操作天然在 Project 目录内。
 
@@ -55,12 +55,12 @@ Codex App 侧栏:
 Project (目录)
 ├── Thread (会话)
 │   ├── Messages (按 threadId 隔离)
-│   ├── Participants (活跃猫猫)
+│   ├── Participants (活跃智能体)
 │   ├── Tasks (Phase 3.5, 毛线球)
 │   └── Summary (Phase 3.5, 拍立得照片墙)
 ├── Thread
 │   └── ...
-└── 项目配置 (CLAUDE.md, cat-config.json 等)
+└── 项目配置 (CLAUDE.md, agent-config.json 等)
 ```
 
 ### 数据模型变更
@@ -79,7 +79,7 @@ interface Thread {
   projectPath: string;    // NEW: 归属哪个 Project
   title: string | null;
   createdBy: string;
-  participants: CatId[];
+  participants: AgentId[];
   lastActiveAt: number;
   createdAt: number;
 }
@@ -90,7 +90,7 @@ interface Thread {
 ```
 对话                        [+ 新对话]
 ─────────────────────────────────
-▼ cat-cafe                    1d
+▼ agent-studio                    1d
     Study identity inject...  4h
     调研 Agent Teams ...      8h
 ▼ relay-station              2w
@@ -119,7 +119,7 @@ interface Thread {
 |------|------|--------|
 | Project 层 (目录) | Phase 3.2 聚焦 Thread, Project 是上层概念 | ThreadStore + 前端 |
 | 身份注入 | P0 阻塞项, demo 才发现 | System Prompt Builder |
-| 猫配置外置 | 身份注入的前置 | cat-config.json |
+| 猫配置外置 | 身份注入的前置 | agent-config.json |
 | Redis ThreadStore | 内存够用, Redis 留后续 | ThreadStore 接口已预留 |
 | Task (毛线球) | Phase 3.5-A | Thread.id 附着 |
 | Intent Signal | Phase 3.5-B | AgentRouter |
@@ -133,8 +133,8 @@ Demo 发现: 三只猫全不知道自己是谁。
 
 ```
 System Prompt 分层组装:
-1. 身份层: "你是Ragdoll(Opus), Cat Cafe 的主架构师..."
-2. 项目层: "当前项目: cat-cafe, 路径: /home/user/cat-cafe"
+1. 身份层: "你是Ragdoll(Opus), Agent Studio 的主架构师..."
+2. 项目层: "当前项目: agent-studio, 路径: /home/user/agent-studio"
 3. 会话层: "当前对话参与者: opus, codex"
 4. 即时层: "用户刚说: ..."
 ```
@@ -142,9 +142,9 @@ System Prompt 分层组装:
 ### 2. 猫配置外置
 
 ```json
-// cat-config.json
+// agent-config.json
 {
-  "cats": {
+  "agents": {
     "opus": {
       "displayName": "Ragdoll",
       "cli": "claude",
@@ -172,7 +172,7 @@ System Prompt 分层组装:
 ### 3. Project 自动发现
 
 ```
-用户打开 Cat Cafe → 检测 cwd → 注册为 Project
+用户打开 Agent Studio → 检测 cwd → 注册为 Project
 切换目录 → 切换 Project → Thread 列表跟随
 spawn CLI → cwd = projectPath
 ```
@@ -183,7 +183,7 @@ spawn CLI → cwd = projectPath
   - 不选原因：跨目录/跨仓库上下文会互相污染，无法表达真实工作目录边界，后续 task/summary 归属混乱。
 - **备选方案 B**：由用户手工创建/维护 Project 实体
   - 不选原因：增加操作负担且与 CLI `cwd` 脱节，容易出现“界面项目”和“执行目录”不一致。
-- **备选方案 C**：按猫猫身份拆 Project（每猫一个项目视图）
+- **备选方案 C**：按智能体身份拆 Project（每猫一个项目视图）
   - 不选原因：会制造知识孤岛，破坏三猫协作共享上下文的目标。
 
 **不做边界**：本轮不引入跨项目权限系统与复杂项目元数据管理，先保持 Project=目录的轻量模型。

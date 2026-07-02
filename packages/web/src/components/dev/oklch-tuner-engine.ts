@@ -63,11 +63,11 @@ export interface TunerState {
   neutralChroma: number;
   neutralLight: NeutralP;
   neutralDark: NeutralP;
-  /* Cat name text — unified across all cats (not per-cat hue derived) */
-  catTextH: number;
-  catTextC: number;
-  catTextLightL: number;
-  catTextDarkL: number;
+  /* Agent name text — unified across all agents (not per-agent hue derived) */
+  agentTextH: number;
+  agentTextC: number;
+  agentTextLightL: number;
+  agentTextDarkL: number;
 }
 export interface HcOverride {
   on: boolean;
@@ -76,8 +76,8 @@ export interface HcOverride {
 }
 
 /* ── Constants ── */
-export const CAT_TIERS = ['primary', 'surface', 'text', 'inset', 'ring'] as const;
-export type CatTier = (typeof CAT_TIERS)[number];
+export const COLOR_TIERS = ['primary', 'surface', 'text', 'inset', 'ring'] as const;
+export type ColorTier = (typeof COLOR_TIERS)[number];
 export const SURF_KEYS = ['sunken', 'base', 'elevated', 'canvas'] as const;
 export const SEMANTIC_KEYS = ['critical', 'success', 'warning', 'info'] as const;
 export type SemanticKey = (typeof SEMANTIC_KEYS)[number];
@@ -94,10 +94,10 @@ export const SEMANTIC_H_FIELD: Record<SemanticKey, keyof SemanticP> = {
   info: 'infoH',
 };
 
-export const TIER_LABELS: Record<CatTier | 'insetText' | 'msgText', string> = {
+export const TIER_LABELS: Record<ColorTier | 'insetText' | 'msgText', string> = {
   primary: '主色 (图标/头像环)',
   surface: '消息气泡背景',
-  text: '猫名文字',
+  text: '角色名文字',
   inset: '嵌套块 (Thinking/CLI)',
   ring: '聚焦环线',
   insetText: '嵌套块文字',
@@ -124,7 +124,7 @@ export const NEUTRAL_ROWS: [keyof NeutralP, string][] = [
 
 /* ── Per-theme INIT defaults (operator-tuned 2026-06-10) ──
  * Light and Dark themes have different accent hue, inset/msgText tuning,
- * surface elevation, and catText color. INIT = INIT_DARK (migration fallback). */
+ * surface elevation, and agentText color. INIT = INIT_DARK (migration fallback). */
 export const INIT_LIGHT: TunerState = {
   accentHue: 50,
   accentChroma: 0.14,
@@ -176,10 +176,10 @@ export const INIT_LIGHT: TunerState = {
     codeBgL: 0.2,
     codeTextL: 0.92,
   },
-  catTextH: 5,
-  catTextC: 0.025,
-  catTextLightL: 0.15,
-  catTextDarkL: 0.88,
+  agentTextH: 5,
+  agentTextC: 0.025,
+  agentTextLightL: 0.15,
+  agentTextDarkL: 0.88,
 };
 
 export const INIT_DARK: TunerState = {
@@ -233,10 +233,10 @@ export const INIT_DARK: TunerState = {
     codeBgL: 0.25,
     codeTextL: 0.9,
   },
-  catTextH: 25,
-  catTextC: 0.1,
-  catTextLightL: 0.24,
-  catTextDarkL: 0.95,
+  agentTextH: 25,
+  agentTextC: 0.1,
+  agentTextLightL: 0.24,
+  agentTextDarkL: 0.95,
 };
 
 /** Migration fallback — used by migrateTunerState() when base is unknown. */

@@ -4,18 +4,18 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 const mockCancelInvocation = vi.fn();
 
-// Mock useCatData
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    getCatById: (id: string) => (id === 'codex' ? { displayName: '缅因猫 (Codex)', catId: 'codex' } : null),
+// Mock useAgentData
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    getAgentById: (id: string) => (id === 'codex' ? { displayName: 'Code Reviewer (Codex)', agentId: 'codex' } : null),
   }),
 }));
 
 const storeState: Record<string, unknown> = {
-  targetCats: ['codex'],
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
-  catStatuses: {} as Record<string, string>,
-  catInvocations: {} as Record<string, unknown>,
+  targetAgents: ['codex'],
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
+  agentStatuses: {} as Record<string, string>,
+  agentInvocations: {} as Record<string, unknown>,
   currentThreadId: 'thread-1',
 };
 
@@ -45,10 +45,10 @@ describe('F118 ThinkingIndicator liveness states', () => {
     document.body.appendChild(container);
     root = createRoot(container);
     mockCancelInvocation.mockClear();
-    storeState.targetCats = ['codex'];
+    storeState.targetAgents = ['codex'];
     storeState.activeInvocations = {};
-    storeState.catStatuses = {};
-    storeState.catInvocations = {};
+    storeState.agentStatuses = {};
+    storeState.agentInvocations = {};
     storeState.currentThreadId = 'thread-1';
   });
 
@@ -60,8 +60,8 @@ describe('F118 ThinkingIndicator liveness states', () => {
   });
 
   it('renders amber warning for alive_but_silent', async () => {
-    storeState.catStatuses = { codex: 'alive_but_silent' };
-    storeState.catInvocations = {
+    storeState.agentStatuses = { codex: 'alive_but_silent' };
+    storeState.agentInvocations = {
       codex: {
         livenessWarning: {
           level: 'alive_but_silent',
@@ -88,8 +88,8 @@ describe('F118 ThinkingIndicator liveness states', () => {
   });
 
   it('renders orange warning with cancel button for suspected_stall', async () => {
-    storeState.catStatuses = { codex: 'suspected_stall' };
-    storeState.catInvocations = {
+    storeState.agentStatuses = { codex: 'suspected_stall' };
+    storeState.agentInvocations = {
       codex: {
         livenessWarning: {
           level: 'suspected_stall',
@@ -104,7 +104,7 @@ describe('F118 ThinkingIndicator liveness states', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, catId?: string) => void }>, {
+        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
           onCancel: mockCancelInvocation,
         }),
       );
@@ -120,8 +120,8 @@ describe('F118 ThinkingIndicator liveness states', () => {
   });
 
   it('cancel button calls onCancel with threadId', async () => {
-    storeState.catStatuses = { codex: 'suspected_stall' };
-    storeState.catInvocations = {
+    storeState.agentStatuses = { codex: 'suspected_stall' };
+    storeState.agentInvocations = {
       codex: {
         livenessWarning: {
           level: 'suspected_stall',
@@ -136,7 +136,7 @@ describe('F118 ThinkingIndicator liveness states', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, catId?: string) => void }>, {
+        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
           onCancel: mockCancelInvocation,
         }),
       );
@@ -150,12 +150,12 @@ describe('F118 ThinkingIndicator liveness states', () => {
     expect(mockCancelInvocation).toHaveBeenCalledWith('thread-1', 'codex');
   });
 
-  it('renders from a single active slot even when targetCats is stale or empty', async () => {
-    storeState.targetCats = [];
+  it('renders from a single active slot even when targetAgents is stale or empty', async () => {
+    storeState.targetAgents = [];
     storeState.activeInvocations = {
-      'inv-opus': { catId: 'opus', mode: 'execute' },
+      'inv-opus': { agentId: 'opus', mode: 'execute' },
     };
-    storeState.catStatuses = { opus: 'streaming' };
+    storeState.agentStatuses = { opus: 'streaming' };
 
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
@@ -166,13 +166,13 @@ describe('F118 ThinkingIndicator liveness states', () => {
     expect(container.textContent).toContain('回复中');
   });
 
-  it('uses single active slot as cancel target when targetCats contains multiple stale cats', async () => {
-    storeState.targetCats = ['codex', 'opus'];
+  it('uses single active slot as cancel target when targetAgents contains multiple stale agents', async () => {
+    storeState.targetAgents = ['codex', 'opus'];
     storeState.activeInvocations = {
-      'inv-codex': { catId: 'codex', mode: 'execute' },
+      'inv-codex': { agentId: 'codex', mode: 'execute' },
     };
-    storeState.catStatuses = { codex: 'suspected_stall' };
-    storeState.catInvocations = {
+    storeState.agentStatuses = { codex: 'suspected_stall' };
+    storeState.agentInvocations = {
       codex: {
         livenessWarning: {
           level: 'suspected_stall',
@@ -187,7 +187,7 @@ describe('F118 ThinkingIndicator liveness states', () => {
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
       root.render(
-        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, catId?: string) => void }>, {
+        React.createElement(ThinkingIndicator as React.FC<{ onCancel?: (threadId: string, agentId?: string) => void }>, {
           onCancel: mockCancelInvocation,
         }),
       );
@@ -201,9 +201,9 @@ describe('F118 ThinkingIndicator liveness states', () => {
     expect(mockCancelInvocation).toHaveBeenCalledWith('thread-1', 'codex');
   });
 
-  it('normal thinking state renders paw emoji (KD-9: Apple emoji preferred over Lucide SVG)', async () => {
-    storeState.catStatuses = { codex: 'thinking' };
-    storeState.catInvocations = {};
+  it('normal thinking state renders the studio status icon', async () => {
+    storeState.agentStatuses = { codex: 'thinking' };
+    storeState.agentInvocations = {};
 
     const { ThinkingIndicator } = await import('../ThinkingIndicator');
     act(() => {
@@ -211,7 +211,6 @@ describe('F118 ThinkingIndicator liveness states', () => {
     });
 
     expect(container.textContent).toContain('思考中');
-    expect(container.textContent).toContain('🐾');
-    expect(container.innerHTML).not.toContain('<svg');
+    expect(container.querySelector('svg')).toBeTruthy();
   });
 });

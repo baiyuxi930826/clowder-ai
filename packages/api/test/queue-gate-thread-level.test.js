@@ -1,20 +1,20 @@
 /**
  * Queue gate thread-level regression test
  *
- * Bug: messages.ts used invocationTracker.has(threadId, primaryCat) which only
- * checks the target cat's slot. When cat B is active in the thread but user
- * sends to cat A, the message bypasses the queue and executes immediately,
- * causing two cats to talk simultaneously.
+ * Bug: messages.ts used invocationTracker.has(threadId, primaryAgent) which only
+ * checks the target agent's slot. When agent B is active in the thread but user
+ * sends to agent A, the message bypasses the queue and executes immediately,
+ * causing two agents to talk simultaneously.
  *
- * Fix: Use has(threadId) (no catId) to check if ANY cat is active in the thread.
+ * Fix: Use has(threadId) (no agentId) to check if ANY agent is active in the thread.
  */
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
 
 function buildDeps(overrides = {}) {
   const invocationQueue = new InvocationQueue();
@@ -32,11 +32,11 @@ function buildDeps(overrides = {}) {
     },
     router: {
       resolveTargetsAndIntent: mock.fn(async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute' },
       })),
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
       route: mock.fn(async function* () {
@@ -51,15 +51,15 @@ function buildDeps(overrides = {}) {
       complete: mock.fn(),
       completeAll: mock.fn(),
       // Realistic slot-aware mock: only gemini slot is active
-      has: mock.fn((threadId, catId) => {
-        if (catId === undefined) {
+      has: mock.fn((threadId, agentId) => {
+        if (agentId === undefined) {
           // Thread-level check: any slot active?
           return threadId === 'thread-1';
         }
         // Slot-level check: only gemini is active
-        return threadId === 'thread-1' && catId === 'gemini';
+        return threadId === 'thread-1' && agentId === 'gemini';
       }),
-      cancel: mock.fn(() => ({ cancelled: true, catIds: ['opus'] })),
+      cancel: mock.fn(() => ({ cancelled: true, agentIds: ['opus'] })),
       isDeleting: mock.fn(() => false),
     },
     invocationRecordStore: {
@@ -98,22 +98,22 @@ describe('Queue gate: thread-level enqueue (regression)', () => {
     if (app) await app.close();
   });
 
-  it('cat B active in thread → message to cat A should be queued, not immediate', async () => {
+  it('agent B active in thread → message to agent A should be queued, not immediate', async () => {
     // Setup: gemini is active in thread-1, user sends message targeting opus
     // has('thread-1', 'opus') → false (opus slot not active)
     // has('thread-1') → true (thread has active invocation)
-    // Bug: old code called has(threadId, primaryCat) → false → immediate
+    // Bug: old code called has(threadId, primaryAgent) → false → immediate
     // Fix: code should call has(threadId) → true → queue
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '@opus 你好', threadId: 'thread-1' },
     });
 
     // Should be queued (202), NOT immediate (200)
-    assert.equal(res.statusCode, 202, 'message should be queued when another cat is active in thread');
+    assert.equal(res.statusCode, 202, 'message should be queued when another agent is active in thread');
     const body = JSON.parse(res.body);
     assert.equal(body.status, 'queued');
 
@@ -125,28 +125,28 @@ describe('Queue gate: thread-level enqueue (regression)', () => {
     );
   });
 
-  it('no cat active in thread → message executes immediately', async () => {
+  it('no agent active in thread → message executes immediately', async () => {
     // Override: no activity in thread-2
-    deps.invocationTracker.has.mock.mockImplementation((_threadId, _catId) => false);
+    deps.invocationTracker.has.mock.mockImplementation((_threadId, _agentId) => false);
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '@opus 你好', threadId: 'thread-2' },
     });
 
-    assert.equal(res.statusCode, 200, 'message should execute immediately when no cat is active');
+    assert.equal(res.statusCode, 200, 'message should execute immediately when no agent is active');
     const body = JSON.parse(res.body);
     assert.equal(body.status, 'processing');
   });
 
-  it('explicit deliveryMode=queue + different cat active → must enqueue', async () => {
+  it('explicit deliveryMode=queue + different agent active → must enqueue', async () => {
     // User explicitly requests queue mode; gemini is active but target is opus
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '@opus 排队发', threadId: 'thread-1', deliveryMode: 'queue' },
     });
 

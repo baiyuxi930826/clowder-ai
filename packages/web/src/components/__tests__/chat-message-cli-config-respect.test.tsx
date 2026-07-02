@@ -1,7 +1,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 import { primeCoCreatorConfigCache, resetCoCreatorConfigCacheForTest } from '@/hooks/useCoCreatorConfig';
 import type { ChatMessage as ChatMessageType } from '@/stores/chatStore';
 
@@ -36,8 +36,8 @@ vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
 }));
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: () => React.createElement('span', null, 'avatar'),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: () => React.createElement('span', null, 'avatar'),
 }));
 vi.mock('@/components/ConnectorBubble', () => ({ ConnectorBubble: () => null }));
 vi.mock('@/components/EvidencePanel', () => ({ EvidencePanel: () => null }));
@@ -51,13 +51,13 @@ vi.mock('@/components/rich/RichBlocks', () => ({ RichBlocks: () => null }));
 vi.mock('@/components/TimeoutDiagnosticsPanel', () => ({ TimeoutDiagnosticsPanel: () => null }));
 vi.mock('@/components/TtsPlayButton', () => ({ TtsPlayButton: () => null }));
 
-const opusCat = (): CatData =>
+const opusAgent = (): AgentData =>
   ({
     id: 'opus',
-    displayName: '布偶猫',
-    breedId: 'ragdoll',
+    displayName: 'Lead Architect',
+    roleId: 'lead-architect',
     color: { primary: '#FFD700', secondary: '#FFF8DC' },
-  }) as unknown as CatData;
+  }) as unknown as AgentData;
 
 const INVOCATION_ID = 'inv-default-expand-test';
 
@@ -65,7 +65,7 @@ function makeStreamMessage(overrides: Partial<ChatMessageType> = {}): ChatMessag
   return {
     id: 'msg-stream',
     type: 'assistant',
-    catId: 'opus',
+    agentId: 'opus',
     origin: 'stream',
     content: 'default stream content',
     contentBlocks: [],
@@ -81,7 +81,7 @@ function makeCallbackCompanion(): ChatMessageType {
   return {
     id: 'msg-callback-companion',
     type: 'assistant',
-    catId: 'opus',
+    agentId: 'opus',
     origin: 'callback',
     content: 'final speech via post_message',
     contentBlocks: [],
@@ -94,7 +94,7 @@ function makeCallbackCompanion(): ChatMessageType {
 describe('ChatMessage CliOutputBlock config-respecting stream stdout visibility', () => {
   let container: HTMLDivElement;
   let root: Root;
-  let ChatMessage: React.FC<{ message: ChatMessageType; getCatById: (id: string) => CatData | undefined }>;
+  let ChatMessage: React.FC<{ message: ChatMessageType; getAgentById: (id: string) => AgentData | undefined }>;
 
   beforeAll(async () => {
     (globalThis as { React?: typeof React }).React = React;
@@ -136,7 +136,7 @@ describe('ChatMessage CliOutputBlock config-respecting stream stdout visibility'
       root.render(
         React.createElement(ChatMessage, {
           message,
-          getCatById: (id: string) => (id === 'opus' ? opusCat() : undefined),
+          getAgentById: (id: string) => (id === 'opus' ? opusAgent() : undefined),
         }),
       );
     });

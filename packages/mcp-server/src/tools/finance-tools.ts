@@ -5,7 +5,7 @@ import {
   QueryFrequencyTracker,
   TTFundProvider,
   type TTFundQueryRequest,
-} from '@cat-cafe/finance';
+} from '@agent-studio/finance';
 import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
@@ -29,7 +29,7 @@ const READ_ONLY_TTFUND_SKILLS = new Set([
 const defaultFrequencyTracker = new QueryFrequencyTracker();
 
 export const financeQueryInputSchema = {
-  provider: z.enum(['ttfund', 'fred']).describe('Finance data provider to query through cat-cafe-finance.'),
+  provider: z.enum(['ttfund', 'fred']).describe('Finance data provider to query through agent-studio-finance.'),
   ttfund: z
     .object({
       skillId: z.string().min(1).describe('Read-only Tiantian Fund skill id, such as FUND_SEARCH or FUND_NAV_INFO.'),
@@ -126,9 +126,9 @@ export const handleFinanceQuery = createFinanceQueryHandler();
 
 export const financeTools = [
   {
-    name: 'cat_cafe_finance_query',
+    name: 'agent_studio_finance_query',
     description:
-      'Query normalized personal-finance facts through the read-only cat-cafe-finance wrapper. Returns source/asOf/confidence/snapshot_id/presentationHint metadata. Does not expose buy, sell, transfer, or raw provider credential operations.',
+      'Query normalized personal-finance facts through the read-only agent-studio-finance wrapper. Returns source/asOf/confidence/snapshot_id/presentationHint metadata. Does not expose buy, sell, transfer, or raw provider credential operations.',
     inputSchema: financeQueryInputSchema,
     handler: handleFinanceQuery,
   },

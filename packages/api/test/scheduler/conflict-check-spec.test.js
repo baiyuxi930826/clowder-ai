@@ -9,10 +9,10 @@ function mockTask(pr, overrides = {}) {
     threadId: pr.threadId ?? 't-default',
     subjectKey: `pr:${pr.repoFullName}#${pr.prNumber}`,
     title: `PR ${pr.repoFullName}#${pr.prNumber}`,
-    ownerCatId: pr.catId ?? 'opus',
+    ownerAgentId: pr.agentId ?? 'opus',
     status: 'todo',
     why: '',
-    createdBy: pr.catId ?? 'opus',
+    createdBy: pr.agentId ?? 'opus',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     userId: pr.userId ?? 'u-default',
@@ -72,9 +72,9 @@ describe('ConflictCheckTaskSpec', () => {
     const { createConflictCheckTaskSpec } = await import('../../dist/infrastructure/email/ConflictCheckTaskSpec.js');
     const { router } = stubConflictRouter();
     const tasks = [
-      mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'c1', userId: 'u1' }),
-      mockTask({ repoFullName: 'c/d', prNumber: 2, threadId: 't2', catId: 'c2', userId: 'u2' }),
-      mockTask({ repoFullName: 'e/f', prNumber: 3, threadId: 't3', catId: 'c3', userId: 'u3' }),
+      mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'c1', userId: 'u1' }),
+      mockTask({ repoFullName: 'c/d', prNumber: 2, threadId: 't2', agentId: 'c2', userId: 'u2' }),
+      mockTask({ repoFullName: 'e/f', prNumber: 3, threadId: 't3', agentId: 'c3', userId: 'u3' }),
     ];
     const mergeStates = { 'a/b#1': 'CONFLICTING', 'c/d#2': 'MERGEABLE', 'e/f#3': 'CONFLICTING' };
     const spec = createConflictCheckTaskSpec({
@@ -95,7 +95,7 @@ describe('ConflictCheckTaskSpec', () => {
   it('gate uses real-time headSha from checkMergeable, not stale entry.headSha (P1)', async () => {
     const { createConflictCheckTaskSpec } = await import('../../dist/infrastructure/email/ConflictCheckTaskSpec.js');
     const { router } = stubConflictRouter();
-    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'c1', userId: 'u1' })];
+    const tasks = [mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'c1', userId: 'u1' })];
     const spec = createConflictCheckTaskSpec({
       taskStore: mockTaskStore(tasks),
       checkMergeable: async () => ({ mergeState: 'CONFLICTING', headSha: 'real-time-sha' }),
@@ -111,8 +111,8 @@ describe('ConflictCheckTaskSpec', () => {
     const { createConflictCheckTaskSpec } = await import('../../dist/infrastructure/email/ConflictCheckTaskSpec.js');
     const { router } = stubConflictRouter();
     const tasks = [
-      mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', catId: 'c1', userId: 'u1' }),
-      mockTask({ repoFullName: 'c/d', prNumber: 2, threadId: 't2', catId: 'c2', userId: 'u2' }),
+      mockTask({ repoFullName: 'a/b', prNumber: 1, threadId: 't1', agentId: 'c1', userId: 'u1' }),
+      mockTask({ repoFullName: 'c/d', prNumber: 2, threadId: 't2', agentId: 'c2', userId: 'u2' }),
     ];
     let callCount = 0;
     const spec = createConflictCheckTaskSpec({
@@ -139,7 +139,7 @@ describe('ConflictCheckTaskSpec', () => {
     const mockRouter = {
       async route(signal) {
         routerCalls.push(signal);
-        return { kind: 'notified', threadId: 'th-1', catId: 'opus', messageId: 'msg-1', content: 'conflict msg' };
+        return { kind: 'notified', threadId: 'th-1', agentId: 'opus', messageId: 'msg-1', content: 'conflict msg' };
       },
     };
     const mockTrigger = {
@@ -163,7 +163,7 @@ describe('ConflictCheckTaskSpec', () => {
     assert.equal(routerCalls.length, 1);
     assert.equal(triggerCalls.length, 1);
     assert.equal(triggerCalls[0][0], 'th-1'); // threadId
-    assert.equal(triggerCalls[0][1], 'opus'); // catId
+    assert.equal(triggerCalls[0][1], 'opus'); // agentId
     assert.equal(triggerCalls[0][6].priority, 'urgent');
     assert.equal(triggerCalls[0][6].reason, 'github_pr_conflict');
   });

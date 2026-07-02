@@ -40,7 +40,7 @@ describe('BallCustodyEventLog (Redis)', { skip: redisIsolationSkipReason(REDIS_U
     assertRedisIsolationOrThrow(REDIS_URL, 'BallCustodyEventLog');
     const mod = await import('../dist/domains/ball-custody/BallCustodyEventLog.js');
     RedisBallCustodyEventLog = mod.RedisBallCustodyEventLog;
-    createRedisClient = (await import('@cat-cafe/shared/utils')).createRedisClient;
+    createRedisClient = (await import('@agent-studio/shared/utils')).createRedisClient;
     redis = createRedisClient(REDIS_URL);
     await redis.ping();
     connected = true;

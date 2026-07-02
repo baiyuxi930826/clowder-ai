@@ -4,7 +4,7 @@ import {
   accumulateTextAggregate,
   accumulateTextParts,
   flattenTurnTextParts,
-} from '../dist/domains/cats/services/agents/text-aggregation.js';
+} from '../dist/domains/agents/services/agents/text-aggregation.js';
 
 describe('text aggregation helper', () => {
   test('append mode concatenates text', () => {
@@ -28,8 +28,8 @@ describe('text aggregation helper', () => {
 
   test('flattenTurnTextParts preserves other turns when one turn was replaced', () => {
     assert.equal(
-      flattenTurnTextParts([{ textParts: ['布偶猫前文。'] }, { textParts: ['孟加拉猫改写后的全文。'] }]),
-      '布偶猫前文。孟加拉猫改写后的全文。',
+      flattenTurnTextParts([{ textParts: ['Lead Architect前文。'] }, { textParts: ['Visual QA Agent改写后的全文。'] }]),
+      'Lead Architect前文。Visual QA Agent改写后的全文。',
     );
   });
 });

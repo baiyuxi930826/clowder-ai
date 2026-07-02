@@ -1,9 +1,9 @@
-import { DEVELOPMENT_SOP_STAGE_IDS, SOP_DEFINITION_IDS } from '@cat-cafe/shared';
+import { DEVELOPMENT_SOP_STAGE_IDS, SOP_DEFINITION_IDS } from '@agent-studio/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { IBacklogStore } from '../domains/cats/services/stores/ports/BacklogStore.js';
-import type { IWorkflowSopStore } from '../domains/cats/services/stores/ports/WorkflowSopStore.js';
-import { VersionConflictError } from '../domains/cats/services/stores/ports/WorkflowSopStore.js';
+import type { IBacklogStore } from '../domains/agents/services/stores/ports/BacklogStore.js';
+import type { IWorkflowSopStore } from '../domains/agents/services/stores/ports/WorkflowSopStore.js';
+import { VersionConflictError } from '../domains/agents/services/stores/ports/WorkflowSopStore.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
 
 const updateWorkflowSopCallbackSchema = z.object({
@@ -59,8 +59,8 @@ export function registerCallbackWorkflowSopRoutes(
       return { error: 'Backlog item not found' };
     }
 
-    // Extract updatedBy from invocation context (cat's unique handle)
-    const updatedBy = record.catId ?? 'unknown';
+    // Extract updatedBy from invocation context (agent's unique handle)
+    const updatedBy = record.agentId ?? 'unknown';
 
     try {
       const input = {
@@ -71,7 +71,7 @@ export function registerCallbackWorkflowSopRoutes(
         ...(rest.resumeCapsule !== undefined ? { resumeCapsule: rest.resumeCapsule } : {}),
         ...(rest.checks !== undefined ? { checks: rest.checks } : {}),
         ...(rest.expectedVersion !== undefined ? { expectedVersion: rest.expectedVersion } : {}),
-      } as import('@cat-cafe/shared').UpdateWorkflowSopInput;
+      } as import('@agent-studio/shared').UpdateWorkflowSopInput;
 
       const sop = await workflowSopStore.upsert(backlogItemId, featureId, input, updatedBy);
       return sop;

@@ -23,7 +23,7 @@ cited_by:
 
 ## Canonical Owner
 
-F183 / ADR-033 own bubble identity and the single-writer reducer contract for frontend message rendering. This cell is the owner for `(catId, canonicalInvocationId, bubbleKind)` identity, BubbleEvent ingress, hydration merge, IDB fallback, and runtime invariant diagnostics.
+F183 / ADR-033 own bubble identity and the single-writer reducer contract for frontend message rendering. This cell is the owner for `(agentId, canonicalInvocationId, bubbleKind)` identity, BubbleEvent ingress, hydration merge, IDB fallback, and runtime invariant diagnostics.
 
 ## Use This When
 

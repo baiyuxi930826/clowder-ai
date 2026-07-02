@@ -32,13 +32,13 @@ import { createAgentMessageCoalescer } from '../useSocket-message-coalescer';
 // Minimal store that simulates chatStore's multi-setState-per-event pattern.
 // Each agent_message event in production triggers ~4 chatStore.set() calls:
 //   setLastSeq (chatStore.ts:1939) — the React blame frame
-//   addMessage / updateCatStatus / setCatInvocation
+//   addMessage / updateAgentStatus / setAgentInvocation
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface TestStore {
   lastSeq: number;
   messageCount: number;
-  catStatus: string;
+  agentStatus: string;
   invocationCount: number;
 }
 
@@ -46,7 +46,7 @@ function createTestStore() {
   return createStore<TestStore>(() => ({
     lastSeq: 0,
     messageCount: 0,
-    catStatus: 'idle',
+    agentStatus: 'idle',
     invocationCount: 0,
   }));
 }
@@ -57,7 +57,7 @@ function simulateHandleAgentMessage(store: ReturnType<typeof createTestStore>, s
   // Each set() triggers zustand's listeners.forEach() synchronously.
   store.setState(() => ({ lastSeq: seq }));
   store.setState((s) => ({ messageCount: s.messageCount + 1 }));
-  store.setState(() => ({ catStatus: 'streaming' }));
+  store.setState(() => ({ agentStatus: 'streaming' }));
   store.setState((s) => ({ invocationCount: s.invocationCount + 1 }));
 }
 

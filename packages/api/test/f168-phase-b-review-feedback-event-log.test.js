@@ -82,7 +82,7 @@ function makeRouter() {
       return {
         kind: 'notified',
         threadId: tracking.threadId,
-        catId: tracking.catId,
+        agentId: tracking.agentId,
         messageId: 'msg-1',
         content: 'stub',
       };
@@ -97,7 +97,7 @@ function makePrTask(id = 'pr-task-1') {
     status: 'active',
     subjectKey: 'pr:owner/repo#10',
     threadId: 'thread-1',
-    ownerCatId: 'cat1',
+    ownerAgentId: 'cat1',
     userId: 'user1',
     automationState: {},
   };
@@ -612,7 +612,7 @@ describe('ReviewFeedbackTaskSpec: safe cursor on projection failure (R4-P1-B)', 
     const router = {
       async route(signal) {
         routerCalls.push(signal);
-        return { kind: 'notified', threadId: 'thread-1', catId: 'cat1', messageId: 'msg-1', content: 'stub' };
+        return { kind: 'notified', threadId: 'thread-1', agentId: 'cat1', messageId: 'msg-1', content: 'stub' };
       },
     };
 
@@ -688,7 +688,7 @@ describe('ReviewFeedbackTaskSpec: stale cursor advancement (Cloud R16 P2)', () =
       status: 'active',
       subjectKey: 'pr:owner/repo#500',
       threadId: 'thread-stale',
-      ownerCatId: 'cat1',
+      ownerAgentId: 'cat1',
       userId: 'user1',
       automationState: { review: { lastCommentCursor: 0, lastDecisionCursor: 0 } },
     };
@@ -791,7 +791,7 @@ describe('ReviewFeedbackTaskSpec: stale cursor must not advance past failed fres
       status: 'active',
       subjectKey: 'pr:owner/repo#600',
       threadId: 'thread-r18',
-      ownerCatId: 'cat1',
+      ownerAgentId: 'cat1',
       userId: 'user1',
       automationState: { review: { lastCommentCursor: 9, lastDecisionCursor: 0 } },
     };

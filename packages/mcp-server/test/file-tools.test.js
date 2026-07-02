@@ -10,7 +10,7 @@ describe('MCP file slice tools', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    tempDir = mkdtempSync(join(tmpdir(), 'cat-cafe-file-slice-'));
+    tempDir = mkdtempSync(join(tmpdir(), 'agent-studio-file-slice-'));
     process.env.ALLOWED_WORKSPACE_DIRS = tempDir;
   });
 
@@ -90,7 +90,7 @@ describe('MCP file slice tools', () => {
     const filePath = join(root, 'docs', 'source.md');
     mkdirSync(join(dataDir, 'library'), { recursive: true });
     mkdirSync(join(root, 'docs'), { recursive: true });
-    process.env.CAT_CAFE_DATA_DIR = dataDir;
+    process.env.AGENT_STUDIO_DATA_DIR = dataDir;
     writeFileSync(
       join(dataDir, 'library', 'collections.json'),
       JSON.stringify([
@@ -112,14 +112,14 @@ describe('MCP file slice tools', () => {
     writeFileSync(filePath, ['alpha', 'beta', 'gamma', 'delta'].join('\n'));
 
     const result = await handleReadFileSlice({
-      path: 'cat-cafe://collection/world%3Adurable-root/docs/source.md',
+      path: 'agent-studio://collection/world%3Adurable-root/docs/source.md',
       startLine: 2,
       endLine: 3,
     });
 
     assert.equal(result.isError, undefined);
     const text = result.content[0].text;
-    assert.ok(text.includes('File slice: cat-cafe://collection/world%3Adurable-root/docs/source.md:2-3'));
+    assert.ok(text.includes('File slice: agent-studio://collection/world%3Adurable-root/docs/source.md:2-3'));
     assert.ok(text.includes('2: beta'));
     assert.ok(text.includes('3: gamma'));
   });

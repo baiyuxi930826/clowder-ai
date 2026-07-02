@@ -13,7 +13,7 @@ created: 2026-03-07
 
 ## Why
 
-Cat Café Hub 当前 3001 端口零认证裸跑，同 WiFi 下任何人可直接访问所有 thread、以operator身份操作猫猫、浏览项目文件。operator想让朋友也能用 Hub 与猫猫协作，但需要独立身份、私有空间隔离、传输安全。
+Agent Studio Hub 当前 3001 端口零认证裸跑，同 WiFi 下任何人可直接访问所有 thread、以operator身份操作智能体、浏览项目文件。operator想让朋友也能用 Hub 与智能体协作，但需要独立身份、私有空间隔离、传输安全。
 
 **operator experience**："我朋友喊你们搞的哈哈哈哈 我们的 3001 没做任何防护 直接同个 wifi 就能访问到 好像很危险？能让他们以其他operator的身份接入吗？而不是 landy 以及我的这些 thread 能不让他们看见吗？他们只能看见共享区的 thread"
 
@@ -51,7 +51,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 - [ ] AC4: 私有 thread 对非 owner 不可见（API + WS 双重校验）
 - [ ] AC5: 共享 thread 对所有 member 可见，非 member 不可见
 - [ ] AC6: WS 连接从 session 取身份，伪造 userId 无效
-- [ ] AC7: `X-Cat-Cafe-User` 仅限 internal/MCP/测试使用，浏览器端禁用
+- [ ] AC7: `X-Agent-Studio-User` 仅限 internal/MCP/测试使用，浏览器端禁用
 - [ ] AC8: 现有路由越权审计完成，所有读写路由有 owner/member 校验
 - [ ] AC9: 现有单用户部署不受影响（auth 可选，默认关闭 = 向后兼容）
 - [ ] AC10: 用户只能在自己被授权的 projectPath 下操作，Agent 执行命令受 projectPath 沙盒约束
@@ -67,7 +67,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 | R5 | 私有 thread 隔离（WS） | AC4 | test | [ ] |
 | R6 | 共享 thread 可见性 | AC5 | test | [ ] |
 | R7 | WS session 认证 | AC6 | test | [ ] |
-| R8 | X-Cat-Cafe-User 限制 | AC7 | test | [ ] |
+| R8 | X-Agent-Studio-User 限制 | AC7 | test | [ ] |
 | R9 | Route audit 三级分类 | AC8 | test | [ ] |
 | R10 | 向后兼容（auth 可选） | AC9 | test | [ ] |
 | R11 | projectPath 沙盒（Agent 只在授权目录执行） | AC10 | test | [ ] |
@@ -78,7 +78,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 
 - **`GET /api/recall/events`**（`packages/api/src/routes/recall-metrics.ts`）：原守卫 `thread.createdBy !== 'system' && thread.createdBy !== userId` 把**所有** `createdBy === 'system'` 的 thread 当 public，任何登录用户可读其 recall events。
   - **已修复**（Maine Coon GPT-5.5，2026-05-28 合入 main）：收紧为 `canAccessThread(thread, userId)`（owner + 默认大厅 `DEFAULT_THREAD_ID`）**或** `system thread 且在 caller thread 索引里`（`threadStore.list(userId)`）——非默认 system thread 不再无条件 public，对齐 Phase 1 What #8「默认公共大厅收口」。带 84 行 `recall-events-route.test.js` 覆盖。
-  - 溯源：clowder-ai #786 Maine Coonremote review（2026-05-27）发现 → Maine Coon修复 → 本 PR 合入 cat-cafe main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
+  - 溯源：clowder-ai #786 Maine Coonremote review（2026-05-27）发现 → Maine Coon修复 → 本 PR 合入 agent-studio main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
 
 ## Key Decisions
 
@@ -103,7 +103,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 4. **`resolveUserId()` 作为迁移 seam**
    - 内部改为：session cookie → internal signed header → legacy header (dev only)
    - 浏览器侧去掉自报身份，改为 `/api/me` bootstrap
-   - `X-Cat-Cafe-User` 降级为 internal/MCP/测试专用
+   - `X-Agent-Studio-User` 降级为 internal/MCP/测试专用
 
 5. **Route audit 与 OAuth 并行**
    - audit 结果直接指导 middleware 设计

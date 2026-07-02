@@ -5,7 +5,7 @@ systemThreadId: thread_eval_a2a
 evalCat:
   catId: codex
   handle: "@codex"
-  model: gpt-5.5
+  model: gpt-5.4
 frequency: daily
 sourceAdapter: f167-runtime-eval
 threadPolicy:

@@ -223,18 +223,18 @@ export function TranscriptPanel() {
   const sourceLabel = status.app_name ? `${status.app_name}` : status.source === 'mic' ? 'Microphone' : '—';
 
   return (
-    <div className="flex h-full flex-col bg-cafe-surface-primary">
+    <div className="flex h-full flex-col bg-studio-surface-primary">
       {/* Header */}
-      <div className="flex items-center gap-2 border-b border-cafe-border px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-studio-border px-3 py-2">
         <span
-          className={`inline-block h-2 w-2 rounded-full ${status.running ? (status.paused ? 'bg-[var(--semantic-warning)]' : 'bg-conn-green-text animate-pulse') : 'bg-cafe-text-muted'}`}
+          className={`inline-block h-2 w-2 rounded-full ${status.running ? (status.paused ? 'bg-[var(--semantic-warning)]' : 'bg-conn-green-text animate-pulse') : 'bg-studio-text-muted'}`}
         />
-        <span className="flex-1 truncate text-sm font-medium text-cafe-text-primary">
+        <span className="flex-1 truncate text-sm font-medium text-studio-text-primary">
           {status.running ? (status.paused ? 'Paused' : sourceLabel) : 'Not monitoring'}
         </span>
         {status.running && (
           <>
-            <span className="font-mono text-xs text-cafe-text-secondary">{formatDuration(elapsed)}</span>
+            <span className="font-mono text-xs text-studio-text-secondary">{formatDuration(elapsed)}</span>
             {status.paused ? (
               <button
                 type="button"
@@ -266,7 +266,7 @@ export function TranscriptPanel() {
           onClick={() => {
             setFloatingTranscriptVisible(true);
           }}
-          className="rounded px-1 py-0.5 text-xs text-cafe-text-muted hover:text-cafe-text-primary"
+          className="rounded px-1 py-0.5 text-xs text-studio-text-muted hover:text-studio-text-primary"
           title="Pop out to floating window"
         >
           &#8599;
@@ -274,7 +274,7 @@ export function TranscriptPanel() {
         <button
           type="button"
           onClick={() => setRightPanelMode('status')}
-          className="rounded px-1 py-0.5 text-xs text-cafe-text-muted hover:text-cafe-text-primary"
+          className="rounded px-1 py-0.5 text-xs text-studio-text-muted hover:text-studio-text-primary"
           title="Close transcript panel"
         >
           &times;
@@ -283,11 +283,11 @@ export function TranscriptPanel() {
 
       {/* Source selector — shown when not recording */}
       {!status.running && sources && (
-        <div className="border-b border-cafe-border bg-cafe-surface-secondary px-3 py-2 space-y-2">
+        <div className="border-b border-studio-border bg-studio-surface-secondary px-3 py-2 space-y-2">
           <select
             value={selectedSource}
             onChange={(e) => setSelectedSource(e.target.value)}
-            className="w-full rounded border border-cafe-border bg-cafe-surface-primary px-2 py-1 text-xs text-cafe-text-primary"
+            className="w-full rounded border border-studio-border bg-studio-surface-primary px-2 py-1 text-xs text-studio-text-primary"
           >
             <option value="">Select source...</option>
             {sources.apps.map((app) => (
@@ -313,7 +313,7 @@ export function TranscriptPanel() {
               if (type === 'app') handleStart('app', value);
               else handleStart('mic', undefined, Number(value));
             }}
-            className="w-full rounded bg-[var(--semantic-success)] px-2 py-1 text-xs font-medium text-[var(--cafe-surface)] hover:bg-conn-green-text disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full rounded bg-[var(--semantic-success)] px-2 py-1 text-xs font-medium text-[var(--studio-surface)] hover:bg-conn-green-text disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Start
           </button>
@@ -323,7 +323,7 @@ export function TranscriptPanel() {
       {/* Transcript body */}
       <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto px-3 py-2 font-mono text-xs">
         {lines.length === 0 && (
-          <p className="mt-8 text-center text-cafe-text-muted">
+          <p className="mt-8 text-center text-studio-text-muted">
             {status.running
               ? 'Waiting for first transcript chunk...'
               : 'No transcript data. Start audio capture to begin.'}
@@ -331,22 +331,22 @@ export function TranscriptPanel() {
         )}
         {lines.map((l, i) => (
           <div key={l.chunk_num ?? i} className="mb-1 flex gap-2">
-            <span className="shrink-0 text-cafe-text-muted">[{formatTime(l.ts)}]</span>
-            <span className="text-cafe-text-primary">{l.text}</span>
+            <span className="shrink-0 text-studio-text-muted">[{formatTime(l.ts)}]</span>
+            <span className="text-studio-text-primary">{l.text}</span>
           </div>
         ))}
       </div>
 
       {/* Saved paths */}
       {!status.running && (savedPath || savedRecordingPath) && (
-        <div className="border-t border-cafe-border px-3 py-1.5 text-xs text-cafe-text-secondary space-y-0.5">
+        <div className="border-t border-studio-border px-3 py-1.5 text-xs text-studio-text-secondary space-y-0.5">
           {savedPath && <div>Transcript: {savedPath}</div>}
           {savedRecordingPath && <div>Recording: {savedRecordingPath}</div>}
         </div>
       )}
 
       {/* Footer stats */}
-      <div className="flex items-center gap-3 border-t border-cafe-border px-3 py-1.5 text-micro text-cafe-text-muted">
+      <div className="flex items-center gap-3 border-t border-studio-border px-3 py-1.5 text-micro text-studio-text-muted">
         <span>{lines.length} chunks</span>
         <span>avg {avgLatency}s</span>
         <span>16kHz mono</span>

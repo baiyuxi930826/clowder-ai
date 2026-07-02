@@ -6,8 +6,8 @@ import { afterEach, describe, mock, test } from 'node:test';
 import {
   AntigravityBridge,
   IN_FLIGHT_WAIT_TIMEOUT_MS,
-} from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityBridge.js';
-import { MAX_RUN_COMMAND_TIMEOUT_MS } from '../dist/domains/cats/services/agents/providers/antigravity/executors/RunCommandExecutor.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityBridge.js';
+import { MAX_RUN_COMMAND_TIMEOUT_MS } from '../dist/domains/agents/services/agents/providers/antigravity/executors/RunCommandExecutor.js';
 
 function tempStorePath() {
   return path.join(os.tmpdir(), `antigravity-sessions-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
@@ -25,23 +25,23 @@ function createRuntimeSessionStoreProbe() {
     upsert: mock.fn(async (metadata) => metadata),
     getBySessionId: mock.fn(async () => null),
     getByRuntimeSession: mock.fn(async () => null),
-    getActiveByThreadCat: mock.fn(async () => null),
+    getActiveByThreadAgent: mock.fn(async () => null),
     listByLifecycleState: mock.fn(async () => []),
     updateLifecycle: mock.fn(async () => null),
   };
 }
 
-function runtimeMetadata({ sessionId = 'session-1', runtimeSessionId = 'cascade-runtime', threadId, catId }) {
+function runtimeMetadata({ sessionId = 'session-1', runtimeSessionId = 'cascade-runtime', threadId, agentId }) {
   return {
     sessionId,
     runtime: 'antigravity-desktop',
     runtimeSessionId,
     threadId,
-    catId,
-    surface: 'cat-cafe-dispatch',
+    agentId,
+    surface: 'agent-studio-dispatch',
     identityHistory: [
       {
-        catId,
+        agentId,
         model: 'claude-opus-4-6',
         from: 1000,
         source: 'session_init',
@@ -188,7 +188,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
     assert.equal(stored['thread-2'], 'cascade-b', 'second instance entry must exist');
   });
 
-  test('P1-2: different catIds on same thread get separate cascades', async () => {
+  test('P1-2: different agentIds on same thread get separate cascades', async () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const bridge = createBridge(storePath);
@@ -202,7 +202,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
 
     const id1 = await bridge.getOrCreateSession('thread-shared', 'gemini');
     const id2 = await bridge.getOrCreateSession('thread-shared', 'opus');
-    assert.notEqual(id1, id2, 'different cats must get different cascades');
+    assert.notEqual(id1, id2, 'different agents must get different cascades');
     assert.equal(bridge.startCascade.mock.callCount(), 2);
   });
 
@@ -210,7 +210,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
 
-    // Seed with legacy format (threadId only, no catId suffix)
+    // Seed with legacy format (threadId only, no agentId suffix)
     fs.writeFileSync(storePath, JSON.stringify({ 'thread-1': 'cascade-old' }));
 
     const bridge = createBridge(storePath);
@@ -225,7 +225,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
     assert.equal(bridge.startCascade.mock.callCount(), 0, 'should NOT create new cascade');
   });
 
-  test('P1-cloud-2: legacy key deleted after migration, no cross-cat leak', async () => {
+  test('P1-cloud-2: legacy key deleted after migration, no cross-agent leak', async () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
 
@@ -239,11 +239,11 @@ describe('AntigravityBridge session persistence (G0)', () => {
       numTotalSteps: 5,
     }));
 
-    // First cat migrates legacy key
+    // First agent migrates legacy key
     const id1 = await bridge.getOrCreateSession('thread-1', 'opus');
     assert.equal(id1, 'cascade-old', 'opus should reuse legacy cascade');
 
-    // Second cat must NOT fall back to legacy key — it should create its own
+    // Second agent must NOT fall back to legacy key — it should create its own
     const id2 = await bridge.getOrCreateSession('thread-1', 'gemini');
     assert.notEqual(id2, 'cascade-old', 'gemini must not reuse opus legacy cascade');
     assert.equal(bridge.startCascade.mock.callCount(), 1, 'gemini should create new cascade');
@@ -293,7 +293,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
 
     // Migrate legacy key (tombstones 'thread-1')
     await bridge.getOrCreateSession('thread-1', 'opus');
-    // Now a no-catId caller creates a new session for same threadId
+    // Now a no-agentId caller creates a new session for same threadId
     await bridge.getOrCreateSession('thread-1');
 
     // The new 'thread-1' entry must be persisted, not dropped by tombstone
@@ -354,12 +354,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     cleanupPaths.push(storePath);
     fs.writeFileSync(storePath, JSON.stringify({ 'thread-1:antig-opus': 'cascade-json' }));
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-runtime',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -375,8 +375,8 @@ describe('AntigravityBridge session persistence (G0)', () => {
 
     const id = await bridge.getOrCreateSession('thread-1', 'antig-opus');
     assert.equal(id, 'cascade-runtime');
-    assert.equal(runtimeSessionStore.getActiveByThreadCat.mock.callCount(), 1);
-    assert.deepEqual(runtimeSessionStore.getActiveByThreadCat.mock.calls[0].arguments, [
+    assert.equal(runtimeSessionStore.getActiveByThreadAgent.mock.callCount(), 1);
+    assert.deepEqual(runtimeSessionStore.getActiveByThreadAgent.mock.calls[0].arguments, [
       'antigravity-desktop',
       'thread-1',
       'antig-opus',
@@ -396,12 +396,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-busy',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -443,12 +443,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-idle-busy',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -485,12 +485,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-awaiting-busy',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -533,12 +533,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-thinking',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -584,12 +584,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-inflight',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -632,12 +632,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-awaiting',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -691,12 +691,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
       const storePath = tempStorePath();
       cleanupPaths.push(storePath);
       const runtimeSessionStore = createRuntimeSessionStoreProbe();
-      runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+      runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
         runtimeMetadata({
           sessionId: 'session-runtime',
           runtimeSessionId: 'cascade-terminal',
           threadId: 'thread-1',
-          catId: 'antig-opus',
+          agentId: 'antig-opus',
         }),
       );
       const bridge = new AntigravityBridge(
@@ -731,12 +731,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-idle-error-tail',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -775,12 +775,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-idle-stream-error-tail',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -816,12 +816,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-answered-then-error',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -864,12 +864,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-idle-generating',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -906,12 +906,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-vanished',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -1075,7 +1075,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
 
   test('P1 review: runtime-store dead active binding is replaced before session_init', async () => {
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
@@ -1085,7 +1085,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-dead',
         threadId: 'thread-1',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     const bridge = new AntigravityBridge(
@@ -1105,7 +1105,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
     assert.equal(bridge.startCascade.mock.callCount(), 1);
     assert.equal(runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-dead'), null);
     assert.equal(
-      runtimeSessionStore.getActiveByThreadCat('antigravity-desktop', 'thread-1', 'antig-opus').runtimeSessionId,
+      runtimeSessionStore.getActiveByThreadAgent('antigravity-desktop', 'thread-1', 'antig-opus').runtimeSessionId,
       'cascade-replacement',
     );
   });
@@ -1154,12 +1154,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     cleanupPaths.push(storePath);
     fs.writeFileSync(storePath, JSON.stringify({ 'thread-reset:antig-opus': 'cascade-json' }));
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-runtime',
         threadId: 'thread-reset',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     runtimeSessionStore.updateLifecycle = mock.fn(async (_sessionId, patch) => ({
@@ -1167,8 +1167,8 @@ describe('AntigravityBridge session persistence (G0)', () => {
       runtime: 'antigravity-desktop',
       runtimeSessionId: 'cascade-runtime',
       threadId: 'thread-reset',
-      catId: 'antig-opus',
-      surface: 'cat-cafe-dispatch',
+      agentId: 'antig-opus',
+      surface: 'agent-studio-dispatch',
       identityHistory: [],
       lifecycle: {
         state: patch.state,
@@ -1185,7 +1185,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
 
     await bridge.resetSession('thread-reset', 'antig-opus');
 
-    assert.equal(runtimeSessionStore.getActiveByThreadCat.mock.callCount(), 1);
+    assert.equal(runtimeSessionStore.getActiveByThreadAgent.mock.callCount(), 1);
     assert.equal(runtimeSessionStore.updateLifecycle.mock.callCount(), 1);
     assert.equal(runtimeSessionStore.updateLifecycle.mock.calls[0].arguments[0], 'session-runtime');
     assert.equal(runtimeSessionStore.updateLifecycle.mock.calls[0].arguments[1].state, 'sealed');
@@ -1198,12 +1198,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-newer',
         runtimeSessionId: 'cascade-newer',
         threadId: 'thread-reset',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     runtimeSessionStore.updateLifecycle = mock.fn(async () => {
@@ -1220,7 +1220,7 @@ describe('AntigravityBridge session persistence (G0)', () => {
       drainResult: 'complete',
     });
 
-    assert.equal(runtimeSessionStore.getActiveByThreadCat.mock.callCount(), 1);
+    assert.equal(runtimeSessionStore.getActiveByThreadAgent.mock.callCount(), 1);
     assert.equal(runtimeSessionStore.updateLifecycle.mock.callCount(), 0);
   });
 
@@ -1228,12 +1228,12 @@ describe('AntigravityBridge session persistence (G0)', () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async () =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async () =>
       runtimeMetadata({
         sessionId: 'session-runtime',
         runtimeSessionId: 'cascade-old',
         threadId: 'thread-reset',
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
       }),
     );
     runtimeSessionStore.updateLifecycle = mock.fn(async () => {
@@ -1252,20 +1252,20 @@ describe('AntigravityBridge session persistence (G0)', () => {
       }),
     );
 
-    assert.equal(runtimeSessionStore.getActiveByThreadCat.mock.callCount(), 1);
+    assert.equal(runtimeSessionStore.getActiveByThreadAgent.mock.callCount(), 1);
     assert.equal(runtimeSessionStore.updateLifecycle.mock.callCount(), 1);
   });
 
-  test('F211 A2 Task 4: same-thread cats resolve separate runtime active bindings', async () => {
+  test('F211 A2 Task 4: same-thread agents resolve separate runtime active bindings', async () => {
     const storePath = tempStorePath();
     cleanupPaths.push(storePath);
     const runtimeSessionStore = createRuntimeSessionStoreProbe();
-    runtimeSessionStore.getActiveByThreadCat = mock.fn(async (_runtime, threadId, catId) =>
+    runtimeSessionStore.getActiveByThreadAgent = mock.fn(async (_runtime, threadId, agentId) =>
       runtimeMetadata({
-        sessionId: `session-${catId}`,
-        runtimeSessionId: `cascade-${catId}`,
+        sessionId: `session-${agentId}`,
+        runtimeSessionId: `cascade-${agentId}`,
         threadId,
-        catId,
+        agentId,
       }),
     );
     const bridge = new AntigravityBridge(

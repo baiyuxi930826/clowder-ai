@@ -19,7 +19,7 @@ let buildFrustrationIssueCard, buildFrustrationIssueInteractive;
 let evaluate;
 
 beforeEach(async () => {
-  const detector = await import('../../dist/domains/cats/services/frustration/FrustrationDetector.js');
+  const detector = await import('../../dist/domains/agents/services/frustration/FrustrationDetector.js');
   shouldTrigger = detector.shouldTrigger;
   isDuplicate = detector.isDuplicate;
   markTriggered = detector.markTriggered;
@@ -28,7 +28,7 @@ beforeEach(async () => {
   CANCEL_BURST_THRESHOLD = detector.CANCEL_BURST_THRESHOLD;
   evaluate = detector.evaluate;
 
-  const cardBuilder = await import('../../dist/domains/cats/services/frustration/frustration-card-builder.js');
+  const cardBuilder = await import('../../dist/domains/agents/services/frustration/frustration-card-builder.js');
   buildFrustrationIssueCard = cardBuilder.buildFrustrationIssueCard;
   buildFrustrationIssueInteractive = cardBuilder.buildFrustrationIssueInteractive;
 
@@ -37,7 +37,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  const detector = await import('../../dist/domains/cats/services/frustration/FrustrationDetector.js');
+  const detector = await import('../../dist/domains/agents/services/frustration/FrustrationDetector.js');
   detector.resetDedup();
 });
 
@@ -188,7 +188,7 @@ describe('F222: buildFrustrationIssueCard', () => {
     status: 'draft',
     threadId: 'thread_t1',
     userId: 'user_u1',
-    catId: 'cat-test',
+    agentId: 'agent-test',
     signalType: 'cli_error',
     signalDetail: { reasonCode: 'auth_failed', publicSummary: 'Auth failed', publicHint: 'Check your API key' },
     context: {
@@ -230,7 +230,7 @@ describe('F222: buildFrustrationIssueInteractive', () => {
     status: 'draft',
     threadId: 'thread_t1',
     userId: 'user_u1',
-    catId: 'cat-test',
+    agentId: 'agent-test',
     signalType: 'cancel_burst',
     signalDetail: { cancelCount: 3, windowMs: 60000 },
     context: { recentMessages: [] },
@@ -279,7 +279,7 @@ describe('F222: evaluate — full pipeline', () => {
 
   it('creates draft issue on CLI error trigger', async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const store = new InMemoryFrustrationIssueStore();
     const mockMsgStore = createMockMessageStore();
@@ -292,7 +292,7 @@ describe('F222: evaluate — full pipeline', () => {
         },
         threadId: 'thread_eval1',
         userId: 'user_eval',
-        catId: 'cat-opus',
+        agentId: 'agent-opus',
         invocationId: 'inv_123',
       },
       { frustrationIssueStore: store, messageStore: mockMsgStore },
@@ -311,7 +311,7 @@ describe('F222: evaluate — full pipeline', () => {
 
   it('returns null on excluded error (server_overloaded)', async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const store = new InMemoryFrustrationIssueStore();
 
@@ -323,7 +323,7 @@ describe('F222: evaluate — full pipeline', () => {
         },
         threadId: 'thread_eval2',
         userId: 'user_eval',
-        catId: 'cat-opus',
+        agentId: 'agent-opus',
       },
       { frustrationIssueStore: store, messageStore: createMockMessageStore() },
     );
@@ -333,7 +333,7 @@ describe('F222: evaluate — full pipeline', () => {
 
   it('deduplicates same thread+signal within window', async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const store = new InMemoryFrustrationIssueStore();
     const signal = {
@@ -342,13 +342,13 @@ describe('F222: evaluate — full pipeline', () => {
     };
 
     const first = await evaluate(
-      { signal, threadId: 'thread_dedup', userId: 'u', catId: 'c' },
+      { signal, threadId: 'thread_dedup', userId: 'u', agentId: 'c' },
       { frustrationIssueStore: store, messageStore: createMockMessageStore() },
     );
     assert.ok(first);
 
     const second = await evaluate(
-      { signal, threadId: 'thread_dedup', userId: 'u', catId: 'c' },
+      { signal, threadId: 'thread_dedup', userId: 'u', agentId: 'c' },
       { frustrationIssueStore: store, messageStore: createMockMessageStore() },
     );
     assert.equal(second, null, 'second trigger should be deduped');
@@ -392,7 +392,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
 
   it('creates draft issue for user_report signal', async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const store = new InMemoryFrustrationIssueStore();
 
@@ -405,7 +405,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
         },
         threadId: 'thread_ur1',
         userId: 'user_report_test',
-        catId: 'cat-opus',
+        agentId: 'agent-opus',
       },
       { frustrationIssueStore: store, messageStore: createMockMessageStore() },
     );
@@ -423,7 +423,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
       status: 'draft',
       threadId: 'thread_t1',
       userId: 'user_u1',
-      catId: 'cat-test',
+      agentId: 'agent-test',
       signalType: 'user_report',
       signalDetail: { toolName: 'git_push' },
       context: { recentMessages: [] },
@@ -434,14 +434,14 @@ describe('F222 UX-3: evaluate — user_report', () => {
     assert.ok(!card.title.includes('可能出了问题'), 'should NOT use auto-detection wording');
   });
 
-  // F225 猫猫化: title 不再嵌 emoji 前缀；signalType 透传给前端选 icon（megaphone/search）。
+  // F225 智能体化: title 不再嵌 emoji 前缀；signalType 透传给前端选 icon（megaphone/search）。
   it('title carries no raw emoji prefix and meta surfaces signalType', () => {
     const userReport = buildFrustrationIssueCard({
       issueId: 'fi_svg1',
       status: 'draft',
       threadId: 't',
       userId: 'u',
-      catId: 'c',
+      agentId: 'c',
       signalType: 'user_report',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -454,7 +454,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
       status: 'draft',
       threadId: 't',
       userId: 'u',
-      catId: 'c',
+      agentId: 'c',
       signalType: 'cli_error',
       signalDetail: {},
       context: { recentMessages: [] },
@@ -470,7 +470,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
       status: 'draft',
       threadId: 'thread_t1',
       userId: 'user_u1',
-      catId: 'cat-test',
+      agentId: 'agent-test',
       signalType: 'user_report',
       signalDetail: { toolName: 'dangerous_rm' },
       context: { recentMessages: [] },
@@ -485,7 +485,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
 
   it('P1 regression: consecutive user_report in same thread is NOT deduped', async () => {
     const { InMemoryFrustrationIssueStore } = await import(
-      '../../dist/domains/cats/services/stores/memory/InMemoryFrustrationIssueStore.js'
+      '../../dist/domains/agents/services/stores/memory/InMemoryFrustrationIssueStore.js'
     );
     const store = new InMemoryFrustrationIssueStore();
     const deps = { frustrationIssueStore: store, messageStore: createMockMessageStore() };
@@ -495,7 +495,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
         signal: { type: 'user_report', toolName: 'git_push' },
         threadId: 'thread_nodedup',
         userId: 'u',
-        catId: 'c',
+        agentId: 'c',
       },
       deps,
     );
@@ -506,7 +506,7 @@ describe('F222 UX-3: evaluate — user_report', () => {
         signal: { type: 'user_report', toolName: 'rm_file' },
         threadId: 'thread_nodedup',
         userId: 'u',
-        catId: 'c',
+        agentId: 'c',
       },
       deps,
     );

@@ -21,7 +21,7 @@ describe('V19 migration — F200 recall_events + edge traversal columns', () => 
       .all()
       .map((c) => c.name);
     assert.ok(cols.includes('recall_id'), 'has recall_id');
-    assert.ok(cols.includes('cat_id'), 'has cat_id');
+    assert.ok(cols.includes('agent_id'), 'has agent_id');
     assert.ok(cols.includes('invocation_id'), 'has invocation_id');
     assert.ok(cols.includes('tool_name'), 'has tool_name');
     assert.ok(cols.includes('query'), 'has query');
@@ -82,7 +82,7 @@ describe('V19 migration — F200 recall_events + edge traversal columns', () => 
       .prepare("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='recall_events'")
       .all()
       .map((r) => r.name);
-    assert.ok(indexes.includes('idx_recall_events_cat'), 'cat_id index');
+    assert.ok(indexes.includes('idx_recall_events_agent'), 'agent_id index');
     assert.ok(indexes.includes('idx_recall_events_ts'), 'timestamp index');
     assert.ok(indexes.includes('idx_recall_events_inv'), 'invocation_id index');
 
@@ -106,7 +106,7 @@ describe('V19 migration — F200 recall_events + edge traversal columns', () => 
 
     db.prepare(`
       INSERT INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+        (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
          candidates_json, consumed_json, reformulated, fell_back_to_grep,
          abandoned, next_graph_resolve_after_read, token_cost, timestamp)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -129,7 +129,7 @@ describe('V19 migration — F200 recall_events + edge traversal columns', () => 
     );
 
     const row = db.prepare('SELECT * FROM recall_events WHERE recall_id = ?').get('test-id');
-    assert.equal(row.cat_id, 'opus');
+    assert.equal(row.agent_id, 'opus');
     assert.equal(row.tool_name, 'search_evidence');
     assert.equal(row.abandoned, 1);
 

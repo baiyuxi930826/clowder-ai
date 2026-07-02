@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PushSubscriptionRecord } from '../domains/cats/services/stores/ports/PushSubscriptionStore.js';
+import type { PushSubscriptionRecord } from '../domains/agents/services/stores/ports/PushSubscriptionStore.js';
 import { resolveHeaderUserId } from '../utils/request-identity.js';
 
 export type PushDeliveryStatus = 'ok' | 'error' | 'not_attempted';

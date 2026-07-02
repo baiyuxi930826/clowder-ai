@@ -4,7 +4,7 @@ import { findMonorepoRoot } from '../../utils/monorepo-root.js';
 import {
   type CliConfigPaths,
   generateCliConfigs,
-  healCatCafeMcpTopology,
+  healAgentStudioMcpTopology,
   readCapabilitiesConfig,
   withCapabilityLock,
   writeCapabilitiesConfig,
@@ -25,7 +25,7 @@ export function resolveStartupCliConfigContext(
   start = process.cwd(),
   env: NodeJS.ProcessEnv = process.env,
 ): StartupCliConfigContext {
-  const explicitWorkspace = env.CAT_CAFE_WORKSPACE_ROOT?.trim();
+  const explicitWorkspace = env.AGENT_STUDIO_WORKSPACE_ROOT?.trim();
   const projectRoot = findMonorepoRoot(explicitWorkspace || start);
   return {
     projectRoot,
@@ -48,10 +48,10 @@ export async function regenerateStartupCliConfigs(
     let config = await readCapabilitiesConfig(projectRoot);
     if (!config) return { projectRoot, generated: false, healed: false };
 
-    const runtimeRoot = env.CAT_CAFE_RUNTIME_ROOT?.trim();
-    const healed = healCatCafeMcpTopology(
+    const runtimeRoot = env.AGENT_STUDIO_RUNTIME_ROOT?.trim();
+    const healed = healAgentStudioMcpTopology(
       config,
-      runtimeRoot ? { projectRoot, catCafeRepoRoot: runtimeRoot } : { projectRoot },
+      runtimeRoot ? { projectRoot, agentStudioRepoRoot: runtimeRoot } : { projectRoot },
     );
     config = healed.config;
     if (healed.migrated) {

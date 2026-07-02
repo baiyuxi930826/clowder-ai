@@ -11,7 +11,7 @@ function makeAssistantMessage(overrides: Partial<ChatMessage>): ChatMessage {
   return {
     id: 'msg-1',
     type: 'assistant',
-    catId: 'opus',
+    agentId: 'opus',
     content: 'hello',
     timestamp: Date.now(),
     ...overrides,
@@ -48,9 +48,9 @@ describe('bubbleIdentity', () => {
     expect(getBubbleInvocationId(msg)).toBe('inv-2');
   });
 
-  it('builds identity key from catId and invocationId', () => {
+  it('builds identity key from agentId and invocationId', () => {
     const msg = makeAssistantMessage({
-      catId: 'codex',
+      agentId: 'codex',
       extra: { stream: { invocationId: 'inv-3' } },
     });
 
@@ -106,7 +106,7 @@ describe('bubbleIdentity', () => {
 
     expect(describeBubbleIdentity(msg)).toEqual({
       bubbleKind: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       invocationId: 'inv-7',
       isAuthoritative: false,
       isLocalOnly: true,
@@ -116,13 +116,13 @@ describe('bubbleIdentity', () => {
     });
   });
 
-  // F194 Phase Z3 (砚砚 catch 2026-05-09 17:32 — bubble identity uses parent id 合并 same-cat multi-turn)
+  // F194 Phase Z3 (砚砚 catch 2026-05-09 17:32 — bubble identity uses parent id 合并 same-agent multi-turn)
   describe('F194 Phase Z3: dual id (parent vs turn) — turnInvocationId 优先', () => {
-    it('prefers turnInvocationId over invocationId (parent) — same parent + same cat 多 turn 不合并', () => {
+    it('prefers turnInvocationId over invocationId (parent) — same parent + same agent 多 turn 不合并', () => {
       const parentId = 'parent-chain-1';
       const opusTurn1 = makeAssistantMessage({
         id: 'msg-opus-1',
-        catId: 'opus',
+        agentId: 'opus',
         extra: {
           stream: {
             invocationId: parentId,
@@ -132,7 +132,7 @@ describe('bubbleIdentity', () => {
       });
       const opusTurn3 = makeAssistantMessage({
         id: 'msg-opus-3',
-        catId: 'opus',
+        agentId: 'opus',
         extra: {
           stream: {
             invocationId: parentId,
@@ -156,7 +156,7 @@ describe('bubbleIdentity', () => {
     it('describeBubbleIdentity uses turnInvocationId in key (not parent)', () => {
       const msg = makeAssistantMessage({
         id: 'msg-z3-describe',
-        catId: 'opus',
+        agentId: 'opus',
         extra: {
           stream: {
             invocationId: 'parent-z3',
@@ -180,7 +180,7 @@ describe('bubbleIdentity', () => {
 
     expect(describeBubbleIdentity(msg)).toEqual({
       bubbleKind: 'text',
-      catId: 'opus',
+      agentId: 'opus',
       invocationId: 'inv-8',
       isAuthoritative: true,
       isLocalOnly: false,

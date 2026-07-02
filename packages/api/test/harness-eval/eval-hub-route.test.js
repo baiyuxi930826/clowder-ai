@@ -81,7 +81,7 @@ describe('Eval Hub API route', () => {
   // 砚砚 R10 P1: lock R9 fix in. Without these tests, removing agentKeyRegistry
   // wiring or principal.kind==='agent_key' guard would not break the build —
   // exactly the failure mode R9 caught manually. These regression-test that
-  // (a) agent-key header reaches handler with server-trusted catId, AND
+  // (a) agent-key header reaches handler with server-trusted agentId, AND
   // (b) removing wiring causes 401 (negative direction).
   describe('Phase H AC-H4: agent-key publish path (砚砚 R10 P1)', () => {
     function buildAgentKeyPublishApp({ withAgentKeyRegistry = true, generatorSpy = null, liveHarnessRoot } = {}) {
@@ -93,7 +93,7 @@ describe('Eval Hub API route', () => {
             ok: true,
             record: {
               agentKeyId: 'ak-test-001',
-              catId: 'codex',
+              agentId: 'codex',
               userId: 'you',
               secretHash: 'unused',
               salt: 'unused',
@@ -142,7 +142,7 @@ describe('Eval Hub API route', () => {
       harnessUnderEval: { featureId: 'F167', componentId: 'C1', name: 'r10-test' },
       evidencePacket: {
         // 砚砚 R11 P1: AC-H1 requires all 4 ref types non-empty. snapshot/attribution
-        // are bundle-overridden, but metric/trace come from cat's submitted packet.
+        // are bundle-overridden, but metric/trace come from agent's submitted packet.
         snapshotRefs: ['placeholder:overridden'],
         attributionRefs: ['placeholder:overridden'],
         metricRefs: ['metric:c1.r10.test'],
@@ -151,12 +151,12 @@ describe('Eval Hub API route', () => {
       dailyTrend: { window: '24h', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
       rootCauseHypothesis: { summary: 'r10', confidence: 'low', alternatives: ['alt'] },
       verdict: 'keep_observe',
-      ownerAsk: { targetFeatureId: 'F167', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+      ownerAsk: { targetFeatureId: 'F167', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
       acceptanceReevalPlan: { nextEvalAt: '2026-06-12T20:00:00.000Z', closureCondition: 'stable' },
       counterarguments: ['none'],
     };
 
-    it('agent-key header → handler receives server-trusted catId (R9 wiring locked)', async () => {
+    it('agent-key header → handler receives server-trusted agentId (R9 wiring locked)', async () => {
       const calls = [];
       // 砚砚 R17 P1: seed LIVE evidence in tmp root (real repo's snapshots/ gitignored)
       const liveHarnessRoot = makeLiveHarnessFeedbackWithEvidence('snap.yaml', 'attr.yaml');
@@ -165,9 +165,9 @@ describe('Eval Hub API route', () => {
         liveHarnessRoot,
       });
 
-      // 砚砚 R10: this body has NO catId field; if route accidentally trusts body
-      // catId in the future, this test still passes because we assert via handler
-      // call (server-derived catId comes from agent-key principal record).
+      // 砚砚 R10: this body has NO agentId field; if route accidentally trusts body
+      // agentId in the future, this test still passes because we assert via handler
+      // call (server-derived agentId comes from agent-key principal record).
       const response = await app.inject({
         method: 'POST',
         url: '/api/eval-domains/eval:a2a/publish-verdict',
@@ -179,7 +179,7 @@ describe('Eval Hub API route', () => {
       });
 
       // Generator not invoked (stage skipped in mock), so we just verify route
-      // got past auth + cat allowlist (registry codex == derivedPrincipal.catId).
+      // got past auth + agent allowlist (registry codex == derivedPrincipal.agentId).
       // Mock publisher returns success → 200.
       assert.equal(response.statusCode, 200, `expected 200, got ${response.statusCode}: ${response.body}`);
       const body = response.json();
@@ -243,8 +243,8 @@ describe('Eval Hub API route', () => {
     // 砚砚 R18/R19 P2 newline-injection lock extracted to eval-hub-route-newline.test.js
     // per AGENTS.md 350-line limit (砚砚 R20 P1)
 
-    it('rejects wrong cat under agent-key (registry codex vs principal opus-47 → 403)', async () => {
-      // Override mock to return a different catId
+    it('rejects wrong agent under agent-key (registry codex vs principal opus-47 → 403)', async () => {
+      // Override mock to return a different agentId
       const app = Fastify({ logger: false });
       const agentKeyRegistry = {
         async verify() {
@@ -252,7 +252,7 @@ describe('Eval Hub API route', () => {
             ok: true,
             record: {
               agentKeyId: 'ak-test-002',
-              catId: 'opus-47',
+              agentId: 'opus-47',
               userId: 'you',
               secretHash: 'u',
               salt: 'u',
@@ -267,7 +267,7 @@ describe('Eval Hub API route', () => {
         harnessFeedbackRoot: repoHarnessFeedbackRoot,
         gitPublisher: {
           async publishOnIsolatedWorktree(opts) {
-            await opts.stage('/tmp/wrong-cat-test');
+            await opts.stage('/tmp/wrong-agent-test');
             return { commitSha: 'x', prUrl: 'x' };
           },
         },

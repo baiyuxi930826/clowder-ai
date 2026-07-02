@@ -4,10 +4,10 @@
  */
 
 import { isAbsolute, relative, resolve } from 'node:path';
-import type { CreateExternalProjectInput, ExternalProject } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
-import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
-import { ExternalProjectKeys } from '../cats/services/stores/redis-keys/external-project-keys.js';
+import type { CreateExternalProjectInput, ExternalProject } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
+import { generateSortableId } from '../agents/services/stores/ports/MessageStore.js';
+import { ExternalProjectKeys } from '../agents/services/stores/redis-keys/external-project-keys.js';
 
 export class ExternalProjectStore {
   private readonly redis: RedisClient | undefined;

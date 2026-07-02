@@ -39,7 +39,7 @@ export function formatLiveVerdictMarkdown(
   ].join('\n');
 }
 
-/** Idempotent metric: prefix; cat-submitted packets may already carry `metric:foo`. */
+/** Idempotent metric: prefix; agent-submitted packets may already carry `metric:foo`. */
 export function formatMetricRefBullet(ref: string): string {
   const bare = ref.startsWith('metric:') ? ref.slice(7) : ref;
   return `- metric:${bare}`;

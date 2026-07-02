@@ -56,7 +56,7 @@ describe('F162 E2E: Golden Chain (real CLI calls)', async () => {
   it('creates a document with content', async () => {
     const doc = await service.createDoc({
       docName: 'F162 E2E Test - 文档',
-      content: '# 端到端测试\n\n由布偶猫自动创建。',
+      content: '# 端到端测试\n\n由Lead Architect自动创建。',
     });
     assert.ok(doc.docId, 'docId must exist');
     assert.ok(doc.url.startsWith('https://'), 'url must be https');
@@ -119,7 +119,7 @@ describe('F162 E2E: Golden Chain (real CLI calls)', async () => {
   it('executes golden chain (all 4 in sequence)', async () => {
     const result = await service.goldenChain({
       docName: 'F162 Golden Chain Demo',
-      docContent: '# 黄金链路端到端验证\n\n由布偶猫 (Claude Opus) 自动创建。\n\n## 目标\n验证企微 CLI 全链路。',
+      docContent: '# 黄金链路端到端验证\n\n由Lead Architect (Claude Opus) 自动创建。\n\n## 目标\n验证企微 CLI 全链路。',
       tableName: 'Golden Chain 任务表',
       tasks: [
         { content: '验证文档创建', assigneeUserId: 'YuJiaRong', remindTime: '2026-04-20 09:00:00' },

@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS world_characters (
   voice_and_image TEXT NOT NULL,
   growth_state TEXT NOT NULL,
   mask_overlay TEXT,
-  base_cat_id TEXT,
+  base_agent_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

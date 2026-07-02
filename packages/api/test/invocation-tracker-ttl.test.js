@@ -3,13 +3,13 @@
  *
  * AC-D6: has() returns false and auto-deletes slots exceeding TTL (default 75min)
  * AC-D7: Long tool calls within TTL are NOT cleaned up (regression guard)
- * AC-D7b: Multi-cat — TTL sweep only clears the expired slot, not sibling cat slots
+ * AC-D7b: Multi-agent — TTL sweep only clears the expired slot, not sibling agent slots
  */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { InvocationTracker } = await import('../dist/domains/cats/services/agents/invocation/InvocationTracker.js');
+const { InvocationTracker } = await import('../dist/domains/agents/services/agents/invocation/InvocationTracker.js');
 
 const SHORT_TTL = 1000; // 1s for testing
 const T0 = 100_000; // arbitrary start time
@@ -17,7 +17,7 @@ const T0 = 100_000; // arbitrary start time
 describe('InvocationTracker TTL Guard (F118 D3)', () => {
   // ── AC-D6: expired slot auto-cleanup ──
 
-  it('has(threadId, catId) returns false for slot exceeding TTL', (t) => {
+  it('has(threadId, agentId) returns false for slot exceeding TTL', (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: T0 });
     const tracker = new InvocationTracker({ maxSlotTtlMs: SHORT_TTL });
     tracker.start('t1', 'opus', 'user1');
@@ -58,9 +58,9 @@ describe('InvocationTracker TTL Guard (F118 D3)', () => {
     assert.ok(tracker.has('t1'), 'thread-level check within TTL should be active');
   });
 
-  // ── AC-D7b: multi-cat isolation ──
+  // ── AC-D7b: multi-agent isolation ──
 
-  it('TTL sweep only clears expired slot, not sibling cat in same thread', (t) => {
+  it('TTL sweep only clears expired slot, not sibling agent in same thread', (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: T0 });
     const tracker = new InvocationTracker({ maxSlotTtlMs: SHORT_TTL });
     tracker.start('t1', 'catA', 'user1');
@@ -84,6 +84,6 @@ describe('InvocationTracker TTL Guard (F118 D3)', () => {
 
     const slots = tracker.getActiveSlots('t1');
     assert.equal(slots.length, 1, 'only catB should remain');
-    assert.equal(slots[0].catId, 'catB');
+    assert.equal(slots[0].agentId, 'catB');
   });
 });

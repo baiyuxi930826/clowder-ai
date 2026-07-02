@@ -20,7 +20,7 @@ import {
 
 /** Monotonic counter matching useSocket.ts bgSeq */
 let testBgSeq = 0;
-const testBgStreamRefs = new Map<string, { id: string; threadId: string; catId: string }>();
+const testBgStreamRefs = new Map<string, { id: string; threadId: string; agentId: string }>();
 const testBgFinalizedRefs = new Map<string, string>();
 const testPendingCallbacks = new Map<string, BackgroundAgentMessage>();
 
@@ -47,7 +47,7 @@ function simulateBackgroundMessage(msg: BackgroundAgentMessage) {
 describe('background thread socket handling', () => {
   beforeEach(() => {
     configureDebug({ enabled: false });
-    delete (window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug;
+    delete (window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug;
     useChatStore.setState({
       messages: [],
       isLoading: false,
@@ -55,9 +55,9 @@ describe('background thread socket handling', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -79,25 +79,25 @@ describe('background thread socket handling', () => {
   });
 
   describe('P1-2: done event handling', () => {
-    it('done event updates cat status to done', () => {
+    it('done event updates agent status to done', () => {
       // First set streaming status
-      useChatStore.getState().updateThreadCatStatus('thread-bg', 'opus', 'streaming');
+      useChatStore.getState().updateThreadAgentStatus('thread-bg', 'opus', 'streaming');
 
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         timestamp: Date.now(),
       });
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      expect(ts.catStatuses.opus).toBe('done');
+      expect(ts.agentStatuses.opus).toBe('done');
     });
 
     it('done event fires success toast', () => {
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         timestamp: Date.now(),
       });
@@ -112,7 +112,7 @@ describe('background thread socket handling', () => {
     it('text with isFinal also transitions to done', () => {
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final answer',
         isFinal: true,
@@ -120,7 +120,7 @@ describe('background thread socket handling', () => {
       });
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      expect(ts.catStatuses.opus).toBe('done');
+      expect(ts.agentStatuses.opus).toBe('done');
     });
   });
 
@@ -129,30 +129,30 @@ describe('background thread socket handling', () => {
       // Backend sends error then done
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         error: 'something broke',
         timestamp: Date.now(),
       });
       // Status should be error
-      expect(useChatStore.getState().getThreadState('thread-bg').catStatuses.opus).toBe('error');
+      expect(useChatStore.getState().getThreadState('thread-bg').agentStatuses.opus).toBe('error');
 
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         timestamp: Date.now(),
       });
 
       // Status must still be error, NOT done
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      expect(ts.catStatuses.opus).toBe('error');
+      expect(ts.agentStatuses.opus).toBe('error');
     });
 
     it('done after error does not emit success toast', () => {
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         error: 'fail',
         timestamp: Date.now(),
@@ -163,7 +163,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         timestamp: Date.now(),
       });
@@ -180,7 +180,7 @@ describe('background thread socket handling', () => {
       // bg thread = thread-bg；current thread = thread-active。
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         invocationId: 'inv-1',
         error: 'Provider 500',
@@ -211,7 +211,7 @@ describe('background thread socket handling', () => {
       };
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-cli',
         invocationId: 'inv-bg-cli',
         error: 'CLI exit 1',
@@ -236,7 +236,7 @@ describe('background thread socket handling', () => {
       };
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-cli-2',
         // no invocationId — forces legacy addMessageToThread path
         error: 'CLI exit 1',
@@ -253,7 +253,7 @@ describe('background thread socket handling', () => {
     it('B1.7 砚砚 R1 P1: bg duplicate error same invocation does NOT double-increment unread', () => {
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg-2',
         invocationId: 'inv-dup',
         error: 'first',
@@ -262,7 +262,7 @@ describe('background thread socket handling', () => {
       });
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg-2',
         invocationId: 'inv-dup',
         error: 'second update',
@@ -283,7 +283,7 @@ describe('background thread socket handling', () => {
     it('non-final background stream marks thread as loading and active', () => {
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'still running',
         timestamp: Date.now(),
@@ -307,7 +307,7 @@ describe('background thread socket handling', () => {
       // Simulate background text(isFinal)
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final answer',
         isFinal: true,
@@ -322,7 +322,7 @@ describe('background thread socket handling', () => {
     it('callback-origin text does not mark background thread invocation active by itself', () => {
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'callback note',
         origin: 'callback',
@@ -337,7 +337,7 @@ describe('background thread socket handling', () => {
     it('callback-origin text preserves backend messageId for exact history reconciliation', () => {
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'callback note',
         origin: 'callback',
@@ -353,11 +353,11 @@ describe('background thread socket handling', () => {
 
     it('callback-origin text replaces overlapping background stream bubble from the same invocation', () => {
       const now = Date.now();
-      useChatStore.getState().setThreadCatInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-1' });
+      useChatStore.getState().setThreadAgentInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-1' });
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'bg-stream-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'thinking...',
         origin: 'stream',
         isStreaming: true,
@@ -367,7 +367,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final answer',
         origin: 'callback',
@@ -379,7 +379,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toEqual([
         expect.objectContaining({
           id: 'bg-callback-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final answer',
           origin: 'callback',
           isStreaming: false,
@@ -390,11 +390,11 @@ describe('background thread socket handling', () => {
 
     it('callback-origin text replaces a finalized background stream bubble from the same invocation', () => {
       const now = Date.now();
-      useChatStore.getState().setThreadCatInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-2' });
+      useChatStore.getState().setThreadAgentInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-2' });
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'bg-stream-final',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'thinking...',
         origin: 'stream',
         isStreaming: false,
@@ -404,7 +404,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final answer',
         origin: 'callback',
@@ -416,7 +416,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toEqual([
         expect.objectContaining({
           id: 'bg-callback-final',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final answer',
           origin: 'callback',
           isStreaming: false,
@@ -430,11 +430,11 @@ describe('background thread socket handling', () => {
       ensureWindowDebugApi();
 
       const now = Date.now();
-      useChatStore.getState().setThreadCatInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-3' });
+      useChatStore.getState().setThreadAgentInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-3' });
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'bg-stream-3',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'thinking...',
         origin: 'stream',
         isStreaming: true,
@@ -444,7 +444,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final answer',
         origin: 'callback',
@@ -454,7 +454,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: ' late chunk',
         origin: 'stream',
@@ -465,7 +465,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toEqual([
         expect.objectContaining({
           id: 'bg-callback-3',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final answer',
           origin: 'callback',
           isStreaming: false,
@@ -479,7 +479,7 @@ describe('background thread socket handling', () => {
             threadId: 'thread-bg',
             action: 'drop',
             reason: 'late_stream_after_callback_replace',
-            catId: 'opus',
+            agentId: 'opus',
             invocationId: 'inv-bg-3',
             origin: 'stream',
           }),
@@ -492,7 +492,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-bg-defer',
         content: 'stream head',
@@ -502,7 +502,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-bg-defer',
         content: 'authoritative callback',
@@ -522,7 +522,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-bg-defer',
         content: ' + late tail',
@@ -541,7 +541,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-bg-defer',
         isFinal: true,
@@ -559,12 +559,12 @@ describe('background thread socket handling', () => {
       expect(callback1.content).toContain('authoritative callback');
     });
 
-    it('drains deferred background callback when that cat emits non-final done', () => {
+    it('drains deferred background callback when that agent emits non-final done', () => {
       const now = Date.now();
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-bg-nonfinal-done',
         content: 'stream head',
@@ -574,7 +574,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-bg-nonfinal-done',
         content: 'authoritative callback from opus',
@@ -585,7 +585,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-bg-nonfinal-done',
         isFinal: false,
@@ -608,11 +608,11 @@ describe('background thread socket handling', () => {
       // for invocationless flows (legacy /api/messages). Callback bubble integrity is
       // still guaranteed by deterministic id (A.3) routing the chunk to a NEW bubble.
       const now = Date.now();
-      useChatStore.getState().setThreadCatInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-old' });
+      useChatStore.getState().setThreadAgentInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-old' });
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'bg-stream-old',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'thinking...',
         origin: 'stream',
         isStreaming: true,
@@ -622,7 +622,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final answer',
         origin: 'callback',
@@ -630,11 +630,11 @@ describe('background thread socket handling', () => {
         timestamp: now + 1,
       });
 
-      useChatStore.getState().setThreadCatInvocation('thread-bg', 'opus', { invocationId: undefined });
+      useChatStore.getState().setThreadAgentInvocation('thread-bg', 'opus', { invocationId: undefined });
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'stale unlabeled chunk from old invocation',
         origin: 'stream',
@@ -649,11 +649,11 @@ describe('background thread socket handling', () => {
       expect(callbackBubble?.origin).toBe('callback');
       expect(callbackBubble?.isStreaming).toBe(false);
 
-      useChatStore.getState().setThreadCatInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-new' });
+      useChatStore.getState().setThreadAgentInvocation('thread-bg', 'opus', { invocationId: 'inv-bg-new' });
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'verified new invocation first chunk',
         origin: 'stream',
@@ -680,12 +680,12 @@ describe('background thread socket handling', () => {
   });
 
   describe('P2: message ID uniqueness', () => {
-    it('same timestamp but different cats still create separate messages', () => {
+    it('same timestamp but different agents still create separate messages', () => {
       const now = Date.now();
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'chunk 1',
         timestamp: now,
@@ -693,14 +693,14 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: 'chunk 2',
         timestamp: now, // Same ms!
       });
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      // Different cats should produce different messages even with same timestamp
+      // Different agents should produce different messages even with same timestamp
       expect(ts.messages).toHaveLength(2);
       expect(ts.messages[0].content).toBe('chunk 1');
       expect(ts.messages[1].content).toBe('chunk 2');
@@ -708,12 +708,12 @@ describe('background thread socket handling', () => {
   });
 
   describe('F148: context briefing system_info — suppressed from user timeline', () => {
-    it('suppresses context_briefing from user timeline (internal routing context for cats)', () => {
+    it('suppresses context_briefing from user timeline (internal routing context for agents)', () => {
       const now = Date.now();
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'context_briefing',
@@ -752,7 +752,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'context_briefing',
@@ -782,7 +782,7 @@ describe('background thread socket handling', () => {
           {
             id: 'msg-inv-bg-catchup-opus',
             type: 'assistant',
-            catId: 'opus',
+            agentId: 'opus',
             content: 'authoritative callback text',
             isStreaming: false,
             origin: 'callback',
@@ -795,7 +795,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-catchup',
         content: ' late stream tail',
         origin: 'stream',
@@ -808,12 +808,12 @@ describe('background thread socket handling', () => {
       requestSpy.mockRestore();
     });
 
-    it('merges text chunks from same cat/thread into one assistant message', () => {
+    it('merges text chunks from same agent/thread into one assistant message', () => {
       const now = Date.now();
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '你',
         timestamp: now,
@@ -821,7 +821,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '好',
         timestamp: now + 1,
@@ -837,21 +837,21 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '你',
         timestamp: now,
       });
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '好',
         timestamp: now + 1,
       });
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '呀',
         isFinal: true,
@@ -870,7 +870,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'partial',
         timestamp: now,
@@ -882,7 +882,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         error: 'oops',
         timestamp: now + 1,
@@ -902,7 +902,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'partial',
         timestamp: now,
@@ -915,7 +915,7 @@ describe('background thread socket handling', () => {
       clearBackgroundStreamRefForActiveEvent(
         {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'thread-bg',
         },
         testBgStreamRefs,
@@ -924,7 +924,7 @@ describe('background thread socket handling', () => {
       // Switch away again; terminal done is now handled by background branch.
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         timestamp: now + 2,
       });
@@ -941,7 +941,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'partial',
         timestamp: now,
@@ -953,7 +953,7 @@ describe('background thread socket handling', () => {
       clearBackgroundStreamRefForActiveEvent(
         {
           type: 'error',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'thread-bg',
           isFinal: false,
         },
@@ -962,7 +962,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         timestamp: now + 2,
       });
@@ -979,7 +979,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: 'partial',
         timestamp: now,
@@ -994,7 +994,7 @@ describe('background thread socket handling', () => {
       clearBackgroundStreamRefForActiveEvent(
         {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           threadId: 'thread-bg',
         },
         testBgStreamRefs,
@@ -1006,7 +1006,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: 'new invocation',
         timestamp: now + 2,
@@ -1026,7 +1026,7 @@ describe('background thread socket handling', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         toolName: 'TodoWrite',
         toolInput: { tasks: ['A', 'B'] },
@@ -1040,14 +1040,14 @@ describe('background thread socket handling', () => {
       expect(ts.messages[0]?.toolEvents).toHaveLength(1);
       expect(ts.messages[0]?.toolEvents?.[0]?.type).toBe('tool_use');
       expect(ts.messages[0]?.toolEvents?.[0]?.label).toContain('opus → TodoWrite');
-      expect(ts.catStatuses.opus).toBe('streaming');
+      expect(ts.agentStatuses.opus).toBe('streaming');
     });
 
     it('preserves tool_result as collapsed tool event on assistant message', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'tool_result',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'line-1\nline-2',
         timestamp: now,
@@ -1060,14 +1060,14 @@ describe('background thread socket handling', () => {
       expect(ts.messages[0]?.toolEvents).toHaveLength(1);
       expect(ts.messages[0]?.toolEvents?.[0]?.type).toBe('tool_result');
       expect(ts.messages[0]?.toolEvents?.[0]?.label).toContain('opus ← result');
-      expect(ts.catStatuses.opus).toBe('streaming');
+      expect(ts.agentStatuses.opus).toBe('streaming');
     });
 
     it('tool_use + tool_result merge into one assistant message with two tool events', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         toolName: 'TodoWrite',
         toolInput: { tasks: ['A', 'B'] },
@@ -1076,7 +1076,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'tool_result',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'ok',
         timestamp: now + 1,
@@ -1096,7 +1096,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'existing-stream-msg',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: '',
         timestamp: now - 1,
         isStreaming: true,
@@ -1105,11 +1105,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'web_search',
-          catId: 'codex',
+          agentId: 'codex',
           count: 1,
         }),
         timestamp: now,
@@ -1117,14 +1117,14 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: 'updated chunk',
         timestamp: now + 1,
       });
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      const assistantMessages = ts.messages.filter((m) => m.type === 'assistant' && m.catId === 'codex');
+      const assistantMessages = ts.messages.filter((m) => m.type === 'assistant' && m.agentId === 'codex');
       expect(assistantMessages).toHaveLength(1);
       expect(assistantMessages[0]?.id).toBe('existing-stream-msg');
       expect(assistantMessages[0]?.content).toBe('updated chunk');
@@ -1138,7 +1138,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: 'system hint',
         timestamp: now,
@@ -1146,7 +1146,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'a2a_handoff',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: 'handoff info',
         timestamp: now + 1,
@@ -1165,11 +1165,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'mode_switch_proposal',
-          proposedBy: '缅因猫',
+          proposedBy: 'Code Reviewer',
           proposedMode: 'execute',
         }),
         timestamp: now,
@@ -1177,11 +1177,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'session_seal_requested',
-          catId: 'opus',
+          agentId: 'opus',
           sessionSeq: 3,
           healthSnapshot: { fillRatio: 0.42 },
         }),
@@ -1190,11 +1190,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'a2a_followup_available',
-          mentions: [{ catId: 'opus', mentionedBy: '缅因猫' }],
+          mentions: [{ agentId: 'opus', mentionedBy: 'Code Reviewer' }],
         }),
         timestamp: now + 2,
       });
@@ -1204,14 +1204,14 @@ describe('background thread socket handling', () => {
       expect(ts.messages[0]?.variant).toBe('info');
       expect(ts.messages[1]?.variant).toBe('info');
       expect(ts.messages[2]?.variant).toBe('a2a_followup');
-      expect(ts.messages[2]?.content).toContain('缅因猫 @了 opus');
+      expect(ts.messages[2]?.content).toContain('Code Reviewer @了 opus');
     });
 
     it('consumes invocation_usage system_info into thread invocation + message metadata (no raw JSON message)', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'thinking',
         metadata: { provider: 'anthropic', model: 'claude-opus-4-6' },
@@ -1220,11 +1220,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'invocation_usage',
-          catId: 'opus',
+          agentId: 'opus',
           usage: { inputTokens: 160123, outputTokens: 1589, cacheReadTokens: 114738, costUsd: 0.57 },
         }),
         timestamp: now + 1,
@@ -1239,7 +1239,7 @@ describe('background thread socket handling', () => {
         cacheReadTokens: 114738,
         costUsd: 0.57,
       });
-      expect(ts.catInvocations.opus?.usage).toMatchObject({
+      expect(ts.agentInvocations.opus?.usage).toMatchObject({
         inputTokens: 160123,
         outputTokens: 1589,
         cacheReadTokens: 114738,
@@ -1252,7 +1252,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         toolName: 'TodoWrite',
         toolInput: { tasks: ['A'] },
@@ -1261,7 +1261,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'hello',
         metadata: { provider: 'anthropic', model: 'claude-opus-4-6', sessionId: 'sess-tool-first' },
@@ -1270,11 +1270,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'invocation_usage',
-          catId: 'opus',
+          agentId: 'opus',
           usage: { inputTokens: 321, outputTokens: 12, cacheReadTokens: 300 },
         }),
         timestamp: now + 2,
@@ -1299,7 +1299,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'hist-msg-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'old answer',
         metadata: {
           provider: 'anthropic',
@@ -1312,11 +1312,11 @@ describe('background thread socket handling', () => {
       // New invocation emits usage-only system_info without any active background message ref.
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'invocation_usage',
-          catId: 'opus',
+          agentId: 'opus',
           usage: { inputTokens: 999, outputTokens: 1 },
         }),
         timestamp: now,
@@ -1330,7 +1330,7 @@ describe('background thread socket handling', () => {
         outputTokens: 22,
       });
       // Invocation-level usage still updates.
-      expect(ts.catInvocations.opus?.usage).toMatchObject({
+      expect(ts.agentInvocations.opus?.usage).toMatchObject({
         inputTokens: 999,
         outputTokens: 1,
       });
@@ -1346,7 +1346,7 @@ describe('background thread socket handling', () => {
       // PTY carrier emits text without metadata
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         threadId: 'thread-bg',
         content: 'Thinking...',
         // deliberately NO metadata — mimics PTY transcriptEntriesToAgentMessages output
@@ -1356,11 +1356,11 @@ describe('background thread socket handling', () => {
       // invocation_usage arrives with model + provider
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'sonnet',
+        agentId: 'sonnet',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'invocation_usage',
-          catId: 'sonnet',
+          agentId: 'sonnet',
           usage: { inputTokens: 0, outputTokens: 1042, cacheReadTokens: 55932 },
           model: 'claude-sonnet-4-6',
           provider: 'claude_interactive_pty',
@@ -1385,7 +1385,7 @@ describe('background thread socket handling', () => {
       // Normal bg carrier: text WITH metadata (model/provider already set)
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'hello',
         metadata: { provider: 'anthropic', model: 'claude-opus-4-6' },
@@ -1395,11 +1395,11 @@ describe('background thread socket handling', () => {
       // invocation_usage with matching model/provider (same values = idempotent)
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'invocation_usage',
-          catId: 'opus',
+          agentId: 'opus',
           usage: { inputTokens: 160000, outputTokens: 1589 },
           model: 'claude-opus-4-6',
           provider: 'anthropic',
@@ -1420,7 +1420,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'invocation_metrics',
@@ -1434,11 +1434,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'context_health',
-          catId: 'opus',
+          agentId: 'opus',
           health: {
             usedTokens: 59342,
             windowTokens: 200000,
@@ -1452,10 +1452,10 @@ describe('background thread socket handling', () => {
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
       expect(ts.messages).toHaveLength(0);
-      expect(ts.catInvocations.opus?.sessionId).toBe('sess-1');
-      expect(ts.catInvocations.opus?.invocationId).toBe('inv-1');
-      expect(ts.catInvocations.opus?.sessionSeq).toBe(3);
-      expect(ts.catInvocations.opus?.contextHealth).toMatchObject({
+      expect(ts.agentInvocations.opus?.sessionId).toBe('sess-1');
+      expect(ts.agentInvocations.opus?.invocationId).toBe('inv-1');
+      expect(ts.agentInvocations.opus?.sessionSeq).toBe(3);
+      expect(ts.agentInvocations.opus?.contextHealth).toMatchObject({
         usedTokens: 59342,
         windowTokens: 200000,
       });
@@ -1466,11 +1466,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'rate_limit',
-          catId: 'opus',
+          agentId: 'opus',
           utilization: 0.91,
           resetsAt: '2026-02-28T12:00:00Z',
         }),
@@ -1479,7 +1479,7 @@ describe('background thread socket handling', () => {
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
       expect(ts.messages).toHaveLength(0);
-      expect(ts.catInvocations.opus?.rateLimit).toMatchObject({
+      expect(ts.agentInvocations.opus?.rateLimit).toMatchObject({
         utilization: 0.91,
         resetsAt: '2026-02-28T12:00:00Z',
       });
@@ -1490,11 +1490,11 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'compact_boundary',
-          catId: 'opus',
+          agentId: 'opus',
           preTokens: 42000,
         }),
         timestamp: now,
@@ -1502,15 +1502,15 @@ describe('background thread socket handling', () => {
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
       expect(ts.messages).toHaveLength(0);
-      expect(ts.catInvocations.opus?.compactBoundary).toMatchObject({ preTokens: 42000 });
+      expect(ts.agentInvocations.opus?.compactBoundary).toMatchObject({ preTokens: 42000 });
     });
 
-    it('consumes context_health without catId via message catId fallback', () => {
+    it('consumes context_health without agentId via message agentId fallback', () => {
       const now = Date.now();
 
       simulateBackgroundMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'context_health',
@@ -1527,7 +1527,7 @@ describe('background thread socket handling', () => {
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
       expect(ts.messages).toHaveLength(0);
-      expect(ts.catInvocations.opus?.contextHealth).toMatchObject({
+      expect(ts.agentInvocations.opus?.contextHealth).toMatchObject({
         usedTokens: 8123,
         windowTokens: 200000,
       });
@@ -1541,7 +1541,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'active-bubble-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'thinking...',
         timestamp: now,
         isStreaming: true,
@@ -1551,7 +1551,7 @@ describe('background thread socket handling', () => {
       // First background text event should recover the existing bubble
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: ' more thoughts',
         timestamp: now + 1,
@@ -1573,7 +1573,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'active-bubble-debug',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'thinking...',
         timestamp: now,
         isStreaming: true,
@@ -1583,7 +1583,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: ' recovered',
         timestamp: now + 1,
@@ -1591,9 +1591,9 @@ describe('background thread socket handling', () => {
 
       const debugApi = (
         window as typeof window & {
-          __catCafeDebug?: { dumpBubbleTimeline?: (options?: { rawThreadId?: boolean }) => string };
+          __agentStudioDebug?: { dumpBubbleTimeline?: (options?: { rawThreadId?: boolean }) => string };
         }
-      ).__catCafeDebug;
+      ).__agentStudioDebug;
       const dump = JSON.parse(debugApi!.dumpBubbleTimeline!({ rawThreadId: true })) as {
         events: Array<Record<string, unknown>>;
       };
@@ -1604,7 +1604,7 @@ describe('background thread socket handling', () => {
           threadId: 'thread-bg',
           action: 'recover',
           reason: 'background_ref_lost',
-          catId: 'opus',
+          agentId: 'opus',
           messageId: 'active-bubble-debug',
           invocationId: 'inv-bg-1',
           origin: 'stream',
@@ -1617,7 +1617,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'active-bubble-2',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '',
         timestamp: now,
         isStreaming: true,
@@ -1626,7 +1626,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         toolName: 'Read',
         toolInput: { path: '/foo.ts' },
@@ -1646,7 +1646,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'active-bubble-3',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '',
         timestamp: now,
         isStreaming: true,
@@ -1655,7 +1655,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'tool_result',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'file contents here',
         timestamp: now + 1,
@@ -1674,7 +1674,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'active-bubble-full',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'let me check...',
         timestamp: now,
         isStreaming: true,
@@ -1684,7 +1684,7 @@ describe('background thread socket handling', () => {
       // Background: tool_use
       simulateBackgroundMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         toolName: 'Read',
         toolInput: { path: '/foo.ts' },
@@ -1694,7 +1694,7 @@ describe('background thread socket handling', () => {
       // Background: tool_result
       simulateBackgroundMessage({
         type: 'tool_result',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'file contents',
         timestamp: now + 2,
@@ -1703,7 +1703,7 @@ describe('background thread socket handling', () => {
       // Background: more thinking text
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: ' I see the issue.',
         timestamp: now + 3,
@@ -1712,7 +1712,7 @@ describe('background thread socket handling', () => {
       // Background: text(isFinal)
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: ' Fixed!',
         isFinal: true,
@@ -1736,7 +1736,7 @@ describe('background thread socket handling', () => {
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'old-msg',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'old answer',
         timestamp: now - 1000,
         isStreaming: false,
@@ -1744,7 +1744,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'new invocation',
         timestamp: now,
@@ -1757,13 +1757,13 @@ describe('background thread socket handling', () => {
       expect(ts.messages[1].id).not.toBe('old-msg');
     });
 
-    it('different cat streaming bubble is not recovered by wrong cat', () => {
+    it('different agent streaming bubble is not recovered by wrong agent', () => {
       const now = Date.now();
       // Codex has a streaming bubble
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'codex-bubble',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'codex thinking',
         timestamp: now,
         isStreaming: true,
@@ -1772,7 +1772,7 @@ describe('background thread socket handling', () => {
       // Opus event should NOT recover codex's bubble
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'opus thinking',
         timestamp: now + 1,
@@ -1782,7 +1782,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toHaveLength(2);
       expect(ts.messages[0].id).toBe('codex-bubble');
       expect(ts.messages[0].content).toBe('codex thinking');
-      expect(ts.messages[1].catId).toBe('opus');
+      expect(ts.messages[1].agentId).toBe('opus');
     });
   });
 
@@ -1790,7 +1790,7 @@ describe('background thread socket handling', () => {
     it('done(isFinal) calls clearDoneTimeout with threadId', () => {
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         isFinal: true,
         timestamp: Date.now(),
@@ -1802,7 +1802,7 @@ describe('background thread socket handling', () => {
     it('done(non-final) does NOT call clearDoneTimeout', () => {
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         timestamp: Date.now(),
       });
@@ -1813,7 +1813,7 @@ describe('background thread socket handling', () => {
     it('text(isFinal) calls clearDoneTimeout with threadId', () => {
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final answer',
         isFinal: true,
@@ -1826,7 +1826,7 @@ describe('background thread socket handling', () => {
     it('error(isFinal) calls clearDoneTimeout with threadId', () => {
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         error: 'something broke',
         isFinal: true,
@@ -1839,7 +1839,7 @@ describe('background thread socket handling', () => {
     it('error(non-final) does NOT call clearDoneTimeout', () => {
       simulateBackgroundMessage({
         type: 'error',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         error: 'partial error',
         timestamp: Date.now(),
@@ -1850,12 +1850,12 @@ describe('background thread socket handling', () => {
   });
 
   describe('update-storm prevention: batchStreamChunkUpdate', () => {
-    it('batch merges content + metadata + streaming + catStatus in one update', () => {
+    it('batch merges content + metadata + streaming + agentStatus in one update', () => {
       const now = Date.now();
       // First chunk creates the message
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'first',
         metadata: { provider: 'anthropic', model: 'claude-opus-4-6' },
@@ -1865,7 +1865,7 @@ describe('background thread socket handling', () => {
       // Second chunk uses batchStreamChunkUpdate (existing message path)
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: ' second',
         metadata: { provider: 'anthropic', model: 'claude-opus-4-6' },
@@ -1877,7 +1877,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages[0].content).toBe('first second');
       expect(ts.messages[0].isStreaming).toBe(true);
       expect(ts.messages[0].metadata?.provider).toBe('anthropic');
-      expect(ts.catStatuses.opus).toBe('streaming');
+      expect(ts.agentStatuses.opus).toBe('streaming');
     });
 
     it('batch handles high-frequency chunks without state corruption', () => {
@@ -1886,7 +1886,7 @@ describe('background thread socket handling', () => {
       for (let i = 0; i < 50; i++) {
         simulateBackgroundMessage({
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'thread-bg',
           content: `c${i}`,
           timestamp: now + i,
@@ -1899,21 +1899,21 @@ describe('background thread socket handling', () => {
       const expected = Array.from({ length: 50 }, (_, i) => `c${i}`).join('');
       expect(ts.messages[0].content).toBe(expected);
       expect(ts.messages[0].isStreaming).toBe(true);
-      expect(ts.catStatuses.opus).toBe('streaming');
+      expect(ts.agentStatuses.opus).toBe('streaming');
     });
 
-    it('batch final chunk sets streaming=false and catStatus=done', () => {
+    it('batch final chunk sets streaming=false and agentStatus=done', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'start',
         timestamp: now,
       });
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: ' end',
         isFinal: true,
@@ -1923,14 +1923,14 @@ describe('background thread socket handling', () => {
       const ts = useChatStore.getState().getThreadState('thread-bg');
       expect(ts.messages[0].content).toBe('start end');
       expect(ts.messages[0].isStreaming).toBe(false);
-      expect(ts.catStatuses.opus).toBe('done');
+      expect(ts.agentStatuses.opus).toBe('done');
     });
 
     it('replace-mode chunk overwrites existing background stream content instead of appending', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '第一段。第二段。',
         timestamp: now,
@@ -1938,7 +1938,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '第一段。插入一句。第二段。',
         textMode: 'replace',
@@ -1952,12 +1952,12 @@ describe('background thread socket handling', () => {
   });
 
   describe('F108: slot-aware background invocation tracking', () => {
-    it('seeds a new background stream bubble with invocationId from activeInvocations when catInvocations is still empty', () => {
+    it('seeds a new background stream bubble with invocationId from activeInvocations when agentInvocations is still empty', () => {
       useChatStore.getState().addThreadActiveInvocation('thread-bg', 'inv-slot-1', 'opus', 'execute');
 
       simulateBackgroundMessage({
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         toolName: 'command_execution',
         toolInput: { command: 'git status' },
@@ -1968,7 +1968,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toHaveLength(1);
       expect(ts.messages[0]).toMatchObject({
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         extra: { stream: { invocationId: 'inv-slot-1' } },
       });
@@ -1977,7 +1977,7 @@ describe('background thread socket handling', () => {
     it('markThreadInvocationActive registers invocationId when available', () => {
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'hello',
         invocationId: 'inv-1',
@@ -1985,14 +1985,14 @@ describe('background thread socket handling', () => {
       });
       const ts = useChatStore.getState().getThreadState('thread-bg');
       expect(ts.hasActiveInvocation).toBe(true);
-      expect(ts.activeInvocations['inv-1']).toEqual(expect.objectContaining({ catId: 'opus', mode: 'execute' }));
+      expect(ts.activeInvocations['inv-1']).toEqual(expect.objectContaining({ agentId: 'opus', mode: 'execute' }));
     });
 
     it('markThreadInvocationComplete removes specific invocationId, preserves others', () => {
       // Activate two invocations
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'a',
         invocationId: 'inv-1',
@@ -2000,7 +2000,7 @@ describe('background thread socket handling', () => {
       });
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: 'b',
         invocationId: 'inv-2',
@@ -2013,7 +2013,7 @@ describe('background thread socket handling', () => {
       // Complete inv-1 (opus done, codex still running)
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: '',
         isFinal: true,
@@ -2023,13 +2023,13 @@ describe('background thread socket handling', () => {
 
       ts = useChatStore.getState().getThreadState('thread-bg');
       expect(ts.activeInvocations['inv-1']).toBeUndefined();
-      expect(ts.activeInvocations['inv-2']).toEqual(expect.objectContaining({ catId: 'codex', mode: 'execute' }));
+      expect(ts.activeInvocations['inv-2']).toEqual(expect.objectContaining({ agentId: 'codex', mode: 'execute' }));
       expect(ts.hasActiveInvocation).toBe(true);
 
       // Complete inv-2 → all clear
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         content: '',
         isFinal: true,
@@ -2042,8 +2042,8 @@ describe('background thread socket handling', () => {
       expect(ts.hasActiveInvocation).toBe(false);
     });
 
-    it('catA cancel (done without invocationId) does not clear catB active slot', () => {
-      // Two cats running concurrently on background thread
+    it('agentA cancel (done without invocationId) does not clear agentB active slot', () => {
+      // Two agents running concurrently on background thread
       useChatStore.getState().addThreadActiveInvocation('thread-bg', 'inv-opus', 'opus', 'execute');
       useChatStore.getState().addThreadActiveInvocation('thread-bg', 'inv-codex', 'codex', 'execute');
       let ts = useChatStore.getState().getThreadState('thread-bg');
@@ -2052,7 +2052,7 @@ describe('background thread socket handling', () => {
       // Steer cancels opus — done(isFinal) arrives without invocationId
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         isFinal: true,
         timestamp: Date.now(),
@@ -2061,52 +2061,52 @@ describe('background thread socket handling', () => {
 
       // codex slot must survive
       ts = useChatStore.getState().getThreadState('thread-bg');
-      expect(ts.activeInvocations['inv-codex']).toEqual(expect.objectContaining({ catId: 'codex', mode: 'execute' }));
+      expect(ts.activeInvocations['inv-codex']).toEqual(expect.objectContaining({ agentId: 'codex', mode: 'execute' }));
       expect(ts.activeInvocations['inv-opus']).toBeUndefined();
       expect(ts.hasActiveInvocation).toBe(true); // codex still active
     });
   });
 
-  describe('regression: background completion clears stale targetCats', () => {
-    it('codex completion clears targetCats so subsequent dare start is clean', () => {
+  describe('regression: background completion clears stale targetAgents', () => {
+    it('codex completion clears targetAgents so subsequent dare start is clean', () => {
       const store = useChatStore.getState();
       // codex is running with a tracked invocation slot
       store.addThreadActiveInvocation('thread-bg', 'inv-codex-1', 'codex', 'execute');
-      store.replaceThreadTargetCats('thread-bg', ['codex']);
-      store.updateThreadCatStatus('thread-bg', 'codex', 'streaming');
+      store.replaceThreadTargetAgents('thread-bg', ['codex']);
+      store.updateThreadAgentStatus('thread-bg', 'codex', 'streaming');
 
       // codex finishes — done(isFinal) with invocationId
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         invocationId: 'inv-codex-1',
         isFinal: true,
         timestamp: Date.now(),
       });
 
-      // targetCats must be empty — no stale codex lingering
+      // targetAgents must be empty — no stale codex lingering
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      expect(ts.targetCats).toEqual([]);
-      expect(ts.catStatuses).toEqual({});
+      expect(ts.targetAgents).toEqual([]);
+      expect(ts.agentStatuses).toEqual({});
 
-      // Now dare starts via queue auto-dequeue (uses setThreadTargetCats merge)
-      store.setThreadTargetCats('thread-bg', ['dare']);
+      // Now dare starts via queue auto-dequeue (uses setThreadTargetAgents merge)
+      store.setThreadTargetAgents('thread-bg', ['dare']);
       const ts2 = useChatStore.getState().getThreadState('thread-bg');
       // Must be ['dare'] only, not ['codex', 'dare']
-      expect(ts2.targetCats).toEqual(['dare']);
+      expect(ts2.targetAgents).toEqual(['dare']);
     });
 
-    it('multi-cat: catA done does NOT clear targetCats while catB still active', () => {
+    it('multi-agent: agentA done does NOT clear targetAgents while agentB still active', () => {
       const store = useChatStore.getState();
       store.addThreadActiveInvocation('thread-bg', 'inv-opus-1', 'opus', 'execute');
       store.addThreadActiveInvocation('thread-bg', 'inv-codex-1', 'codex', 'execute');
-      store.replaceThreadTargetCats('thread-bg', ['opus', 'codex']);
+      store.replaceThreadTargetAgents('thread-bg', ['opus', 'codex']);
 
       // opus finishes — one slot remains
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-opus-1',
         isFinal: true,
@@ -2114,21 +2114,21 @@ describe('background thread socket handling', () => {
       });
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      // codex slot still active — targetCats must NOT be cleared
+      // codex slot still active — targetAgents must NOT be cleared
       expect(Object.keys(ts.activeInvocations)).toHaveLength(1);
-      expect(ts.targetCats).toEqual(['opus', 'codex']);
+      expect(ts.targetAgents).toEqual(['opus', 'codex']);
     });
 
-    it('last cat done clears targetCats in multi-cat scenario', () => {
+    it('last agent done clears targetAgents in multi-agent scenario', () => {
       const store = useChatStore.getState();
       store.addThreadActiveInvocation('thread-bg', 'inv-opus-1', 'opus', 'execute');
       store.addThreadActiveInvocation('thread-bg', 'inv-codex-1', 'codex', 'execute');
-      store.replaceThreadTargetCats('thread-bg', ['opus', 'codex']);
+      store.replaceThreadTargetAgents('thread-bg', ['opus', 'codex']);
 
       // opus finishes first
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-opus-1',
         isFinal: true,
@@ -2138,7 +2138,7 @@ describe('background thread socket handling', () => {
       // codex finishes — last slot removed
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-bg',
         invocationId: 'inv-codex-1',
         isFinal: true,
@@ -2146,26 +2146,26 @@ describe('background thread socket handling', () => {
       });
 
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      expect(ts.targetCats).toEqual([]);
-      expect(ts.catStatuses).toEqual({});
+      expect(ts.targetAgents).toEqual([]);
+      expect(ts.agentStatuses).toEqual({});
     });
 
-    it('legacy path without activeInvocations does not clear targetCats', () => {
+    it('legacy path without activeInvocations does not clear targetAgents', () => {
       // Simulate legacy done where no activeInvocations were ever set
-      useChatStore.getState().updateThreadCatStatus('thread-bg', 'opus', 'streaming');
+      useChatStore.getState().updateThreadAgentStatus('thread-bg', 'opus', 'streaming');
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final',
         isFinal: true,
         timestamp: Date.now(),
       });
 
-      // catStatus should still be 'done' — not wiped
+      // agentStatus should still be 'done' — not wiped
       const ts = useChatStore.getState().getThreadState('thread-bg');
-      expect(ts.catStatuses.opus).toBe('done');
+      expect(ts.agentStatuses.opus).toBe('done');
     });
   });
 
@@ -2179,11 +2179,11 @@ describe('background thread socket handling', () => {
     it('bg callback with canonical invocationId + replacementTarget routes through reducer', () => {
       const now = Date.now();
       // Existing streaming bubble bound to invocationId
-      useChatStore.getState().setThreadCatInvocation('thread-bg', 'opus', { invocationId: 'inv-canon-1' });
+      useChatStore.getState().setThreadAgentInvocation('thread-bg', 'opus', { invocationId: 'inv-canon-1' });
       useChatStore.getState().addMessageToThread('thread-bg', {
         id: 'bg-stream-canon-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'streaming...',
         origin: 'stream',
         isStreaming: true,
@@ -2193,7 +2193,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         content: 'final canonical answer',
         origin: 'callback',
@@ -2211,7 +2211,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg',
         invocationId: 'inv-canon-1',
         isFinal: true,
@@ -2223,10 +2223,10 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toHaveLength(2);
       const stream3 = ts.messages.find((m) => m.origin === 'stream')!;
       const callback3 = ts.messages.find((m) => m.origin === 'callback')!;
-      expect(stream3.catId).toBe('opus');
+      expect(stream3.agentId).toBe('opus');
       expect(stream3.content).toContain('streaming...');
       expect(callback3.id).toBe('bg-cb-canon-1');
-      expect(callback3.catId).toBe('opus');
+      expect(callback3.agentId).toBe('opus');
       expect(callback3.isStreaming).toBe(false);
       expect(callback3.extra?.stream?.invocationId).toBe('inv-canon-1');
       expect(callback3.content).toContain('final canonical answer');
@@ -2234,10 +2234,10 @@ describe('background thread socket handling', () => {
 
     it('bg callback with canonical invocationId without replacementTarget creates new bubble via reducer', () => {
       const now = Date.now();
-      // Empty thread — no existing bubble, no thread cat invocation
+      // Empty thread — no existing bubble, no thread agent invocation
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-no-target',
         content: 'standalone callback',
         origin: 'callback',
@@ -2251,7 +2251,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages[0]).toMatchObject({
         id: 'bg-cb-canon-2',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'standalone callback',
         origin: 'callback',
         isStreaming: false,
@@ -2265,7 +2265,7 @@ describe('background thread socket handling', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-stream-new',
         content: 'first chunk',
         invocationId: 'inv-canon-3',
@@ -2276,7 +2276,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toHaveLength(1);
       expect(ts.messages[0]).toMatchObject({
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'first chunk',
         isStreaming: true,
         origin: 'stream',
@@ -2288,7 +2288,7 @@ describe('background thread socket handling', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-stream-append',
         content: 'first',
         invocationId: 'inv-canon-4',
@@ -2296,7 +2296,7 @@ describe('background thread socket handling', () => {
       });
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-stream-append',
         content: ' second',
         invocationId: 'inv-canon-4',
@@ -2313,7 +2313,7 @@ describe('background thread socket handling', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-stream-replace',
         content: '第一段。第二段。',
         invocationId: 'inv-canon-5',
@@ -2321,7 +2321,7 @@ describe('background thread socket handling', () => {
       });
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-stream-replace',
         content: '第一段。插入。第二段。',
         invocationId: 'inv-canon-5',
@@ -2338,7 +2338,7 @@ describe('background thread socket handling', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-stream-final',
         content: 'start',
         invocationId: 'inv-canon-6',
@@ -2346,7 +2346,7 @@ describe('background thread socket handling', () => {
       });
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-stream-final',
         content: ' end',
         invocationId: 'inv-canon-6',
@@ -2357,10 +2357,10 @@ describe('background thread socket handling', () => {
       const ts = useChatStore.getState().getThreadState('thread-bg-stream-final');
       expect(ts.messages[0].content).toBe('start end');
       expect(ts.messages[0].isStreaming).toBe(false);
-      // Note: catStatuses 在 markThreadInvocationComplete -> replaceThreadTargetCats([])
+      // Note: agentStatuses 在 markThreadInvocationComplete -> replaceThreadTargetAgents([])
       // 时被清空（slot 全部完成 → status panel 不再显示）。canonical invocationId 路径
-      // 走 slot 追踪 (addThreadActiveInvocation)，所以 catStatuses 在 isFinal 后被清。
-      // legacy invocationless 不进 slot tracking，catStatuses 保留 'done'。两路都正确，
+      // 走 slot 追踪 (addThreadActiveInvocation)，所以 agentStatuses 在 isFinal 后被清。
+      // legacy invocationless 不进 slot tracking，agentStatuses 保留 'done'。两路都正确，
       // 不要在这里强 assert。
     });
 
@@ -2370,7 +2370,7 @@ describe('background thread socket handling', () => {
       for (let i = 0; i < 5; i++) {
         simulateBackgroundMessage({
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           threadId: 'thread-bg-legacy',
           content: `c${i}`,
           timestamp: now + i,
@@ -2381,7 +2381,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages).toHaveLength(1);
       expect(ts.messages[0].content).toBe('c0c1c2c3c4');
       expect(ts.messages[0].isStreaming).toBe(true);
-      expect(ts.catStatuses.opus).toBe('streaming');
+      expect(ts.agentStatuses.opus).toBe('streaming');
     });
 
     // F183 B1.8 (砚砚 R1 P1) regression: 同 invocation thinking + assistant_text
@@ -2395,14 +2395,14 @@ describe('background thread socket handling', () => {
       const now = Date.now();
       // 预置 thinking bubble (排在前) + assistant_text bubble (排在后)，同 invocation。
       // 用 replaceThreadMessages 直接写状态绕过 addMessageToThread 的 TD112 dedup
-      // (`findAssistantDuplicate` 同 invocation+catId 会 merge 成单条气泡)。reducer
+      // (`findAssistantDuplicate` 同 invocation+agentId 会 merge 成单条气泡)。reducer
       // 实际产出多 kind bubble 的路径走 `[...messages, makePlaceholder(event)]`，
       // 不经 addMessageToThread dedup —— 这里直接用同等机制 setup。
       useChatStore.getState().replaceThreadMessages('thread-bg-coexist', [
         {
           id: 'msg-inv-coexist-opus-thinking',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           thinking: '思考中...',
           origin: 'stream',
@@ -2413,7 +2413,7 @@ describe('background thread socket handling', () => {
         {
           id: 'msg-inv-coexist-opus',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'streaming text',
           origin: 'stream',
           isStreaming: true,
@@ -2425,7 +2425,7 @@ describe('background thread socket handling', () => {
       // 发 final text stream chunk — 应该 finalize assistant_text，不是 thinking
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-coexist',
         content: ' end',
         invocationId: 'inv-coexist',
@@ -2440,7 +2440,7 @@ describe('background thread socket handling', () => {
       // 字段。canonical id 由 ts asc 的 first record 提供（tie 用 id asc tiebreak）。
       // 原 P1 不变量"thinking bubble 必须保持 streaming"已被 Z8 contract 替代为
       // "thinking content 保留在合并 bubble 的 thinking 字段，content 也在"。
-      const opusBubbles = ts.messages.filter((m) => m.catId === 'opus' && m.type === 'assistant');
+      const opusBubbles = ts.messages.filter((m) => m.agentId === 'opus' && m.type === 'assistant');
       expect(opusBubbles).toHaveLength(1); // collapsed by Z8 projection
       const merged = opusBubbles[0]!;
       expect(merged.thinking).toContain('思考中...'); // thinking 字段保留
@@ -2453,7 +2453,7 @@ describe('background thread socket handling', () => {
       const now = Date.now();
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-ledger',
         content: 'chunk',
         invocationId: 'inv-canon-7',
@@ -2463,7 +2463,7 @@ describe('background thread socket handling', () => {
       const ledger = testBgStreamRefs.get('thread-bg-ledger::opus');
       expect(ledger).toBeDefined();
       expect(ledger?.threadId).toBe('thread-bg-ledger');
-      expect(ledger?.catId).toBe('opus');
+      expect(ledger?.agentId).toBe('opus');
       // ledger.id must match the actual bubble id in store
       const ts = useChatStore.getState().getThreadState('thread-bg-ledger');
       expect(ledger?.id).toBe(ts.messages[0].id);
@@ -2475,7 +2475,7 @@ describe('background thread socket handling', () => {
         {
           id: 'msg-explicit-post',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'standalone explicit post',
           origin: 'callback',
           extra: {
@@ -2488,7 +2488,7 @@ describe('background thread socket handling', () => {
 
       simulateBackgroundMessage({
         type: 'text',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread-bg-explicit-hydrated',
         content: 'stream chunk',
         invocationId: 'inv-hydrated-explicit',

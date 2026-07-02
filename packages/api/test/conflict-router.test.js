@@ -73,7 +73,7 @@ describe('ConflictRouter', () => {
     return prTracking.register({
       repoFullName: 'owner/repo',
       prNumber: 42,
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'th-1',
       userId: 'u-1',
       ...overrides,
@@ -99,7 +99,7 @@ describe('ConflictRouter', () => {
     });
     assert.equal(result.kind, 'notified');
     assert.equal(result.threadId, 'th-1');
-    assert.equal(result.catId, 'opus');
+    assert.equal(result.agentId, 'opus');
     assert.equal(messageMock.messages.length, 1);
     assert.equal(messageMock.messages[0].source.connector, 'github-conflict');
   });

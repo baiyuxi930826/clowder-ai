@@ -1,5 +1,5 @@
 /**
- * F153: Cross-cat trace propagation via mention_dispatch spans.
+ * F153: Cross-agent trace propagation via mention_dispatch spans.
  *
  * Covers:
  * - Text-scan A2A path: mention_dispatch span created as child of mentioner's invocation
@@ -21,7 +21,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 test('F153: InvocationParams declares invocationSpanRef field', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(
@@ -30,9 +30,9 @@ test('F153: InvocationParams declares invocationSpanRef field', () => {
   );
 });
 
-test('F153: invokeSingleCat writes span to invocationSpanRef', () => {
+test('F153: invokeSingleAgent writes span to invocationSpanRef', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(
@@ -43,47 +43,47 @@ test('F153: invokeSingleCat writes span to invocationSpanRef', () => {
 
 // ── route-serial: mention_dispatch span creation ───────────────────
 
-test('F153: route-serial creates cat_cafe.mention_dispatch span on A2A push', () => {
+test('F153: route-serial creates agent_studio.mention_dispatch span on A2A push', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(
-    src.includes("'cat_cafe.mention_dispatch'") && src.includes('dispatch.target_count'),
+    src.includes("'agent_studio.mention_dispatch'") && src.includes('dispatch.target_count'),
     'Should create mention_dispatch span with dispatch.target_count attribute',
   );
 });
 
 test('F153: route-serial tracks mentionParentSpan for dispatched targets', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(
-    src.includes('mentionParentSpan') && src.includes('catInvocationSpans'),
-    'Should track both mentionParentSpan and catInvocationSpans maps',
+    src.includes('mentionParentSpan') && src.includes('agentInvocationSpans'),
+    'Should track both mentionParentSpan and agentInvocationSpans maps',
   );
 });
 
-test('F153: route-serial tracks catInvocationSpans per worklist index', () => {
+test('F153: route-serial tracks agentInvocationSpans per worklist index', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(
-    src.includes('catInvocationSpans.set(index, invocationSpanRef.current)'),
-    'Should store invocation span by worklist index after cat completes',
+    src.includes('agentInvocationSpans.set(index, invocationSpanRef.current)'),
+    'Should store invocation span by worklist index after agent completes',
   );
 });
 
-test('F153: dispatched cat uses mentionParentSpan as effective routeSpan', () => {
+test('F153: dispatched agent uses mentionParentSpan as effective routeSpan', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(
     src.includes('mentionParentSpan.get(index)') && src.includes('routeSpan: mentionParentSpan.get(index)'),
-    'Should use mention dispatch span as parent for A2A-dispatched cat invocations',
+    'Should use mention dispatch span as parent for A2A-dispatched agent invocations',
   );
 });
 
@@ -91,7 +91,7 @@ test('F153: dispatched cat uses mentionParentSpan as effective routeSpan', () =>
 
 test('F153: dispatch span end is deferred until last child completes', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(
@@ -104,7 +104,7 @@ test('F153: dispatch span end is deferred until last child completes', () => {
 
 test('F153: dispatch spans ended unconditionally in finally block', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(
@@ -115,7 +115,7 @@ test('F153: dispatch spans ended unconditionally in finally block', () => {
 
 test('F153: finally block ends orphaned dispatch spans on early abort', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   const finallyIdx = src.indexOf('} finally {');
@@ -142,16 +142,16 @@ test('F153 behavioral: mention_dispatch span is child of mentioner invocation', 
   otelExporter.reset();
 
   // Simulate: route → invocation(A) → mention_dispatch → invocation(B)
-  const routeSpan = otelTracer.startSpan('cat_cafe.route');
+  const routeSpan = otelTracer.startSpan('agent_studio.route');
   const routeCtx = traceApi.setSpan(ctxApi.active(), routeSpan);
 
-  const invocationA = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'opus' } }, routeCtx);
+  const invocationA = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'opus' } }, routeCtx);
   invocationA.end();
 
   // mention_dispatch as child of invocation A (even though A already ended)
   const invACtx = traceApi.setSpan(ctxApi.active(), invocationA);
   const dispatchSpan = otelTracer.startSpan(
-    'cat_cafe.mention_dispatch',
+    'agent_studio.mention_dispatch',
     {
       attributes: { 'mention.targets': 'sonnet,codex' },
     },
@@ -161,7 +161,7 @@ test('F153 behavioral: mention_dispatch span is child of mentioner invocation', 
   // invocation B as child of mention_dispatch
   const dispatchCtx = traceApi.setSpan(ctxApi.active(), dispatchSpan);
   const invocationB = otelTracer.startSpan(
-    'cat_cafe.invocation',
+    'agent_studio.invocation',
     { attributes: { 'agent.id': 'sonnet' } },
     dispatchCtx,
   );
@@ -174,10 +174,10 @@ test('F153 behavioral: mention_dispatch span is child of mentioner invocation', 
   const spans = otelExporter.getFinishedSpans();
   assert.equal(spans.length, 4);
 
-  const route = spans.find((s) => s.name === 'cat_cafe.route');
-  const invA = spans.find((s) => s.name === 'cat_cafe.invocation' && s.attributes['agent.id'] === 'opus');
-  const dispatch = spans.find((s) => s.name === 'cat_cafe.mention_dispatch');
-  const invB = spans.find((s) => s.name === 'cat_cafe.invocation' && s.attributes['agent.id'] === 'sonnet');
+  const route = spans.find((s) => s.name === 'agent_studio.route');
+  const invA = spans.find((s) => s.name === 'agent_studio.invocation' && s.attributes['agent.id'] === 'opus');
+  const dispatch = spans.find((s) => s.name === 'agent_studio.mention_dispatch');
+  const invB = spans.find((s) => s.name === 'agent_studio.invocation' && s.attributes['agent.id'] === 'sonnet');
 
   assert.ok(route && invA && dispatch && invB, 'All 4 spans should be present');
 
@@ -201,18 +201,18 @@ test('F153 behavioral: mention_dispatch span is child of mentioner invocation', 
   );
 });
 
-test('F153 behavioral: multiple mentioned cats share same dispatch parent', async () => {
+test('F153 behavioral: multiple mentioned agents share same dispatch parent', async () => {
   otelExporter.reset();
 
-  const routeSpan = otelTracer.startSpan('cat_cafe.route');
+  const routeSpan = otelTracer.startSpan('agent_studio.route');
   const routeCtx = traceApi.setSpan(ctxApi.active(), routeSpan);
 
-  const invA = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'opus' } }, routeCtx);
+  const invA = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'opus' } }, routeCtx);
   invA.end();
 
   const invACtx = traceApi.setSpan(ctxApi.active(), invA);
   const dispatch = otelTracer.startSpan(
-    'cat_cafe.mention_dispatch',
+    'agent_studio.mention_dispatch',
     {
       attributes: { 'mention.targets': 'sonnet,codex' },
     },
@@ -220,16 +220,16 @@ test('F153 behavioral: multiple mentioned cats share same dispatch parent', asyn
   );
   const dispatchCtx = traceApi.setSpan(ctxApi.active(), dispatch);
 
-  const invB = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'sonnet' } }, dispatchCtx);
+  const invB = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'sonnet' } }, dispatchCtx);
   invB.end();
-  const invC = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'codex' } }, dispatchCtx);
+  const invC = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'codex' } }, dispatchCtx);
   invC.end();
 
   dispatch.end();
   routeSpan.end();
 
   const spans = otelExporter.getFinishedSpans();
-  const dispatchSpan = spans.find((s) => s.name === 'cat_cafe.mention_dispatch');
+  const dispatchSpan = spans.find((s) => s.name === 'agent_studio.mention_dispatch');
   const sonnet = spans.find((s) => s.attributes['agent.id'] === 'sonnet');
   const codex = spans.find((s) => s.attributes['agent.id'] === 'codex');
 
@@ -270,7 +270,7 @@ test('F153 P1: genai-semconv exports route aggregate constants', () => {
 
 test('F153 P1: route-serial sets aggregate attributes on routeSpan in finally', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(src.includes('ROUTE_TOTAL_CATS_INVOKED'), 'Should import ROUTE_TOTAL_CATS_INVOKED');
@@ -283,7 +283,7 @@ test('F153 P1: route-serial sets aggregate attributes on routeSpan in finally', 
 
 test('F153 P1: route-serial accumulates routeTotalTokens from invocation_usage', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(src.includes('routeTotalTokens'), 'Should declare routeTotalTokens accumulator');
@@ -295,7 +295,7 @@ test('F153 P1: route-serial accumulates routeTotalTokens from invocation_usage',
 
 test('F153 P1: route-parallel sets aggregate attributes on routeSpan', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-parallel.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-parallel.ts'),
     'utf8',
   );
   assert.ok(src.includes('ROUTE_TOTAL_CATS_INVOKED'), 'Should import ROUTE_TOTAL_CATS_INVOKED');
@@ -318,7 +318,7 @@ test('F153 P1: metric-allowlist does NOT include THREAD_ID (high-cardinality gua
 
 test('F153 P1: tokenAttrs does NOT include THREAD_ID (cardinality + redactor bypass)', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   const tokenAttrsMatch = src.match(/const tokenAttrs = \{[\s\S]*?\};/);
@@ -340,7 +340,7 @@ test('F153 P1: HubTraceTree buildForest supports multiple children per parent (f
 
 test('F153: InvocationRecord declares traceContext field with CallerTraceContext', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/InvocationRegistry.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/InvocationRegistry.ts'),
     'utf8',
   );
   assert.ok(
@@ -350,9 +350,9 @@ test('F153: InvocationRecord declares traceContext field with CallerTraceContext
   assert.ok(src.includes('setTraceContext'), 'Registry should have setTraceContext method');
 });
 
-test('F153: invoke-single-cat stores traceContext in InvocationRecord after span creation', () => {
+test('F153: invoke-single-agent stores traceContext in InvocationRecord after span creation', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(
@@ -362,7 +362,7 @@ test('F153: invoke-single-cat stores traceContext in InvocationRecord after span
 });
 
 test('F153: AgentRouter.routeExecution accepts callerTraceContext and creates child span', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/cats/services/agents/routing/AgentRouter.ts'), 'utf8');
+  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'), 'utf8');
   assert.ok(src.includes('callerTraceContext'), 'routeExecution options should accept callerTraceContext');
   assert.ok(
     src.includes('trace.setSpanContext') && src.includes('isRemote: true'),
@@ -399,7 +399,7 @@ test('F153: callback-a2a-trigger propagates callerTraceContext to both queue and
 
 test('F153: InvocationQueue entry includes callerTraceContext field', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/InvocationQueue.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/InvocationQueue.ts'),
     'utf8',
   );
   assert.ok(
@@ -410,7 +410,7 @@ test('F153: InvocationQueue entry includes callerTraceContext field', () => {
 
 test('F153: InvocationQueue entry construction includes callerTraceContext from input', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/InvocationQueue.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/InvocationQueue.ts'),
     'utf8',
   );
   assert.ok(
@@ -429,9 +429,9 @@ test('F153: start_vote callback passes callerTraceContext to enqueueA2ATargets',
   );
 });
 
-test('F153: invoke-single-cat stores traceFlags in traceContext', () => {
+test('F153: invoke-single-agent stores traceFlags in traceContext', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(src.includes('traceFlags: sc.traceFlags'), 'Should persist traceFlags from spanContext');
@@ -439,7 +439,7 @@ test('F153: invoke-single-cat stores traceFlags in traceContext', () => {
 
 test('F153: QueueProcessor passes callerTraceContext from entry to routeExecution', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/QueueProcessor.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/QueueProcessor.ts'),
     'utf8',
   );
   assert.ok(
@@ -454,12 +454,12 @@ test('F153 behavioral: remote parent context links child route span to caller tr
   otelExporter.reset();
 
   // Simulate: route1 → invocation(A) → [callback post_message] → route2(child of A)
-  const route1Span = otelTracer.startSpan('cat_cafe.route');
+  const route1Span = otelTracer.startSpan('agent_studio.route');
   const route1Ctx = traceApi.setSpan(ctxApi.active(), route1Span);
 
-  const invA = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'opus' } }, route1Ctx);
+  const invA = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'opus' } }, route1Ctx);
 
-  // Capture trace context (simulating what invoke-single-cat stores in InvocationRecord)
+  // Capture trace context (simulating what invoke-single-agent stores in InvocationRecord)
   const callerCtx = invA.spanContext();
   invA.end();
   route1Span.end();
@@ -472,18 +472,18 @@ test('F153 behavioral: remote parent context links child route span to caller tr
     traceFlags: TF.SAMPLED,
     isRemote: true,
   });
-  const route2Span = otelTracer.startSpan('cat_cafe.route', {}, remoteParentCtx);
+  const route2Span = otelTracer.startSpan('agent_studio.route', {}, remoteParentCtx);
   const route2Ctx = traceApiLocal.setSpan(ctxApiLocal.active(), route2Span);
-  const invB = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'sonnet' } }, route2Ctx);
+  const invB = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'sonnet' } }, route2Ctx);
   invB.end();
   route2Span.end();
 
   const spans = otelExporter.getFinishedSpans();
   assert.equal(spans.length, 4);
 
-  const route1 = spans.find((s) => s.name === 'cat_cafe.route' && !s.parentSpanContext);
+  const route1 = spans.find((s) => s.name === 'agent_studio.route' && !s.parentSpanContext);
   const invASpan = spans.find((s) => s.attributes['agent.id'] === 'opus');
-  const route2 = spans.find((s) => s.name === 'cat_cafe.route' && s.parentSpanContext);
+  const route2 = spans.find((s) => s.name === 'agent_studio.route' && s.parentSpanContext);
   const invBSpan = spans.find((s) => s.attributes['agent.id'] === 'sonnet');
 
   assert.ok(route1 && invASpan && route2 && invBSpan, 'All 4 spans should be present');
@@ -514,7 +514,7 @@ test('F153: callback-a2a-trigger imports and uses wrapWithDispatchSpan', () => {
 test('F153 behavioral: wrapWithDispatchSpan creates mention_dispatch as child of caller', async () => {
   otelExporter.reset();
 
-  const callerSpan = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'opus' } });
+  const callerSpan = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'opus' } });
   const callerSc = callerSpan.spanContext();
   callerSpan.end();
 
@@ -528,7 +528,7 @@ test('F153 behavioral: wrapWithDispatchSpan creates mention_dispatch as child of
   assert.notEqual(dispatchCtx.spanId, callerSc.spanId, 'dispatch span has its own spanId');
 
   const spans = otelExporter.getFinishedSpans();
-  const dispatch = spans.find((s) => s.name === 'cat_cafe.mention_dispatch');
+  const dispatch = spans.find((s) => s.name === 'agent_studio.mention_dispatch');
   assert.ok(dispatch, 'mention_dispatch span should be created');
   assert.equal(dispatch.attributes['dispatch.target_count'], 2, 'Should record target count');
   assert.equal(dispatch.attributes['dispatch.source'], 'callback', 'Should mark source as callback');
@@ -539,16 +539,16 @@ test('F153 behavioral: wrapWithDispatchSpan creates mention_dispatch as child of
 
 test('F153 Phase I (F185 deferred): route-serial creates mention_dispatch span in deferred path', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
-  // The deferred branch is the `else if (... && deferA2AEnqueue && !catSignal?.aborted)` block.
-  const deferredIdx = src.indexOf('deferA2AEnqueue && !catSignal?.aborted');
+  // The deferred branch is the `else if (... && deferA2AEnqueue && !agentSignal?.aborted)` block.
+  const deferredIdx = src.indexOf('deferA2AEnqueue && !agentSignal?.aborted');
   assert.ok(deferredIdx > 0, 'Should find the deferred branch guard');
   // After the deferred guard, the same block should create a mention_dispatch span tagged as deferred.
-  const dispatchSpanIdx = src.indexOf("'cat_cafe.mention_dispatch'", deferredIdx);
+  const dispatchSpanIdx = src.indexOf("'agent_studio.mention_dispatch'", deferredIdx);
   const deferredSourceIdx = src.indexOf("'dispatch.source': 'text-scan-deferred'", deferredIdx);
-  assert.ok(dispatchSpanIdx > deferredIdx, 'Deferred branch should create cat_cafe.mention_dispatch span');
+  assert.ok(dispatchSpanIdx > deferredIdx, 'Deferred branch should create agent_studio.mention_dispatch span');
   assert.ok(
     deferredSourceIdx > deferredIdx,
     "Deferred dispatch span should set dispatch.source='text-scan-deferred' (distinct from callback/inline)",
@@ -557,10 +557,10 @@ test('F153 Phase I (F185 deferred): route-serial creates mention_dispatch span i
 
 test('F153 Phase I (F185 deferred): deferred path increments a2aDispatchCount', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
-  const deferredIdx = src.indexOf('deferA2AEnqueue && !catSignal?.aborted');
+  const deferredIdx = src.indexOf('deferA2AEnqueue && !agentSignal?.aborted');
   const counterIdx = src.indexOf('a2aDispatchCount.add', deferredIdx);
   assert.ok(
     counterIdx > deferredIdx,
@@ -570,10 +570,10 @@ test('F153 Phase I (F185 deferred): deferred path increments a2aDispatchCount', 
 
 test('F153 Phase I (F185 deferred): deferA2AEnqueue entry carries callerTraceContext', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
-  const deferredIdx = src.indexOf('deferA2AEnqueue && !catSignal?.aborted');
+  const deferredIdx = src.indexOf('deferA2AEnqueue && !agentSignal?.aborted');
   // After the deferred guard, the enqueue invocation should include callerTraceContext
   // so QueueProcessor reuses it as the parent for the dispatched route.
   const enqueueCallIdx = src.indexOf('deferA2AEnqueue({', deferredIdx);
@@ -587,7 +587,7 @@ test('F153 Phase I (F185 deferred): deferA2AEnqueue entry carries callerTraceCon
 
 test('F153 Phase I (F185 deferred): deferA2AEnqueue entry contract declares callerTraceContext', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-helpers.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-helpers.ts'),
     'utf8',
   );
   // The entry type for deferA2AEnqueue must declare callerTraceContext so callers (route-serial,
@@ -605,15 +605,15 @@ test('F153 Phase I behavioral (F185 deferred): captured ctx parents the dispatch
   // route1 → invocation(A) → mention_dispatch (ended immediately, source=text-scan-deferred)
   //                                           ↘ queue handoff (captured ctx)
   // Later: QueueProcessor → route2 (child of mention_dispatch via remote ctx)
-  const route1 = otelTracer.startSpan('cat_cafe.route');
+  const route1 = otelTracer.startSpan('agent_studio.route');
   const route1Ctx = traceApi.setSpan(ctxApi.active(), route1);
 
-  const invA = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'opus' } }, route1Ctx);
+  const invA = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'opus' } }, route1Ctx);
 
   // Lazy create dispatch span as child of mentioner invocation, then immediately end.
   const invACtx = traceApi.setSpan(ctxApi.active(), invA);
   const dispatchSpan = otelTracer.startSpan(
-    'cat_cafe.mention_dispatch',
+    'agent_studio.mention_dispatch',
     {
       attributes: {
         'agent.id': 'opus',
@@ -639,17 +639,17 @@ test('F153 Phase I behavioral (F185 deferred): captured ctx parents the dispatch
     traceFlags: callerCtx.traceFlags,
     isRemote: true,
   });
-  const route2 = otelTracer.startSpan('cat_cafe.route', {}, remoteParentCtx);
+  const route2 = otelTracer.startSpan('agent_studio.route', {}, remoteParentCtx);
   const route2Ctx = traceApiLocal.setSpan(ctxApiLocal.active(), route2);
-  const invB = otelTracer.startSpan('cat_cafe.invocation', { attributes: { 'agent.id': 'sonnet' } }, route2Ctx);
+  const invB = otelTracer.startSpan('agent_studio.invocation', { attributes: { 'agent.id': 'sonnet' } }, route2Ctx);
   invB.end();
   route2.end();
 
   const spans = otelExporter.getFinishedSpans();
   const dispatch = spans.find(
-    (s) => s.name === 'cat_cafe.mention_dispatch' && s.attributes['dispatch.source'] === 'text-scan-deferred',
+    (s) => s.name === 'agent_studio.mention_dispatch' && s.attributes['dispatch.source'] === 'text-scan-deferred',
   );
-  const route2Span = spans.find((s) => s.name === 'cat_cafe.route' && s.parentSpanContext);
+  const route2Span = spans.find((s) => s.name === 'agent_studio.route' && s.parentSpanContext);
   const invBSpan = spans.find((s) => s.attributes['agent.id'] === 'sonnet');
 
   assert.ok(dispatch, 'deferred dispatch span should be present');

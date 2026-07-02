@@ -86,7 +86,7 @@ declare -F default_redis_storage_key >/dev/null
 declare -F default_redis_data_dir >/dev/null
 declare -F default_redis_backup_dir >/dev/null
 declare -F maybe_quarantine_stale_aof_dir >/dev/null
-declare -F cat_cafe_redis_start_daemon >/dev/null
+declare -F agent_studio_redis_start_daemon >/dev/null
 printf 'ok'
 `,
   );
@@ -96,7 +96,7 @@ printf 'ok'
 
 test('probe_port_with_dev_tcp falls back when timeout is unavailable', async () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-no-timeout-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-no-timeout-'));
   const server = await listenOnLoopback();
 
   try {
@@ -120,7 +120,7 @@ printf 'ok'
 
 test('probe_port_with_nc wraps nc with timeout when timeout is available', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-nc-timeout-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-nc-timeout-'));
   const timeoutLog = join(tempRoot, 'timeout.log');
   const ncLog = join(tempRoot, 'nc.log');
 
@@ -156,7 +156,7 @@ printf 'ok'
 
 test('probe_port_with_nc falls back to bare nc when timeout is unavailable', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-nc-no-timeout-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-nc-no-timeout-'));
   const ncLog = join(tempRoot, 'nc.log');
 
   try {
@@ -185,7 +185,7 @@ printf 'ok'
 
 test('redis_ping wraps redis-cli ping with timeout when timeout is available', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-redis-timeout-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-redis-timeout-'));
   const timeoutLog = join(tempRoot, 'timeout.log');
   const redisLog = join(tempRoot, 'redis.log');
 
@@ -222,7 +222,7 @@ printf 'ok'
 
 test('redis_ping falls back to bare redis-cli when timeout is unavailable', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-redis-no-timeout-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-redis-no-timeout-'));
   const redisLog = join(tempRoot, 'redis.log');
 
   try {
@@ -255,7 +255,7 @@ test(
   { skip: !(commandExists('redis-server') && commandExists('redis-cli')) },
   async () => {
     const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-    const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-rdb-first-start-'));
+    const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-rdb-first-start-'));
     const redisDir = join(tempRoot, 'redis-data');
     mkdirSync(redisDir, { recursive: true });
 
@@ -292,7 +292,7 @@ test(
       for (let i = 0; i < 50 && redisCli('ping').status !== 0; i++) {
         await new Promise((r) => setTimeout(r, 20));
       }
-      assert.equal(redisCli('set', 'cat-cafe:rdb-first-probe', 'survived').status, 0);
+      assert.equal(redisCli('set', 'agent-studio:rdb-first-probe', 'survived').status, 0);
       assert.equal(redisCli('save').status, 0);
       await stopRedis(redisCli, 'save');
       rmSync(join(redisDir, 'appendonlydir'), { recursive: true, force: true });
@@ -305,7 +305,7 @@ test(
 set -eo pipefail
 source "${scriptPath}" --source-only >/dev/null 2>&1
 trap - EXIT INT TERM
-cat_cafe_redis_start_daemon \
+agent_studio_redis_start_daemon \
   --port "${port}" \
   --bind 127.0.0.1 \
   --dir "${redisDir}" \
@@ -319,7 +319,7 @@ cat_cafe_redis_start_daemon \
   --pidfile "${join(redisDir, `redis-${port}.pid`)}" \
   --logfile "${join(redisDir, `redis-${port}.log`)}"
 redis-cli -p "${port}" dbsize
-redis-cli -p "${port}" get cat-cafe:rdb-first-probe
+redis-cli -p "${port}" get agent-studio:rdb-first-probe
 redis-cli -p "${port}" config get appendonly | sed -n '2p'
 redis-cli -p "${port}" shutdown nosave >/dev/null 2>&1 || true
 `,
@@ -358,7 +358,7 @@ test('signal traps clean up and exit with standard signal codes', () => {
 
 test('configure_mcp_server_path sets default path when env is unset', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-default-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-default-'));
   const expectedPath = join(tempRoot, 'packages', 'mcp-server', 'dist', 'index.js');
 
   try {
@@ -368,9 +368,9 @@ test('configure_mcp_server_path sets default path when env is unset', () => {
       scriptPath,
       `
 PROJECT_DIR="${tempRoot}"
-unset CAT_CAFE_MCP_SERVER_PATH
+unset AGENT_STUDIO_MCP_SERVER_PATH
 configure_mcp_server_path >/dev/null
-printf '%s' "$CAT_CAFE_MCP_SERVER_PATH"
+printf '%s' "$AGENT_STUDIO_MCP_SERVER_PATH"
 `,
     );
 
@@ -382,7 +382,7 @@ printf '%s' "$CAT_CAFE_MCP_SERVER_PATH"
 
 test('configure_mcp_server_path uses default path when env is empty string', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-empty-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-empty-'));
   const expectedPath = join(tempRoot, 'packages', 'mcp-server', 'dist', 'index.js');
 
   try {
@@ -392,9 +392,9 @@ test('configure_mcp_server_path uses default path when env is empty string', () 
       scriptPath,
       `
 PROJECT_DIR="${tempRoot}"
-export CAT_CAFE_MCP_SERVER_PATH=""
+export AGENT_STUDIO_MCP_SERVER_PATH=""
 configure_mcp_server_path >/dev/null
-printf '%s' "$CAT_CAFE_MCP_SERVER_PATH"
+printf '%s' "$AGENT_STUDIO_MCP_SERVER_PATH"
 `,
     );
 
@@ -404,16 +404,16 @@ printf '%s' "$CAT_CAFE_MCP_SERVER_PATH"
   }
 });
 
-test('configure_mcp_server_path keeps explicit CAT_CAFE_MCP_SERVER_PATH', () => {
+test('configure_mcp_server_path keeps explicit AGENT_STUDIO_MCP_SERVER_PATH', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
   const explicitPath = '/tmp/custom/mcp-server-entry.js';
 
   const output = runSourceOnlySnippet(
     scriptPath,
     `
-export CAT_CAFE_MCP_SERVER_PATH="${explicitPath}"
+export AGENT_STUDIO_MCP_SERVER_PATH="${explicitPath}"
 configure_mcp_server_path >/dev/null
-printf '%s' "$CAT_CAFE_MCP_SERVER_PATH"
+printf '%s' "$AGENT_STUDIO_MCP_SERVER_PATH"
 `,
   );
 
@@ -422,7 +422,7 @@ printf '%s' "$CAT_CAFE_MCP_SERVER_PATH"
 
 test('ensure_api_native_addons rebuilds better-sqlite3 after Node ABI drift', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-native-rebuild-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-native-rebuild-'));
   const binDir = join(tempRoot, 'bin');
   const apiDir = join(tempRoot, 'packages', 'api');
   const nodeProbeCount = join(tempRoot, 'node-probe-count');
@@ -431,7 +431,7 @@ test('ensure_api_native_addons rebuilds better-sqlite3 after Node ABI drift', ()
   try {
     mkdirSync(binDir, { recursive: true });
     mkdirSync(apiDir, { recursive: true });
-    writeFileSync(join(apiDir, 'package.json'), '{"name":"@cat-cafe/api"}\n');
+    writeFileSync(join(apiDir, 'package.json'), '{"name":"@agent-studio/api"}\n');
     writeFileSync(
       join(binDir, 'node'),
       `#!/bin/bash
@@ -441,7 +441,7 @@ if [ "\${1:-}" = "-e" ]; then
     *) exit 2 ;;
   esac
   count=0
-  [ -f "${nodeProbeCount}" ] && count="$(cat "${nodeProbeCount}")"
+  [ -f "${nodeProbeCount}" ] && count="$(agent "${nodeProbeCount}")"
   count=$((count + 1))
   printf '%s\\n' "$count" > "${nodeProbeCount}"
   [ "$count" -ge 2 ]
@@ -520,7 +520,7 @@ test('.env.local overrides same-name keys from .env (#603)', () => {
       ],
       {
         encoding: 'utf8',
-        env: baseShellEnv({ CAT_CAFE_RESPECT_DOTENV_PORTS: '1' }),
+        env: baseShellEnv({ AGENT_STUDIO_RESPECT_DOTENV_PORTS: '1' }),
       },
     );
 
@@ -572,7 +572,7 @@ test('.env.local beats CLI env in respect-dotenv-ports mode (#603)', () => {
       ],
       {
         encoding: 'utf8',
-        env: baseShellEnv({ FRONTEND_PORT: '3099', CAT_CAFE_RESPECT_DOTENV_PORTS: '1' }),
+        env: baseShellEnv({ FRONTEND_PORT: '3099', AGENT_STUDIO_RESPECT_DOTENV_PORTS: '1' }),
       },
     );
 
@@ -587,7 +587,7 @@ test('.env.local can activate respect-dotenv-ports mode (#603)', () => {
   const tmp = createTempProject();
   try {
     writeFileSync(join(tmp, '.env'), 'FRONTEND_PORT=3003\n');
-    writeFileSync(join(tmp, '.env.local'), 'CAT_CAFE_RESPECT_DOTENV_PORTS=1\nFRONTEND_PORT=3013\n');
+    writeFileSync(join(tmp, '.env.local'), 'AGENT_STUDIO_RESPECT_DOTENV_PORTS=1\nFRONTEND_PORT=3013\n');
     const scriptPath = join(tmp, 'scripts', 'start-dev.sh');
 
     const result = spawnSync(
@@ -612,18 +612,18 @@ test('.env.local can activate respect-dotenv-ports mode (#603)', () => {
 test('global sidecar owner marker from wrapper env beats dotenv values', () => {
   const tmp = createTempProject();
   try {
-    writeFileSync(join(tmp, '.env.local'), 'CAT_CAFE_PROVISION_GLOBAL_SIDECAR=0\n');
+    writeFileSync(join(tmp, '.env.local'), 'AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=0\n');
     const scriptPath = join(tmp, 'scripts', 'start-dev.sh');
 
     const result = spawnSync(
       'bash',
       [
         '-lc',
-        `set -e\nsource "${scriptPath}" --source-only >/dev/null 2>&1\ntrap - EXIT INT TERM\nprintf '%s' "$CAT_CAFE_PROVISION_GLOBAL_SIDECAR"`,
+        `set -e\nsource "${scriptPath}" --source-only >/dev/null 2>&1\ntrap - EXIT INT TERM\nprintf '%s' "$AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR"`,
       ],
       {
         encoding: 'utf8',
-        env: baseShellEnv({ CAT_CAFE_PROVISION_GLOBAL_SIDECAR: '1' }),
+        env: baseShellEnv({ AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR: '1' }),
       },
     );
 
@@ -637,14 +637,14 @@ test('global sidecar owner marker from wrapper env beats dotenv values', () => {
 test('dotenv cannot grant global sidecar ownership without wrapper env', () => {
   const tmp = createTempProject();
   try {
-    writeFileSync(join(tmp, '.env.local'), 'CAT_CAFE_PROVISION_GLOBAL_SIDECAR=1\n');
+    writeFileSync(join(tmp, '.env.local'), 'AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=1\n');
     const scriptPath = join(tmp, 'scripts', 'start-dev.sh');
 
     const result = spawnSync(
       'bash',
       [
         '-lc',
-        `set -e\nsource "${scriptPath}" --source-only >/dev/null 2>&1\ntrap - EXIT INT TERM\nprintf '%s' "\${CAT_CAFE_PROVISION_GLOBAL_SIDECAR-unset}"`,
+        `set -e\nsource "${scriptPath}" --source-only >/dev/null 2>&1\ntrap - EXIT INT TERM\nprintf '%s' "\${AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR-unset}"`,
       ],
       {
         encoding: 'utf8',
@@ -738,11 +738,11 @@ test('explicit PREVIEW_GATEWAY_PORT override survives project .env during direct
 
 test('direct command mode can prefer current .env ports over ambient shell ports', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-dotenv-ports-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-dotenv-ports-'));
   const tempScriptPath = join(tempRoot, 'scripts', 'start-dev.sh');
   const tempOverridesPath = join(tempRoot, 'scripts', 'download-source-overrides.sh');
   const baseEnv = baseShellEnv({
-    CAT_CAFE_RESPECT_DOTENV_PORTS: '1',
+    AGENT_STUDIO_RESPECT_DOTENV_PORTS: '1',
   });
 
   try {
@@ -780,7 +780,7 @@ test('direct command mode can prefer current .env ports over ambient shell ports
 
 test('raw dev entry remaps setup-style Redis 6399 defaults to dev Redis 6398 (IPv4 normalization)', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-redis-dev-default-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-redis-dev-default-'));
   const tempScriptPath = join(tempRoot, 'scripts', 'start-dev.sh');
   const tempOverridesPath = join(tempRoot, 'scripts', 'download-source-overrides.sh');
 
@@ -810,7 +810,7 @@ test('raw dev entry remaps setup-style Redis 6399 defaults to dev Redis 6398 (IP
 
 test('respect-dotenv mode keeps explicit Redis 6399 defaults intact for wrappers', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-redis-dotenv-keep-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-redis-dotenv-keep-'));
   const tempScriptPath = join(tempRoot, 'scripts', 'start-dev.sh');
   const tempOverridesPath = join(tempRoot, 'scripts', 'download-source-overrides.sh');
 
@@ -828,7 +828,7 @@ test('respect-dotenv mode keeps explicit Redis 6399 defaults intact for wrappers
         cwd: tempRoot,
         encoding: 'utf8',
         env: baseShellEnv({
-          CAT_CAFE_RESPECT_DOTENV_PORTS: '1',
+          AGENT_STUDIO_RESPECT_DOTENV_PORTS: '1',
         }),
       },
     );
@@ -842,7 +842,7 @@ test('respect-dotenv mode keeps explicit Redis 6399 defaults intact for wrappers
 
 test('redis port override also recomputes isolated redis dirs', () => {
   const tmp = createTempProject();
-  const tempHome = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-redis-override-'));
+  const tempHome = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-redis-override-'));
 
   try {
     const scriptPath = join(tmp, 'scripts', 'start-dev.sh');
@@ -864,7 +864,7 @@ test('redis port override also recomputes isolated redis dirs', () => {
     assert.equal(result.status, 0, `snippet failed\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
     assert.equal(
       result.stdout.trim(),
-      ['dev-6409', `${tempHome}/.cat-cafe/redis-dev-6409`, `${tempHome}/.cat-cafe/redis-backups/dev-6409`].join('|'),
+      ['dev-6409', `${tempHome}/.agent-studio/redis-dev-6409`, `${tempHome}/.agent-studio/redis-backups/dev-6409`].join('|'),
     );
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -874,7 +874,7 @@ test('redis port override also recomputes isolated redis dirs', () => {
 
 test('redis snapshot archive failure warns and does not abort startup flow', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-archive-warn-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-archive-warn-'));
   const dataDir = join(tempRoot, 'data');
   const backupDir = join(tempRoot, 'backup');
 
@@ -904,7 +904,7 @@ test('redis snapshot archive failure warns and does not abort startup flow', () 
 
 test('stale AOF guard quarantines tiny old appendonlydir before cold start', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-stale-aof-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-stale-aof-'));
   const dataDir = join(tempRoot, 'data');
   const backupDir = join(tempRoot, 'backup');
 
@@ -940,7 +940,7 @@ fi
 
 test('stale AOF guard keeps appendonlydir when base size is proportional to dump', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-healthy-aof-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-healthy-aof-'));
   const dataDir = join(tempRoot, 'data');
   const backupDir = join(tempRoot, 'backup');
 
@@ -976,7 +976,7 @@ fi
 
 test('stale AOF guard quarantines tiny base even when incr AOF exists', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-stale-aof-incr-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-stale-aof-incr-'));
   const dataDir = join(tempRoot, 'data');
   const backupDir = join(tempRoot, 'backup');
 
@@ -1017,7 +1017,7 @@ test('manual mirror args map to npm, pip, and HuggingFace environment overrides'
   const output = runSourceOnlySnippet(
     scriptPath,
     `
-unset CAT_CAFE_NPM_REGISTRY CAT_CAFE_PIP_INDEX_URL CAT_CAFE_PIP_EXTRA_INDEX_URL CAT_CAFE_HF_ENDPOINT
+unset AGENT_STUDIO_NPM_REGISTRY AGENT_STUDIO_PIP_INDEX_URL AGENT_STUDIO_PIP_EXTRA_INDEX_URL AGENT_STUDIO_HF_ENDPOINT
 unset NPM_CONFIG_REGISTRY PIP_INDEX_URL PIP_EXTRA_INDEX_URL HF_ENDPOINT
 parse_manual_download_source_arg '--npm-registry=https://npm.mirror.example'
 parse_manual_download_source_arg '--pip-index-url=https://pip.mirror.example/simple'
@@ -1025,10 +1025,10 @@ parse_manual_download_source_arg '--pip-extra-index-url=https://pip.extra.exampl
 parse_manual_download_source_arg '--hf-endpoint=https://hf.mirror.example'
 apply_manual_download_source_overrides
 printf '%s|%s|%s|%s|%s|%s|%s|%s' \
-  "$CAT_CAFE_NPM_REGISTRY" "$NPM_CONFIG_REGISTRY" \
-  "$CAT_CAFE_PIP_INDEX_URL" "$PIP_INDEX_URL" \
-  "$CAT_CAFE_PIP_EXTRA_INDEX_URL" "$PIP_EXTRA_INDEX_URL" \
-  "$CAT_CAFE_HF_ENDPOINT" "$HF_ENDPOINT"
+  "$AGENT_STUDIO_NPM_REGISTRY" "$NPM_CONFIG_REGISTRY" \
+  "$AGENT_STUDIO_PIP_INDEX_URL" "$PIP_INDEX_URL" \
+  "$AGENT_STUDIO_PIP_EXTRA_INDEX_URL" "$PIP_EXTRA_INDEX_URL" \
+  "$AGENT_STUDIO_HF_ENDPOINT" "$HF_ENDPOINT"
 `,
   );
 
@@ -1091,7 +1091,7 @@ test('wait_for_port_or_exit falls back when lsof probe fails but the port is act
     `
 tmp_dir=$(mktemp -d)
 trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; rm -rf "$tmp_dir"' RETURN
-cat > "$tmp_dir/server.js" <<'EOF'
+agent > "$tmp_dir/server.js" <<'EOF'
 const net = require('node:net');
 const server = net.createServer((socket) => {
   socket.on('error', () => {});
@@ -1176,7 +1176,7 @@ test('api_launch_command uses exec so wait tracks the long-lived server process'
   const output = runSourceOnlySnippet(
     scriptPath,
     `
-CAT_CAFE_DIRECT_NO_WATCH=1
+AGENT_STUDIO_DIRECT_NO_WATCH=1
 PROD_WEB=true
 printf '%s' "$(api_launch_command)"
 `,
@@ -1190,7 +1190,7 @@ test('api_launch_command routes multiple env assignments through env before pnpm
   const output = runSourceOnlySnippet(
     scriptPath,
     `
-CAT_CAFE_DIRECT_NO_WATCH=1
+AGENT_STUDIO_DIRECT_NO_WATCH=1
 PROD_WEB=true
 DEBUG_MODE=true
 printf '%s' "$(api_launch_command)"
@@ -1206,7 +1206,7 @@ test('api_launch_command output is actually executable: pnpm gets invoked with N
   // name. This test eval()s the command in a bash sandbox with a pnpm shim on
   // PATH and asserts the shim actually ran with NODE_ENV=production.
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-real-exec-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-real-exec-'));
   const fakeApiDir = join(tempRoot, 'packages', 'api');
   const shimDir = join(tempRoot, 'bin');
   const capturePath = join(tempRoot, 'captured.txt');
@@ -1230,7 +1230,7 @@ test('api_launch_command output is actually executable: pnpm gets invoked with N
         `set -e
 source "${scriptPath}" --source-only >/dev/null 2>&1
 trap - EXIT INT TERM
-CAT_CAFE_DIRECT_NO_WATCH=1
+AGENT_STUDIO_DIRECT_NO_WATCH=1
 PROD_WEB=true
 cmd=$(api_launch_command)
 cd "${tempRoot}"
@@ -1291,7 +1291,7 @@ printf '%s' "$(frontend_launch_command)"
 
 test('frontend_launch_command dev mode overrides inherited production NODE_ENV', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-frontend-node-env-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-frontend-node-env-'));
   const fakeWebDir = join(tempRoot, 'packages', 'web');
   const shimDir = join(tempRoot, 'bin');
   const capturePath = join(tempRoot, 'captured.txt');
@@ -1346,7 +1346,7 @@ eval "$cmd"`,
 
 test('web_production_build_ready requires BUILD_ID instead of only .next directory', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-start-dev-web-build-'));
+  const tempRoot = mkdtempSync(join(tmpdir(), 'agent-studio-start-dev-web-build-'));
 
   try {
     mkdirSync(join(tempRoot, 'packages', 'web', '.next'), { recursive: true });
@@ -1391,7 +1391,7 @@ printf 'survived'
 
 test('custom Redis port gets isolated default data and backup dirs', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempHome = mkdtempSync(join(tmpdir(), 'cat-cafe-redis-home-'));
+  const tempHome = mkdtempSync(join(tmpdir(), 'agent-studio-redis-home-'));
 
   try {
     const output = runSourceOnlySnippet(
@@ -1409,7 +1409,7 @@ printf '%s|%s|%s' \
 
     assert.equal(
       output,
-      ['dev-6389', `${tempHome}/.cat-cafe/redis-dev-6389`, `${tempHome}/.cat-cafe/redis-backups/dev-6389`].join('|'),
+      ['dev-6389', `${tempHome}/.agent-studio/redis-dev-6389`, `${tempHome}/.agent-studio/redis-backups/dev-6389`].join('|'),
     );
   } finally {
     rmSync(tempHome, { recursive: true, force: true });
@@ -1418,7 +1418,7 @@ printf '%s|%s|%s' \
 
 test('default Redis port keeps legacy data and backup dir names', () => {
   const scriptPath = resolve(process.cwd(), '../../scripts/start-dev.sh');
-  const tempHome = mkdtempSync(join(tmpdir(), 'cat-cafe-redis-home-'));
+  const tempHome = mkdtempSync(join(tmpdir(), 'agent-studio-redis-home-'));
 
   try {
     const output = runSourceOnlySnippet(
@@ -1436,7 +1436,7 @@ printf '%s|%s|%s' \
 
     assert.equal(
       output,
-      ['dev', `${tempHome}/.cat-cafe/redis-dev`, `${tempHome}/.cat-cafe/redis-backups/dev`].join('|'),
+      ['dev', `${tempHome}/.agent-studio/redis-dev`, `${tempHome}/.agent-studio/redis-backups/dev`].join('|'),
     );
   } finally {
     rmSync(tempHome, { recursive: true, force: true });

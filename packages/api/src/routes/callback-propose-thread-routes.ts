@@ -1,24 +1,24 @@
 /**
- * F128 Cat-side propose-thread callback route.
+ * F128 Agent-side propose-thread callback route.
  *
  * POST /api/callbacks/propose-thread
- *   Cat-auth. Creates a Proposal (status=pending); does NOT create a thread.
+ *   Agent-auth. Creates a Proposal (status=pending); does NOT create a thread.
  *   Idempotent via clientRequestId.
  *
  * The companion approve/reject endpoints are user-authenticated and live in
  * proposal-routes.ts.
  */
 
-import type { CatId, ThreadProposal } from '@cat-cafe/shared';
-import { catIdSchema, generateProposalId } from '@cat-cafe/shared';
+import type { AgentId, ThreadProposal } from '@agent-studio/shared';
+import { agentIdSchema, generateProposalId } from '@agent-studio/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IProposalStore } from '../domains/cats/services/stores/ports/ProposalStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IProposalStore } from '../domains/agents/services/stores/ports/ProposalStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
-import { normalizeCatIdMentionsInText } from '../utils/cat-mention-handle.js';
+import { normalizeAgentIdMentionsInText } from '../utils/agent-mention-handle.js';
 import { validateProjectPath } from '../utils/project-path.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
 import { buildProposalCardBlock } from './proposal-card-block.js';
@@ -26,7 +26,7 @@ import { buildProposalCardBlock } from './proposal-card-block.js';
 const proposeThreadCallbackSchema = z.object({
   title: z.string().trim().min(1).max(200),
   reason: z.string().trim().min(1).max(1000),
-  preferredCats: z.array(catIdSchema()).max(10).optional(),
+  preferredAgents: z.array(agentIdSchema()).max(10).optional(),
   initialMessage: z.string().max(4000).optional(),
   // F128 Phase AA (AC-AA1): reporting contract. Omitted → default final-only (supersedes Phase Y AC-Y6 none).
   reportingMode: z.enum(['none', 'final-only', 'state-transitions', 'blocking-ack']).optional(),
@@ -62,7 +62,7 @@ export function registerCallbackProposeThreadRoutes(app: FastifyInstance, deps: 
     const {
       title,
       reason,
-      preferredCats,
+      preferredAgents,
       initialMessage: rawInitialMessage,
       reportingMode,
       projectPath: explicitProjectPath,
@@ -71,14 +71,14 @@ export function registerCallbackProposeThreadRoutes(app: FastifyInstance, deps: 
     } = parsed.data;
     const invocationId = record.invocationId;
 
-    // F128: cats sometimes paste raw catIds (`@cat-rcs85pvn`) from
-    // `cat_cafe_get_thread_cats` output into `initialMessage` instead of the
-    // stable handle (`@砚砚` / `@opus46`). Raw catIds aren't in the router's
+    // F128: agents sometimes paste raw agentIds (`@agent-rcs85pvn`) from
+    // `agent_studio_get_thread_agents` output into `initialMessage` instead of the
+    // stable handle (`@砚砚` / `@opus46`). Raw agentIds aren't in the router's
     // mentionPatterns, so downstream `router.parseAllMentions` won't see them
-    // as mentions — dispatch then walks `preferredCats` in the wrong order.
+    // as mentions — dispatch then walks `preferredAgents` in the wrong order.
     // Normalize at the propose boundary so the persisted card text matches
-    // how the cat would have written @mentions in the same thread.
-    const initialMessage = rawInitialMessage ? normalizeCatIdMentionsInText(rawInitialMessage) : rawInitialMessage;
+    // how the agent would have written @mentions in the same thread.
+    const initialMessage = rawInitialMessage ? normalizeAgentIdMentionsInText(rawInitialMessage) : rawInitialMessage;
 
     if (!(await registry.isLatest(invocationId))) {
       return { status: 'stale_ignored' };
@@ -144,7 +144,7 @@ export function registerCallbackProposeThreadRoutes(app: FastifyInstance, deps: 
 
     // F128: resolve the child thread's project ownership (the cwd/runtime-sanctuary bug's
     // root cause was child threads inheriting a `default` projectPath). Fail loud on an
-    // invalid explicit path — never silently fall back to source/default, or a cat that
+    // invalid explicit path — never silently fall back to source/default, or a agent that
     // thinks it pinned `clowder-ai` would land in `default` (砚砚 review push-back #1).
     let resolvedProjectPath = parentThread.projectPath; // omitted → inherit effective parent thread
     if (explicitProjectPath !== undefined) {
@@ -212,11 +212,11 @@ export function registerCallbackProposeThreadRoutes(app: FastifyInstance, deps: 
         proposalId,
         sourceThreadId: record.threadId,
         sourceInvocationId: invocationId,
-        sourceCatId: record.catId,
+        sourceAgentId: record.agentId,
         title,
         reason,
         parentThreadId: resolvedParentThreadId,
-        preferredCats: (preferredCats ?? []) as CatId[],
+        preferredAgents: (preferredAgents ?? []) as AgentId[],
         projectPath: resolvedProjectPath,
         createdBy: record.userId,
         ...(initialMessage ? { initialMessage } : {}),
@@ -245,7 +245,7 @@ export function registerCallbackProposeThreadRoutes(app: FastifyInstance, deps: 
     try {
       stored = await messageStore.append({
         userId: record.userId,
-        catId: record.catId,
+        agentId: record.agentId,
         content: `提议新建 thread：${title}`,
         mentions: [],
         timestamp: Date.now(),
@@ -283,8 +283,8 @@ export function registerCallbackProposeThreadRoutes(app: FastifyInstance, deps: 
       threadId: record.threadId,
       message: {
         id: stored.id,
-        type: 'cat',
-        catId: record.catId,
+        type: 'agent',
+        agentId: record.agentId,
         content: stored.content,
         timestamp: stored.timestamp,
         extra: stored.extra,

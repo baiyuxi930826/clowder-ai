@@ -6,9 +6,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { InvocationTracker } from '../dist/domains/cats/services/agents/invocation/InvocationTracker.js';
-import { InvocationRecordStore } from '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
+import { InvocationTracker } from '../dist/domains/agents/services/agents/invocation/InvocationTracker.js';
+import { InvocationRecordStore } from '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
 import { invocationsRoutes } from '../dist/routes/invocations.js';
 
 /** Stub AgentRouter: routeExecution yields one text message then returns */
@@ -19,10 +19,10 @@ function createMockRouter(options = {}) {
       if (shouldThrow) {
         throw new Error('Agent execution failed');
       }
-      yield { type: 'text', catId: 'opus', content: 'retry response', timestamp: Date.now() };
+      yield { type: 'text', agentId: 'opus', content: 'retry response', timestamp: Date.now() };
     },
     resolveTargetsAndIntent: async () => ({
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: { intent: 'execute', explicit: false, promptTags: [] },
     }),
     ackCollectedCursors: async () => {},
@@ -59,8 +59,8 @@ async function setupRetryScenario(routerOverride, trackerOverride) {
   // Pre-populate: store a user message and create a failed invocation record
   const storedMsg = messageStore.append({
     userId: 'user-1',
-    catId: null,
-    content: '@布偶猫 hello retry',
+    agentId: null,
+    content: '@Lead Architect hello retry',
     mentions: ['opus'],
     timestamp: Date.now(),
     threadId: 'thread-1',
@@ -69,7 +69,7 @@ async function setupRetryScenario(routerOverride, trackerOverride) {
   const createResult = invocationRecordStore.create({
     threadId: 'thread-1',
     userId: 'user-1',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     idempotencyKey: 'key-retry-1',
   });
@@ -117,11 +117,11 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     assert.equal(record.status, 'succeeded');
   });
 
-  it('cloud-#7: retry passes signalForCat (startAll caller parity — per-cat cancel observable)', async () => {
-    // After the batchController split, controller.signal is the batch gate; a single-cat cancel
-    // aborts only that cat's slot controller. The retry path must pass signalForCat so the route
-    // observes per-cat signals (mirrors messages.ts / QueueProcessor), else a Stop on one cat of a
-    // retried multi-cat invocation is ignored until cancel-all.
+  it('cloud-#7: retry passes signalForAgent (startAll caller parity — per-agent cancel observable)', async () => {
+    // After the batchController split, controller.signal is the batch gate; a single-agent cancel
+    // aborts only that agent's slot controller. The retry path must pass signalForAgent so the route
+    // observes per-agent signals (mirrors messages.ts / QueueProcessor), else a Stop on one agent of a
+    // retried multi-agent invocation is ignored until cancel-all.
     let capturedOpts = null;
     const router = createMockRouter();
     const origRoute = router.routeExecution;
@@ -136,18 +136,18 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     await new Promise((r) => setTimeout(r, 100));
 
     assert.ok(capturedOpts, 'routeExecution was invoked');
-    assert.equal(typeof capturedOpts.signalForCat, 'function', 'retry path passes signalForCat (cloud #7)');
+    assert.equal(typeof capturedOpts.signalForAgent, 'function', 'retry path passes signalForAgent (cloud #7)');
   });
 
-  it('cloud-#7: retry resolves canceled (not succeeded) when the target cat is cancelled mid-run', async () => {
-    // A single-cat cancel no longer aborts the batch gate, so the retry path must use the aggregate
-    // resolveFinalStatus (per-cat tombstones) — otherwise a user_cancel is wrongly marked succeeded.
+  it('cloud-#7: retry resolves canceled (not succeeded) when the target agent is cancelled mid-run', async () => {
+    // A single-agent cancel no longer aborts the batch gate, so the retry path must use the aggregate
+    // resolveFinalStatus (per-agent tombstones) — otherwise a user_cancel is wrongly marked succeeded.
     const tracker = new InvocationTracker();
     const router = createMockRouter();
     router.routeExecution = async function* (_userId, _msg, threadId, _userMsgId, _cats, _intent, _opts) {
-      // simulate user clicking Stop on opus mid-run (single-cat cancel, NOT cancelAll)
+      // simulate user clicking Stop on opus mid-run (single-agent cancel, NOT cancelAll)
       tracker.cancel(threadId, 'opus', undefined, 'user_cancel');
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     };
     const { app, invocationRecordStore, invocationId } = await setupRetryScenario(router, tracker);
 
@@ -159,7 +159,7 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     assert.equal(
       record.status,
       'canceled',
-      'single-cat cancel → canceled via resolveFinalStatus, not succeeded (cloud #7)',
+      'single-agent cancel → canceled via resolveFinalStatus, not succeeded (cloud #7)',
     );
   });
 
@@ -172,8 +172,8 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
 
     const storedMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
-      content: '@布偶猫 queued msg',
+      agentId: null,
+      content: '@Lead Architect queued msg',
       mentions: ['opus'],
       timestamp: Date.now(),
       threadId: 'thread-q',
@@ -182,7 +182,7 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-q',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'key-q',
     });
@@ -222,10 +222,10 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     const slowRouter = {
       routeExecution: async function* () {
         await new Promise((r) => setTimeout(r, 150));
-        yield { type: 'text', catId: 'opus', content: 'slow retry', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'slow retry', timestamp: Date.now() };
       },
       resolveTargetsAndIntent: async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute', explicit: false, promptTags: [] },
       }),
       ackCollectedCursors: async () => {},
@@ -233,8 +233,8 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
 
     const storedMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
-      content: '@布偶猫 retry race',
+      agentId: null,
+      content: '@Lead Architect retry race',
       mentions: ['opus'],
       timestamp: Date.now(),
       threadId: 'thread-race',
@@ -243,7 +243,7 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-race',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'key-race',
     });
@@ -326,7 +326,7 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-null',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'key-null',
     });
@@ -359,10 +359,10 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     // the state machine guard blocks succeeded→failed, leaving record as succeeded.
     const ackFailRouter = {
       routeExecution: async function* (_u, _m, _t, _mid, _cats, _intent, _opts) {
-        yield { type: 'text', catId: 'opus', content: 'ok', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'ok', timestamp: Date.now() };
       },
       resolveTargetsAndIntent: async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute', explicit: false, promptTags: [] },
       }),
       ackCollectedCursors: async () => {
@@ -394,7 +394,7 @@ describe('POST /api/invocations/:id/retry (ADR-008 S2)', () => {
     const createResult = invocationRecordStore.create({
       threadId: 'thread-prestart',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'key-prestart',
     });
@@ -486,7 +486,7 @@ describe('MessageStore.getById()', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'test message',
       mentions: [],
       timestamp: Date.now(),

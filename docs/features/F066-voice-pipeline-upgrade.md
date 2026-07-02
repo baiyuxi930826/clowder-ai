@@ -45,13 +45,13 @@ F034 建立了完整的 TTS 架构（ITtsProvider + TtsRegistry + VoiceBlockSynt
 
 3. **声线试听脚本 + 声线选择**
    - 新建 `scripts/tts-voice-audition.py`：传 voice name + 中文文本 → 生成 wav
-   - operator试听所有 `zm_*` 声线，为每只猫选定声线
+   - operator试听所有 `zm_*` 声线，为每个智能体选定声线
    - 三只猫的声线期望描述（供operator参考）：
      - **Ragdoll** (Ragdoll)：偏低沉温暖，语速略慢 (0.95)，"安静讲故事"
      - **Maine Coon** (Maine Coon)：清朗干脆，语速标准 (1.0)，"认真审稿的编辑"
      - **Siamese** (Siamese)：明快年轻，语速略快 (1.05)，"灵感停不下来的设计师"
 
-4. **cat-voices.ts 声线更新**
+4. **agent-voices.ts 声线更新**
    - operator试听拍板后，更新 Kokoro voice name
    - edge-tts voice name 保留为注释（回退参考）
 
@@ -150,7 +150,7 @@ TTS 服务可能因瞬时不可用（OOM / 模型重载 / 请求竞争）导致�
 | Phase 1 首发模型 | Kokoro-82M / Qwen3-TTS / CosyVoice3 | **Qwen3-TTS 1.7B Base clone**（Kokoro 质量不可接受→Qwen3 VoiceDesign 不稳定→GPT-SoVITS 英文弱→Base clone + ref_audio 锚定声线最终胜出） | operator (2026-03-09) |
 | 升级路径 | 一步到位 / 渐进 | **渐进**：Qwen3 1.7B → 补 stream_synthesize + chunker → CosyVoice3(可选上限) | Ragdoll+GPT-5.4 |
 | Python TTS 替换策略 | 写死替换 / Adapter 模式 | **Adapter 模式**：`TtsAdapter` 抽象 + env var 切换 provider | operator (2026-03-05) |
-| 声线选择流程 | 猫猫自选 / operator选 | **猫猫出期望描述 → operator试听拍板**（猫听不到声音） | operator (2026-03-05) |
+| 声线选择流程 | 智能体自选 / operator选 | **智能体出期望描述 → operator试听拍板**（猫听不到声音） | operator (2026-03-05) |
 | Phase 2 流式协议 | WebSocket / SSE | **待定**（Phase 2 plan 时决策） | — |
 | Feature 归属 | 并入 F054 / 并入 F034 / 独立 | **独立 F066**（范围自成体系，F034 已 done） | operator (2026-03-05) |
 | Ragdoll声线方案 | Qwen3 VoiceDesign / GPT-SoVITS / Qwen3 Base clone | **Qwen3-TTS Base clone + 流浪者 v2 ref audio** — clone 模式 + instruct 叠加解决一切 | operator (2026-03-09) |
@@ -192,7 +192,7 @@ TTS 服务可能因瞬时不可用（OOM / 模型重载 / 请求竞争）导致�
 
 ### E 型统一方案（最终决策）🎉
 
-| 猫猫 | 引擎 | 角色参考 | 参考音频 | instruct |
+| 智能体 | 引擎 | 角色参考 | 参考音频 | instruct |
 |------|------|---------|---------|----------|
 | **Ragdoll** | Qwen3 Base clone | 流浪者 v2 | `vo_wanderer_dialog_greetingMorning.wav` | 调皮狡黠、得意戏弄 |
 | **Maine Coon** | Qwen3 Base clone | 魈 v2 | `vo_xiao_dialog_close2.wav` | 傲娇冰山、严厉关心 |
@@ -211,7 +211,7 @@ TTS 服务可能因瞬时不可用（OOM / 模型重载 / 请求竞争）导致�
 - [x] clone API 调研（`ref_audio` + `ref_text` + `instruct` 三参数）
 - [x] 试听脚本：`scripts/tts-qwen3-clone-audition.py`
 - [x] 全量试听（9 preset × 5 texts = 45 wav）→ operator拍板通过！
-- [x] 声线配置固化到 `cat-voices.ts` — PR #333 合入 main (f27b827d)
+- [x] 声线配置固化到 `agent-voices.ts` — PR #333 合入 main (f27b827d)
 - [x] Siamese Qwen3 VoiceDesign `shuo_hinata` → clone 模式迁移完成（全部统一 Base clone）
 
 ## Phase 1 交付物（2026-03-09 合入 main）
@@ -220,8 +220,8 @@ TTS 服务可能因瞬时不可用（OOM / 模型重载 / 请求竞争）导致�
 |--------|-----------|------|
 | TtsAdapter ABC + MlxAudio/EdgeTts 实现 | PR #234 (2026-03-07) | Python TTS 服务 Adapter 化重构 |
 | Qwen3-TTS Base clone Adapter | PR #333 (2026-03-09) | `Qwen3CloneAdapter` + ref_audio/ref_text/instruct 全链路 |
-| VoiceBlockSynthesizer clone passthrough | PR #333 | clone 参数从 cat-voices → synthesize() 全链路透传 |
-| cat-voices.ts E 型统一配置 | PR #333 | 三猫声线：流浪者/魈/班尼特 + Kokoro 兼容 voice ID |
+| VoiceBlockSynthesizer clone passthrough | PR #333 | clone 参数从 agent-voices → synthesize() 全链路透传 |
+| agent-voices.ts E 型统一配置 | PR #333 | 三猫声线：流浪者/魈/班尼特 + Kokoro 兼容 voice ID |
 | Clone-aware timeout (30s→120s) | e57d81ae | 长文本 clone 合成防超时 |
 | Maine Coon R1→R3 review + remote review | PR #333 | 5 findings (3P1+1P2) 全部修复 |
 
@@ -240,7 +240,7 @@ TTS 服务可能因瞬时不可用（OOM / 模型重载 / 请求竞争）导致�
 ### 坑 3: GPT-SoVITS 英文处理是结构性缺陷
 - **现象**：81 个 wav 中，所有含英文的文本都出现乱码/断裂
 - **根因**：GPT-SoVITS 以中文/日文为主训练，英文 phonemizer 基本不可用
-- **教训**：Cat Café 内容中英混杂频率高（代码术语、猫名等），GPT-SoVITS 不适合做在线引擎。降级为离线声库工具
+- **教训**：Agent Studio 内容中英混杂频率高（代码术语、猫名等），GPT-SoVITS 不适合做在线引擎。降级为离线声库工具
 
 ### 坑 4: Clone 合成超时导致语音降级
 - **现象**：长文本（~200 字"坏猫计划"）发送后显示 `🔇 语音合成失败`
@@ -252,17 +252,17 @@ TTS 服务可能因瞬时不可用（OOM / 模型重载 / 请求竞争）导致�
 - **现象**：`wanderer`/`xiao`/`bennett` 作为 voice ID 时 Kokoro 报错，clone 模式也可能受影响
 - **根因**：这些是"化妆品名"（cosmetic names），Kokoro 合法 voice ID 是 `zm_*` 系列。虽然 clone 模式用 ref_audio 覆盖声线，但 voice 参数仍需合法
 - **修复**：所有猫统一恢复为 `zm_yunjian`（Kokoro 兼容 ID）
-- **教训**：voice ID 是模型层面的标识符，不是用户友好名。cat-voices.ts 的 `voice` 字段必须用模型认可的值
+- **教训**：voice ID 是模型层面的标识符，不是用户友好名。agent-voices.ts 的 `voice` 字段必须用模型认可的值
 
 ### 坑 6: VoiceBlockSynthesizer 未透传 clone 参数
 - **现象**：通过 `/api/tts/speech` 直接调用可以 clone，但语音消息气泡（Route A/B）不 clone
 - **根因**：`VoiceBlockSynthesizer.synthesize()` 只传了 `text/voice/langCode/speed/format`，clone 参数（refAudio/refText/instruct/temperature）被丢弃
-- **修复**：从 `getCatVoice()` 提取 clone 字段 → 透传到 `provider.synthesize()` + 加入 cache hash
+- **修复**：从 `getAgentVoice()` 提取 clone 字段 → 透传到 `provider.synthesize()` + 加入 cache hash
 - **教训**：多层透传链路（config → service → provider）每层都需要确认参数传递，不能假设"上层已处理"
 
 ### 坑 7: Runtime 激活 TTS_PROVIDER
 - **现象**：operator执行 `TTS_PROVIDER=qwen3-clone python3 tts-api.py` 后发现仍显示 `mlx-audio`
-- **根因**：在 cat-cafe-runtime 目录下运行的是旧代码（未 pull 最新 main）
+- **根因**：在 agent-studio-runtime 目录下运行的是旧代码（未 pull 最新 main）
 - **教训**：合入 main ≠ 部署到 runtime。runtime 是独立的生产环境，需要operator主动更新
 
 ### 坑 8: Cache key 缺少 refText 导致声线串台

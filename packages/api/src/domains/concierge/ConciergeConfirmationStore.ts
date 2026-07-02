@@ -8,8 +8,8 @@
  * INV C3: 确认/取消状态持久化，刷新后保持
  */
 
-import type { ConfirmationStatus, PendingConfirmation } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { ConfirmationStatus, PendingConfirmation } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { ConciergeKeys } from './concierge-keys.js';
 
 // ---------------------------------------------------------------------------

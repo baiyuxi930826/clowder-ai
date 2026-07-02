@@ -604,7 +604,7 @@ test('AC-G2 cloud P2: silent_completion stderrExcerpt redacts non-HOME absolute 
     eventTypes: ['step_start'],
     stderrPresent: true,
     stderrExcerpt:
-      'loaded config from /workspace/cat-cafe/.opencode/config.json; cache at /srv/app/cache/index.db; windows D:\\work\\cat-cafe\\config.json',
+      'loaded config from /workspace/agent-studio/.opencode/config.json; cache at /srv/app/cache/index.db; windows D:\\work\\agent-studio\\config.json',
   });
   const evidence = JSON.parse(d.safeExcerpt);
   assert.ok(evidence.stderrExcerpt, 'stderrExcerpt should be populated');

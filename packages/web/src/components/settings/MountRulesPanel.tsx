@@ -153,26 +153,26 @@ export function MountRulesPanel({ projectPath, scope = 'project', onSaved }: Mou
         className="flex w-full items-center justify-between px-4 py-3 text-left"
       >
         <div>
-          <p className="text-sm font-bold text-cafe">{scope === 'default' ? '全局默认 Mount Rules' : 'Mount Rules'}</p>
-          <p className="mt-0.5 text-xs text-cafe-secondary">
+          <p className="text-sm font-bold text-studio">{scope === 'default' ? '全局默认 Mount Rules' : 'Mount Rules'}</p>
+          <p className="mt-0.5 text-xs text-studio-secondary">
             {scope === 'default'
               ? '所有项目的默认挂载规则 — 项目可单独覆盖'
               : 'Skill 同步目标 — 4 标准 client + ACP/A2A 自定义路径'}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-cafe-muted">{summary}</span>
-          <span className="text-xs text-cafe-muted">{open ? '▾' : '▸'}</span>
+          <span className="text-xs text-studio-muted">{summary}</span>
+          <span className="text-xs text-studio-muted">{open ? '▾' : '▸'}</span>
         </div>
       </button>
 
       {open && (
         <div className="px-4 pb-3">
-          {loading && <p className="text-xs text-cafe-muted">加载中…</p>}
+          {loading && <p className="text-xs text-studio-muted">加载中…</p>}
           {error && <p className="text-xs text-conn-red-text">⚠ {error}</p>}
           {rules && !loading && (
             <>
-              <p className="mb-2 text-xs font-semibold text-cafe-secondary">标准 Mount Point</p>
+              <p className="mb-2 text-xs font-semibold text-studio-secondary">标准 Mount Point</p>
               <div className="space-y-1.5">
                 {STANDARD_IDS.map((id) => (
                   <label key={id} className="flex items-center gap-3 text-sm">
@@ -183,21 +183,21 @@ export function MountRulesPanel({ projectPath, scope = 'project', onSaved }: Mou
                       onChange={() => toggleStandard(id)}
                       className="h-4 w-4"
                     />
-                    <span className="font-medium text-cafe">{id}</span>
-                    <code className="text-xs text-cafe-muted">{rules.mountPoints[id].path}</code>
+                    <span className="font-medium text-studio">{id}</span>
+                    <code className="text-xs text-studio-muted">{rules.mountPoints[id].path}</code>
                   </label>
                 ))}
               </div>
 
-              <p className="mb-2 mt-4 text-xs font-semibold text-cafe-secondary">
+              <p className="mb-2 mt-4 text-xs font-semibold text-studio-secondary">
                 自定义路径（ACP / A2A / 未知 client）
               </p>
-              {rules.customPaths.length === 0 && <p className="text-xs text-cafe-muted">无 — 通过下方表单添加</p>}
+              {rules.customPaths.length === 0 && <p className="text-xs text-studio-muted">无 — 通过下方表单添加</p>}
               <div className="space-y-1.5">
                 {rules.customPaths.map((cp) => (
                   <div key={cp.alias} className="flex items-center gap-3 text-sm">
-                    <span className="font-medium text-cafe">{cp.alias}</span>
-                    <code className="flex-1 text-xs text-cafe-muted">{cp.path}</code>
+                    <span className="font-medium text-studio">{cp.alias}</span>
+                    <code className="flex-1 text-xs text-studio-muted">{cp.path}</code>
                     <button
                       type="button"
                       onClick={() => removeCustom(cp.alias)}
@@ -228,7 +228,7 @@ export function MountRulesPanel({ projectPath, scope = 'project', onSaved }: Mou
                   type="button"
                   onClick={addCustom}
                   disabled={saving || !newAlias.trim() || !newPath.trim()}
-                  className="rounded-xl bg-[var(--console-active-bg)] px-3 py-1 text-xs font-semibold text-cafe-interactive disabled:opacity-40"
+                  className="rounded-xl bg-[var(--console-active-bg)] px-3 py-1 text-xs font-semibold text-studio-interactive disabled:opacity-40"
                 >
                   添加
                 </button>

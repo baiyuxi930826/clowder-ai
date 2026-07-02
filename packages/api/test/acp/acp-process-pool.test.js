@@ -67,7 +67,7 @@ const key3 = { projectPath: '/tmp/c', providerProfile: 'gemini-default' };
 // ── Tests ─────────────────────────────────────────────────────
 
 describe('AcpProcessPool', () => {
-  /** @type {import('../../src/domains/cats/services/agents/providers/acp/AcpProcessPool.js').AcpProcessPool} */
+  /** @type {import('../../src/domains/agents/services/agents/providers/acp/AcpProcessPool.js').AcpProcessPool} */
   let pool;
 
   afterEach(async () => {
@@ -78,7 +78,7 @@ describe('AcpProcessPool', () => {
   describe('acquire / release basics', () => {
     test('acquire returns a lease with a live client', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(defaultPoolConfig, defaultVariantConfig, createMockClient);
       const lease = await pool.acquire(key1);
@@ -89,7 +89,7 @@ describe('AcpProcessPool', () => {
 
     test('acquire reuses warm process for second lease (multiplexing)', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(defaultPoolConfig, defaultVariantConfig, createMockClient);
       const lease1 = await pool.acquire(key1);
@@ -105,7 +105,7 @@ describe('AcpProcessPool', () => {
 
     test('release decrements active lease count', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(defaultPoolConfig, defaultVariantConfig, createMockClient);
       const lease = await pool.acquire(key1);
@@ -117,7 +117,7 @@ describe('AcpProcessPool', () => {
 
     test('different pool keys get different processes', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(defaultPoolConfig, defaultVariantConfig, createMockClient);
       const lease1 = await pool.acquire(key1);
@@ -130,7 +130,7 @@ describe('AcpProcessPool', () => {
 
     test('double release is safe (no-op)', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(defaultPoolConfig, defaultVariantConfig, createMockClient);
       const lease = await pool.acquire(key1);
@@ -143,7 +143,7 @@ describe('AcpProcessPool', () => {
   describe('idle TTL + LRU eviction', () => {
     test('idle process is closed after idleTtlMs', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, idleTtlMs: 50, healthCheckIntervalMs: 999_999 },
@@ -161,7 +161,7 @@ describe('AcpProcessPool', () => {
 
     test('active lease prevents idle eviction', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, idleTtlMs: 50, healthCheckIntervalMs: 999_999 },
@@ -178,7 +178,7 @@ describe('AcpProcessPool', () => {
 
     test('evicts LRU idle process when maxLiveProcesses reached', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, maxLiveProcesses: 2, healthCheckIntervalMs: 999_999 },
@@ -200,7 +200,7 @@ describe('AcpProcessPool', () => {
 
     test('does not evict process with active lease', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, maxLiveProcesses: 2, healthCheckIntervalMs: 999_999 },
@@ -223,7 +223,7 @@ describe('AcpProcessPool', () => {
   describe('health check + zombie cleanup', () => {
     test('dead process detected and removed by health check', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, healthCheckIntervalMs: 30, idleTtlMs: 999_999 },
@@ -244,7 +244,7 @@ describe('AcpProcessPool', () => {
 
     test('acquire after zombie gives fresh process', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, healthCheckIntervalMs: 30, idleTtlMs: 999_999 },
@@ -270,7 +270,7 @@ describe('AcpProcessPool', () => {
   describe('metrics', () => {
     test('getMetrics reflects current pool state through lifecycle', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(defaultPoolConfig, defaultVariantConfig, createMockClient);
 
@@ -300,7 +300,7 @@ describe('AcpProcessPool', () => {
   describe('capacity enforcement (P1 fixes)', () => {
     test('acquire rejects when at capacity with all leases active', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, maxLiveProcesses: 1, healthCheckIntervalMs: 999_999 },
@@ -316,7 +316,7 @@ describe('AcpProcessPool', () => {
 
     test('concurrent acquire for same key coalesces into single cold start', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, maxLiveProcesses: 1, healthCheckIntervalMs: 999_999 },
@@ -334,7 +334,7 @@ describe('AcpProcessPool', () => {
 
     test('concurrent acquire for different keys respects maxLiveProcesses', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(
         { ...defaultPoolConfig, maxLiveProcesses: 1, healthCheckIntervalMs: 999_999 },
@@ -355,7 +355,7 @@ describe('AcpProcessPool', () => {
   describe('closeAll', () => {
     test('closeAll shuts down all processes', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       pool = new AcpProcessPool(defaultPoolConfig, defaultVariantConfig, createMockClient);
       const l1 = await pool.acquire(key1);
@@ -372,7 +372,7 @@ describe('AcpProcessPool', () => {
   describe('initialize failure cleanup', () => {
     test('child process is closed when initialize throws', async () => {
       const { AcpProcessPool } = await import(
-        '../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js'
+        '../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js'
       );
       const spawnedClients = [];
       const failingFactory = () => {

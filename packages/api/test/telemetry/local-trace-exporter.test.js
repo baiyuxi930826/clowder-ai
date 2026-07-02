@@ -38,7 +38,7 @@ test('LocalTraceExporter: exports spans as DTOs into store', () => {
   const tracer = provider.getTracer('test');
 
   const span = tracer.startSpan('test.operation', {
-    attributes: { 'agent.id': 'ragdoll', custom: 'value' },
+    attributes: { 'agent.id': 'lead-architect', custom: 'value' },
   });
   span.end();
 
@@ -47,7 +47,7 @@ test('LocalTraceExporter: exports spans as DTOs into store', () => {
 
   const dto = results[0];
   assert.equal(dto.name, 'test.operation');
-  assert.equal(dto.attributes['agent.id'], 'ragdoll');
+  assert.equal(dto.attributes['agent.id'], 'lead-architect');
   assert.equal(dto.attributes.custom, 'value');
   assert.ok(dto.traceId, 'traceId should be populated');
   assert.ok(dto.spanId, 'spanId should be populated');
@@ -148,7 +148,7 @@ test('LocalTraceExporter: redacted fan-out — sees redacted attributes after Re
     attributes: {
       invocationId: 'raw-inv-123', // Class C → HMAC
       prompt: 'Tell me a secret', // Class B → hash+length
-      'agent.id': 'ragdoll', // Class D → passthrough
+      'agent.id': 'lead-architect', // Class D → passthrough
     },
   });
   span.end();
@@ -165,7 +165,7 @@ test('LocalTraceExporter: redacted fan-out — sees redacted attributes after Re
   assert.ok(String(dto.attributes.prompt).includes('len:'));
 
   // Class D: agent.id passes through
-  assert.equal(dto.attributes['agent.id'], 'ragdoll');
+  assert.equal(dto.attributes['agent.id'], 'lead-architect');
 
   provider.shutdown();
 });
@@ -192,7 +192,7 @@ test('LocalTraceExporter: redacts span EVENT attributes (F192 Phase D — events
     invocationId: 'raw-inv-id-xyz', // Class C → HMAC
     threadId: 'raw-thread-id-123', // Class C → HMAC
     prompt: 'Tell me a secret', // Class B → hash+length
-    'agent.id': 'ragdoll', // Class D → passthrough
+    'agent.id': 'lead-architect', // Class D → passthrough
     trigger: 'reject', // Class D → passthrough
   });
   span.end();
@@ -212,7 +212,7 @@ test('LocalTraceExporter: redacts span EVENT attributes (F192 Phase D — events
   assert.ok(String(ev.attributes.prompt).includes('len:'));
 
   // Class D: labels passthrough
-  assert.equal(ev.attributes['agent.id'], 'ragdoll');
+  assert.equal(ev.attributes['agent.id'], 'lead-architect');
   assert.equal(ev.attributes.trigger, 'reject');
 
   provider.shutdown();

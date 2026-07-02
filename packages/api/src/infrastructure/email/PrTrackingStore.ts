@@ -1,8 +1,8 @@
 /**
  * PR Tracking Store
- * Maps (repoFullName + prNumber) → { catId, threadId, userId }
+ * Maps (repoFullName + prNumber) → { agentId, threadId, userId }
  * Used by F140 polling (ReviewFeedbackTaskSpec / ConflictCheckTaskSpec) and
- * F133 CI/CD tracking to route notifications to the correct cat/thread.
+ * F133 CI/CD tracking to route notifications to the correct agent/thread.
  *
  * BACKLOG #81, F133, F140
  */
@@ -10,7 +10,7 @@
 export interface PrTrackingEntry {
   readonly repoFullName: string;
   readonly prNumber: number;
-  readonly catId: string;
+  readonly agentId: string;
   readonly threadId: string;
   readonly userId: string;
   readonly registeredAt: number;

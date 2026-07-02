@@ -6,7 +6,7 @@ import type { ToolEvent } from '@/stores/chat-types';
 import { toCliEvents } from '../cli-output/toCliEvents';
 
 describe('toCliEvents', () => {
-  it('strips "catId → " prefix from tool_use labels', () => {
+  it('strips "agentId → " prefix from tool_use labels', () => {
     const toolEvents: ToolEvent[] = [
       { id: 't1', type: 'tool_use', label: 'opus → Read', timestamp: 1000 },
       { id: 't2', type: 'tool_use', label: 'codex → Bash', timestamp: 2000 },
@@ -126,11 +126,11 @@ describe('toCliEvents', () => {
 
   it('extracts command from truncated JSON via regex fallback', () => {
     const truncatedDetail =
-      '{"command":"pnpm --filter @cat-cafe/web test","timeout":60000,"some_other_field":"this gets trunca';
+      '{"command":"pnpm --filter @agent-studio/web test","timeout":60000,"some_other_field":"this gets trunca';
     const toolEvents: ToolEvent[] = [
       { id: 't1', type: 'tool_use', label: 'opus → Bash', detail: truncatedDetail, timestamp: 1000 },
     ];
     const events = toCliEvents(toolEvents, undefined);
-    expect(events[0].label).toBe('Bash pnpm --filter @cat-cafe/web test');
+    expect(events[0].label).toBe('Bash pnpm --filter @agent-studio/web test');
   });
 });

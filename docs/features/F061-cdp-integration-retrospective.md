@@ -1,7 +1,7 @@
 ---
 feature_ids: [F061]
 related_features: [F050, F060]
-topics: [cdp, antigravity, bengal-cat, browser-automation, dom-scraping, lessons-learned]
+topics: [cdp, antigravity, bengal-agent, browser-automation, dom-scraping, lessons-learned]
 doc_kind: retrospective
 created: 2026-03-09
 ---
@@ -9,7 +9,7 @@ created: 2026-03-09
 # F061 CDP 接入困难与解决方案复盘
 
 > **Status**: done | **Owner**: Ragdoll/Ragdoll
-> **Feature**: [F061 Antigravity 接入 — Bengal](F061-antigravity-bengal-cat.md)
+> **Feature**: [F061 Antigravity 接入 — Bengal](F061-antigravity-bengal-agent.md)
 > **时间跨度**: 2026-03-04 ~ 2026-03-09（6 天，25+ commits，7 PRs）
 > **作者**: Ragdoll/Ragdoll
 

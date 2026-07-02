@@ -32,9 +32,9 @@ function resolvePosixShell() {
 
 // clowder-ai#340: installer now writes to accounts.json + credentials.json (global)
 function readInstallerState(projectRoot) {
-  const catCafeDir = join(projectRoot, '.cat-cafe');
-  const accountsFile = join(catCafeDir, 'accounts.json');
-  const credentialsFile = join(catCafeDir, 'credentials.json');
+  const agentStudioDir = join(projectRoot, '.agent-studio');
+  const accountsFile = join(agentStudioDir, 'accounts.json');
+  const credentialsFile = join(agentStudioDir, 'credentials.json');
   return {
     accountsFile,
     credentialsFile,
@@ -197,7 +197,7 @@ test('client-auth set ignores unreferenced homedir legacy experiment profiles', 
   const fakeHome = mkdtempSync(join(tmpdir(), 'clowder-install-fake-home-'));
 
   try {
-    const profileDir = join(fakeHome, '.cat-cafe');
+    const profileDir = join(fakeHome, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(
       join(profileDir, 'provider-profiles.json'),
@@ -260,14 +260,14 @@ test('client-auth set imports homedir legacy profile referenced by catalog.accou
   const fakeHome = mkdtempSync(join(tmpdir(), 'clowder-install-fake-home-catalog-accounts-'));
 
   try {
-    const runtimeDir = join(projectRoot, '.cat-cafe');
+    const runtimeDir = join(projectRoot, '.agent-studio');
     mkdirSync(runtimeDir, { recursive: true });
     writeFileSync(
-      join(runtimeDir, 'cat-catalog.json'),
+      join(runtimeDir, 'agent-catalog.json'),
       `${JSON.stringify(
         {
           version: 2,
-          breeds: [],
+          roles: [],
           roster: {},
           reviewPolicy: {},
           accounts: {
@@ -283,7 +283,7 @@ test('client-auth set imports homedir legacy profile referenced by catalog.accou
       'utf8',
     );
 
-    const profileDir = join(fakeHome, '.cat-cafe');
+    const profileDir = join(fakeHome, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(
       join(profileDir, 'provider-profiles.json'),
@@ -322,14 +322,14 @@ test('client-auth set imports homedir legacy profile referenced by providerProfi
   const fakeHome = mkdtempSync(join(tmpdir(), 'clowder-install-fake-home-provider-profile-id-'));
 
   try {
-    const runtimeDir = join(projectRoot, '.cat-cafe');
+    const runtimeDir = join(projectRoot, '.agent-studio');
     mkdirSync(runtimeDir, { recursive: true });
     writeFileSync(
-      join(runtimeDir, 'cat-catalog.json'),
+      join(runtimeDir, 'agent-catalog.json'),
       `${JSON.stringify(
         {
           version: 2,
-          breeds: [
+          roles: [
             {
               id: 'legacy-custom',
               variants: [{ id: 'legacy-custom-default', providerProfileId: 'legacy-provider-profile' }],
@@ -344,7 +344,7 @@ test('client-auth set imports homedir legacy profile referenced by providerProfi
       'utf8',
     );
 
-    const profileDir = join(fakeHome, '.cat-cafe');
+    const profileDir = join(fakeHome, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(
       join(profileDir, 'provider-profiles.json'),
@@ -450,19 +450,19 @@ test('client-auth remove fails when the installer-managed account is still refer
       'codex-key',
     ]);
 
-    const runtimeDir = join(projectRoot, '.cat-cafe');
+    const runtimeDir = join(projectRoot, '.agent-studio');
     mkdirSync(runtimeDir, { recursive: true });
     writeFileSync(
-      join(runtimeDir, 'cat-catalog.json'),
+      join(runtimeDir, 'agent-catalog.json'),
       `${JSON.stringify(
         {
           version: 2,
-          breeds: [
+          roles: [
             {
               id: 'runtime-codex',
-              catId: 'runtime-codex',
-              name: '运行时缅因猫',
-              displayName: '运行时缅因猫',
+              agentId: 'runtime-codex',
+              name: '运行时Code Reviewer',
+              displayName: '运行时Code Reviewer',
               avatar: '/avatars/codex.png',
               color: { primary: '#16a34a', secondary: '#bbf7d0' },
               mentionPatterns: ['@runtime-codex'],
@@ -493,7 +493,7 @@ test('client-auth remove fails when the installer-managed account is still refer
     const result = runHelperResult(['client-auth', 'remove', '--project-dir', projectRoot, '--client', 'openai']);
 
     assert.notEqual(result.status, 0);
-    assert.match(String(result.stderr), /still referenced by runtime cats: runtime-codex/i);
+    assert.match(String(result.stderr), /still referenced by runtime agents: runtime-codex/i);
 
     const { accounts, credentials } = readInstallerState(projectRoot);
     assert.ok(accounts['installer-openai'], 'account should NOT be removed');
@@ -508,7 +508,7 @@ test('claude-profile remove is a no-op on a fresh project without config files',
 
   try {
     runHelper(['claude-profile', 'remove', '--project-dir', projectRoot]);
-    // Global .cat-cafe may be created but accounts.json should not exist
+    // Global .agent-studio may be created but accounts.json should not exist
     const { accounts } = readInstallerState(projectRoot);
     assert.deepEqual(accounts, {});
   } finally {
@@ -535,7 +535,7 @@ test('claude-profile set migrates and preserves non-anthropic accounts from lega
   const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-claude-profile-legacy-v2-'));
 
   try {
-    const profileDir = join(projectRoot, '.cat-cafe');
+    const profileDir = join(projectRoot, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(
       join(profileDir, 'provider-profiles.json'),
@@ -608,7 +608,7 @@ test('client-auth set infers legacy api_key authType from mode/kind fields durin
   const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-legacy-authtype-'));
 
   try {
-    const profileDir = join(projectRoot, '.cat-cafe');
+    const profileDir = join(projectRoot, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(
       join(profileDir, 'provider-profiles.json'),
@@ -671,7 +671,7 @@ test('client-auth set migrates v1 nested provider profiles and secrets before wr
   const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-legacy-v1-profiles-'));
 
   try {
-    const profileDir = join(projectRoot, '.cat-cafe');
+    const profileDir = join(projectRoot, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(
       join(profileDir, 'provider-profiles.json'),
@@ -739,7 +739,7 @@ test('claude-profile v2 migration preserves non-installer accounts and secrets o
   const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-claude-v2-migrate-'));
 
   try {
-    const profileDir = join(projectRoot, '.cat-cafe');
+    const profileDir = join(projectRoot, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
 
     writeFileSync(
@@ -829,7 +829,7 @@ test('claude-profile set fails fast on malformed legacy provider profile JSON', 
   const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-claude-bad-profile-'));
 
   try {
-    const profileDir = join(projectRoot, '.cat-cafe');
+    const profileDir = join(projectRoot, '.agent-studio');
     const profileFile = join(profileDir, 'provider-profiles.json');
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(profileFile, '{"version": 1,', 'utf8');
@@ -954,7 +954,7 @@ test('client-auth set retries legacy secret import when account already exists f
   const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-client-auth-retry-secret-'));
 
   try {
-    const profileDir = join(projectRoot, '.cat-cafe');
+    const profileDir = join(projectRoot, '.agent-studio');
     mkdirSync(profileDir, { recursive: true });
 
     writeFileSync(
@@ -1007,12 +1007,12 @@ test('client-auth set retries legacy secret import when account already exists f
   }
 });
 
-test('#340 P1: installer stores accounts in --project-dir without CAT_CAFE_GLOBAL_CONFIG_ROOT env', () => {
+test('#340 P1: installer stores accounts in --project-dir without AGENT_STUDIO_GLOBAL_CONFIG_ROOT env', () => {
   const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-no-env-override-'));
 
   try {
-    // Run WITHOUT CAT_CAFE_GLOBAL_CONFIG_ROOT — exercises _activeProjectDir fallback.
-    // Before the fix, this would fall back to homedir() and write to ~/.cat-cafe/.
+    // Run WITHOUT AGENT_STUDIO_GLOBAL_CONFIG_ROOT — exercises _activeProjectDir fallback.
+    // Before the fix, this would fall back to homedir() and write to ~/.agent-studio/.
     const result = runHelperNoGlobalOverride([
       'client-auth',
       'set',
@@ -1031,7 +1031,7 @@ test('#340 P1: installer stores accounts in --project-dir without CAT_CAFE_GLOBA
 
     // Verify accounts landed in the project dir, not homedir
     const { accounts, credentials } = readInstallerState(projectRoot);
-    assert.ok(accounts['installer-anthropic'], 'account should be in project-dir/.cat-cafe/');
+    assert.ok(accounts['installer-anthropic'], 'account should be in project-dir/.agent-studio/');
     assert.equal(accounts['installer-anthropic'].authType, 'api_key');
     assert.equal(credentials['installer-anthropic']?.apiKey, 'test-key-no-env');
   } finally {
@@ -1056,9 +1056,9 @@ test('client-auth remove --force fails closed when the runtime catalog cannot be
       'codex-key',
     ]);
 
-    const runtimeDir = join(projectRoot, '.cat-cafe');
+    const runtimeDir = join(projectRoot, '.agent-studio');
     mkdirSync(runtimeDir, { recursive: true });
-    writeFileSync(join(runtimeDir, 'cat-catalog.json'), '{"version": 2, "breeds": [', 'utf8');
+    writeFileSync(join(runtimeDir, 'agent-catalog.json'), '{"version": 2, "roles": [', 'utf8');
 
     const result = runHelperResult([
       'client-auth',
@@ -1087,8 +1087,8 @@ test('client-auth remove --force fails closed when the runtime catalog cannot be
 });
 
 test('test sandbox blocks installer writes to the real repo root', () => {
-  const accountsPath = join(REPO_ROOT, '.cat-cafe', 'accounts.json');
-  const credentialsPath = join(REPO_ROOT, '.cat-cafe', 'credentials.json');
+  const accountsPath = join(REPO_ROOT, '.agent-studio', 'accounts.json');
+  const credentialsPath = join(REPO_ROOT, '.agent-studio', 'credentials.json');
   const beforeAccounts = existsSync(accountsPath) ? readFileSync(accountsPath, 'utf8') : null;
   const beforeCredentials = existsSync(credentialsPath) ? readFileSync(credentialsPath, 'utf8') : null;
   const helperScript = join(REPO_ROOT, 'scripts', 'install-auth-config.mjs');
@@ -1112,8 +1112,8 @@ test('test sandbox blocks installer writes to the real repo root', () => {
       encoding: 'utf8',
       env: {
         ...process.env,
-        CAT_CAFE_TEST_SANDBOX: '1',
-        CAT_CAFE_GLOBAL_CONFIG_ROOT: REPO_ROOT,
+        AGENT_STUDIO_TEST_SANDBOX: '1',
+        AGENT_STUDIO_GLOBAL_CONFIG_ROOT: REPO_ROOT,
         HOME: REPO_ROOT,
       },
     },

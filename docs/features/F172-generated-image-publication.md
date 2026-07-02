@@ -26,11 +26,11 @@ created: 2026-04-22
 
 ## Why
 
-目前猫用 built-in `image_gen` 生成图片时，文件默认落在 `~/.codex/generated_images/...`。图片本身能生成，但**没有自动晋升为 Cat Cafe 的一等产物**：
+目前猫用 built-in `image_gen` 生成图片时，文件默认落在 `~/.codex/generated_images/...`。图片本身能生成，但**没有自动晋升为 Agent Studio 的一等产物**：
 
 1. 前端 rich block / message content 的真资源链路以 `/uploads/...` 为准，`.codex` 路径不在当前 runtime 服务范围内。
 2. 猫如果想展示这张图，只能靠手工把本地文件搬进当前 `uploadDir`，再自己发 `media_gallery` rich block。
-3. Bengal/Antigravity 虽然本来就有图片生成能力，但其 provider 输出同样还没有接到 Cat Cafe 的统一图片 artifact 发布链路上。
+3. Bengal/Antigravity 虽然本来就有图片生成能力，但其 provider 输出同样还没有接到 Agent Studio 的统一图片 artifact 发布链路上。
 4. `image-generation` / `rich-messaging` 等家里 skill 现在仍在教猫“手工搬图 + 手工写 `/uploads/...`”，这说明契约还停留在人工约定，没有下沉成基础设施。
 5. jsonl / thread artifact / connector outbound 缺少统一的“生成图已发布”记录，导致“生成成功但没有归档/展示”的前端感知断裂。
 
@@ -58,7 +58,7 @@ operator已经明确拍板方向：不要把这件事留在 skill 约定层，�
 
 把 OpenAI/Codex 的 built-in `image_gen` 输出，接到 Phase A 的共享发布内核上。
 
-目标不是只“让 Codex 能显示图”，而是让它生成的图片从一开始就是 Cat Cafe 的正式 artifact。
+目标不是只“让 Codex 能显示图”，而是让它生成的图片从一开始就是 Agent Studio 的正式 artifact。
 
 ### Phase C: Antigravity 图片输出接入
 
@@ -66,14 +66,14 @@ operator已经明确拍板方向：不要把这件事留在 skill 约定层，�
 
 注意边界：
 - F061 继续拥有 Antigravity provider/bridge/step taxonomy 本身
-- F172 只拥有“当 Antigravity 已经生成出图片后，如何发布成 Cat Cafe artifact 并呈现”这条后半段
+- F172 只拥有“当 Antigravity 已经生成出图片后，如何发布成 Agent Studio artifact 并呈现”这条后半段
 
 ### Phase D: Skill 契约与使用路径收口
 
 把家里和图片生成/展示相关的 skill 说明收口到新契约上：
 
-- `cat-cafe-skills/image-generation`：不再把“下载到本地后手工 cp”当成终态
-- `cat-cafe-skills/rich-messaging` / `refs/rich-blocks.md`：从“手工搬运指南”升级为“共享发布内核的消费规则”
+- `agent-studio-skills/image-generation`：不再把“下载到本地后手工 cp”当成终态
+- `agent-studio-skills/rich-messaging` / `refs/rich-blocks.md`：从“手工搬运指南”升级为“共享发布内核的消费规则”
 - 对猫的最终使用体验是：不管走 Codex built-in、Antigravity，还是浏览器自动化生成，只要产物要进 thread，就统一晋升为 `/uploads/...` + `media_gallery`
 
 ### Phase F: extractAbsoluteImagePaths trailing punctuation 修复（reopen — 修 Phase C regex bug）
@@ -131,13 +131,13 @@ Antigravity built-in `generate_image` 的真实交付链路：
 
 - 共享图片落盘原语已抽取：`packages/api/src/utils/image-storage.ts`
 - multipart 上传路径已复用共享原语：`packages/api/src/routes/image-upload.ts`
-- generated-image publication contract 已落地：`packages/api/src/domains/cats/services/agents/providers/generated-image-publication.ts`
+- generated-image publication contract 已落地：`packages/api/src/domains/agents/services/agents/providers/generated-image-publication.ts`
 - 新增测试：
   - `packages/api/test/image-storage.test.js`
   - `packages/api/test/generated-image-publication.test.js`
 - 回归测试命令（已通过）：
   - `pnpm run build`
-  - `CAT_CAFE_DISABLE_SHARED_STATE_PREFLIGHT=1 bash ./scripts/with-test-home.sh node --test test/generated-image-publication.test.js test/image-storage.test.js test/image-upload.test.js`
+  - `AGENT_STUDIO_DISABLE_SHARED_STATE_PREFLIGHT=1 bash ./scripts/with-test-home.sh node --test test/generated-image-publication.test.js test/image-storage.test.js test/image-upload.test.js`
 
 ### Phase B（Codex built-in 接入）
 - [x] AC-B1: built-in `image_gen` 成功后，产物自动接入 Phase A 的 publication contract
@@ -145,7 +145,7 @@ Antigravity built-in `generate_image` 的真实交付链路：
 
 #### Phase B 实施证据（2026-04-23）
 
-- Codex image scanner：`packages/api/src/domains/cats/services/agents/providers/codex-image-scanner.ts`
+- Codex image scanner：`packages/api/src/domains/agents/services/agents/providers/codex-image-scanner.ts`
 - CodexAgentService 接线：post-invocation scan → yield `system_info` rich block before `done`
 - 新增测试：
   - `packages/api/test/codex-image-scanner.test.js`（6 tests）
@@ -158,21 +158,21 @@ Antigravity built-in `generate_image` 的真实交付链路：
 
 #### Phase C 实施证据（2026-04-23）
 
-- Antigravity image publisher：`packages/api/src/domains/cats/services/agents/providers/antigravity/antigravity-image-publisher.ts`
+- Antigravity image publisher：`packages/api/src/domains/agents/services/agents/providers/antigravity/antigravity-image-publisher.ts`
 - AntigravityAgentService 接线：collect image paths from image-gen `toolResult` steps → publish pre-done
 - Path scraping gated on `IMAGE_GEN_TOOL_NAMES` allowlist（cloud review P1 fix）; `metadata.toolCall.name` fallback（cloud review P2 fix）
 - 新增测试：`packages/api/test/antigravity-image-publisher.test.js`（16 tests）
 - 回归：all GREEN
 
 ### Phase D（Skill 契约收口）
-- [x] AC-D1: `cat-cafe-skills/image-generation` 明确改为消费共享发布内核，不再把手工复制文件当终态
-- [x] AC-D2: `cat-cafe-skills/rich-messaging` / `refs/rich-blocks.md` 更新为新的图片发布约定
+- [x] AC-D1: `agent-studio-skills/image-generation` 明确改为消费共享发布内核，不再把手工复制文件当终态
+- [x] AC-D2: `agent-studio-skills/rich-messaging` / `refs/rich-blocks.md` 更新为新的图片发布约定
 
 #### Phase D 实施证据（2026-04-23）
 
-- `cat-cafe-skills/image-generation/SKILL.md`：manual `cp` → `publishGeneratedImage()` auto-publish
-- `cat-cafe-skills/rich-messaging/SKILL.md`：manual uploadDir copy → F172 contract
-- `cat-cafe-skills/refs/rich-blocks.md`：manual copy instructions → auto-publish explanation
+- `agent-studio-skills/image-generation/SKILL.md`：manual `cp` → `publishGeneratedImage()` auto-publish
+- `agent-studio-skills/rich-messaging/SKILL.md`：manual uploadDir copy → F172 contract
+- `agent-studio-skills/refs/rich-blocks.md`：manual copy instructions → auto-publish explanation
 
 ### Phase E（富块联动 + 归档）
 - [x] AC-E1: 发布成功后，消息中自动生成 `media_gallery` rich block，展示该 `/uploads/...` 图片

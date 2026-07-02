@@ -1,8 +1,8 @@
 import type Database from 'better-sqlite3';
 import type { FastifyPluginAsync } from 'fastify';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { canAccessThread } from '../domains/guides/guide-state-access.js';
-import { CrossCatMetricsComputer } from '../domains/memory/CrossCatMetricsComputer.js';
+import { CrossAgentMetricsComputer } from '../domains/memory/CrossAgentMetricsComputer.js';
 import { freezeF200Flags } from '../domains/memory/f200-types.js';
 import { OutputVerifiedDetector } from '../domains/memory/output-verified-detector.js';
 import { RecallMetricsComputer } from '../domains/memory/RecallMetricsComputer.js';
@@ -50,26 +50,26 @@ async function isThreadIndexedForUser(
 export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions> = async (app, opts) => {
   const computer = new RecallMetricsComputer(opts.evidenceDb);
   const trajectoryService = new TrajectoryQueryService(opts.evidenceDb);
-  const crossCatComputer = new CrossCatMetricsComputer(opts.evidenceDb);
+  const crossAgentComputer = new CrossAgentMetricsComputer(opts.evidenceDb);
 
   app.get<{
-    Querystring: { days?: string; catId?: string; toolName?: string; refresh?: string };
+    Querystring: { days?: string; agentId?: string; toolName?: string; refresh?: string };
   }>('/api/recall/metrics', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     const days = Math.min(Math.max(1, parseInt(request.query.days ?? '30', 10) || 30), 90);
-    const catId = request.query.catId || undefined;
+    const agentId = request.query.agentId || undefined;
     const toolName = request.query.toolName || undefined;
     const forceRefresh = request.query.refresh === '1';
-    const cacheKey = `recall:${days}:${catId ?? ''}:${toolName ?? ''}`;
+    const cacheKey = `recall:${days}:${agentId ?? ''}:${toolName ?? ''}`;
 
     if (!forceRefresh) {
       const cached = cache.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) return cached.data;
     }
 
-    const report = computer.computeMetrics({ days, catId, toolName });
+    const report = computer.computeMetrics({ days, agentId, toolName });
 
     if (cache.size >= MAX_CACHE) {
       const oldestKey = cache.keys().next().value as string;
@@ -83,7 +83,7 @@ export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions>
     Querystring: { limit?: string; dormancyThreshold?: string; refresh?: string };
   }>('/api/recall/anchors', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     const forceRefresh = request.query.refresh === '1';
     if (forceRefresh) computer.refreshAnchorMetrics();
@@ -99,13 +99,13 @@ export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions>
 
   app.get('/api/recall/flags', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
     return { f200: freezeF200Flags() };
   });
 
   app.post('/api/recall/anchors/refresh', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     computer.refreshAnchorMetrics();
     return { status: 'ok' };
@@ -113,33 +113,33 @@ export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions>
 
   app.get<{
     Querystring: { days?: string };
-  }>('/api/recall/metrics/cross-cat', async (request, reply) => {
+  }>('/api/recall/metrics/cross-agent', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     const days = Math.min(Math.max(1, parseInt(request.query.days ?? '30', 10) || 30), 90);
-    return crossCatComputer.compute(days);
+    return crossAgentComputer.compute(days);
   });
 
   app.get<{
-    Querystring: { days?: string; catId?: string; verified?: string; limit?: string };
+    Querystring: { days?: string; agentId?: string; verified?: string; limit?: string };
   }>('/api/recall/trajectories', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     const days = Math.min(Math.max(1, parseInt(request.query.days ?? '30', 10) || 30), 90);
-    const catId = request.query.catId || undefined;
+    const agentId = request.query.agentId || undefined;
     const verified = request.query.verified === 'true' ? true : request.query.verified === 'false' ? false : undefined;
     const limit = Math.min(Math.max(1, parseInt(request.query.limit ?? '20', 10) || 20), 100);
 
-    return { trajectories: trajectoryService.listRecent({ days, catId, verified, limit }) };
+    return { trajectories: trajectoryService.listRecent({ days, agentId, verified, limit }) };
   });
 
   app.post<{
     Querystring: { days?: string };
   }>('/api/recall/trajectories/verify-pending', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     const days = Math.min(Math.max(1, parseInt(request.query.days ?? '30', 10) || 30), 90);
     const unverified = trajectoryService.listRecent({ verified: false, days, limit: 100, oldestFirst: true });
@@ -170,7 +170,7 @@ export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions>
     Body: { signals: string[] };
   }>('/api/recall/trajectories/:trajectoryId/signals', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     const { trajectoryId } = request.params;
     const { signals } = request.body ?? {};
@@ -200,7 +200,7 @@ export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions>
     Querystring: { threadId: string; limit?: string };
   }>('/api/recall/events', async (request, reply) => {
     const userId = resolveHeaderUserId(request);
-    if (!userId) return reply.status(401).send({ error: 'Missing X-Cat-Cafe-User header' });
+    if (!userId) return reply.status(401).send({ error: 'Missing X-Agent-Studio-User header' });
 
     const threadId = request.query.threadId;
     if (!threadId) return reply.status(400).send({ error: 'threadId is required' });
@@ -222,7 +222,7 @@ export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions>
 
     const rows = opts.evidenceDb
       .prepare(
-        `SELECT recall_id, cat_id, tool_name, query, mode, scope,
+        `SELECT recall_id, agent_id, tool_name, query, mode, scope,
               candidates_json, result_count, timestamp
        FROM recall_events
        WHERE thread_id = ?
@@ -231,7 +231,7 @@ export const recallMetricsRoutes: FastifyPluginAsync<RecallMetricsRoutesOptions>
       )
       .all(threadId, limit) as Array<{
       recall_id: string;
-      cat_id: string;
+      agent_id: string;
       tool_name: string;
       query: string;
       mode: string | null;

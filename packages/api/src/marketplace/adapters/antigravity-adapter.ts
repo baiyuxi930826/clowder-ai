@@ -3,7 +3,7 @@ import type {
   MarketplaceAdapter,
   MarketplaceSearchQuery,
   MarketplaceSearchResult,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 
 export interface AntigravityCatalogEntry {
   id: string;
@@ -29,7 +29,7 @@ export class AntigravityMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async search(query: MarketplaceSearchQuery): Promise<MarketplaceSearchResult[]> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const q = query.query.toLowerCase();
     return catalog
       .filter(
@@ -40,7 +40,7 @@ export class AntigravityMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async buildInstallPlan(artifactId: string): Promise<InstallPlan> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const entry = catalog.find((e) => e.id === artifactId);
     if (!entry) throw new Error(`Antigravity artifact "${artifactId}" not found`);
 
@@ -48,9 +48,9 @@ export class AntigravityMarketplaceAdapter implements MarketplaceAdapter {
       return {
         mode: 'manual_file',
         manualSteps: [
-          `This extension uses resolver "${entry.resolver}" — it's managed by the Clowder AI capability system.`,
+          `This extension uses resolver "${entry.resolver}" — it's managed by the Agent Studio capability system.`,
           'If not already installed, check Antigravity Extensions marketplace.',
-          `After installing the extension, Clowder AI will auto-detect it via the "${entry.resolver}" resolver.`,
+          `After installing the extension, Agent Studio will auto-detect it via the "${entry.resolver}" resolver.`,
         ],
         metadata: { versionRef: entry.versionRef, publisherIdentity: entry.publisher },
       };
@@ -68,7 +68,7 @@ export class AntigravityMarketplaceAdapter implements MarketplaceAdapter {
     };
   }
 
-  private async getCatalog(): Promise<AntigravityCatalogEntry[]> {
+  private async getAgentalog(): Promise<AntigravityCatalogEntry[]> {
     if (!this.cachedCatalog) {
       this.cachedCatalog = await this.catalogLoader();
     }

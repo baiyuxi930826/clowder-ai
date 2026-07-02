@@ -40,7 +40,7 @@ function makeBubble(overrides: Partial<ChatMessage>): ChatMessage {
   return {
     id: 'm-test',
     type: 'assistant',
-    catId: 'opus',
+    agentId: 'opus',
     content: 'streaming',
     timestamp: 1,
     origin: 'stream',

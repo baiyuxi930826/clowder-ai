@@ -2,14 +2,14 @@
  * F129 PackLoader — Git Clone + Validate + Install
  * High-level orchestrator: source → validate → store.
  *
- * AC-A4: cafe pack add <git-url>
- * AC-A5: cafe pack list / remove
+ * AC-A4: studio pack add <git-url>
+ * AC-A5: studio pack list / remove
  */
 
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { PackManifest } from '@cat-cafe/shared';
-import { PackManifestSchema } from '@cat-cafe/shared';
+import type { PackManifest } from '@agent-studio/shared';
+import { PackManifestSchema } from '@agent-studio/shared';
 import { parse } from 'yaml';
 import { checkGrowthBoundary } from './GrowthBoundary.js';
 import type { PackSecurityGuard, SecurityResult } from './PackSecurityGuard.js';

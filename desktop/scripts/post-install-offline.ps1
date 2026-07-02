@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Post-install for the offline Cat Cafe installer.
+  Post-install for the offline Agent Studio installer.
 
 .DESCRIPTION
   Called by Inno Setup after file extraction.
@@ -81,7 +81,7 @@ function Invoke-AgentHookSync {
 $ScriptDir = Split-Path -Parent $PSCommandPath
 $ProjectRoot = if ($AppDir) { $AppDir } else { Split-Path -Parent $ScriptDir }
 # Prepend bundled Node to PATH so scripts (e.g. agent hook sync) can find it.
-# NOTE: Installer maps bundled\node\* → {app}\node\ (see cat-cafe.iss).
+# NOTE: Installer maps bundled\node\* → {app}\node\ (see agent-studio.iss).
 $BundledNodeDir = Join-Path $ProjectRoot "node"
 if (Test-Path (Join-Path $BundledNodeDir "node.exe")) {
     $env:PATH = "$BundledNodeDir;$env:PATH"
@@ -122,7 +122,7 @@ if ($envContent -and $envContent -notmatch 'REDIS_URL') {
 
 Write-Step "Step 2/3 - Mount skills"
 
-$skillsSource = Join-Path $ProjectRoot "cat-cafe-skills"
+$skillsSource = Join-Path $ProjectRoot "agent-studio-skills"
 if (Test-Path $skillsSource) {
     $targets = @(
         @{ Dir = "$env:USERPROFILE\.claude"; Link = "skills" },
@@ -157,7 +157,7 @@ if (Test-Path $skillsSource) {
         }
     }
 } else {
-    Write-Warn "cat-cafe-skills/ not found -- skills not mounted"
+    Write-Warn "agent-studio-skills/ not found -- skills not mounted"
 }
 
 Write-Step "Step 3/3 - Verify"
@@ -165,7 +165,7 @@ Write-Step "Step 3/3 - Verify"
 $artifacts = @(
     "packages/api/dist/index.js",
     "packages/api/node_modules/zod",
-    "packages/api/node_modules/@cat-cafe/shared/dist/index.js",
+    "packages/api/node_modules/@agent-studio/shared/dist/index.js",
     "packages/web/.next",
     "packages/web/node_modules/next/dist/bin/next"
 )
@@ -180,7 +180,7 @@ foreach ($artifact in $artifacts) {
     }
 }
 
-$redisExe = Join-Path $ProjectRoot ".cat-cafe\redis\windows\redis-server.exe"
+$redisExe = Join-Path $ProjectRoot ".agent-studio\redis\windows\redis-server.exe"
 if (Test-Path $redisExe) {
     Write-Ok "Redis portable: ready"
 } else {
@@ -190,11 +190,11 @@ if (Test-Path $redisExe) {
 Write-Host ""
 if ($allGood) {
     Write-Host "  ========================================" -ForegroundColor Green
-    Write-Host "  Cat Cafe configured!" -ForegroundColor Green
+    Write-Host "  Agent Studio configured!" -ForegroundColor Green
     Write-Host "  ========================================" -ForegroundColor Green
 } else {
     Write-Host "  ========================================" -ForegroundColor Yellow
-    Write-Host "  Cat Cafe installed with warnings" -ForegroundColor Yellow
+    Write-Host "  Agent Studio installed with warnings" -ForegroundColor Yellow
     Write-Host "  ========================================" -ForegroundColor Yellow
 }
 

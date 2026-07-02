@@ -18,9 +18,9 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type {
   InvocationRecord,
   InvocationRegistry,
-} from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import { resolveCatTarget } from '../domains/cats/services/agents/routing/cat-target-resolver.js';
-import type { ITaskStore } from '../domains/cats/services/stores/ports/TaskStore.js';
+} from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import { resolveAgentTarget } from '../domains/agents/services/agents/routing/agent-target-resolver.js';
+import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
 import type { DynamicTaskStore } from '../infrastructure/scheduler/DynamicTaskStore.js';
 import type { GlobalControlStore } from '../infrastructure/scheduler/GlobalControlStore.js';
 import type { PackTemplateStore } from '../infrastructure/scheduler/PackTemplateStore.js';
@@ -119,20 +119,20 @@ async function resolveScopedDeliveryThreadId(
 /**
  * F174 Phase F (AC-F1): no longer reads `createdBy` from request body — that
  * was a spoofable client-asserted field. Browser/Hub-initiated schedules
- * don't have a cat in the loop, so `createdBy` becomes the literal `'user'`
+ * don't have a agent in the loop, so `createdBy` becomes the literal `'user'`
  * (the human is the actor). MCP-initiated schedules continue to derive both
  * fields from the verified callback auth record (the trustworthy source).
  *
  * Pre-Phase-F bug surface: `body.createdBy ?? 'unknown'` let any client claim
- * authorship as any cat id. With the body-fallback removed, the only
- * authoritative path is `request.callbackAuth.catId` (from preHandler verify).
+ * authorship as any agent id. With the body-fallback removed, the only
+ * authoritative path is `request.callbackAuth.agentId` (from preHandler verify).
  */
 function deriveScheduleActor(request: FastifyRequest, _body: { createdBy?: string }): ScheduleActor {
   if (request.callbackAuth) {
     const actor = deriveCallbackActor(request.callbackAuth);
     return {
       triggerUserId: actor.userId,
-      createdBy: actor.catId,
+      createdBy: actor.agentId,
     };
   }
   return {
@@ -402,14 +402,14 @@ export const scheduleRoutes: FastifyPluginAsync<ScheduleRoutesOptions> = async (
       return { error: 'params must be a plain object' };
     }
 
-    // F182 AC-C2: B class — validate params.targetCatId is available (contract 400 on disabled)
-    if (params.targetCatId && typeof params.targetCatId === 'string') {
-      const resolved = resolveCatTarget(params.targetCatId);
+    // F182 AC-C2: B class — validate params.targetAgentId is available (contract 400 on disabled)
+    if (params.targetAgentId && typeof params.targetAgentId === 'string') {
+      const resolved = resolveAgentTarget(params.targetAgentId);
       if ('error' in resolved) {
         reply.status(400);
         return resolved.error;
       }
-      params.targetCatId = resolved.ok;
+      params.targetAgentId = resolved.ok;
     }
 
     const actor = deriveScheduleActor(request, body);

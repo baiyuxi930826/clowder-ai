@@ -42,16 +42,16 @@ export function groupIssuesBySkill(issues: SkillIssue[]): Array<{ skill: string;
 export function SkillIssueList({ issues }: { issues: SkillIssue[] }) {
   const grouped = groupIssuesBySkill(issues);
   if (grouped.length === 0) {
-    return <p className="text-xs text-cafe-muted">✓ 无异常</p>;
+    return <p className="text-xs text-studio-muted">✓ 无异常</p>;
   }
   return (
     <ul className="space-y-1.5">
       {grouped.map(({ skill, messages }) => (
         <li key={skill}>
-          <p className="font-medium text-cafe">{skill}</p>
+          <p className="font-medium text-studio">{skill}</p>
           <ul className="ml-3 mt-0.5 space-y-0.5">
             {messages.map((message) => (
-              <li key={message} className="text-cafe-muted">
+              <li key={message} className="text-studio-muted">
                 {message}
               </li>
             ))}
@@ -93,7 +93,7 @@ export function ModalOverlay({
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className={`flex max-h-[calc(100vh-32px)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-cafe bg-cafe-surface-elevated p-5 shadow-xl`}
+        className={`flex max-h-[calc(100vh-32px)] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-studio bg-studio-surface-elevated p-5 shadow-xl`}
       >
         {children}
       </div>

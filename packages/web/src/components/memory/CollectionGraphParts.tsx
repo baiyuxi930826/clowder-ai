@@ -15,7 +15,7 @@ import {
 const DIMMED_SENSITIVITIES = new Set(['private', 'restricted']);
 
 /* data-viz palette exempt: SVG graph node colors — self-contained visualization */
-// eslint-disable-next-line cafe/no-hardcoded-colors -- graph viz palette, see above
+// eslint-disable-next-line studio/no-hardcoded-colors -- graph viz palette, see above
 const GRAPH_NODE_PALETTE = {
   textDark: '#1f2937',
   textMedium: '#374151',
@@ -183,11 +183,11 @@ export function GraphInspector({
     <div data-testid="graph-side-panel" className="min-w-0 space-y-4 rounded-md bg-[var(--console-card-bg)] p-4">
       <div data-testid="graph-node-detail" className="space-y-3">
         <div>
-          <div className="text-micro font-bold uppercase tracking-wide text-cafe-secondary">Selected node</div>
-          <div className="mt-1 text-sm font-black text-cafe-primary">
+          <div className="text-micro font-bold uppercase tracking-wide text-studio-secondary">Selected node</div>
+          <div className="mt-1 text-sm font-black text-studio-primary">
             {selectedNode ? selectedNode.anchor : 'No node'}
           </div>
-          <div className="mt-1 text-xs font-semibold text-cafe-secondary">
+          <div className="mt-1 text-xs font-semibold text-studio-secondary">
             {selectedNode ? humanTitle(selectedNode) : ''}
           </div>
         </div>
@@ -209,13 +209,13 @@ export function GraphInspector({
 
 function SelectedNodeMeta({ node }: { node: GraphNode }) {
   return (
-    <div className="grid grid-cols-2 gap-2 text-micro text-cafe-secondary">
+    <div className="grid grid-cols-2 gap-2 text-micro text-studio-secondary">
       <span>类型</span>
-      <span className="font-semibold text-cafe-primary">{node.kind}</span>
+      <span className="font-semibold text-studio-primary">{node.kind}</span>
       <span>集合</span>
-      <span className="font-semibold text-cafe-primary">{node.collectionId}</span>
+      <span className="font-semibold text-studio-primary">{node.collectionId}</span>
       <span>敏感级别</span>
-      <span className="font-semibold text-cafe-primary">{node.sensitivity}</span>
+      <span className="font-semibold text-studio-primary">{node.sensitivity}</span>
     </div>
   );
 }
@@ -231,9 +231,9 @@ function SelectedRelations({
 }) {
   return (
     <div>
-      <div className="text-micro font-bold uppercase tracking-wide text-cafe-secondary">关系</div>
+      <div className="text-micro font-bold uppercase tracking-wide text-studio-secondary">关系</div>
       <div className="mt-2 space-y-1">
-        {edges.length === 0 && <div className="text-micro text-cafe-secondary">暂无可见关系。</div>}
+        {edges.length === 0 && <div className="text-micro text-studio-secondary">暂无可见关系。</div>}
         {edges.slice(0, 8).map((edge) => (
           <RelationRow
             edge={edge}
@@ -260,8 +260,8 @@ function RelationRow({
   const otherAnchor = outbound ? edge.to : edge.from;
   const other = nodeByAnchor.get(otherAnchor);
   return (
-    <div className="text-micro text-cafe-secondary">
-      <span className="font-bold text-cafe-primary">
+    <div className="text-micro text-studio-secondary">
+      <span className="font-bold text-studio-primary">
         {outbound ? '→' : '←'} {edge.relation.replace(/_/g, ' ')}
       </span>{' '}
       <span>{otherAnchor}</span>
@@ -272,7 +272,7 @@ function RelationRow({
 
 function GraphSummary({ graph }: { graph: GraphResult }) {
   return (
-    <div className="console-divider-t pt-3 text-micro text-cafe-secondary" data-testid="graph-summary">
+    <div className="console-divider-t pt-3 text-micro text-studio-secondary" data-testid="graph-summary">
       <div className="flex flex-wrap gap-3">
         <span>节点: {graph.nodes.length}</span>
         <span>关系边: {graph.edges.length}</span>
@@ -286,10 +286,10 @@ function GraphSummary({ graph }: { graph: GraphResult }) {
 function GraphLegend({ uniqueKinds }: { uniqueKinds: string[] }) {
   return (
     <div className="console-divider-t pt-3">
-      <div className="mb-2 text-micro font-bold uppercase tracking-wide text-cafe-secondary">图例</div>
+      <div className="mb-2 text-micro font-bold uppercase tracking-wide text-studio-secondary">图例</div>
       <div className="flex flex-wrap items-center gap-2" data-testid="graph-legend">
         {uniqueKinds.map((k) => (
-          <span key={k} className="flex items-center gap-1 text-micro text-cafe-secondary">
+          <span key={k} className="flex items-center gap-1 text-micro text-studio-secondary">
             <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: kindFill(k) }} />
             {k}
           </span>
@@ -309,7 +309,7 @@ function GraphEdgeFilter({
   uniqueRelations: string[];
 }) {
   return (
-    <div className="console-divider-t pt-3 text-micro text-cafe-secondary" data-testid="graph-edge-filter">
+    <div className="console-divider-t pt-3 text-micro text-studio-secondary" data-testid="graph-edge-filter">
       <div className="mb-2 font-bold uppercase tracking-wide">关系类型</div>
       <div className="flex flex-wrap items-center gap-2">
         {uniqueRelations.map((rel) => (
@@ -318,7 +318,7 @@ function GraphEdgeFilter({
               type="checkbox"
               checked={!hiddenRelations.has(rel)}
               onChange={() => toggleRelation(rel)}
-              className="w-3 h-3 accent-cafe-primary"
+              className="w-3 h-3 accent-studio-primary"
             />
             <span style={{ color: relationColor(rel) }}>{rel.replace(/_/g, ' ')}</span>
           </label>
@@ -334,10 +334,10 @@ export function GraphTooltip({ node }: { node: GraphNode }) {
       data-testid="graph-tooltip"
       className="absolute inset-x-4 top-4 sm:left-auto sm:right-4 sm:max-w-xs rounded-lg bg-[var(--console-card-bg)] p-3 text-xs shadow-lg pointer-events-none"
     >
-      <div className="font-semibold text-cafe-primary">{node.title}</div>
-      <div className="text-cafe-secondary">{node.kind}</div>
-      <div className="text-cafe-secondary">{node.collectionId}</div>
-      <div className="text-cafe-secondary">{node.sensitivity}</div>
+      <div className="font-semibold text-studio-primary">{node.title}</div>
+      <div className="text-studio-secondary">{node.kind}</div>
+      <div className="text-studio-secondary">{node.collectionId}</div>
+      <div className="text-studio-secondary">{node.sensitivity}</div>
     </div>
   );
 }

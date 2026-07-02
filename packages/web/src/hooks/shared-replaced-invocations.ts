@@ -8,7 +8,7 @@
  * Why the rewrite (砚砚 LGTM-5 non-blocking observation): the previous
  * `Map<key, Set<invocationId>>` had no TTL — long sessions accumulated
  * replaced invocationIds and only cleared on full thread-level cleanup.
- * The ledger uses `Map<threadId, Map<catId, Map<invocationId, {expiresAt}>>>`
+ * The ledger uses `Map<threadId, Map<agentId, Map<invocationId, {expiresAt}>>>`
  * with explicit TTL so each marker can be evicted independently.
  *
  * TTL choice: SHARED_REPLACED_TTL_MS (10 min) — long enough that no realistic
@@ -32,18 +32,18 @@ import { getThreadRuntimeLedger, resetThreadRuntimeSingleton } from './thread-ru
 const SHARED_REPLACED_TTL_MS = 10 * 60 * 1000;
 
 /** Compose the canonical stream key shared between active + background handlers. */
-export function makeReplacedKey(threadId: string, catId: string): string {
-  return `${threadId}::${catId}`;
+export function makeReplacedKey(threadId: string, agentId: string): string {
+  return `${threadId}::${agentId}`;
 }
 
 /** Mark an invocation as replaced (by callback or boundary closure). Idempotent. */
-export function markReplacedInvocation(threadId: string, catId: string, invocationId: string): void {
-  markInvocationReplacedLedger(getThreadRuntimeLedger(), threadId, catId, invocationId, SHARED_REPLACED_TTL_MS);
+export function markReplacedInvocation(threadId: string, agentId: string, invocationId: string): void {
+  markInvocationReplacedLedger(getThreadRuntimeLedger(), threadId, agentId, invocationId, SHARED_REPLACED_TTL_MS);
 }
 
-/** Membership check: is this specific invocationId replaced for the (threadId, catId) pair? */
-export function isInvocationReplaced(threadId: string, catId: string, invocationId: string): boolean {
-  return isInvocationReplacedLedger(getThreadRuntimeLedger(), threadId, catId, invocationId);
+/** Membership check: is this specific invocationId replaced for the (threadId, agentId) pair? */
+export function isInvocationReplaced(threadId: string, agentId: string, invocationId: string): boolean {
+  return isInvocationReplacedLedger(getThreadRuntimeLedger(), threadId, agentId, invocationId);
 }
 
 /**
@@ -54,27 +54,27 @@ export function isInvocationReplaced(threadId: string, catId: string, invocation
  * Returns the latest non-expired invocationId in insertion order; undefined
  * if no live entries.
  */
-export function getReplacedInvocation(threadId: string, catId: string): string | undefined {
+export function getReplacedInvocation(threadId: string, agentId: string): string | undefined {
   const entry = getThreadRuntimeLedger().getOrCreate(threadId);
-  const perCat = entry.replaced.get(catId);
-  if (!perCat || perCat.size === 0) return undefined;
+  const perAgent = entry.replaced.get(agentId);
+  if (!perAgent || perAgent.size === 0) return undefined;
   const now = Date.now();
   let last: string | undefined;
-  for (const [invocationId, marker] of perCat) {
+  for (const [invocationId, marker] of perAgent) {
     if (marker.expiresAt > now) last = invocationId;
   }
   return last;
 }
 
-/** Clear ALL replaced invocations for a (threadId, catId) pair. */
-export function clearReplacedInvocation(threadId: string, catId: string): void {
+/** Clear ALL replaced invocations for a (threadId, agentId) pair. */
+export function clearReplacedInvocation(threadId: string, agentId: string): void {
   const entry = getThreadRuntimeLedger().getOrCreate(threadId);
-  entry.replaced.delete(catId);
+  entry.replaced.delete(agentId);
 }
 
 /** Remove a single invocationId from the replaced set (cloud P2 — surgical clear). */
-export function removeReplacedInvocation(threadId: string, catId: string, invocationId: string): void {
-  removeReplacedInvocationFromLedger(getThreadRuntimeLedger(), threadId, catId, invocationId);
+export function removeReplacedInvocation(threadId: string, agentId: string, invocationId: string): void {
+  removeReplacedInvocationFromLedger(getThreadRuntimeLedger(), threadId, agentId, invocationId);
 }
 
 /** Test-only: reset all entries (call from beforeEach). */
@@ -98,13 +98,13 @@ export function snapshotSharedReplacedInvocations(): Map<string, Set<string>> {
   const ledger = getThreadRuntimeLedger();
   const now = Date.now();
   for (const [threadId, entry] of ledger.entries()) {
-    for (const [catId, perCat] of entry.replaced) {
+    for (const [agentId, perAgent] of entry.replaced) {
       const live: string[] = [];
-      for (const [invocationId, marker] of perCat) {
+      for (const [invocationId, marker] of perAgent) {
         if (marker.expiresAt > now) live.push(invocationId);
       }
       if (live.length > 0) {
-        out.set(makeReplacedKey(threadId, catId), new Set(live));
+        out.set(makeReplacedKey(threadId, agentId), new Set(live));
       }
     }
   }

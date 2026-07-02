@@ -25,10 +25,10 @@ NC='\033[0m'
 
 NO_REBASE=false
 SKIP_INSTALL=false
-CAT_CAFE_GATE_TEST_MODE="${CAT_CAFE_GATE_TEST_MODE:-auto}"
+AGENT_STUDIO_GATE_TEST_MODE="${AGENT_STUDIO_GATE_TEST_MODE:-auto}"
 
 usage() {
-  cat <<'EOF'
+  sed -n '1,$p' <<'EOF'
 Usage: scripts/pre-merge-check.sh [--no-rebase] [--skip-install]
 
 Default behavior:
@@ -65,11 +65,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-case "$CAT_CAFE_GATE_TEST_MODE" in
+case "$AGENT_STUDIO_GATE_TEST_MODE" in
   auto|full|public)
     ;;
   *)
-    echo -e "${RED}❌ CAT_CAFE_GATE_TEST_MODE must be auto, full, or public (got: $CAT_CAFE_GATE_TEST_MODE)${NC}" >&2
+    echo -e "${RED}❌ AGENT_STUDIO_GATE_TEST_MODE must be auto, full, or public (got: $AGENT_STUDIO_GATE_TEST_MODE)${NC}" >&2
     exit 1
     ;;
 esac
@@ -120,7 +120,7 @@ echo -e "${GREEN}✓ 工作区干净${NC}"
 # Worktree 位置守卫：禁止在主仓库内部的 worktree 跑 gate
 # 根因：仓库内 worktree (.claude/worktrees/) 会导致 Node/Next
 # 向上解析到兄弟目录的 node_modules，造成 web build 假红。
-# 规则来源：cat-cafe-skills/worktree/SKILL.md "禁止在项目内部创建"
+# 规则来源：agent-studio-skills/worktree/SKILL.md "禁止在项目内部创建"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
 MAIN_WORKTREE="$(git worktree list --porcelain | head -1 | sed 's/^worktree //')"
 if [ "$REPO_ROOT" != "$MAIN_WORKTREE" ]; then
@@ -135,7 +135,7 @@ if [ "$REPO_ROOT" != "$MAIN_WORKTREE" ]; then
       echo "   worktree skill 铁律：禁止在项目内部创建 worktree（.claude/worktrees/ 等）"
       echo "   Node/Next 会向上解析到兄弟目录的 node_modules，导致 web build 假红。"
       echo ""
-      echo "   正确做法：git worktree add ../cat-cafe-{feature-name} -b feat/{name}"
+      echo "   正确做法：git worktree add ../agent-studio-{feature-name} -b feat/{name}"
       echo "   迁移方法：在仓库外重新创建 worktree，cherry-pick 现有 commit"
       exit 1
       ;;
@@ -144,7 +144,7 @@ fi
 echo -e "${GREEN}✓ Worktree 位置合规${NC}"
 
 GATE_GUARD_SCRIPT="$REPO_ROOT/scripts/pre-merge-gate-guard.mjs"
-GATE_LOCK_DIR="${CAT_CAFE_GATE_LOCK_DIR:-$REPO_ROOT/.cat-cafe/gate/pre-merge-check.lock}"
+GATE_LOCK_DIR="${AGENT_STUDIO_GATE_LOCK_DIR:-$REPO_ROOT/.agent-studio/gate/pre-merge-check.lock}"
 node "$GATE_GUARD_SCRIPT" acquire --lock-dir "$GATE_LOCK_DIR" --holder-pid "$$"
 release_gate_guard() {
   node "$GATE_GUARD_SCRIPT" release --lock-dir "$GATE_LOCK_DIR" --holder-pid "$$" >/dev/null 2>&1 || true
@@ -271,8 +271,8 @@ echo ""
 
 # ── Step 5: Test（按仓库形态选择 full 或 public） ──
 resolve_test_mode() {
-  if [ "$CAT_CAFE_GATE_TEST_MODE" = "full" ] || [ "$CAT_CAFE_GATE_TEST_MODE" = "public" ]; then
-    printf '%s\n' "$CAT_CAFE_GATE_TEST_MODE"
+  if [ "$AGENT_STUDIO_GATE_TEST_MODE" = "full" ] || [ "$AGENT_STUDIO_GATE_TEST_MODE" = "public" ]; then
+    printf '%s\n' "$AGENT_STUDIO_GATE_TEST_MODE"
     return 0
   fi
 
@@ -300,7 +300,7 @@ TEST_MODE="$(resolve_test_mode)"
 # 超过 30s 会被 node --test 标记为 FAIL 并继续。无需外部 watchdog。
 if [ "$TEST_MODE" = "public" ]; then
   echo "── Step 5/6: Public repo test suite ──"
-  if ! env -u REDIS_URL pnpm --filter @cat-cafe/api run test:public; then
+  if ! env -u REDIS_URL pnpm --filter @agent-studio/api run test:public; then
     echo ""
     echo -e "${RED}❌ Public 测试未通过${NC}"
     echo "   请修复失败的测试后重新执行 pnpm gate"
@@ -328,7 +328,7 @@ echo ""
 # Only web's "lint": "next lint" (ESLint) adds value here.
 STEP_START=$SECONDS
 echo "── Step 6/6: lint (web only — tsc deduped from Step 4) + check ──"
-if ! pnpm --filter @cat-cafe/web lint; then
+if ! pnpm --filter @agent-studio/web lint; then
   echo ""
   echo -e "${RED}❌ web lint 失败${NC}"
   exit 1

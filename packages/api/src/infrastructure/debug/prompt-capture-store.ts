@@ -26,7 +26,7 @@ export interface PromptCapture {
   captureId: string;
   invocationId: string;
   hmacInvocationId?: string;
-  catId: string;
+  agentId: string;
   threadId: string;
   userId: string;
   model: string;
@@ -72,7 +72,7 @@ export interface PromptCapture {
    * The compiled L0 system prompt delivered via the provider's native
    * system-role channel — Claude `--system-prompt-file <l0Path>` or Codex
    * `-c developer_instructions=<l0_toml>`. Absent for providers that do not
-   * inject L0 natively (Gemini, DARE, CatAgent etc.). Captured best-effort:
+   * inject L0 natively (Gemini, DARE, AgentRunner etc.). Captured best-effort:
    * if the L0 compile lookup fails at capture time, this field stays
    * `undefined` and a `captureDiagnostics` entry records the reason — the
    * invocation hot path is never blocked.
@@ -105,7 +105,7 @@ export interface CaptureIndexEntry {
   captureId: string;
   invocationId: string;
   hmacInvocationId?: string;
-  catId: string;
+  agentId: string;
   threadId: string;
   userId: string;
   capturedAt: number;
@@ -113,7 +113,7 @@ export interface CaptureIndexEntry {
   file: string;
 }
 
-const DEFAULT_BASE_DIR = join(homedir(), '.cat-cafe', 'prompt-captures');
+const DEFAULT_BASE_DIR = join(homedir(), '.agent-studio', 'prompt-captures');
 const DEFAULT_MAX_ENTRIES = 500;
 const DEFAULT_TTL_MS = 6 * 60 * 60 * 1000;
 
@@ -158,7 +158,7 @@ export class PromptCaptureStore {
           captureId: data.captureId,
           invocationId: data.invocationId,
           hmacInvocationId: data.hmacInvocationId,
-          catId: data.catId,
+          agentId: data.agentId,
           threadId: data.threadId,
           userId: data.userId,
           capturedAt: data.capturedAt,
@@ -182,7 +182,7 @@ export class PromptCaptureStore {
         captureId: data.captureId,
         invocationId: data.invocationId,
         hmacInvocationId: data.hmacInvocationId,
-        catId: data.catId,
+        agentId: data.agentId,
         threadId: data.threadId,
         userId: data.userId,
         capturedAt: data.capturedAt,
@@ -321,13 +321,13 @@ function isValidCaptureId(id: string): boolean {
 
 // ── Gate ──────────────────────────────────────────────────────────
 
-export function isPromptCaptureEnabled(catId?: string): boolean {
+export function isPromptCaptureEnabled(agentId?: string): boolean {
   const mode = process.env.PROMPT_CAPTURE;
   if (mode !== 'on') return false;
-  const allowedCats = process.env.PROMPT_CAPTURE_CATS;
-  if (!allowedCats) return true;
-  if (!catId) return true;
-  return allowedCats.split(',').some((c) => c.trim() === catId);
+  const allowedAgents = process.env.PROMPT_CAPTURE_AGENTS;
+  if (!allowedAgents) return true;
+  if (!agentId) return true;
+  return allowedAgents.split(',').some((c) => c.trim() === agentId);
 }
 
 export function estimateTokens(text: string): number {

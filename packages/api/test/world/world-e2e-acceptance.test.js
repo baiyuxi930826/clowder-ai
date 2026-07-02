@@ -105,7 +105,7 @@ describe('F093 Phase A — End-to-End Acceptance (AC-A10)', () => {
     const r1 = await bridge.execute({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'narrate', content: '夜幕降临，逐峰世界苏醒' }],
       idempotencyKey: 'k1',
@@ -116,7 +116,7 @@ describe('F093 Phase A — End-to-End Acceptance (AC-A10)', () => {
     const r2 = await bridge.execute({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'perform_dialogue', characterId: 'ch1', content: '我记得……这不是第一次' }],
       idempotencyKey: 'k2',
@@ -128,7 +128,7 @@ describe('F093 Phase A — End-to-End Acceptance (AC-A10)', () => {
     const r3 = await bridge.execute({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'propose_canon', summary: '时间穿越被禁止', category: 'world_rule' }],
       idempotencyKey: 'k3',
@@ -140,7 +140,7 @@ describe('F093 Phase A — End-to-End Acceptance (AC-A10)', () => {
     const r4 = await bridge.execute({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'decide_canon', recordId: canonRecordId, decision: 'accepted', reason: '全票通过' }],
       idempotencyKey: 'k4',
@@ -183,7 +183,7 @@ describe('F093 Phase A — End-to-End Acceptance (AC-A10)', () => {
     const r5 = await bridge.execute({
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'build',
       actions: [{ type: 'narrate', content: 'duplicate' }],
       idempotencyKey: 'k1',

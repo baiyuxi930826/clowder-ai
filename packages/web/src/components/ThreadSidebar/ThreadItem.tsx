@@ -1,19 +1,18 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
-import { catColorVar } from '@/lib/cat-slug';
+import { agentColorVar } from '@/lib/agent-slug';
 import type { ThreadState } from '@/stores/chat-types';
 import { useLabelStore } from '@/stores/label-store';
 import { API_URL, apiFetch } from '@/utils/api-client';
-// F174 D2b-2 (rev): per-cat callback-auth dot was rejected (co-creator alpha 反馈
+// F174 D2b-2 (rev): per-agent callback-auth dot was rejected (owner alpha 反馈
 // "莫名其妙的颜色" — 16px participant avatars lacked any affordance). Status now
 // surfaces system-level via <CallbackAuthHealthIndicator /> in ChatContainerHeader,
-// and per-cat (with "AFFECTED CATS" affordance) inside HubCallbackAuthPanel.
-import { CatAvatar } from '../CatAvatar';
+// and per-agent (with "AFFECTED AGENTS" affordance) inside HubCallbackAuthPanel.
+import { AgentAvatar } from '../AgentAvatar';
 import { HubIcon } from '../icons/HubIcon';
-import { PawIcon } from '../icons/PawIcon';
-import { ThreadCatStatus } from '../ThreadCatStatus';
-import { ThreadCatSettings } from './ThreadCatSettings';
+import { ThreadAgentStatus } from '../ThreadAgentStatus';
+import { ThreadAgentSettings } from './ThreadAgentSettings';
 import { ThreadLabelPicker } from './ThreadLabelPicker';
 import { formatRelativeTime } from './thread-utils';
 
@@ -28,14 +27,14 @@ export interface ThreadItemProps {
   onRename?: (id: string, title: string) => void | Promise<void>;
   onTogglePin?: (id: string, pinned: boolean) => void | Promise<void>;
   onToggleFavorite?: (id: string, favorited: boolean) => void | Promise<void>;
-  onUpdatePreferredCats?: (id: string, cats: string[]) => void | Promise<void>;
+  onUpdatePreferredAgents?: (id: string, agents: string[]) => void | Promise<void>;
   onUpdateLabels?: (id: string, labels: string[]) => void | Promise<void>;
   isPinned?: boolean;
   isFavorited?: boolean;
   threadState?: ThreadState;
   projectPath?: string;
   indented?: boolean;
-  preferredCats?: string[];
+  preferredAgents?: string[];
   threadLabels?: string[];
   isHubThread?: boolean;
 }
@@ -51,18 +50,18 @@ export function ThreadItem({
   onRename,
   onTogglePin,
   onToggleFavorite,
-  onUpdatePreferredCats,
+  onUpdatePreferredAgents,
   onUpdateLabels,
   isPinned,
   isFavorited,
   threadState,
   projectPath,
   indented,
-  preferredCats,
+  preferredAgents,
   threadLabels,
   isHubThread,
 }: ThreadItemProps) {
-  const { getCatById } = useCatData();
+  const { getAgentById } = useAgentData();
   const canDelete = id !== 'default' && onDelete;
   const canRename = id !== 'default' && onRename;
   const canPin = id !== 'default' && onTogglePin;
@@ -135,7 +134,7 @@ export function ThreadItem({
   // Build hover tooltip: full title + participants + time (clowder-ai#29)
   const displayTitle = title ?? (id === 'default' ? '大厅' : '未命名对话');
   const hasDraft = !isActive && (threadState?.hasDraft ?? false);
-  const participantNames = participants.map((catId) => getCatById(catId)?.displayName ?? catId).join(', ');
+  const participantNames = participants.map((agentId) => getAgentById(agentId)?.displayName ?? agentId).join(', ');
   const tooltipLines = [displayTitle];
   if (participantNames) tooltipLines.push(`参与: ${participantNames}`);
   if (projectPath && projectPath !== 'default') tooltipLines.push(`路径: ${projectPath}`);
@@ -143,7 +142,7 @@ export function ThreadItem({
   const tooltip = tooltipLines.join('\n');
   const hasMoreActions = id !== 'default' && !isEditing;
   const menuTriggerClassName =
-    'flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-cafe-secondary hover:bg-cafe-surface-elevated transition-colors';
+    'flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-studio-secondary hover:bg-studio-surface-elevated transition-colors';
 
   const startRename = useCallback(() => {
     setIsMoreOpen(false);
@@ -210,13 +209,13 @@ export function ThreadItem({
             }}
             disabled={isSaving}
             maxLength={200}
-            className="text-sm px-1.5 py-0.5 rounded border border-cafe-subtle focus:outline-none focus:border-cafe-accent w-full mr-2 disabled:opacity-70"
+            className="text-sm px-1.5 py-0.5 rounded border border-studio-subtle focus:outline-none focus:border-studio-accent w-full mr-2 disabled:opacity-70"
           />
         ) : (
           <span
-            className={`text-sm leading-snug line-clamp-2 flex-1 min-w-0 ${isActive ? 'font-semibold text-cafe-black' : 'text-cafe-secondary'}`}
+            className={`text-sm leading-snug line-clamp-2 flex-1 min-w-0 ${isActive ? 'font-semibold text-studio-black' : 'text-studio-secondary'}`}
           >
-            {isHubThread && <HubIcon className="w-3.5 h-3.5 inline-block mr-1 text-cafe-accent align-text-bottom" />}
+            {isHubThread && <HubIcon className="w-3.5 h-3.5 inline-block mr-1 text-studio-accent align-text-bottom" />}
             {title ?? (id === 'default' ? '大厅' : '未命名对话')}
           </span>
         )}
@@ -230,8 +229,8 @@ export function ThreadItem({
               }}
               className={`p-0.5 rounded transition-all ${
                 isPinned
-                  ? 'text-cafe-accent'
-                  : 'opacity-0 group-hover:opacity-100 text-cafe-muted hover:text-cafe-accent'
+                  ? 'text-studio-accent'
+                  : 'opacity-0 group-hover:opacity-100 text-studio-muted hover:text-studio-accent'
               }`}
               title={isPinned ? '取消置顶' : '置顶'}
             >
@@ -244,7 +243,7 @@ export function ThreadItem({
                 e.stopPropagation();
                 onDelete(id);
               }}
-              className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-cafe-muted hover:bg-conn-red-bg hover:text-conn-red-text transition-all"
+              className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-studio-muted hover:bg-conn-red-bg hover:text-conn-red-text transition-all"
               title="删除对话"
             >
               <DeleteIcon />
@@ -260,8 +259,8 @@ export function ThreadItem({
                 }}
                 className={`p-0.5 rounded transition-all ${
                   isMoreOpen
-                    ? 'text-cafe-secondary bg-cafe-surface-elevated'
-                    : 'text-cafe-muted hover:text-cafe-secondary'
+                    ? 'text-studio-secondary bg-studio-surface-elevated'
+                    : 'text-studio-muted hover:text-studio-secondary'
                 }`}
                 title="更多操作"
                 aria-haspopup="menu"
@@ -274,16 +273,16 @@ export function ThreadItem({
                   ref={moreMenuRef}
                   role="menu"
                   aria-label="对话操作"
-                  className="absolute right-0 top-5 z-50 min-w-[144px] rounded-lg border border-cafe bg-cafe-surface py-1 shadow-lg"
+                  className="absolute right-0 top-5 z-50 min-w-[144px] rounded-lg border border-studio bg-studio-surface py-1 shadow-lg"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {onUpdatePreferredCats && (
-                    <ThreadCatSettings
+                  {onUpdatePreferredAgents && (
+                    <ThreadAgentSettings
                       threadId={id}
-                      currentCats={preferredCats ?? []}
-                      onSave={onUpdatePreferredCats}
-                      triggerIcon={<DefaultCatIcon />}
-                      triggerLabel="设置默认猫猫"
+                      currentAgents={preferredAgents ?? []}
+                      onSave={onUpdatePreferredAgents}
+                      triggerIcon={<DefaultAgentIcon />}
+                      triggerLabel="设置默认角色"
                       triggerClassName={menuTriggerClassName}
                       triggerRole="menuitem"
                     />
@@ -322,17 +321,17 @@ export function ThreadItem({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1">
           {participants.length > 0 ? (
-            participants.map((catId) => <CatAvatar key={catId} catId={catId} size={16} />)
+            participants.map((agentId) => <AgentAvatar key={agentId} agentId={agentId} size={16} />)
           ) : id !== 'default' ? (
             <>
-              <PawIcon className="text-xs" />
-              <span className="text-micro text-cafe-muted">还没有猫猫加入</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-studio-muted" />
+              <span className="text-micro text-studio-muted">还没有角色加入</span>
             </>
           ) : null}
-          {preferredCats && preferredCats.length > 0 && (
+          {preferredAgents && preferredAgents.length > 0 && (
             <div
               className="flex items-center gap-0.5 ml-1"
-              title={`默认: ${preferredCats.map((id) => getCatById(id)?.displayName ?? id).join(', ')}`}
+              title={`默认: ${preferredAgents.map((id) => getAgentById(id)?.displayName ?? id).join(', ')}`}
             >
               <svg
                 viewBox="0 0 24 24"
@@ -341,22 +340,22 @@ export function ThreadItem({
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="h-2.5 w-2.5 text-cafe-muted shrink-0"
+                className="h-2.5 w-2.5 text-studio-muted shrink-0"
               >
                 <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
               </svg>
-              {preferredCats.map((catId) => (
+              {preferredAgents.map((agentId) => (
                 <span
-                  key={catId}
+                  key={agentId}
                   className="inline-block w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: catColorVar(catId, 'primary') }}
+                  style={{ backgroundColor: agentColorVar(agentId, 'primary') }}
                 />
               ))}
             </div>
           )}
           <LabelDots labels={threadLabels} />
           {threadState && (
-            <ThreadCatStatus
+            <ThreadAgentStatus
               threadState={threadState}
               unreadCount={threadState.unreadCount}
               hasUserMention={threadState.hasUserMention}
@@ -365,7 +364,7 @@ export function ThreadItem({
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {hasDraft && <span className="text-micro font-medium text-conn-red-text">[草稿]</span>}
-          <span className="text-micro text-cafe-muted">{formatRelativeTime(lastActiveAt, true)}</span>
+          <span className="text-micro text-studio-muted">{formatRelativeTime(lastActiveAt, true)}</span>
         </div>
       </div>
     </div>
@@ -402,7 +401,7 @@ function MoreVerticalIcon() {
   );
 }
 
-function DefaultCatIcon() {
+function DefaultAgentIcon() {
   return (
     <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
       <path d="M8 1C4.7 1 2 3.2 2 6c0 1.4.7 2.6 1.7 3.5-.1.8-.4 1.6-.9 2.3a.5.5 0 00.4.8c1.2 0 2.3-.5 3.1-1.1.5.1 1.1.2 1.7.2 3.3 0 6-2.2 6-5S11.3 1 8 1z" />
@@ -469,9 +468,9 @@ function ThreadActionMenuItem({
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-cafe-secondary transition-colors hover:bg-cafe-surface-elevated"
+      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-studio-secondary transition-colors hover:bg-studio-surface-elevated"
     >
-      <span className="inline-flex h-3 w-3 flex-shrink-0 items-center justify-center text-cafe-muted">{icon}</span>
+      <span className="inline-flex h-3 w-3 flex-shrink-0 items-center justify-center text-studio-muted">{icon}</span>
       <span>{children}</span>
     </button>
   );
@@ -491,14 +490,14 @@ function LabelDots({ labels }: { labels?: string[] }) {
       {shown.map((l) => (
         <span
           key={l.id}
-          className="inline-flex items-center gap-0.5 rounded-full px-1 py-px text-micro leading-tight text-cafe-secondary"
+          className="inline-flex items-center gap-0.5 rounded-full px-1 py-px text-micro leading-tight text-studio-secondary"
           style={{ backgroundColor: `${l.color}18` }}
         >
           <span className="inline-block w-1 h-1 rounded-full flex-shrink-0" style={{ backgroundColor: l.color }} />
           <span className="max-w-[32px] truncate">{l.name}</span>
         </span>
       ))}
-      {overflow > 0 && <span className="text-micro text-cafe-muted">+{overflow}</span>}
+      {overflow > 0 && <span className="text-micro text-studio-muted">+{overflow}</span>}
     </div>
   );
 }

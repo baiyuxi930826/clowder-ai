@@ -10,14 +10,14 @@
  * codex must not spawn.
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { mock, test } from 'node:test';
-import { createCatId } from '@cat-cafe/shared';
+import { createAgentId } from '@agent-studio/shared';
 
-const { CodexAgentService } = await import('../dist/domains/cats/services/agents/providers/CodexAgentService.js');
+const { CodexAgentService } = await import('../dist/domains/agents/services/agents/providers/CodexAgentService.js');
 
 async function collect(iterable) {
   const items = [];
@@ -84,10 +84,10 @@ function emitOk(proc) {
   });
 }
 
-/** Records {catId} and returns a fixed L0 body (no outPath → stdout-mode). */
+/** Records {agentId} and returns a fixed L0 body (no outPath → stdout-mode). */
 function fixedL0(body) {
-  const fn = async ({ catId }) => {
-    fn.calls.push({ catId });
+  const fn = async ({ agentId }) => {
+    fn.calls.push({ agentId });
     return body;
   };
   fn.calls = [];
@@ -98,14 +98,14 @@ test('Task 4: codex argv carries -c developer_instructions=<compiled L0>', async
   const proc = createMockProcess();
   const spawnFn = mock.fn(() => proc);
   const l0CompilerFn = fixedL0('DEV-L0-BODY');
-  const service = new CodexAgentService({ spawnFn, catId: createCatId('codex'), l0CompilerFn });
+  const service = new CodexAgentService({ spawnFn, agentId: createAgentId('codex'), l0CompilerFn });
 
   const promise = collect(service.invoke('hi'));
   emitOk(proc);
   await promise;
 
   assert.equal(l0CompilerFn.calls.length, 1);
-  assert.equal(l0CompilerFn.calls[0].catId, 'codex');
+  assert.equal(l0CompilerFn.calls[0].agentId, 'codex');
 
   const args = spawnFn.mock.calls[0].arguments[1];
   assert.ok(args.includes('--config'), 'argv must include --config');
@@ -118,11 +118,11 @@ test('Task 4: codex argv carries -c developer_instructions=<compiled L0>', async
 test('P0 security: prompt 正文走 stdin 不进 argv（ps -o command= 跨进程泄露防护）', async () => {
   // 2026-05-29 incident (cross-thread-context-contamination): codex 把完整 prompt 当
   // argv 位置参数传，任何并发进程 `ps -o command=` / 读 /proc/<pid>/cmdline 都能看到
-  // 跨 thread/猫/用户的完整对话历史。修复：prompt 必须走 stdin，argv 只留 '-' 壳。
+  // 跨 thread/智能体/用户的完整对话历史。修复：prompt 必须走 stdin，argv 只留 '-' 壳。
   const proc = createMockProcess();
   const spawnFn = mock.fn(() => proc);
   const l0CompilerFn = fixedL0('L0');
-  const service = new CodexAgentService({ spawnFn, catId: createCatId('codex'), l0CompilerFn });
+  const service = new CodexAgentService({ spawnFn, agentId: createAgentId('codex'), l0CompilerFn });
 
   const SECRET = 'SECRET-披着专业外衣的不太光彩偏好-R8-PROMPT-BODY';
   const promise = collect(service.invoke(SECRET));
@@ -136,12 +136,12 @@ test('P0 security: prompt 正文走 stdin 不进 argv（ps -o command= 跨进程
   assert.ok(args.includes('-'), "argv 应含 '-' 让 codex 从 stdin 读 PROMPT");
 });
 
-test('Task 4: per-call argv is cat-scoped (no shared config.toml race)', async () => {
-  const mk = (catId) => {
+test('Task 4: per-call argv is agent-scoped (no shared config.toml race)', async () => {
+  const mk = (agentId) => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const l0CompilerFn = fixedL0(`L0-FOR-${catId}`);
-    const service = new CodexAgentService({ spawnFn, catId: createCatId(catId), l0CompilerFn });
+    const l0CompilerFn = fixedL0(`L0-FOR-${agentId}`);
+    const service = new CodexAgentService({ spawnFn, agentId: createAgentId(agentId), l0CompilerFn });
     return { proc, spawnFn, l0CompilerFn, service };
   };
   const a = mk('codex');
@@ -154,8 +154,8 @@ test('Task 4: per-call argv is cat-scoped (no shared config.toml race)', async (
   emitOk(b.proc);
   await pb;
 
-  assert.equal(a.l0CompilerFn.calls[0].catId, 'codex');
-  assert.equal(b.l0CompilerFn.calls[0].catId, 'gpt52');
+  assert.equal(a.l0CompilerFn.calls[0].agentId, 'codex');
+  assert.equal(b.l0CompilerFn.calls[0].agentId, 'gpt52');
   assert.ok(a.spawnFn.mock.calls[0].arguments[1].includes('developer_instructions="L0-FOR-codex"'));
   assert.ok(b.spawnFn.mock.calls[0].arguments[1].includes('developer_instructions="L0-FOR-gpt52"'));
 });
@@ -166,7 +166,7 @@ test('Task 4 fail-closed: L0 compile failure → error + done, codex not spawned
   const failing = async () => {
     throw new Error('L0 compile exited code=2 for codex: boom');
   };
-  const service = new CodexAgentService({ spawnFn, catId: createCatId('codex'), l0CompilerFn: failing });
+  const service = new CodexAgentService({ spawnFn, agentId: createAgentId('codex'), l0CompilerFn: failing });
 
   const msgs = await collect(service.invoke('hi'));
 
@@ -192,7 +192,7 @@ test('Task 4 reserved key: cliConfigArgs CANNOT override system developer_instru
   const proc = createMockProcess();
   const spawnFn = mock.fn(() => proc);
   const l0CompilerFn = fixedL0('SYSTEM-L0-CONTENT');
-  const service = new CodexAgentService({ spawnFn, catId: createCatId('codex'), l0CompilerFn });
+  const service = new CodexAgentService({ spawnFn, agentId: createAgentId('codex'), l0CompilerFn });
 
   const promise = collect(
     service.invoke('hi', {
@@ -222,7 +222,7 @@ test('Task 4 reserved key: short-form `-c` cannot override system developer_inst
   const proc = createMockProcess();
   const spawnFn = mock.fn(() => proc);
   const l0CompilerFn = fixedL0('SYSTEM-L0-CONTENT');
-  const service = new CodexAgentService({ spawnFn, catId: createCatId('codex'), l0CompilerFn });
+  const service = new CodexAgentService({ spawnFn, agentId: createAgentId('codex'), l0CompilerFn });
 
   const promise = collect(
     service.invoke('hi', {

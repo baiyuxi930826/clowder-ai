@@ -70,10 +70,10 @@ steps:
     target: hub.trigger
     advance: click
   - id: click-add-member
-    target: cats.overview
+    target: agents.overview
     advance: click
   - id: click-add-member
-    target: cats.add-member
+    target: agents.add-member
     advance: click
   - id: edit-member-profile
     target: member-editor.profile
@@ -83,8 +83,8 @@ steps:
 ## `data-guide-id` Naming (Phase A Required)
 
 - `hub.trigger`
-- `cats.overview`
-- `cats.add-member`
+- `agents.overview`
+- `agents.add-member`
 - `member-editor.profile`
 
 命名规则：`domain.section.action`，语义化，禁止位置语义（如 left/top/row1）。

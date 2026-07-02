@@ -1,4 +1,4 @@
-# Clowder AI <-> Clowder AI boundary dictionary
+# Baiyuxi Agent Studio <-> Baiyuxi Agent Studio boundary dictionary
 #
 # This file is the machine-readable truth source for F238. It defines
 # repo-specific brand, role, L4 culture, and path policies used by outbound
@@ -25,7 +25,7 @@ term_classes:
   role:
     description: Human/operator role names and route handles.
   persona:
-    description: Cat family names, private nicknames, and persona labels.
+    description: Agent family names, private nicknames, and persona labels.
   l4_culture:
     description: Home-only governance phrases and cultural shorthand.
   code_identifier:
@@ -36,15 +36,15 @@ terms:
     class: brand
     severity: P1
     home:
-      canonical: "Clowder AI"
+      canonical: "Baiyuxi Agent Studio"
       variants:
-        - "Clowder AI"
-        - "Clowder AI"
-        - "猫猫咖啡"
+        - "Baiyuxi Agent Studio"
+        - "Baiyuxi Agent Studio"
+        - "Agent Studio"
     public:
-      canonical: "Clowder AI"
+      canonical: "Baiyuxi Agent Studio"
       variants:
-        - "Clowder AI"
+        - "Baiyuxi Agent Studio"
     contexts:
       - ui
       - docs
@@ -53,25 +53,25 @@ terms:
       - manifest
       - prompt
     exceptions:
-      - pattern: "@cat-cafe/*"
+      - pattern: "@agent-studio/*"
         reason: "Package scope is a code identifier; rename is a separate compatibility project."
-      - pattern: "cat-cafe-skills"
+      - pattern: "agent-studio-skills"
         reason: "Public distribution path remains compatible for now; content is still scanned."
-      - pattern: "cat_cafe_*"
+      - pattern: "agent_studio_*"
         reason: "MCP tool namespace is currently a public runtime contract."
 
   - id: product.hub
     class: brand
     severity: P1
     home:
-      canonical: "Clowder AI Hub"
+      canonical: "Baiyuxi Agent Studio Hub"
       variants:
-        - "Clowder AI Hub"
-        - "Clowder AI Hub"
+        - "Baiyuxi Agent Studio Hub"
+        - "Baiyuxi Agent Studio Hub"
     public:
-      canonical: "Clowder AI Hub"
+      canonical: "Baiyuxi Agent Studio Hub"
       variants:
-        - "Clowder AI Hub"
+        - "Baiyuxi Agent Studio Hub"
 
   - id: product.tagline
     class: brand
@@ -134,24 +134,24 @@ terms:
         - "Ragdoll"
         - "Maine Coon"
         - "Siamese"
-    note: "Private cat nicknames are home identity, not public product copy."
+    note: "Private agent nicknames are home identity, not public product copy."
 
   - id: persona.breed_labels
     class: persona
     severity: P2
     home:
       variants:
-        - "布偶猫"
-        - "缅因猫"
-        - "暹罗猫"
-        - "孟加拉猫"
+        - "Lead Architect"
+        - "Code Reviewer"
+        - "Frontend Designer"
+        - "Runtime Engineer"
     public:
       variants:
         - "Ragdoll"
         - "Maine Coon"
         - "Siamese"
         - "Bengal"
-    note: "Public product may intentionally keep a cat metaphor; each exception must be path-scoped."
+    note: "Public product may intentionally keep a agent metaphor; each exception must be path-scoped."
 
   - id: l4.redis_sanctum
     class: l4_culture
@@ -189,8 +189,8 @@ terms:
     home:
       variants:
         - "家里"
-        - "三猫"
-        - "猫猫是家庭成员"
+        - "三角协作"
+        - "智能体是开发团队成员"
     public:
       variants:
         - "project"
@@ -229,7 +229,7 @@ path_policies:
     risk: P2
     reason: "Public concierge metadata is user-visible product copy."
 
-  - pattern: "cat-config.json"
+  - pattern: "agent-config.json"
     outbound: generate-and-sanitize
     inbound: public-only
     risk: P1
@@ -253,7 +253,7 @@ path_policies:
     risk: P1
     reason: "Desktop app product identity, installer metadata, and support paths differ by repo."
 
-  - pattern: "cat-cafe-skills/**"
+  - pattern: "agent-studio-skills/**"
     outbound: sanitize
     inbound: manual-port
     risk: P1
@@ -283,7 +283,7 @@ path_policies:
     outbound: sanitize
     inbound: manual-port
     risk: P2
-    reason: "Docs receive global sanitizer transforms (cat names, ports, internal paths)."
+    reason: "Docs receive global sanitizer transforms (agent names, ports, internal paths)."
 
   - pattern: "scripts/*.sh"
     outbound: sanitize
@@ -319,7 +319,7 @@ exceptions:
   - id: code.mcp_namespace
     class: code_identifier
     patterns:
-      - "cat_cafe_*"
+      - "agent_studio_*"
     applies_to:
       - scripts
       - docs
@@ -329,7 +329,7 @@ exceptions:
   - id: code.package_scope
     class: code_identifier
     patterns:
-      - "@cat-cafe/*"
+      - "@agent-studio/*"
     applies_to:
       - package.json
       - pnpm-lock.yaml
@@ -339,7 +339,7 @@ exceptions:
   - id: compatibility.skill_path
     class: code_identifier
     patterns:
-      - "cat-cafe-skills"
+      - "agent-studio-skills"
     applies_to:
       - paths
       - docs
@@ -362,4 +362,4 @@ enforcement:
       required: true
   eval:
     metric: "boundary_violation_count_by_term_class"
-    target: "P0/P1 zero in public export and inbound-sensitive cat-cafe paths"
+    target: "P0/P1 zero in public export and inbound-sensitive agent-studio paths"

@@ -112,7 +112,7 @@ export class PreviewGateway {
       stream.on('end', () => {
         let html = Buffer.concat(chunks).toString('utf-8');
         // Build injection payload: bridge script + WS port patch for HMR
-        const targetPort = (_req as Record<string, unknown>).__catCafeTargetPort as number | undefined;
+        const targetPort = (_req as Record<string, unknown>).__agentStudioTargetPort as number | undefined;
         const wsPatch = targetPort ? buildWsPatchScript(targetPort) : '';
         const injection = wsPatch + BRIDGE_SCRIPT;
         // Inject before </head> or before </body> or at end
@@ -162,7 +162,7 @@ export class PreviewGateway {
       }
 
       // Store target port for proxyRes handler (before stripping params)
-      (req as unknown as Record<string, unknown>).__catCafeTargetPort = parsed.port;
+      (req as unknown as Record<string, unknown>).__agentStudioTargetPort = parsed.port;
 
       // Strip preview params from forwarded URL
       const url = new URL(req.url!, `http://${req.headers.host}`);

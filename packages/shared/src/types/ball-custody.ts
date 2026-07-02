@@ -17,10 +17,10 @@
 // ---------------------------------------------------------------------------
 
 export type BallEventKind =
-  | 'ball.handed' // 行首 @ 路由投递给某猫（payload: { fromCatId?, toCatId }）
-  | 'ball.handed_cvo' // @co-creator（payload: { fromCatId?, intent: BallIntent }）
+  | 'ball.handed' // 行首 @ 路由投递给某智能体（payload: { fromAgentId?, toAgentId }）
+  | 'ball.handed_cvo' // @co-creator（payload: { fromAgentId?, intent: BallIntent }）
   | 'ball.void_pass' // F167 forced-pass guard / 路由守卫：说传了但无系统动作
-  | 'ball.held' // hold_ball 设（payload: { catId, fireAt }）
+  | 'ball.held' // hold_ball 设（payload: { agentId, fireAt }）
   | 'ball.hold_expired' // hold fireAt 已过
   | 'invocation.started' // 持有者起 invocation
   | 'invocation.heartbeat' // draft 更新（F194 真心跳）
@@ -41,7 +41,7 @@ export interface BallCustodyEvent {
   /**
    * 幂等 / 去重键，规范见 plan §F：
    * - route 类：`route:{messageId}`
-   * - hold 类：`hold:{threadId}:{catId}:{fireAt}` / `holdexp:{…}:{fireAt}`
+   * - hold 类：`hold:{threadId}:{agentId}:{fireAt}` / `holdexp:{…}:{fireAt}`
    * - invocation：`inv:{invocationId}:started|hb:{draftUpdatedAt}|died`
    * - task：`task:{taskId}:blocked:{blockedSinceAt}` / `:unblocked:{at}` / `:idle:{at}` / `:done`
    * - ball.wake_sent：`wake:{taskId}:{blockedSinceAt}:{at}`
@@ -83,7 +83,7 @@ export type BallResolveMode = 'completes' | 'bounces_back';
 export interface BallCustodyProjection {
   subjectKey: string;
   state: BallState;
-  /** 当前持球 catId，或 'cvo' */
+  /** 当前持球 agentId，或 'cvo' */
   holder: string | null;
   /** 仅 holder='cvo' 有意义 */
   intent: BallIntent | null;

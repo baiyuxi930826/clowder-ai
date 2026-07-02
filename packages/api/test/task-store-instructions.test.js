@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
 
 describe('F202 Phase 2C: trackingInstructions in AutomationState', () => {
   test('upsertBySubject stores trackingInstructions in automationState', () => {

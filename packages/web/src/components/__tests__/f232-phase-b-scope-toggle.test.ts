@@ -10,7 +10,7 @@ const THREAD_ARTIFACTS = [
   {
     type: 'image' as const,
     name: 'local.png',
-    catId: 'opus',
+    agentId: 'opus',
     createdAt: 100,
     sourceMessageId: 'msg-1',
     url: '/uploads/local.png',
@@ -20,7 +20,7 @@ const GLOBAL_ARTIFACTS = [
   {
     type: 'file' as const,
     name: 'readme.md',
-    catId: 'codex',
+    agentId: 'codex',
     createdAt: 200,
     sourceMessageId: 'msg-2',
     threadId: 'T-other',
@@ -29,7 +29,7 @@ const GLOBAL_ARTIFACTS = [
   {
     type: 'image' as const,
     name: 'screenshot.png',
-    catId: 'opus',
+    agentId: 'opus',
     createdAt: 150,
     sourceMessageId: 'msg-3',
     url: '/u/ss.png',
@@ -52,9 +52,9 @@ vi.mock('@/hooks/useGlobalArtifacts', () => ({
     refetch: mockGlobalRefetch,
   }),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    getCatById: (id: string) =>
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    getAgentById: (id: string) =>
       id === 'opus' ? { nickname: '宪宪' } : id === 'codex' ? { nickname: '砚砚' } : undefined,
   }),
 }));

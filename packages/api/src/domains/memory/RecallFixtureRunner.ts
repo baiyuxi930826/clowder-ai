@@ -4,7 +4,7 @@
  * Given a search function and a set of RecallFixture[], runs each query
  * and reports whether the expected anchor appears in the top-k results.
  *
- * [宪宪/Opus-46🐾]
+ * [宪宪/Opus-46◆]
  */
 
 import type { RecallFixture } from './F209FixtureParser.js';

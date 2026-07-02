@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 describe('F087: Bootcamp env-check route', () => {
   let app;
@@ -10,7 +10,7 @@ describe('F087: Bootcamp env-check route', () => {
   async function createApp() {
     const { default: Fastify } = await import('fastify');
     const { bootcampRoutes } = await import('../dist/routes/bootcamp.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     threadStore = new ThreadStore();
     app = Fastify();
     await app.register(bootcampRoutes, { threadStore });
@@ -126,7 +126,7 @@ describe('F087: Bootcamp thread discovery', () => {
   async function createApp() {
     const { default: Fastify } = await import('fastify');
     const { bootcampRoutes } = await import('../dist/routes/bootcamp.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     threadStore = new ThreadStore();
     app = Fastify();
     await app.register(bootcampRoutes, { threadStore });
@@ -154,7 +154,7 @@ describe('F087: Bootcamp thread discovery', () => {
     await createApp();
     // Create a normal thread and a bootcamp thread
     await threadStore.create('test-user', 'Normal thread');
-    const bootcampThread = await threadStore.create('test-user', '🎓 猫猫训练营');
+    const bootcampThread = await threadStore.create('test-user', '🎓 智能体训练营');
     await threadStore.updateBootcampState(bootcampThread.id, {
       v: 1,
       phase: 'phase-3-config-help',
@@ -201,7 +201,7 @@ describe('F106: Bootcamp threads list', () => {
   async function createApp() {
     const { default: Fastify } = await import('fastify');
     const { bootcampRoutes } = await import('../dist/routes/bootcamp.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     threadStore = new ThreadStore();
     app = Fastify();
     await app.register(bootcampRoutes, { threadStore });

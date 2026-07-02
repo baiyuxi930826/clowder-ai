@@ -24,9 +24,9 @@ describe('RedisBacklogStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisBacklogStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisBacklogStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisBacklogStore.js');
     RedisBacklogStore = storeModule.RedisBacklogStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -71,7 +71,7 @@ describe('RedisBacklogStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     });
 
     await store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'ready',
       plan: 'dispatch + lease',
       requestedPhase: 'coding',
@@ -88,17 +88,17 @@ describe('RedisBacklogStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     return created.id;
   }
 
-  it('concurrent acquire by different cats: only one succeeds', async () => {
+  it('concurrent acquire by different agents: only one succeeds', async () => {
     const itemId = await createDispatchedItem('acquire-race');
 
     const results = await Promise.allSettled([
       store.acquireLease(itemId, {
-        catId: 'codex',
+        agentId: 'codex',
         ttlMs: 60_000,
         actorId: 'default-user',
       }),
       store.acquireLease(itemId, {
-        catId: 'opus',
+        agentId: 'opus',
         ttlMs: 60_000,
         actorId: 'default-user',
       }),
@@ -112,13 +112,13 @@ describe('RedisBacklogStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
     const latest = await store.get(itemId);
     assert.ok(latest?.lease);
     assert.equal(latest?.lease?.state, 'active');
-    assert.ok(['codex', 'opus'].includes(latest?.lease?.ownerCatId ?? ''));
+    assert.ok(['codex', 'opus'].includes(latest?.lease?.ownerAgentId ?? ''));
   });
 
   it('concurrent heartbeat vs reclaim at expiry boundary: exactly one transition wins', async () => {
     const itemId = await createDispatchedItem('heartbeat-reclaim-race');
     await store.acquireLease(itemId, {
-      catId: 'codex',
+      agentId: 'codex',
       ttlMs: 2_000,
       actorId: 'default-user',
     });
@@ -134,7 +134,7 @@ describe('RedisBacklogStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () 
 
     const results = await Promise.allSettled([
       store.heartbeatLease(itemId, {
-        catId: 'codex',
+        agentId: 'codex',
         ttlMs: 5_000,
         actorId: 'default-user',
       }),

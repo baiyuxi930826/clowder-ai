@@ -20,6 +20,6 @@ export interface PermissionCancelEvent {
   readonly requestId: string;
   readonly toolName: string;
   readonly reason: CancelReasonValue;
-  readonly catId: string;
+  readonly agentId: string;
   readonly threadId: string;
 }

@@ -1,4 +1,4 @@
-import type { BubbleInvariantViolation } from '@cat-cafe/shared';
+import type { BubbleInvariantViolation } from '@agent-studio/shared';
 import { recordDebugEvent } from './invocationEventDebug';
 
 export type BubbleInvariantLogLevel = 'warn' | 'error';
@@ -11,7 +11,7 @@ export type BubbleInvariantLogLevel = 'warn' | 'error';
  * 1. `NEXT_PUBLIC_BUBBLE_INVARIANT_STRICT=1` — bundled into browser builds;
  *    use for CI / alpha staging where you want every client strict
  * 2. `BUBBLE_INVARIANT_STRICT=1` — Node-only env; use for vitest / SSR
- * 3. `localStorage.catcafe.bubbleInvariantStrict === '1'` — browser runtime
+ * 3. `localStorage.agentstudio.bubbleInvariantStrict === '1'` — browser runtime
  *    toggle; use for ad-hoc debugging in alpha without a rebuild
  *
  * Truthy: `'1'` exact match. Empty / `'0'` / unset / any other → off.
@@ -47,7 +47,7 @@ function isStrictModeOn(): boolean {
   try {
     if (
       typeof globalThis !== 'undefined' &&
-      globalThis.localStorage?.getItem('catcafe.bubbleInvariantStrict') === '1'
+      globalThis.localStorage?.getItem('agentstudio.bubbleInvariantStrict') === '1'
     ) {
       return true;
     }

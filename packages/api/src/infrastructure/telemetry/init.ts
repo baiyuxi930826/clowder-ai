@@ -64,7 +64,7 @@ export function shouldEnableDebugMode(requested: boolean): boolean {
 }
 
 const DEFAULT_CONFIG: Required<TelemetryConfig> = {
-  serviceName: 'cat-cafe-api',
+  serviceName: 'agent-studio-api',
   serviceVersion: '0.1.0',
   prometheusPort: process.env.PROMETHEUS_PORT ? Number(process.env.PROMETHEUS_PORT) : 9464,
   otlpEnabled: !!process.env.OTEL_EXPORTER_OTLP_ENDPOINT,

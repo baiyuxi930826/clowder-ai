@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { OpenCodeAgentService } from '../dist/domains/cats/services/agents/providers/OpenCodeAgentService.js';
-import { generateOpenCodeConfig } from '../dist/domains/cats/services/agents/providers/opencode-config-template.js';
+import { OpenCodeAgentService } from '../dist/domains/agents/services/agents/providers/OpenCodeAgentService.js';
+import { generateOpenCodeConfig } from '../dist/domains/agents/services/agents/providers/opencode-config-template.js';
 import { collect, createMockProcess, emitOpenCodeEvents } from './helpers/opencode-test-helpers.js';
 
 const STEP_START = {
@@ -23,27 +23,27 @@ const STEP_FINISH = {
   part: { type: 'step-finish', reason: 'stop', cost: 0.01, tokens: { total: 5000 } },
 };
 
-// Clowder AI MCP env var names used in assertions below
+// Baiyuxi Agent Studio MCP env var names used in assertions below
 
 describe('MCP Tool Namespace Isolation (AC-10)', () => {
-  // ── buildEnv does not pass Clowder AI MCP env vars ──
+  // ── buildEnv does not pass Baiyuxi Agent Studio MCP env vars ──
 
-  test('buildEnv does not forward CAT_CAFE_MCP_* env vars to child process', async () => {
+  test('buildEnv does not forward AGENT_STUDIO_MCP_* env vars to child process', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
 
-    // Simulate callbackEnv with Clowder AI MCP vars mixed in
+    // Simulate callbackEnv with Baiyuxi Agent Studio MCP vars mixed in
     const callbackEnv = {
-      CAT_CAFE_ANTHROPIC_API_KEY: 'sk-test',
-      CAT_CAFE_ANTHROPIC_BASE_URL: 'http://proxy:9877/slug',
-      CAT_CAFE_MCP_SERVER_URL: 'http://localhost:3003/mcp',
-      CAT_CAFE_MCP_TOKEN: 'secret-mcp-token',
-      CAT_CAFE_MCP_ENDPOINT: 'ws://localhost:3003/mcp/ws',
+      AGENT_STUDIO_ANTHROPIC_API_KEY: 'sk-test',
+      AGENT_STUDIO_ANTHROPIC_BASE_URL: 'http://proxy:9877/slug',
+      AGENT_STUDIO_MCP_SERVER_URL: 'http://localhost:3003/mcp',
+      AGENT_STUDIO_MCP_TOKEN: 'secret-mcp-token',
+      AGENT_STUDIO_MCP_ENDPOINT: 'ws://localhost:3003/mcp/ws',
     };
 
     const promise = collect(service.invoke('Test', { callbackEnv }));
@@ -53,12 +53,12 @@ describe('MCP Tool Namespace Isolation (AC-10)', () => {
     const opts = spawnFn.mock.calls[0].arguments[2];
     const childEnv = opts.env;
 
-    // Clowder AI MCP vars should either be absent or passthrough as-is
+    // Baiyuxi Agent Studio MCP vars should either be absent or passthrough as-is
     // (they are harmless because opencode doesn't read them),
     // but they must NOT be mapped to opencode's own MCP config vars.
     // opencode reads MCP config from opencode.json, not env vars.
 
-    // Verify no OPENCODE_MCP_* vars were created from Clowder AI vars
+    // Verify no OPENCODE_MCP_* vars were created from Baiyuxi Agent Studio vars
     const opencodeMcpKeys = Object.keys(childEnv).filter(
       (k) => k.startsWith('OPENCODE_MCP_') || k === 'MCP_SERVER_URL',
     );
@@ -71,7 +71,7 @@ describe('MCP Tool Namespace Isolation (AC-10)', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -92,7 +92,7 @@ describe('MCP Tool Namespace Isolation (AC-10)', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -111,11 +111,11 @@ describe('MCP Tool Namespace Isolation (AC-10)', () => {
     assert.ok(!('OPENCODE_BASE_URL' in childEnv), 'OPENCODE_BASE_URL should be deleted from child env');
   });
 
-  // ── Process boundary: opencode reads MCP config from opencode.json, not Clowder AI ──
+  // ── Process boundary: opencode reads MCP config from opencode.json, not Baiyuxi Agent Studio ──
 
   test('opencode MCP config is file-based (opencode.json), not env-based', () => {
     // Verify that generateOpenCodeConfig does NOT produce an mcp section.
-    // opencode reads MCP config from opencode.json; Clowder AI serves MCP via
+    // opencode reads MCP config from opencode.json; Baiyuxi Agent Studio serves MCP via
     // its own mcp-server package. The config template must NOT bridge them.
     const config = generateOpenCodeConfig({
       apiKey: 'sk-test',
@@ -123,20 +123,20 @@ describe('MCP Tool Namespace Isolation (AC-10)', () => {
       model: 'claude-sonnet-4-6',
     });
 
-    // No MCP section means no Clowder AI tools leak into opencode's namespace
+    // No MCP section means no Baiyuxi Agent Studio tools leak into opencode's namespace
     assert.strictEqual(config.mcp, undefined, 'generated config must not have mcp section');
     assert.strictEqual(config.provider.anthropic.options.apiKey, undefined, 'apiKey must stay in env');
 
-    // Verify Clowder AI MCP tool prefix convention is distinct from opencode's tools
-    // (opencode tools: bash/read/write/..., Clowder AI MCP: cat_cafe_*)
+    // Verify Baiyuxi Agent Studio MCP tool prefix convention is distinct from opencode's tools
+    // (opencode tools: bash/read/write/..., Baiyuxi Agent Studio MCP: agent_studio_*)
     const serialized = JSON.stringify(config);
-    assert.ok(!serialized.includes('cat_cafe'), 'no cat_cafe references in opencode config');
-    assert.ok(!serialized.includes('cat-cafe'), 'no cat-cafe references in opencode config');
+    assert.ok(!serialized.includes('agent_studio'), 'no agent_studio references in opencode config');
+    assert.ok(!serialized.includes('agent-studio'), 'no agent-studio references in opencode config');
   });
 
-  // ── No Clowder AI MCP tool names in opencode's internal toolset ──
+  // ── No Baiyuxi Agent Studio MCP tool names in opencode's internal toolset ──
 
-  test('opencode internal tools do not collide with Clowder AI MCP tool names', () => {
+  test('opencode internal tools do not collide with Baiyuxi Agent Studio MCP tool names', () => {
     const opencodeTools = [
       'bash',
       'read',
@@ -150,34 +150,34 @@ describe('MCP Tool Namespace Isolation (AC-10)', () => {
       'todoreplace',
     ];
 
-    const catCafeMcpTools = [
-      'cat_cafe_post_message',
-      'cat_cafe_get_pending_mentions',
-      'cat_cafe_ack_mentions',
-      'cat_cafe_get_thread_context',
-      'cat_cafe_search_messages',
-      'cat_cafe_list_threads',
-      'cat_cafe_feat_index',
-      'cat_cafe_cross_post_message',
-      'cat_cafe_list_tasks',
-      'cat_cafe_update_task',
-      'cat_cafe_create_rich_block',
-      'cat_cafe_request_permission',
-      'cat_cafe_search_evidence',
-      // cat_cafe_reflect removed in F193 Phase D AC-D1
-      'cat_cafe_multi_mention',
-      'cat_cafe_start_vote',
-      'cat_cafe_update_workflow',
-      'cat_cafe_register_pr_tracking',
+    const agentStudioMcpTools = [
+      'agent_studio_post_message',
+      'agent_studio_get_pending_mentions',
+      'agent_studio_ack_mentions',
+      'agent_studio_get_thread_context',
+      'agent_studio_search_messages',
+      'agent_studio_list_threads',
+      'agent_studio_feat_index',
+      'agent_studio_cross_post_message',
+      'agent_studio_list_tasks',
+      'agent_studio_update_task',
+      'agent_studio_create_rich_block',
+      'agent_studio_request_permission',
+      'agent_studio_search_evidence',
+      // agent_studio_reflect removed in F193 Phase D AC-D1
+      'agent_studio_multi_mention',
+      'agent_studio_start_vote',
+      'agent_studio_update_workflow',
+      'agent_studio_register_pr_tracking',
     ];
 
     // Verify zero overlap
-    const overlap = opencodeTools.filter((t) => catCafeMcpTools.includes(t));
+    const overlap = opencodeTools.filter((t) => agentStudioMcpTools.includes(t));
     assert.strictEqual(overlap.length, 0, `tool name collision detected: ${overlap}`);
 
-    // Also verify by prefix convention: Clowder AI uses cat_cafe_ prefix
+    // Also verify by prefix convention: Baiyuxi Agent Studio uses agent_studio_ prefix
     for (const tool of opencodeTools) {
-      assert.ok(!tool.startsWith('cat_cafe_'), `opencode tool "${tool}" collides with Clowder AI MCP namespace`);
+      assert.ok(!tool.startsWith('agent_studio_'), `opencode tool "${tool}" collides with Baiyuxi Agent Studio MCP namespace`);
     }
   });
 });

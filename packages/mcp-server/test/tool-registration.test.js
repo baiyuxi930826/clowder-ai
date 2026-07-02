@@ -14,79 +14,79 @@ import { describe, test } from 'node:test';
 
 const EXPECTED_TOOLS = [
   // Callback tools (chat + task + ack)
-  'cat_cafe_post_message',
-  'cat_cafe_get_pending_mentions',
-  'cat_cafe_ack_mentions',
-  'cat_cafe_get_thread_context',
+  'agent_studio_post_message',
+  'agent_studio_get_pending_mentions',
+  'agent_studio_ack_mentions',
+  'agent_studio_get_thread_context',
   // #699: Message lookup by ID
-  'cat_cafe_get_message',
-  'cat_cafe_get_thread_cats',
-  'cat_cafe_list_threads',
-  'cat_cafe_feat_index',
-  'cat_cafe_cross_post_message',
-  'cat_cafe_list_tasks',
-  'cat_cafe_update_task',
+  'agent_studio_get_message',
+  'agent_studio_get_thread_agents',
+  'agent_studio_list_threads',
+  'agent_studio_feat_index',
+  'agent_studio_cross_post_message',
+  'agent_studio_list_tasks',
+  'agent_studio_update_task',
   // F160 Phase A: create-task
-  'cat_cafe_create_task',
-  'cat_cafe_create_rich_block',
-  'cat_cafe_generate_document',
-  'cat_cafe_workspace_navigate',
-  'cat_cafe_preview_open',
+  'agent_studio_create_task',
+  'agent_studio_create_rich_block',
+  'agent_studio_generate_document',
+  'agent_studio_workspace_navigate',
+  'agent_studio_preview_open',
   // F227: generic teleport to a thread message
-  'cat_cafe_teleport',
+  'agent_studio_teleport',
   // F227 Task 7: Event Memory timeline read + corpus backfill
-  'cat_cafe_list_events',
-  'cat_cafe_backfill_events',
-  'cat_cafe_get_rich_block_rules',
-  'cat_cafe_register_pr_tracking',
-  'cat_cafe_register_issue_tracking',
-  'cat_cafe_unregister_tracking',
+  'agent_studio_list_events',
+  'agent_studio_backfill_events',
+  'agent_studio_get_rich_block_rules',
+  'agent_studio_register_pr_tracking',
+  'agent_studio_register_issue_tracking',
+  'agent_studio_unregister_tracking',
   // F211 Phase B: IDE-direct external runtime session registration
-  'cat_cafe_register_external_runtime_session',
-  // Guide tools (cat_cafe_guide_resolve legacy alias removed in F193 Phase D AC-D2)
-  'cat_cafe_update_guide_state',
-  'cat_cafe_get_available_guides',
-  'cat_cafe_start_guide',
-  'cat_cafe_guide_control',
+  'agent_studio_register_external_runtime_session',
+  // Guide tools (agent_studio_guide_resolve legacy alias removed in F193 Phase D AC-D2)
+  'agent_studio_update_guide_state',
+  'agent_studio_get_available_guides',
+  'agent_studio_start_guide',
+  'agent_studio_guide_control',
   // Workflow SOP tools (F073 P1)
-  'cat_cafe_update_workflow',
+  'agent_studio_update_workflow',
   // Multi-mention orchestration (F086 M1)
-  'cat_cafe_multi_mention',
-  // F079 Gap 4: Cat-initiated voting
-  'cat_cafe_start_vote',
+  'agent_studio_multi_mention',
+  // F079 Gap 4: Agent-initiated voting
+  'agent_studio_start_vote',
   // Permission tools (this is the regression guard)
-  'cat_cafe_request_permission',
-  'cat_cafe_check_permission_status',
+  'agent_studio_request_permission',
+  'agent_studio_check_permission_status',
   // Bootcamp tools (F087)
-  'cat_cafe_update_bootcamp_state',
-  'cat_cafe_bootcamp_env_check',
-  // F128: Cat-initiated thread proposal
-  'cat_cafe_propose_thread',
-  // F225: Cat-initiated session handoff proposal
-  'cat_cafe_propose_session_handoff',
-  // F231 Phase C: Cat-initiated profile-update proposal
-  'cat_cafe_propose_profile_update',
+  'agent_studio_update_bootcamp_state',
+  'agent_studio_bootcamp_env_check',
+  // F128: Agent-initiated thread proposal
+  'agent_studio_propose_thread',
+  // F225: Agent-initiated session handoff proposal
+  'agent_studio_propose_session_handoff',
+  // F231 Phase C: Agent-initiated profile-update proposal
+  'agent_studio_propose_profile_update',
   // Callback-scoped memory tools
-  'cat_cafe_retain_memory_callback',
-  // Direct evidence tools (cat_cafe_reflect removed in F193 Phase D AC-D1)
-  'cat_cafe_search_evidence',
-  'cat_cafe_run_perspective',
-  'cat_cafe_read_file_slice',
+  'agent_studio_retain_memory_callback',
+  // Direct evidence tools (agent_studio_reflect removed in F193 Phase D AC-D1)
+  'agent_studio_search_evidence',
+  'agent_studio_run_perspective',
+  'agent_studio_read_file_slice',
   // F188 Phase F AC-F1: agent-facing graph navigation
-  'cat_cafe_graph_resolve',
+  'agent_studio_graph_resolve',
   // F188 Phase F AC-F2: time-based browse for cold-start
-  'cat_cafe_list_recent',
+  'agent_studio_list_recent',
   // F188 Phase I AC-I4: library lifecycle MCP tools
-  'cat_cafe_library_list',
-  'cat_cafe_library_dry_run',
-  'cat_cafe_library_create',
-  'cat_cafe_library_rebuild',
-  'cat_cafe_library_archive',
-  'cat_cafe_library_verify',
+  'agent_studio_library_list',
+  'agent_studio_library_dry_run',
+  'agent_studio_library_create',
+  'agent_studio_library_rebuild',
+  'agent_studio_library_archive',
+  'agent_studio_library_verify',
   // F152 Phase C: Distillation tools
-  'cat_cafe_mark_generalizable',
-  'cat_cafe_nominate_for_global',
-  'cat_cafe_review_distillation',
+  'agent_studio_mark_generalizable',
+  'agent_studio_nominate_for_global',
+  'agent_studio_review_distillation',
   // Signal Hunter tools (F21 S5) + F091 Study tools
   'signal_list_inbox',
   'signal_get_article',
@@ -101,132 +101,132 @@ const EXPECTED_TOOLS = [
   'signal_delete_article',
   'signal_link_thread',
   // Session chain tools
-  'cat_cafe_list_session_chain',
-  'cat_cafe_read_session_events',
-  'cat_cafe_read_session_digest',
-  'cat_cafe_read_invocation_detail',
-  'cat_cafe_list_external_runtime_sessions',
-  'cat_cafe_read_external_runtime_session',
+  'agent_studio_list_session_chain',
+  'agent_studio_read_session_events',
+  'agent_studio_read_session_digest',
+  'agent_studio_read_invocation_detail',
+  'agent_studio_list_external_runtime_sessions',
+  'agent_studio_read_external_runtime_session',
   // Limb tools
   'limb_list_available',
   'limb_invoke',
   'limb_pair_list',
   'limb_pair_approve',
   // F101 Phase I: Game action tool
-  'cat_cafe_submit_game_action',
+  'agent_studio_submit_game_action',
   // F139 Phase 3A: Schedule tools
-  'cat_cafe_list_schedule_templates',
-  'cat_cafe_preview_scheduled_task',
-  'cat_cafe_register_scheduled_task',
-  'cat_cafe_remove_scheduled_task',
-  'cat_cafe_hold_ball',
-  'cat_cafe_list_labels',
+  'agent_studio_list_schedule_templates',
+  'agent_studio_preview_scheduled_task',
+  'agent_studio_register_scheduled_task',
+  'agent_studio_remove_scheduled_task',
+  'agent_studio_hold_ball',
+  'agent_studio_list_labels',
   // F061 Bug-F workaround: MCP shell exec for read-only commands
-  'cat_cafe_shell_exec',
+  'agent_studio_shell_exec',
   // F195 Phase B: Audio capture + transcription tools
-  'cat_cafe_audio_list_sources',
-  'cat_cafe_audio_capture_start',
-  'cat_cafe_audio_capture_stop',
-  'cat_cafe_audio_capture_status',
-  'cat_cafe_audio_read_transcript',
-  'cat_cafe_audio_enroll_speakers',
+  'agent_studio_audio_list_sources',
+  'agent_studio_audio_capture_start',
+  'agent_studio_audio_capture_stop',
+  'agent_studio_audio_capture_status',
+  'agent_studio_audio_read_transcript',
+  'agent_studio_audio_enroll_speakers',
   // F195 Phase C3: Advisory mode tools
-  'cat_cafe_audio_set_advisory_mode',
-  'cat_cafe_audio_set_talking_points',
+  'agent_studio_audio_set_advisory_mode',
+  'agent_studio_audio_set_talking_points',
   // F207 Phase B0: finance fact layer
-  'cat_cafe_finance_query',
-  // F192 Phase H AC-H4: verdict publishing pipeline (eval cat → MCP → handler)
-  'cat_cafe_publish_verdict',
+  'agent_studio_finance_query',
+  // F192 Phase H AC-H4: verdict publishing pipeline (eval agent → MCP → handler)
+  'agent_studio_publish_verdict',
   // F168 Phase B Task 6: declare awaiting_external state for a community case
-  'cat_cafe_community_await_external',
+  'agent_studio_community_await_external',
 ];
 
 const EXPECTED_COLLAB_TOOLS = [
-  'cat_cafe_post_message',
-  'cat_cafe_get_pending_mentions',
-  'cat_cafe_ack_mentions',
-  'cat_cafe_get_thread_context',
+  'agent_studio_post_message',
+  'agent_studio_get_pending_mentions',
+  'agent_studio_ack_mentions',
+  'agent_studio_get_thread_context',
   // #699: Message lookup by ID
-  'cat_cafe_get_message',
-  'cat_cafe_get_thread_cats',
-  'cat_cafe_list_threads',
-  'cat_cafe_feat_index',
-  'cat_cafe_cross_post_message',
-  'cat_cafe_list_tasks',
-  'cat_cafe_update_task',
-  'cat_cafe_create_task',
-  'cat_cafe_create_rich_block',
-  'cat_cafe_generate_document',
-  'cat_cafe_workspace_navigate',
-  'cat_cafe_preview_open',
+  'agent_studio_get_message',
+  'agent_studio_get_thread_agents',
+  'agent_studio_list_threads',
+  'agent_studio_feat_index',
+  'agent_studio_cross_post_message',
+  'agent_studio_list_tasks',
+  'agent_studio_update_task',
+  'agent_studio_create_task',
+  'agent_studio_create_rich_block',
+  'agent_studio_generate_document',
+  'agent_studio_workspace_navigate',
+  'agent_studio_preview_open',
   // F227: generic teleport to a thread message
-  'cat_cafe_teleport',
+  'agent_studio_teleport',
   // F227 Task 7: Event Memory timeline read + corpus backfill
-  'cat_cafe_list_events',
-  'cat_cafe_backfill_events',
-  'cat_cafe_get_rich_block_rules',
-  'cat_cafe_request_permission',
-  'cat_cafe_check_permission_status',
-  'cat_cafe_register_pr_tracking',
-  'cat_cafe_register_issue_tracking',
-  'cat_cafe_unregister_tracking',
+  'agent_studio_list_events',
+  'agent_studio_backfill_events',
+  'agent_studio_get_rich_block_rules',
+  'agent_studio_request_permission',
+  'agent_studio_check_permission_status',
+  'agent_studio_register_pr_tracking',
+  'agent_studio_register_issue_tracking',
+  'agent_studio_unregister_tracking',
   // F211 Phase B: IDE-direct external runtime session registration
-  'cat_cafe_register_external_runtime_session',
-  // F192 Phase H AC-H4: cat_cafe_publish_verdict registered in collab toolset
-  'cat_cafe_publish_verdict',
-  // cat_cafe_guide_resolve legacy alias removed in F193 Phase D AC-D2
-  'cat_cafe_update_guide_state',
-  'cat_cafe_get_available_guides',
-  'cat_cafe_start_guide',
-  'cat_cafe_guide_control',
-  'cat_cafe_update_workflow',
-  'cat_cafe_multi_mention',
-  'cat_cafe_start_vote',
-  'cat_cafe_update_bootcamp_state',
-  'cat_cafe_bootcamp_env_check',
-  // F128: Cat-initiated thread proposal
-  'cat_cafe_propose_thread',
-  // F225: Cat-initiated session handoff proposal
-  'cat_cafe_propose_session_handoff',
-  // F231 Phase C: Cat-initiated profile-update proposal
-  'cat_cafe_propose_profile_update',
-  'cat_cafe_submit_game_action',
+  'agent_studio_register_external_runtime_session',
+  // F192 Phase H AC-H4: agent_studio_publish_verdict registered in collab toolset
+  'agent_studio_publish_verdict',
+  // agent_studio_guide_resolve legacy alias removed in F193 Phase D AC-D2
+  'agent_studio_update_guide_state',
+  'agent_studio_get_available_guides',
+  'agent_studio_start_guide',
+  'agent_studio_guide_control',
+  'agent_studio_update_workflow',
+  'agent_studio_multi_mention',
+  'agent_studio_start_vote',
+  'agent_studio_update_bootcamp_state',
+  'agent_studio_bootcamp_env_check',
+  // F128: Agent-initiated thread proposal
+  'agent_studio_propose_thread',
+  // F225: Agent-initiated session handoff proposal
+  'agent_studio_propose_session_handoff',
+  // F231 Phase C: Agent-initiated profile-update proposal
+  'agent_studio_propose_profile_update',
+  'agent_studio_submit_game_action',
   // F139 Phase 3A: Schedule tools
-  'cat_cafe_list_schedule_templates',
-  'cat_cafe_preview_scheduled_task',
-  'cat_cafe_register_scheduled_task',
-  'cat_cafe_remove_scheduled_task',
-  'cat_cafe_hold_ball',
-  'cat_cafe_list_labels',
+  'agent_studio_list_schedule_templates',
+  'agent_studio_preview_scheduled_task',
+  'agent_studio_register_scheduled_task',
+  'agent_studio_remove_scheduled_task',
+  'agent_studio_hold_ball',
+  'agent_studio_list_labels',
   // F061 Bug-F workaround: MCP shell exec for read-only commands
-  'cat_cafe_shell_exec',
+  'agent_studio_shell_exec',
   // F168 Phase B Task 6: declare awaiting_external state for a community case
-  'cat_cafe_community_await_external',
+  'agent_studio_community_await_external',
 ];
 
 const EXPECTED_MEMORY_TOOLS = [
-  'cat_cafe_retain_memory_callback',
-  'cat_cafe_mark_generalizable',
-  'cat_cafe_nominate_for_global',
-  'cat_cafe_review_distillation',
-  'cat_cafe_search_evidence',
-  'cat_cafe_run_perspective',
-  'cat_cafe_read_file_slice',
-  'cat_cafe_graph_resolve', // F188 Phase F AC-F1
-  'cat_cafe_library_list', // F188 Phase I AC-I4
-  'cat_cafe_library_dry_run', // F188 Phase I AC-I4
-  'cat_cafe_library_create', // F188 Phase I AC-I4
-  'cat_cafe_library_rebuild', // F188 Phase I AC-I4
-  'cat_cafe_library_archive', // F188 Phase I AC-I4
-  'cat_cafe_library_verify', // F188 Phase J AC-J7
-  'cat_cafe_list_recent', // F188 Phase F AC-F2
-  // cat_cafe_reflect removed in F193 Phase D AC-D1
-  'cat_cafe_list_session_chain',
-  'cat_cafe_read_session_events',
-  'cat_cafe_read_session_digest',
-  'cat_cafe_read_invocation_detail',
-  'cat_cafe_list_external_runtime_sessions',
-  'cat_cafe_read_external_runtime_session',
+  'agent_studio_retain_memory_callback',
+  'agent_studio_mark_generalizable',
+  'agent_studio_nominate_for_global',
+  'agent_studio_review_distillation',
+  'agent_studio_search_evidence',
+  'agent_studio_run_perspective',
+  'agent_studio_read_file_slice',
+  'agent_studio_graph_resolve', // F188 Phase F AC-F1
+  'agent_studio_library_list', // F188 Phase I AC-I4
+  'agent_studio_library_dry_run', // F188 Phase I AC-I4
+  'agent_studio_library_create', // F188 Phase I AC-I4
+  'agent_studio_library_rebuild', // F188 Phase I AC-I4
+  'agent_studio_library_archive', // F188 Phase I AC-I4
+  'agent_studio_library_verify', // F188 Phase J AC-J7
+  'agent_studio_list_recent', // F188 Phase F AC-F2
+  // agent_studio_reflect removed in F193 Phase D AC-D1
+  'agent_studio_list_session_chain',
+  'agent_studio_read_session_events',
+  'agent_studio_read_session_digest',
+  'agent_studio_read_invocation_detail',
+  'agent_studio_list_external_runtime_sessions',
+  'agent_studio_read_external_runtime_session',
 ];
 
 const EXPECTED_SIGNAL_TOOLS = [
@@ -244,11 +244,11 @@ const EXPECTED_SIGNAL_TOOLS = [
   'signal_link_thread',
 ];
 
-// F193 Phase C: limb tools (布偶猫专属能力 namespace) get their own server.
+// F193 Phase C: limb tools (Lead Architect专属能力 namespace) get their own server.
 const EXPECTED_LIMB_TOOLS = ['limb_list_available', 'limb_invoke', 'limb_pair_list', 'limb_pair_approve'];
 
 // F207 Phase B0: finance fact tools get their own read-only data-plane server.
-const EXPECTED_FINANCE_TOOLS = ['cat_cafe_finance_query'];
+const EXPECTED_FINANCE_TOOLS = ['agent_studio_finance_query'];
 
 function assertUnique(values, label) {
   assert.equal(new Set(values).size, values.length, `${label} must not contain duplicate tool names`);
@@ -294,10 +294,10 @@ describe('MCP Server Tool Registration', () => {
     const { createServer } = await import('../dist/index.js');
     const server = createServer();
 
-    const reqTool = server._registeredTools.cat_cafe_request_permission;
+    const reqTool = server._registeredTools.agent_studio_request_permission;
     assert.ok(reqTool, 'request_permission tool should exist');
 
-    const checkTool = server._registeredTools.cat_cafe_check_permission_status;
+    const checkTool = server._registeredTools.agent_studio_check_permission_status;
     assert.ok(checkTool, 'check_permission_status tool should exist');
   });
 
@@ -305,7 +305,7 @@ describe('MCP Server Tool Registration', () => {
     const { createServer } = await import('../dist/index.js');
     const server = createServer();
 
-    const postTool = server._registeredTools.cat_cafe_post_message;
+    const postTool = server._registeredTools.agent_studio_post_message;
     assert.ok(postTool, 'post_message tool should exist');
     const shapeKeys = Object.keys(postTool.inputSchema.shape);
     assert.ok(
@@ -317,12 +317,12 @@ describe('MCP Server Tool Registration', () => {
       'post_message threadId must be optional (backward-compatible for invocation auth)',
     );
     assert.ok(
-      shapeKeys.includes('agentKeyCatId'),
-      'post_message must expose agentKeyCatId for shared persistent MCP variant identity',
+      shapeKeys.includes('agentKeyAgentId'),
+      'post_message must expose agentKeyAgentId for shared persistent MCP variant identity',
     );
     assert.ok(
-      postTool.inputSchema._def.shape().agentKeyCatId.isOptional(),
-      'post_message agentKeyCatId stays schema-optional for invocation auth; shared persistent agent-key auth requires it at runtime',
+      postTool.inputSchema._def.shape().agentKeyAgentId.isOptional(),
+      'post_message agentKeyAgentId stays schema-optional for invocation auth; shared persistent agent-key auth requires it at runtime',
     );
   });
 
@@ -330,7 +330,7 @@ describe('MCP Server Tool Registration', () => {
     const { createServer } = await import('../dist/index.js');
     const server = createServer();
 
-    const crossTool = server._registeredTools.cat_cafe_cross_post_message;
+    const crossTool = server._registeredTools.agent_studio_cross_post_message;
     assert.ok(crossTool, 'cross_post_message tool should exist');
     const shapeKeys = Object.keys(crossTool.inputSchema.shape);
     assert.ok(shapeKeys.includes('threadId'), 'cross_post_message must have threadId in schema');
@@ -339,37 +339,37 @@ describe('MCP Server Tool Registration', () => {
       'cross_post_message threadId must be required (not optional)',
     );
     assert.ok(
-      shapeKeys.includes('agentKeyCatId'),
-      'cross_post_message must expose agentKeyCatId for shared persistent MCP variant identity',
+      shapeKeys.includes('agentKeyAgentId'),
+      'cross_post_message must expose agentKeyAgentId for shared persistent MCP variant identity',
     );
   });
 
-  test('thread-context and list-threads expose agentKeyCatId for shared persistent MCP identity', async () => {
+  test('thread-context and list-threads expose agentKeyAgentId for shared persistent MCP identity', async () => {
     const { createServer } = await import('../dist/index.js');
     const server = createServer();
 
-    const contextTool = server._registeredTools.cat_cafe_get_thread_context;
-    const listTool = server._registeredTools.cat_cafe_list_threads;
+    const contextTool = server._registeredTools.agent_studio_get_thread_context;
+    const listTool = server._registeredTools.agent_studio_list_threads;
     assert.ok(contextTool, 'get_thread_context tool should exist');
     assert.ok(listTool, 'list_threads tool should exist');
-    assert.ok(Object.keys(contextTool.inputSchema.shape).includes('agentKeyCatId'));
-    assert.ok(contextTool.inputSchema._def.shape().agentKeyCatId.isOptional());
-    assert.ok(Object.keys(listTool.inputSchema.shape).includes('agentKeyCatId'));
-    assert.ok(listTool.inputSchema._def.shape().agentKeyCatId.isOptional());
+    assert.ok(Object.keys(contextTool.inputSchema.shape).includes('agentKeyAgentId'));
+    assert.ok(contextTool.inputSchema._def.shape().agentKeyAgentId.isOptional());
+    assert.ok(Object.keys(listTool.inputSchema.shape).includes('agentKeyAgentId'));
+    assert.ok(listTool.inputSchema._def.shape().agentKeyAgentId.isOptional());
   });
 
-  test('Hub action tools expose agentKeyCatId for shared persistent MCP identity', async () => {
+  test('Hub action tools expose agentKeyAgentId for shared persistent MCP identity', async () => {
     const { createServer } = await import('../dist/index.js');
     const server = createServer();
 
-    const workspaceTool = server._registeredTools.cat_cafe_workspace_navigate;
-    const previewTool = server._registeredTools.cat_cafe_preview_open;
+    const workspaceTool = server._registeredTools.agent_studio_workspace_navigate;
+    const previewTool = server._registeredTools.agent_studio_preview_open;
     assert.ok(workspaceTool, 'workspace_navigate tool should exist');
     assert.ok(previewTool, 'preview_open tool should exist');
-    assert.ok(Object.keys(workspaceTool.inputSchema.shape).includes('agentKeyCatId'));
-    assert.ok(workspaceTool.inputSchema._def.shape().agentKeyCatId.isOptional());
-    assert.ok(Object.keys(previewTool.inputSchema.shape).includes('agentKeyCatId'));
-    assert.ok(previewTool.inputSchema._def.shape().agentKeyCatId.isOptional());
+    assert.ok(Object.keys(workspaceTool.inputSchema.shape).includes('agentKeyAgentId'));
+    assert.ok(workspaceTool.inputSchema._def.shape().agentKeyAgentId.isOptional());
+    assert.ok(Object.keys(previewTool.inputSchema.shape).includes('agentKeyAgentId'));
+    assert.ok(previewTool.inputSchema._def.shape().agentKeyAgentId.isOptional());
   });
 
   test('deprecated file tools are not registered', async () => {
@@ -433,44 +433,44 @@ describe('MCP Server Tool Registration', () => {
 // --- F061 Phase 2: READONLY_ALLOWED_TOOLS whitelist ---
 
 const KNOWN_WRITE_TOOLS = [
-  'cat_cafe_post_message',
-  'cat_cafe_ack_mentions',
-  'cat_cafe_cross_post_message',
-  'cat_cafe_multi_mention',
-  'cat_cafe_update_task',
-  'cat_cafe_create_task',
-  'cat_cafe_create_rich_block',
-  'cat_cafe_generate_document',
-  'cat_cafe_workspace_navigate',
-  'cat_cafe_preview_open',
+  'agent_studio_post_message',
+  'agent_studio_ack_mentions',
+  'agent_studio_cross_post_message',
+  'agent_studio_multi_mention',
+  'agent_studio_update_task',
+  'agent_studio_create_task',
+  'agent_studio_create_rich_block',
+  'agent_studio_generate_document',
+  'agent_studio_workspace_navigate',
+  'agent_studio_preview_open',
   // F227: generic teleport (write — agent-key gated, not in readonly)
-  'cat_cafe_teleport',
+  'agent_studio_teleport',
   // F227 Task 7: backfill is a write (agent-key gated, not in readonly)
-  'cat_cafe_backfill_events',
-  'cat_cafe_request_permission',
-  'cat_cafe_register_pr_tracking',
-  'cat_cafe_register_issue_tracking',
-  'cat_cafe_unregister_tracking',
-  'cat_cafe_register_external_runtime_session',
-  'cat_cafe_update_workflow',
-  'cat_cafe_start_vote',
-  'cat_cafe_update_bootcamp_state',
-  'cat_cafe_bootcamp_env_check', // writes bootcampState.envCheck via callbackPost
-  // cat_cafe_guide_resolve legacy alias removed in F193 Phase D AC-D2
-  'cat_cafe_update_guide_state',
-  'cat_cafe_start_guide',
-  'cat_cafe_guide_control',
-  'cat_cafe_retain_memory_callback',
-  'cat_cafe_mark_generalizable',
-  'cat_cafe_nominate_for_global',
-  'cat_cafe_review_distillation', // POST approve/reject → writes global knowledge
-  'cat_cafe_submit_game_action',
-  'cat_cafe_register_scheduled_task',
-  'cat_cafe_remove_scheduled_task',
-  'cat_cafe_hold_ball', // callbackPost → writes scheduled task
+  'agent_studio_backfill_events',
+  'agent_studio_request_permission',
+  'agent_studio_register_pr_tracking',
+  'agent_studio_register_issue_tracking',
+  'agent_studio_unregister_tracking',
+  'agent_studio_register_external_runtime_session',
+  'agent_studio_update_workflow',
+  'agent_studio_start_vote',
+  'agent_studio_update_bootcamp_state',
+  'agent_studio_bootcamp_env_check', // writes bootcampState.envCheck via callbackPost
+  // agent_studio_guide_resolve legacy alias removed in F193 Phase D AC-D2
+  'agent_studio_update_guide_state',
+  'agent_studio_start_guide',
+  'agent_studio_guide_control',
+  'agent_studio_retain_memory_callback',
+  'agent_studio_mark_generalizable',
+  'agent_studio_nominate_for_global',
+  'agent_studio_review_distillation', // POST approve/reject → writes global knowledge
+  'agent_studio_submit_game_action',
+  'agent_studio_register_scheduled_task',
+  'agent_studio_remove_scheduled_task',
+  'agent_studio_hold_ball', // callbackPost → writes scheduled task
   // F192 Phase H AC-H4: publish verdict creates branch + commit + PR (write)
-  'cat_cafe_publish_verdict',
-  'cat_cafe_feat_index', // requires callback credentials unavailable in readonly
+  'agent_studio_publish_verdict',
+  'agent_studio_feat_index', // requires callback credentials unavailable in readonly
   'signal_mark_read',
   'signal_summarize',
   'signal_start_study',
@@ -484,27 +484,27 @@ const KNOWN_WRITE_TOOLS = [
 ];
 
 const EXPECTED_READONLY_TOOLS = [
-  'cat_cafe_search_evidence',
-  'cat_cafe_run_perspective',
-  'cat_cafe_read_file_slice',
-  'cat_cafe_graph_resolve', // F188 Phase F AC-F1
-  'cat_cafe_list_recent', // F188 Phase F AC-F2
-  // cat_cafe_reflect removed in F193 Phase D AC-D1
-  'cat_cafe_get_rich_block_rules',
-  'cat_cafe_list_session_chain',
-  'cat_cafe_read_session_events',
-  'cat_cafe_read_session_digest',
-  'cat_cafe_read_invocation_detail',
-  'cat_cafe_list_external_runtime_sessions',
-  'cat_cafe_read_external_runtime_session',
+  'agent_studio_search_evidence',
+  'agent_studio_run_perspective',
+  'agent_studio_read_file_slice',
+  'agent_studio_graph_resolve', // F188 Phase F AC-F1
+  'agent_studio_list_recent', // F188 Phase F AC-F2
+  // agent_studio_reflect removed in F193 Phase D AC-D1
+  'agent_studio_get_rich_block_rules',
+  'agent_studio_list_session_chain',
+  'agent_studio_read_session_events',
+  'agent_studio_read_session_digest',
+  'agent_studio_read_invocation_detail',
+  'agent_studio_list_external_runtime_sessions',
+  'agent_studio_read_external_runtime_session',
   'signal_list_inbox',
   'signal_get_article',
   'signal_search',
   'signal_list_studies',
   // F061 Bug-F workaround: read-only shell exec whitelist enforced at handler level
-  'cat_cafe_shell_exec',
+  'agent_studio_shell_exec',
   // F207 Phase B0: read-only finance fact layer wrapper
-  'cat_cafe_finance_query',
+  'agent_studio_finance_query',
 ];
 
 describe('F061 READONLY_ALLOWED_TOOLS whitelist', () => {
@@ -532,13 +532,13 @@ describe('F061 READONLY_ALLOWED_TOOLS whitelist', () => {
     }
   });
 
-  test('readonly mode exposes agent-key tools when only CAT_CAFE_AGENT_KEY_FILES is configured', () => {
+  test('readonly mode exposes agent-key tools when only AGENT_STUDIO_AGENT_KEY_FILES is configured', () => {
     const distIndexUrl = new URL('../dist/index.js', import.meta.url).href;
     const script = `
-      process.env.CAT_CAFE_READONLY = 'true';
-      delete process.env.CAT_CAFE_AGENT_KEY_SECRET;
-      delete process.env.CAT_CAFE_AGENT_KEY_FILE;
-      process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({
+      process.env.AGENT_STUDIO_READONLY = 'true';
+      delete process.env.AGENT_STUDIO_AGENT_KEY_SECRET;
+      delete process.env.AGENT_STUDIO_AGENT_KEY_FILE;
+      process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({
         antigravity: '/tmp/antigravity.secret',
         'antig-opus': '/tmp/antig-opus.secret',
       });
@@ -546,15 +546,15 @@ describe('F061 READONLY_ALLOWED_TOOLS whitelist', () => {
       const server = createServer();
       const names = Object.keys(server._registeredTools);
       if (
-        !names.includes('cat_cafe_post_message') ||
-        !names.includes('cat_cafe_get_thread_context') ||
-        !names.includes('cat_cafe_workspace_navigate') ||
-        !names.includes('cat_cafe_preview_open') ||
+        !names.includes('agent_studio_post_message') ||
+        !names.includes('agent_studio_get_thread_context') ||
+        !names.includes('agent_studio_workspace_navigate') ||
+        !names.includes('agent_studio_preview_open') ||
         // F227: teleport is agent-key gated — must be visible in readonly+agent-key
-        !names.includes('cat_cafe_teleport') ||
-        !names.includes('cat_cafe_create_rich_block') ||
-        // 砚砚 R9 P1: shared-MCP cats must see publish-verdict
-        !names.includes('cat_cafe_publish_verdict')
+        !names.includes('agent_studio_teleport') ||
+        !names.includes('agent_studio_create_rich_block') ||
+        // 砚砚 R9 P1: shared-MCP agents must see publish-verdict
+        !names.includes('agent_studio_publish_verdict')
       ) {
         console.error(JSON.stringify(names.sort()));
         process.exit(1);

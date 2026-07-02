@@ -11,7 +11,7 @@ import {
 } from '../../../dist/config/capabilities/capability-orchestrator.js';
 import { capabilitiesMcpWriteRoutes } from '../../../dist/routes/capabilities-mcp-write.js';
 
-const HEADER_ONLY_OWNER_HEADERS = { 'x-cat-cafe-user': 'you' };
+const HEADER_ONLY_OWNER_HEADERS = { 'x-agent-studio-user': 'you' };
 const OWNER_HEADERS = { 'x-test-session-user': 'you' };
 const NON_OWNER_HEADERS = { 'x-test-session-user': 'codex' };
 const LOCAL_OWNER_HEADERS = { ...OWNER_HEADERS, host: 'localhost:3004', origin: 'http://localhost:3003' };
@@ -65,7 +65,7 @@ describe('capabilities MCP write routes', () => {
 
   beforeEach(async () => {
     projectRoot = await mkdtemp(join(tmpdir(), 'cap-mcp-write-'));
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
     await writeCapabilitiesConfig(projectRoot, { version: 1, capabilities: [] });
     setEnv('DEFAULT_OWNER_USER_ID', undefined);
     app = await buildApp(projectRoot);
@@ -477,7 +477,7 @@ describe('capabilities MCP write routes', () => {
     assert.equal(audit[0]?.action, 'update');
     assert.deepEqual(audit[0]?.after?.mcpServer?.env, { API_KEY: REDACTED_SECRET, KEEP: REDACTED_SECRET });
     assert.deepEqual(audit[0]?.after?.mcpServer?.headers, { Authorization: REDACTED_SECRET });
-    const rawAudit = await readFile(join(projectRoot, '.cat-cafe', 'audit.jsonl'), 'utf-8');
+    const rawAudit = await readFile(join(projectRoot, '.agent-studio', 'audit.jsonl'), 'utf-8');
     assert.doesNotMatch(rawAudit, /real-secret|Bearer real-secret/);
   });
 
@@ -631,7 +631,7 @@ describe('capabilities MCP write routes', () => {
           id: 'managed-mcp',
           type: 'mcp',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mcpServer: {
             command: 'node',
             args: ['managed-server.js'],
@@ -726,7 +726,7 @@ describe('capabilities MCP write routes', () => {
       NEW_TOKEN: REDACTED_SECRET,
     });
     assert.doesNotMatch(JSON.stringify(audit), /old-secret|new-secret|token/);
-    const rawAudit = await readFile(join(projectRoot, '.cat-cafe', 'audit.jsonl'), 'utf-8');
+    const rawAudit = await readFile(join(projectRoot, '.agent-studio', 'audit.jsonl'), 'utf-8');
     assert.doesNotMatch(rawAudit, /old-secret|new-secret|token/);
   });
 });

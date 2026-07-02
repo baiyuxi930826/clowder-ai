@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { posix, win32 } from 'node:path';
-import type { PluginConfigField, PluginHealthCheck, PluginManifest, PluginResourceDef } from '@cat-cafe/shared';
+import type { PluginConfigField, PluginHealthCheck, PluginManifest, PluginResourceDef } from '@agent-studio/shared';
 import { parse as parseYaml } from 'yaml';
 import { resourceCapId } from './PluginRegistry.js';
 
 const SYSTEM_ENV_DENYLIST_PREFIXES = [
-  'CAT_CAFE_',
+  'AGENT_STUDIO_',
   'REDIS_',
   'DATABASE_',
   'API_SERVER_',

@@ -5,7 +5,7 @@ import type { UploadStatus, WhisperOptions } from '@/hooks/useSendMessage';
 import type { DeliveryMode } from '@/stores/chat-types';
 import { type Thread, useChatStore } from '@/stores/chatStore';
 import { ChatInput } from './ChatInput';
-import { PawIcon } from './icons/PawIcon';
+import { AgentStudioLogo } from './icons/AgentStudioLogo';
 import { MiniThreadSidebar } from './MiniThreadSidebar';
 import { SplitPaneCell, SplitPanePlaceholder } from './SplitPaneCell';
 
@@ -88,20 +88,20 @@ export function SplitPaneView({ onSend, onStop, uploadStatus, uploadError, onZoo
   return (
     <div className="flex flex-col h-screen h-dvh">
       {/* Toolbar — matches single-mode header style */}
-      <header className="border-b border-cafe-subtle px-5 py-3 bg-cafe-surface flex items-center gap-2 flex-shrink-0">
-        <PawIcon className="text-2xl" />
+      <header className="border-b border-studio-subtle px-5 py-3 bg-studio-surface flex items-center gap-2 flex-shrink-0">
+        <AgentStudioLogo className="h-8 w-8" />
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-cafe-black">Clowder AI</h1>
-          <p className="text-xs text-cafe-secondary">分屏模式</p>
+          <h1 className="text-lg font-bold text-studio-black">Baiyuxi Agent Studio</h1>
+          <p className="text-xs text-studio-secondary">分屏模式</p>
         </div>
-        <span className="text-micro text-cafe-muted hidden sm:inline mr-1">⌘\ 切换</span>
+        <span className="text-micro text-studio-muted hidden sm:inline mr-1">⌘\ 切换</span>
         <button
           onClick={handleBackToSingle}
-          className="p-1 rounded-lg hover:bg-cafe-surface-sunken transition-colors"
+          className="p-1 rounded-lg hover:bg-studio-surface-sunken transition-colors"
           aria-label="切换单屏模式"
           title="返回单屏"
         >
-          <svg className="w-5 h-5 text-cafe-secondary" viewBox="0 0 20 20" fill="currentColor">
+          <svg className="w-5 h-5 text-studio-secondary" viewBox="0 0 20 20" fill="currentColor">
             <rect x="2" y="2" width="16" height="16" rx="2" />
           </svg>
         </button>
@@ -133,9 +133,9 @@ export function SplitPaneView({ onSend, onStop, uploadStatus, uploadError, onZoo
           </div>
 
           {/* Shared input bar */}
-          <div className="border-t border-cafe-subtle bg-cafe-surface px-3 py-2">
+          <div className="border-t border-studio-subtle bg-studio-surface px-3 py-2">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-micro text-cafe-muted">
+              <span className="text-micro text-studio-muted">
                 {splitPaneTargetId
                   ? `发往: ${threadMap.get(splitPaneTargetId)?.title ?? splitPaneTargetId}`
                   : '请选择一个窗格'}

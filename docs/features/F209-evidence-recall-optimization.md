@@ -17,7 +17,7 @@ operator提出一个现实用户问题：普通人不会认真分 thread，一�
 1. 摘要可能过期、漏掉 tradeoff、混淆边界。
 2. 模型会一本正经地拿摘要当真相源回答。
 
-Cat Café 现有 F102 / F188 已经走了另一条路：`search_evidence` 找候选证据，猫读原文判断。F209 立项时的代码剖面确认，当时还有一个关键缺口：`depth=raw` 仍是 lexical-only，因为 passage-level vectors 还没有做。也就是说，消息原文虽然进了 `evidence_passages`，但“没有出现精确字面词”的旧聊天仍不稳。Phase A 已在 PR #1842 关闭这条 raw passage semantic/hybrid 缺口；后续 Phase 继续补 entity、typed reader、Perspective 与 eval 闭环。
+Agent Studio 现有 F102 / F188 已经走了另一条路：`search_evidence` 找候选证据，猫读原文判断。F209 立项时的代码剖面确认，当时还有一个关键缺口：`depth=raw` 仍是 lexical-only，因为 passage-level vectors 还没有做。也就是说，消息原文虽然进了 `evidence_passages`，但“没有出现精确字面词”的旧聊天仍不稳。Phase A 已在 PR #1842 关闭这条 raw passage semantic/hybrid 缺口；后续 Phase 继续补 entity、typed reader、Perspective 与 eval 闭环。
 
 F209 的目标是把 evidence-first recall 推到终态一层：**消息级语义召回 + 实体门牌号 + typed 原文窗口 + 活查询 Perspective + retrieval eval**。它不做摘要记忆，不做算法路由，不替猫判断，只让猫更快抓到可审计原文。
 
@@ -63,7 +63,7 @@ F209 完整终态包含五层：
    - Phase B: 至少 seed 1 个真实实体（如 `person:landy`），搜别名能命中只提及别名的原消息。
    - Phase C: 真实 `search_evidence → drillDown → typed reader` 端到端打开原文窗口闭环。
    - Phase D: Perspective live query plan must run end-to-end, expose anchors / typed drill-down hints, and remain a live route rather than stored truth.
-   - Close gate: independent vision guardian dogfood must verify Phase A-D are useful to a real cat workflow.
+   - Close gate: independent vision guardian dogfood must verify Phase A-D are useful to a real agent workflow.
 
 > **来源**：2026-05-23 F209 post-Phase-C dogfood 反思（47 / Maine Coon alignment + operator指示）。Phase B alias registry 在生产里**机制 ship 但字典为空**、Phase C drillDown **post-merge 才被 author 真用一次抓到 file-slice bug** —— 都是"AC pass ≠ 用户感受到"的同型走偏。该定义钉死后，未来 Phase close 必须证据双足。F209 最终 close 由 Opus 4.6 作为非作者非 reviewer 愿景守护猫吃猫粮复验并 APPROVE。
 
@@ -90,7 +90,7 @@ Phase A 不是“先只建一个向量表”的碎片切片。可关闭的最小
 
 把实体做成一等检索轴，解决 `landy` / `operator` / `operator` 这种别名误伤。
 
-与 F208 / F032 的边界：**F209 owns entity registry / retrieval anchor 层**，回答“`landy` / `operator` / `operator` 是否同一个可检索实体”，提供 `entity_id`、alias、type 与 provenance 真相源；它不是 roster truth，不决定谁是猫、当前 model、role 或 reviewer eligibility。**F208 owns 实体能力画像层**，回答“Maine Coon强什么、盲点在哪、适合接什么任务”。F208 的 `cat-dossier` 消费 F209 的 `entity_id` 作为猫/人标识键，不另造一套猫 ID。
+与 F208 / F032 的边界：**F209 owns entity registry / retrieval anchor 层**，回答“`landy` / `operator` / `operator` 是否同一个可检索实体”，提供 `entity_id`、alias、type 与 provenance 真相源；它不是 roster truth，不决定谁是猫、当前 model、role 或 reviewer eligibility。**F208 owns 实体能力画像层**，回答“Maine Coon强什么、盲点在哪、适合接什么任务”。F208 的 `agent-dossier` 消费 F209 的 `entity_id` 作为猫/人标识键，不另造一套猫 ID。
 
 Phase B 隐私模型：entity registry 跟随所属 evidence store / collection 的边界；本 slice 不在实体记录上携带半接线的 `privacy_scope` / `sensitivity` 字段。AC-B5 由 collection routing 与 `redactForTranscript` 白名单 redaction 承担；mixed-scope entity seeding 后置到有完整 router enforcement 的设计。
 
@@ -98,10 +98,10 @@ Phase B 隐私模型：entity registry 跟随所属 evidence store / collection 
 
 - [x] AC-B1: 有 durable entity registry，支持 `entity_id`、aliases、type、provenance、updated_at。
 - [x] AC-B2: `search_evidence` query 可进行确定性 alias expansion；alias 字典不是 classifier。
-- [x] AC-B3: 索引层可记录 entity mentions，结果能解释“为何命中 person:landy / cat:gemini”。
+- [x] AC-B3: 索引层可记录 entity mentions，结果能解释“为何命中 person:landy / agent:gemini”。
 - [x] AC-B4: entity 与 project/global/library/collection 联邦检索兼容。
 - [x] AC-B5: 隐私实体默认受 scope 控制，不跨域泄漏。
-- [x] AC-B6: **transferred to F208 AC-A5** (2026-05-23 post-Phase-C reflection). F209 不再阻塞此 AC；F208 spec 持有对偶 AC `cat-dossier consumes F209 entity_id; no parallel namespace`。这是 ownership cleanup，不是新决策——47 / Maine Coon owner 对齐即可，不需 ping landy。
+- [x] AC-B6: **transferred to F208 AC-A5** (2026-05-23 post-Phase-C reflection). F209 不再阻塞此 AC；F208 spec 持有对偶 AC `agent-dossier consumes F209 entity_id; no parallel namespace`。这是 ownership cleanup，不是新决策——47 / Maine Coon owner 对齐即可，不需 ping landy。
 
 ## Phase B.1: Minimal Entity Seed Follow-up
 
@@ -117,7 +117,7 @@ Phase B 机制完成（registry + alias expansion + mention index）后，**生�
 - [x] AC-B1.1: explicit seed 真相源存在并 git-tracked（`config/entity-seeds.json`）。
 - [x] AC-B1.2: 至少 1 个真实 `person:` 实体 seeded，覆盖 ≥ 4 个 alias（`person:landy ← landy / operator / operator / l.s. / L.S. / Lysander / @co-creator / @co-creator / @you`）。
 - [x] AC-B1.3: 真实 `search_evidence("operator")` / `search_evidence("operator")` 能命中只提及另一 alias 的旧消息（`entity-seeds.test.js` 通过 `/api/evidence/search?q=operator` 覆盖 dogfood 路径）。
-- [x] AC-B1.4: 猫 roster aliases 同步是 **roster → registry 单向**，registry 不反写 cat-config.json / AgentRegistry。
+- [x] AC-B1.4: 猫 roster aliases 同步是 **roster → registry 单向**，registry 不反写 agent-config.json / AgentRegistry。
 - [x] AC-B1.5: seed 真相源带 provenance（来源 + 日期 + 维护者），编辑历史进 git log。
 
 ## Phase C: Typed Drill-down Readers
@@ -180,7 +180,7 @@ Phase D.0 的 user-visible recall 已 unblock；以下问题继续追，但不�
 
 | Work item | Suggested owner/thread | Why separate from F209 Phase D | Acceptance target |
 |-----------|------------------------|--------------------------------|-------------------|
-| **F193/F209 MCP topology cleanup** — split servers 与 legacy `cat-cafe` all-in-one 在本机同时暴露，原因是 `cat-cafe-limb` 被标成 `source=external` 时 F193 heal 保守退出，legacy `cat-cafe` 未被移除 | F193 / MCP topology thread（建议 Opus-47 或后端协议猫） | 属于 F193 Phase C split-only migration / L5 config heal，不是 Perspective 产品层 | `capabilities.json` + `.mcp.json` + `.codex/config.toml` 在 split+limb 可用时不再保留 legacy `cat-cafe`；保留外部 ID collision 安全测试；不丢 limb tools |
+| **F193/F209 MCP topology cleanup** — split servers 与 legacy `agent-studio` all-in-one 在本机同时暴露，原因是 `agent-studio-limb` 被标成 `source=external` 时 F193 heal 保守退出，legacy `agent-studio` 未被移除 | F193 / MCP topology thread（建议 Opus-47 或后端协议猫） | 属于 F193 Phase C split-only migration / L5 config heal，不是 Perspective 产品层 | `capabilities.json` + `.mcp.json` + `.codex/config.toml` 在 split+limb 可用时不再保留 legacy `agent-studio`；保留外部 ID collision 安全测试；不丢 limb tools |
 | **F200/F209 recall@k wrapper** — 将 `docs/eval/f209-phase-{a,b,c}-*.md` 接入 F200 fixture runner | F200 eval thread | Cross-validation 工具，不是 Phase D 前置门禁；D.0 已用 F209-owned 四项指标完成判定 | F200 可一键跑 F209 fixtures，输出 recall@k / pass-fail 摘要；不改变 F209 runtime 行为 |
 | **Phase C reader hardening** — file-slice drillDown 绝对 host path 不泄漏；缺 `sourceRoot` fail-closed | F209 hardening mini-thread（安全/测试向） | Phase C 安全边界修复，和 Phase D Perspective user story 可以并行 | 回归测试覆盖 host path redaction + missing sourceRoot fail-closed；MCP/REST surface 不再泄漏不可读主机路径 |
 
@@ -213,10 +213,10 @@ Visibility audit: `docs/decisions/2026-05-24-f209-phase-d-visibility-audit.md`. 
 - [x] AC-D1: Perspective 存 query plan / route recipe，不存结果集。Evidence: `docs/perspectives/F209/f209-phase-d-orientation.md` + schema tests reject `storesResults: true`.
 - [x] AC-D2: 打开 Perspective 时现场重跑，结果全带 anchor + drill-down。Evidence: `PerspectiveRunner` reruns injected search steps and returns `candidateAnchors` + typed reader hints.
 - [x] AC-D3: Perspective 可由猫保存 / 命名 / 复用；默认用户不是操作员。Evidence: top-level git-backed `docs/perspectives/<feature-id>/<slug>.md` plan id + MCP run tool; no user Smart Folder controls.
-- [x] AC-D4: skill / 任务可激活建议 Perspective，但只给“藤”，不下结论。Evidence: `cat_cafe_run_perspective` accepts a stable plan id and renders route trace + anchors only; output boundary explicitly says it is not a conclusion.
+- [x] AC-D4: skill / 任务可激活建议 Perspective，但只给“藤”，不下结论。Evidence: `agent_studio_run_perspective` accepts a stable plan id and renders route trace + anchors only; output boundary explicitly says it is not a conclusion.
 - [x] AC-D5: Perspective 消费信号可进入 F200 navigation utility，不改变 truth / authority。Evidence: run output is navigation telemetry only (`planId`, `runId`, steps, anchors); F200 wrapper remains delegated follow-up and no truth authority changes.
 - [x] AC-D6: Perspective run 对 operator 可见，至少展示 query plan id、step、hit count、typed reader route hints、degraded/effectiveMode。Evidence: visibility audit chose API/MCP minimal trace surface with 8/8 required fields.
-- [x] AC-D7: v1 不提供用户操作的 Smart Folder UI；如果未来做，必须另走 product/design gate。Evidence: implementation adds API/MCP cat-facing entry only, no web Smart Folder controls.
+- [x] AC-D7: v1 不提供用户操作的 Smart Folder UI；如果未来做，必须另走 product/design gate。Evidence: implementation adds API/MCP agent-facing entry only, no web Smart Folder controls.
 
 ## Deferred / Future Related: Summary Memory
 
@@ -316,7 +316,7 @@ Visibility audit: `docs/decisions/2026-05-24-f209-phase-d-visibility-audit.md`. 
 
 ## Review Gate
 
-- Design Gate：猫猫讨论 → operator 拍板（架构级；会改变 memory ownership cell 的边界说明）
+- Design Gate：智能体讨论 → operator 拍板（架构级；会改变 memory ownership cell 的边界说明）
 - Phase A：跨族 review（passage vector + raw hybrid 语义边界）
 - Phase B：跨族 review（entity alias / privacy / provenance）
 - Phase B.1：跨族 review（seed schema + provenance + roster 单向边界守住）

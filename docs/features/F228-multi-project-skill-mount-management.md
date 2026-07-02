@@ -9,22 +9,22 @@ community_pr: clowder-ai#917
 
 # F228: Multi-Project Skill Mount Management — 多项目 Skills 挂载管理
 
-> **Status**: implementation | **Owner**: community @mindfn + Cat Cafe maintainers | **Priority**: P1
+> **Status**: implementation | **Owner**: community @mindfn + Agent Studio maintainers | **Priority**: P1
 
 ## Source
 
 - Community PR: [clowder-ai#917](https://github.com/zts212653/clowder-ai/pull/917)
 - Contributor: `mindfn`
-- Upstream context: [clowder-ai#719](https://github.com/zts212653/clowder-ai/issues/719) surfaced the original skill symlink writeback bug; narrow bugfix subset already landed through `clowder-ai#876` and was absorbed into cat-cafe.
+- Upstream context: [clowder-ai#719](https://github.com/zts212653/clowder-ai/issues/719) surfaced the original skill symlink writeback bug; narrow bugfix subset already landed through `clowder-ai#876` and was absorbed into agent-studio.
 
 ## Why
 
-Cat Cafe already has a capability dashboard and project governance bootstrap, but skill mounting still has a gap in real multi-project usage: a skill may be globally available, project-specific, or mount-point-specific, while the filesystem symlinks that actual CLIs load can drift away from the intended policy. Users should be able to manage skills per project and per mount point from the Console without hand-editing `.claude/skills`, `.codex/skills`, `.gemini/skills`, or repairing stale symlinks manually.
+Agent Studio already has a capability dashboard and project governance bootstrap, but skill mounting still has a gap in real multi-project usage: a skill may be globally available, project-specific, or mount-point-specific, while the filesystem symlinks that actual CLIs load can drift away from the intended policy. Users should be able to manage skills per project and per mount point from the Console without hand-editing `.claude/skills`, `.codex/skills`, `.gemini/skills`, or repairing stale symlinks manually.
 
 ## Current State / 现状基线
 
-- F041 established `.cat-cafe/capabilities.json` as the capability truth source and shipped the capability dashboard, including multi-project management at the capability-config level.
-- F070 bootstraps project-level governance and managed skill symlinks into external projects, but it is primarily about carrying Cat Cafe methodology into projects.
+- F041 established `.agent-studio/capabilities.json` as the capability truth source and shipped the capability dashboard, including multi-project management at the capability-config level.
+- F070 bootstraps project-level governance and managed skill symlinks into external projects, but it is primarily about carrying Agent Studio methodology into projects.
 - ADR-025 defines the canonical skill mount policy direction: managed per-skill symlinks, coexistence with external skills, conflict visibility, and Hub-operated sync.
 - `clowder-ai#876` fixed the narrow single-project bug where disabling a managed skill failed to remove mount point symlinks.
 - `clowder-ai#917` proposes the broader feature: multi-project skill mount policy, per-mount-point toggles, drift visibility, and cross-project propagation. Current review state on 2026-06-14: direction card posted, feature anchor corrected, and review blockers resolved pending maintainer re-review.
@@ -37,7 +37,7 @@ Accept #917 under F228 rather than the issue #719-derived pseudo feature anchor,
 
 ### Phase B: Absorb Multi-Project Skill Mounting
 
-Bring the accepted implementation back into cat-cafe through the normal inbound intake lane, preserving home-specific invariants around capability config, plugin-owned resources, owner gates, brand guard, and existing governance bootstrap behavior.
+Bring the accepted implementation back into agent-studio through the normal inbound intake lane, preserving home-specific invariants around capability config, plugin-owned resources, owner gates, brand guard, and existing governance bootstrap behavior.
 
 ### Phase C: Product Hardening + ADR-025 Alignment
 
@@ -57,10 +57,10 @@ Close the loop between the shipped UI/API behavior and ADR-025: document the fin
 - [ ] AC-B1: Intake Intent Issue lists every absorbed/manual-port file from #917 with Source Behavior, Must Preserve Home Behavior, and Proof.
 - [ ] AC-B2: High-risk files are manual-ported or explicitly proven safe: capability routes, capability schema/migration, mount-rule routes, drift routes, symlink writer, propagation utilities, and plugin resource activation.
 - [ ] AC-B3: Validation includes API build plus targeted tests for capability routes, mount-rule store/routes, drift detector/resolver, symlink writer, and cross-project propagation.
-- [ ] AC-B4: Intake Review Guard verifies home invariants: plugin-owned capabilities, owner/local write gates, F070 governance bootstrap, F193 topology heal, audit ordering, and Cat Cafe branding.
+- [ ] AC-B4: Intake Review Guard verifies home invariants: plugin-owned capabilities, owner/local write gates, F070 governance bootstrap, F193 topology heal, audit ordering, and Agent Studio branding.
 
 ### Phase C（Product Hardening + ADR-025 Alignment）
-- [ ] AC-C1: Console can select a registered project and manage Cat Cafe skills per mount point without hand-editing mount point directories.
+- [ ] AC-C1: Console can select a registered project and manage Agent Studio skills per mount point without hand-editing mount point directories.
 - [ ] AC-C2: Drift visibility distinguishes managed symlink drift, user-owned conflicts, and source/new-skill changes without deleting user-owned skills silently.
 - [ ] AC-C3: ADR-025 is updated from draft status or given a successor note that reflects the final F228 data model and migration semantics.
 - [ ] AC-C4: Public-facing docs or release notes explain the migration/sync behavior for existing users.
@@ -101,7 +101,7 @@ Close the loop between the shipped UI/API behavior and ADR-025: document the fin
 
 ### 单一真相源：capabilities.json v2
 
-所有 skill 挂载状态在 `.cat-cafe/capabilities.json`（v2）一个文件中管理。没有独立的 state 或 rules 文件。
+所有 skill 挂载状态在 `.agent-studio/capabilities.json`（v2）一个文件中管理。没有独立的 state 或 rules 文件。
 
 ```
 capabilities.json v2
@@ -109,7 +109,7 @@ capabilities.json v2
 │   ├─ enabled             # 全局开关（MCP/limb/schedule 直接使用；skill 读 globalEnabled 优先）
 │   ├─ globalEnabled       # [skill only] skill 专用全局开关（解耦 MCP 与 skill 的 enabled 语义）
 │   ├─ mountPaths          # [skill only] 目标挂载策略（声明该 skill 应挂载到哪些挂载点）
-│   ├─ source              # "cat-cafe" | "external"
+│   ├─ source              # "agent-studio" | "external"
 │   └─ type, id, ...
 ├─ skillsSync              # 源同步追踪
 │   ├─ sourceManifestHash  # 源 skill 集合的 hash
@@ -144,7 +144,7 @@ capabilities.json v2
 
 **不再使用 `mountPaths: undefined`**——每个 managed skill 必须有明确的挂载点列表。
 
-**项目维度显示由 mountPaths 派生**：项目 scope 下的 skill 启禁用状态 = `mountPaths.length > 0`，不读取 `enabled`。这解决了 catCafeRoot capabilities.json 同时承担全局配置和项目配置的双重角色问题——项目 scope 的 toggle 只操作 mountPaths，不修改 enabled，避免"项目禁用 = 全局禁用"的歧义。
+**项目维度显示由 mountPaths 派生**：项目 scope 下的 skill 启禁用状态 = `mountPaths.length > 0`，不读取 `enabled`。这解决了 agentStudioRoot capabilities.json 同时承担全局配置和项目配置的双重角色问题——项目 scope 的 toggle 只操作 mountPaths，不修改 enabled，避免"项目禁用 = 全局禁用"的歧义。
 
 **`enabled: true` + `mountPaths: []` 的读路径行为**：读路径（`resolveCapabilityMountPolicy`、drift 检测、skills 列表）将此状态视为"实际不可用"（等效 disabled）。当挂载点重新启用时，只有 mountPaths 有值的 skill（正在使用的）会被补充新挂载点；mountPaths 为空的 skill 不会自动恢复。
 
@@ -191,7 +191,7 @@ capabilities.json v2
 三层数据，每层只对比相邻层：
 
 ```
-cat-cafe-skills/ 源目录
+agent-studio-skills/ 源目录
         ↕ 全局级对比
 全局 capabilities.json
         ↕ 项目级对比
@@ -200,7 +200,7 @@ cat-cafe-skills/ 源目录
 
 #### 全局级异常（"全部 Skill" tab）
 
-对比：**cat-cafe-skills/ 源目录** vs **全局 capabilities.json**
+对比：**agent-studio-skills/ 源目录** vs **全局 capabilities.json**
 
 | 场景 | 方向 | 同步动作 |
 |------|------|---------|
@@ -311,13 +311,13 @@ cat-cafe-skills/ 源目录
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | Assign F228 as the feature anchor for #917 broader multi-project skill management. | #917 is broader than #876 and not a child task of F041/F070/F202; it productizes ADR-025 for project/mount-point skill management. | 2026-06-09 |
-| KD-2 | Do not use the issue #719-derived pseudo feature id as an anchor. | `719` is the GitHub issue number, not a cat-cafe feature ID; pseudo feature anchors pollute the knowledge graph. | 2026-06-09 |
+| KD-2 | Do not use the issue #719-derived pseudo feature id as an anchor. | `719` is the GitHub issue number, not a agent-studio feature ID; pseudo feature anchors pollute the knowledge graph. | 2026-06-09 |
 | KD-3 | 将 5 个独立函数文件统一为 skill-manage / skill-sync-engine / skill-sync-all 三层 API + 通用 addSkill/removeSkill 接口。 | 原 5 函数冲突处理不一致，暴露了文件操作和同步细节。通用接口屏蔽实现，降耦合。| 2026-06-12 |
 | KD-4 | skills-state.ts 拆分到 skill-source.ts + skill-sync-config.ts；skill-parse.ts 合入 skill-meta.ts。 | skills-state 混杂扫描+配置+staleness 三种职责；skill-parse 与 skill-meta 存在 SkillMeta 接口和 parseManifestSkillMeta 函数重复。 | 2026-06-12 |
 | KD-5 | 删除 HubSkillsTab + McpInstallForm + 3 前端测试 + skill-conflict.test（共 1175 行死代码）。 | HubSkillsTab 已被 SkillsContent 取代零引用；McpInstallForm 仅被 HubSkillsTab 消费；skill-conflict.test 导入已删除模块。 | 2026-06-12 |
 
 ## Review Gate
 
-- Phase A: two-cat maintainer review on #917 current head before merge.
+- Phase A: two-agent maintainer review on #917 current head before merge.
 - Phase B: full inbound intake review guard with at least one cross-family reviewer.
 - Phase C: vision guardian closeout against ADR-025 and Console user workflow.

@@ -12,7 +12,7 @@ const alphaScriptSource = join(__dirname, '..', '..', '..', 'scripts', 'alpha-wo
 const nodeRuntimeGuardSource = join(__dirname, '..', '..', '..', 'scripts', 'lib', 'node-runtime-guard.sh');
 const tempDirs = [];
 
-process.env.CAT_CAFE_SKIP_NODE_RUNTIME_GUARD = '1';
+process.env.AGENT_STUDIO_SKIP_NODE_RUNTIME_GUARD = '1';
 
 function pathEntries() {
   return (process.env.PATH ?? '').split(delimiter).filter(Boolean);
@@ -170,10 +170,10 @@ function runAlpha(projectDir, alphaDir, extraArgs = []) {
         ...process.env,
         PATH: bashPathForTestBin(binDir),
         ALPHA_TEST_PNPM_LOG: logFile,
-        CAT_CAFE_ALPHA_FRONTEND_PORT: '19511',
-        CAT_CAFE_ALPHA_API_PORT: '19512',
-        CAT_CAFE_ALPHA_PREVIEW_GATEWAY_PORT: '19513',
-        CAT_CAFE_ALPHA_REDIS_PORT: '19514',
+        AGENT_STUDIO_ALPHA_FRONTEND_PORT: '19511',
+        AGENT_STUDIO_ALPHA_API_PORT: '19512',
+        AGENT_STUDIO_ALPHA_PREVIEW_GATEWAY_PORT: '19513',
+        AGENT_STUDIO_ALPHA_REDIS_PORT: '19514',
       },
     },
   );

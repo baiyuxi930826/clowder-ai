@@ -1,13 +1,13 @@
 /**
  * F174 Phase D1 — central recorder for callback auth failures.
  *
- * AC-D1: emit OTel counter `cat_cafe.callback_auth.failures{tool, cat, reason}`
+ * AC-D1: emit OTel counter `agent_studio.callback_auth.failures{tool, agent, reason}`
  * AC-D2: cover all 5 reasons (expired/invalid_token/unknown_invocation/
  *        missing_creds/stale_invocation)
  * AC-D3: feed in-memory snapshot to `/api/debug/callback-auth`
  *
  * F174 Phase D2a — dashboard prep:
- *   - byCat counter (per-cat failure totals, mirrors toolCounts)
+ *   - byAgent counter (per-agent failure totals, mirrors toolCounts)
  *   - 24h rolling window via per-hour ring buffer (24 buckets)
  *   - recent24h section in snapshot for the dashboard card consumer
  *
@@ -15,7 +15,7 @@
  * so observability is uniform regardless of which hook detected the failure.
  */
 
-import type { CallbackAuthFailureReason } from '@cat-cafe/shared';
+import type { CallbackAuthFailureReason } from '@agent-studio/shared';
 import { AGENT_ID, CALLBACK_REASON, CALLBACK_TOOL } from '../infrastructure/telemetry/genai-semconv.js';
 import { callbackAuthFailures } from '../infrastructure/telemetry/instruments.js';
 
@@ -27,7 +27,7 @@ interface FailureSample {
   at: number;
   reason: CallbackAuthFailureReason;
   tool: string;
-  catId?: string;
+  agentId?: string;
 }
 
 const ZERO_REASON_COUNTS: Record<CallbackAuthFailureReason, number> = {
@@ -44,7 +44,7 @@ const ZERO_REASON_COUNTS: Record<CallbackAuthFailureReason, number> = {
 
 let reasonCounts: Record<CallbackAuthFailureReason, number> = { ...ZERO_REASON_COUNTS };
 let toolCounts: Record<string, number> = {};
-let byCat: Record<string, number> = {};
+let byAgent: Record<string, number> = {};
 let recentSamples: FailureSample[] = [];
 let totalFailures = 0;
 const startedAt = Date.now();
@@ -71,7 +71,7 @@ interface HourBucket {
   total: number;
   byReason: Record<CallbackAuthFailureReason, number>;
   byTool: Record<string, number>;
-  byCat: Record<string, number>;
+  byAgent: Record<string, number>;
 }
 
 function freshBucket(hourId: number): HourBucket {
@@ -80,7 +80,7 @@ function freshBucket(hourId: number): HourBucket {
     total: 0,
     byReason: { ...ZERO_REASON_COUNTS },
     byTool: {},
-    byCat: {},
+    byAgent: {},
   };
 }
 
@@ -103,19 +103,19 @@ export function __setNowForTest(value: number | null): void {
 export interface CallbackAuthFailureRecord {
   reason: CallbackAuthFailureReason;
   tool: string;
-  catId?: string;
+  agentId?: string;
 }
 
 export function recordCallbackAuthFailure(record: CallbackAuthFailureRecord): void {
   reasonCounts[record.reason] = (reasonCounts[record.reason] ?? 0) + 1;
   toolCounts[record.tool] = (toolCounts[record.tool] ?? 0) + 1;
-  if (record.catId) {
-    byCat[record.catId] = (byCat[record.catId] ?? 0) + 1;
+  if (record.agentId) {
+    byAgent[record.agentId] = (byAgent[record.agentId] ?? 0) + 1;
   }
   totalFailures += 1;
 
   const at = now();
-  recentSamples.push({ at, reason: record.reason, tool: record.tool, catId: record.catId });
+  recentSamples.push({ at, reason: record.reason, tool: record.tool, agentId: record.agentId });
   if (recentSamples.length > RECENT_SAMPLES_CAP) {
     recentSamples.splice(0, recentSamples.length - RECENT_SAMPLES_CAP);
   }
@@ -131,17 +131,17 @@ export function recordCallbackAuthFailure(record: CallbackAuthFailureRecord): vo
   bucket.total += 1;
   bucket.byReason[record.reason] = (bucket.byReason[record.reason] ?? 0) + 1;
   bucket.byTool[record.tool] = (bucket.byTool[record.tool] ?? 0) + 1;
-  if (record.catId) {
-    bucket.byCat[record.catId] = (bucket.byCat[record.catId] ?? 0) + 1;
+  if (record.agentId) {
+    bucket.byAgent[record.agentId] = (bucket.byAgent[record.agentId] ?? 0) + 1;
   }
 
-  // OTel counter export — allowlist-filtered attributes (cat may be undefined
+  // OTel counter export — allowlist-filtered attributes (agent may be undefined
   // for panel/anonymous requests; OTel SDK drops undefined values).
   const attributes: Record<string, string> = {
     [CALLBACK_REASON]: record.reason,
     [CALLBACK_TOOL]: record.tool,
   };
-  if (record.catId) attributes[AGENT_ID] = record.catId;
+  if (record.agentId) attributes[AGENT_ID] = record.agentId;
   callbackAuthFailures.add(1, attributes);
 }
 
@@ -149,14 +149,14 @@ export interface Recent24hAggregate {
   totalFailures: number;
   byReason: Record<CallbackAuthFailureReason, number>;
   byTool: Record<string, number>;
-  byCat: Record<string, number>;
+  byAgent: Record<string, number>;
 }
 
 export interface CallbackAuthFailureSnapshot {
   reasonCounts: Record<CallbackAuthFailureReason, number>;
   toolCounts: Record<string, number>;
-  /** F174 Phase D2a: per-cat failure counts (lifetime). */
-  byCat: Record<string, number>;
+  /** F174 Phase D2a: per-agent failure counts (lifetime). */
+  byAgent: Record<string, number>;
   recentSamples: FailureSample[];
   totalFailures: number;
   startedAt: number;
@@ -188,7 +188,7 @@ function computeRecent24h(): Recent24hAggregate {
     totalFailures: 0,
     byReason: { ...ZERO_REASON_COUNTS },
     byTool: {},
-    byCat: {},
+    byAgent: {},
   };
   for (const bucket of buckets) {
     if (bucket.hourId < minHourId || bucket.hourId > currentHourId) continue;
@@ -199,8 +199,8 @@ function computeRecent24h(): Recent24hAggregate {
     for (const [tool, count] of Object.entries(bucket.byTool)) {
       agg.byTool[tool] = (agg.byTool[tool] ?? 0) + count;
     }
-    for (const [cat, count] of Object.entries(bucket.byCat)) {
-      agg.byCat[cat] = (agg.byCat[cat] ?? 0) + count;
+    for (const [agent, count] of Object.entries(bucket.byAgent)) {
+      agg.byAgent[agent] = (agg.byAgent[agent] ?? 0) + count;
     }
   }
   return agg;
@@ -228,7 +228,7 @@ export function getCallbackAuthFailureSnapshot(): CallbackAuthFailureSnapshot {
   return {
     reasonCounts: { ...reasonCounts },
     toolCounts: { ...toolCounts },
-    byCat: { ...byCat },
+    byAgent: { ...byAgent },
     recentSamples: [...recentSamples],
     totalFailures,
     startedAt,
@@ -286,7 +286,7 @@ export function getLegacyFallbackHitCount(): number {
 export function resetCallbackAuthFailureForTest(): void {
   reasonCounts = { ...ZERO_REASON_COUNTS };
   toolCounts = {};
-  byCat = {};
+  byAgent = {};
   recentSamples = [];
   totalFailures = 0;
   legacyFallbackByTool = {};

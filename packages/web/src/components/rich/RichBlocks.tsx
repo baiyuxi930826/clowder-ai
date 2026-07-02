@@ -1,6 +1,6 @@
 'use client';
 
-import type { ConnectorSource } from '@cat-cafe/shared';
+import type { ConnectorSource } from '@agent-studio/shared';
 import type { RichBlock, RichInteractiveBlock } from '@/stores/chat-types';
 import { AudioBlock } from './AudioBlock';
 import { CallbackAuthFailureBlock } from './CallbackAuthFailureBlock';
@@ -19,14 +19,14 @@ import { isProposalCardBlock, ProposalCard } from './ProposalCard';
 
 function RichBlockRenderer({
   block,
-  catId,
+  agentId,
   messageId,
   messageSource,
   confirmations,
   sendContext,
 }: {
   block: RichBlock;
-  catId?: string;
+  agentId?: string;
   messageId?: string;
   messageSource?: ConnectorSource;
   confirmations?: CardConfirmationEntry[];
@@ -37,7 +37,7 @@ function RichBlockRenderer({
     case 'card': {
       // F128: proposal cards have dedicated approval-card renderer
       if (isProposalCardBlock(block)) return <ProposalCard block={block} messageId={messageId} />;
-      // F225: cat-initiated session handoff cards get a dedicated approve/reject renderer that wires
+      // F225: agent-initiated session handoff cards get a dedicated approve/reject renderer that wires
       // the buttons to /api/session-handoff/:id/approve|reject (else they fall through to inert CardBlock).
       if (isHandoffProposalCardBlock(block)) return <HandoffProposalCard block={block} messageId={messageId} />;
       // F222: frustration auto-issue cards with trusted provenance get dedicated renderer
@@ -54,7 +54,7 @@ function RichBlockRenderer({
       //
       // Cloud Codex P2 #1397: meta is opaque user-controllable data, so route
       // ONLY when the message itself comes from a trusted source — the
-      // callback-auth connector. Otherwise a regular cat/user card with that
+      // callback-auth connector. Otherwise a regular agent/user card with that
       // meta.kind would spoof the system warning UI + the hide-similar button.
       const metaKind = (block.meta as { kind?: string } | undefined)?.kind;
       const isTrustedCallbackAuth =
@@ -71,7 +71,7 @@ function RichBlockRenderer({
     case 'media_gallery':
       return <MediaGalleryBlock block={block} />;
     case 'audio':
-      return <AudioBlock block={block} catId={catId} />;
+      return <AudioBlock block={block} agentId={agentId} />;
     case 'interactive':
       return <InteractiveBlock block={block} messageId={messageId} sendContext={sendContext} />;
     case 'html_widget':
@@ -80,7 +80,7 @@ function RichBlockRenderer({
       return <FileBlock block={block} />;
     default:
       return (
-        <div className="rounded-lg border border-cafe px-3 py-2 text-xs text-cafe-muted">
+        <div className="rounded-lg border border-studio px-3 py-2 text-xs text-studio-muted">
           未知富块类型: {(block as { kind: string }).kind}
         </div>
       );
@@ -168,14 +168,14 @@ function groupBlocks(blocks: RichBlock[]): ResultItem[] {
 
 export function RichBlocks({
   blocks,
-  catId,
+  agentId,
   messageId,
   messageSource,
   confirmations,
   sendContext,
 }: {
   blocks: RichBlock[];
-  catId?: string;
+  agentId?: string;
   messageId?: string;
   /**
    * F174 D2b-1 cloud P2 #1397: trusted-provenance gate for sub-renderers.
@@ -205,7 +205,7 @@ export function RichBlocks({
           <RichBlockRenderer
             key={item.id}
             block={item}
-            catId={catId}
+            agentId={agentId}
             messageId={messageId}
             messageSource={messageSource}
             confirmations={confirmations}

@@ -1,20 +1,20 @@
 /**
  * clowder-ai#340 — Accounts read/write layer
  *
- * Storage: {projectRoot}/.cat-cafe/accounts.json (project-local by default).
- * Override: CAT_CAFE_GLOBAL_CONFIG_ROOT env → uses that root instead.
+ * Storage: {projectRoot}/.agent-studio/accounts.json (project-local by default).
+ * Override: AGENT_STUDIO_GLOBAL_CONFIG_ROOT env → uses that root instead.
  *
  * Migrations (once per process per source):
  *   1. Legacy provider-profiles.json → accounts.json
- *   2. Project cat-catalog.json.accounts → accounts.json
+ *   2. Project agent-catalog.json.accounts → accounts.json
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
-import type { AccountConfig } from '@cat-cafe/shared';
+import type { AccountConfig } from '@agent-studio/shared';
 import { assertSafeTestConfigRoot } from './test-config-write-guard.js';
 
-const CONFIG_SUBDIR = '.cat-cafe';
+const CONFIG_SUBDIR = '.agent-studio';
 const ACCOUNTS_FILENAME = 'accounts.json';
 const BUILTIN_ACCOUNT_REFS = new Set([
   'claude',
@@ -48,7 +48,7 @@ function activeHomeDir(): string {
 }
 
 function resolveGlobalRoot(projectRoot?: string): string {
-  const envRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+  const envRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
   if (envRoot) return resolve(envRoot);
   if (projectRoot) return resolve(projectRoot);
   return activeHomeDir();
@@ -204,7 +204,7 @@ function collectRootCatalogAccountKeys(value: unknown, refs: Set<string>): void 
 
 function readProjectAccountRefs(projectRoot: string): Set<string> {
   const refs = new Set<string>();
-  const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'cat-catalog.json');
+  const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'agent-catalog.json');
   if (!existsSync(catalogPath)) return refs;
   try {
     const catalog = JSON.parse(readFileSync(catalogPath, 'utf-8'));
@@ -404,7 +404,7 @@ function migrateProjectAccountsToGlobal(projectRoot: string): void {
   const key = resolve(projectRoot);
   if (migratedProjects.has(key)) return;
   try {
-    const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'cat-catalog.json');
+    const catalogPath = resolve(projectRoot, CONFIG_SUBDIR, 'agent-catalog.json');
     if (!existsSync(catalogPath)) return;
     const raw = readFileSync(catalogPath, 'utf-8');
     const catalog = JSON.parse(raw);
@@ -541,7 +541,7 @@ function migrateHomedirCredentials(projectRoot?: string): void {
 function ensureMigrated(projectRoot: string): void {
   // #506 source-owned intake: keep legacy homedir migrations for upgrades,
   // but allow new installs / opensource profile to opt out explicitly.
-  const skipHomedirMigration = process.env.CAT_CAFE_SKIP_HOMEDIR_MIGRATION === '1';
+  const skipHomedirMigration = process.env.AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION === '1';
   if (!skipHomedirMigration) {
     // Keep the original "credentials first" ordering so skip-existing semantics
     // still prefer imported secrets before legacy profile migration runs.

@@ -9,61 +9,61 @@
  * 跨线程鉴权、InvocationTracker、消息存储都依赖正确的 threadId。
  * 前端应先确保 thread 存在（POST /api/threads）再发消息。
  *
- * ADR-008 S1: 消息写入与猫调用执行解耦。
+ * ADR-008 S1: 消息写入与智能体调用执行解耦。
  * POST 流程: 原子创建 InvocationRecord → 写入用户消息 → 回填 → reply 202 → background 执行
  */
 
 import { randomUUID } from 'node:crypto';
-import { type CatId, type CatRoutingError, catRegistry, type MessageContent } from '@cat-cafe/shared';
-import type { SessionStore } from '@cat-cafe/shared/utils';
+import { type AgentId, type AgentRoutingError, agentRegistry, type MessageContent } from '@agent-studio/shared';
+import type { SessionStore } from '@agent-studio/shared/utils';
 import multipart from '@fastify/multipart';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { getDefaultCatId } from '../config/cat-config-loader.js';
+import { getDefaultAgentId } from '../config/agent-config-loader.js';
 import { resolveFrontendBaseUrl } from '../config/frontend-origin.js';
 import {
   type CollaborationContinuityCapsuleV1,
   extractContinuityCapsuleFromAgentMessage,
-} from '../domains/cats/services/agents/invocation/CollaborationContinuityCapsule.js';
+} from '../domains/agents/services/agents/invocation/CollaborationContinuityCapsule.js';
 import {
   ensureTerminalStatus,
   RouteChainCompletionTracker,
-} from '../domains/cats/services/agents/invocation/ensureTerminalStatus.js';
-import { getThreadLiveInvocations } from '../domains/cats/services/agents/invocation/getThreadLiveInvocations.js';
-import type { InvocationQueue } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { InvocationTracker } from '../domains/cats/services/agents/invocation/InvocationTracker.js';
+} from '../domains/agents/services/agents/invocation/ensureTerminalStatus.js';
+import { getThreadLiveInvocations } from '../domains/agents/services/agents/invocation/getThreadLiveInvocations.js';
+import type { InvocationQueue } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { InvocationTracker } from '../domains/agents/services/agents/invocation/InvocationTracker.js';
 import type {
   QueueProcessor,
   SessionContinuationCoordinatorLike,
-} from '../domains/cats/services/agents/invocation/QueueProcessor.js';
-import { reconcileZombies } from '../domains/cats/services/agents/invocation/reconcileZombies.js';
-import type { ConsumedContinuationToken } from '../domains/cats/services/agents/invocation/SessionContinuationCoordinator.js';
-import type { TaskProgressStore } from '../domains/cats/services/agents/invocation/TaskProgressStore.js';
-import { stampVisibleTurn } from '../domains/cats/services/agents/invocation/visible-turn.js';
-import type { PersistenceContext } from '../domains/cats/services/agents/routing/route-helpers.js';
-import { resetStreak } from '../domains/cats/services/agents/routing/WorklistRegistry.js';
+} from '../domains/agents/services/agents/invocation/QueueProcessor.js';
+import { reconcileZombies } from '../domains/agents/services/agents/invocation/reconcileZombies.js';
+import type { ConsumedContinuationToken } from '../domains/agents/services/agents/invocation/SessionContinuationCoordinator.js';
+import type { TaskProgressStore } from '../domains/agents/services/agents/invocation/TaskProgressStore.js';
+import { stampVisibleTurn } from '../domains/agents/services/agents/invocation/visible-turn.js';
+import type { PersistenceContext } from '../domains/agents/services/agents/routing/route-helpers.js';
+import { resetStreak } from '../domains/agents/services/agents/routing/WorklistRegistry.js';
 import {
   accumulateTextParts,
   flattenTextParts,
   flattenTurnTextParts,
-} from '../domains/cats/services/agents/text-aggregation.js';
-import { createGameDriver } from '../domains/cats/services/game/createGameDriver.js';
-import type { GameDriver } from '../domains/cats/services/game/GameDriver.js';
-import { GameOrchestrator } from '../domains/cats/services/game/GameOrchestrator.js';
-import { WerewolfLobby } from '../domains/cats/services/game/werewolf/WerewolfLobby.js';
-import type { AgentRouter } from '../domains/cats/services/index.js';
-import { getPushNotificationService } from '../domains/cats/services/push/PushNotificationService.js';
-import type { DeliveryCursorStore } from '../domains/cats/services/stores/ports/DeliveryCursorStore.js';
-import type { IDraftStore } from '../domains/cats/services/stores/ports/DraftStore.js';
-import type { IGameStore } from '../domains/cats/services/stores/ports/GameStore.js';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import { isDelivered } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { ISummaryStore } from '../domains/cats/services/stores/ports/SummaryStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
-import { isInternalNonQuotableParent, isSystemUserMessage } from '../domains/cats/services/stores/visibility.js';
-import { mergeTokenUsage, type TokenUsage } from '../domains/cats/services/types.js';
+} from '../domains/agents/services/agents/text-aggregation.js';
+import { createGameDriver } from '../domains/agents/services/game/createGameDriver.js';
+import type { GameDriver } from '../domains/agents/services/game/GameDriver.js';
+import { GameOrchestrator } from '../domains/agents/services/game/GameOrchestrator.js';
+import { WerewolfLobby } from '../domains/agents/services/game/werewolf/WerewolfLobby.js';
+import type { AgentRouter } from '../domains/agents/services/index.js';
+import { getPushNotificationService } from '../domains/agents/services/push/PushNotificationService.js';
+import type { DeliveryCursorStore } from '../domains/agents/services/stores/ports/DeliveryCursorStore.js';
+import type { IDraftStore } from '../domains/agents/services/stores/ports/DraftStore.js';
+import type { IGameStore } from '../domains/agents/services/stores/ports/GameStore.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import { isDelivered } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { ISummaryStore } from '../domains/agents/services/stores/ports/SummaryStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
+import { isInternalNonQuotableParent, isSystemUserMessage } from '../domains/agents/services/stores/visibility.js';
+import { mergeTokenUsage, type TokenUsage } from '../domains/agents/services/types.js';
 import { buildThreadDeepLink } from '../infrastructure/connectors/connector-command-helpers.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { buildCancelMessages, type SocketManager } from '../infrastructure/websocket/index.js';
@@ -74,7 +74,7 @@ interface OutboundDeliveryHookLike {
   deliver(
     threadId: string,
     content: string,
-    catId?: string,
+    agentId?: string,
     richBlocks?: unknown[],
     threadMeta?: { threadShortId: string; threadTitle?: string; deepLinkUrl?: string },
     origin?: string,
@@ -86,7 +86,7 @@ interface OutboundDeliveryHookLike {
 interface StreamingHookLike {
   onStreamStart(
     threadId: string,
-    catId?: string,
+    agentId?: string,
     invocationId?: string,
     senderHint?: { id: string; name?: string },
   ): Promise<void>;
@@ -100,7 +100,7 @@ interface StreamingHookLike {
 import { normalizeErrorMessage } from '../utils/normalize-error.js';
 import { emitQueueUpdated, enrichQueueEntries } from '../utils/queue-enrichment.js';
 import { resolveUserId } from '../utils/request-identity.js';
-import { buildGameSeats, parseGameCommand, sanitizeCatIds } from './game-command-interceptor.js';
+import { buildGameSeats, parseGameCommand, sanitizeAgentIds } from './game-command-interceptor.js';
 import type { HoldBallCancelDeps } from './hold-ball-cancel.js';
 import { cancelPendingHoldsForThread } from './hold-ball-cancel.js';
 import { sendMessageSchema } from './messages.schema.js';
@@ -161,7 +161,7 @@ export interface MessagesRoutesOptions {
   onMagicWordDetected?: (
     hits: Array<{ word: string }>,
     threadId: string,
-    catId: string | null,
+    agentId: string | null,
     messageId: string,
     ownerUserId: string,
     messageExcerpt?: string,
@@ -177,10 +177,10 @@ async function shouldEnqueueDirectContinuation(
 ): Promise<boolean> {
   if (!coordinator?.resolveSessionStrategy) return true;
   try {
-    const strategy = await coordinator.resolveSessionStrategy(capsule.threadId, capsule.catId, userId);
+    const strategy = await coordinator.resolveSessionStrategy(capsule.threadId, capsule.agentId, userId);
     if (strategy === 'reborn') {
       log.info(
-        { threadId: capsule.threadId, catId: capsule.catId },
+        { threadId: capsule.threadId, agentId: capsule.agentId },
         '[messages] F224: reborn session — skipping continuation enqueue',
       );
       return false;
@@ -188,7 +188,7 @@ async function shouldEnqueueDirectContinuation(
     return true;
   } catch (err) {
     log.warn(
-      { err, threadId: capsule.threadId, catId: capsule.catId },
+      { err, threadId: capsule.threadId, agentId: capsule.agentId },
       '[messages] F224: resolveSessionStrategy failed for continuation enqueue, defaulting to enqueue',
     );
     return true;
@@ -203,7 +203,7 @@ async function shouldEnqueueDirectContinuation(
 async function tryDetectMagicWords(
   content: string | null | undefined,
   threadId: string,
-  targetCats: string[],
+  targetAgents: string[],
   messageId: string | null | undefined,
   ownerUserId: string | null | undefined,
   onMagicWordDetected?: MessagesRoutesOptions['onMagicWordDetected'],
@@ -225,7 +225,7 @@ async function tryDetectMagicWords(
       // 砚砚 (non-blocking): pass a short excerpt of the triggering message so the
       // Event summary carries 原话 context, not just the magic word itself.
       const excerpt = content.length > 200 ? `${content.slice(0, 200)}…` : content;
-      onMagicWordDetected(hits, threadId, targetCats[0] ?? null, messageId, ownerUserId, excerpt);
+      onMagicWordDetected(hits, threadId, targetAgents[0] ?? null, messageId, ownerUserId, excerpt);
     }
   } catch {
     // Best-effort: the detection/dispatch wrapper must not fail message send. The
@@ -238,15 +238,15 @@ async function tryDetectMagicWords(
  * F-invocation-stale-recovery P1-2: Format routing_warnings for user-visible system_info broadcast.
  * Mirrors the pattern in callbacks.ts buildPostMessageRoutingMessage.
  */
-function formatRoutingWarnings(warnings: CatRoutingError[]): string {
+function formatRoutingWarnings(warnings: AgentRoutingError[]): string {
   const parts: string[] = [];
   for (const w of warnings) {
-    if (w.kind === 'cat_disabled') {
+    if (w.kind === 'agent_disabled') {
       const alts = w.alternatives
         .slice(0, 2)
         .map((a) => a.mention)
         .join('、');
-      parts.push(`@${w.catId} 已停用，已跳过${alts ? `（可用替代：${alts}）` : ''}。`);
+      parts.push(`@${w.agentId} 已停用，已跳过${alts ? `（可用替代：${alts}）` : ''}。`);
     } else {
       parts.push(`${w.mention} 不存在，已跳过。`);
     }
@@ -271,14 +271,14 @@ function tryAutoCancelPendingHolds(threadId: string, deps: HoldBallCancelDeps | 
 
 async function persistA2ARoutingMessage(
   messageStore: IMessageStore,
-  msg: { catId?: string; content?: string; invocationId?: string; targetCatId?: string; timestamp: number },
+  msg: { agentId?: string; content?: string; invocationId?: string; targetAgentId?: string; timestamp: number },
   threadId: string,
 ): Promise<string | undefined> {
   if (!msg.content) return undefined;
   try {
     const stored = await messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: msg.content,
       mentions: [],
       timestamp: msg.timestamp,
@@ -286,8 +286,8 @@ async function persistA2ARoutingMessage(
       extra: {
         systemKind: 'a2a_routing',
         a2aRouting: {
-          fromCatId: msg.catId,
-          targetCatId: msg.targetCatId,
+          fromAgentId: msg.agentId,
+          targetAgentId: msg.targetAgentId,
           invocationId: msg.invocationId,
         },
       },
@@ -369,7 +369,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     let idempotencyKey: string | undefined;
     // F35: Whisper fields
     let whisperVisibility: 'whisper' | undefined;
-    let whisperRecipients: readonly CatId[] | undefined;
+    let whisperRecipients: readonly AgentId[] | undefined;
 
     // F39: Delivery mode
     let deliveryMode: 'immediate' | 'queue' | 'force' | undefined;
@@ -391,7 +391,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       // F35: Extract whisper fields from multipart
       if (parsed.visibility === 'whisper' && parsed.whisperTo) {
         whisperVisibility = 'whisper';
-        whisperRecipients = parsed.whisperTo as CatId[];
+        whisperRecipients = parsed.whisperTo as AgentId[];
       }
       // F39: Extract deliveryMode from multipart
       if (parsed.deliveryMode) {
@@ -413,7 +413,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       // F35: Extract whisper fields from parsed body
       if (parseResult.data.visibility === 'whisper') {
         whisperVisibility = 'whisper';
-        whisperRecipients = parseResult.data.whisperTo as CatId[] | undefined;
+        whisperRecipients = parseResult.data.whisperTo as AgentId[] | undefined;
       }
       // #699: Extract replyTo from JSON body
       replyTo = parseResult.data.replyTo;
@@ -425,7 +425,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     });
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     // Default to 'default' thread for lobby (prevents global broadcast)
@@ -492,7 +492,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           // Whisper replying to a whisper → ensure all new recipients can see the parent
           const parentRecipients = new Set(replyTarget.whisperTo ?? []);
           const newRecipients = whisperRecipients ?? [];
-          if (newRecipients.some((catId) => !parentRecipients.has(catId))) {
+          if (newRecipients.some((agentId) => !parentRecipients.has(agentId))) {
             replyTo = undefined;
           }
         }
@@ -507,19 +507,19 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       }
 
       const DEFAULT_PLAYER_COUNT = 7;
-      const allCatIds = catRegistry.getAllIds();
-      const sanitized = parsedGame.catIds ? sanitizeCatIds(parsedGame.catIds, allCatIds) : [];
-      // Fallback to all cats if sanitize filtered everything out (or no catIds provided)
-      const catIds = sanitized.length > 0 ? sanitized : [...allCatIds];
-      if (catIds.length === 0) {
+      const allAgentIds = agentRegistry.getAllIds();
+      const sanitized = parsedGame.agentIds ? sanitizeAgentIds(parsedGame.agentIds, allAgentIds) : [];
+      // Fallback to all agents if sanitize filtered everything out (or no agentIds provided)
+      const agentIds = sanitized.length > 0 ? sanitized : [...allAgentIds];
+      if (agentIds.length === 0) {
         reply.status(400);
-        return { error: '没有可用的猫猫成员，请先在设置中添加一只猫猫', code: 'NO_TARGETS' };
+        return { error: '没有可用的 Agent 成员，请先在设置中添加一个 Agent', code: 'NO_TARGETS' };
       }
       const playerCount = parsedGame.playerCount ?? DEFAULT_PLAYER_COUNT;
       const seats = buildGameSeats({
         humanRole: parsedGame.humanRole,
         userId,
-        catIds,
+        agentIds,
         playerCount,
       });
 
@@ -544,7 +544,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       // Store user message in the game thread
       const userMessage = await opts.messageStore.append({
         userId,
-        catId: null,
+        agentId: null,
         content,
         mentions: [],
         timestamp: Date.now(),
@@ -586,7 +586,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       // Broadcast scoped views so frontend receives game:state_update
       await gameOrchestrator.broadcastGameState(gameRuntime.gameId);
 
-      // AC-C3: Start AI auto-play loop — cats submit actions asynchronously
+      // AC-C3: Start AI auto-play loop — agents submit actions asynchronously
       gameAutoPlayer.startLoop(gameRuntime.gameId);
 
       return {
@@ -600,7 +600,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     // ADR-008 S1: Pre-resolve targets + intent, persisting @mentions as participants
     log.debug({ threadId: resolvedThreadId, contentLen: content.length }, 'Resolving targets and intent');
     const {
-      targetCats: resolvedTargetCats,
+      targetAgents: resolvedTargetAgents,
       intent,
       hasMentions,
       routing_warnings,
@@ -608,26 +608,26 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       persist: true,
     });
     // F35: When sending a whisper, override routing targets to only whisperTo recipients.
-    // This prevents non-recipient cats from being invoked and seeing whisper content.
-    const targetCats =
+    // This prevents non-recipient agents from being invoked and seeing whisper content.
+    const targetAgents =
       whisperVisibility === 'whisper' && whisperRecipients?.length
         ? [...new Set(whisperRecipients)]
-        : [...resolvedTargetCats];
-    if (targetCats.length === 0) {
+        : [...resolvedTargetAgents];
+    if (targetAgents.length === 0) {
       reply.status(400);
-      return { error: '没有可用的猫猫成员，请先在设置中添加一只猫猫', code: 'NO_TARGETS' };
+      return { error: '没有可用的 Agent 成员，请先在设置中添加一个 Agent', code: 'NO_TARGETS' };
     }
-    const primaryCat = targetCats[0] ?? 'unknown';
+    const primaryAgent = targetAgents[0] ?? 'unknown';
 
     // F-invocation-stale-recovery P1-2: Surface routing_warnings when user's explicit @mention
-    // silently fell back (e.g., @kimi → cat_not_found → default cat, user sees no feedback).
+    // silently fell back (e.g., @kimi → agent_not_found → default agent, user sees no feedback).
     // Non-whisper only (whisper targets are overridden above; warning is not meaningful there).
     if (routing_warnings && routing_warnings.length > 0 && whisperVisibility !== 'whisper') {
       const warningMsg = formatRoutingWarnings(routing_warnings);
       opts.socketManager.broadcastAgentMessage(
         {
           type: 'system_info',
-          catId: primaryCat,
+          agentId: primaryAgent,
           // Use 'warning' type — recognized by system-info-visible.ts (reads parsed.message)
           content: JSON.stringify({
             type: 'warning',
@@ -643,29 +643,29 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     const resolvedIdempotencyKey = idempotencyKey ?? randomUUID();
 
     // F39+F108B: Slot-aware delivery mode routing
-    // Whisper → check target cat's slot (side-dispatch to idle cat)
+    // Whisper → check target agent's slot (side-dispatch to idle agent)
     // Broadcast with explicit @mention → any target busy = queue (P1 review fix)
     // Broadcast without @mention → thread-level check (any active → queue)
     // #555: Cover the gap between one invocation ending (tracker cleared) and the
     // next starting from queue (tracker not yet registered).
-    // Whisper / @mention use cat-specific isCatBusy; broadcast uses active execution,
+    // Whisper / @mention use agent-specific isAgentBusy; broadcast uses active execution,
     // not queued leftovers, to avoid enqueue-only dead ends.
     const hasActive = (() => {
       if (!opts.invocationTracker) {
         return opts.queueProcessor?.hasActiveExecution?.(resolvedThreadId) ?? false;
       }
-      if (whisperVisibility === 'whisper' && primaryCat !== 'unknown') {
+      if (whisperVisibility === 'whisper' && primaryAgent !== 'unknown') {
         return (
-          opts.invocationTracker.has(resolvedThreadId, primaryCat) ||
-          (opts.queueProcessor?.isCatBusy?.(resolvedThreadId, primaryCat) ?? false)
+          opts.invocationTracker.has(resolvedThreadId, primaryAgent) ||
+          (opts.queueProcessor?.isAgentBusy?.(resolvedThreadId, primaryAgent) ?? false)
         );
       }
       if (hasMentions) {
-        return targetCats.some(
-          (cat) =>
-            cat !== 'unknown' &&
-            (opts.invocationTracker!.has(resolvedThreadId, cat) ||
-              (opts.queueProcessor?.isCatBusy?.(resolvedThreadId, cat) ?? false)),
+        return targetAgents.some(
+          (agent) =>
+            agent !== 'unknown' &&
+            (opts.invocationTracker!.has(resolvedThreadId, agent) ||
+              (opts.queueProcessor?.isAgentBusy?.(resolvedThreadId, agent) ?? false)),
         );
       }
       return (
@@ -674,7 +674,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       );
     })();
     const mode = deliveryMode ?? (hasActive ? 'queue' : 'immediate');
-    log.debug({ threadId: resolvedThreadId, targetCats, intent: intent.intent, mode, hasActive }, 'Dispatch decision');
+    log.debug({ threadId: resolvedThreadId, targetAgents, intent: intent.intent, mode, hasActive }, 'Dispatch decision');
 
     if (mode === 'queue' && hasActive && opts.invocationQueue) {
       // ① Enqueue first (sync, capacity gatekeeper) — messageId is null at this point
@@ -684,7 +684,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         idempotencyKey: resolvedIdempotencyKey,
         content,
         source: 'user',
-        targetCats,
+        targetAgents,
         intent: intent.intent,
       });
 
@@ -716,9 +716,9 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         try {
           const userMessage = await opts.messageStore.append({
             userId,
-            catId: null,
+            agentId: null,
             content,
-            mentions: targetCats,
+            mentions: targetAgents,
             timestamp: Date.now(),
             threadId: resolvedThreadId,
             idempotencyKey: resolvedIdempotencyKey,
@@ -735,7 +735,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           void tryDetectMagicWords(
             content,
             resolvedThreadId,
-            targetCats,
+            targetAgents,
             storedUserMessageId,
             userId,
             opts.onMagicWordDetected,
@@ -778,26 +778,26 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
 
     if (mode === 'force' && hasActive) {
       // F-parallel-cancel (cloud #6): force = preempt the TARGET invocation, NOT the whole thread.
-      // After the batchController split, cancel(primaryCat) no longer stops the whole old invocation
+      // After the batchController split, cancel(primaryAgent) no longer stops the whole old invocation
       // (the old behaviour relied on primary == shared execution gate), and the new dispatch's
-      // startAll only preempts targetCats — multi-cat siblings of the OLD invocation would keep
-      // running. cancelInvocation aborts exactly the targetCats' invocation (their batch gate + every
-      // slot under it) while leaving an UNRELATED side-dispatch (e.g. an idle-cat whisper for a
-      // different cat in the same thread) untouched. cancelAll() stays the whole-thread reset.
+      // startAll only preempts targetAgents — multi-agent siblings of the OLD invocation would keep
+      // running. cancelInvocation aborts exactly the targetAgents' invocation (their batch gate + every
+      // slot under it) while leaving an UNRELATED side-dispatch (e.g. an idle-agent whisper for a
+      // different agent in the same thread) untouched. cancelAll() stays the whole-thread reset.
       // 'preempted' reason → plain canceled (force immediately starts a new invocation below, so no
       // suppress-auto-resume).
-      const cancelledCatIds =
-        opts.invocationTracker?.cancelInvocation?.(resolvedThreadId, targetCats, userId, 'preempted') ?? [];
-      const clearedCats = cancelledCatIds.length > 0 ? cancelledCatIds : [primaryCat];
-      if (cancelledCatIds.length > 0) {
-        for (const m of buildCancelMessages({ cancelled: true, catIds: cancelledCatIds })) {
+      const cancelledAgentIds =
+        opts.invocationTracker?.cancelInvocation?.(resolvedThreadId, targetAgents, userId, 'preempted') ?? [];
+      const clearedAgents = cancelledAgentIds.length > 0 ? cancelledAgentIds : [primaryAgent];
+      if (cancelledAgentIds.length > 0) {
+        for (const m of buildCancelMessages({ cancelled: true, agentIds: cancelledAgentIds })) {
           opts.socketManager.broadcastAgentMessage(m, resolvedThreadId);
         }
       }
       // F39 bugfix: Prevent QueueProcessor state poisoning — the old invocation's
       // async cleanup will call onInvocationComplete('failed'/'canceled') which pauses
       // the thread. Clear that preemptively since we're about to start a new invocation.
-      for (const c of clearedCats) opts.queueProcessor?.clearPause(resolvedThreadId, c);
+      for (const c of clearedAgents) opts.queueProcessor?.clearPause(resolvedThreadId, c);
 
       // F39 bugfix: Notify frontend that force-cancel happened (clear stale queue UI)
       if (opts.invocationQueue) {
@@ -821,7 +821,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       if (mode !== 'force' && opts.invocationTracker) {
         // F122 AC-A8: Atomic thread-level busy gate + slot registration.
         // If thread became busy since initial has() check at line 306, degrade to queue.
-        const tryResult = opts.invocationTracker.tryStartThreadAll(resolvedThreadId, targetCats, userId);
+        const tryResult = opts.invocationTracker.tryStartThreadAll(resolvedThreadId, targetAgents, userId);
         if (tryResult === null) {
           // TOCTOU: thread became busy between has() and here — degrade to queue
           if (opts.invocationQueue) {
@@ -831,7 +831,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               idempotencyKey: resolvedIdempotencyKey,
               content,
               source: 'user',
-              targetCats,
+              targetAgents,
               intent: intent.intent,
             });
             if (enqueueResult.outcome === 'full') {
@@ -855,9 +855,9 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               try {
                 const toctouUserMessage = await opts.messageStore.append({
                   userId,
-                  catId: null,
+                  agentId: null,
                   content,
-                  mentions: targetCats,
+                  mentions: targetAgents,
                   timestamp: Date.now(),
                   threadId: resolvedThreadId,
                   idempotencyKey: resolvedIdempotencyKey,
@@ -901,7 +901,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           }
           // No queue available — thread is busy but we can't queue. Reject.
           reply.status(409);
-          return { error: '猫猫正在忙', code: 'THREAD_BUSY' };
+          return { error: 'Agent 正在忙', code: 'THREAD_BUSY' };
         }
         controller = tryResult;
       }
@@ -914,14 +914,14 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         createResult = await opts.invocationRecordStore.create({
           threadId: resolvedThreadId,
           userId,
-          targetCats,
+          targetAgents,
           intent: intent.intent,
           idempotencyKey: resolvedIdempotencyKey,
         });
       } catch (createErr) {
         // Release slots occupied by tryStartThreadAll — prevent "假忙" leak
         if (controller) {
-          opts.invocationTracker?.completeAll(resolvedThreadId, targetCats, controller);
+          opts.invocationTracker?.completeAll(resolvedThreadId, targetAgents, controller);
         }
         throw createErr;
       }
@@ -929,7 +929,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       if (createResult.outcome === 'duplicate') {
         // AC-A11: tryStartThreadAll succeeded but create returned duplicate — release slots
         if (controller) {
-          opts.invocationTracker?.completeAll(resolvedThreadId, targetCats, controller);
+          opts.invocationTracker?.completeAll(resolvedThreadId, targetAgents, controller);
         }
         reply.status(200);
         return { status: 'duplicate', invocationId: createResult.invocationId };
@@ -937,7 +937,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
 
       // Force path: still uses startAll() (preemptive — cancel already happened above)
       if (!controller) {
-        controller = opts.invocationTracker?.startAll(resolvedThreadId, targetCats, userId);
+        controller = opts.invocationTracker?.startAll(resolvedThreadId, targetAgents, userId);
       }
 
       // Race: thread entered deleting between isDeleting() and start()
@@ -957,12 +957,12 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       // If any of these throw, release the slot to prevent "假忙" leak.
       let storedUserMessage: { id: string };
       try {
-        // ② Write user message (decoupled from cat execution)
+        // ② Write user message (decoupled from agent execution)
         storedUserMessage = await opts.messageStore.append({
           userId,
-          catId: null,
+          agentId: null,
           content,
-          mentions: targetCats,
+          mentions: targetAgents,
           timestamp: Date.now(),
           threadId: resolvedThreadId,
           ...(contentBlocks ? { contentBlocks } : {}),
@@ -981,14 +981,14 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         void tryDetectMagicWords(
           content,
           resolvedThreadId,
-          targetCats,
+          targetAgents,
           storedUserMessage.id,
           userId,
           opts.onMagicWordDetected,
         );
       } catch (preExecErr) {
         // Release slots — we haven't entered background coroutine yet
-        opts.invocationTracker?.completeAll(resolvedThreadId, targetCats, controller);
+        opts.invocationTracker?.completeAll(resolvedThreadId, targetAgents, controller);
         // Mark record as failed if it was created
         try {
           await opts.invocationRecordStore?.update(createResult.invocationId, { status: 'failed' });
@@ -1008,7 +1008,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
 
       tryAutoCancelPendingHolds(resolvedThreadId, opts.holdBallCancelDeps);
 
-      // ⑤ Background: execute cat invocation via routeExecution
+      // ⑤ Background: execute agent invocation via routeExecution
       void (async () => {
         const HEARTBEAT_INTERVAL_MS = 30_000;
         const heartbeatInterval = setInterval(() => {
@@ -1031,15 +1031,15 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         const notifyQueueCompletion = (status: 'succeeded' | 'failed' | 'canceled' | 'canceled_by_user') => {
           if (queueCompletionNotified) return;
           queueCompletionNotified = true;
-          opts.queueProcessor?.onInvocationComplete(resolvedThreadId, primaryCat, status).catch((err) => {
+          opts.queueProcessor?.onInvocationComplete(resolvedThreadId, primaryAgent, status).catch((err) => {
             log.error(
-              { err, threadId: resolvedThreadId, catId: primaryCat, finalStatus: status },
+              { err, threadId: resolvedThreadId, agentId: primaryAgent, finalStatus: status },
               '[messages] onInvocationComplete failed — queued messages may be stuck (#595)',
             );
           });
         };
 
-        // F148 fix: Hoisted so abort/catch branches can ack completed cats' cursors
+        // F148 fix: Hoisted so abort/catch branches can ack completed agents' cursors
         const cursorBoundaries = new Map<string, string>();
         const continuationCapsules = new Map<string, CollaborationContinuityCapsuleV1>();
         let consumedContinuation: ConsumedContinuationToken | undefined;
@@ -1062,10 +1062,10 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           opts.socketManager.broadcastAgentMessage(
             {
               type: 'system_info',
-              catId: targetCats[0] ?? getDefaultCatId(),
+              agentId: targetAgents[0] ?? getDefaultAgentId(),
               content: JSON.stringify({
                 type: 'invocation_startup_timeout',
-                message: '猫猫启动超时，已释放卡住的调用。',
+                message: 'Agent 启动超时，已释放卡住的调用。',
                 invocationId: createResult.invocationId,
               }),
               timestamp: Date.now(),
@@ -1082,7 +1082,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
                 if (firstRouteEventSeen || controller?.signal.aborted) return;
                 startupWatchdogFired = true;
                 controller?.abort('startup_timeout');
-                opts.invocationTracker?.completeAll(resolvedThreadId, targetCats, controller);
+                opts.invocationTracker?.completeAll(resolvedThreadId, targetAgents, controller);
                 notifyQueueCompletion('failed');
                 void markStartupTimeoutFailed().catch((err) => {
                   log.warn(
@@ -1106,24 +1106,24 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           let intentModeBroadcast = false;
           // P1-2: track persistence failures across generator boundary
           const persistenceContext: PersistenceContext = { failed: false, errors: [] };
-          // F8: collect per-cat token usage from done events
+          // F8: collect per-agent token usage from done events
           const collectedUsage = new Map<string, TokenUsage>();
           // F070: track governance block errorCode for recoverable failure marking
           let governanceErrorCode: string | undefined;
 
           // F088 ISSUE-15: Collect per-turn content for outbound delivery to connector platforms
           const outboundTurns: Array<{
-            catId: string;
+            agentId: string;
             textParts: string[];
             richBlocks?: unknown[];
           }> = [];
-          let currentTurnCatId: string | undefined;
+          let currentTurnAgentId: string | undefined;
           const collectedTextParts: string[] = [];
 
           // F088 ISSUE-15: Start streaming placeholder on external platforms
           if (opts.streamingHook) {
             streamStartPromise = opts.streamingHook
-              .onStreamStart(resolvedThreadId, primaryCat, createResult.invocationId)
+              .onStreamStart(resolvedThreadId, primaryAgent, createResult.invocationId)
               .catch((err) => {
                 log.warn({ err, threadId: resolvedThreadId }, '[messages] StreamingHook.onStreamStart failed');
               });
@@ -1144,13 +1144,13 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           }
 
           // F224: direct immediate invocations must consume the same pending continuation
-          // as QueueProcessor. Only single-cat content is safe to rewrite with a cat-specific prompt.
-          if (opts.sessionContinuationCoordinator && targetCats.length === 1) {
-            const singleCatId = targetCats[0]!;
+          // as QueueProcessor. Only single-agent content is safe to rewrite with a agent-specific prompt.
+          if (opts.sessionContinuationCoordinator && targetAgents.length === 1) {
+            const singleAgentId = targetAgents[0]!;
             try {
               const prepared = await opts.sessionContinuationCoordinator.prepareInvocationContext({
                 threadId: resolvedThreadId,
-                catId: singleCatId,
+                agentId: singleAgentId,
                 userId,
                 content,
               });
@@ -1158,18 +1158,18 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               consumedContinuation = prepared.consumedContinuation;
               if (prepared.sessionPolicy === 'reborn') {
                 log.info(
-                  { threadId: resolvedThreadId, catId: singleCatId },
+                  { threadId: resolvedThreadId, agentId: singleAgentId },
                   '[messages] F224: reborn session — coordinator skipped continuation consume',
                 );
               } else if (prepared.consumedContinuation) {
                 log.info(
-                  { threadId: resolvedThreadId, catId: singleCatId },
+                  { threadId: resolvedThreadId, agentId: singleAgentId },
                   '[messages] F224: consumed pending continuation for direct invocation',
                 );
               }
             } catch (err) {
               log.warn(
-                { err, threadId: resolvedThreadId, catId: singleCatId },
+                { err, threadId: resolvedThreadId, agentId: singleAgentId },
                 '[messages] F224: prepareInvocationContext failed, proceeding without continuation context',
               );
             }
@@ -1178,10 +1178,10 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           // F118 D2: Broadcast spawn_started immediately — fills the intent_mode blind spot.
           // intent_mode only fires after the first CLI NDJSON event (0–2 min delay).
           // spawn_started fires here, before routeExecution, so the UI can show
-          // per-cat "spawning" indicators without waiting for CLI to come alive.
+          // per-agent "spawning" indicators without waiting for CLI to come alive.
           opts.socketManager.broadcastToRoom(`thread:${resolvedThreadId}`, 'spawn_started', {
             threadId: resolvedThreadId,
-            targetCats,
+            targetAgents,
             invocationId: createResult.invocationId,
           });
 
@@ -1190,31 +1190,31 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             content,
             resolvedThreadId,
             storedUserMessage.id,
-            targetCats,
+            targetAgents,
             intent,
             {
               ...(contentBlocks ? { contentBlocks } : {}),
               uploadDir,
               ...(controller?.signal ? { signal: controller.signal } : {}),
-              // F-parallel-cancel: per-cat signal so a single-cat cancel on this direct execution
-              // path aborts only that cat — not the shared batch gate. Without this, route layer
-              // falls back to the batch controller and single-cat cancel never reaches the cat.
-              signalForCat: (catId: string) => opts.invocationTracker?.getController?.(resolvedThreadId, catId)?.signal,
+              // F-parallel-cancel: per-agent signal so a single-agent cancel on this direct execution
+              // path aborts only that agent — not the shared batch gate. Without this, route layer
+              // falls back to the batch controller and single-agent cancel never reaches the agent.
+              signalForAgent: (agentId: string) => opts.invocationTracker?.getController?.(resolvedThreadId, agentId)?.signal,
               ...(opts.invocationQueue
                 ? {
                     queueHasQueuedMessages: (tid: string) =>
                       opts.invocationQueue?.hasQueuedNonAgentForThread(tid) ?? false,
                     deferA2AEnqueue: (e) => opts.invocationQueue?.enqueue(e as any),
-                    hasQueuedOrActiveAgentForCat: (tid: string, catId: string) =>
-                      opts.invocationQueue?.hasActiveOrQueuedAgentForCat(tid, catId) ?? false,
+                    hasQueuedOrActiveAgentForAgent: (tid: string, agentId: string) =>
+                      opts.invocationQueue?.hasActiveOrQueuedAgentForAgent(tid, agentId) ?? false,
                   }
                 : {}),
               ...(controller ? { invocationController: controller } : {}),
-              trackA2ASlot: (tid: string, catId: string, uid: string, ctrl: AbortController) => {
-                opts.invocationTracker?.trackExternalSlot(tid, catId, ctrl, uid, [catId]);
+              trackA2ASlot: (tid: string, agentId: string, uid: string, ctrl: AbortController) => {
+                opts.invocationTracker?.trackExternalSlot(tid, agentId, ctrl, uid, [agentId]);
               },
-              completeA2ASlots: (tid: string, catIds: readonly string[], ctrl: AbortController) => {
-                for (const catId of catIds) opts.invocationTracker?.completeSlot?.(tid, catId, ctrl);
+              completeA2ASlots: (tid: string, agentIds: readonly string[], ctrl: AbortController) => {
+                for (const agentId of agentIds) opts.invocationTracker?.completeSlot?.(tid, agentId, ctrl);
               },
               cursorBoundaries,
               persistenceContext,
@@ -1235,16 +1235,16 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               opts.socketManager.broadcastToRoom(`thread:${resolvedThreadId}`, 'intent_mode', {
                 threadId: resolvedThreadId,
                 mode: intent.intent,
-                targetCats,
+                targetAgents,
                 invocationId: createResult.invocationId,
               });
               intentModeBroadcast = true;
               // Push participants to sidebar. resolveTargets only calls addParticipants
-              // for @mention flows; non-mention routing (preferredCats/default) skips it.
-              // Merge stored participants with targetCats so sidebar always gets the
-              // responding cats, regardless of how they were resolved.
+              // for @mention flows; non-mention routing (preferredAgents/default) skips it.
+              // Merge stored participants with targetAgents so sidebar always gets the
+              // responding agents, regardless of how they were resolved.
               const existingParticipants = (await opts.threadStore?.get(resolvedThreadId))?.participants ?? [];
-              const mergedParticipants = [...new Set([...existingParticipants, ...targetCats])];
+              const mergedParticipants = [...new Set([...existingParticipants, ...targetAgents])];
               opts.socketManager.broadcastToRoom(`thread:${resolvedThreadId}`, 'thread_updated', {
                 threadId: resolvedThreadId,
                 participants: mergedParticipants,
@@ -1254,43 +1254,43 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             if (controller?.signal.aborted) break;
             const continuationCapsule = extractContinuityCapsuleFromAgentMessage(msg);
             if (continuationCapsule) {
-              continuationCapsules.set(continuationCapsule.catId, continuationCapsule);
+              continuationCapsules.set(continuationCapsule.agentId, continuationCapsule);
             }
-            if (msg.type === 'done' && msg.catId && msg.metadata?.usage) {
-              collectedUsage.set(msg.catId, mergeTokenUsage(collectedUsage.get(msg.catId), msg.metadata.usage));
+            if (msg.type === 'done' && msg.agentId && msg.metadata?.usage) {
+              collectedUsage.set(msg.agentId, mergeTokenUsage(collectedUsage.get(msg.agentId), msg.metadata.usage));
             }
             if (msg.type === 'done' && msg.errorCode) {
               governanceErrorCode = msg.errorCode;
             }
-            if ((msg.type === 'done' || msg.type === 'error') && msg.catId) {
-              opts.invocationTracker?.completeSlot?.(resolvedThreadId, msg.catId, controller);
+            if ((msg.type === 'done' || msg.type === 'error') && msg.agentId) {
+              opts.invocationTracker?.completeSlot?.(resolvedThreadId, msg.agentId, controller);
             }
 
             // F088 ISSUE-15: Collect outbound turns (same pattern as QueueProcessor)
-            if (msg.type === 'done' && msg.catId) {
+            if (msg.type === 'done' && msg.agentId) {
               if (persistenceContext.richBlocks) {
                 const turn = outboundTurns[outboundTurns.length - 1];
-                if (turn && turn.catId === msg.catId && currentTurnCatId === msg.catId) {
+                if (turn && turn.agentId === msg.agentId && currentTurnAgentId === msg.agentId) {
                   turn.richBlocks = [...persistenceContext.richBlocks];
                 } else {
                   outboundTurns.push({
-                    catId: msg.catId,
+                    agentId: msg.agentId,
                     textParts: [],
                     richBlocks: [...persistenceContext.richBlocks],
                   });
                 }
                 persistenceContext.richBlocks = undefined;
               }
-              currentTurnCatId = undefined;
+              currentTurnAgentId = undefined;
             }
             if (msg.type === 'text' && typeof (msg as unknown as Record<string, unknown>).content === 'string') {
               const textContent = (msg as unknown as Record<string, unknown>).content as string;
               const textMode = (msg as { textMode?: 'append' | 'replace' }).textMode;
               accumulateTextParts(collectedTextParts, textContent, textMode);
-              if (msg.catId) {
-                if (msg.catId !== currentTurnCatId) {
-                  outboundTurns.push({ catId: msg.catId, textParts: [] });
-                  currentTurnCatId = msg.catId;
+              if (msg.agentId) {
+                if (msg.agentId !== currentTurnAgentId) {
+                  outboundTurns.push({ agentId: msg.agentId, textParts: [] });
+                  currentTurnAgentId = msg.agentId;
                 }
                 const turn = outboundTurns[outboundTurns.length - 1];
                 accumulateTextParts(turn.textParts, textContent, textMode);
@@ -1331,13 +1331,13 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           // and the generator ends normally (no throw), the break exits the loop but
           // post-loop code would still run ack+succeeded. Guard explicitly.
           // F-parallel-cancel: use AGGREGATE finalStatus — batch gate abort (whole invocation) OR
-          // every target cat singly cancelled → canceled. A single-cat cancel no longer aborts the
+          // every target agent singly cancelled → canceled. A single-agent cancel no longer aborts the
           // batch gate, so raw controller.signal.aborted only covers the whole-invocation case.
           // (completeAll runs in finally, AFTER this, so cancel tombstones are still visible here.)
           const aggFinalStatus = startupWatchdogFired
             ? 'failed'
             : opts.invocationTracker?.resolveFinalStatus
-              ? opts.invocationTracker.resolveFinalStatus(resolvedThreadId, targetCats, {
+              ? opts.invocationTracker.resolveFinalStatus(resolvedThreadId, targetAgents, {
                   aborted: controller?.signal.aborted ?? false,
                   reason: controller?.signal.reason as string | undefined,
                 })
@@ -1363,7 +1363,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               opts.socketManager.broadcastAgentMessage(
                 {
                   type: 'system_info',
-                  catId: targetCats[0] ?? getDefaultCatId(),
+                  agentId: targetAgents[0] ?? getDefaultAgentId(),
                   content: JSON.stringify({
                     type: 'invocation_preempted',
                     detail: 'This response was superseded by a newer request.',
@@ -1374,14 +1374,14 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
                 resolvedThreadId,
               );
             }
-            // F148 fix: ack cursors for cats that completed before abort (monotonic CAS, safe to call)
+            // F148 fix: ack cursors for agents that completed before abort (monotonic CAS, safe to call)
             if (cursorBoundaries.size > 0) {
               await router.ackCollectedCursors(userId, resolvedThreadId, cursorBoundaries);
             }
             // P1 fix: finalize streaming session on abort so external placeholders are cleaned up
             await cleanupStreamingOnFailure(resolvedThreadId, createResult.invocationId, streamStartPromise, opts, log);
           } else if (persistenceContext.failed) {
-            const errorDetail = persistenceContext.errors.map((e) => `${e.catId}: ${e.error}`).join('; ');
+            const errorDetail = persistenceContext.errors.map((e) => `${e.agentId}: ${e.error}`).join('; ');
             await opts.invocationRecordStore?.update(createResult.invocationId, {
               status: 'failed',
               error: `Message delivered but persistence failed: ${errorDetail}`,
@@ -1389,7 +1389,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             opts.socketManager.broadcastAgentMessage(
               {
                 type: 'error',
-                catId: getDefaultCatId(),
+                agentId: getDefaultAgentId(),
                 error: '消息已发送但未能保存，刷新后可能丢失。可点击重试。',
                 timestamp: Date.now(),
               },
@@ -1400,9 +1400,9 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             if (pushSvcErr) {
               pushSvcErr
                 .notifyUser(userId, {
-                  title: '猫猫消息保存失败',
+                  title: 'Agent 消息保存失败',
                   body: '消息已发送但未能保存，请检查',
-                  tag: `cat-error-${resolvedThreadId}`,
+                  tag: `agent-error-${resolvedThreadId}`,
                   data: { threadId: resolvedThreadId, url: `/?thread=${resolvedThreadId}` },
                 })
                 .catch(() => {});
@@ -1424,7 +1424,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               status: 'succeeded',
               ...(collectedUsage.size > 0
                 ? {
-                    usageByCat: Object.fromEntries(collectedUsage),
+                    usageByAgent: Object.fromEntries(collectedUsage),
                   }
                 : {}),
             });
@@ -1446,7 +1446,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
                 ?.enqueueContinuation({
                   threadId: resolvedThreadId,
                   userId,
-                  catId: continuationCapsule.catId,
+                  agentId: continuationCapsule.agentId,
                   capsule: continuationCapsule,
                 })
                 .catch((err) => {
@@ -1455,21 +1455,21 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
                 });
             }
 
-            // Push notification: cat(s) finished responding
+            // Push notification: agent(s) finished responding
             const pushSvc = getPushNotificationService();
             if (pushSvc) {
-              const catNames = targetCats.join(', ');
+              const agentNames = targetAgents.join(', ');
               const assistantText = (
                 outboundTurns.length > 0 ? flattenTurnTextParts(outboundTurns) : flattenTextParts(collectedTextParts)
               ).trim();
               const needsDecision = assistantText.length > 0 ? shouldMarkDecisionNotification(assistantText) : false;
-              const pushBodySource = assistantText || '猫猫已处理，请打开会话查看详情';
+              const pushBodySource = assistantText || 'Agent 已处理，请打开会话查看详情';
               pushSvc
                 .notifyUser(userId, {
-                  title: needsDecision ? `${catNames} 需要你决策` : `${catNames} 回复了`,
+                  title: needsDecision ? `${agentNames} 需要你决策` : `${agentNames} 回复了`,
                   body: pushBodySource.slice(0, 80),
-                  icon: targetCats.length === 1 ? `/avatars/${targetCats[0]}.png` : '/icons/icon-192x192.png',
-                  tag: `${needsDecision ? 'cat-decision' : 'cat-reply'}-${resolvedThreadId}`,
+                  icon: targetAgents.length === 1 ? `/avatars/${targetAgents[0]}.png` : '/icons/icon-192x192.png',
+                  tag: `${needsDecision ? 'agent-decision' : 'agent-reply'}-${resolvedThreadId}`,
                   data: {
                     threadId: resolvedThreadId,
                     url: `/?thread=${resolvedThreadId}`,
@@ -1485,7 +1485,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             // P2 fix: fire-and-forget so delivery latency doesn't block invocationTracker.complete()
             deliverOutboundFromWeb(
               resolvedThreadId,
-              primaryCat,
+              primaryAgent,
               createResult.invocationId,
               collectedTextParts,
               outboundTurns,
@@ -1509,7 +1509,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             await opts.invocationRecordStore?.update(createResult.invocationId, {
               status: 'canceled',
             });
-            // F148 fix: ack cursors for cats that completed before the exception
+            // F148 fix: ack cursors for agents that completed before the exception
             if (cursorBoundaries.size > 0) {
               try {
                 await router.ackCollectedCursors(userId, resolvedThreadId, cursorBoundaries);
@@ -1521,7 +1521,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             // P1-A fix: clean up streaming placeholder even on abort/cancel
             await cleanupStreamingOnFailure(resolvedThreadId, createResult.invocationId, streamStartPromise, opts, log);
           } else {
-            // F148 fix: ack cursors for cats that completed before the exception
+            // F148 fix: ack cursors for agents that completed before the exception
             if (cursorBoundaries.size > 0) {
               try {
                 await router.ackCollectedCursors(userId, resolvedThreadId, cursorBoundaries);
@@ -1540,7 +1540,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             opts.socketManager.broadcastAgentMessage(
               {
                 type: 'error',
-                catId: getDefaultCatId(),
+                agentId: getDefaultAgentId(),
                 error: errorMsg,
                 isFinal: true,
                 timestamp: Date.now(),
@@ -1552,9 +1552,9 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             if (pushSvcCatch) {
               pushSvcCatch
                 .notifyUser(userId, {
-                  title: '猫猫出错了',
+                  title: 'Agent 出错了',
                   body: errorMsg.slice(0, 100),
-                  tag: `cat-error-${resolvedThreadId}`,
+                  tag: `agent-error-${resolvedThreadId}`,
                   data: { threadId: resolvedThreadId, url: `/?thread=${resolvedThreadId}` },
                 })
                 .catch(() => {});
@@ -1564,7 +1564,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         } finally {
           clearStartupWatchdog();
           clearInterval(heartbeatInterval);
-          opts.invocationTracker?.completeAll(resolvedThreadId, targetCats, controller);
+          opts.invocationTracker?.completeAll(resolvedThreadId, targetAgents, controller);
           // F194 Phase Z3 (AC-Z3): defensive terminal write. If routeExecution silently exited
           // without writing terminal (the runtime split symptom root cause), CAS expectedStatus=
           // running guarded write based on chainCompletion signal. Skips if status already terminal.
@@ -1593,14 +1593,14 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               await opts.sessionContinuationCoordinator.commitInvocationOutcome({
                 finalStatus,
                 threadId: resolvedThreadId,
-                catId: primaryCat,
+                agentId: primaryAgent,
                 userId,
                 consumedContinuation,
                 producedCapsules: [...continuationCapsules.values()],
               });
             } catch (err) {
               log.warn(
-                { err, threadId: resolvedThreadId, targetCats },
+                { err, threadId: resolvedThreadId, targetAgents },
                 '[messages] F224: commitInvocationOutcome failed',
               );
             }
@@ -1617,10 +1617,10 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       let controller: AbortController | undefined;
       if (mode !== 'force' && opts.invocationTracker) {
         controller =
-          opts.invocationTracker.tryStartThreadAll(resolvedThreadId, targetCats, userId) ??
-          opts.invocationTracker.startAll(resolvedThreadId, targetCats, userId);
+          opts.invocationTracker.tryStartThreadAll(resolvedThreadId, targetAgents, userId) ??
+          opts.invocationTracker.startAll(resolvedThreadId, targetAgents, userId);
       } else {
-        controller = opts.invocationTracker?.startAll(resolvedThreadId, targetCats, userId);
+        controller = opts.invocationTracker?.startAll(resolvedThreadId, targetAgents, userId);
       }
       if (controller?.signal.aborted) {
         reply.status(409);
@@ -1659,7 +1659,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               opts.socketManager.broadcastToRoom(`thread:${resolvedThreadId}`, 'intent_mode', {
                 threadId: resolvedThreadId,
                 mode: intent.intent,
-                targetCats,
+                targetAgents,
                 // Legacy path: no invocationId (no InvocationRecord). Frontend falls back gracefully.
               });
               intentModeBroadcast = true;
@@ -1676,7 +1676,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           opts.socketManager.broadcastAgentMessage(
             {
               type: 'error',
-              catId: getDefaultCatId(),
+              agentId: getDefaultAgentId(),
               error: normalizeErrorMessage(err),
               isFinal: true,
               timestamp: Date.now(),
@@ -1685,7 +1685,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           );
         } finally {
           clearInterval(heartbeatInterval);
-          opts.invocationTracker?.completeAll(resolvedThreadId, targetCats, controller);
+          opts.invocationTracker?.completeAll(resolvedThreadId, targetAgents, controller);
         }
       })();
     }
@@ -1756,7 +1756,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       }
 
       // Filter internal messages:
-      // - systemKind='context_briefing': F148 routing context for cats
+      // - systemKind='context_briefing': F148 routing context for agents
       //   (NOT F233 duty briefing, which also uses origin='briefing' but lacks this marker)
       // - routing-guard-failure: internal route guard diagnostic
       const batchVisible = rawBatch.filter(
@@ -1788,7 +1788,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     type TimelineItem = {
       id: string;
       type: 'user' | 'assistant' | 'connector' | 'summary' | 'system';
-      catId: string | null;
+      agentId: string | null;
       content: string;
       timestamp: number;
       summary?: { id: string; topic: string; conclusions: string[]; openQuestions: string[]; createdBy: string };
@@ -1796,7 +1796,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     };
     const chatItems: TimelineItem[] = page.map((m) => ({
       id: m.id,
-      type: (m.catId
+      type: (m.agentId
         ? isSystemUserMessage(m)
           ? 'system'
           : 'assistant'
@@ -1805,7 +1805,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
           : isSystemUserMessage(m)
             ? 'system'
             : 'user') as TimelineItem['type'],
-      catId: m.catId,
+      agentId: m.agentId,
       content: m.content,
       ...(m.contentBlocks ? { contentBlocks: m.contentBlocks } : {}),
       ...(m.toolEvents ? { toolEvents: m.toolEvents } : {}),
@@ -1816,7 +1816,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       m.extra?.crossPost ||
       m.extra?.isExplicitPost ||
       m.extra?.stream ||
-      m.extra?.targetCats ||
+      m.extra?.targetAgents ||
       m.extra?.scheduler ||
       m.extra?.systemKind ||
       m.extra?.a2aRouting
@@ -1826,7 +1826,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
               ...(m.extra.crossPost ? { crossPost: m.extra.crossPost } : {}),
               ...(m.extra.isExplicitPost ? { isExplicitPost: true } : {}),
               ...(m.extra.stream ? { stream: m.extra.stream } : {}),
-              ...(m.extra.targetCats ? { targetCats: m.extra.targetCats } : {}),
+              ...(m.extra.targetAgents ? { targetAgents: m.extra.targetAgents } : {}),
               ...(m.extra.scheduler ? { scheduler: m.extra.scheduler } : {}),
               ...(m.extra.systemKind ? { systemKind: m.extra.systemKind } : {}),
               ...(m.extra.a2aRouting ? { a2aRouting: m.extra.a2aRouting } : {}),
@@ -1855,7 +1855,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
     // F121: Hydrate reply previews for messages with replyTo
     const replyItems = chatItems.filter((item) => item.replyTo);
     if (replyItems.length > 0) {
-      const { hydrateReplyPreview } = await import('../domains/cats/services/stores/ports/MessageStore.js');
+      const { hydrateReplyPreview } = await import('../domains/agents/services/stores/ports/MessageStore.js');
       await Promise.all(
         replyItems.map(async (item) => {
           const preview = await hydrateReplyPreview(opts.messageStore, item.replyTo as string);
@@ -1927,7 +1927,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
             getDrafts: () => draftsForHelper,
             // F194 Phase Z (KD-22): namespace bridge — child registry id → parent recordStore id.
             // Wraps existing InvocationRegistry.getRecord (parentInvocationId field) + getLatestId.
-            // Helper uses these to detect parent+child execution chain liveness and cat-slot reuse
+            // Helper uses these to detect parent+child execution chain liveness and agent-slot reuse
             // zombies (砚砚 R1 P1-1: 结构化 dep, not boolean black-box).
             getTurnInvocation: async (id) => {
               const rec = await opts.registry.getRecord(id);
@@ -1936,11 +1936,11 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
                 parentInvocationId: rec.parentInvocationId,
                 threadId: rec.threadId,
                 userId: rec.userId,
-                catId: rec.catId,
+                agentId: rec.agentId,
                 createdAt: rec.createdAt,
               };
             },
-            getLatestTurnInvocationId: (tid, cat) => opts.registry.getLatestId(tid, cat),
+            getLatestTurnInvocationId: (tid, agent) => opts.registry.getLatestId(tid, agent),
             // F194 AC-B12: route diagnostic events into request log. NB: do NOT spread
             // `source: 'F194'` — that would clobber LivenessEvent.source (record+draft /
             // record-only / tracker+draft / null), losing the diagnostic. Use `feature`.
@@ -1988,11 +1988,11 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         }
       }
 
-      // P2: stable sort by updatedAt for parallel multi-cat drafts
+      // P2: stable sort by updatedAt for parallel multi-agent drafts
       activeDrafts.sort((a, b) => a.updatedAt - b.updatedAt);
       if (activeDrafts.length > 0) {
         request.log.info(
-          { threadId: resolvedThreadId, mergedCount: activeDrafts.length, cats: activeDrafts.map((d) => d.catId) },
+          { threadId: resolvedThreadId, mergedCount: activeDrafts.length, agents: activeDrafts.map((d) => d.agentId) },
           '#80 draft merge: merging drafts into response',
         );
       }
@@ -2000,7 +2000,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
         chatItems.push({
           id: `draft-${d.invocationId}`,
           type: 'assistant',
-          catId: d.catId as string | null,
+          agentId: d.agentId as string | null,
           content: d.content,
           timestamp: d.updatedAt,
           isDraft: true,
@@ -2047,10 +2047,10 @@ export async function cleanupStreamingOnFailure(
 /** @internal exported for testing — do not use outside of test. */
 export async function deliverOutboundFromWeb(
   threadId: string,
-  primaryCat: string,
+  primaryAgent: string,
   invocationId: string,
   collectedTextParts: string[],
-  outboundTurns: Array<{ catId: string; textParts: string[]; richBlocks?: unknown[] }>,
+  outboundTurns: Array<{ agentId: string; textParts: string[]; richBlocks?: unknown[] }>,
   persistenceContext: PersistenceContext,
   streamStartPromise: Promise<void> | undefined,
   opts: MessagesRoutesOptions,
@@ -2113,7 +2113,7 @@ export async function deliverOutboundFromWeb(
   if (nonEmptyTurns.length > 1) {
     for (const turn of nonEmptyTurns) {
       const turnContent = turn.textParts.join('');
-      const deliverPromise = opts.outboundHook.deliver(threadId, turnContent, turn.catId, turn.richBlocks, threadMeta);
+      const deliverPromise = opts.outboundHook.deliver(threadId, turnContent, turn.agentId, turn.richBlocks, threadMeta);
       inflightDeliverPromises.push(deliverPromise);
       try {
         await Promise.race([
@@ -2122,13 +2122,13 @@ export async function deliverOutboundFromWeb(
         ]);
       } catch (err) {
         deliveryFailed = true;
-        logger.error({ err, threadId, catId: turn.catId }, '[messages] Outbound delivery error');
+        logger.error({ err, threadId, agentId: turn.agentId }, '[messages] Outbound delivery error');
       }
     }
   } else if (nonEmptyTurns.length === 1) {
     const turn = nonEmptyTurns[0];
     const richBlocks = persistenceContext.richBlocks ?? turn.richBlocks;
-    const deliverPromise = opts.outboundHook.deliver(threadId, finalContent, turn.catId, richBlocks, threadMeta);
+    const deliverPromise = opts.outboundHook.deliver(threadId, finalContent, turn.agentId, richBlocks, threadMeta);
     inflightDeliverPromises.push(deliverPromise);
     try {
       await Promise.race([
@@ -2142,7 +2142,7 @@ export async function deliverOutboundFromWeb(
   } else {
     const richBlocks = persistenceContext.richBlocks;
     if (richBlocks) {
-      const deliverPromise = opts.outboundHook.deliver(threadId, finalContent, primaryCat, richBlocks, threadMeta);
+      const deliverPromise = opts.outboundHook.deliver(threadId, finalContent, primaryAgent, richBlocks, threadMeta);
       inflightDeliverPromises.push(deliverPromise);
       try {
         await Promise.race([

@@ -1,11 +1,11 @@
 /**
  * MCP Callback Tools — core callbacks
- * 鉴权: process.env CAT_CAFE_INVOCATION_ID + CAT_CAFE_CALLBACK_TOKEN
+ * 鉴权: process.env AGENT_STUDIO_INVOCATION_ID + AGENT_STUDIO_CALLBACK_TOKEN
  */
 
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import type { CallbackAuthFailureReason, DispatchGateState, SuggestedCrossPostAction } from '@cat-cafe/shared';
+import type { CallbackAuthFailureReason, DispatchGateState, SuggestedCrossPostAction } from '@agent-studio/shared';
 import {
   CALLBACK_AUTH_FAILURE_REASONS,
   DEVELOPMENT_SOP_STAGE_IDS,
@@ -14,7 +14,7 @@ import {
   isValidRichBlock,
   normalizeRichBlock,
   SOP_DEFINITION_IDS,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { z } from 'zod';
 import { sendCallbackRequest } from './callback-outbox.js';
 import { extractReasonTag } from './callback-retry.js';
@@ -24,7 +24,7 @@ import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
 /**
- * F174 Phase A — reason taxonomy lives in @cat-cafe/shared (single source of
+ * F174 Phase A — reason taxonomy lives in @agent-studio/shared (single source of
  * truth shared with the API). Aliased here for local readability.
  */
 type AuthFailureReason = CallbackAuthFailureReason;
@@ -58,7 +58,7 @@ interface CallbackConfig {
 }
 
 interface AgentKeyOptions {
-  agentKeyCatId?: string;
+  agentKeyAgentId?: string;
   forceAgentKey?: boolean;
 }
 
@@ -78,9 +78,9 @@ function parseAgentKeyFileMap(raw: string | undefined): Record<string, string> {
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     const files: Record<string, string> = {};
-    for (const [catId, filePath] of Object.entries(parsed)) {
+    for (const [agentId, filePath] of Object.entries(parsed)) {
       if (typeof filePath === 'string' && filePath.trim()) {
-        files[catId] = filePath.trim();
+        files[agentId] = filePath.trim();
       }
     }
     return files;
@@ -90,27 +90,27 @@ function parseAgentKeyFileMap(raw: string | undefined): Record<string, string> {
 }
 
 function resolveAgentKeySecret(options?: AgentKeyOptions): string | undefined {
-  const requestedCatId = options?.agentKeyCatId?.trim();
-  const variantMapRaw = process.env.CAT_CAFE_AGENT_KEY_FILES?.trim();
-  if (requestedCatId) {
+  const requestedAgentId = options?.agentKeyAgentId?.trim();
+  const variantMapRaw = process.env.AGENT_STUDIO_AGENT_KEY_FILES?.trim();
+  if (requestedAgentId) {
     const variantFiles = parseAgentKeyFileMap(variantMapRaw);
-    return readAgentKeyFile(variantFiles[requestedCatId]);
+    return readAgentKeyFile(variantFiles[requestedAgentId]);
   }
 
   if (variantMapRaw) return undefined;
 
-  const agentKeySecret = process.env.CAT_CAFE_AGENT_KEY_SECRET;
+  const agentKeySecret = process.env.AGENT_STUDIO_AGENT_KEY_SECRET;
   if (agentKeySecret) return agentKeySecret;
 
-  return readAgentKeyFile(process.env.CAT_CAFE_AGENT_KEY_FILE);
+  return readAgentKeyFile(process.env.AGENT_STUDIO_AGENT_KEY_FILE);
 }
 
 export function getCallbackConfig(options?: AgentKeyOptions): CallbackConfig | null {
-  const apiUrl = process.env.CAT_CAFE_API_URL;
+  const apiUrl = process.env.AGENT_STUDIO_API_URL;
   if (!apiUrl) return null;
 
-  const invocationId = process.env.CAT_CAFE_INVOCATION_ID;
-  const callbackToken = process.env.CAT_CAFE_CALLBACK_TOKEN;
+  const invocationId = process.env.AGENT_STUDIO_INVOCATION_ID;
+  const callbackToken = process.env.AGENT_STUDIO_CALLBACK_TOKEN;
   const agentKeySecret = resolveAgentKeySecret(options);
   if (options?.forceAgentKey === true) {
     if (!agentKeySecret) return null;
@@ -130,7 +130,7 @@ export function getCallbackConfig(options?: AgentKeyOptions): CallbackConfig | n
 }
 
 export const NO_CONFIG_ERROR =
-  'Clowder AI callback not configured. Missing callback credentials, agent-key credentials, or required agentKeyCatId for shared Antigravity MCP.';
+  'Baiyuxi Agent Studio callback not configured. Missing callback credentials, agent-key credentials, or required agentKeyAgentId for shared Antigravity MCP.';
 // ============ HTTP helpers ============
 
 export function buildAuthHeaders(config: CallbackConfig): Record<string, string> {
@@ -152,18 +152,18 @@ export function buildAuthHeaders(config: CallbackConfig): Record<string, string>
 // window — that fallback usage is tracked via callback-auth-telemetry's
 // `recordLegacyFallbackHit` so we know when it's safe to delete the schema.
 
-/** KD-6: Format a CatRoutingError as a human-readable prefix for the LLM.
- * Format: `Cat routing failed [kind=X] target=@Y ...\nAlternatives: @A, @B.` */
-export function formatCatRoutingErrorPrefix(body: {
+/** KD-6: Format a AgentRoutingError as a human-readable prefix for the LLM.
+ * Format: `Agent routing failed [kind=X] target=@Y ...\nAlternatives: @A, @B.` */
+export function formatAgentRoutingErrorPrefix(body: {
   kind: string;
-  catId?: string;
+  agentId?: string;
   mention?: string;
   alternatives?: Array<{ mention: string; displayName?: string }>;
 }): string {
-  const target = body.catId ? `@${body.catId}` : (body.mention ?? 'unknown');
-  let msg = `Cat routing failed [kind=${body.kind}] target=${target}`;
-  if (body.kind === 'cat_disabled') msg += ' disabled.';
-  else if (body.kind === 'cat_not_found') msg += ' not found.';
+  const target = body.agentId ? `@${body.agentId}` : (body.mention ?? 'unknown');
+  let msg = `Agent routing failed [kind=${body.kind}] target=${target}`;
+  if (body.kind === 'agent_disabled') msg += ' disabled.';
+  else if (body.kind === 'agent_not_found') msg += ' not found.';
   const alts = body.alternatives
     ?.slice(0, 3)
     .map((a) => `${a.mention}${a.displayName ? ` (${a.displayName})` : ''}`)
@@ -177,14 +177,14 @@ export async function callbackPost(
   body: Record<string, unknown>,
   options?: {
     enableOutbox?: boolean;
-    agentKeyCatId?: string;
+    agentKeyAgentId?: string;
     forceAgentKey?: boolean;
     retryDelaysMs?: number[];
     fetchTimeoutMs?: number;
   },
 ): Promise<ToolResult> {
   const config = getCallbackConfig({
-    agentKeyCatId: options?.agentKeyCatId,
+    agentKeyAgentId: options?.agentKeyAgentId,
     forceAgentKey: options?.forceAgentKey,
   });
   if (!config) return errorResult(NO_CONFIG_ERROR);
@@ -204,14 +204,14 @@ export async function callbackPost(
   );
   if (result.ok) return successResult(JSON.stringify(result.data));
 
-  // KD-6: detect 400 CatRoutingError and prepend human-readable prefix + JSON dual-track
+  // KD-6: detect 400 AgentRoutingError and prepend human-readable prefix + JSON dual-track
   const errText = result.error;
   const match400 = errText.match(/^Callback failed \(400\): ([\s\S]+)$/);
   if (match400) {
     try {
       const parsed = JSON.parse(match400[1]) as { kind?: unknown };
-      if (parsed.kind === 'cat_disabled' || parsed.kind === 'cat_not_found') {
-        const prefix = formatCatRoutingErrorPrefix(parsed as Parameters<typeof formatCatRoutingErrorPrefix>[0]);
+      if (parsed.kind === 'agent_disabled' || parsed.kind === 'agent_not_found') {
+        const prefix = formatAgentRoutingErrorPrefix(parsed as Parameters<typeof formatAgentRoutingErrorPrefix>[0]);
         return errorResult(`${prefix}\n${match400[1]}`);
       }
     } catch {
@@ -249,7 +249,7 @@ export async function callbackGet(
   }
 }
 
-const agentKeyCatIdSchema = z
+const agentKeyAgentIdSchema = z
   .string()
   .min(1)
   .optional()
@@ -273,15 +273,15 @@ export const postMessageInputSchema = {
     .max(200)
     .optional()
     .describe('Optional idempotency key for at-least-once delivery de-duplication'),
-  targetCats: z
+  targetAgents: z
     .array(z.string().min(1))
     .optional()
     .describe(
-      'Optional explicit target cat IDs. Merged with @mentions parsed from content. Use get_thread_cats to discover valid catIds. ' +
-        'F182: disabled cats are dropped (soft degradation) — check routing_warnings in response for cat_disabled entries and read alternatives[] to find replacements. ' +
+      'Optional explicit target agent IDs. Merged with @mentions parsed from content. Use get_thread_agents to discover valid agentIds. ' +
+        'F182: disabled agents are dropped (soft degradation) — check routing_warnings in response for agent_disabled entries and read alternatives[] to find replacements. ' +
         'Response always includes message field (human-readable routing summary).',
     ),
-  agentKeyCatId: agentKeyCatIdSchema,
+  agentKeyAgentId: agentKeyAgentIdSchema,
 };
 
 export const getPendingMentionsInputSchema = {
@@ -333,7 +333,7 @@ export const getThreadContextInputSchema = {
     .max(50)
     .optional()
     .describe('When messageId is set, number of messages after the target to include (default: 3).'),
-  catId: z.string().min(1).optional().describe("Optional: filter by speaker catId, or pass 'user' for human messages."),
+  agentId: z.string().min(1).optional().describe("Optional: filter by speaker agentId, or pass 'user' for human messages."),
   keyword: z
     .string()
     .min(1)
@@ -341,7 +341,7 @@ export const getThreadContextInputSchema = {
     .describe(
       'Optional: filter and rank messages by keyword relevance. Multi-word keywords are tokenized and scored (0-1). Results sorted by relevance when keyword is provided.',
     ),
-  agentKeyCatId: agentKeyCatIdSchema,
+  agentKeyAgentId: agentKeyAgentIdSchema,
 };
 
 export const listThreadsInputSchema = {
@@ -359,12 +359,12 @@ export const listThreadsInputSchema = {
     .max(200)
     .optional()
     .describe('Optional: filter threads whose title or threadId contains this keyword (case-insensitive).'),
-  agentKeyCatId: agentKeyCatIdSchema,
+  agentKeyAgentId: agentKeyAgentIdSchema,
 };
 
 export const listLabelsInputSchema = {
   limit: z.number().int().min(1).max(50).optional().default(50).describe('Max labels to return (default: 50).'),
-  agentKeyCatId: agentKeyCatIdSchema,
+  agentKeyAgentId: agentKeyAgentIdSchema,
 };
 
 export const featIndexInputSchema = {
@@ -387,13 +387,13 @@ export const featIndexInputSchema = {
 export const createTaskInputSchema = {
   title: z.string().min(1).max(200).describe('Task title — what needs to be done'),
   why: z.string().max(1000).optional().describe('Why this task matters (context for whoever picks it up)'),
-  ownerCatId: z
+  ownerAgentId: z
     .string()
     .min(1)
     .optional()
     .describe(
-      'Cat ID to assign the task to (optional, defaults to unassigned). ' +
-        'F182: if disabled, returns 400 {kind:"cat_disabled", alternatives[]}. Assign to an available cat from alternatives[].',
+      'Agent ID to assign the task to (optional, defaults to unassigned). ' +
+        'F182: if disabled, returns 400 {kind:"agent_disabled", alternatives[]}. Assign to an available agent from alternatives[].',
     ),
   // F193 Phase E (dispatch gate)
   relatedFeatureId: z
@@ -484,11 +484,11 @@ export const updateTaskInputSchema = {
 export const crossPostMessageInputSchema = {
   threadId: z.string().min(1).describe('Target thread ID to post into'),
   content: z.string().min(1).describe('The message content to post'),
-  targetCats: z
+  targetAgents: z
     .array(z.string().min(1))
     .optional()
     .describe(
-      'Cat handles to route the cross-thread notification to (triggers their session in the target thread). ' +
+      'Agent handles to route the cross-thread notification to (triggers their session in the target thread). ' +
         'Required if content has no line-start @mention — server fail-closes when both routing credentials are missing (F193 AC-A4). ' +
         'F193 KD-1 boundary: this is the routing list, NOT relay metadata. Agent-key callers do not inherit F052 sourceThreadId semantics.',
     ),
@@ -499,12 +499,12 @@ export const crossPostMessageInputSchema = {
     .max(200)
     .optional()
     .describe('Optional idempotency key for at-least-once delivery de-duplication'),
-  agentKeyCatId: agentKeyCatIdSchema,
+  agentKeyAgentId: agentKeyAgentIdSchema,
 };
 
 export const listTasksInputSchema = {
   threadId: z.string().min(1).optional().describe('Optional thread ID filter'),
-  catId: z.string().min(1).optional().describe('Optional owner catId filter'),
+  agentId: z.string().min(1).optional().describe('Optional owner agentId filter'),
   status: z.enum(['todo', 'doing', 'blocked', 'done']).optional().describe('Optional task status filter'),
   kind: z
     .enum(['work', 'pr_tracking'])
@@ -547,12 +547,12 @@ async function _executePostMessage(input: {
   threadId?: string | undefined;
   replyTo?: string | undefined;
   clientMessageId?: string | undefined;
-  targetCats?: string[] | undefined;
-  agentKeyCatId?: string | undefined;
+  targetAgents?: string[] | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
   // F174 Phase E (AC-E2/E5): explicit kind:'none' policy. There's no useful
   // local fallback for post_message — losing the message is preferable to
-  // re-creating server state on a stale invocation. Cats see the structured
+  // re-creating server state on a stale invocation. Agents see the structured
   // `[degrade] reason=...` hint and the existing @mention-textual workaround.
   const result = await withDegradation({
     toolName: 'post_message',
@@ -564,15 +564,15 @@ async function _executePostMessage(input: {
           ...(input.threadId ? { threadId: input.threadId } : {}),
           ...(input.replyTo ? { replyTo: input.replyTo } : {}),
           clientMessageId: input.clientMessageId ?? randomUUID(),
-          ...(input.targetCats?.length ? { targetCats: input.targetCats } : {}),
+          ...(input.targetAgents?.length ? { targetAgents: input.targetAgents } : {}),
         },
-        { enableOutbox: true, agentKeyCatId: input.agentKeyCatId },
+        { enableOutbox: true, agentKeyAgentId: input.agentKeyAgentId },
       ),
     policy: { kind: 'none' },
   });
 
   // Detect stale_ignored: server returned 200 but message was NOT delivered
-  // because a newer invocation for the same thread+cat has superseded this one.
+  // because a newer invocation for the same thread+agent has superseded this one.
   // The CLI must know this so it doesn't assume the message reached the user.
   if (!result.isError) {
     try {
@@ -610,9 +610,9 @@ async function _executePostMessage(input: {
       return '这次 post-message 调用失败。';
     })();
     const hint =
-      `\n\n💡 Tip: ${reasonHint}如果你想 @其他猫猫，` +
-      '不需要用这个 MCP tool——直接在你的回复文本里另起一行写 @猫名 即可' +
-      '（例如另起一行写 @缅因猫），系统会自动检测并触发。';
+      `\n\n💡 Tip: ${reasonHint}如果你想 @其他智能体，` +
+      '不需要用这个 MCP tool——直接在你的回复文本里另起一行写 @Agent 名称 即可' +
+      '（例如另起一行写 @Code Reviewer），系统会自动检测并触发。';
     return errorResult(original + hint);
   }
 
@@ -622,18 +622,18 @@ async function _executePostMessage(input: {
 /**
  * F193 AC-A2 / KD-1 enforcement at MCP handler layer.
  * Invocation-token caller MUST omit threadId — F043 #316 防误投 contract.
- * Cross-thread delivery only via cat_cafe_cross_post_message.
+ * Cross-thread delivery only via agent_studio_cross_post_message.
  * Agent-key caller (F178) is exempt: they REQUIRE threadId since persistent
  * agents have no default thread context.
  *
  * Principal detection MUST follow buildAuthHeaders precedence (line 122):
- * if BOTH CAT_CAFE_INVOCATION_ID and CAT_CAFE_CALLBACK_TOKEN env vars are
+ * if BOTH AGENT_STUDIO_INVOCATION_ID and AGENT_STUDIO_CALLBACK_TOKEN env vars are
  * present, the request will be sent with x-invocation-id headers — regardless
- * of whether the caller passed input.agentKeyCatId. The input field is a
+ * of whether the caller passed input.agentKeyAgentId. The input field is a
  * sidecar selector for shared Antigravity MCP, NOT an auth principal.
  *
- * Closing砚砚 review P1: previous guard `!input.agentKeyCatId` could be
- * trivially bypassed by an invocation-token caller passing any agentKeyCatId
+ * Closing砚砚 review P1: previous guard `!input.agentKeyAgentId` could be
+ * trivially bypassed by an invocation-token caller passing any agentKeyAgentId
  * value. The fix gates on the actual auth headers that will be sent.
  */
 export async function handlePostMessage(input: {
@@ -641,14 +641,14 @@ export async function handlePostMessage(input: {
   threadId?: string | undefined;
   replyTo?: string | undefined;
   clientMessageId?: string | undefined;
-  targetCats?: string[] | undefined;
-  agentKeyCatId?: string | undefined;
+  targetAgents?: string[] | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
-  const hasInvocationCreds = !!process.env.CAT_CAFE_INVOCATION_ID && !!process.env.CAT_CAFE_CALLBACK_TOKEN;
+  const hasInvocationCreds = !!process.env.AGENT_STUDIO_INVOCATION_ID && !!process.env.AGENT_STUDIO_CALLBACK_TOKEN;
   if (input.threadId && hasInvocationCreds) {
     return errorResult(
       'post_message rejects threadId from invocation-token callers (F193 KD-1). ' +
-        'For cross-thread delivery, use cat_cafe_cross_post_message(threadId, targetCats, content). ' +
+        'For cross-thread delivery, use agent_studio_cross_post_message(threadId, targetAgents, content). ' +
         'For same-thread delivery, omit threadId entirely (defaults to invocation thread).',
     );
   }
@@ -673,9 +673,9 @@ export async function handleGetThreadContext(input: {
   messageId?: string | undefined;
   before?: number | undefined;
   after?: number | undefined;
-  catId?: string | undefined;
+  agentId?: string | undefined;
   keyword?: string | undefined;
-  agentKeyCatId?: string | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
   return callbackGet(
     '/api/callbacks/thread-context',
@@ -685,10 +685,10 @@ export async function handleGetThreadContext(input: {
       ...(input.messageId ? { messageId: input.messageId } : {}),
       ...(input.before !== undefined ? { before: String(input.before) } : {}),
       ...(input.after !== undefined ? { after: String(input.after) } : {}),
-      ...(input.catId ? { catId: input.catId } : {}),
+      ...(input.agentId ? { agentId: input.agentId } : {}),
       ...(input.keyword ? { keyword: input.keyword } : {}),
     },
-    { agentKeyCatId: input.agentKeyCatId },
+    { agentKeyAgentId: input.agentKeyAgentId },
   );
 }
 
@@ -696,7 +696,7 @@ export async function handleGetThreadContext(input: {
 export async function handleGetMessage(input: {
   messageId: string;
   contextCount?: number | undefined;
-  agentKeyCatId?: string | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
   return callbackGet(
     '/api/callbacks/get-message',
@@ -704,7 +704,7 @@ export async function handleGetMessage(input: {
       messageId: input.messageId,
       ...(input.contextCount ? { contextCount: String(input.contextCount) } : {}),
     },
-    { agentKeyCatId: input.agentKeyCatId },
+    { agentKeyAgentId: input.agentKeyAgentId },
   );
 }
 
@@ -712,7 +712,7 @@ export async function handleListThreads(input: {
   limit?: number | undefined;
   activeSince?: number | undefined;
   keyword?: string | undefined;
-  agentKeyCatId?: string | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
   return callbackGet(
     '/api/callbacks/list-threads',
@@ -721,20 +721,20 @@ export async function handleListThreads(input: {
       ...(input.activeSince !== undefined ? { activeSince: String(input.activeSince) } : {}),
       ...(input.keyword ? { keyword: input.keyword } : {}),
     },
-    { agentKeyCatId: input.agentKeyCatId },
+    { agentKeyAgentId: input.agentKeyAgentId },
   );
 }
 
 export async function handleListLabels(input: {
   limit?: number | undefined;
-  agentKeyCatId?: string | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
   return callbackGet(
     '/api/callbacks/list-labels',
     {
       ...(input.limit ? { limit: String(input.limit) } : {}),
     },
-    { agentKeyCatId: input.agentKeyCatId },
+    { agentKeyAgentId: input.agentKeyAgentId },
   );
 }
 
@@ -757,7 +757,7 @@ interface FeatIndexItem {
   name?: string;
   status?: string;
   owner?: string;
-  ownerCatId?: string;
+  ownerAgentId?: string;
   keyDecisions?: string[];
   threadIds?: string[];
   suggestedAction?: SuggestedCrossPostAction;
@@ -779,7 +779,7 @@ function formatFeatIndexResponse(raw: string): string {
     const title = `${item.featId ?? 'unknown'} — ${item.name ?? '(unnamed)'}`;
     lines.push(`${index + 1}. ${title}${item.status ? ` [${item.status}]` : ''}`);
     if (item.owner) {
-      lines.push(`   owner: ${item.owner}${item.ownerCatId ? ` (${item.ownerCatId})` : ''}`);
+      lines.push(`   owner: ${item.owner}${item.ownerAgentId ? ` (${item.ownerAgentId})` : ''}`);
     }
     if (item.keyDecisions?.length) {
       lines.push('   key decisions:');
@@ -829,7 +829,7 @@ export async function handleUpdateTask(input: {
 export async function handleCreateTask(input: {
   title: string;
   why?: string | undefined;
-  ownerCatId?: string | undefined;
+  ownerAgentId?: string | undefined;
   relatedFeatureId?: string | undefined;
   currentFeatureId?: string | undefined;
   dispatchGate?: {
@@ -875,7 +875,7 @@ export async function handleCreateTask(input: {
   const result = await callbackPost('/api/callbacks/create-task', {
     title: input.title,
     ...(input.why ? { why: input.why } : {}),
-    ...(input.ownerCatId ? { ownerCatId: input.ownerCatId } : {}),
+    ...(input.ownerAgentId ? { ownerAgentId: input.ownerAgentId } : {}),
     ...(input.relatedFeatureId ? { relatedFeatureId: input.relatedFeatureId } : {}),
     ...(detectedFIds.length > 0 ? { detectedFeatureIds: detectedFIds } : {}),
     ...(computedGate ? { dispatchGate: computedGate } : {}),
@@ -899,10 +899,10 @@ export async function handleCreateTask(input: {
 export async function handleCrossPostMessage(input: {
   threadId: string;
   content: string;
-  targetCats?: string[] | undefined;
+  targetAgents?: string[] | undefined;
   replyTo?: string | undefined;
   clientMessageId?: string | undefined;
-  agentKeyCatId?: string | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
   // F193 AC-A4 closing砚砚 review P1: MCP layer fail-closed.
   // The API route layer (callbacks.ts) only triggers AC-A4 reject when
@@ -910,23 +910,23 @@ export async function handleCrossPostMessage(input: {
   // false for agent-key callers (target-thread write, no source thread).
   // So MUST close routing-creds gate at MCP layer too — covers ALL callers
   // (invocation-token + agent-key) before any HTTP dispatch.
-  const hasTargetCats = !!input.targetCats?.length;
+  const hasTargetAgents = !!input.targetAgents?.length;
   // Line-start @ detection MUST mirror the authoritative server parser
   // (a2a-mentions.ts:107-113): strip code fences, then for each line,
   // trim leading whitespace + strip markdown prefix (`- ` / `> ` / `* ` /
   // `1. ` etc.) and check if it starts with '@'. Closing 砚砚 review round 2
   // P1: a naive /^@\w/m would (a) reject markdown-prefixed routing
   // (`- @codex` / `> @codex`) — which the server parser and SystemPromptBuilder
-  // both treat as legitimate — and (b) reject non-ASCII handles like `@缅因猫`
+  // both treat as legitimate — and (b) reject non-ASCII handles like `@Code Reviewer`
   // (\w only matches [a-zA-Z0-9_]). Server-side analyzeA2AMentions remains
   // the authoritative parser — this is just an early reject for client
   // ergonomics + closing the agent-key API-layer gap.
   const hasLineStartMention = hasPlausibleLineStartMention(input.content);
-  if (!hasTargetCats && !hasLineStartMention) {
+  if (!hasTargetAgents && !hasLineStartMention) {
     return errorResult(
       'cross_post_message requires routing credentials (F193 AC-A4). ' +
-        'Pass targetCats: ["catHandle"] OR add a line-start @catHandle in content. ' +
-        'Without routing, the cross-thread message would land in the target thread but trigger no cat session.',
+        'Pass targetAgents: ["agentHandle"] OR add a line-start @agentHandle in content. ' +
+        'Without routing, the cross-thread message would land in the target thread but trigger no agent session.',
     );
   }
   // cross_post_message is the legitimate cross-thread tool — bypass
@@ -939,20 +939,20 @@ export async function handleCrossPostMessage(input: {
     content: input.content,
     ...(input.replyTo ? { replyTo: input.replyTo } : {}),
     ...(input.clientMessageId ? { clientMessageId: input.clientMessageId } : {}),
-    ...(input.agentKeyCatId ? { agentKeyCatId: input.agentKeyCatId } : {}),
-    ...(input.targetCats?.length ? { targetCats: input.targetCats } : {}),
+    ...(input.agentKeyAgentId ? { agentKeyAgentId: input.agentKeyAgentId } : {}),
+    ...(input.targetAgents?.length ? { targetAgents: input.targetAgents } : {}),
   });
 }
 
 export async function handleListTasks(input: {
   threadId?: string | undefined;
-  catId?: string | undefined;
+  agentId?: string | undefined;
   status?: 'todo' | 'doing' | 'blocked' | 'done' | undefined;
   kind?: 'work' | 'pr_tracking' | undefined;
 }): Promise<ToolResult> {
   return callbackGet('/api/callbacks/list-tasks', {
     ...(input.threadId ? { threadId: input.threadId } : {}),
-    ...(input.catId ? { catId: input.catId } : {}),
+    ...(input.agentId ? { agentId: input.agentId } : {}),
     ...(input.status ? { status: input.status } : {}),
     ...(input.kind ? { kind: input.kind } : {}),
   });
@@ -969,7 +969,7 @@ export const createRichBlockInputSchema = {
     .min(1)
     .optional()
     .describe('Target thread ID. Required for agent-key auth because persistent MCP has no invocation thread.'),
-  agentKeyCatId: agentKeyCatIdSchema,
+  agentKeyAgentId: agentKeyAgentIdSchema,
 };
 
 /**
@@ -984,7 +984,7 @@ export const createRichBlockInputSchema = {
 export async function handleCreateRichBlock(input: {
   block: string;
   threadId?: string | undefined;
-  agentKeyCatId?: string | undefined;
+  agentKeyAgentId?: string | undefined;
 }): Promise<ToolResult> {
   let parsed: unknown;
   try {
@@ -1003,11 +1003,11 @@ export async function handleCreateRichBlock(input: {
     return errorResult('Invalid rich block: block does not match required fields for its kind');
   }
   const block = parsed;
-  const hasInvocationCreds = !!process.env.CAT_CAFE_INVOCATION_ID && !!process.env.CAT_CAFE_CALLBACK_TOKEN;
+  const hasInvocationCreds = !!process.env.AGENT_STUDIO_INVOCATION_ID && !!process.env.AGENT_STUDIO_CALLBACK_TOKEN;
   const hasAgentKeyCreds = !!(
-    process.env.CAT_CAFE_AGENT_KEY_SECRET ||
-    process.env.CAT_CAFE_AGENT_KEY_FILE ||
-    process.env.CAT_CAFE_AGENT_KEY_FILES
+    process.env.AGENT_STUDIO_AGENT_KEY_SECRET ||
+    process.env.AGENT_STUDIO_AGENT_KEY_FILE ||
+    process.env.AGENT_STUDIO_AGENT_KEY_FILES
   );
 
   const ccRichText = `\`\`\`cc_rich\n${JSON.stringify({ v: 1, blocks: [block] })}\n\`\`\``;
@@ -1016,7 +1016,7 @@ export async function handleCreateRichBlock(input: {
       content: ccRichText,
       ...(input.threadId ? { threadId: input.threadId } : {}),
       clientMessageId: randomUUID(),
-      agentKeyCatId: input.agentKeyCatId,
+      agentKeyAgentId: input.agentKeyAgentId,
     });
     if (!fallback.isError) {
       // Cloud Codex P2 (PR #1384): legacy 403/not-configured branch returns
@@ -1056,7 +1056,7 @@ export async function handleCreateRichBlock(input: {
       const result = await callbackPost(
         '/api/callbacks/create-rich-block',
         { block, ...(input.threadId ? { threadId: input.threadId } : {}) },
-        { enableOutbox: true, agentKeyCatId: input.agentKeyCatId },
+        { enableOutbox: true, agentKeyAgentId: input.agentKeyAgentId },
       );
       if (!result.isError) return result;
       const errorText = result.content[0]?.type === 'text' ? result.content[0].text : '';
@@ -1144,7 +1144,7 @@ export async function handleGetGitHubPermission(input: { repoFullName: string })
 
 // TD091: PR tracking registration — server resolves threadId from invocation record
 export const registerPrTrackingInputSchema = {
-  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "zts212653/cat-cafe")'),
+  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "zts212653/agent-studio")'),
   prNumber: z.number().int().positive().describe('PR number'),
   // F202 Phase 2C (AC-C1): tracking instructions appended to trigger messages
   instructions: z
@@ -1154,7 +1154,7 @@ export const registerPrTrackingInputSchema = {
     .describe(
       'Tracking instructions — appended to trigger messages when review/CI events fire. Task preference, not system override.',
     ),
-  catId: z
+  agentId: z
     .string()
     .optional()
     .describe('Deprecated — server auto-resolves from invocation identity. Ignored if provided.'),
@@ -1173,7 +1173,7 @@ export async function handleRegisterPrTracking(input: {
   repoFullName: string;
   prNumber: number;
   instructions?: string;
-  catId?: string;
+  agentId?: string;
   intent?: 'review' | 'merge';
 }): Promise<ToolResult> {
   // F174 Phase E (AC-E2/E5): explicit kind:'none'. PR tracking is one-shot
@@ -1185,7 +1185,7 @@ export async function handleRegisterPrTracking(input: {
         repoFullName: input.repoFullName,
         prNumber: input.prNumber,
         ...(input.instructions !== undefined ? { instructions: input.instructions } : {}),
-        ...(input.catId ? { catId: input.catId } : {}),
+        ...(input.agentId ? { agentId: input.agentId } : {}),
         ...(input.intent ? { intent: input.intent } : {}),
       }),
     policy: { kind: 'none' },
@@ -1194,7 +1194,7 @@ export async function handleRegisterPrTracking(input: {
 
 // F202 Phase 2D (AC-D3): Register issue tracking
 export const registerIssueTrackingInputSchema = {
-  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "zts212653/cat-cafe")'),
+  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "zts212653/agent-studio")'),
   issueNumber: z.number().int().positive().describe('Issue number'),
   instructions: z
     .string()
@@ -1297,7 +1297,7 @@ export const updateWorkflowInputSchema = {
     .string()
     .min(1)
     .optional()
-    .describe('Unique handle of the cat currently holding the baton (a valid registered catId)'),
+    .describe('Unique handle of the agent currently holding the baton (a valid registered agentId)'),
   nextSkill: z
     .string()
     .nullable()
@@ -1367,17 +1367,17 @@ export const multiMentionInputSchema = {
     .min(1)
     .max(3)
     .describe(
-      'Cat IDs to invoke in parallel (max 3). Use get_thread_cats to discover valid catIds. ' +
-        'F182: if any target is disabled, returns 400 {kind:"cat_disabled", catId, alternatives[]}. ' +
-        'Retry with available cats from alternatives[] — do NOT retry the same disabled cat.',
+      'Agent IDs to invoke in parallel (max 3). Use get_thread_agents to discover valid agentIds. ' +
+        'F182: if any target is disabled, returns 400 {kind:"agent_disabled", agentId, alternatives[]}. ' +
+        'Retry with available agents from alternatives[] — do NOT retry the same disabled agent.',
     ),
-  question: z.string().min(1).max(5000).describe('The question or request for the target cats'),
+  question: z.string().min(1).max(5000).describe('The question or request for the target agents'),
   callbackTo: z
     .string()
     .min(1)
     .describe(
-      'Cat ID to route all responses back to (required, usually yourself). ' +
-        'F182: if disabled, returns 400 {kind:"cat_disabled", alternatives[]}. Use an available cat from alternatives[].',
+      'Agent ID to route all responses back to (required, usually yourself). ' +
+        'F182: if disabled, returns 400 {kind:"agent_disabled", alternatives[]}. Use an available agent from alternatives[].',
     ),
   context: z.string().max(5000).optional().describe('Additional context to include for the targets'),
   idempotencyKey: z
@@ -1438,7 +1438,7 @@ export async function handleMultiMention(input: {
   });
 }
 
-// F079 Gap 4: Cat-initiated voting
+// F079 Gap 4: Agent-initiated voting
 export const startVoteInputSchema = {
   question: z.string().min(1).max(500).describe('The voting question'),
   options: z.array(z.string().min(1).max(100)).min(2).max(20).describe('Voting options (at least 2)'),
@@ -1447,9 +1447,9 @@ export const startVoteInputSchema = {
     .min(1)
     .max(20)
     .describe(
-      'CatIds of voters. Use get_thread_cats to discover valid catIds. ' +
-        'F182: if any voter is disabled, returns 400 {kind:"cat_disabled", catId, alternatives[]}. ' +
-        'Replace the disabled voter with an available cat from alternatives[].',
+      'AgentIds of voters. Use get_thread_agents to discover valid agentIds. ' +
+        'F182: if any voter is disabled, returns 400 {kind:"agent_disabled", agentId, alternatives[]}. ' +
+        'Replace the disabled voter with an available agent from alternatives[].',
     ),
   anonymous: z.boolean().optional().describe('Anonymous voting (default: false)'),
   timeoutSec: z.number().int().min(10).max(600).optional().describe('Timeout in seconds (default: 120)'),
@@ -1492,7 +1492,7 @@ export const updateBootcampStateInputSchema = {
     ])
     .optional()
     .describe('New bootcamp phase to advance to'),
-  leadCat: z.string().optional().describe('Selected lead cat ID (a valid registered catId)'),
+  leadAgent: z.string().optional().describe('Selected lead agent ID (a valid registered agentId)'),
   selectedTaskId: z.string().max(50).optional().describe('Selected task ID (e.g. "Q1", "Q7")'),
   envCheck: z
     .record(z.object({ ok: z.boolean(), version: z.string().optional(), note: z.string().optional() }))
@@ -1515,7 +1515,7 @@ export const updateBootcampStateInputSchema = {
 export async function handleUpdateBootcampState(input: {
   threadId: string;
   phase?: string | undefined;
-  leadCat?: string | undefined;
+  leadAgent?: string | undefined;
   selectedTaskId?: string | undefined;
   envCheck?: Record<string, { ok: boolean; version?: string; note?: string }> | undefined;
   advancedFeatures?: Record<string, string> | undefined;
@@ -1524,7 +1524,7 @@ export async function handleUpdateBootcampState(input: {
 }): Promise<ToolResult> {
   const body: Record<string, unknown> = { threadId: input.threadId };
   if (input.phase !== undefined) body.phase = input.phase;
-  if (input.leadCat !== undefined) body.leadCat = input.leadCat;
+  if (input.leadAgent !== undefined) body.leadAgent = input.leadAgent;
   if (input.selectedTaskId !== undefined) body.selectedTaskId = input.selectedTaskId;
   if (input.envCheck !== undefined) body.envCheck = input.envCheck;
   if (input.advancedFeatures !== undefined) body.advancedFeatures = input.advancedFeatures;
@@ -1546,17 +1546,17 @@ export async function handleBootcampEnvCheck(input: { threadId: string }): Promi
 export const proposeThreadInputSchema = {
   title: z.string().min(1).max(200).describe('Title for the proposed thread (user can edit before approving)'),
   reason: z.string().min(1).max(1000).describe('Why a new thread is needed (shown to the user on the proposal card)'),
-  preferredCats: z
+  preferredAgents: z
     .array(z.string().min(1))
     .max(10)
     .optional()
-    .describe('Optional cat IDs to preselect for the new thread (e.g. ["codex","gemini"])'),
+    .describe('Optional agent IDs to preselect for the new thread (e.g. ["codex","gemini"])'),
   initialMessage: z
     .string()
     .max(4000)
     .optional()
     .describe(
-      'Optional first message body posted as the source cat (AC-AA4 source attribution) into the new thread on approve. Server injects routing credentials (threadId + @handle) into the header so downstream cats can cross-post back.',
+      'Optional first message body posted as the source agent (AC-AA4 source attribution) into the new thread on approve. Server injects routing credentials (threadId + @handle) into the header so downstream agents can cross-post back.',
     ),
   reportingMode: z
     .enum(['none', 'final-only', 'state-transitions', 'blocking-ack'])
@@ -1571,7 +1571,7 @@ export const proposeThreadInputSchema = {
     .max(500)
     .optional()
     .describe(
-      'Optional absolute project directory the child thread belongs to (e.g. "/home/user/clowder-ai"). This decides the working directory cats use when invoked in the new thread. Omit to inherit THIS thread\'s project; if THIS thread is default/未分类/eval/lobby and the child will do repo or implementation work, set projectPath explicitly. Invalid/non-existent paths are rejected (400), never silently defaulted. The user can also change it on the approval card.',
+      'Optional absolute project directory the child thread belongs to (e.g. "/home/user/clowder-ai"). This decides the working directory agents use when invoked in the new thread. Omit to inherit THIS thread\'s project; if THIS thread is default/未分类/eval/lobby and the child will do repo or implementation work, set projectPath explicitly. Invalid/non-existent paths are rejected (400), never silently defaulted. The user can also change it on the approval card.',
     ),
   clientRequestId: z
     .string()
@@ -1584,7 +1584,7 @@ export const proposeThreadInputSchema = {
 export async function handleProposeThread(input: {
   title: string;
   reason: string;
-  preferredCats?: string[] | undefined;
+  preferredAgents?: string[] | undefined;
   initialMessage?: string | undefined;
   reportingMode?: 'none' | 'final-only' | 'state-transitions' | 'blocking-ack' | undefined;
   parentThreadId?: string | undefined;
@@ -1598,7 +1598,7 @@ export async function handleProposeThread(input: {
     reason: input.reason,
     clientRequestId: input.clientRequestId ?? randomUUID(),
   };
-  if (input.preferredCats?.length) body.preferredCats = input.preferredCats;
+  if (input.preferredAgents?.length) body.preferredAgents = input.preferredAgents;
   if (input.initialMessage) body.initialMessage = input.initialMessage;
   if (input.reportingMode) body.reportingMode = input.reportingMode;
   if (input.parentThreadId) body.parentThreadId = input.parentThreadId;
@@ -1620,7 +1620,7 @@ export async function handleProposeThread(input: {
   return result;
 }
 
-// ============ F225: Cat-Initiated Session Handoff ============
+// ============ F225: Agent-Initiated Session Handoff ============
 
 export const proposeSessionHandoffInputSchema = {
   done: z
@@ -1682,7 +1682,7 @@ export async function handleProposeSessionHandoff(input: {
         );
       }
       if (data?.status === 'rejected') {
-        // A4 gate / no-active-session — surface the reason so the cat reacts instead of retry-spamming.
+        // A4 gate / no-active-session — surface the reason so the agent reacts instead of retry-spamming.
         return errorResult(`Handoff proposal NOT created (${data.reason}): ${data.message ?? ''}`);
       }
     } catch {
@@ -1700,7 +1700,7 @@ export const proposeProfileUpdateInputSchema = {
     .min(1)
     .max(20000)
     .describe(
-      'The COMPLETE new primer content (whole-file replacement, NOT a diff/patch). On approval the server writes this verbatim into relationship/{yourCatId}-primer.md. Include everything you want kept — anything you omit is dropped.',
+      'The COMPLETE new primer content (whole-file replacement, NOT a diff/patch). On approval the server writes this verbatim into relationship/{yourAgentId}-primer.md. Include everything you want kept — anything you omit is dropped.',
     ),
   rationale: z
     .string()
@@ -1710,9 +1710,9 @@ export const proposeProfileUpdateInputSchema = {
       'Why this update — shown to the operator on the confirmation card (e.g. "co-creator说更喜欢先给结论再展开，固化沟通偏好"). Be specific so the operator can judge the change at a glance.',
     ),
   signalKind: z
-    .enum(['cat-declared', 'cvo-instructed'])
+    .enum(['agent-declared', 'cvo-instructed'])
     .describe(
-      "Where the relationship signal came from (provenance). 'cat-declared' = you observed/inferred it from the interaction; 'cvo-instructed' = the operator explicitly asked you to remember it. AC-C1 is manual-entry only (no auto-classifier).",
+      "Where the relationship signal came from (provenance). 'agent-declared' = you observed/inferred it from the interaction; 'cvo-instructed' = the operator explicitly asked you to remember it. AC-C1 is manual-entry only (no auto-classifier).",
     ),
   sourceMessageId: z
     .string()
@@ -1732,7 +1732,7 @@ export const proposeProfileUpdateInputSchema = {
 export async function handleProposeProfileUpdate(input: {
   afterContent: string;
   rationale: string;
-  signalKind: 'cat-declared' | 'cvo-instructed';
+  signalKind: 'agent-declared' | 'cvo-instructed';
   sourceMessageId?: string | undefined;
   clientRequestId?: string | undefined;
 }): Promise<ToolResult> {
@@ -1762,12 +1762,12 @@ export async function handleProposeProfileUpdate(input: {
   return result;
 }
 
-// ============ Thread Cats Discovery ============
+// ============ Thread Agents Discovery ============
 
-export const getThreadCatsInputSchema = {};
+export const getThreadAgentsInputSchema = {};
 
-export async function handleGetThreadCats(): Promise<ToolResult> {
-  return callbackGet('/api/callbacks/thread-cats');
+export async function handleGetThreadAgents(): Promise<ToolResult> {
+  return callbackGet('/api/callbacks/thread-agents');
 }
 
 // F155: Guide Engine
@@ -1778,7 +1778,7 @@ export const updateGuideStateInputSchema = {
   status: z
     .enum(['offered', 'awaiting_choice', 'completed', 'cancelled'])
     .describe(
-      'Target guide status. Valid transitions: offered→awaiting_choice/cancelled, awaiting_choice→cancelled, active→completed/cancelled. Use cat_cafe_start_guide for →active.',
+      'Target guide status. Valid transitions: offered→awaiting_choice/cancelled, awaiting_choice→cancelled, active→completed/cancelled. Use agent_studio_start_guide for →active.',
     ),
   currentStep: z.number().int().min(0).optional().describe('Current step index (only when status=active)'),
 };
@@ -1805,7 +1805,7 @@ export async function handleGetAvailableGuides(): Promise<ToolResult> {
 }
 
 // F193 Phase D AC-D2: handleGuideResolve removed — legacy alias replaced
-// by cat_cafe_get_available_guides, which lets the cat inspect catalog
+// by agent_studio_get_available_guides, which lets the agent inspect catalog
 // metadata directly instead of guessing from a single intent string.
 
 export async function handleGuideControl(input: { action: string }): Promise<ToolResult> {
@@ -1826,11 +1826,11 @@ export async function handleHoldBall(input: {
 
 export const callbackTools = [
   {
-    name: 'cat_cafe_post_message',
+    name: 'agent_studio_post_message',
     description:
       'Post a proactive async message to YOUR CURRENT thread mid-task (e.g. progress updates, sharing results). ' +
-      'Always posts to the thread your invocation belongs to. To post to a DIFFERENT thread, use cat_cafe_cross_post_message instead. ' +
-      'To hand off to another cat, write @猫名 on its own line at the START of the line (sentence-internal @mention does NOT route — it is treated as narrative only). ' +
+      'Always posts to the thread your invocation belongs to. To post to a DIFFERENT thread, use agent_studio_cross_post_message instead. ' +
+      'To hand off to another agent, write @Agent 名称 on its own line at the START of the line (sentence-internal @mention does NOT route — it is treated as narrative only). ' +
       'Output: message appears in your current thread as a new message (separate from your invocation response). ' +
       'GOTCHA: This tool uses callback credentials that expire — if it fails with 401, fall back to line-start @mention in your response text. ' +
       'GOTCHA: Do NOT use this for routine replies — only for mid-task proactive messages when you need to share something before your response completes.',
@@ -1838,7 +1838,7 @@ export const callbackTools = [
     handler: handlePostMessage,
   },
   {
-    name: 'cat_cafe_get_pending_mentions',
+    name: 'agent_studio_get_pending_mentions',
     description:
       'Get recent messages that @-mention you. Use at session start to check if anyone is trying to get your attention. ' +
       'TIP: Call this early in your session, then call ack_mentions after processing to avoid seeing the same mentions next session.',
@@ -1846,7 +1846,7 @@ export const callbackTools = [
     handler: handleGetPendingMentions,
   },
   {
-    name: 'cat_cafe_ack_mentions',
+    name: 'agent_studio_ack_mentions',
     description:
       'Acknowledge that you have processed mentions up to a specific message ID. ' +
       'Call this AFTER processing mentions from get_pending_mentions to avoid seeing them again in future sessions. ' +
@@ -1855,7 +1855,7 @@ export const callbackTools = [
     handler: handleAckMentions,
   },
   {
-    name: 'cat_cafe_get_thread_context',
+    name: 'agent_studio_get_thread_context',
     description:
       'READ raw messages from a thread. Use to understand what has been discussed recently. ' +
       'Pass threadId to read a DIFFERENT thread (cross-thread context); omit to read the current thread. ' +
@@ -1864,9 +1864,9 @@ export const callbackTools = [
     inputSchema: getThreadContextInputSchema,
     handler: handleGetThreadContext,
   },
-  // D15: cat_cafe_search_messages removed — superseded by search_evidence + get_thread_context
+  // D15: agent_studio_search_messages removed — superseded by search_evidence + get_thread_context
   {
-    name: 'cat_cafe_get_message',
+    name: 'agent_studio_get_message',
     description:
       'Look up a single message by its messageId. Use when you receive a message with replyTo — ' +
       'call this to read the original quoted message and its surrounding context. ' +
@@ -1881,21 +1881,21 @@ export const callbackTools = [
         .max(10)
         .optional()
         .describe('Number of messages before and after to include for context (0-10, default 0)'),
-      agentKeyCatId: agentKeyCatIdSchema,
+      agentKeyAgentId: agentKeyAgentIdSchema,
     },
     handler: handleGetMessage,
   },
   {
-    name: 'cat_cafe_get_thread_cats',
+    name: 'agent_studio_get_thread_agents',
     description:
-      'Discover which cats are in the current thread: participants (with activity stats), routable cats, and availability. ' +
-      'Use BEFORE multi_mention / start_vote / @mentions to find valid catIds — do NOT guess catIds from memory. ' +
-      'Returns: participants (catId, displayName, lastMessageAt, messageCount), routableNow, routableNotJoined, notRoutable.',
-    inputSchema: getThreadCatsInputSchema,
-    handler: handleGetThreadCats,
+      'Discover which agents are in the current thread: participants (with activity stats), routable agents, and availability. ' +
+      'Use BEFORE multi_mention / start_vote / @mentions to find valid agentIds — do NOT guess agentIds from memory. ' +
+      'Returns: participants (agentId, displayName, lastMessageAt, messageCount), routableNow, routableNotJoined, notRoutable.',
+    inputSchema: getThreadAgentsInputSchema,
+    handler: handleGetThreadAgents,
   },
   {
-    name: 'cat_cafe_list_threads',
+    name: 'agent_studio_list_threads',
     description:
       'List thread summaries for discovery. Use when you need to find a thread by keyword or see recent activity. ' +
       'Returns thread IDs, titles, and activity timestamps. ' +
@@ -1904,7 +1904,7 @@ export const callbackTools = [
     handler: handleListThreads,
   },
   {
-    name: 'cat_cafe_list_labels',
+    name: 'agent_studio_list_labels',
     description:
       'List user-defined thread labels (id, name, color). Use when you need to know which labels exist ' +
       'before suggesting label assignments for threads. Returns all labels sorted by sortOrder.',
@@ -1912,7 +1912,7 @@ export const callbackTools = [
     handler: handleListLabels,
   },
   {
-    name: 'cat_cafe_feat_index',
+    name: 'agent_studio_feat_index',
     description:
       'Lookup feature index entries by featId or query. Returns featId, name, status, and linked threadIds. ' +
       'Use when you need to find which thread(s) a feature is discussed in, or check feature status. ' +
@@ -1921,46 +1921,46 @@ export const callbackTools = [
     handler: handleFeatIndex,
   },
   {
-    name: 'cat_cafe_cross_post_message',
+    name: 'agent_studio_cross_post_message',
     description:
       'Post a message to a specific thread by threadId (cross-thread notification). ' +
       'Use when you need to notify a different thread about something relevant. ' +
       'NOT for: posting to your own current thread (use post_message instead). ' +
       'Output: message appears in the target thread as a new message visible to all participants. ' +
-      'ROUTING: You MUST include routing credentials to wake the target cat — either set `targetCats` array with the recipient catId(s), OR put a line-start `@handle` in content. ' +
-      'Messages without routing (no targetCats, no line-start @) will be REJECTED (F193 AC-A4). ' +
+      'ROUTING: You MUST include routing credentials to wake the target agent — either set `targetAgents` array with the recipient agentId(s), OR put a line-start `@handle` in content. ' +
+      'Messages without routing (no targetAgents, no line-start @) will be REJECTED (F193 AC-A4). ' +
       'GOTCHA: Requires threadId — use list_threads or feat_index to find the right thread first. ' +
-      'TIP: The sub-thread "## 主 Thread" header includes exact routing credentials (threadId + targetCats/handle) — copy them directly.',
+      'TIP: The sub-thread "## 主 Thread" header includes exact routing credentials (threadId + targetAgents/handle) — copy them directly.',
     inputSchema: crossPostMessageInputSchema,
     handler: handleCrossPostMessage,
   },
   {
-    name: 'cat_cafe_list_tasks',
+    name: 'agent_studio_list_tasks',
     description:
-      'List tasks with optional threadId/catId/status filters for global task discovery. ' +
+      'List tasks with optional threadId/agentId/status filters for global task discovery. ' +
       'Use when you need to see what tasks exist, who owns them, or what is blocked. ' +
       'TIP: Filter by status="blocked" to find tasks that need attention.',
     inputSchema: listTasksInputSchema,
     handler: handleListTasks,
   },
   {
-    name: 'cat_cafe_update_task',
+    name: 'agent_studio_update_task',
     description:
       'Update a task you own: mark as doing/blocked/done, or resolve a missing dispatch gate. ' +
-      'GOTCHA: You can only update tasks assigned to you (your catId). ' +
+      'GOTCHA: You can only update tasks assigned to you (your agentId). ' +
       'TIP: Include a "why" note when marking as blocked — it helps others understand the situation. ' +
       'F193-E1: Pass dispatchGate to resolve a "missing" dispatch gate (e.g. after cross_posting to the owning thread).',
     inputSchema: updateTaskInputSchema,
     handler: handleUpdateTask,
   },
   {
-    name: 'cat_cafe_create_task',
+    name: 'agent_studio_create_task',
     description:
       'Create a new 🧶 毛线球 (yarn ball) task in the current thread. ' +
       'Use when: user says "建个毛线球", "记一下任务", "track this", or you identify persistent work items across sessions — ' +
       'e.g. "fix login timeout", "update API docs", "review F160 spec". ' +
       'NOT for: temporary execution steps (use PlanBoard/TodoWrite), NOT for inline checklists in a message (use create_rich_block with kind:"checklist"). ' +
-      'Output: task appears in the thread 🧶 毛线球 panel, persists across sessions, visible to all cats and co-creator. ' +
+      'Output: task appears in the thread 🧶 毛线球 panel, persists across sessions, visible to all agents and co-creator. ' +
       'GOTCHA: 毛线球 ≠ checklist rich block. 毛线球 lives in the task panel and survives session boundaries; checklist is ephemeral inline content in one message. ' +
       'TIP: Include a "why" to give context to whoever picks up the task. ' +
       'F193-E1 DISPATCH GATE: If your task references a feature (F-number) outside your current scope, ' +
@@ -1971,7 +1971,7 @@ export const callbackTools = [
     handler: handleCreateTask,
   },
   {
-    name: 'cat_cafe_create_rich_block',
+    name: 'agent_studio_create_rich_block',
     description:
       'Create a rich block (card, diff, checklist, media_gallery, audio, or interactive) attached to the current message. ' +
       'Use card for status/decisions, diff for code changes, checklist for inline todos, media_gallery for images, audio for voice, interactive for user selection/confirmation. ' +
@@ -1986,7 +1986,7 @@ export const callbackTools = [
     handler: handleCreateRichBlock,
   },
   {
-    name: 'cat_cafe_generate_document',
+    name: 'agent_studio_generate_document',
     description:
       'Generate a document (PDF/DOCX/MD) from Markdown and deliver to IM platforms (Feishu/Telegram). ' +
       'Use when: user asks to "生成报告", "导出文档", "发PDF", "写份文档给我", "export to DOCX", or any document generation request. ' +
@@ -1998,7 +1998,7 @@ export const callbackTools = [
     handler: handleGenerateDocument,
   },
   {
-    name: 'cat_cafe_request_permission',
+    name: 'agent_studio_request_permission',
     description:
       'Request permission from the user before performing a sensitive action (e.g. git_commit, file_delete). ' +
       'Returns granted/denied immediately if a rule exists, or pending with a requestId if the user needs to approve. ' +
@@ -2007,7 +2007,7 @@ export const callbackTools = [
     handler: handleRequestPermission,
   },
   {
-    name: 'cat_cafe_check_permission_status',
+    name: 'agent_studio_check_permission_status',
     description:
       'Check the status of a previously submitted permission request. ' +
       'Use the requestId returned from request_permission. Returns granted/denied/pending.',
@@ -2015,7 +2015,7 @@ export const callbackTools = [
     handler: handleCheckPermissionStatus,
   },
   {
-    name: 'cat_cafe_get_github_permission',
+    name: 'agent_studio_get_github_permission',
     description:
       'Check the server-configured GitHub identity and viewer permission for a repository. ' +
       'Use when the user asks whether GitHub permissions are configured, whether this agent can access a repo, or what permission level the configured GitHub token/account has. ' +
@@ -2024,11 +2024,11 @@ export const callbackTools = [
     handler: handleGetGitHubPermission,
   },
   {
-    name: 'cat_cafe_register_pr_tracking',
+    name: 'agent_studio_register_pr_tracking',
     description:
       'Register a PR for review/CI/conflict notification routing. Call right after `gh pr create` ' +
       'so that cloud review feedback, CI status, and merge conflicts route to your current thread. ' +
-      'The server resolves threadId and catId from your invocation identity — you only need repoFullName and prNumber. ' +
+      'The server resolves threadId and agentId from your invocation identity — you only need repoFullName and prNumber. ' +
       "Pass intent='review' (default) when you're waiting on review — CI-pass stays silent; pass intent='merge' " +
       '(or re-call to switch) when you’re waiting on CI-green to merge — then CI-pass wakes you. ' +
       'GOTCHA: Must be called in the same session that created the PR, while callback credentials are still valid.',
@@ -2036,17 +2036,17 @@ export const callbackTools = [
     handler: handleRegisterPrTracking,
   },
   {
-    name: 'cat_cafe_register_issue_tracking',
+    name: 'agent_studio_register_issue_tracking',
     description:
       'Register a GitHub issue for comment tracking. New comments on the issue are routed to your current thread. ' +
       'Call after opening or referencing an issue you want to monitor. ' +
-      'The server resolves threadId and catId from your invocation identity. ' +
+      'The server resolves threadId and agentId from your invocation identity. ' +
       'GOTCHA: Must be called while callback credentials are still valid.',
     inputSchema: registerIssueTrackingInputSchema,
     handler: handleRegisterIssueTracking,
   },
   {
-    name: 'cat_cafe_unregister_tracking',
+    name: 'agent_studio_unregister_tracking',
     description:
       'Unregister a PR or issue tracking task by subjectKey. Stops all automated notifications ' +
       '(review feedback, CI/CD, conflict detection, issue comments) for this subject. ' +
@@ -2055,7 +2055,7 @@ export const callbackTools = [
     handler: handleUnregisterTracking,
   },
   {
-    name: 'cat_cafe_community_await_external',
+    name: 'agent_studio_community_await_external',
     description:
       'Declare that you (the case owner) are waiting for an external response on a community case. ' +
       'WHEN: After responding to an issue/PR and explicitly waiting for the reporter or contributor to reply. ' +
@@ -2066,46 +2066,46 @@ export const callbackTools = [
     handler: handleCommunityAwaitExternal,
   },
   {
-    name: 'cat_cafe_update_workflow',
+    name: 'agent_studio_update_workflow',
     description:
       'Update the SOP workflow stage for a Feature (Mission Hub bulletin board). ' +
       'Use to record current stage, baton holder, resume capsule, and checks. ' +
-      'This is information sharing, not flow control — cats decide their own actions. ' +
+      'This is information sharing, not flow control — agents decide their own actions. ' +
       'STAGE VALUES: kickoff → impl → quality_gate → review → merge → completion. ' +
-      'TIP: Always set resumeCapsule when updating stage — it helps the next cat cold-start.',
+      'TIP: Always set resumeCapsule when updating stage — it helps the next agent cold-start.',
     inputSchema: updateWorkflowInputSchema,
     handler: handleUpdateWorkflow,
   },
   {
-    name: 'cat_cafe_multi_mention',
+    name: 'agent_studio_multi_mention',
     description:
-      'Invoke up to 3 cats in parallel to gather perspectives on a question. ' +
+      'Invoke up to 3 agents in parallel to gather perspectives on a question. ' +
       'All responses are automatically routed back to callbackTo (usually yourself). ' +
       "REQUIRES: searchEvidenceRefs (list what you searched first) OR overrideReason (why you're skipping search). " +
-      'This enforces the "先搜后问" principle — always search before asking other cats. ' +
-      'Use this instead of multiple @mentions when you need structured multi-cat collaboration with guaranteed response aggregation. ' +
-      'GOTCHA: callbackTo is usually your own catId so responses come back to you.',
+      'This enforces the "先搜后问" principle — always search before asking other agents. ' +
+      'Use this instead of multiple @mentions when you need structured multi-agent collaboration with guaranteed response aggregation. ' +
+      'GOTCHA: callbackTo is usually your own agentId so responses come back to you.',
     inputSchema: multiMentionInputSchema,
     handler: handleMultiMention,
   },
   {
-    name: 'cat_cafe_start_vote',
+    name: 'agent_studio_start_vote',
     description:
       'Start a voting session in the current thread for collective decision-making ' +
       '(e.g. "REST vs GraphQL?"). ' +
-      'Use when a multi-cat discussion needs a bounded decision, tradeoff vote, or option ranking instead of another round of @ replies. ' +
+      'Use when a multi-agent discussion needs a bounded decision, tradeoff vote, or option ranking instead of another round of @ replies. ' +
       'Output: vote prompt message is posted, voters are notified, and the vote result is summarized when all voters respond or timeout expires. ' +
       'Voters receive notification and reply with [VOTE:option]. ' +
       'Auto-closes when all voters have voted or timeout expires (default 120s). ' +
-      'GOTCHA: voters must be valid registered catIds (use get_thread_cats to discover them). Options need at least 2 choices.',
+      'GOTCHA: voters must be valid registered agentIds (use get_thread_agents to discover them). Options need at least 2 choices.',
     inputSchema: startVoteInputSchema,
     handler: handleStartVote,
   },
   // ============ Bootcamp (F087) ============
   {
-    name: 'cat_cafe_update_bootcamp_state',
+    name: 'agent_studio_update_bootcamp_state',
     description:
-      'Update the bootcamp training state for a thread. Use to advance phase, set lead cat, ' +
+      'Update the bootcamp training state for a thread. Use to advance phase, set lead agent, ' +
       'record task selection, store env check results, or mark completion. ' +
       'Fields are merged into existing state — only send what changed. ' +
       'GOTCHA: Only use this during bootcamp threads. Phase values must follow the sequence.',
@@ -2113,7 +2113,7 @@ export const callbackTools = [
     handler: handleUpdateBootcampState,
   },
   {
-    name: 'cat_cafe_bootcamp_env_check',
+    name: 'agent_studio_bootcamp_env_check',
     description:
       'Run environment check for bootcamp (Node.js, pnpm, Git, Claude CLI, MCP, TTS, ASR, Pencil). ' +
       "Results are automatically stored in the thread's bootcampState.envCheck. " +
@@ -2121,82 +2121,82 @@ export const callbackTools = [
     inputSchema: bootcampEnvCheckInputSchema,
     handler: handleBootcampEnvCheck,
   },
-  // F128: Cat-initiated thread proposal (user approves before thread is created)
+  // F128: Agent-initiated thread proposal (user approves before thread is created)
   {
-    name: 'cat_cafe_propose_thread',
+    name: 'agent_studio_propose_thread',
     description:
       'Propose a new thread to the user. Returns proposalId, NOT a threadId — the thread is only created after the user approves the proposal card. Use sparingly: ' +
       'only when a clearly separable, long-running discussion genuinely deserves its own thread, or when the owner asks for "新开一个 thread". ' +
       'Do NOT use to escape the current conversation, to split routine tasks, or proactively without an obvious need. ' +
       'parentThreadId defaults to the current thread. After proposing, continue your current work — do not assume the thread exists until the user approves. ' +
-      'WRITING @-mentions in `initialMessage`: use the SAME stable handle you use in the current thread (e.g. `@砚砚`, `@opus46`, `@gemini`) — NOT the raw catId form like `@cat-rcs85pvn`. ' +
-      'Server normalizes known catIds to stable handles defensively, but always prefer the handle form so the proposal card reads naturally to the user. ' +
-      'preferredCats accepts catIds (returned by cat_cafe_get_thread_cats). DISPATCH MODEL: when the user approves, the server wakes ONLY the FIRST cat in preferredCats (the chain starter). Subsequent cats are woken by the chain-driven @-mentions cats write in their own replies. ORDER preferredCats EXACTLY as you want the chain to start (e.g. for 接龙/轮转, put the first 棒 cat first). ' +
-      'FORK-AND-RETURN pattern (thread-orchestration skill Step 5c): use `reportingMode` to set the report-back contract. Ask yourself: "做完后源 thread 是否需要结果回来？" — YES (most cases) → omit reportingMode or set `final-only` (default); NO, downstream self-governs → set `none`; need phase updates → `state-transitions`; need blocking ack → `blocking-ack`. Server auto-injects a "## 主 Thread" header with routing credentials (threadId + targetCats/handle) so the last cat knows exactly where and whom to cross-post to. ' +
+      'WRITING @-mentions in `initialMessage`: use the SAME stable handle you use in the current thread (e.g. `@砚砚`, `@opus46`, `@gemini`) — NOT the raw agentId form like `@agent-rcs85pvn`. ' +
+      'Server normalizes known agentIds to stable handles defensively, but always prefer the handle form so the proposal card reads naturally to the user. ' +
+      'preferredAgents accepts agentIds (returned by agent_studio_get_thread_agents). DISPATCH MODEL: when the user approves, the server wakes ONLY the FIRST agent in preferredAgents (the chain starter). Subsequent agents are woken by the chain-driven @-mentions agents write in their own replies. ORDER preferredAgents EXACTLY as you want the chain to start (e.g. for 接龙/轮转, put the first 棒 agent first). ' +
+      'FORK-AND-RETURN pattern (thread-orchestration skill Step 5c): use `reportingMode` to set the report-back contract. Ask yourself: "做完后源 thread 是否需要结果回来？" — YES (most cases) → omit reportingMode or set `final-only` (default); NO, downstream self-governs → set `none`; need phase updates → `state-transitions`; need blocking ack → `blocking-ack`. Server auto-injects a "## 主 Thread" header with routing credentials (threadId + targetAgents/handle) so the last agent knows exactly where and whom to cross-post to. ' +
       'PROJECT OWNERSHIP: if the current/source thread is default/未分类/eval/lobby but the child will do repo or implementation work, pass `projectPath` explicitly. Omit only when the child should inherit the current project, or when it is intentionally meta/eval/unclassified. ' +
-      'INTENT — default vs #ideate: by default dispatch wakes only the first preferredCat (serial chain-starter). If you genuinely want PARALLEL independent ideation (everyone replies at once, no chain), tag the message with `#ideate`. With #ideate, dispatch wakes ALL preferredCats simultaneously.',
+      'INTENT — default vs #ideate: by default dispatch wakes only the first preferredAgent (serial chain-starter). If you genuinely want PARALLEL independent ideation (everyone replies at once, no chain), tag the message with `#ideate`. With #ideate, dispatch wakes ALL preferredAgents simultaneously.',
     inputSchema: proposeThreadInputSchema,
     handler: handleProposeThread,
   },
-  // F225: Cat-initiated session handoff (user approves before the current session is sealed + continued)
+  // F225: Agent-initiated session handoff (user approves before the current session is sealed + continued)
   {
-    name: 'cat_cafe_propose_session_handoff',
+    name: 'agent_studio_propose_session_handoff',
     description:
       'Propose handing off your CURRENT session to a fresh continuation of yourself, at a clean breakpoint. ' +
       'Use when you just hit a natural seam — last commit landed, tests green, next step is clear — and context is getting heavy: ' +
       'instead of letting compression silently lossy-summarize you mid-task, you proactively seal HERE and carry a high-fidelity handoff note to the next session. ' +
       'Returns a proposalId, NOT a sealed session — the seal only happens after the owner approves the confirmation card (reject/expire = current session keeps running, nothing is sealed). ' +
-      'Write the 五件套 note for the FUTURE you (same thread, same cat, seq+1): done (what you finished) + nextSteps (where to resume) required; worktreeBranch / commits / gotchas optional. ' +
+      'Write the 五件套 note for the FUTURE you (same thread, same agent, seq+1): done (what you finished) + nextSteps (where to resume) required; worktreeBranch / commits / gotchas optional. ' +
       'The note is injected always-keep into the continuation bootstrap (visible even under the extractive/compress default), so the next you starts with full intent rather than a lossy digest. ' +
       'Use sparingly — only at genuinely clean breakpoints, never to escape a hard task mid-flight. Orthogonal to compression: compress is the lossy fallback, handoff is the graceful relay.',
     inputSchema: proposeSessionHandoffInputSchema,
     handler: handleProposeSessionHandoff,
   },
-  // F231 Phase C: Cat-initiated profile-update proposal (operator approves before the primer is written)
+  // F231 Phase C: Agent-initiated profile-update proposal (operator approves before the primer is written)
   {
-    name: 'cat_cafe_propose_profile_update',
+    name: 'agent_studio_propose_profile_update',
     description:
-      'Propose an update to YOUR OWN per-cat relationship primer (relationship/{yourCatId}-primer.md) — the "养熟循环" digest entry point (F231 KD-12). ' +
+      'Propose an update to YOUR OWN per-agent relationship primer (relationship/{yourAgentId}-primer.md) — the "养熟循环" digest entry point (F231 KD-12). ' +
       'Returns a proposalId, NOT a written file: the primer is only written after the operator approves the confirmation card (reject/expire = nothing changes). ' +
       'Use when you have observed a STABLE relationship signal worth persisting — a durable operator preference, communication style, working boundary, or a fact the operator explicitly asked you to remember — not for one-off context. ' +
       'afterContent is the COMPLETE new primer (whole-file replacement, not a diff) — include everything you want kept. ' +
-      'The target is ALWAYS your own per-cat primer, derived server-side from your authenticated identity — you cannot target another cat or the shared capsule (capsule promotion is a later phase). ' +
-      'Use sparingly: propose when a signal has clearly stabilized, not on every interaction. signalKind records provenance: cat-declared (you inferred it) vs cvo-instructed (the operator told you to).',
+      'The target is ALWAYS your own per-agent primer, derived server-side from your authenticated identity — you cannot target another agent or the shared capsule (capsule promotion is a later phase). ' +
+      'Use sparingly: propose when a signal has clearly stabilized, not on every interaction. signalKind records provenance: agent-declared (you inferred it) vs cvo-instructed (the operator told you to).',
     inputSchema: proposeProfileUpdateInputSchema,
     handler: handleProposeProfileUpdate,
   },
   // ============ F155: Guide Engine ============
   {
-    name: 'cat_cafe_update_guide_state',
+    name: 'agent_studio_update_guide_state',
     description:
       'Update the guide session state for a thread after you have already decided a guided flow is appropriate. ' +
       'This is not a raw-text trigger path: do not infer guide offers from `/guide` or keywords alone. ' +
       'First call creates state (status must be "offered"). Subsequent calls must follow valid non-start transitions: ' +
       'offered→awaiting_choice/cancelled, awaiting_choice→cancelled, active→completed/cancelled. ' +
-      'Do not use this tool to enter "active" — call cat_cafe_start_guide for offered/awaiting_choice→active so frontend start side effects run. ' +
+      'Do not use this tool to enter "active" — call agent_studio_start_guide for offered/awaiting_choice→active so frontend start side effects run. ' +
       'One active guide per thread — complete or cancel before offering a new one.',
     inputSchema: updateGuideStateInputSchema,
     handler: handleUpdateGuideState,
   },
   {
-    name: 'cat_cafe_get_available_guides',
+    name: 'agent_studio_get_available_guides',
     description:
       'Fetch the current catalog of guides that are actually available in this thread context. ' +
       'Use this after you decide a user likely needs a step-by-step walkthrough instead of a plain explanation. ' +
       'Returns guide IDs, names, descriptions, categories, priorities, and estimated times so you can recommend the best-fit guide to the user. ' +
       'Do not guess from keywords alone — inspect the returned guide metadata first, then ask the user whether to start one. ' +
-      'On confirmation, call cat_cafe_start_guide with the chosen guideId.',
+      'On confirmation, call agent_studio_start_guide with the chosen guideId.',
     inputSchema: getAvailableGuidesInputSchema,
     handler: handleGetAvailableGuides,
   },
-  // F193 Phase D AC-D2: cat_cafe_guide_resolve legacy alias removed.
-  // Replaced by cat_cafe_get_available_guides — let the cat inspect catalog
+  // F193 Phase D AC-D2: agent_studio_guide_resolve legacy alias removed.
+  // Replaced by agent_studio_get_available_guides — let the agent inspect catalog
   // metadata directly rather than guess from a single intent string.
   {
-    name: 'cat_cafe_start_guide',
+    name: 'agent_studio_start_guide',
     description:
       'Start an interactive guided flow on the Console frontend. ' +
-      'Requires the guide to be in "offered" or "awaiting_choice" state (call cat_cafe_update_guide_state first after you intentionally offered the guide). ' +
+      'Requires the guide to be in "offered" or "awaiting_choice" state (call agent_studio_update_guide_state first after you intentionally offered the guide). ' +
       'Transitions guide to "active" and emits socket event for frontend overlay.',
     inputSchema: {
       guideId: z.string().min(1).describe('Guide flow ID (e.g. "add-member")'),
@@ -2204,7 +2204,7 @@ export const callbackTools = [
     handler: handleStartGuide,
   },
   {
-    name: 'cat_cafe_guide_control',
+    name: 'agent_studio_guide_control',
     description:
       'Control an active guide session. Requires guide to be in "active" state. ' +
       'Actions: "next" (advance), "skip" (skip step), "exit" (cancel guide). ' +
@@ -2215,20 +2215,20 @@ export const callbackTools = [
     handler: handleGuideControl,
   },
   {
-    name: 'cat_cafe_hold_ball',
+    name: 'agent_studio_hold_ball',
     description:
       'Declare a bounded ball hold: keep the ball while waiting for a short, predictable condition, then get auto-re-invoked with your context. ' +
       'Use when: ball is clearly yours + nobody else can advance + short predictable wait ' +
       '(e.g. CI running, build compiling, PR checks pending) + you know exactly what to do next. ' +
-      'NOT for: need review/approval → @ reviewer or @co-creator; need another cat to act → @ that cat; ' +
+      'NOT for: need review/approval → @ reviewer or @co-creator; need another agent to act → @ that agent; ' +
       '"let me think" / "I\'ll hold for now" → hesitation not hold, pick 接/退/升; ' +
       'review/analysis done → MUST @ author, conclusion ≠ endpoint; status updates → use post_message. ' +
       'Output: system schedules a one-shot wake-up after wakeAfterMs; you get re-invoked with reason + nextStep as trigger context. ' +
-      'GOTCHA: max 3 holds per (thread, cat) within a rolling ~1h window — 4th call returns 429, you MUST pass (@ another cat or @co-creator). ' +
+      'GOTCHA: max 3 holds per (thread, agent) within a rolling ~1h window — 4th call returns 429, you MUST pass (@ another agent or @co-creator). ' +
       'GOTCHA: the counter is process-local best-effort (in-memory on the API node); API restart or multi-instance deploys may reset it, so do not treat the 429 as a hard security boundary — treat it as a self-discipline guardrail. ' +
       'GOTCHA: hold is an EXCEPTION state, not a default exit. Most turns should end with @ someone, not hold. ' +
       'GOTCHA (F167 Phase M): only hold for harness-INVISIBLE waits — external conditions nothing will call you back about (cloud review verdict, remote CI, external webhook). Background work the harness already tracks (a background Bash command, a spawned task) AUTO-RE-INVOKES you on completion; holding for that just stacks a redundant wake on top. Ask "will something call me back already?" — if yes, do NOT hold. ' +
-      'GOTCHA: SINGLE-SLOT per (thread, cat) — calling hold_ball again while a previous hold is pending REPLACES the prior wake (prior taskId cancelled). This is intentional (KD-23): hold = "持一个球" exception, not a queue. If you need to track multiple waiting conditions, merge them into one nextStep (e.g. "等 CI + @co-creator 确认" 合并成一句). Rolling-window counter still ticks per call.',
+      'GOTCHA: SINGLE-SLOT per (thread, agent) — calling hold_ball again while a previous hold is pending REPLACES the prior wake (prior taskId cancelled). This is intentional (KD-23): hold = "持一个球" exception, not a queue. If you need to track multiple waiting conditions, merge them into one nextStep (e.g. "等 CI + @co-creator 确认" 合并成一句). Rolling-window counter still ticks per call.',
     inputSchema: {
       reason: z.string().min(1).max(500).describe('Why you need to hold the ball (e.g. "tests still running")'),
       nextStep: z

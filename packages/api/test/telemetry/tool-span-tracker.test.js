@@ -44,14 +44,14 @@ test('F153 Phase J AC-J3: tool-span-tracker.ts exports ToolSpanTracker class', (
 test('F153 Phase J AC-J5: span-helpers uses isMcpToolName from classify.ts', () => {
   const src = readFileSync(resolve(__dirname, '../../src/infrastructure/telemetry/span-helpers.ts'), 'utf8');
   assert.ok(
-    src.includes("import { isMcpToolName } from '../../domains/cats/services/tool-usage/classify.js'"),
+    src.includes("import { isMcpToolName } from '../../domains/agents/services/tool-usage/classify.js'"),
     'span-helpers should import isMcpToolName',
   );
   assert.ok(!src.includes('function isMcpTool('), 'local isMcpTool function should be removed');
 });
 
 test('F153 Phase J AC-J1: AgentMessage has toolUseId + toolResultStatus fields', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/cats/services/types.ts'), 'utf8');
+  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/types.ts'), 'utf8');
   assert.ok(src.includes('toolUseId?: string'), 'AgentMessage should declare toolUseId optional field');
   assert.ok(
     src.includes("toolResultStatus?: 'ok' | 'error' | 'unknown'"),
@@ -59,11 +59,11 @@ test('F153 Phase J AC-J1: AgentMessage has toolUseId + toolResultStatus fields',
   );
 });
 
-test('F153 Phase J AC-J5: isMcpToolName recognizes all 4 patterns (mcp__ / mcp: / cat_cafe_ / signal_)', async () => {
-  const { isMcpToolName } = await import('../../dist/domains/cats/services/tool-usage/classify.js');
-  assert.equal(isMcpToolName('mcp__cat-cafe__cat_cafe_post_message'), true, 'Claude wrapping');
-  assert.equal(isMcpToolName('mcp:cat-cafe/post_message'), true, 'Codex wrapping (the gap fix)');
-  assert.equal(isMcpToolName('cat_cafe_search_evidence'), true, 'bare cat_cafe_');
+test('F153 Phase J AC-J5: isMcpToolName recognizes all 4 patterns (mcp__ / mcp: / agent_studio_ / signal_)', async () => {
+  const { isMcpToolName } = await import('../../dist/domains/agents/services/tool-usage/classify.js');
+  assert.equal(isMcpToolName('mcp__agent-studio__agent_studio_post_message'), true, 'Claude wrapping');
+  assert.equal(isMcpToolName('mcp:agent-studio/post_message'), true, 'Codex wrapping (the gap fix)');
+  assert.equal(isMcpToolName('agent_studio_search_evidence'), true, 'bare agent_studio_');
   assert.equal(isMcpToolName('signal_search'), true, 'bare signal_');
   assert.equal(isMcpToolName('Bash'), false, 'basic tool');
   assert.equal(isMcpToolName('Read'), false, 'basic tool');
@@ -84,16 +84,16 @@ const { ToolSpanTracker } = await import('../../dist/infrastructure/telemetry/to
 
 test('F153 Phase J AC-J3 behavioral: tracker creates real-duration span paired by toolUseId', async () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
-  tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'use-1', { content: 'hi' });
+  tracker.start('mcp__agent-studio__agent_studio_post_message', 'use-1', { content: 'hi' });
   await new Promise((r) => setTimeout(r, 10));
   tracker.end('use-1', 'ok');
   invocationSpan.end();
 
   const spans = otelExporter.getFinishedSpans();
-  const toolSpan = spans.find((s) => s.name === 'cat_cafe.tool_use mcp__cat-cafe__cat_cafe_post_message');
+  const toolSpan = spans.find((s) => s.name === 'agent_studio.tool_use mcp__agent-studio__agent_studio_post_message');
   assert.ok(toolSpan, 'tool_use span should be present');
   assert.ok(toolSpan.duration[1] > 0 || toolSpan.duration[0] > 0, 'span should have non-zero duration');
   assert.equal(toolSpan.attributes['tool.use_id'], 'use-1', 'tool.use_id attribute set');
@@ -103,11 +103,11 @@ test('F153 Phase J AC-J3 behavioral: tracker creates real-duration span paired b
 
 test('F153 Phase J AC-J6(a): two same-name tools in parallel — both tracked separately', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
-  tracker.start('mcp:cat-cafe/post_message', 'use-A', {});
-  tracker.start('mcp:cat-cafe/post_message', 'use-B', {});
+  tracker.start('mcp:agent-studio/post_message', 'use-A', {});
+  tracker.start('mcp:agent-studio/post_message', 'use-B', {});
   assert.equal(tracker.size(), 2, 'two spans open with same tool name, different ids');
 
   tracker.end('use-A', 'ok');
@@ -123,11 +123,11 @@ test('F153 Phase J AC-J6(a): two same-name tools in parallel — both tracked se
 
 test('F153 Phase J AC-J6(b): result arrives out-of-order — correct span paired by toolUseId', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
-  tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'first', {});
-  tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'second', {});
+  tracker.start('mcp__agent-studio__agent_studio_post_message', 'first', {});
+  tracker.start('mcp__agent-studio__agent_studio_post_message', 'second', {});
   tracker.end('second', 'error'); // out of order: second result before first
   tracker.end('first', 'ok');
   invocationSpan.end();
@@ -141,10 +141,10 @@ test('F153 Phase J AC-J6(b): result arrives out-of-order — correct span paired
 
 test('F153 Phase J AC-J6(c): error result sets span status ERROR + tool.result.status=error', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
-  tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'use-err', {});
+  tracker.start('mcp__agent-studio__agent_studio_post_message', 'use-err', {});
   tracker.end('use-err', 'error');
   invocationSpan.end();
 
@@ -160,10 +160,10 @@ test('F153 Phase J AC-J6(c): error result sets span status ERROR + tool.result.s
 
 test('F153 Phase J AC-J3 (砚砚 R1 P3): tool_use span is child of invocation span (parent-child wiring)', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
-  tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'use-parent-check', {});
+  tracker.start('mcp__agent-studio__agent_studio_post_message', 'use-parent-check', {});
   tracker.end('use-parent-check', 'ok');
   invocationSpan.end();
 
@@ -186,11 +186,11 @@ test('F153 Phase J AC-J3 (砚砚 R1 P3): tool_use span is child of invocation sp
 
 test('F153 Phase J AC-J6(d) / AC-J4: endAllOrphans marks unresolved spans as aborted', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
-  tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'use-1', {});
-  tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'use-2', {});
+  tracker.start('mcp__agent-studio__agent_studio_post_message', 'use-1', {});
+  tracker.start('mcp__agent-studio__agent_studio_post_message', 'use-2', {});
   tracker.end('use-1', 'ok');
   // use-2 result never arrives
   tracker.endAllOrphans('aborted');
@@ -204,22 +204,22 @@ test('F153 Phase J AC-J6(d) / AC-J4: endAllOrphans marks unresolved spans as abo
 
 test('F153 Phase J AC-J6(e): Codex mcp: classified as MCP (span emitted, not basic counter)', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'codex');
 
-  tracker.start('mcp:cat-cafe/post_message', 'use-codex', { content: 'hello' });
+  tracker.start('mcp:agent-studio/post_message', 'use-codex', { content: 'hello' });
   tracker.end('use-codex', 'ok');
   invocationSpan.end();
 
   const spans = otelExporter.getFinishedSpans();
   const codexSpan = spans.find((s) => s.attributes['tool.use_id'] === 'use-codex');
   assert.ok(codexSpan, 'mcp: tool MUST emit a child span (KD-40 fix)');
-  assert.equal(codexSpan.name, 'cat_cafe.tool_use mcp:cat-cafe/post_message');
+  assert.equal(codexSpan.name, 'agent_studio.tool_use mcp:agent-studio/post_message');
 });
 
 test('F153 Phase J: basic tool bumps tool.basic_call_count, no child span', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
   tracker.start('Bash', 'use-bash-1', { command: 'ls' });
@@ -228,14 +228,14 @@ test('F153 Phase J: basic tool bumps tool.basic_call_count, no child span', () =
   invocationSpan.end();
 
   const spans = otelExporter.getFinishedSpans();
-  const toolSpans = spans.filter((s) => s.name.startsWith('cat_cafe.tool_use '));
+  const toolSpans = spans.filter((s) => s.name.startsWith('agent_studio.tool_use '));
   assert.equal(toolSpans.length, 0, 'no child spans for basic tools');
   assert.equal(invocationSpan.attributes['tool.basic_call_count'], 3, 'counter bumped 3 times');
 });
 
 test('F153 Phase J: end() no-op for unknown toolUseId (basic tool or unmatched result)', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
   // Never started — end is silent no-op
@@ -244,17 +244,17 @@ test('F153 Phase J: end() no-op for unknown toolUseId (basic tool or unmatched r
   invocationSpan.end();
 
   const spans = otelExporter.getFinishedSpans();
-  const toolSpans = spans.filter((s) => s.name.startsWith('cat_cafe.tool_use '));
+  const toolSpans = spans.filter((s) => s.name.startsWith('agent_studio.tool_use '));
   assert.equal(toolSpans.length, 0, 'no spurious span created');
 });
 
 test('F153 Phase J: duplicate start returns existing span (no double-create)', () => {
   otelExporter.reset();
-  const invocationSpan = otelTracer.startSpan('cat_cafe.invocation');
+  const invocationSpan = otelTracer.startSpan('agent_studio.invocation');
   const tracker = new ToolSpanTracker(invocationSpan, 'opus');
 
-  const span1 = tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'dup', {});
-  const span2 = tracker.start('mcp__cat-cafe__cat_cafe_post_message', 'dup', {});
+  const span1 = tracker.start('mcp__agent-studio__agent_studio_post_message', 'dup', {});
+  const span2 = tracker.start('mcp__agent-studio__agent_studio_post_message', 'dup', {});
   assert.strictEqual(span1, span2, 'duplicate start returns existing span');
   assert.equal(tracker.size(), 1, 'only one span open');
 

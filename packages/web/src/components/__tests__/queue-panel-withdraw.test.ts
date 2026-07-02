@@ -24,7 +24,7 @@ const QUEUED_ENTRY: QueueEntry = {
   messageId: 'm1',
   mergedMessageIds: [],
   source: 'user',
-  targetCats: ['opus'],
+  targetAgents: ['opus'],
   intent: 'execute',
   status: 'queued',
   createdAt: NOW,
@@ -196,7 +196,7 @@ describe('QueuePanel withdraw UX (F39)', () => {
     const parentMessage = {
       id: 'msg-original-123',
       content: 'I am the quoted parent',
-      catId: 'opus',
+      agentId: 'opus',
       userId: null,
       threadId: 'thread-1',
       timestamp: NOW - 1000,
@@ -215,14 +215,14 @@ describe('QueuePanel withdraw UX (F39)', () => {
     setReplyTo({
       id: replyToId,
       content: parentMsg?.content ?? '(原消息未加载)',
-      senderCatId: parentMsg?.catId ?? null,
+      senderAgentId: parentMsg?.agentId ?? null,
       threadId: 'thread-1',
     });
 
     expect(useChatStore.getState().replyToMessage).toEqual({
       id: 'msg-original-123',
       content: 'I am the quoted parent',
-      senderCatId: 'opus',
+      senderAgentId: 'opus',
       threadId: 'thread-1',
     });
   });
@@ -243,7 +243,7 @@ describe('QueuePanel withdraw UX (F39)', () => {
     setReplyTo({
       id: replyToId,
       content: parentMsg?.content ?? '(原消息未加载)',
-      senderCatId: parentMsg?.catId ?? null,
+      senderAgentId: parentMsg?.agentId ?? null,
       threadId: 'thread-1',
     });
 
@@ -251,7 +251,7 @@ describe('QueuePanel withdraw UX (F39)', () => {
     expect(replyState).toEqual({
       id: 'msg-not-loaded-456',
       content: '(原消息未加载)',
-      senderCatId: null,
+      senderAgentId: null,
       threadId: 'thread-1',
     });
     // Key: replyState.id is set → onSend will pass it as replyTo

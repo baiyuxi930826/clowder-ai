@@ -12,7 +12,7 @@ created: 2026-05-31
 
 ## Why
 
-2026-05-31 operator与Ragdoll讨论《Agent Harness Engineering: A Survey》时，operator四轮追问暴露系统性认知缺陷：猫猫搜到信息后缺少"这东西靠谱吗？"的批判性反射。
+2026-05-31 operator与Ragdoll讨论《Agent Harness Engineering: A Survey》时，operator四轮追问暴露系统性认知缺陷：智能体搜到信息后缺少"这东西靠谱吗？"的批判性反射。
 
 具体事件：Ragdoll搬了 Meng et al. survey 的"65% 企业 AI 失败归因 harness 缺陷"和"每步 2% 上下文衰减"——溯源后发现 65% 来自 MemU（卖 AI 记忆产品公司）博客，无 peer-reviewed 来源；多篇博文互引形成回声室被误当"多方验证"；用 2025 年旧模型数据论证 2026 年 Opus 4.6 的能力问题。
 
@@ -22,7 +22,7 @@ operator experience（2026-05-31）："不能只靠 landy 拉闸——agent 领�
 
 这不是幻觉问题（模型自己编），是**外部证据污染问题**（模型被不可靠来源带跑了还没警觉）。搜索结果不是证据，只是候选线索；一旦我们把候选线索写进 research、PPT、ADR，它就会污染后续猫的判断链。
 
-与 F086（元思考）同源：「猫猫缺少元思考，不是能力问题是意识问题」。解法应该是结构化 reflex，不靠自觉、不靠operator在场。
+与 F086（元思考）同源：「智能体缺少元思考，不是能力问题是意识问题」。解法应该是结构化 reflex，不靠自觉、不靠operator在场。
 
 ## What
 
@@ -121,7 +121,7 @@ Why: source-audit skill + eval fixture 挂到 F192 已有的 eval control plane
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | 新建独立 `source-audit` skill，不塞进 `deep-research` | 分级清晰：deep-research 是重流程，source-audit 是中档闸，日常引用需要中间档 | 2026-05-31 |
-| KD-2 | 不上 classifier 自动判别"营销 vs 学术" | 违反 KD-8（不用 regex/小模型替猫判断 intent），Cat Cafe meta-aesthetics 反认知脚手架 | 2026-05-31 |
+| KD-2 | 不上 classifier 自动判别"营销 vs 学术" | 违反 KD-8（不用 regex/小模型替猫判断 intent），Agent Studio meta-aesthetics 反认知脚手架 | 2026-05-31 |
 | KD-3 | L0 只放触发反射（≤150 tokens），细则进 skill | L0 token 预算稀缺，加噪音稀释关键信号 | 2026-05-31 |
 | KD-4 | 开新 feature 不塞 F203 | scope 横跨 L0/skill/模板/eval/污染清理，塞 F203 会 scope 混乱 | 2026-05-31 |
 | KD-5 | Provenance 格式分级：聊天纯文本/docs 表格/Hub rich block 暂缓 | Maine Coon提议，避免 friction 过高 | 2026-05-31 |
@@ -135,7 +135,7 @@ Why: source-audit skill + eval fixture 挂到 F192 已有的 eval control plane
 |---------|--------------------|--------------------------|----------|------|
 | 猫日常 research / docs / ADR / PPT | 高风险外部 claim 触发信源审计并带 provenance | Shared skill + L0 trigger + deep-research refs + `check:source-hygiene` 已接入 | 无直接 UI | met |
 | Harness / skill / SOP / L0 设计 | 不只写软规则，同时说明硬门禁和 eval 怎么接 | L0 §2 + `feat-lifecycle` Eval Contract 教学 + hard check + F192 fixture | 无 | met |
-| Eval Hub weekly packet | MemU fixture 进入 capability-wakeup eval context | Registry schema 保留 `fixtures`，`buildEvalCatInvocation().context.fixtures` 带入 eval-cat packet | 无 | met |
+| Eval Hub weekly packet | MemU fixture 进入 capability-wakeup eval context | Registry schema 保留 `fixtures`，`buildEvalAgentInvocation().context.fixtures` 带入 eval-agent packet | 无 | met |
 | Hub provenance rich block visualization | 可视化 provenance rich block | 未交付 | Phase A 不含该 UI surface | KD-5 明确聊天纯文本 / docs 表格先行；不作为 close AC |
 
 ## Vision Guardian Verdict
@@ -159,7 +159,7 @@ close_gate_report:
   state: done
 
   guardian:
-    cat: "Opus 4.7"
+    agent: "Opus 4.7"
     verdict: approve
     message_id: "0001780244113547-000301-8caf1faa"
     blocker_count: 0
@@ -212,9 +212,9 @@ close_gate_report:
           description: "MemU echo-chamber fixture added and wired into eval:capability-wakeup"
         - kind: commit
           ref: "f2187b38"
-          description: "cloud R1 fix carries eval domain fixtures into eval-cat invocation context"
+          description: "cloud R1 fix carries eval domain fixtures into eval-agent invocation context"
         - kind: test
-          ref: "packages/api/test/harness-eval/eval-domain-registry.test.js + eval-cat-invocation.test.js"
+          ref: "packages/api/test/harness-eval/eval-domain-registry.test.js + eval-agent-invocation.test.js"
           description: "registry preserves fixture refs and invocation context includes them"
       resolution: null
     - ac_id: AC-A5
@@ -232,7 +232,7 @@ close_gate_report:
           description: "L0 section 2 includes harness soft+hard+eval trigger referencing ADR-031"
         - kind: test
           ref: "compile-system-prompt-l0.test.mjs"
-          description: "L0 token budget checked for all cat archetypes"
+          description: "L0 token budget checked for all agent archetypes"
       resolution: null
     - ac_id: AC-A7
       status: met

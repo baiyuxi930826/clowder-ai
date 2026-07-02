@@ -2,14 +2,14 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MobileStatusSheet } from '@/components/MobileStatusSheet';
-import type { CatStatus, IntentMode } from '@/components/status-helpers';
-import type { CatInvocationInfo } from '@/stores/chatStore';
+import type { AgentStatus, IntentMode } from '@/components/status-helpers';
+import type { AgentInvocationInfo } from '@/stores/chatStore';
 import { useChatStore } from '@/stores/chatStore';
 
 const TEST_CATS = [
   {
     id: 'opus',
-    displayName: '布偶猫',
+    displayName: 'Lead Architect',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['@opus'],
     clientId: 'anthropic',
@@ -20,7 +20,7 @@ const TEST_CATS = [
   },
   {
     id: 'codex',
-    displayName: '缅因猫',
+    displayName: 'Code Reviewer',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
     mentionPatterns: ['@codex'],
     clientId: 'openai',
@@ -31,15 +31,15 @@ const TEST_CATS = [
   },
 ];
 
-vi.mock('@/hooks/useCatData', () => ({
-  formatCatName: (cat: { displayName: string; variantLabel?: string }) =>
-    cat.variantLabel ? `${cat.displayName}（${cat.variantLabel}）` : cat.displayName,
-  useCatData: () => ({
-    cats: TEST_CATS,
+vi.mock('@/hooks/useAgentData', () => ({
+  formatAgentName: (agent: { displayName: string; variantLabel?: string }) =>
+    agent.variantLabel ? `${agent.displayName}（${agent.variantLabel}）` : agent.displayName,
+  useAgentData: () => ({
+    agents: TEST_CATS,
     isLoading: false,
     hasFetched: true,
-    getCatById: (id: string) => TEST_CATS.find((cat) => cat.id === id),
-    getCatsByBreed: () => new Map(),
+    getAgentById: (id: string) => TEST_CATS.find((agent) => agent.id === id),
+    getAgentsByRole: () => new Map(),
     refresh: async () => TEST_CATS,
   }),
 }));
@@ -52,9 +52,9 @@ describe('MobileStatusSheet', () => {
     open: false,
     onClose: () => {},
     intentMode: null as IntentMode,
-    targetCats: [] as string[],
-    catStatuses: {} as Record<string, CatStatus>,
-    catInvocations: {} as Record<string, CatInvocationInfo>,
+    targetAgents: [] as string[],
+    agentStatuses: {} as Record<string, AgentStatus>,
+    agentInvocations: {} as Record<string, AgentInvocationInfo>,
     threadId: 'thread-1',
     messageSummary: { total: 10, assistant: 5, system: 2, evidence: 1, followup: 0 },
   };
@@ -108,31 +108,31 @@ describe('MobileStatusSheet', () => {
     expect(container.textContent).toContain('10');
   });
 
-  it('displays cat names when targetCats are set', () => {
+  it('displays agent names when targetAgents are set', () => {
     const props = {
       ...baseProps,
       open: true,
-      targetCats: ['opus', 'codex'],
-      catStatuses: { opus: 'pending' as CatStatus, codex: 'streaming' as CatStatus },
+      targetAgents: ['opus', 'codex'],
+      agentStatuses: { opus: 'pending' as AgentStatus, codex: 'streaming' as AgentStatus },
     };
     act(() => {
       root.render(React.createElement(MobileStatusSheet, props));
     });
-    expect(container.textContent).toContain('布偶猫');
-    expect(container.textContent).toContain('缅因猫');
+    expect(container.textContent).toContain('Lead Architect');
+    expect(container.textContent).toContain('Code Reviewer');
   });
 
-  it('AC-Z15 R7: ideate mode preserves targetCats UNION on mobile sheet (cloud Codex P2)', () => {
-    // Cloud Codex P2: MobileStatusSheet 没把 intentMode 传给 deriveActiveCats，
-    // ideate 多猫场景 cat 完成清 slot 后卡片消失，跨 panel coherence 规失。
+  it('AC-Z15 R7: ideate mode preserves targetAgents UNION on mobile sheet (cloud Codex P2)', () => {
+    // Cloud Codex P2: MobileStatusSheet 没把 intentMode 传给 deriveActiveAgents，
+    // ideate 多角色场景 agent 完成清 slot 后卡片消失，跨 panel coherence 规失。
     const props = {
       ...baseProps,
       open: true,
       intentMode: 'ideate' as IntentMode,
-      targetCats: ['opus', 'codex'],
-      catStatuses: { opus: 'streaming' as CatStatus, codex: 'done' as CatStatus },
+      targetAgents: ['opus', 'codex'],
+      agentStatuses: { opus: 'streaming' as AgentStatus, codex: 'done' as AgentStatus },
       activeInvocations: {
-        'inv-opus-1': { catId: 'opus', mode: 'ideate' },
+        'inv-opus-1': { agentId: 'opus', mode: 'ideate' },
         // codex slot 已清，ideate UNION 应保留卡片
       },
       hasActiveInvocation: true,
@@ -142,20 +142,20 @@ describe('MobileStatusSheet', () => {
       root.render(React.createElement(MobileStatusSheet, props));
     });
 
-    // GREEN after R7: ideate UNION → 两只猫都在
+    // GREEN after R7: ideate UNION → 两个角色都在
     // RED before R7: slot-first → 只剩 opus
-    expect(container.textContent).toContain('布偶猫');
-    expect(container.textContent).toContain('缅因猫');
+    expect(container.textContent).toContain('Lead Architect');
+    expect(container.textContent).toContain('Code Reviewer');
   });
 
-  it('prefers activeInvocations over stale targetCats when provided', () => {
+  it('prefers activeInvocations over stale targetAgents when provided', () => {
     const props = {
       ...baseProps,
       open: true,
-      targetCats: ['codex'],
-      catStatuses: { codex: 'pending' as CatStatus, dare: 'streaming' as CatStatus },
+      targetAgents: ['codex'],
+      agentStatuses: { codex: 'pending' as AgentStatus, dare: 'streaming' as AgentStatus },
       activeInvocations: {
-        'inv-dare-1': { catId: 'dare', mode: 'execute' },
+        'inv-dare-1': { agentId: 'dare', mode: 'execute' },
       },
       hasActiveInvocation: true,
     };
@@ -165,7 +165,7 @@ describe('MobileStatusSheet', () => {
     });
 
     expect(container.textContent).toContain('dare');
-    expect(container.textContent).not.toContain('缅因猫');
+    expect(container.textContent).not.toContain('Code Reviewer');
   });
 
   it('shows close button that calls onClose', () => {
@@ -192,9 +192,9 @@ describe('MobileStatusSheet', () => {
     const props = {
       ...baseProps,
       open: true,
-      targetCats: [],
-      catStatuses: { codex: 'done' as CatStatus },
-      catInvocations: {
+      targetAgents: [],
+      agentStatuses: { codex: 'done' as AgentStatus },
+      agentInvocations: {
         codex: {
           startedAt: Date.now() - 1000,
           taskProgress: {
@@ -208,19 +208,19 @@ describe('MobileStatusSheet', () => {
     act(() => {
       root.render(React.createElement(MobileStatusSheet, props));
     });
-    expect(container.textContent).toContain('猫猫状态');
+    expect(container.textContent).toContain('角色状态');
     expect(container.textContent).not.toContain('当前调用');
   });
 
-  it('shows cats that only exist in activeInvocations on mobile', () => {
+  it('shows agents that only exist in activeInvocations on mobile', () => {
     const props = {
       ...baseProps,
       open: true,
-      targetCats: ['opus'],
-      catStatuses: { opus: 'streaming' as CatStatus, codex: 'pending' as CatStatus },
+      targetAgents: ['opus'],
+      agentStatuses: { opus: 'streaming' as AgentStatus, codex: 'pending' as AgentStatus },
       activeInvocations: {
-        'inv-main': { catId: 'opus', mode: 'ideate' },
-        'inv-main-codex': { catId: 'codex', mode: 'ideate' },
+        'inv-main': { agentId: 'opus', mode: 'ideate' },
+        'inv-main-codex': { agentId: 'codex', mode: 'ideate' },
       },
       hasActiveInvocation: true,
     };
@@ -230,7 +230,7 @@ describe('MobileStatusSheet', () => {
     });
 
     expect(container.textContent).toContain('当前调用');
-    expect(container.textContent).toContain('布偶猫');
-    expect(container.textContent).toContain('缅因猫');
+    expect(container.textContent).toContain('Lead Architect');
+    expect(container.textContent).toContain('Code Reviewer');
   });
 });

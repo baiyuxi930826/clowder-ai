@@ -23,10 +23,10 @@ created: 2026-02-27
 | **Gemini** | `message/assistant`, `tool_use`, `init`, `result/error` | （暂不在本 Feature 范围，Gemini CLI 事件较少） |
 
 **operator痛点**：
-1. 猫猫在想什么？前端看不到 thinking
-2. 猫猫的计划进度？只能从自然语言硬抽，很脆弱
+1. 智能体在想什么？前端看不到 thinking
+2. 智能体的计划进度？只能从自然语言硬抽，很脆弱
 3. 出错了为什么？只显示笼统的 "error"，不知道是超 turn、超预算还是运行时异常
-4. 多猫并行时，不知道每只猫做到哪了
+4. 多猫并行时，不知道每个智能体做到哪了
 5. token 消耗只在调用结束后才能看到，没有实时感知
 
 ## What
@@ -183,7 +183,7 @@ Claude TodoWrite tool_use → extractTaskProgress() → system_info WS → Right
 |------|----------|------|------|
 | 本地 R1 | Maine Coon/Codex | P0(auth)+P1(persistence)+P2(ghost) → 修复 | 2026-02-27 |
 | 本地 R2 | Maine Coon/Codex | 通过，建议"重启项目"→"浏览器刷新/页面重载" | 2026-02-27 |
-| 云端 R1 | Codex (GitHub) | 1P1 (targetCats 未恢复) → 修复 | 2026-02-28 |
+| 云端 R1 | Codex (GitHub) | 1P1 (targetAgents 未恢复) → 修复 | 2026-02-28 |
 | 云端 R2 | Codex (GitHub) | 1P2 (HTTP race 覆盖 WS 状态) → 修复 | 2026-02-28 |
 | 云端 R3 | Codex (GitHub) | 2P2 (cache 泄漏 + 空 progress 恢复) → 修复 | 2026-02-28 |
 | 云端 R4 | Codex (GitHub) | 2P2 (background thinking + error label) → 修复 | 2026-02-28 |
@@ -245,7 +245,7 @@ Claude TodoWrite tool_use → extractTaskProgress() → system_info WS → Right
 **operator痛点**：CLI 进程被杀/异常退出时，计划（todo/checklist）仍有价值，需要可恢复展示，并提供“已中断（上次进度）+ 一键继续（新 invocation）”。
 
 **处置（实现中）**：
-- 将 task progress 从 module-level cache 升级为 **Redis-backed snapshots**（按 `(threadId, catId)` 存储，带 TTL）
+- 将 task progress 从 module-level cache 升级为 **Redis-backed snapshots**（按 `(threadId, agentId)` 存储，带 TTL）
 - 快照包含：`tasks[]`、`status(running/completed/interrupted)`、`updatedAt`、`lastInvocationId?`、`interruptReason?`
 - 右侧看板在 `interrupted` 时展示 `继续` 按钮（带确认弹窗），点击后发送一条**可见**的 `🔁` 消息（包含上次 checklist，上下文清晰可审计），触发新的 invocation（不尝试恢复死进程）
 

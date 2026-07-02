@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
 import { getUserId } from '@/utils/userId';
@@ -18,12 +18,12 @@ export function isCommandInvocation(input: string, command: string): boolean {
 
 /** Format ConfigSnapshot into readable multi-line text for /config display */
 function formatConfigForDisplay(config: ConfigSnapshot): string {
-  const lines: string[] = ['[配置] Clowder AI 运行配置', ''];
+  const lines: string[] = ['[配置] Baiyuxi Agent Studio 运行配置', ''];
 
-  // Per-cat budgets first (the actual limits used)
-  if (config.perCatBudgets) {
-    lines.push('Per-Cat 上下文预算');
-    for (const [catId, budget] of Object.entries(config.perCatBudgets)) {
+  // Per-agent budgets first (the actual limits used)
+  if (config.perAgentBudgets) {
+    lines.push('Per-Agent 上下文预算');
+    for (const [agentId, budget] of Object.entries(config.perAgentBudgets)) {
       const b = budget as {
         maxPromptTokens: number;
         maxContextTokens: number;
@@ -31,7 +31,7 @@ function formatConfigForDisplay(config: ConfigSnapshot): string {
         maxContentLengthPerMsg: number;
       };
       lines.push(
-        `  ${catId}: prompt ${(b.maxPromptTokens / 1000).toFixed(0)}k, context ${(b.maxContextTokens / 1000).toFixed(0)}k, ${b.maxMessages} msgs, ${b.maxContentLengthPerMsg}/msg`,
+        `  ${agentId}: prompt ${(b.maxPromptTokens / 1000).toFixed(0)}k, context ${(b.maxContextTokens / 1000).toFixed(0)}k, ${b.maxMessages} msgs, ${b.maxContentLengthPerMsg}/msg`,
       );
     }
     lines.push('');
@@ -39,7 +39,7 @@ function formatConfigForDisplay(config: ConfigSnapshot): string {
 
   // Legacy context section (deprecated)
   if (config.context) {
-    lines.push('上下文默认值 (deprecated, see per-cat)');
+    lines.push('上下文默认值 (deprecated, see per-agent)');
     lines.push(`  历史条数: ${config.context.maxMessages}`);
     lines.push(`  每条截断: ${config.context.maxContentLength} 字符`);
     lines.push(`  总上下文: ${config.context.maxTotalChars} 字符`);
@@ -81,17 +81,17 @@ function formatConfigForDisplay(config: ConfigSnapshot): string {
     lines.push('');
   }
 
-  if (config.cats) {
-    lines.push('猫猫配置');
-    for (const [id, cat] of Object.entries(config.cats)) {
-      const c = cat as { displayName: string; clientId: string; model: string; mcpSupport: boolean };
+  if (config.agents) {
+    lines.push('开发角色配置');
+    for (const [id, agent] of Object.entries(config.agents)) {
+      const c = agent as { displayName: string; clientId: string; model: string; mcpSupport: boolean };
       lines.push(`  ${c.displayName} (${id}): ${c.clientId}/${c.model} ${c.mcpSupport ? '[MCP]' : ''}`);
     }
     lines.push('');
   }
 
   if (config.a2a) {
-    lines.push('A2A 猫猫互调');
+    lines.push('A2A 开发角色协作');
     lines.push(`  启用: ${config.a2a.enabled ? '是' : '否'}`);
     lines.push(`  最大深度: ${config.a2a.maxDepth}`);
     lines.push('');
@@ -127,29 +127,29 @@ function formatConfigForDisplay(config: ConfigSnapshot): string {
 export function useChatCommands() {
   const router = useRouter();
   const { addMessage } = useChatStore();
-  const { cats } = useCatData();
+  const { agents } = useAgentData();
 
-  // Build dynamic mention pattern → catId resolver from cat data
+  // Build dynamic mention pattern → agentId resolver from agent data
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const _mentionResolver = useMemo(() => {
-    const patternToCatId = new Map<string, string>();
-    for (const cat of cats) {
-      for (const pattern of cat.mentionPatterns) {
+    const patternToAgentId = new Map<string, string>();
+    for (const agent of agents) {
+      for (const pattern of agent.mentionPatterns) {
         // Strip leading @ for matching
         const text = pattern.startsWith('@') ? pattern.slice(1) : pattern;
-        patternToCatId.set(text.toLowerCase(), cat.id);
+        patternToAgentId.set(text.toLowerCase(), agent.id);
       }
-      // Also match by catId directly
-      patternToCatId.set(cat.id.toLowerCase(), cat.id);
+      // Also match by agentId directly
+      patternToAgentId.set(agent.id.toLowerCase(), agent.id);
     }
     // Build regex from all patterns
-    const allPatterns = [...patternToCatId.keys()].sort((a, b) => b.length - a.length); // longest first
+    const allPatterns = [...patternToAgentId.keys()].sort((a, b) => b.length - a.length); // longest first
     const regex =
       allPatterns.length > 0
         ? new RegExp(`@(${allPatterns.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')
         : /@(opus|codex|gemini|dare|dare-agent)/gi; // fallback
-    return { regex, resolve: (name: string) => patternToCatId.get(name.toLowerCase()) };
-  }, [cats]);
+    return { regex, resolve: (name: string) => patternToAgentId.get(name.toLowerCase()) };
+  }, [agents]);
 
   const processCommand = useCallback(
     async (input: string, overrideThreadId?: string): Promise<boolean> => {
@@ -510,7 +510,7 @@ export function useChatCommands() {
             id: `err-${Date.now()}`,
             type: 'system',
             variant: 'info',
-            content: '用法: /reflect <问题>\n例: /reflect 为什么我们选择 per-cat budgets？',
+            content: '用法: /reflect <问题>\n例: /reflect 为什么我们选择 per-agent budgets？',
             timestamp: Date.now(),
           });
           return true;

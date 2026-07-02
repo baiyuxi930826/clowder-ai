@@ -8,12 +8,12 @@
 
 import { type ChildProcess, exec, execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { builtinAccountIdForClient, type ClientId, protocolForClient } from '@cat-cafe/shared';
+import { builtinAccountIdForClient, type ClientId, protocolForClient } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { resolveByAccountRef } from '../config/account-resolver.js';
-import { detectAvailableClients } from '../domains/cats/services/first-run-quest/client-detection.js';
-import type { FirstRunQuestStateV1, IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { detectAvailableClients } from '../domains/agents/services/first-run-quest/client-detection.js';
+import type { FirstRunQuestStateV1, IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveActiveProjectRoot } from '../utils/active-project-root.js';
 import { resolveCliCommand } from '../utils/cli-resolve.js';
 import { resolveWindowsSpawnPlan } from '../utils/cli-spawn-win.js';
@@ -26,8 +26,8 @@ interface FirstRunQuestRoutesOptions {
 }
 
 const createQuestSchema = z.object({
-  firstCatId: z.string().min(1).optional(),
-  firstCatName: z.string().min(1).optional(),
+  firstAgentId: z.string().min(1).optional(),
+  firstAgentName: z.string().min(1).optional(),
 });
 
 const connectivityTestSchema = z.object({
@@ -361,10 +361,10 @@ export const firstRunQuestRoutes: FastifyPluginAsync<FirstRunQuestRoutesOptions>
     const thread = await threadStore.create(userId, '新手教程');
     const initialState: FirstRunQuestStateV1 = {
       v: 1,
-      phase: 'quest-2-cat-intro',
+      phase: 'quest-2-agent-intro',
       startedAt: Date.now(),
-      firstCatId: parsed.data.firstCatId,
-      firstCatName: parsed.data.firstCatName,
+      firstAgentId: parsed.data.firstAgentId,
+      firstAgentName: parsed.data.firstAgentName,
     };
     await threadStore.updateFirstRunQuestState(thread.id, initialState);
 
@@ -455,7 +455,7 @@ function buildProbeEnv(clientId: string, apiKey: string, baseUrl?: string): Reco
       break;
     case 'kimi':
       env.MOONSHOT_API_KEY = apiKey;
-      if (baseUrl) env.CAT_CAFE_KIMI_BASE_URL = baseUrl;
+      if (baseUrl) env.AGENT_STUDIO_KIMI_BASE_URL = baseUrl;
       break;
     default:
       env.API_KEY = apiKey;

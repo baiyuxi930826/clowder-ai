@@ -3,7 +3,7 @@
  *
  * Episode is the evaluation unit: a bounded task lifecycle with
  * attached signals (A1 world truth, A2 interaction decisions, proxy).
- * Verdict is filled by eval cat, not by the system.
+ * Verdict is filled by eval agent, not by the system.
  *
  * Design source: docs/discussions/2026-06-03-eval-task-outcome-plan.md
  */
@@ -46,7 +46,7 @@ const permissionCancelRecordSchema = z.object({
   paramsSummary: z.string().optional(),
   reason: z.enum(CANCEL_REASONS),
   timestamp: z.string().min(1),
-  catId: z.string().min(1),
+  agentId: z.string().min(1),
   threadId: z.string().min(1),
   sessionId: z.string().optional(),
 });
@@ -60,7 +60,7 @@ const magicWordRecordSchema = z.object({
   word: z.string().min(1),
   timestamp: z.string().min(1),
   threadId: z.string().min(1),
-  catId: z.string().min(1),
+  agentId: z.string().min(1),
   precedingMessageSummary: z.string().optional(),
   followingMessageSummary: z.string().optional(),
 });
@@ -79,12 +79,12 @@ const magicWordRefRecordSchema = z.object({
   word: z.string().min(1),
   timestamp: z.string().min(1),
   threadId: z.string().min(1),
-  catId: z.string().min(1),
+  agentId: z.string().min(1),
 });
 
 export type MagicWordRefRecord = z.infer<typeof magicWordRefRecordSchema>;
 
-// ---- A2 Proposal Reject (user rejected a cat's proposal — F128 thread / F225 handoff) ----
+// ---- A2 Proposal Reject (user rejected a agent's proposal — F128 thread / F225 handoff) ----
 
 export const PROPOSAL_REJECT_TYPES = ['thread', 'session_handoff'] as const;
 
@@ -94,7 +94,7 @@ const proposalRejectRecordSchema = z.object({
   type: z.literal('proposal_reject'),
   proposalId: z.string().min(1),
   proposalType: z.enum(PROPOSAL_REJECT_TYPES),
-  catId: z.string().min(1),
+  agentId: z.string().min(1),
   threadId: z.string().min(1),
   proposalTitle: z.string().optional(),
   rejectionReason: z.string().optional(),
@@ -137,7 +137,7 @@ export const TERMINAL_DONE_STATES = ['completed', 'abandoned', 'escalated_cvo', 
 
 const taskOutcomeEpisodeSchema = z.object({
   episodeId: z.string().min(1),
-  trigger: z.enum(['user_ask', 'task_created', 'cat_initiated']),
+  trigger: z.enum(['user_ask', 'task_created', 'agent_initiated']),
   threadId: z.string().min(1),
   participants: z.array(z.string().min(1)).default([]),
   artifacts: z.array(z.string().min(1)).default([]),

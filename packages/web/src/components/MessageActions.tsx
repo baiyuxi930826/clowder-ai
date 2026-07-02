@@ -36,8 +36,8 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
   const [dialog, setDialog] = useState<DialogState>({ type: 'none' });
   const removeThreadMessage = useChatStore((s) => s.removeThreadMessage);
 
-  const isUser = message.type === 'user' && !message.catId;
-  const isAssistant = message.type === 'assistant' || (message.type === 'user' && !!message.catId);
+  const isUser = message.type === 'user' && !message.agentId;
+  const isAssistant = message.type === 'assistant' || (message.type === 'user' && !!message.agentId);
   const canAct = (isUser || isAssistant) && !message.isStreaming;
   // #699: Reply is available on all message types (not just user/assistant)
   const canReply = !message.isStreaming;
@@ -168,7 +168,7 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
 
       {canReply && (
         <div
-          className={`opacity-0 group-hover:opacity-100 absolute ${toolbarPositionClass} z-10 flex gap-0.5 transition-opacity bg-cafe-surface/90 rounded-lg shadow-sm border border-cafe px-1 py-0.5`}
+          className={`opacity-0 group-hover:opacity-100 absolute ${toolbarPositionClass} z-10 flex gap-0.5 transition-opacity bg-studio-surface/90 rounded-lg shadow-sm border border-studio px-1 py-0.5`}
         >
           {/* #699: Reply (quote) button — available for all message types */}
           <button
@@ -176,11 +176,11 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
               useChatStore.getState().setReplyTo({
                 id: message.id,
                 content: message.content,
-                senderCatId: message.catId ?? null,
+                senderAgentId: message.agentId ?? null,
                 threadId,
               });
             }}
-            className="p-1 rounded hover:bg-cafe-surface-elevated text-cafe-muted hover:text-cafe-primary transition-colors"
+            className="p-1 rounded hover:bg-studio-surface-elevated text-studio-muted hover:text-studio-primary transition-colors"
             title="引用回复"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -196,7 +196,7 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
             <>
               <button
                 onClick={handleSoftDelete}
-                className="p-1 rounded hover:bg-cafe-surface-elevated text-cafe-muted hover:text-conn-red-text transition-colors"
+                className="p-1 rounded hover:bg-studio-surface-elevated text-studio-muted hover:text-conn-red-text transition-colors"
                 title="删除"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -210,7 +210,7 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
               </button>
               <button
                 onClick={handleBranchDirect}
-                className="p-1 rounded hover:bg-cafe-surface-elevated text-cafe-muted hover:text-conn-green-text transition-colors"
+                className="p-1 rounded hover:bg-studio-surface-elevated text-studio-muted hover:text-conn-green-text transition-colors"
                 title="从这里分支"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -225,7 +225,7 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
               {isUser && (
                 <button
                   onClick={handleEdit}
-                  className="p-1 rounded hover:bg-cafe-surface-elevated text-cafe-muted hover:text-conn-blue-text transition-colors"
+                  className="p-1 rounded hover:bg-studio-surface-elevated text-studio-muted hover:text-conn-blue-text transition-colors"
                   title="编辑 (创建分支)"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -240,7 +240,7 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
               )}
               <button
                 onClick={handleHardDelete}
-                className="p-1 rounded hover:bg-cafe-surface-elevated text-cafe-muted hover:text-conn-red-text transition-colors"
+                className="p-1 rounded hover:bg-studio-surface-elevated text-studio-muted hover:text-conn-red-text transition-colors"
                 title="永久删除"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -288,26 +288,26 @@ export function MessageActions({ message, threadId, children }: MessageActionsPr
           onClick={close}
         >
           <div
-            className="bg-cafe-surface rounded-xl shadow-xl p-6 max-w-lg w-full mx-4"
+            className="bg-studio-surface rounded-xl shadow-xl p-6 max-w-lg w-full mx-4"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-semibold mb-2">编辑消息</h3>
             <textarea
               value={dialog.editedContent}
               onChange={(e) => setDialog({ ...dialog, editedContent: e.target.value })}
-              className="w-full border border-cafe rounded-lg px-3 py-2 text-sm mb-4 h-32 resize-y focus:outline-none focus:ring-2 focus:ring-[var(--semantic-info)]"
+              className="w-full border border-studio rounded-lg px-3 py-2 text-sm mb-4 h-32 resize-y focus:outline-none focus:ring-2 focus:ring-[var(--semantic-info)]"
             />
             <div className="flex justify-end gap-2">
               <button
                 onClick={close}
-                className="px-4 py-2 text-sm text-cafe-secondary hover:bg-cafe-surface-elevated rounded-lg"
+                className="px-4 py-2 text-sm text-studio-secondary hover:bg-studio-surface-elevated rounded-lg"
               >
                 取消
               </button>
               <button
                 onClick={handleBranchConfirm}
                 disabled={!dialog.editedContent.trim()}
-                className="px-4 py-2 text-sm text-[var(--cafe-surface)] bg-conn-blue-text hover:bg-conn-blue-hover rounded-lg disabled:opacity-40"
+                className="px-4 py-2 text-sm text-[var(--studio-surface)] bg-conn-blue-text hover:bg-conn-blue-hover rounded-lg disabled:opacity-40"
               >
                 保存
               </button>

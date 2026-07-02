@@ -1,21 +1,21 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { CatHeroCard, MiniRanked } from '@/components/leaderboard-cards';
-import { SillyCatsList } from '@/components/leaderboard-phase-bc';
+import { AgentHeroCard, MiniRanked } from '@/components/leaderboard-cards';
+import { SillyAgentsList } from '@/components/leaderboard-phase-bc';
 
-vi.mock('@/components/CatAvatar', () => ({
-  CatAvatar: ({ catId, size }: { catId: string; size?: number }) =>
-    React.createElement('span', { 'data-testid': `cat-avatar-${catId}-${size ?? 32}` }, catId),
+vi.mock('@/components/AgentAvatar', () => ({
+  AgentAvatar: ({ agentId, size }: { agentId: string; size?: number }) =>
+    React.createElement('span', { 'data-testid': `agent-avatar-${agentId}-${size ?? 32}` }, agentId),
 }));
 
 describe('F075 leaderboard avatar pipeline', () => {
-  it('uses shared CatAvatar pipeline for hero cards', () => {
+  it('uses shared AgentAvatar pipeline for hero cards', () => {
     const html = renderToStaticMarkup(
-      React.createElement(CatHeroCard, {
-        cat: {
-          catId: 'gpt52',
-          displayName: '缅因猫',
+      React.createElement(AgentHeroCard, {
+        agent: {
+          agentId: 'gpt52',
+          displayName: 'Code Reviewer',
           count: 829,
           rank: 3,
         },
@@ -23,17 +23,17 @@ describe('F075 leaderboard avatar pipeline', () => {
       }),
     );
 
-    expect(html).toContain('cat-avatar-gpt52-72');
+    expect(html).toContain('agent-avatar-gpt52-72');
     expect(html).not.toContain('opus-kawaii');
   });
 
-  it('uses shared CatAvatar pipeline for compact mention and silly lists', () => {
+  it('uses shared AgentAvatar pipeline for compact mention and silly lists', () => {
     const miniHtml = renderToStaticMarkup(
       React.createElement(MiniRanked, {
         items: [
           {
-            catId: 'gpt52',
-            displayName: '缅因猫',
+            agentId: 'gpt52',
+            displayName: 'Code Reviewer',
             count: 3,
             rank: 1,
           },
@@ -43,11 +43,11 @@ describe('F075 leaderboard avatar pipeline', () => {
     );
 
     const sillyHtml = renderToStaticMarkup(
-      React.createElement(SillyCatsList, {
+      React.createElement(SillyAgentsList, {
         entries: [
           {
-            catId: 'gpt52',
-            displayName: '缅因猫',
+            agentId: 'gpt52',
+            displayName: 'Code Reviewer',
             label: '社死王',
             description: '被co-creator吐槽',
             count: 2,
@@ -56,8 +56,8 @@ describe('F075 leaderboard avatar pipeline', () => {
       }),
     );
 
-    expect(miniHtml).toContain('cat-avatar-gpt52-24');
-    expect(sillyHtml).toContain('cat-avatar-gpt52-24');
+    expect(miniHtml).toContain('agent-avatar-gpt52-24');
+    expect(sillyHtml).toContain('agent-avatar-gpt52-24');
     expect(miniHtml).not.toContain('opus-kawaii');
     expect(sillyHtml).not.toContain('opus-kawaii');
   });

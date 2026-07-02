@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 const { isEligibleReplyParent, canQuoteInPublicReply, resolveVisibleReplyParent } = await import(
-  '../dist/domains/cats/services/stores/visibility.js'
+  '../dist/domains/agents/services/stores/visibility.js'
 );
 
 /** Helper: minimal StoredMessage-like object */
@@ -17,7 +17,7 @@ function mockMsg(overrides) {
     id: `msg-${Math.random().toString(36).slice(2, 8)}`,
     threadId: 'thread-1',
     userId: 'user-1',
-    catId: null,
+    agentId: null,
     content: 'test',
     mentions: [],
     timestamp: Date.now(),
@@ -25,7 +25,7 @@ function mockMsg(overrides) {
   };
 }
 
-const catViewer = { type: 'cat', catId: 'opus' };
+const catViewer = { type: 'agent', agentId: 'opus' };
 const defaultOpts = { threadId: 'thread-1', viewer: catViewer };
 
 describe('#699: isEligibleReplyParent', () => {
@@ -55,7 +55,7 @@ describe('#699: isEligibleReplyParent', () => {
   });
 
   test('rejects system-user parent', () => {
-    const parent = mockMsg({ userId: 'system', catId: null });
+    const parent = mockMsg({ userId: 'system', agentId: null });
     assert.ok(!isEligibleReplyParent(parent, defaultOpts));
   });
 
@@ -69,7 +69,7 @@ describe('#699: isEligibleReplyParent', () => {
     assert.ok(!isEligibleReplyParent(parent, defaultOpts));
   });
 
-  test('rejects unrevealed whisper invisible to viewer cat', () => {
+  test('rejects unrevealed whisper invisible to viewer agent', () => {
     const parent = mockMsg({
       visibility: 'whisper',
       whisperTo: ['codex'], // opus is NOT a recipient
@@ -77,7 +77,7 @@ describe('#699: isEligibleReplyParent', () => {
     assert.ok(!isEligibleReplyParent(parent, defaultOpts));
   });
 
-  test('accepts whisper visible to viewer cat', () => {
+  test('accepts whisper visible to viewer agent', () => {
     const parent = mockMsg({
       visibility: 'whisper',
       whisperTo: ['opus'], // opus IS a recipient
@@ -94,13 +94,13 @@ describe('#699: isEligibleReplyParent', () => {
     assert.ok(isEligibleReplyParent(parent, defaultOpts));
   });
 
-  test('rejects other-cat stream message when hideOtherCatStreams=true', () => {
-    const parent = mockMsg({ catId: 'codex', origin: 'stream' });
+  test('rejects other-agent stream message when hideOtherCatStreams=true', () => {
+    const parent = mockMsg({ agentId: 'codex', origin: 'stream' });
     assert.ok(!isEligibleReplyParent(parent, { ...defaultOpts, hideOtherCatStreams: true }));
   });
 
-  test('accepts other-cat stream message when hideOtherCatStreams=false', () => {
-    const parent = mockMsg({ catId: 'codex', origin: 'stream' });
+  test('accepts other-agent stream message when hideOtherCatStreams=false', () => {
+    const parent = mockMsg({ agentId: 'codex', origin: 'stream' });
     assert.ok(isEligibleReplyParent(parent, { ...defaultOpts, hideOtherCatStreams: false }));
   });
 
@@ -158,7 +158,7 @@ describe('#699: resolveVisibleReplyParent (atomic resolver)', () => {
   });
 
   test('returns null for ineligible parent (system user)', async () => {
-    const parent = mockMsg({ id: 'p-sys', userId: 'system', catId: null });
+    const parent = mockMsg({ id: 'p-sys', userId: 'system', agentId: null });
     const store = mockStore([parent]);
     const result = await resolveVisibleReplyParent(store, 'p-sys', defaultOpts);
     assert.equal(result, null);

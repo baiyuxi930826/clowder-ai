@@ -2,8 +2,8 @@
  * F194 Phase Z — namespace-aware canonical read model RED tests.
  *
  * 砚砚 R1 拍板（2026-05-09）+ R1 P1 三条修正：
- *   - parent recordStore invocation（routes/messages.ts:695 创建，整条 multi-cat 链共享）
- *   - per-cat-turn registry invocation（invoke-single-cat.ts:300 创建，drafts 用它做 invocationId）
+ *   - parent recordStore invocation（routes/messages.ts:695 创建，整条 multi-agent 链共享）
+ *   - per-agent-turn registry invocation（invoke-single-agent.ts:300 创建，drafts 用它做 invocationId）
  *   - 两个 namespace 不能合并 stamping（A 风险大），不能 hotfix rule（C 治标）
  *   - helper 走结构化 dep：getTurnInvocation + getLatestTurnInvocationId
  *
@@ -14,7 +14,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { getThreadLiveInvocations } from '../dist/domains/cats/services/agents/invocation/getThreadLiveInvocations.js';
+import { getThreadLiveInvocations } from '../dist/domains/agents/services/agents/invocation/getThreadLiveInvocations.js';
 
 const THREAD_ID = 'thread-z';
 const USER_ID = 'user-z';
@@ -26,7 +26,7 @@ function makeRecord(overrides = {}) {
     threadId: overrides.threadId ?? THREAD_ID,
     userId: overrides.userId ?? USER_ID,
     userMessageId: overrides.userMessageId ?? 'msg-1',
-    targetCats: overrides.targetCats ?? ['opus'],
+    targetAgents: overrides.targetAgents ?? ['opus'],
     intent: overrides.intent ?? 'execute',
     status: overrides.status ?? 'running',
     idempotencyKey: overrides.idempotencyKey ?? 'idem-z',
@@ -42,7 +42,7 @@ function makeDraft(overrides = {}) {
     userId: overrides.userId ?? USER_ID,
     threadId: overrides.threadId ?? THREAD_ID,
     invocationId: overrides.invocationId ?? 'child-1',
-    catId: overrides.catId ?? 'opus',
+    agentId: overrides.agentId ?? 'opus',
     content: overrides.content ?? 'streaming...',
     createdAt: overrides.createdAt ?? updatedAt,
     updatedAt,
@@ -53,11 +53,11 @@ function makeDraft(overrides = {}) {
  * @param {object} opts
  * @param {Array} [opts.records] - parent records (recordStore namespace)
  * @param {Array} [opts.drafts] - drafts with child registry invocationId
- * @param {Array} [opts.slots] - tracker slots {catId, startedAt}
- * @param {Record<string, string>} [opts.trackerUserIds] - {catId: userId}
- * @param {Record<string, {parentInvocationId?: string, threadId: string, catId: string, createdAt: number}>} [opts.turnInvocations]
- *        - registry namespace: child invocationId → {parentInvocationId, threadId, catId, createdAt}
- * @param {Record<string, string>} [opts.latestTurnByCat] - {`${threadId}:${catId}`: latestChildInvocationId}
+ * @param {Array} [opts.slots] - tracker slots {agentId, startedAt}
+ * @param {Record<string, string>} [opts.trackerUserIds] - {agentId: userId}
+ * @param {Record<string, {parentInvocationId?: string, threadId: string, agentId: string, createdAt: number}>} [opts.turnInvocations]
+ *        - registry namespace: child invocationId → {parentInvocationId, threadId, agentId, createdAt}
+ * @param {Record<string, string>} [opts.latestTurnByAgent] - {`${threadId}:${agentId}`: latestChildInvocationId}
  */
 function makeDeps({
   records = [],
@@ -65,16 +65,16 @@ function makeDeps({
   slots = [],
   trackerUserIds = {},
   turnInvocations = {},
-  latestTurnByCat = {},
+  latestTurnByAgent = {},
 } = {}) {
   return {
     listRunningRecords: () => records,
     getDrafts: () => drafts,
     getActiveSlots: () => slots,
-    getTrackerUserId: (_t, catId) => trackerUserIds[catId] ?? null,
+    getTrackerUserId: (_t, agentId) => trackerUserIds[agentId] ?? null,
     // Phase Z new deps (砚砚 R1 P1-1: 结构化 not boolean)
     getTurnInvocation: (childInvocationId) => turnInvocations[childInvocationId] ?? null,
-    getLatestTurnInvocationId: (threadId, catId) => latestTurnByCat[`${threadId}:${catId}`] ?? null,
+    getLatestTurnInvocationId: (threadId, agentId) => latestTurnByAgent[`${threadId}:${agentId}`] ?? null,
   };
 }
 
@@ -88,8 +88,8 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-1';
     const childCreatedAt = now - 50_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, catId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
-    const slot = { catId: 'opus', startedAt: now - 40_000 };
+    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const slot = { agentId: 'opus', startedAt: now - 40_000 };
     const deps = makeDeps({
       records: [record],
       drafts: [draft],
@@ -100,20 +100,20 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: childCreatedAt,
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: childId },
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: childId },
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
 
-    // After fix: 1 active per (thread, cat). Parent record + child draft + tracker = same execution chain.
-    assert.equal(result.active.length, 1, 'must collapse parent + child to 1 active per (thread, cat)');
+    // After fix: 1 active per (thread, agent). Parent record + child draft + tracker = same execution chain.
+    assert.equal(result.active.length, 1, 'must collapse parent + child to 1 active per (thread, agent)');
     assert.equal(result.zombies.length, 0, 'no zombie when parent has live child draft');
     const live = result.active[0];
-    assert.equal(live.catId, 'opus');
+    assert.equal(live.agentId, 'opus');
     assert.equal(live.source, 'parent+child+tracker', 'source must reflect namespace bridge with tracker present');
     assert.equal(live.degraded, false);
     assert.equal(
@@ -130,7 +130,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-2';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, catId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
     const deps = makeDeps({
       records: [record],
       drafts: [draft],
@@ -140,7 +140,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: childCreatedAt,
         },
       },
@@ -151,52 +151,52 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     assert.equal(result.active.length, 1, 'tracker missing must not drop live execution chain');
     assert.equal(result.zombies.length, 0);
     const live = result.active[0];
-    assert.equal(live.catId, 'opus');
+    assert.equal(live.agentId, 'opus');
     assert.equal(live.source, 'parent+child-draft', 'source reflects degraded path (no tracker)');
     assert.equal(live.degraded, true);
     assert.equal(live.startedAt, childCreatedAt, 'startedAt still from child turn');
   });
 
-  it('Z2-γ: parent running + no child draft + cat slot reused by other parent → suppress ghost + zombie candidate', async () => {
-    // Old parent's chain dead — cat slot让位 to a new parent; old parent has no own child draft.
+  it('Z2-γ: parent running + no child draft + agent slot reused by other parent → suppress ghost + zombie candidate', async () => {
+    // Old parent's chain dead — agent slot让位 to a new parent; old parent has no own child draft.
     // Without Phase Z: helper sees old parent as record-only/pending, /queue surfaces old parent.startedAt → split.
-    // With Phase Z: helper suppresses old parent from active (cat-slot reused signal), outputs as zombie candidate
+    // With Phase Z: helper suppresses old parent from active (agent-slot reused signal), outputs as zombie candidate
     // for reconcile (砚砚 R1 P1-3: helper does NOT 擅自 terminal-ize, just suppress + zombie list).
     const now = 1_000_000;
     const oldParentId = 'old-parent';
     const newParentId = 'new-parent';
     const newChildId = 'new-child';
     const oldRecord = makeRecord({ id: oldParentId, updatedAt: now - 100_000, createdAt: now - 100_000 });
-    // Cloud R2 P1: cat-slot reuse signal must be a CURRENT fresh draft from another parent,
+    // Cloud R2 P1: agent-slot reuse signal must be a CURRENT fresh draft from another parent,
     // not just historical latest pointer. Add new-parent's record + fresh draft so this fixture
     // reflects the real "actively reused" runtime scenario.
     const newRecord = makeRecord({
       id: newParentId,
       updatedAt: now - 6_000,
       createdAt: now - 6_000,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     const newDraft = makeDraft({
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: now - 5_000,
     });
     const deps = makeDeps({
       records: [oldRecord, newRecord],
       drafts: [newDraft], // ← cloud R2 P1: new-parent currently has fresh opus draft
-      slots: [{ catId: 'opus', startedAt: now - 5_000 }], // tracker slot present (held by new turn)
+      slots: [{ agentId: 'opus', startedAt: now - 5_000 }], // tracker slot present (held by new turn)
       trackerUserIds: { opus: USER_ID },
       turnInvocations: {
         [newChildId]: {
           parentInvocationId: newParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: now - 5_000,
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: newChildId }, // ← latest turn belongs to OTHER parent
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: newChildId }, // ← latest turn belongs to OTHER parent
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -208,18 +208,18 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     assert.equal(result.zombies.length, 1, 'old parent surfaces as zombie candidate');
     const z = result.zombies[0];
     assert.equal(z.invocationId, oldParentId);
-    assert.equal(z.catId, 'opus');
-    // Reason should signal cat-slot reuse so reconcile path / monitors can distinguish from age-based zombie
+    assert.equal(z.agentId, 'opus');
+    // Reason should signal agent-slot reuse so reconcile path / monitors can distinguish from age-based zombie
     assert.match(
       z.reason,
-      /cat_slot_reused|namespace/,
-      'zombie reason must indicate cat-slot reuse / namespace signal (not age-based)',
+      /agent_slot_reused|namespace/,
+      'zombie reason must indicate agent-slot reuse / namespace signal (not age-based)',
     );
   });
 
-  it('Z2-δ: parallel multi-cat — same parent, 2 child drafts (opus + codex), each tracker slot present → 2 actives, no inter-cat suppression', async () => {
+  it('Z2-δ: parallel multi-agent — same parent, 2 child drafts (opus + codex), each tracker slot present → 2 actives, no inter-agent suppression', async () => {
     // 砚砚 R1 P2: route-parallel 也要测。parallel chain 单 parent record + multiple child drafts in
-    // different cats. helper must output one active per cat, both linked to same parent.
+    // different agents. helper must output one active per agent, both linked to same parent.
     const now = 1_000_000;
     const parentId = 'parent-parallel';
     const opusChildId = 'child-opus';
@@ -230,17 +230,17 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
       id: parentId,
       updatedAt: now - 60_000,
       createdAt: now - 60_000,
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
     });
     const opusDraft = makeDraft({
       invocationId: opusChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: opusCreatedAt,
     });
     const codexDraft = makeDraft({
       invocationId: codexChildId,
-      catId: 'codex',
+      agentId: 'codex',
       updatedAt: now - 100,
       createdAt: codexCreatedAt,
     });
@@ -248,8 +248,8 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
       records: [record],
       drafts: [opusDraft, codexDraft],
       slots: [
-        { catId: 'opus', startedAt: now - 40_000 },
-        { catId: 'codex', startedAt: now - 35_000 },
+        { agentId: 'opus', startedAt: now - 40_000 },
+        { agentId: 'codex', startedAt: now - 35_000 },
       ],
       trackerUserIds: { opus: USER_ID, codex: USER_ID },
       turnInvocations: {
@@ -257,31 +257,31 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: opusCreatedAt,
         },
         [codexChildId]: {
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'codex',
+          agentId: 'codex',
           createdAt: codexCreatedAt,
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: opusChildId, [`${THREAD_ID}:codex`]: codexChildId },
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: opusChildId, [`${THREAD_ID}:codex`]: codexChildId },
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
 
-    assert.equal(result.active.length, 2, 'each cat in parallel chain must have its own live entry');
+    assert.equal(result.active.length, 2, 'each agent in parallel chain must have its own live entry');
     assert.equal(result.zombies.length, 0);
-    const byCatId = new Map(result.active.map((a) => [a.catId, a]));
-    assert.ok(byCatId.has('opus'));
-    assert.ok(byCatId.has('codex'));
-    assert.equal(byCatId.get('opus').source, 'parent+child+tracker');
-    assert.equal(byCatId.get('codex').source, 'parent+child+tracker');
-    assert.equal(byCatId.get('opus').startedAt, opusCreatedAt);
-    assert.equal(byCatId.get('codex').startedAt, codexCreatedAt);
+    const byAgentId = new Map(result.active.map((a) => [a.agentId, a]));
+    assert.ok(byAgentId.has('opus'));
+    assert.ok(byAgentId.has('codex'));
+    assert.equal(byAgentId.get('opus').source, 'parent+child+tracker');
+    assert.equal(byAgentId.get('codex').source, 'parent+child+tracker');
+    assert.equal(byAgentId.get('opus').startedAt, opusCreatedAt);
+    assert.equal(byAgentId.get('codex').startedAt, codexCreatedAt);
   });
 
   it('R3 P2-1: parent + child fresh draft + tracker slot exists but owned by OTHER user → degraded parent+child-draft (NOT healthy parent+child+tracker)', async () => {
@@ -293,22 +293,22 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-cross-tracker';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, catId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
     const deps = makeDeps({
       records: [record],
       drafts: [draft],
-      slots: [{ catId: 'opus', startedAt: now - 40_000 }], // ← slot exists
+      slots: [{ agentId: 'opus', startedAt: now - 40_000 }], // ← slot exists
       trackerUserIds: { opus: 'other-user' }, // ← but owned by other user
       turnInvocations: {
         [childId]: {
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: childCreatedAt,
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: childId },
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: childId },
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -320,9 +320,9 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
   });
 
   it('R2 P1-B: cross-user isolation — latest turn belongs to OTHER user → no zombie misclassification (default/system thread guard)', async () => {
-    // Default/system thread is public; getLatestId(threadId, catId) has no user dimension.
+    // Default/system thread is public; getLatestId(threadId, agentId) has no user dimension.
     // Without user guard, our parent (user-A) could be misclassified as zombie when the latest
-    // turn for catId belongs to user-B.
+    // turn for agentId belongs to user-B.
     const now = 1_000_000;
     const myParentId = 'my-parent';
     const otherUserChildId = 'other-user-child';
@@ -335,7 +335,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const deps = makeDeps({
       records: [myRecord],
       drafts: [],
-      slots: [{ catId: 'opus', startedAt: now - 5_000 }],
+      slots: [{ agentId: 'opus', startedAt: now - 5_000 }],
       trackerUserIds: { opus: USER_ID },
       // latest turn belongs to OTHER user — must not zombie-classify our parent
       turnInvocations: {
@@ -343,11 +343,11 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
           parentInvocationId: 'other-user-parent',
           threadId: THREAD_ID,
           userId: 'other-user', // ← cross-user
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: now - 5_000,
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: otherUserChildId },
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: otherUserChildId },
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -355,12 +355,12 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     assert.equal(
       result.zombies.length,
       0,
-      'must NOT zombie-classify when cat slot belongs to a different user (P1-B isolation)',
+      'must NOT zombie-classify when agent slot belongs to a different user (P1-B isolation)',
     );
   });
 
-  it('R2 P1-C: same parent + same cat + multiple child drafts → latest pointer wins (NOT earliest, NOT newest fallback)', async () => {
-    // Edge case: cleanup edge case left two fresh child drafts under same parent + cat.
+  it('R2 P1-C: same parent + same agent + multiple child drafts → latest pointer wins (NOT earliest, NOT newest fallback)', async () => {
+    // Edge case: cleanup edge case left two fresh child drafts under same parent + agent.
     // Pre-fix: earliest createdAt won → re-surfaced stale child as live slot.
     // Fix: registry latest pointer is canonical "current turn" → wins over both newest and earliest.
     const now = 1_000_000;
@@ -372,43 +372,43 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const record = makeRecord({ id: parentId, updatedAt: now - 100_000, createdAt: now - 100_000 });
     const oldDraft = makeDraft({
       invocationId: oldChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: oldChildCreatedAt,
     });
     const newDraft = makeDraft({
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: newChildCreatedAt,
     });
     const deps = makeDeps({
       records: [record],
       drafts: [oldDraft, newDraft],
-      slots: [{ catId: 'opus', startedAt: now - 90_000 }],
+      slots: [{ agentId: 'opus', startedAt: now - 90_000 }],
       trackerUserIds: { opus: USER_ID },
       turnInvocations: {
         [oldChildId]: {
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: oldChildCreatedAt,
         },
         [newChildId]: {
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: newChildCreatedAt,
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: newChildId }, // ← registry says new is latest
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: newChildId }, // ← registry says new is latest
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
 
-    assert.equal(result.active.length, 1, 'one slot per cat after dedup');
+    assert.equal(result.active.length, 1, 'one slot per agent after dedup');
     const live = result.active[0];
     assert.equal(live.invocationId, newChildId, 'must pick latest pointer winner, NOT earliest (was stale-replay bug)');
     assert.equal(live.startedAt, newChildCreatedAt);
@@ -422,39 +422,39 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const record = makeRecord({ id: parentId, updatedAt: now - 100_000, createdAt: now - 100_000 });
     const oldDraft = makeDraft({
       invocationId: oldChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: now - 80_000,
     });
     const newDraft = makeDraft({
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: now - 30_000,
     });
     const deps = makeDeps({
       records: [record],
       drafts: [oldDraft, newDraft],
-      slots: [{ catId: 'opus', startedAt: now - 90_000 }],
+      slots: [{ agentId: 'opus', startedAt: now - 90_000 }],
       trackerUserIds: { opus: USER_ID },
       turnInvocations: {
         [oldChildId]: {
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: now - 80_000,
         },
         [newChildId]: {
           parentInvocationId: parentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: now - 30_000,
         },
       },
       // No latest pointer — fallback to newest createdAt
-      latestTurnByCat: {},
+      latestTurnByAgent: {},
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -463,7 +463,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     assert.equal(result.active[0].invocationId, newChildId, 'fallback must pick newest createdAt, not earliest');
   });
 
-  it('R2 P2: namespace pass emits diagnostic events (parent+child-draft degraded + cat-slot reuse zombie)', async () => {
+  it('R2 P2: namespace pass emits diagnostic events (parent+child-draft degraded + agent-slot reuse zombie)', async () => {
     const now = 1_000_000;
     const events = [];
     const onLog = (e) => events.push(e);
@@ -473,7 +473,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-emit';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, catId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
     const deps = {
       ...makeDeps({
         records: [record],
@@ -484,7 +484,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
             parentInvocationId: parentId,
             threadId: THREAD_ID,
             userId: USER_ID,
-            catId: 'opus',
+            agentId: 'opus',
             createdAt: childCreatedAt,
           },
         },
@@ -520,19 +520,19 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const childId = 'child-cross-user-emit';
     const childCreatedAt = now - 30_000;
     const record = makeRecord({ id: parentId, updatedAt: now - 60_000, createdAt: now - 60_000 });
-    const draft = makeDraft({ invocationId: childId, catId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
+    const draft = makeDraft({ invocationId: childId, agentId: 'opus', updatedAt: now - 100, createdAt: childCreatedAt });
     const deps = {
       ...makeDeps({
         records: [record],
         drafts: [draft],
-        slots: [{ catId: 'opus', startedAt: now - 5_000 }], // ← tracker slot PRESENT
+        slots: [{ agentId: 'opus', startedAt: now - 5_000 }], // ← tracker slot PRESENT
         trackerUserIds: { opus: OTHER_USER }, // ← but owned by OTHER user
         turnInvocations: {
           [childId]: {
             parentInvocationId: parentId,
             threadId: THREAD_ID,
             userId: USER_ID,
-            catId: 'opus',
+            agentId: 'opus',
             createdAt: childCreatedAt,
           },
         },
@@ -552,7 +552,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     );
   });
 
-  it('R2 P2: cat-slot reuse zombie emits record_zombie_detected event with namespace reason', async () => {
+  it('R2 P2: agent-slot reuse zombie emits record_zombie_detected event with namespace reason', async () => {
     const now = 1_000_000;
     const events = [];
     const onLog = (e) => events.push(e);
@@ -561,16 +561,16 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const newParentId = 'new-parent-emit';
     const newChildId = 'new-child-emit';
     const oldRecord = makeRecord({ id: oldParentId, updatedAt: now - 100_000, createdAt: now - 100_000 });
-    // Cloud R2 P1: include new-parent's record + fresh draft so cat-slot reuse signal is current.
+    // Cloud R2 P1: include new-parent's record + fresh draft so agent-slot reuse signal is current.
     const newRecord = makeRecord({
       id: newParentId,
       updatedAt: now - 6_000,
       createdAt: now - 6_000,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     const newDraft = makeDraft({
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: now - 5_000,
     });
@@ -578,18 +578,18 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
       ...makeDeps({
         records: [oldRecord, newRecord],
         drafts: [newDraft],
-        slots: [{ catId: 'opus', startedAt: now - 5_000 }],
+        slots: [{ agentId: 'opus', startedAt: now - 5_000 }],
         trackerUserIds: { opus: USER_ID },
         turnInvocations: {
           [newChildId]: {
             parentInvocationId: newParentId,
             threadId: THREAD_ID,
             userId: USER_ID,
-            catId: 'opus',
+            agentId: 'opus',
             createdAt: now - 5_000,
           },
         },
-        latestTurnByCat: { [`${THREAD_ID}:opus`]: newChildId },
+        latestTurnByAgent: { [`${THREAD_ID}:opus`]: newChildId },
       }),
       onLog,
     };
@@ -597,11 +597,11 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
 
     const zombieEvent = events.find(
-      (e) => e.kind === 'record_zombie_detected' && e.reason === 'cat_slot_reused_no_self_draft',
+      (e) => e.kind === 'record_zombie_detected' && e.reason === 'agent_slot_reused_no_self_draft',
     );
-    assert.ok(zombieEvent, 'cat-slot reuse zombie must emit record_zombie_detected with namespace reason');
+    assert.ok(zombieEvent, 'agent-slot reuse zombie must emit record_zombie_detected with namespace reason');
     assert.equal(zombieEvent.invocationId, oldParentId);
-    assert.equal(zombieEvent.catId, 'opus');
+    assert.equal(zombieEvent.agentId, 'opus');
     // Cloud R4 P2: tracker slot present in this fixture → trackerSlotPresent must be true.
     assert.equal(
       zombieEvent.trackerSlotPresent,
@@ -626,11 +626,11 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
       id: newParentId,
       updatedAt: now - 6_000,
       createdAt: now - 6_000,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     const newDraft = makeDraft({
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: now - 5_000,
     });
@@ -645,11 +645,11 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
             parentInvocationId: newParentId,
             threadId: THREAD_ID,
             userId: USER_ID,
-            catId: 'opus',
+            agentId: 'opus',
             createdAt: now - 5_000,
           },
         },
-        latestTurnByCat: { [`${THREAD_ID}:opus`]: newChildId },
+        latestTurnByAgent: { [`${THREAD_ID}:opus`]: newChildId },
       }),
       onLog,
     };
@@ -665,12 +665,12 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     );
   });
 
-  it('R4 P1 (Z2-ε): cross-parent same-cat — two running parents each with fresh child, latest=newChild → only new active, old surfaces as zombie cat-slot reused', async () => {
-    // 砚砚 R4 P1 退回（spec line 207：不同 parent 但同 catId 时取 latest turn 的 parent）。
+  it('R4 P1 (Z2-ε): cross-parent same-agent — two running parents each with fresh child, latest=newChild → only new active, old surfaces as zombie agent-slot reused', async () => {
+    // 砚砚 R4 P1 退回（spec line 207：不同 parent 但同 agentId 时取 latest turn 的 parent）。
     // 反例：oldParent + newParent 都 running、各有 fresh opus child draft、registry latest 指向 newChild。
-    // R3 实现只在同 parent 内 selectChildPerCat → oldParent 的 oldChild 仍输出 active，
+    // R3 实现只在同 parent 内 selectChildPerAgent → oldParent 的 oldChild 仍输出 active，
     // queue dedup 取最早 startedAt 让 oldChild 重新赢回 slot → 旧气泡复发。
-    // 修法：selectChildPerCat 跨 parent 也消费 latest pointer，oldParent 的 cat 槽位被新 parent 占用 → zombie。
+    // 修法：selectChildPerAgent 跨 parent 也消费 latest pointer，oldParent 的 agent 槽位被新 parent 占用 → zombie。
     const now = 1_000_000;
     const oldParentId = 'old-parent-r4';
     const newParentId = 'new-parent-r4';
@@ -682,67 +682,67 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const newRecord = makeRecord({ id: newParentId, updatedAt: now - 20_000, createdAt: now - 20_000 });
     const oldDraft = makeDraft({
       invocationId: oldChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: oldChildCreatedAt,
     });
     const newDraft = makeDraft({
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 50,
       createdAt: newChildCreatedAt,
     });
     const deps = makeDeps({
       records: [oldRecord, newRecord],
       drafts: [oldDraft, newDraft],
-      slots: [{ catId: 'opus', startedAt: now - 8_000 }], // tracker held by latest turn
+      slots: [{ agentId: 'opus', startedAt: now - 8_000 }], // tracker held by latest turn
       trackerUserIds: { opus: USER_ID },
       turnInvocations: {
         [oldChildId]: {
           parentInvocationId: oldParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: oldChildCreatedAt,
         },
         [newChildId]: {
           parentInvocationId: newParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: newChildCreatedAt,
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: newChildId }, // ← latest = new
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: newChildId }, // ← latest = new
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
 
-    assert.equal(result.active.length, 1, 'cross-parent same-cat: only latest wins (spec line 207)');
+    assert.equal(result.active.length, 1, 'cross-parent same-agent: only latest wins (spec line 207)');
     const live = result.active[0];
     assert.equal(live.invocationId, newChildId, 'must keep latest child invocationId');
-    assert.equal(live.catId, 'opus');
+    assert.equal(live.agentId, 'opus');
     assert.equal(
       live.startedAt,
       newChildCreatedAt,
       'startedAt = new child createdAt (NOT old child createdAt — was the regression hole)',
     );
 
-    // Old parent surfaces as zombie: cat slot reused by new parent's child
-    assert.equal(result.zombies.length, 1, 'old parent must surface as zombie when its cat slot is reused');
+    // Old parent surfaces as zombie: agent slot reused by new parent's child
+    assert.equal(result.zombies.length, 1, 'old parent must surface as zombie when its agent slot is reused');
     const z = result.zombies[0];
     assert.equal(z.invocationId, oldParentId, 'zombie targets old parent record (lifecycle SoT)');
-    assert.equal(z.catId, 'opus');
+    assert.equal(z.agentId, 'opus');
     assert.match(
       z.reason,
-      /cat_slot_reused|namespace/,
-      'zombie reason must indicate cat-slot reuse / namespace signal',
+      /agent_slot_reused|namespace/,
+      'zombie reason must indicate agent-slot reuse / namespace signal',
     );
   });
 
-  it('R4 P1 (Z2-ε): no latest pointer fallback — when registry latest is absent, multiple same-cat children fall back to newest createdAt (no spurious suppression)', async () => {
-    // Defensive: if registry latest pointer is missing for a cat (degenerate state),
-    // selectChildPerCat must NOT suppress everything. Fall back to newest createdAt as before R3 P1-C.
+  it('R4 P1 (Z2-ε): no latest pointer fallback — when registry latest is absent, multiple same-agent children fall back to newest createdAt (no spurious suppression)', async () => {
+    // Defensive: if registry latest pointer is missing for a agent (degenerate state),
+    // selectChildPerAgent must NOT suppress everything. Fall back to newest createdAt as before R3 P1-C.
     const now = 1_000_000;
     const oldParentId = 'old-parent-r4-fb';
     const newParentId = 'new-parent-r4-fb';
@@ -754,38 +754,38 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const newRecord = makeRecord({ id: newParentId, updatedAt: now - 20_000, createdAt: now - 20_000 });
     const oldDraft = makeDraft({
       invocationId: oldChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: oldChildCreatedAt,
     });
     const newDraft = makeDraft({
       invocationId: newChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 50,
       createdAt: newChildCreatedAt,
     });
     const deps = makeDeps({
       records: [oldRecord, newRecord],
       drafts: [oldDraft, newDraft],
-      slots: [{ catId: 'opus', startedAt: now - 8_000 }],
+      slots: [{ agentId: 'opus', startedAt: now - 8_000 }],
       trackerUserIds: { opus: USER_ID },
       turnInvocations: {
         [oldChildId]: {
           parentInvocationId: oldParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: oldChildCreatedAt,
         },
         [newChildId]: {
           parentInvocationId: newParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: newChildCreatedAt,
         },
       },
-      // ← intentionally NO latestTurnByCat (registry latest pointer absent)
+      // ← intentionally NO latestTurnByAgent (registry latest pointer absent)
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -793,19 +793,19 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     // Without latest pointer, fall back to newest createdAt rule: newChild wins
     assert.equal(result.active.length, 1, 'no latest pointer: dedup falls back to newest createdAt');
     assert.equal(result.active[0].invocationId, newChildId, 'newer createdAt wins fallback');
-    // Old parent zombie via cat-slot reuse (latest absent path)
+    // Old parent zombie via agent-slot reuse (latest absent path)
     // Note: detectCatSlotReuseZombie requires getLatestTurnInvocationId to return a value;
     // when absent, this corner case may surface neither active nor zombie for old parent.
     // We don't assert on zombie here — the focus of this test is "fallback newest, not suppress all".
   });
 
-  it('R5 P1: cross-parent dedup must NOT zombie a parent that still has another winning child cat (multi-cat parent partial reuse)', async () => {
-    // 砚砚 R5 P1 退回：cross-parent dedup 把"单 cat slot 输"误升级成"整 parent zombie"。
-    // 反例：oldParent 是 multi-cat 链 [opus, codex]，newParent 只有 opus。
+  it('R5 P1: cross-parent dedup must NOT zombie a parent that still has another winning child agent (multi-agent parent partial reuse)', async () => {
+    // 砚砚 R5 P1 退回：cross-parent dedup 把"单 agent slot 输"误升级成"整 parent zombie"。
+    // 反例：oldParent 是 multi-agent 链 [opus, codex]，newParent 只有 opus。
     // latest(opus) = new-opus, latest(codex) = old-codex.
     // R4 实现：opus dedup → old-opus 输 → buildLoserZombie(oldParent, opus) → zombies=[oldParent].
     // 结果 reconcileZombies 把 oldParent 整条标 failed，连同 old-codex 还活着的 child。
-    // 修法：dedup 输家先当 child/cat slot suppressed；按 parent 聚合，只有当 parent 没有任何
+    // 修法：dedup 输家先当 child/agent slot suppressed；按 parent 聚合，只有当 parent 没有任何
     // winning child 时才 zombie。
     const now = 1_000_000;
     const oldParentId = 'old-parent-r5';
@@ -820,29 +820,29 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
       id: oldParentId,
       updatedAt: now - 60_000,
       createdAt: now - 60_000,
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
     });
     const newRecord = makeRecord({
       id: newParentId,
       updatedAt: now - 20_000,
       createdAt: now - 20_000,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     const oldOpusDraft = makeDraft({
       invocationId: oldOpusChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 300,
       createdAt: oldOpusCreatedAt,
     });
     const oldCodexDraft = makeDraft({
       invocationId: oldCodexChildId,
-      catId: 'codex',
+      agentId: 'codex',
       updatedAt: now - 200,
       createdAt: oldCodexCreatedAt,
     });
     const newOpusDraft = makeDraft({
       invocationId: newOpusChildId,
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 50,
       createdAt: newOpusCreatedAt,
     });
@@ -850,8 +850,8 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
       records: [oldRecord, newRecord],
       drafts: [oldOpusDraft, oldCodexDraft, newOpusDraft],
       slots: [
-        { catId: 'opus', startedAt: now - 8_000 },
-        { catId: 'codex', startedAt: now - 40_000 },
+        { agentId: 'opus', startedAt: now - 8_000 },
+        { agentId: 'codex', startedAt: now - 40_000 },
       ],
       trackerUserIds: { opus: USER_ID, codex: USER_ID },
       turnInvocations: {
@@ -859,25 +859,25 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
           parentInvocationId: oldParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: oldOpusCreatedAt,
         },
         [oldCodexChildId]: {
           parentInvocationId: oldParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'codex',
+          agentId: 'codex',
           createdAt: oldCodexCreatedAt,
         },
         [newOpusChildId]: {
           parentInvocationId: newParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: newOpusCreatedAt,
         },
       },
-      latestTurnByCat: {
+      latestTurnByAgent: {
         [`${THREAD_ID}:opus`]: newOpusChildId,
         [`${THREAD_ID}:codex`]: oldCodexChildId,
       },
@@ -887,9 +887,9 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
 
     // active = [new-opus, old-codex] — 两条都活
     assert.equal(result.active.length, 2, 'must keep both winning live entries (new-opus + old-codex)');
-    const byCatId = new Map(result.active.map((a) => [a.catId, a]));
-    assert.equal(byCatId.get('opus')?.invocationId, newOpusChildId, 'opus winner = new (latest pointer)');
-    assert.equal(byCatId.get('codex')?.invocationId, oldCodexChildId, 'codex winner = old (latest pointer for codex)');
+    const byAgentId = new Map(result.active.map((a) => [a.agentId, a]));
+    assert.equal(byAgentId.get('opus')?.invocationId, newOpusChildId, 'opus winner = new (latest pointer)');
+    assert.equal(byAgentId.get('codex')?.invocationId, oldCodexChildId, 'codex winner = old (latest pointer for codex)');
 
     // oldParent 不能被 zombie 因为它的 codex child 仍然 active
     assert.equal(
@@ -899,9 +899,9 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     );
   });
 
-  it('R5 P1: cross-parent dedup zombies the parent only when ALL its cats lose (true cat-slot reuse, no surviving child)', async () => {
-    // 配套测试：当 parent 所有 child 都跨 parent 输给别人时（真正的 cat slot reuse 全死），
-    // 才 emit 一个 parent-level zombie；多个输 cat 也只 emit 一个 zombie（dedup by parent）。
+  it('R5 P1: cross-parent dedup zombies the parent only when ALL its agents lose (true agent-slot reuse, no surviving child)', async () => {
+    // 配套测试：当 parent 所有 child 都跨 parent 输给别人时（真正的 agent slot reuse 全死），
+    // 才 emit 一个 parent-level zombie；多个输 agent 也只 emit 一个 zombie（dedup by parent）。
     const now = 1_000_000;
     const oldParentId = 'old-parent-r5-all-lose';
     const newOpusParentId = 'new-opus-parent';
@@ -918,31 +918,31 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
       id: oldParentId,
       updatedAt: now - 60_000,
       createdAt: now - 60_000,
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
     });
     const newOpusRecord = makeRecord({
       id: newOpusParentId,
       updatedAt: now - 20_000,
       createdAt: now - 20_000,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     const newCodexRecord = makeRecord({
       id: newCodexParentId,
       updatedAt: now - 18_000,
       createdAt: now - 18_000,
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     });
     const deps = makeDeps({
       records: [oldRecord, newOpusRecord, newCodexRecord],
       drafts: [
-        makeDraft({ invocationId: oldOpusChildId, catId: 'opus', updatedAt: now - 300, createdAt: oldOpus }),
-        makeDraft({ invocationId: oldCodexChildId, catId: 'codex', updatedAt: now - 200, createdAt: oldCodex }),
-        makeDraft({ invocationId: newOpusChildId, catId: 'opus', updatedAt: now - 50, createdAt: newOpus }),
-        makeDraft({ invocationId: newCodexChildId, catId: 'codex', updatedAt: now - 30, createdAt: newCodex }),
+        makeDraft({ invocationId: oldOpusChildId, agentId: 'opus', updatedAt: now - 300, createdAt: oldOpus }),
+        makeDraft({ invocationId: oldCodexChildId, agentId: 'codex', updatedAt: now - 200, createdAt: oldCodex }),
+        makeDraft({ invocationId: newOpusChildId, agentId: 'opus', updatedAt: now - 50, createdAt: newOpus }),
+        makeDraft({ invocationId: newCodexChildId, agentId: 'codex', updatedAt: now - 30, createdAt: newCodex }),
       ],
       slots: [
-        { catId: 'opus', startedAt: now - 8_000 },
-        { catId: 'codex', startedAt: now - 6_000 },
+        { agentId: 'opus', startedAt: now - 8_000 },
+        { agentId: 'codex', startedAt: now - 6_000 },
       ],
       trackerUserIds: { opus: USER_ID, codex: USER_ID },
       turnInvocations: {
@@ -950,32 +950,32 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
           parentInvocationId: oldParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: oldOpus,
         },
         [oldCodexChildId]: {
           parentInvocationId: oldParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'codex',
+          agentId: 'codex',
           createdAt: oldCodex,
         },
         [newOpusChildId]: {
           parentInvocationId: newOpusParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: newOpus,
         },
         [newCodexChildId]: {
           parentInvocationId: newCodexParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'codex',
+          agentId: 'codex',
           createdAt: newCodex,
         },
       },
-      latestTurnByCat: {
+      latestTurnByAgent: {
         [`${THREAD_ID}:opus`]: newOpusChildId,
         [`${THREAD_ID}:codex`]: newCodexChildId,
       },
@@ -989,29 +989,29 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     assert.ok(liveIds.has(newOpusChildId));
     assert.ok(liveIds.has(newCodexChildId));
 
-    // oldParent 所有 cat 都输 → zombie 一次（按 parent dedup，不重复 emit per-cat）
+    // oldParent 所有 agent 都输 → zombie 一次（按 parent dedup，不重复 emit per-agent）
     const oldParentZombies = result.zombies.filter((z) => z.invocationId === oldParentId);
-    assert.equal(oldParentZombies.length, 1, 'parent zombie deduplicated to 1 even when multiple cats lose');
-    assert.match(oldParentZombies[0].reason, /cat_slot_reused/);
+    assert.equal(oldParentZombies.length, 1, 'parent zombie deduplicated to 1 even when multiple agents lose');
+    assert.match(oldParentZombies[0].reason, /agent_slot_reused/);
   });
 
   it('Cloud R2 P1: historical latest pointer alone must NOT trigger zombie — legitimate gap (no fresh draft for other parent)', async () => {
     // Cloud codex R2 P1 (PR #1614 commit 02c25a177): detectCatSlotReuseZombie 只看 latest pointer
-    // (historical) 不验证 cat slot 当前是否真被另一 live turn 占用。在合法间隙（current chain 还没
-    // 产 fresh child draft 之前 / serial multi-cat 两 turn 之间）会误触发 → reconcileZombies 把
+    // (historical) 不验证 agent slot 当前是否真被另一 live turn 占用。在合法间隙（current chain 还没
+    // 产 fresh child draft 之前 / serial multi-agent 两 turn 之间）会误触发 → reconcileZombies 把
     // in-flight invocation 提前 flip failed。
-    // 反例：parent X running, no fresh children. latestTurnByCat[opus] = old historical turn from
+    // 反例：parent X running, no fresh children. latestTurnByAgent[opus] = old historical turn from
     // old-other-parent. 但 old-other-parent 现在没活 child draft for opus（也已 done/expired）.
     // R5+cloud P1 实现：latestTurn.parentInvocationId !== parent.id → 立刻 zombie.
-    // 期望（cloud R2 修法后）：要求另一 parent 当前真有 fresh draft for this cat → 仅历史指针不够。
+    // 期望（cloud R2 修法后）：要求另一 parent 当前真有 fresh draft for this agent → 仅历史指针不够。
     const now = 1_000_000;
     const parentXId = 'parent-x-running';
     const oldHistoricalTurnId = 'old-historical-turn';
     const parentXRecord = makeRecord({
       id: parentXId,
-      updatedAt: now - 30_000, // running 30s, in legitimate gap before next cat draft
+      updatedAt: now - 30_000, // running 30s, in legitimate gap before next agent draft
       createdAt: now - 30_000,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     const deps = makeDeps({
       records: [parentXRecord],
@@ -1023,74 +1023,74 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
           parentInvocationId: 'old-other-parent', // historical, not running anymore
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'opus',
+          agentId: 'opus',
           createdAt: now - 500_000, // 500s ago — historical, not currently active
         },
       },
-      latestTurnByCat: { [`${THREAD_ID}:opus`]: oldHistoricalTurnId }, // ← historical pointer
+      latestTurnByAgent: { [`${THREAD_ID}:opus`]: oldHistoricalTurnId }, // ← historical pointer
     });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
 
     // Parent X must NOT be zombied just because historical latest pointer differs.
-    // No other parent has a fresh draft for opus → cat slot is NOT actively reused.
+    // No other parent has a fresh draft for opus → agent slot is NOT actively reused.
     // Parent X may surface as legacy zombie via age-based grace (default 60s) on next pass,
     // but namespace path must not bypass legacy grace.
     const namespaceZombies = result.zombies.filter(
-      (z) => z.invocationId === parentXId && z.reason === 'cat_slot_reused_no_self_draft',
+      (z) => z.invocationId === parentXId && z.reason === 'agent_slot_reused_no_self_draft',
     );
     assert.equal(
       namespaceZombies.length,
       0,
-      'historical latest pointer alone must NOT trigger namespace cat-slot-reuse zombie (cloud R2 P1)',
+      'historical latest pointer alone must NOT trigger namespace agent-slot-reuse zombie (cloud R2 P1)',
     );
   });
 
-  it("Cloud P1: detectCatSlotReuseZombie must check ALL parent.targetCats — multi-cat parent's non-first cat slot reuse", async () => {
-    // Cloud codex P1 (PR #1614): detectCatSlotReuseZombie 只查 parent.targetCats[0]，
-    // multi-cat parent 第二/三只 cat 的 slot 被 reuse 漏检。
-    // 反例：oldParent.targetCats=['opus','codex']，没活 children；newParent 占了 codex slot，
+  it("Cloud P1: detectCatSlotReuseZombie must check ALL parent.targetAgents — multi-agent parent's non-first agent slot reuse", async () => {
+    // Cloud codex P1 (PR #1614): detectCatSlotReuseZombie 只查 parent.targetAgents[0]，
+    // multi-agent parent 第二/三只 agent 的 slot 被 reuse 漏检。
+    // 反例：oldParent.targetAgents=['opus','codex']，没活 children；newParent 占了 codex slot，
     // opus slot 没人占（latest opus 未定义）。R5 实现：
-    //   targetCats[0]='opus' → getLatestTurnInvocationId('opus')=null → return null（漏检）
+    //   targetAgents[0]='opus' → getLatestTurnInvocationId('opus')=null → return null（漏检）
     // 结果 oldParent 既不在 active 也不在 zombies，可能 fall through legacy 然后被错处理。
     const now = 1_000_000;
-    const oldParentId = 'old-multi-cat-parent';
+    const oldParentId = 'old-multi-agent-parent';
     const newCodexChildId = 'new-codex-multi';
     const newCodexParentId = 'new-codex-parent';
     const oldRecord = makeRecord({
       id: oldParentId,
       updatedAt: now - 100_000,
       createdAt: now - 100_000,
-      targetCats: ['opus', 'codex'], // ← multi-cat parent
+      targetAgents: ['opus', 'codex'], // ← multi-agent parent
     });
     // Cloud R2 P1: include new-codex-parent's record + fresh codex draft (not just historical latest)
     const newCodexRecord = makeRecord({
       id: newCodexParentId,
       updatedAt: now - 6_000,
       createdAt: now - 6_000,
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     });
     const newCodexDraft = makeDraft({
       invocationId: newCodexChildId,
-      catId: 'codex',
+      agentId: 'codex',
       updatedAt: now - 100,
       createdAt: now - 5_000,
     });
     const deps = makeDeps({
       records: [oldRecord, newCodexRecord],
       drafts: [newCodexDraft], // ← cloud R2 P1: new-codex-parent has current fresh draft
-      slots: [{ catId: 'codex', startedAt: now - 5_000 }],
+      slots: [{ agentId: 'codex', startedAt: now - 5_000 }],
       trackerUserIds: { codex: USER_ID },
       turnInvocations: {
         [newCodexChildId]: {
           parentInvocationId: newCodexParentId,
           threadId: THREAD_ID,
           userId: USER_ID,
-          catId: 'codex',
+          agentId: 'codex',
           createdAt: now - 5_000,
         },
       },
-      latestTurnByCat: {
+      latestTurnByAgent: {
         // ← only codex has latest pointer (opus slot empty)
         [`${THREAD_ID}:codex`]: newCodexChildId,
       },
@@ -1098,18 +1098,18 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
 
-    // new-codex-parent live chain surfaces; old multi-cat parent suppressed
+    // new-codex-parent live chain surfaces; old multi-agent parent suppressed
     assert.equal(result.active.length, 1, 'new-codex-parent live chain in active');
-    assert.equal(result.active[0].catId, 'codex');
+    assert.equal(result.active[0].agentId, 'codex');
     assert.equal(
       result.zombies.length,
       1,
-      'multi-cat parent must be zombied when ANY of its target cats has slot reused (cloud P1)',
+      'multi-agent parent must be zombied when ANY of its target agents has slot reused (cloud P1)',
     );
     const z = result.zombies[0];
     assert.equal(z.invocationId, oldParentId);
-    // catId 字段反映触发 zombie 的 cat（任意被 reuse 的 cat 即可，不强制要求 codex）
-    assert.match(z.reason, /cat_slot_reused/);
+    // agentId 字段反映触发 zombie 的 agent（任意被 reuse 的 agent 即可，不强制要求 codex）
+    assert.match(z.reason, /agent_slot_reused/);
   });
 
   it('Phase A/B backward compat: helper still works when new namespace deps are absent (legacy callers)', async () => {
@@ -1119,7 +1119,7 @@ describe('F194 Phase Z — namespace-aware (parent recordStore vs child registry
     const record = makeRecord({ id: 'inv-legacy', updatedAt: now - 60_000 });
     const draft = makeDraft({
       invocationId: 'inv-legacy',
-      catId: 'opus',
+      agentId: 'opus',
       updatedAt: now - 100,
       createdAt: now - 50_000,
     });

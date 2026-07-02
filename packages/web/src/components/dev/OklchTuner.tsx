@@ -1,6 +1,6 @@
 'use client';
 
-/* eslint-disable cafe/no-hardcoded-colors -- OKLCH Tuner is the design-token EDITOR itself;
+/* eslint-disable studio/no-hardcoded-colors -- OKLCH Tuner is the design-token EDITOR itself;
  * preview swatches must render dynamic oklch() literals computed from live params.
  * This file is the documented AC-E11 exception. */
 
@@ -9,14 +9,14 @@ import { applyThemeCSS, getActiveTheme, useThemeStore } from '@/stores/themeStor
 import { PaletteIcon } from '../ThemeMenu';
 import { exportText } from './oklch-tuner-css';
 import { useDrag } from './oklch-tuner-drag';
-import { type CatTier, type Mode, SURF_KEYS, SURF_LABELS, TIER_LABELS, type TunerState } from './oklch-tuner-engine';
+import { type ColorTier, type Mode, SURF_KEYS, SURF_LABELS, TIER_LABELS, type TunerState } from './oklch-tuner-engine';
 import { BubbleIcon, LayersIcon, TagIcon, TunerExtraSections } from './oklch-tuner-extra';
 import { useOklchTunerActions } from './oklch-tuner-hooks';
 import { Slider } from './oklch-tuner-slider';
 
 /* Only surface (bubble bg) and inset (thinking block) are user-tunable;
  * primary → accent, text → unified section below, ring → unused token */
-const TUNER_TIERS: readonly CatTier[] = ['surface', 'inset'];
+const TUNER_TIERS: readonly ColorTier[] = ['surface', 'inset'];
 
 /* ── Main component ── */
 export function OklchTuner({ onClose }: { onClose: () => void }) {
@@ -60,12 +60,12 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed z-[9999] w-[420px] max-h-[85vh] overflow-y-auto rounded-xl bg-cafe-surface-sunken text-cafe shadow-2xl border border-[var(--console-border-soft)] text-xs font-mono"
+      className="fixed z-[9999] w-[420px] max-h-[85vh] overflow-y-auto rounded-xl bg-studio-surface-sunken text-studio shadow-2xl border border-[var(--console-border-soft)] text-xs font-mono"
       style={{ left: pos.x, top: pos.y, backdropFilter: 'blur(12px)' }}
     >
       {/* Header — drag handle */}
       <div
-        className="flex items-center justify-between px-3 py-2 border-b border-[var(--console-border-soft)] sticky top-0 bg-cafe-surface-sunken z-10 cursor-grab active:cursor-grabbing select-none"
+        className="flex items-center justify-between px-3 py-2 border-b border-[var(--console-border-soft)] sticky top-0 bg-studio-surface-sunken z-10 cursor-grab active:cursor-grabbing select-none"
         onPointerDown={onPointerDown}
       >
         <span className="font-bold text-sm flex items-center gap-1">
@@ -107,7 +107,7 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
         {/* ── 1. Accent (accent-hue → ALL buttons/links/highlights) ── */}
         <div className="space-y-1 pb-2 border-b border-[var(--console-border-soft)]">
           <div className="flex items-center gap-2">
-            <div className="text-[10px] text-cafe-muted font-bold flex items-center gap-1">
+            <div className="text-[10px] text-studio-muted font-bold flex items-center gap-1">
               <PaletteIcon className="w-3 h-3" /> 全局主题色 (按钮/链接/高亮/品牌)
             </div>
             <div
@@ -148,7 +148,7 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
 
         {/* ── 2. Surface elevation ── */}
         <div className="space-y-1 pb-2 border-b border-[var(--console-border-soft)]">
-          <div className="text-[10px] text-cafe-muted font-bold flex items-center gap-1">
+          <div className="text-[10px] text-studio-muted font-bold flex items-center gap-1">
             <LayersIcon /> 页面层次
           </div>
           <Slider
@@ -179,7 +179,7 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
                   background: `oklch(${mp.elev[k]} ${(0.012 * (params.surfaceChroma ?? 1)).toFixed(4)} ${params.surfaceHue})`,
                 }}
               />
-              <span className="w-20 text-[9px] text-cafe-muted shrink-0">{SURF_LABELS[k]}</span>
+              <span className="w-20 text-[9px] text-studio-muted shrink-0">{SURF_LABELS[k]}</span>
               <input
                 type="range"
                 aria-label={SURF_LABELS[k]}
@@ -188,7 +188,7 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
                 step={0.005}
                 value={mp.elev[k]}
                 onChange={(e) => updateElev(k, +e.target.value)}
-                className="flex-1 h-1 accent-[var(--color-cafe-accent)]"
+                className="flex-1 h-1 accent-[var(--color-studio-accent)]"
               />
               <span className="w-9 text-right text-[9px] tabular-nums shrink-0">{mp.elev[k].toFixed(3)}</span>
             </div>
@@ -197,14 +197,14 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
 
         {/* ── 3. Bubble / inset tier (L/Cmul 派生) ── */}
         <div className="space-y-1.5 pb-2 border-b border-[var(--console-border-soft)]">
-          <div className="text-[10px] text-cafe-muted font-bold flex items-center gap-1">
+          <div className="text-[10px] text-studio-muted font-bold flex items-center gap-1">
             <BubbleIcon /> 气泡/嵌套
           </div>
           {TUNER_TIERS.map((tier) => (
             <div key={tier} className="space-y-0.5">
               <div className="flex items-center gap-2 pl-4">
-                <span className="text-[10px] text-cafe-muted">{TIER_LABELS[tier]}</span>
-                <span className="text-[10px] text-cafe-secondary ml-auto tabular-nums">
+                <span className="text-[10px] text-studio-muted">{TIER_LABELS[tier]}</span>
+                <span className="text-[10px] text-studio-secondary ml-auto tabular-nums">
                   L={mp[tier].L.toFixed(2)} C*{mp[tier].Cmul.toFixed(2)}
                 </span>
               </div>
@@ -234,7 +234,7 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
         {(['insetText', 'msgText'] as const).map((tier) => (
           <div key={tier} className="space-y-0.5 pb-2 border-b border-[var(--console-border-soft)]">
             <div className="pl-4">
-              <span className="text-[10px] text-cafe-muted">{TIER_LABELS[tier]}</span>
+              <span className="text-[10px] text-studio-muted">{TIER_LABELS[tier]}</span>
             </div>
             <Slider
               label="L"
@@ -257,48 +257,48 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
           </div>
         ))}
 
-        {/* ── 5. Cat name text (unified H/L/C — 所有猫共用，不跟成员主题色) ── */}
+        {/* ── 5. Agent name text (unified H/L/C — 所有角色共用，不跟成员主题色) ── */}
         <div className="space-y-0.5 pb-2 border-b border-[var(--console-border-soft)]">
           <div className="flex items-center gap-2">
-            <div className="text-[10px] text-cafe-muted font-bold flex items-center gap-1">
-              <TagIcon /> 猫名文字 (统一)
+            <div className="text-[10px] text-studio-muted font-bold flex items-center gap-1">
+              <TagIcon /> 角色名文字 (统一)
             </div>
             <div
               className="w-4 h-4 rounded border border-[var(--console-border-soft)] shrink-0 ml-auto"
               style={{
-                background: `oklch(${mode === 'light' ? params.catTextLightL : params.catTextDarkL} ${params.catTextC} ${params.catTextH})`,
+                background: `oklch(${mode === 'light' ? params.agentTextLightL : params.agentTextDarkL} ${params.agentTextC} ${params.agentTextH})`,
               }}
             />
           </div>
           <Slider
             label="H"
-            value={params.catTextH}
+            value={params.agentTextH}
             min={0}
             max={360}
             step={1}
-            fmt={`${params.catTextH}`}
-            onChange={(v) => setParams((p) => ({ ...p, catTextH: v }))}
+            fmt={`${params.agentTextH}`}
+            onChange={(v) => setParams((p) => ({ ...p, agentTextH: v }))}
           />
           <Slider
             label="L"
-            value={mode === 'light' ? params.catTextLightL : params.catTextDarkL}
+            value={mode === 'light' ? params.agentTextLightL : params.agentTextDarkL}
             min={0}
             max={1}
             step={0.01}
-            fmt={(mode === 'light' ? params.catTextLightL : params.catTextDarkL).toFixed(2)}
+            fmt={(mode === 'light' ? params.agentTextLightL : params.agentTextDarkL).toFixed(2)}
             onChange={(v) => {
-              const key = mode === 'light' ? 'catTextLightL' : 'catTextDarkL';
+              const key = mode === 'light' ? 'agentTextLightL' : 'agentTextDarkL';
               setParams((p) => ({ ...p, [key]: v }));
             }}
           />
           <Slider
             label="C"
-            value={params.catTextC}
+            value={params.agentTextC}
             min={0}
             max={0.3}
             step={0.005}
-            fmt={params.catTextC.toFixed(3)}
-            onChange={(v) => setParams((p) => ({ ...p, catTextC: v }))}
+            fmt={params.agentTextC.toFixed(3)}
+            onChange={(v) => setParams((p) => ({ ...p, agentTextC: v }))}
           />
         </div>
 
@@ -312,18 +312,18 @@ export function OklchTuner({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* Footer — save + close (sticky) */}
-      <div className="sticky bottom-0 flex items-center justify-end gap-2 px-3 py-2 border-t border-[var(--console-border-soft)] bg-cafe-surface-sunken z-10">
+      <div className="sticky bottom-0 flex items-center justify-end gap-2 px-3 py-2 border-t border-[var(--console-border-soft)] bg-studio-surface-sunken z-10">
         <button
           type="button"
           onClick={handleReset}
-          className="px-3 py-1.5 rounded-lg text-[10px] text-cafe-secondary hover:bg-[var(--console-hover-bg)] transition-colors"
+          className="px-3 py-1.5 rounded-lg text-[10px] text-studio-secondary hover:bg-[var(--console-hover-bg)] transition-colors"
         >
           重置
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded-lg text-[10px] bg-cafe-accent text-[var(--cafe-surface)] hover:opacity-90 transition-opacity font-medium"
+          className="px-3 py-1.5 rounded-lg text-[10px] bg-studio-accent text-[var(--studio-surface)] hover:opacity-90 transition-opacity font-medium"
         >
           保存并关闭
         </button>

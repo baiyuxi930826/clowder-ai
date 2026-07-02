@@ -1,12 +1,12 @@
 /**
  * F153 Phase B: Extracted span creation helpers for llm_call and tool_use.
  *
- * Previously inlined in invoke-single-cat.ts. Extracted here so the
+ * Previously inlined in invoke-single-agent.ts. Extracted here so the
  * instrumentation logic is testable independently of the full invocation flow.
  */
 
 import { context, type Span, SpanStatusCode, trace } from '@opentelemetry/api';
-import { isMcpToolName } from '../../domains/cats/services/tool-usage/classify.js';
+import { isMcpToolName } from '../../domains/agents/services/tool-usage/classify.js';
 import {
   AGENT_ID,
   GENAI_MODEL,
@@ -19,7 +19,7 @@ import {
   TOOL_NAME,
 } from './genai-semconv.js';
 
-const tracer = trace.getTracer('cat-cafe-api', '0.1.0');
+const tracer = trace.getTracer('agent-studio-api', '0.1.0');
 
 export interface LlmCallUsage {
   durationApiMs: number;
@@ -34,7 +34,7 @@ export interface LlmCallUsage {
  */
 export function recordLlmCallSpan(
   invocationSpan: Span,
-  catId: string,
+  agentId: string,
   providerSystem: string,
   modelBucket: string,
   usage: LlmCallUsage,
@@ -43,10 +43,10 @@ export function recordLlmCallSpan(
   const parentCtx = trace.setSpan(context.active(), invocationSpan);
   const spanStartTime = new Date(Date.now() - usage.durationApiMs);
   const llmSpan = tracer.startSpan(
-    'cat_cafe.llm_call',
+    'agent_studio.llm_call',
     {
       attributes: {
-        [AGENT_ID]: catId,
+        [AGENT_ID]: agentId,
         [GENAI_SYSTEM]: providerSystem,
         [GENAI_MODEL]: modelBucket,
         ...(usage.inputTokens ? { 'gen_ai.usage.input_tokens': usage.inputTokens } : {}),
@@ -63,11 +63,11 @@ export function recordLlmCallSpan(
 }
 
 const MEMORY_TOOL_PREFIXES = [
-  'cat_cafe_search_evidence',
-  // F193 Phase D AC-D1: cat_cafe_reflect removed from canonical taxonomy
-  'cat_cafe_read_session',
-  'cat_cafe_read_invocation',
-  'cat_cafe_review_distillation',
+  'agent_studio_search_evidence',
+  // F193 Phase D AC-D1: agent_studio_reflect removed from canonical taxonomy
+  'agent_studio_read_session',
+  'agent_studio_read_invocation',
+  'agent_studio_review_distillation',
 ];
 
 function classifyToolCategory(toolName: string): string | undefined {
@@ -81,12 +81,12 @@ function classifyToolCategory(toolName: string): string | undefined {
  * on the invocation span to avoid flooding the trace tree.
  *
  * F153 Phase J KD-40: uses `isMcpToolName` from `tool-usage/classify.ts` instead
- * of the previous local `isMcpTool`, which recognized only `cat_cafe_` / `mcp__` /
+ * of the previous local `isMcpTool`, which recognized only `agent_studio_` / `mcp__` /
  * `signal_` but missed Codex `mcp:` prefix.
  */
 export function recordToolUseSpan(
   invocationSpan: Span,
-  catId: string,
+  agentId: string,
   toolName: string,
   toolInput?: Record<string, unknown>,
 ): void {
@@ -100,10 +100,10 @@ export function recordToolUseSpan(
   const parentCtx = trace.setSpan(context.active(), invocationSpan);
   const category = classifyToolCategory(toolName);
   const span = tracer.startSpan(
-    `cat_cafe.tool_use ${toolName}`,
+    `agent_studio.tool_use ${toolName}`,
     {
       attributes: {
-        [AGENT_ID]: catId,
+        [AGENT_ID]: agentId,
         [TOOL_NAME]: toolName,
         ...(toolInput ? { [TOOL_INPUT_KEYS]: Object.keys(toolInput).join(',') } : {}),
         ...(category ? { [TOOL_CATEGORY]: category } : {}),
@@ -120,7 +120,7 @@ const toolCallCounts = new WeakMap<Span, number>();
 /** @deprecated Use recordToolUseSpan instead. Kept for backward compat during migration. */
 export const recordToolUseEvent = recordToolUseSpan;
 
-// --- F153 Phase I: cat_cafe.agent_loop marker ---
+// --- F153 Phase I: agent_studio.agent_loop marker ---
 
 const agentLoopCounts = new WeakMap<Span, number>();
 
@@ -154,11 +154,11 @@ export function recordAgentLoop(invocationSpan: Span): void {
  */
 export function recordRoutingDecision(
   invocationSpan: Span,
-  targetCats: string[],
+  targetAgents: string[],
   intent: string,
   strategy: 'parallel' | 'serial',
 ): void {
-  invocationSpan.setAttribute(ROUTING_TARGET_CATS, targetCats.join(','));
+  invocationSpan.setAttribute(ROUTING_TARGET_CATS, targetAgents.join(','));
   invocationSpan.setAttribute(ROUTING_INTENT, intent);
   invocationSpan.setAttribute(ROUTING_STRATEGY, strategy);
 }

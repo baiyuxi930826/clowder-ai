@@ -1,12 +1,12 @@
 /**
  * LimbLeaseManager — F126 Phase B 租约调度
  *
- * 独占资源需要租约。同一能力同时只能被一只猫持有。
- * 租约有 TTL，过期自动释放（猫 crash 不永久锁四肢）。
+ * 独占资源需要租约。同一能力同时只能被一个智能体持有。
+ * 租约有 TTL，过期自动释放（智能体 crash 不永久锁四肢）。
  */
 
 import { randomUUID } from 'node:crypto';
-import type { LimbLease } from '@cat-cafe/shared';
+import type { LimbLease } from '@agent-studio/shared';
 
 export interface LeaseManagerOptions {
   defaultTtlMs: number;
@@ -24,8 +24,8 @@ export class LimbLeaseManager {
     this.options = { ...DEFAULT_OPTIONS, ...options };
   }
 
-  /** 获取租约（独占资源）。已被同一猫持有时幂等返回现有 lease。 */
-  acquire(catId: string, nodeId: string, capability: string): LimbLease | null {
+  /** 获取租约（独占资源）。已被同一智能体持有时幂等返回现有 lease。 */
+  acquire(agentId: string, nodeId: string, capability: string): LimbLease | null {
     // Check existing lease
     for (const lease of this.leases.values()) {
       if (lease.nodeId === nodeId && lease.capability === capability) {
@@ -34,10 +34,10 @@ export class LimbLeaseManager {
           this.leases.delete(lease.leaseId);
           break;
         }
-        if (lease.catId === catId) {
-          return lease; // Idempotent: same cat already holds it
+        if (lease.agentId === agentId) {
+          return lease; // Idempotent: same agent already holds it
         }
-        return null; // Another cat holds it
+        return null; // Another agent holds it
       }
     }
 
@@ -46,7 +46,7 @@ export class LimbLeaseManager {
       leaseId: randomUUID(),
       nodeId,
       capability,
-      catId,
+      agentId,
       acquiredAt: now,
       expiresAt: now + this.options.defaultTtlMs,
       renewCount: 0,
@@ -93,11 +93,11 @@ export class LimbLeaseManager {
     return expired;
   }
 
-  /** 按 catId 释放所有租约（猫 crash 时调用） */
-  releaseAllByCat(catId: string): string[] {
+  /** 按 agentId 释放所有租约（智能体 crash 时调用） */
+  releaseAllByAgent(agentId: string): string[] {
     const released: string[] = [];
     for (const [id, lease] of this.leases) {
-      if (lease.catId === catId) {
+      if (lease.agentId === agentId) {
         released.push(id);
         this.leases.delete(id);
       }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { EventAuditLog } from '../../../dist/domains/cats/services/orchestration/EventAuditLog.js';
+import { EventAuditLog } from '../../../dist/domains/agents/services/orchestration/EventAuditLog.js';
 import { PortDiscoveryService } from '../../../dist/domains/preview/port-discovery.js';
 import { previewRoutes } from '../../../dist/routes/preview.js';
 
@@ -14,7 +14,7 @@ describe('preview routes', () => {
   const appendedAuditEvents = [];
 
   before(async () => {
-    const auditLog = new EventAuditLog({ auditDir: '/tmp/cat-cafe-preview-audit-test' });
+    const auditLog = new EventAuditLog({ auditDir: '/tmp/agent-studio-preview-audit-test' });
     auditLog.append = async (input) => {
       appendedAuditEvents.push(input);
       return { id: 'audit-1', timestamp: Date.now(), ...input };
@@ -95,13 +95,13 @@ describe('preview routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/preview/open',
-      payload: { port: 5173, threadId: 'test-thread', catId: 'gpt52' },
+      payload: { port: 5173, threadId: 'test-thread', agentId: 'gpt52' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.allowed, true);
     assert.ok(body.gatewayUrl);
-    assert.equal(appendedAuditEvents[0].data.catId, 'gpt52');
+    assert.equal(appendedAuditEvents[0].data.agentId, 'gpt52');
   });
 
   it('POST /api/preview/close records audit event', async () => {
@@ -109,12 +109,12 @@ describe('preview routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/preview/close',
-      payload: { port: 5173, threadId: 'test-thread', catId: 'gpt52' },
+      payload: { port: 5173, threadId: 'test-thread', agentId: 'gpt52' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.ok, true);
-    assert.equal(appendedAuditEvents[0].data.catId, 'gpt52');
+    assert.equal(appendedAuditEvents[0].data.agentId, 'gpt52');
   });
 
   it('POST /api/preview/navigate records audit event', async () => {
@@ -122,12 +122,12 @@ describe('preview routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/preview/navigate',
-      payload: { port: 5173, url: '/dashboard', threadId: 'test-thread', catId: 'gpt52' },
+      payload: { port: 5173, url: '/dashboard', threadId: 'test-thread', agentId: 'gpt52' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.ok, true);
-    assert.equal(appendedAuditEvents[0].data.catId, 'gpt52');
+    assert.equal(appendedAuditEvents[0].data.agentId, 'gpt52');
   });
 });
 
@@ -189,7 +189,7 @@ describe('POST /api/preview/auto-open', () => {
     const res = await app2.inject({
       method: 'POST',
       url: '/api/preview/auto-open',
-      payload: { port: 5173, path: '/dashboard', catId: 'gpt52' },
+      payload: { port: 5173, path: '/dashboard', agentId: 'gpt52' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);

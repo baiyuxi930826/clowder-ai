@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Clowder AI, please report it responsibly.
+If you discover a security vulnerability in Baiyuxi Agent Studio, please report it responsibly.
 
 **Do NOT open a public GitHub issue for security vulnerabilities.**
 
@@ -19,7 +19,7 @@ We will acknowledge your report within 48 hours and provide a timeline for a fix
 
 ## Security Model
 
-Clowder AI orchestrates AI agents that have access to code, files, and external services. Our security model is built around **Iron Laws** — non-negotiable constraints enforced in code, not just prompts.
+Baiyuxi Agent Studio orchestrates AI agents that have access to code, files, and external services. Our security model is built around **Iron Laws** — non-negotiable constraints enforced in code, not just prompts.
 
 ### Iron Laws
 

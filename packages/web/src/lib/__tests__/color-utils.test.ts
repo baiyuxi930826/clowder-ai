@@ -67,7 +67,7 @@ describe('hexToOklch (F056 Phase E AC-E4 migration helper)', () => {
     expect(h).toBeLessThan(270);
   });
 
-  /** Cat catalog real hex — verify hue classification + chroma > 0
+  /** Agent catalog real hex — verify hue classification + chroma > 0
    *  (具体 L/C/H 值由算法生成，作为 schema migration 输入，无需 pin) */
   it('opus 紫 #9B7EBD → H 落在紫色色相 (280°-310°)', () => {
     const { c, h } = hexToOklch('#9B7EBD');

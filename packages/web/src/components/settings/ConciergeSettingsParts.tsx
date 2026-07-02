@@ -28,7 +28,7 @@ export function ToggleSwitch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-        checked ? 'bg-cafe-accent' : 'bg-cafe-border'
+        checked ? 'bg-studio-accent' : 'bg-studio-border'
       } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       <span
@@ -89,11 +89,11 @@ export function TextInput({
       className="w-full max-w-md border focus:outline-none focus:ring-1 disabled:opacity-50"
       style={{
         borderRadius: '0.5rem',
-        borderColor: 'var(--cafe-border)',
+        borderColor: 'var(--studio-border)',
         backgroundColor: 'var(--console-card-bg)',
         padding: '0.375rem 0.75rem',
         fontSize: 'var(--console-font-sm, 0.875rem)',
-        color: 'var(--cafe-text)',
+        color: 'var(--studio-text)',
       }}
     />
   );
@@ -123,12 +123,12 @@ export function RadioOption({
   return (
     <label
       className={`flex cursor-pointer items-start gap-3 border p-3 transition ${
-        disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-cafe-accent/50'
+        disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-studio-accent/50'
       }`}
       style={{
         borderRadius: '0.5rem',
-        borderColor: checked ? 'var(--cafe-accent)' : 'var(--cafe-border)',
-        backgroundColor: checked ? 'color-mix(in srgb, var(--cafe-accent) 5%, transparent)' : undefined,
+        borderColor: checked ? 'var(--studio-accent)' : 'var(--studio-border)',
+        backgroundColor: checked ? 'color-mix(in srgb, var(--studio-accent) 5%, transparent)' : undefined,
       }}
     >
       <input
@@ -138,16 +138,16 @@ export function RadioOption({
         checked={checked}
         disabled={disabled}
         onChange={onChange}
-        className="mt-0.5 accent-[var(--cafe-accent)]"
+        className="mt-0.5 accent-[var(--studio-accent)]"
       />
       <div>
         <span
           className="font-medium"
-          style={{ fontSize: 'var(--console-font-sm, 0.875rem)', color: 'var(--cafe-text)' }}
+          style={{ fontSize: 'var(--console-font-sm, 0.875rem)', color: 'var(--studio-text)' }}
         >
           {label}
         </span>
-        <p className="mt-0.5" style={{ fontSize: 'var(--console-font-xs, 0.75rem)', color: 'var(--cafe-muted)' }}>
+        <p className="mt-0.5" style={{ fontSize: 'var(--console-font-xs, 0.75rem)', color: 'var(--studio-muted)' }}>
           {hint}
         </p>
       </div>

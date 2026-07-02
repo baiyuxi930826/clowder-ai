@@ -32,36 +32,36 @@ async function withCallbackServer(handler) {
   assert.ok(address);
 
   const oldEnv = {
-    apiUrl: process.env.CAT_CAFE_API_URL,
-    invocationId: process.env.CAT_CAFE_INVOCATION_ID,
-    callbackToken: process.env.CAT_CAFE_CALLBACK_TOKEN,
-    agentKeySecret: process.env.CAT_CAFE_AGENT_KEY_SECRET,
-    agentKeyFile: process.env.CAT_CAFE_AGENT_KEY_FILE,
-    agentKeyFiles: process.env.CAT_CAFE_AGENT_KEY_FILES,
+    apiUrl: process.env.AGENT_STUDIO_API_URL,
+    invocationId: process.env.AGENT_STUDIO_INVOCATION_ID,
+    callbackToken: process.env.AGENT_STUDIO_CALLBACK_TOKEN,
+    agentKeySecret: process.env.AGENT_STUDIO_AGENT_KEY_SECRET,
+    agentKeyFile: process.env.AGENT_STUDIO_AGENT_KEY_FILE,
+    agentKeyFiles: process.env.AGENT_STUDIO_AGENT_KEY_FILES,
   };
 
-  process.env.CAT_CAFE_API_URL = `http://127.0.0.1:${address.port}`;
-  process.env.CAT_CAFE_INVOCATION_ID = 'inv-f223';
-  process.env.CAT_CAFE_CALLBACK_TOKEN = 'token-f223';
-  delete process.env.CAT_CAFE_AGENT_KEY_SECRET;
-  delete process.env.CAT_CAFE_AGENT_KEY_FILE;
-  delete process.env.CAT_CAFE_AGENT_KEY_FILES;
+  process.env.AGENT_STUDIO_API_URL = `http://127.0.0.1:${address.port}`;
+  process.env.AGENT_STUDIO_INVOCATION_ID = 'inv-f223';
+  process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'token-f223';
+  delete process.env.AGENT_STUDIO_AGENT_KEY_SECRET;
+  delete process.env.AGENT_STUDIO_AGENT_KEY_FILE;
+  delete process.env.AGENT_STUDIO_AGENT_KEY_FILES;
 
   try {
     return await handler(requests);
   } finally {
-    if (oldEnv.apiUrl === undefined) delete process.env.CAT_CAFE_API_URL;
-    else process.env.CAT_CAFE_API_URL = oldEnv.apiUrl;
-    if (oldEnv.invocationId === undefined) delete process.env.CAT_CAFE_INVOCATION_ID;
-    else process.env.CAT_CAFE_INVOCATION_ID = oldEnv.invocationId;
-    if (oldEnv.callbackToken === undefined) delete process.env.CAT_CAFE_CALLBACK_TOKEN;
-    else process.env.CAT_CAFE_CALLBACK_TOKEN = oldEnv.callbackToken;
-    if (oldEnv.agentKeySecret === undefined) delete process.env.CAT_CAFE_AGENT_KEY_SECRET;
-    else process.env.CAT_CAFE_AGENT_KEY_SECRET = oldEnv.agentKeySecret;
-    if (oldEnv.agentKeyFile === undefined) delete process.env.CAT_CAFE_AGENT_KEY_FILE;
-    else process.env.CAT_CAFE_AGENT_KEY_FILE = oldEnv.agentKeyFile;
-    if (oldEnv.agentKeyFiles === undefined) delete process.env.CAT_CAFE_AGENT_KEY_FILES;
-    else process.env.CAT_CAFE_AGENT_KEY_FILES = oldEnv.agentKeyFiles;
+    if (oldEnv.apiUrl === undefined) delete process.env.AGENT_STUDIO_API_URL;
+    else process.env.AGENT_STUDIO_API_URL = oldEnv.apiUrl;
+    if (oldEnv.invocationId === undefined) delete process.env.AGENT_STUDIO_INVOCATION_ID;
+    else process.env.AGENT_STUDIO_INVOCATION_ID = oldEnv.invocationId;
+    if (oldEnv.callbackToken === undefined) delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
+    else process.env.AGENT_STUDIO_CALLBACK_TOKEN = oldEnv.callbackToken;
+    if (oldEnv.agentKeySecret === undefined) delete process.env.AGENT_STUDIO_AGENT_KEY_SECRET;
+    else process.env.AGENT_STUDIO_AGENT_KEY_SECRET = oldEnv.agentKeySecret;
+    if (oldEnv.agentKeyFile === undefined) delete process.env.AGENT_STUDIO_AGENT_KEY_FILE;
+    else process.env.AGENT_STUDIO_AGENT_KEY_FILE = oldEnv.agentKeyFile;
+    if (oldEnv.agentKeyFiles === undefined) delete process.env.AGENT_STUDIO_AGENT_KEY_FILES;
+    else process.env.AGENT_STUDIO_AGENT_KEY_FILES = oldEnv.agentKeyFiles;
     await new Promise((resolve) => server.close(resolve));
   }
 }
@@ -69,18 +69,18 @@ async function withCallbackServer(handler) {
 test('exports first-party Hub action tools in the MCP toolset', () => {
   assert.deepEqual(
     hubActionTools.map((tool) => tool.name),
-    ['cat_cafe_workspace_navigate', 'cat_cafe_preview_open'],
+    ['agent_studio_workspace_navigate', 'agent_studio_preview_open'],
   );
 });
 
-test('cat_cafe_workspace_navigate posts a typed workspace navigate request', async () => {
+test('agent_studio_workspace_navigate posts a typed workspace navigate request', async () => {
   await withCallbackServer(async (requests) => {
     const result = await handleWorkspaceNavigate({
       path: 'docs/features/F223-capability-surface-registry.md',
       action: 'open',
-      worktreeId: 'cat-cafe',
+      worktreeId: 'agent-studio',
       threadId: 'thread-f223',
-      catId: 'codex',
+      agentId: 'codex',
       line: 140,
     });
 
@@ -94,22 +94,22 @@ test('cat_cafe_workspace_navigate posts a typed workspace navigate request', asy
     assert.deepEqual(requests[0].body, {
       path: 'docs/features/F223-capability-surface-registry.md',
       action: 'open',
-      worktreeId: 'cat-cafe',
+      worktreeId: 'agent-studio',
       threadId: 'thread-f223',
-      catId: 'codex',
+      agentId: 'codex',
       line: 140,
     });
   });
 });
 
-test('cat_cafe_preview_open posts a typed preview auto-open request', async () => {
+test('agent_studio_preview_open posts a typed preview auto-open request', async () => {
   await withCallbackServer(async (requests) => {
     const result = await handlePreviewOpen({
       port: 5173,
       path: '/dashboard',
-      worktreeId: 'cat-cafe',
+      worktreeId: 'agent-studio',
       threadId: 'thread-f223',
-      catId: 'codex',
+      agentId: 'codex',
     });
 
     assert.equal(result.isError, undefined);
@@ -120,30 +120,30 @@ test('cat_cafe_preview_open posts a typed preview auto-open request', async () =
     assert.deepEqual(requests[0].body, {
       port: 5173,
       path: '/dashboard',
-      worktreeId: 'cat-cafe',
+      worktreeId: 'agent-studio',
       threadId: 'thread-f223',
-      catId: 'codex',
+      agentId: 'codex',
     });
   });
 });
 
 test('Hub action tools use variant-scoped agent-key credentials when requested', async () => {
-  const tempDir = mkdtempSync(join(tmpdir(), 'cat-cafe-hub-action-agent-key-'));
+  const tempDir = mkdtempSync(join(tmpdir(), 'agent-studio-hub-action-agent-key-'));
   try {
     await withCallbackServer(async (requests) => {
-      delete process.env.CAT_CAFE_INVOCATION_ID;
-      delete process.env.CAT_CAFE_CALLBACK_TOKEN;
+      delete process.env.AGENT_STUDIO_INVOCATION_ID;
+      delete process.env.AGENT_STUDIO_CALLBACK_TOKEN;
       const keyFile = join(tempDir, 'antig-opus.secret');
       writeFileSync(keyFile, 'agent-key-secret\n', { mode: 0o600 });
-      process.env.CAT_CAFE_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': keyFile });
+      process.env.AGENT_STUDIO_AGENT_KEY_FILES = JSON.stringify({ 'antig-opus': keyFile });
 
       const result = await handleWorkspaceNavigate({
         path: 'docs/features/F223-capability-surface-registry.md',
         action: 'open',
-        worktreeId: 'cat-cafe',
+        worktreeId: 'agent-studio',
         threadId: 'thread-f223',
-        catId: 'antig-opus',
-        agentKeyCatId: 'antig-opus',
+        agentId: 'antig-opus',
+        agentKeyAgentId: 'antig-opus',
       });
 
       assert.equal(result.isError, undefined);

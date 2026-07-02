@@ -3,16 +3,16 @@
  * 测试身份注入 prompt 生成
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { dirname, resolve } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 
-const REPO_ROOT_TEMPLATE = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'cat-template.json');
+const REPO_ROOT_TEMPLATE = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
 const CAT_TEMPLATE_PATH = REPO_ROOT_TEMPLATE;
-const FULL_RUNTIME_PROMPT_CHAR_BUDGET = 6700; // 6500→6700: gemini35 standalone breed adds ~78 chars to roster
+const FULL_RUNTIME_PROMPT_CHAR_BUDGET = 6700; // 6500→6700: gemini35 standalone role adds ~78 chars to roster
 
 function assertWithinFullRuntimePromptBudget(prompt) {
   assert.ok(
@@ -24,24 +24,24 @@ function assertWithinFullRuntimePromptBudget(prompt) {
 describe('SystemPromptBuilder', () => {
   // Dynamic import after build
   async function getBuilder() {
-    const { buildSystemPrompt } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildSystemPrompt } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     return buildSystemPrompt;
   }
 
   async function withFreshRuntimeRegistry(run) {
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
       return await run();
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   }
@@ -49,56 +49,56 @@ describe('SystemPromptBuilder', () => {
   test('contains display name for opus', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('布偶猫'));
+    assert.ok(prompt.includes('Lead Architect'));
     assert.ok(prompt.includes('opus'));
   });
 
   test('contains display name for codex', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('缅因猫'));
+    assert.ok(prompt.includes('Code Reviewer'));
     assert.ok(prompt.includes('codex'));
   });
 
   test('contains display name for gemini', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'gemini',
+      agentId: 'gemini',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('暹罗猫'));
+    assert.ok(prompt.includes('Frontend Designer'));
     assert.ok(prompt.includes('gemini'));
   });
 
-  test('contains teammate info only for cats in context.teammates', async () => {
+  test('contains teammate info only for agents in context.teammates', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: ['codex', 'gemini'],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('缅因猫'));
-    assert.ok(prompt.includes('暹罗猫'));
+    assert.ok(prompt.includes('Code Reviewer'));
+    assert.ok(prompt.includes('Frontend Designer'));
     assert.ok(prompt.includes('队友'));
   });
 
   test('omits dynamic teammate listing when teammates is empty', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -113,7 +113,7 @@ describe('SystemPromptBuilder', () => {
   test('contains co-creator reference', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -124,7 +124,7 @@ describe('SystemPromptBuilder', () => {
   test('contains serial chain context when mode is serial', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'serial',
       chainIndex: 2,
       chainTotal: 3,
@@ -138,7 +138,7 @@ describe('SystemPromptBuilder', () => {
   test('contains independent mode when mode is independent', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -149,28 +149,28 @@ describe('SystemPromptBuilder', () => {
   test('contains MCP tools when mcpAvailable is true', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
     });
-    assert.ok(prompt.includes('cat_cafe_post_message'));
-    assert.ok(prompt.includes('cat_cafe_register_pr_tracking'));
-    assert.ok(prompt.includes('cat_cafe_get_pending_mentions'));
-    assert.ok(prompt.includes('cat_cafe_get_thread_context'));
+    assert.ok(prompt.includes('agent_studio_post_message'));
+    assert.ok(prompt.includes('agent_studio_register_pr_tracking'));
+    assert.ok(prompt.includes('agent_studio_get_pending_mentions'));
+    assert.ok(prompt.includes('agent_studio_get_thread_context'));
   });
 
   test('F128: propose_thread description surfaces the projectPath ownership parameter', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
     });
-    assert.ok(prompt.includes('cat_cafe_propose_thread'), 'propose_thread must be listed');
-    // The whole point of the fix is discoverability: a cat proposing a cross-repo child
-    // thread must know it can pin projectPath, or the child inherits `default` and cats
+    assert.ok(prompt.includes('agent_studio_propose_thread'), 'propose_thread must be listed');
+    // The whole point of the fix is discoverability: a agent proposing a cross-repo child
+    // thread must know it can pin projectPath, or the child inherits `default` and agents
     // fall back to the runtime cwd. Pin the param + its cross-repo guidance in the prompt.
     assert.ok(
       prompt.match(/propose_thread[\s\S]*?projectPath/),
@@ -183,18 +183,18 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F128 Phase AA (AC-AA1): propose_thread reportingMode default is final-only, not none', async () => {
-    // Guard test: SystemPromptBuilder's cat-facing propose_thread description must
+    // Guard test: SystemPromptBuilder's agent-facing propose_thread description must
     // align with the actual DEFAULT_REPORTING_MODE in proposal-enrich-header.ts.
     // Phase AA changed the default from none to final-only. If they drift again,
     // this test catches it at build time rather than in a cross-cut review round.
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
     });
-    const proposeSection = prompt.match(/cat_cafe_propose_thread[\s\S]*?(?=\n- cat_cafe_|$)/);
+    const proposeSection = prompt.match(/agent_studio_propose_thread[\s\S]*?(?=\n- agent_studio_|$)/);
     assert.ok(proposeSection, 'propose_thread description must be present');
     const desc = proposeSection[0];
     // final-only must be listed as default
@@ -206,22 +206,22 @@ describe('SystemPromptBuilder', () => {
     assert.ok(!desc.includes('none（默认'), 'propose_thread must NOT label none as 默认 (Phase AA superseded)');
   });
 
-  test('F193 AC-B1: MCP_TOOLS_SECTION lists cat_cafe_cross_post_message with routing hint', async () => {
+  test('F193 AC-B1: MCP_TOOLS_SECTION lists agent_studio_cross_post_message with routing hint', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
     });
     assert.ok(
-      prompt.includes('cat_cafe_cross_post_message'),
+      prompt.includes('agent_studio_cross_post_message'),
       'cross_post_message must appear in MCP_TOOLS_SECTION (F193 AC-B1)',
     );
-    // Hint must mention targetCats OR line-start @ as routing creds (F193 AC-A4)
+    // Hint must mention targetAgents OR line-start @ as routing creds (F193 AC-A4)
     assert.ok(
-      prompt.match(/cross_post_message[^\n]*(?:targetCats|行首\s*@)/),
-      'cross_post_message description must mention routing creds (targetCats or line-start @)',
+      prompt.match(/cross_post_message[^\n]*(?:targetAgents|行首\s*@)/),
+      'cross_post_message description must mention routing creds (targetAgents or line-start @)',
     );
     // F193 AC-B1: minimal cognitive path (gpt52 close gate P2 fix)
     assert.ok(
@@ -233,7 +233,7 @@ describe('SystemPromptBuilder', () => {
   test('F193 AC-B1: post_message description signals KD-1 principal-conditioned threadId', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
@@ -249,18 +249,18 @@ describe('SystemPromptBuilder', () => {
   test('omits MCP tools when mcpAvailable is false', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(!prompt.includes('cat_cafe_post_message'));
+    assert.ok(!prompt.includes('agent_studio_post_message'));
   });
 
   test('contains anti-impersonation rule', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -272,7 +272,7 @@ describe('SystemPromptBuilder', () => {
   test('is deterministic (identical inputs produce identical output)', async () => {
     const build = await getBuilder();
     const ctx = {
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'serial',
       chainIndex: 1,
       chainTotal: 2,
@@ -291,7 +291,7 @@ describe('SystemPromptBuilder', () => {
     await withFreshRuntimeRegistry(async () => {
       const build = await getBuilder();
       const prompt = build({
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'serial',
         chainIndex: 1,
         chainTotal: 3,
@@ -303,10 +303,10 @@ describe('SystemPromptBuilder', () => {
     });
   });
 
-  test('returns empty string for unknown catId', async () => {
+  test('returns empty string for unknown agentId', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'unknown-cat',
+      agentId: 'unknown-agent',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -317,7 +317,7 @@ describe('SystemPromptBuilder', () => {
   test('contains provider label (Anthropic for opus)', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -328,7 +328,7 @@ describe('SystemPromptBuilder', () => {
   test('parallel mode produces independent thinking text', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'parallel',
       teammates: ['codex'],
       mcpAvailable: false,
@@ -343,7 +343,7 @@ describe('SystemPromptBuilder', () => {
   test('critique promptTag adds critical analysis text', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -356,7 +356,7 @@ describe('SystemPromptBuilder', () => {
   test('empty promptTags produces no extra text', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -370,32 +370,32 @@ describe('SystemPromptBuilder', () => {
   test('contains "不确定" honesty rule', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('不确定'), 'Prompt should tell cats to say "I\'m not sure"');
+    assert.ok(prompt.includes('不确定'), 'Prompt should tell agents to say "I\'m not sure"');
   });
 
   test('contains "不要编造" anti-fabrication rule', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
     assert.ok(prompt.includes('实事求是'), 'Prompt should enforce evidence-based honesty');
-    assert.ok(prompt.includes('还没查完'), 'Prompt should tell cats to say when investigation is incomplete');
+    assert.ok(prompt.includes('还没查完'), 'Prompt should tell agents to say when investigation is incomplete');
   });
 
   // --- System prompt split tests (buildStaticIdentity / buildInvocationContext) ---
 
-  test('buildStaticIdentity returns identity for known cat', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+  test('buildStaticIdentity returns identity for known agent', async () => {
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const identity = buildStaticIdentity('opus');
-    assert.ok(identity.includes('布偶猫'), 'Should contain display name');
+    assert.ok(identity.includes('Lead Architect'), 'Should contain display name');
     assert.ok(identity.includes('Anthropic'), 'Should contain provider');
     assert.ok(identity.includes('## 协作'), 'Should contain collaboration guide');
     // Phase 0 正面化: 不冒充 → 用自己的身份签名 (L0 GOVERNANCE_L0_DIGEST)
@@ -403,16 +403,16 @@ describe('SystemPromptBuilder', () => {
     assert.ok(identity.includes('不是外包工具'), 'Should contain identity contract from shared-rules (folded into L0)');
   });
 
-  test('buildStaticIdentity returns empty for unknown cat', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    assert.equal(buildStaticIdentity('unknown-cat'), '');
+  test('buildStaticIdentity returns empty for unknown agent', async () => {
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    assert.equal(buildStaticIdentity('unknown-agent'), '');
   });
 
   test('buildStaticIdentity includes workflow triggers', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const opusId = buildStaticIdentity('opus');
     assert.ok(opusId.includes('工作流'), 'Opus should have workflow triggers');
-    assert.ok(opusId.includes('@缅因猫'), 'Opus workflow should mention review with 缅因猫');
+    assert.ok(opusId.includes('@Code Reviewer'), 'Opus workflow should mention review with Code Reviewer');
     assert.ok(
       opusId.includes('MG provenance override'),
       'Opus workflow should avoid local-reviewer ping after external merge-gate feedback',
@@ -420,7 +420,7 @@ describe('SystemPromptBuilder', () => {
 
     const codexId = buildStaticIdentity('codex');
     assert.ok(codexId.includes('工作流'), 'Codex should have workflow triggers');
-    assert.ok(codexId.includes('@布偶猫'), 'Codex workflow should mention notifying 布偶猫');
+    assert.ok(codexId.includes('@Lead Architect'), 'Codex workflow should mention notifying Lead Architect');
     assert.ok(
       codexId.includes('MG provenance override'),
       'Codex workflow should avoid local-reviewer ping after external merge-gate feedback',
@@ -435,11 +435,11 @@ describe('SystemPromptBuilder', () => {
     );
     assert.ok(opencodeId.includes('### 执行纪律'), 'OpenCode workflow should include execution discipline');
     assert.ok(opencodeId.includes('出口一问'), 'OpenCode workflow should include exit check (出口一问)');
-    assert.ok(opencodeId.includes('OMOC Sisyphus'), 'OpenCode workflow should keep golden-chinchilla governance');
+    assert.ok(opencodeId.includes('OMOC Sisyphus'), 'OpenCode workflow should keep tooling-engineer governance');
   });
 
   test('buildStaticIdentity is deterministic', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     assert.equal(buildStaticIdentity('opus'), buildStaticIdentity('opus'));
   });
 
@@ -460,16 +460,16 @@ describe('SystemPromptBuilder', () => {
     warnings: [],
   };
 
-  test('buildStaticIdentityPackOnly returns empty for unknown cat', async () => {
+  test('buildStaticIdentityPackOnly returns empty for unknown agent', async () => {
     const { buildStaticIdentityPackOnly } = await import(
-      '../dist/domains/cats/services/context/SystemPromptBuilder.js'
+      '../dist/domains/agents/services/context/SystemPromptBuilder.js'
     );
-    assert.equal(buildStaticIdentityPackOnly('unknown-cat', { packBlocks: PACK_FIXTURE }), '');
+    assert.equal(buildStaticIdentityPackOnly('unknown-agent', { packBlocks: PACK_FIXTURE }), '');
   });
 
   test('buildStaticIdentityPackOnly returns empty when no pack blocks', async () => {
     const { buildStaticIdentityPackOnly } = await import(
-      '../dist/domains/cats/services/context/SystemPromptBuilder.js'
+      '../dist/domains/agents/services/context/SystemPromptBuilder.js'
     );
     assert.equal(buildStaticIdentityPackOnly('opus'), '');
     assert.equal(buildStaticIdentityPackOnly('opus', { packBlocks: null }), '');
@@ -477,13 +477,13 @@ describe('SystemPromptBuilder', () => {
 
   test('buildStaticIdentityPackOnly contains all pack blocks, NO non-pack content', async () => {
     const { buildStaticIdentity, buildStaticIdentityPackOnly } = await import(
-      '../dist/domains/cats/services/context/SystemPromptBuilder.js'
+      '../dist/domains/agents/services/context/SystemPromptBuilder.js'
     );
     const full = buildStaticIdentity('opus', { packBlocks: PACK_FIXTURE, mcpAvailable: true });
     const packOnly = buildStaticIdentityPackOnly('opus', { packBlocks: PACK_FIXTURE, mcpAvailable: true });
 
     // sanity: the full identity DOES carry non-pack + pack
-    assert.ok(full.includes('布偶猫') && full.includes('## 协作') && full.includes('PACK_MASKS_MARKER_§'));
+    assert.ok(full.includes('Lead Architect') && full.includes('## 协作') && full.includes('PACK_MASKS_MARKER_§'));
 
     // pack-only: all 5 pack blocks present
     for (const b of [
@@ -496,16 +496,16 @@ describe('SystemPromptBuilder', () => {
       assert.ok(packOnly.includes(b), `pack-only must include ${b}`);
     }
     // pack-only: ZERO non-pack anchors (identity / A2A / roster / governance / MCP)
-    assert.ok(!packOnly.includes('布偶猫'), 'pack-only must NOT include identity display name');
+    assert.ok(!packOnly.includes('Lead Architect'), 'pack-only must NOT include identity display name');
     assert.ok(!packOnly.includes('## 协作'), 'pack-only must NOT include A2A collaboration section');
     assert.ok(!packOnly.includes('用自己的身份签名'), 'pack-only must NOT include governance digest');
-    assert.ok(!packOnly.includes('cat_cafe_search_evidence'), 'pack-only must NOT include MCP section');
-    assert.ok(!packOnly.includes('缅因猫'), 'pack-only must NOT include teammate roster');
+    assert.ok(!packOnly.includes('agent_studio_search_evidence'), 'pack-only must NOT include MCP section');
+    assert.ok(!packOnly.includes('Code Reviewer'), 'pack-only must NOT include teammate roster');
   });
 
   test('buildStaticIdentityPackOnly orders blocks masks→workflows→guardrail→defaults→world', async () => {
     const { buildStaticIdentityPackOnly } = await import(
-      '../dist/domains/cats/services/context/SystemPromptBuilder.js'
+      '../dist/domains/agents/services/context/SystemPromptBuilder.js'
     );
     const p = buildStaticIdentityPackOnly('opus', { packBlocks: PACK_FIXTURE });
     const order = [
@@ -524,63 +524,63 @@ describe('SystemPromptBuilder', () => {
 
   test('buildStaticIdentityPackOnly skips null blocks (partial pack)', async () => {
     const { buildStaticIdentityPackOnly } = await import(
-      '../dist/domains/cats/services/context/SystemPromptBuilder.js'
+      '../dist/domains/agents/services/context/SystemPromptBuilder.js'
     );
     const partial = { ...PACK_FIXTURE, masksBlock: null, defaultsBlock: null, worldDriverSummary: null };
     const p = buildStaticIdentityPackOnly('opus', { packBlocks: partial });
     assert.ok(p.includes('PACK_WORKFLOWS_MARKER_§') && p.includes('PACK_GUARDRAIL_MARKER_§'));
     assert.ok(!p.includes('PACK_MASKS_MARKER_§') && !p.includes('PACK_WORLD_MARKER_§'));
-    assert.ok(!p.includes('布偶猫'), 'still no non-pack');
+    assert.ok(!p.includes('Lead Architect'), 'still no non-pack');
   });
 
   test('buildStaticIdentity disambiguates duplicate display names in runtime multi-variant config', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
 
       const identity = buildStaticIdentity('opus');
       const mentionLine = identity.split('\n').find((line) => line.startsWith('你可以 @队友: '));
       assert.ok(mentionLine, 'should include teammate @mention line');
 
-      // Use lookahead to only match "@缅因猫" NOT followed by " Spark" (which is a different variant displayName)
-      const maineCount = (mentionLine.match(/@缅因猫(?=\s*\/)/g) ?? []).length;
+      // Use lookahead to only match "@Code Reviewer" NOT followed by " Spark" (which is a different variant displayName)
+      const maineCount = (mentionLine.match(/@Code Reviewer(?=\s*\/)/g) ?? []).length;
       assert.equal(maineCount, 1, 'default maine mention should appear only once');
       assert.ok(mentionLine.includes('@gpt52'), 'should expose non-default variant handle');
-      assert.ok(identity.includes('同族多分身时'), 'should explicitly teach same-breed multi-variant rule');
+      assert.ok(identity.includes('同族多分身时'), 'should explicitly teach same-role multi-variant rule');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('buildStaticIdentity duplicate-name hint should not suggest self handle', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
 
       const identity = buildStaticIdentity('gpt52');
       assert.ok(identity.includes('唯一句柄'), 'should include duplicate-name hint');
       assert.ok(!identity.includes('如 @gpt52'), 'hint example must not point to self handle');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
@@ -588,23 +588,23 @@ describe('SystemPromptBuilder', () => {
   // --- F-Ground-3: Teammate roster tests ---
 
   test('buildStaticIdentity includes teammate roster with strengths', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const identity = buildStaticIdentity('opus');
     assert.ok(identity.includes('## 队友名册'), 'Should have roster section');
     assert.ok(identity.includes('擅长'), 'Should have strengths column header');
-    assert.ok(identity.includes('@缅因猫') || identity.includes('@codex'), 'Should list codex mention');
-    assert.ok(identity.includes('@暹罗猫') || identity.includes('@gemini'), 'Should list gemini mention');
+    assert.ok(identity.includes('@Code Reviewer') || identity.includes('@codex'), 'Should list codex mention');
+    assert.ok(identity.includes('@Frontend Designer') || identity.includes('@gemini'), 'Should list gemini mention');
   });
 
-  test('F127 V-1: buildStaticIdentity includes runtime-created cats in new-session roster', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const originalConfigs = catRegistry.getAllConfigs();
+  test('F127 V-1: buildStaticIdentity includes runtime-created agents in new-session roster', async () => {
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const originalConfigs = agentRegistry.getAllConfigs();
     try {
-      catRegistry.register('runtime-spark', {
+      agentRegistry.register('runtime-spark', {
         ...originalConfigs.codex,
-        displayName: '火花猫',
+        displayName: '火花智能体',
         nickname: '小火花',
-        mentionPatterns: ['@runtime-spark', '@火花猫'],
+        mentionPatterns: ['@runtime-spark', '@火花智能体'],
         defaultModel: 'gpt-5.4-mini',
         roleDescription: '快速执行',
         teamStrengths: '精确点改',
@@ -612,62 +612,62 @@ describe('SystemPromptBuilder', () => {
 
       const identity = buildStaticIdentity('opus');
       assert.match(identity, /## 队友名册/, 'new session identity must include roster');
-      assert.match(identity, /火花猫\/小火花/, 'runtime-created cat must be listed');
+      assert.match(identity, /火花智能体\/小火花/, 'runtime-created agent must be listed');
       assert.match(identity, /@runtime-spark · gpt-5\.4-mini/, 'runtime-created model alias must be visible');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('buildStaticIdentity roster excludes self', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const opusRoster = buildStaticIdentity('opus');
     // Self (opus) should not appear in the roster table rows
     // The roster rows start after the header, each begins with "|"
     const rosterSection = opusRoster.split('## 队友名册')[1];
     assert.ok(rosterSection, 'Roster section should exist');
-    assert.ok(!rosterSection.includes('| 布偶猫/宪宪'), 'Opus default should not list itself');
+    assert.ok(!rosterSection.includes('| Lead Architect/宪宪'), 'Opus default should not list itself');
   });
 
   test('buildStaticIdentity roster uses teamStrengths from config', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
 
       const identity = buildStaticIdentity('opus');
       // gpt52 keeps teamStrengths and has no explicit caution override in current config.
       assert.ok(identity.includes('架构思考'), 'Should include gpt52 teamStrengths');
-      assert.ok(identity.includes('| 缅因猫/砚砚（GPT-5.4） |') || identity.includes('| 缅因猫/砚砚 |'));
+      assert.ok(identity.includes('| Code Reviewer/砚砚（GPT-5.4） |') || identity.includes('| Code Reviewer/砚砚 |'));
       // gemini has caution about no coding
       assert.ok(identity.includes('禁止写代码'), 'Should include gemini caution');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('buildStaticIdentity roster: Sonnet does not inherit Opus cost caution (R1 null override)', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
 
       const identity = buildStaticIdentity('codex');
@@ -680,18 +680,18 @@ describe('SystemPromptBuilder', () => {
       assert.ok(!sonnetRow.includes('额度消耗大'), 'Sonnet should not inherit Opus cost caution');
       assert.ok(sonnetRow.includes('—'), 'Sonnet caution should be "—"');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('buildStaticIdentity roster size with full runtime config stays under 4700 chars after Magic Words growth', async () => {
     await withFreshRuntimeRegistry(async () => {
-      const { buildSystemPrompt } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+      const { buildSystemPrompt } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
       const prompt = buildSystemPrompt({
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'serial',
         chainIndex: 1,
         chainTotal: 3,
@@ -704,9 +704,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext returns teammates when present', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'serial',
       chainIndex: 1,
       chainTotal: 2,
@@ -714,20 +714,20 @@ describe('SystemPromptBuilder', () => {
       mcpAvailable: false,
     });
     assert.ok(ctx.includes('你的队友'), 'Should list teammates');
-    assert.ok(ctx.includes('缅因猫'), 'Should mention codex by display name');
+    assert.ok(ctx.includes('Code Reviewer'), 'Should mention codex by display name');
     assert.ok(ctx.includes('1/2'), 'Should show chain position');
   });
 
   test('F193 AC-B2: buildInvocationContext renders crossThreadReplyHint when present', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
       crossThreadReplyHint: {
         sourceThreadId: 'thread_source_full_id_12345',
-        senderCatId: 'codex',
+        senderAgentId: 'codex',
       },
     });
     // Full sourceThreadId (NOT truncated to 8 chars)
@@ -735,16 +735,16 @@ describe('SystemPromptBuilder', () => {
       ctx.includes('thread_source_full_id_12345'),
       'reply hint must include FULL source thread id (not truncated)',
     );
-    // Sender cat handle
-    assert.ok(ctx.includes('codex'), 'reply hint must include sender catId');
+    // Sender agent handle
+    assert.ok(ctx.includes('codex'), 'reply hint must include sender agentId');
     // Tool name guidance
     assert.ok(ctx.includes('cross_post_message'), 'reply hint must direct user to cross_post_message tool');
   });
 
   test('F193 AC-B2 boundary: buildInvocationContext omits reply hint when not provided', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
@@ -758,9 +758,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext omits teammate listing when empty', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -770,9 +770,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext injects A2A exit check when enabled (non-parallel)', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -783,110 +783,110 @@ describe('SystemPromptBuilder', () => {
     assert.ok(ctx.includes('句中无效'), 'Should teach inline @ is invalid for routing');
   });
 
-  test('F167-F AC-F1: teammate roster surfaces resolved model per cat (handle/model 解绑)', async () => {
+  test('F167-F AC-F1: teammate roster surfaces resolved model per agent (handle/model 解绑)', async () => {
     // KD-21: handle = identity constant; model = runtime-resolved metadata.
     // Sender must see {@mention} + defaultModel aligned —防止"云端 codex (bot)"
     // 被投射成本地 @codex / @gpt52 的 cargo-cult 盲区 (opus-47 事故)。
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
       const prompt = buildStaticIdentity('opus');
       // Cloud Codex P2 fix: don't hardcode model strings — production resolves
-      // via getCatModel (env CAT_{CATID}_MODEL → registry → defaults), so a legitimate
+      // via getAgentModel (env CAT_{CATID}_MODEL → registry → defaults), so a legitimate
       // env override would make hardcoded assertions fail. Assert structural presence
       // instead: "@mention · <something>" adjacency for each roster row.
       assert.match(prompt, /@codex\s*·\s*\S+/, 'codex row must show "@codex · <model>" adjacency');
       assert.match(prompt, /@gpt52\s*·\s*\S+/, 'gpt52 row must show "@gpt52 · <model>" adjacency');
       assert.match(prompt, /@gemini\s*·\s*\S+/, 'gemini row must show "@gemini · <model>" adjacency');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('F167-E: teammate roster surfaces restrictions (硬限制) for teammates with them', async () => {
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
       const prompt = buildStaticIdentity('opus');
       assert.match(prompt, /队友名册/, 'must include 队友名册 section');
       assert.match(prompt, /禁止写代码/, 'teammate roster must surface gemini restrictions');
       assert.match(prompt, /硬限制/, 'restrictions must carry a visible marker distinct from narrative caution');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
-  test('F167-E: cat sees its own restrictions in self identity (self-awareness)', async () => {
+  test('F167-E: agent sees its own restrictions in self identity (self-awareness)', async () => {
     // gemini's own prompt must include its hard restrictions so it can
     // recognize illegitimate @-mentions and push back, without relying on harness gate.
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
       const prompt = buildStaticIdentity('gemini');
       assert.match(prompt, /你的硬限制/, 'gemini own prompt must declare its restrictions');
       assert.match(prompt, /禁止写代码/, 'gemini own prompt must name the 禁止写代码 ban');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
-  test('F167-E: cat without restrictions has NO self-restrictions block', async () => {
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+  test('F167-E: agent without restrictions has NO self-restrictions block', async () => {
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
       const prompt = buildStaticIdentity('opus');
       // opus has no restrictions → 自我介绍里不应该出现 "你的硬限制"
       assert.doesNotMatch(prompt, /你的硬限制/, 'opus own prompt must not declare restrictions it does not have');
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
   test('F167-E: teammate roster omits restrictions marker for teammates without them', async () => {
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
       const prompt = buildStaticIdentity('opus');
       const rosterLines = prompt.split('\n').filter((l) => l.trim().startsWith('|'));
@@ -898,9 +898,9 @@ describe('SystemPromptBuilder', () => {
         `codex row (no restrictions) must NOT include 硬限制; got: ${codexLine}`,
       );
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
@@ -924,7 +924,7 @@ describe('SystemPromptBuilder', () => {
       //   - `@codex (model=`gpt-5.5`)`  — backticked
       //   - `@codex (model=gpt-5.5)`    — unquoted (round-4 gap)
       //   - `@codex (model="foo")`      — double-quoted
-      //   - `@opus-45` / `@缅因猫`      — non-\w handles
+      //   - `@opus-45` / `@Code Reviewer`      — non-\w handles
       // @handle = `@` + non-whitespace/comma/open-paren chars.
       // model value = any non-whitespace (accepts quoted + unquoted).
       assert.doesNotMatch(
@@ -937,9 +937,9 @@ describe('SystemPromptBuilder', () => {
 
   test('F167-F AC-F7/F8: A2A section has inline-@ bad examples (URL / list / quote) and pre-send self-check', async () => {
     // KD-22: @ 行首 rule is protocol constant but model forgets in narrative context
-    // (URL prefix "+@reviewer:", list bullet "- @cat:", quote "> @cat said..."等).
+    // (URL prefix "+@reviewer:", list bullet "- @agent:", quote "> @agent said..."等).
     // prompt 首轮教学要给具体视觉反例 + 发前自检问。
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const prompt = buildStaticIdentity('opus');
     // Existing 反例 "行中 @sonnet" 要保留，新增 URL / 列表 / quote 反例。
     assert.match(
@@ -959,9 +959,9 @@ describe('SystemPromptBuilder', () => {
     // KD-21: external identities (GitHub bot / CI / webhook) are NOT in roster.
     // Trailing anchor option 2 (hold_ball) must name these explicitly so the
     // model doesn't cargo-cult-project "云端 codex" onto local @codex / @gpt52.
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -982,9 +982,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F167-D2: trailing anchor uses decision-tree ordering (not flat three-choice)', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -992,8 +992,8 @@ describe('SystemPromptBuilder', () => {
     });
     // Decision-tree structure: ask "who can do next?" first, then numbered answers.
     assert.match(ctx, /(先问|谁能).*下一步|下一棒/, 'trailing anchor must ask "who can do next" first');
-    // 1. another cat can do
-    assert.match(ctx, /1\..*另一只猫.*@句柄/s, 'option 1 = another cat via @handle');
+    // 1. another agent can do
+    assert.match(ctx, /1\..*另一个智能体.*@句柄/s, 'option 1 = another agent via @handle');
     // 2. external condition
     assert.match(ctx, /2\..*外部条件|hold_ball/, 'option 2 = external wait via hold_ball');
     // 3. only co-creator (three hard conditions)
@@ -1001,9 +1001,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F167-L AC-L2: trailing anchor option 2 distinguishes polling (2a) vs event-driven (2b) modes', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -1018,7 +1018,7 @@ describe('SystemPromptBuilder', () => {
       /2\.\s*等外部条件/m,
       'option 2 top-level starts with "等外部条件" (regression: old format had "调用 hold_ball")',
     );
-    assert.match(ctx, /2a.*hold_ball|2a.*cat_cafe_hold_ball/i, 'only 2a mentions calling hold_ball');
+    assert.match(ctx, /2a.*hold_ball|2a.*agent_studio_hold_ball/i, 'only 2a mentions calling hold_ball');
     assert.match(ctx, /2b.*不调用|2b.*不续约|2b.*禁止.*hold_ball/i, '2b explicitly forbids hold_ball');
     // R3 regression: closing line must not equate "选项 2" with "(hold_ball)"
     assert.doesNotMatch(
@@ -1029,9 +1029,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F167-D2: trailing anchor names the three hard conditions for @co-creator', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -1039,13 +1039,13 @@ describe('SystemPromptBuilder', () => {
     });
     assert.match(ctx, /不可逆/, 'hard condition 1: irreversible operation');
     assert.match(ctx, /愿景|feat|VISION/, 'hard condition 2: vision-level decision');
-    assert.match(ctx, /僵局|冲突/, 'hard condition 3: cross-cat deadlock');
+    assert.match(ctx, /僵局|冲突/, 'hard condition 3: cross-agent deadlock');
   });
 
   test('F167-D2: trailing anchor warns against 反问式 ping (soft @co-creator)', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -1056,9 +1056,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext does not inject A2A exit check in parallel mode', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'parallel',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -1069,9 +1069,9 @@ describe('SystemPromptBuilder', () => {
 
   // F167 L2 AC-A6: parallel 模式明确告知 @句柄 无路由语义
   test('buildInvocationContext injects parallel-mode no-mention hint in parallel mode', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'parallel',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -1082,9 +1082,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext does NOT inject parallel-mode no-mention hint in serial/independent mode', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
@@ -1094,26 +1094,26 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext injects mention routing feedback when provided', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: ['opus'],
       mcpAvailable: false,
       a2aEnabled: true,
       mentionRoutingFeedback: {
         sourceTimestamp: Date.now(),
-        items: [{ targetCatId: 'opus', reason: 'no_action' }],
+        items: [{ targetAgentId: 'opus', reason: 'no_action' }],
       },
     });
     assert.ok(ctx.includes('[路由提醒]'), 'Should include routing feedback banner');
-    assert.ok(ctx.includes('@opus'), 'Should mention the target cat');
+    assert.ok(ctx.includes('@opus'), 'Should mention the target agent');
   });
 
   test('buildInvocationContext does not contain static identity or MCP tools', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
@@ -1122,44 +1122,44 @@ describe('SystemPromptBuilder', () => {
     assert.ok(!ctx.includes('Anthropic'), 'Should not contain provider');
     assert.ok(!ctx.includes('## 协作'), 'Should not contain collaboration guide');
     // MCP tools moved to static identity (session-level, not per-message)
-    assert.ok(!ctx.includes('cat_cafe_post_message'), 'MCP tools should be in static identity, not invocation context');
+    assert.ok(!ctx.includes('agent_studio_post_message'), 'MCP tools should be in static identity, not invocation context');
     // co-creator reference also moved to static identity
     assert.ok(!ctx.includes('co-creator是真人用户'), 'co-creator reference should be in static identity');
   });
 
   test('buildStaticIdentity includes MCP tools when mcpAvailable', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const identity = buildStaticIdentity('opus', { mcpAvailable: true });
-    assert.ok(identity.includes('cat_cafe_post_message'), 'Should contain MCP tools when mcpAvailable');
-    assert.ok(identity.includes('cat_cafe_get_thread_context'), 'Should contain thread context tool');
+    assert.ok(identity.includes('agent_studio_post_message'), 'Should contain MCP tools when mcpAvailable');
+    assert.ok(identity.includes('agent_studio_get_thread_context'), 'Should contain thread context tool');
   });
 
   test('buildStaticIdentity omits MCP tools when mcpAvailable is false', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const identity = buildStaticIdentity('opus');
-    assert.ok(!identity.includes('cat_cafe_post_message'), 'Should not contain MCP tools without mcpAvailable');
+    assert.ok(!identity.includes('agent_studio_post_message'), 'Should not contain MCP tools without mcpAvailable');
   });
 
   test('buildStaticIdentity does NOT include mcpCallbackInstructions (non-Claude stays per-message)', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    // Non-Claude cats use per-message injection for HTTP callback instructions
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    // Non-Claude agents use per-message injection for HTTP callback instructions
     // because their systemPrompt lives in session history and may be lost on compression.
     // Only Claude's MCP_TOOLS_SECTION goes in staticIdentity (survives compression via --append-system-prompt).
     const identity = buildStaticIdentity('codex');
-    assert.ok(!identity.includes('cat_cafe_post_message'), 'Codex should not have MCP tools in static identity');
+    assert.ok(!identity.includes('agent_studio_post_message'), 'Codex should not have MCP tools in static identity');
     assert.ok(!identity.includes('HTTP 回调'), 'Codex should not have callback instructions in static identity');
   });
 
   test('buildStaticIdentity includes co-creator reference', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const identity = buildStaticIdentity('opus');
     assert.ok(identity.includes('co-creator'), 'Should contain co-creator reference in static identity');
   });
 
   test('buildStaticIdentity includes configured co-creator name and mention handles', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const identity = buildStaticIdentity('opus');
-    // Config resolution: cat-template.json (base) + .cat-cafe/cat-catalog.json (overlay).
+    // Config resolution: agent-template.json (base) + .agent-studio/agent-catalog.json (overlay).
     // Template has coCreator.name="You", catalog may override to deployment-specific name.
     // Test structural invariants that hold regardless of deployment config:
     assert.ok(identity.includes('co-creator'), 'Should include co-creator (always in operator line)');
@@ -1174,19 +1174,19 @@ describe('SystemPromptBuilder', () => {
 
   // F032 Phase D2: Reviewer section tests
   test('buildReviewerSection returns reviewer list for opus (different family reviewers)', async () => {
-    const { buildReviewerSection } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildReviewerSection } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const section = buildReviewerSection('opus');
     assert.ok(section, 'Should return section for opus');
     assert.ok(section.includes('## 你当前的 Reviewers'), 'Should have reviewer header');
     assert.ok(section.includes('@codex'), 'Should list codex as reviewer (different family)');
-    // Should NOT list same-family cats (opus-45 is ragdoll, same as opus)
+    // Should NOT list same-family agents (opus-45 is lead-architect, same as opus)
     assert.ok(!section.includes('@opus-45'), 'Should not list same-family opus-45');
   });
 
-  test('buildReviewerSection returns null for unknown cat', async () => {
-    const { buildReviewerSection } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const section = buildReviewerSection('unknown-cat');
-    assert.equal(section, null, 'Should return null for unknown cat');
+  test('buildReviewerSection returns null for unknown agent', async () => {
+    const { buildReviewerSection } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const section = buildReviewerSection('unknown-agent');
+    assert.equal(section, null, 'Should return null for unknown agent');
   });
 
   // Cloud Codex R5 P2: Verify same-family fallback behavior is documented
@@ -1195,7 +1195,7 @@ describe('SystemPromptBuilder', () => {
   // This test verifies the cross-family-available case works correctly;
   // the fallback case requires mocking roster/availability (out of scope for unit test).
   test('buildReviewerSection shows cross-family when available (R5 P2 prerequisite)', async () => {
-    const { buildReviewerSection } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildReviewerSection } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const section = buildReviewerSection('opus');
     assert.ok(section, 'Should return section');
     // Cross-family available, so should NOT show fallback note
@@ -1206,7 +1206,7 @@ describe('SystemPromptBuilder', () => {
   test('buildSystemPrompt includes reviewer section', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: true,
@@ -1217,45 +1217,45 @@ describe('SystemPromptBuilder', () => {
   // --- F042 Wave 3: Active participant hint tests ---
 
   test('buildInvocationContext injects most-recently-active participant', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'serial',
       chainIndex: 2,
       chainTotal: 2,
       teammates: ['opus'],
       mcpAvailable: false,
       activeParticipants: [
-        { catId: 'opus', lastMessageAt: 2000, messageCount: 5 },
-        { catId: 'codex', lastMessageAt: 1000, messageCount: 3 },
+        { agentId: 'opus', lastMessageAt: 2000, messageCount: 5 },
+        { agentId: 'codex', lastMessageAt: 1000, messageCount: 3 },
       ],
     });
-    assert.match(ctx, /最近活跃：布偶猫\(opus\)\n|最近活跃：布偶猫\(opus\)$/, 'Should inject displayName(id) format');
-    assert.ok(!ctx.includes('最近活跃：缅因猫(codex)'), 'Self (codex) should not appear as most recently active');
+    assert.match(ctx, /最近活跃：Lead Architect\(opus\)\n|最近活跃：Lead Architect\(opus\)$/, 'Should inject displayName(id) format');
+    assert.ok(!ctx.includes('最近活跃：Code Reviewer(codex)'), 'Self (codex) should not appear as most recently active');
   });
 
   test('buildInvocationContext skips self in activity list', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'serial',
       chainIndex: 1,
       chainTotal: 2,
       teammates: ['codex'],
       mcpAvailable: false,
       activeParticipants: [
-        { catId: 'opus', lastMessageAt: 3000, messageCount: 8 },
-        { catId: 'codex', lastMessageAt: 2000, messageCount: 4 },
+        { agentId: 'opus', lastMessageAt: 3000, messageCount: 8 },
+        { agentId: 'codex', lastMessageAt: 2000, messageCount: 4 },
       ],
     });
     // opus is self and most-recent, should be skipped; codex is next
-    assert.match(ctx, /最近活跃：缅因猫\(codex\)\n|最近活跃：缅因猫\(codex\)$/, 'Should inject displayName(id) format');
+    assert.match(ctx, /最近活跃：Code Reviewer\(codex\)\n|最近活跃：Code Reviewer\(codex\)$/, 'Should inject displayName(id) format');
   });
 
   test('buildInvocationContext omits hint when activeParticipants absent', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1264,17 +1264,17 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext omits hint when only self has activity', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'serial',
       chainIndex: 1,
       chainTotal: 2,
       teammates: ['codex'],
       mcpAvailable: false,
       activeParticipants: [
-        { catId: 'opus', lastMessageAt: 1000, messageCount: 1 },
-        { catId: 'codex', lastMessageAt: 0, messageCount: 0 },
+        { agentId: 'opus', lastMessageAt: 1000, messageCount: 1 },
+        { agentId: 'codex', lastMessageAt: 0, messageCount: 0 },
       ],
     });
     assert.ok(!ctx.includes('最近活跃'), 'Should not inject when no non-self participant has activity');
@@ -1284,7 +1284,7 @@ describe('SystemPromptBuilder', () => {
     await withFreshRuntimeRegistry(async () => {
       const build = await getBuilder();
       const prompt = build({
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'serial',
         chainIndex: 1,
         chainTotal: 3,
@@ -1292,8 +1292,8 @@ describe('SystemPromptBuilder', () => {
         mcpAvailable: true,
         promptTags: ['critique'],
         activeParticipants: [
-          { catId: 'codex', lastMessageAt: Date.now(), messageCount: 5 },
-          { catId: 'opus', lastMessageAt: Date.now() - 1000, messageCount: 3 },
+          { agentId: 'codex', lastMessageAt: Date.now(), messageCount: 5 },
+          { agentId: 'opus', lastMessageAt: Date.now() - 1000, messageCount: 3 },
         ],
       });
       assertWithinFullRuntimePromptBudget(prompt);
@@ -1303,9 +1303,9 @@ describe('SystemPromptBuilder', () => {
   // --- F042: pinned identity constant + direct-message reply target ---
 
   test('buildInvocationContext includes pinned Identity line with handle + model', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1316,13 +1316,13 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext Identity line uses resolved runtime model override', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
 
     const prev = process.env.CAT_CODEX_MODEL;
     process.env.CAT_CODEX_MODEL = 'gpt-5.9-codex-test';
     try {
       const ctx = buildInvocationContext({
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'independent',
         teammates: [],
         mcpAvailable: false,
@@ -1341,16 +1341,16 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext includes Direct message reply target + sender model (F167 anti-spoofing)', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
       directMessageFrom: 'opus',
     });
-    assert.match(ctx, /^Direct message from 布偶猫\(opus\)/m);
-    assert.ok(ctx.includes('reply to 布偶猫(opus)'));
+    assert.match(ctx, /^Direct message from Lead Architect\(opus\)/m);
+    assert.ok(ctx.includes('reply to Lead Architect(opus)'));
     assert.ok(!ctx.includes('Direct message from @opus'));
     // F167 anti-spoofing: handoff must carry sender model marker explicitly
     assert.ok(ctx.includes('[model='), 'handoff must include sender model marker');
@@ -1360,13 +1360,13 @@ describe('SystemPromptBuilder', () => {
   // not just static config. Asymmetric resolution (self=runtime, other=static) weakens
   // identity disambiguation when the sender's model is overridden at runtime.
   test('buildInvocationContext handoff sender model respects CAT_<ID>_MODEL env override', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
 
     const prev = process.env.CAT_OPUS_MODEL;
     process.env.CAT_OPUS_MODEL = 'claude-opus-runtime-override';
     try {
       const ctx = buildInvocationContext({
-        catId: 'codex',
+        agentId: 'codex',
         mode: 'independent',
         teammates: [],
         mcpAvailable: false,
@@ -1385,20 +1385,20 @@ describe('SystemPromptBuilder', () => {
     }
   });
 
-  test('buildInvocationContext supports runtime variant cat IDs (gpt52)', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
+  test('buildInvocationContext supports runtime variant agent IDs (gpt52)', async () => {
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
 
       const ctx = buildInvocationContext({
-        catId: 'gpt52',
+        agentId: 'gpt52',
         mode: 'independent',
         teammates: [],
         mcpAvailable: false,
@@ -1406,32 +1406,32 @@ describe('SystemPromptBuilder', () => {
       });
       assert.match(ctx, /^Identity:/m);
       assert.ok(ctx.includes('@gpt52'));
-      assert.match(ctx, /^Direct message from 缅因猫\(codex\)/m);
-      assert.ok(ctx.includes('reply to 缅因猫(codex)'));
+      assert.match(ctx, /^Direct message from Code Reviewer\(codex\)/m);
+      assert.ok(ctx.includes('reply to Code Reviewer(codex)'));
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
-  // F167 identity anti-spoofing: same-breed variant handoff must disambiguate model
-  // (Uses opus-45 which is in cat-template.json. Equivalent logic applies to opus-47.)
-  test('buildInvocationContext injects same-breed anti-spoofing line when opus-45 receives from opus', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
+  // F167 identity anti-spoofing: same-role variant handoff must disambiguate model
+  // (Uses opus-45 which is in agent-template.json. Equivalent logic applies to opus-47.)
+  test('buildInvocationContext injects same-role anti-spoofing line when opus-45 receives from opus', async () => {
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
 
       const ctx = buildInvocationContext({
-        catId: 'opus-45',
+        agentId: 'opus-45',
         mode: 'independent',
         teammates: [],
         mcpAvailable: false,
@@ -1439,26 +1439,26 @@ describe('SystemPromptBuilder', () => {
       });
       // variant label embedded in self-identity (handle-free label path now carries it)
       assert.match(ctx, /^Identity:.*opus-45/m);
-      // same-breed sender shows up with model marker (anti-spoofing: explicit model differentiation)
+      // same-role sender shows up with model marker (anti-spoofing: explicit model differentiation)
       assert.ok(ctx.includes('model=claude-opus-4-6'), 'sender model must be claude-opus-4-6');
-      // anti-spoofing notice must fire (same displayName 布偶猫, different catId)
+      // anti-spoofing notice must fire (same displayName Lead Architect, different agentId)
       assert.ok(
         ctx.includes('同族分身') || ctx.includes('不是你'),
-        'same-breed handoff must inject anti-spoofing notice',
+        'same-role handoff must inject anti-spoofing notice',
       );
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
 
-  // F167: cross-breed handoff should NOT inject anti-spoofing (false positive guard)
-  test('buildInvocationContext does NOT inject anti-spoofing for cross-breed handoff', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+  // F167: cross-role handoff should NOT inject anti-spoofing (false positive guard)
+  test('buildInvocationContext does NOT inject anti-spoofing for cross-role handoff', async () => {
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1466,25 +1466,25 @@ describe('SystemPromptBuilder', () => {
     });
     // model marker present (useful context)
     assert.ok(ctx.includes('model='), 'handoff should carry model marker');
-    // but no anti-spoofing line — different breed = no identity confusion
-    assert.ok(!ctx.includes('同族分身'), 'cross-breed handoff must NOT inject 同族分身 notice');
+    // but no anti-spoofing line — different role = no identity confusion
+    assert.ok(!ctx.includes('同族分身'), 'cross-role handoff must NOT inject 同族分身 notice');
   });
 
   // F167: variant label appears in handle-free label for peers with variantLabel
   test('formatHandleFreeLabel includes variantLabel (via ping-pong warning path)', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-    const { loadCatConfig, toAllCatConfigs } = await import('../dist/config/cat-config-loader.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+    const { loadAgentConfig, toAllAgentConfigs } = await import('../dist/config/agent-config-loader.js');
 
-    const originalConfigs = catRegistry.getAllConfigs();
-    catRegistry.reset();
+    const originalConfigs = agentRegistry.getAllConfigs();
+    agentRegistry.reset();
     try {
-      const runtimeConfigs = toAllCatConfigs(loadCatConfig(CAT_TEMPLATE_PATH));
+      const runtimeConfigs = toAllAgentConfigs(loadAgentConfig(CAT_TEMPLATE_PATH));
       for (const [id, config] of Object.entries(runtimeConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
 
       const ctx = buildInvocationContext({
-        catId: 'opus',
+        agentId: 'opus',
         mode: 'serial',
         chainIndex: 2,
         chainTotal: 3,
@@ -1498,9 +1498,9 @@ describe('SystemPromptBuilder', () => {
         'ping-pong warning must include variantLabel (Opus 4.5) to disambiguate from other opus variants',
       );
     } finally {
-      catRegistry.reset();
+      agentRegistry.reset();
       for (const [id, config] of Object.entries(originalConfigs)) {
-        catRegistry.register(id, config);
+        agentRegistry.register(id, config);
       }
     }
   });
@@ -1508,17 +1508,17 @@ describe('SystemPromptBuilder', () => {
   // --- F042: Thread routingPolicy hint tests ---
 
   test('buildInvocationContext injects routing policy summary line when present', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
       routingPolicy: {
         v: 1,
         scopes: {
-          review: { avoidCats: ['opus'], reason: 'budget' },
-          architecture: { preferCats: ['opus'] },
+          review: { avoidAgents: ['opus'], reason: 'budget' },
+          architecture: { preferAgents: ['opus'] },
         },
       },
     });
@@ -1527,9 +1527,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext sanitizes routing reason and tolerates malformed lists', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1537,8 +1537,8 @@ describe('SystemPromptBuilder', () => {
         v: 1,
         scopes: {
           review: {
-            avoidCats: 'opus',
-            preferCats: { bad: true },
+            avoidAgents: 'opus',
+            preferAgents: { bad: true },
             reason: 'budget\ninject',
           },
         },
@@ -1552,9 +1552,9 @@ describe('SystemPromptBuilder', () => {
   // --- F073 P4: SOP stage hint injection ---
 
   test('buildInvocationContext injects SOP stage hint when sopStageHint provided', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1573,9 +1573,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('guide prompt emits offered transition only for a brand-new guide match', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1594,9 +1594,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('guide prompt does not re-send offered transition after the guide is already offered', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1612,13 +1612,13 @@ describe('SystemPromptBuilder', () => {
 
     assert.ok(ctx.includes('Guide Pending'), 'existing offered guide should become a stable pending reminder');
     assert.ok(!ctx.includes('status="offered"'), 'existing offered guide must not re-send offered transition');
-    assert.ok(!ctx.includes('cat_cafe_create_rich_block'), 'existing offered guide must not repeat the offer card');
+    assert.ok(!ctx.includes('agent_studio_create_rich_block'), 'existing offered guide must not repeat the offer card');
   });
 
   test('guide preview from offered state advances to awaiting_choice once', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1640,9 +1640,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('guide preview from awaiting_choice does not re-send awaiting_choice transition', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1665,9 +1665,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext omits SOP hint when sopStageHint absent', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1676,9 +1676,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext SOP hint includes definition-sourced skill', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1699,30 +1699,30 @@ describe('SystemPromptBuilder', () => {
   test('buildSystemPrompt size stays under 3900 chars with SOP hint after Magic Words + runtime prompt growth', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'serial',
       chainIndex: 1,
       chainTotal: 3,
       teammates: ['codex', 'gemini'],
       mcpAvailable: true,
       promptTags: ['critique'],
-      activeParticipants: [{ catId: 'codex', lastMessageAt: Date.now(), messageCount: 5 }],
+      activeParticipants: [{ agentId: 'codex', lastMessageAt: Date.now(), messageCount: 5 }],
       sopStageHint: {
         stage: 'quality_gate',
         suggestedSkill: 'quality-gate',
         featureId: 'F073',
       },
     });
-    // 6200→6500→6700: decision funnel §17 + gemini35 standalone breed roster growth
+    // 6200→6500→6700: decision funnel §17 + gemini35 standalone role roster growth
     assert.ok(prompt.length < 6700, `Prompt with SOP hint is ${prompt.length} chars, expected < 6700`);
   });
 
   // --- F092: Voice Mode prompt injection ---
 
   test('buildInvocationContext includes voice mode instructions when voiceMode=true', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1733,9 +1733,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext omits voice mode instructions when voiceMode absent', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1746,14 +1746,14 @@ describe('SystemPromptBuilder', () => {
   test('buildSystemPrompt size stays under 5200 chars with voice mode + SOP hint after Magic Words growth', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'serial',
       chainIndex: 1,
       chainTotal: 3,
       teammates: ['codex', 'gemini'],
       mcpAvailable: true,
       promptTags: ['critique'],
-      activeParticipants: [{ catId: 'codex', lastMessageAt: Date.now(), messageCount: 5 }],
+      activeParticipants: [{ agentId: 'codex', lastMessageAt: Date.now(), messageCount: 5 }],
       sopStageHint: {
         stage: 'quality_gate',
         suggestedSkill: 'quality-gate',
@@ -1761,34 +1761,34 @@ describe('SystemPromptBuilder', () => {
       },
       voiceMode: true,
     });
-    // 6200→6500→6700: decision funnel §17 + gemini35 standalone breed roster growth
+    // 6200→6500→6700: decision funnel §17 + gemini35 standalone role roster growth
     assert.ok(prompt.length < 6700, `Prompt with voice mode + SOP hint is ${prompt.length} chars, expected < 6700`);
   });
 
   test('buildInvocationContext injects bootcamp mode when bootcampState provided', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
       bootcampState: {
         v: 1,
         phase: 'phase-2-env-check',
-        leadCat: 'opus',
+        leadAgent: 'opus',
         startedAt: Date.now(),
       },
     });
     assert.ok(ctx.includes('Bootcamp Mode'), 'Should include bootcamp header');
     assert.ok(ctx.includes('phase-2-env-check'), 'Should include current phase');
-    assert.ok(ctx.includes('leadCat=opus'), 'Should include lead cat');
+    assert.ok(ctx.includes('leadAgent=opus'), 'Should include lead agent');
     assert.ok(ctx.includes('bootcamp-guide'), 'Should reference skill');
   });
 
   test('buildInvocationContext injects threadId in bootcamp mode', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1803,9 +1803,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('buildInvocationContext omits bootcamp when bootcampState absent', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const ctx = buildInvocationContext({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1813,25 +1813,25 @@ describe('SystemPromptBuilder', () => {
     assert.ok(!ctx.includes('Bootcamp Mode'), 'Should not include bootcamp header');
   });
 
-  // --- 回归测试：maine-coon prompt 必须包含 A2A 执行纪律 ---
+  // --- 回归测试：code-reviewer prompt 必须包含 A2A 执行纪律 ---
 
-  test('maine-coon prompt contains execution discipline keywords', async () => {
+  test('code-reviewer prompt contains execution discipline keywords', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'codex',
+      agentId: 'codex',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(prompt.includes('静默执行'), 'maine-coon prompt must include 静默执行');
-    assert.ok(prompt.includes('声明'), 'maine-coon prompt must include 声明 ≠ 执行');
+    assert.ok(prompt.includes('静默执行'), 'code-reviewer prompt must include 静默执行');
+    assert.ok(prompt.includes('声明'), 'code-reviewer prompt must include 声明 ≠ 执行');
     // F064 球权模型: 空气传球 警告并入 "A2A 球权检查" invocation context（矛盾 push back 语义）
-    assert.ok(prompt.includes('push back'), 'maine-coon prompt must include push back (phantom handoff guard)');
-    assert.ok(prompt.includes('出口一问'), 'maine-coon prompt must include 出口一问');
+    assert.ok(prompt.includes('push back'), 'code-reviewer prompt must include push back (phantom handoff guard)');
+    assert.ok(prompt.includes('出口一问'), 'code-reviewer prompt must include 出口一问');
   });
 
-  test('maine-coon workflow contains A2A state transition keywords', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+  test('code-reviewer workflow contains A2A state transition keywords', async () => {
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const codexId = buildStaticIdentity('codex');
     assert.ok(codexId.includes('BLOCKED'), 'codex prompt must include BLOCKED state');
     assert.ok(codexId.includes('REVIEW READY'), 'codex prompt must include REVIEW READY state');
@@ -1841,7 +1841,7 @@ describe('SystemPromptBuilder', () => {
   // ─── F129 Pack Block Injection ──────────────────────────────────────
 
   test('F129: buildStaticIdentity injects all pack blocks', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const prompt = buildStaticIdentity('opus', {
       mcpAvailable: false,
       packBlocks: {
@@ -1862,7 +1862,7 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F129: pack masks appear after identity, before governance', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const prompt = buildStaticIdentity('opus', {
       packBlocks: {
         packName: 'test-pack',
@@ -1876,14 +1876,14 @@ describe('SystemPromptBuilder', () => {
 
     const maskPos = prompt.indexOf('PACK_MASK_MARKER');
     const guardPos = prompt.indexOf('PACK_GUARD_MARKER');
-    const identityPos = prompt.indexOf('布偶猫');
+    const identityPos = prompt.indexOf('Lead Architect');
 
     assert.ok(maskPos > identityPos, 'Masks should appear after identity');
     assert.ok(guardPos > maskPos, 'Guardrails should appear after masks');
   });
 
   test('F129: pack guardrails appear after core governance', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const prompt = buildStaticIdentity('opus', {
       packBlocks: {
         packName: 'test-pack',
@@ -1906,17 +1906,17 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F129: buildSystemPrompt passes packBlocks through', async () => {
-    const { buildSystemPrompt } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildSystemPrompt } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const prompt = buildSystemPrompt({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
       packBlocks: {
-        packName: 'quant-cats',
-        guardrailBlock: '## [Pack: quant-cats] 硬约束\n- Risk disclosure required',
-        defaultsBlock: '## [Pack: quant-cats] 默认行为\n- Financial terminology',
-        masksBlock: '## [Pack: quant-cats] 角色叠加\n- Quantitative Analyst',
+        packName: 'quant-agents',
+        guardrailBlock: '## [Pack: quant-agents] 硬约束\n- Risk disclosure required',
+        defaultsBlock: '## [Pack: quant-agents] 默认行为\n- Financial terminology',
+        masksBlock: '## [Pack: quant-agents] 角色叠加\n- Quantitative Analyst',
         workflowsBlock: null,
         worldDriverSummary: null,
       },
@@ -1928,7 +1928,7 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F129: null/undefined packBlocks produce no pack sections', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const withNull = buildStaticIdentity('opus', { packBlocks: null });
     const withUndef = buildStaticIdentity('opus', {});
 
@@ -1939,7 +1939,7 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F129: partial packBlocks only inject present fields', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const prompt = buildStaticIdentity('opus', {
       packBlocks: {
         packName: 'partial-pack',
@@ -1959,7 +1959,7 @@ describe('SystemPromptBuilder', () => {
   // ── Drift guard: magic words in shared-rules.md ↔ GOVERNANCE_L0_DIGEST ──
   test('GOVERNANCE_L0_DIGEST contains all magic words from shared-rules.md', async () => {
     const { readFileSync } = await import('node:fs');
-    const rulesPath = resolve(import.meta.dirname, '../../../cat-cafe-skills/refs/shared-rules.md');
+    const rulesPath = resolve(import.meta.dirname, '../../../agent-studio-skills/refs/shared-rules.md');
     const rulesText = readFileSync(rulesPath, 'utf8');
     const magicWordPattern = /\|.*?「(.+?)」/g;
     const rulesMagicWords = [...rulesText.matchAll(magicWordPattern)].map((m) => m[1]);
@@ -1969,7 +1969,7 @@ describe('SystemPromptBuilder', () => {
     );
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -1986,7 +1986,7 @@ describe('SystemPromptBuilder', () => {
     const { createHash } = await import('node:crypto');
 
     // Extract world-view / principle section headings from shared-rules.md
-    const rulesPath = resolve(import.meta.dirname, '../../../cat-cafe-skills/refs/shared-rules.md');
+    const rulesPath = resolve(import.meta.dirname, '../../../agent-studio-skills/refs/shared-rules.md');
     const rulesText = readFileSync(rulesPath, 'utf8');
     const headings = rulesText
       .split('\n')
@@ -2012,52 +2012,52 @@ describe('SystemPromptBuilder', () => {
   });
 
   // ── F182 Phase B: Roster invisibility guard ─────────────────────────────────────────────────
-  // AC-B1: disabled cat must NOT appear in buildTeammateRoster output (OQ-3 方案C)
-  // AC-B2: disabled cat catId/mention must NOT appear in buildStaticIdentity any section
+  // AC-B1: disabled agent must NOT appear in buildTeammateRoster output (OQ-3 方案C)
+  // AC-B2: disabled agent agentId/mention must NOT appear in buildStaticIdentity any section
   // AC-B3: NOT changing buildTeammateRoster logic — only adding guard tests
 
-  test('F182 B1: disabled cat (antigravity) does not appear in teammate roster section', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+  test('F182 B1: disabled agent (antigravity) does not appear in teammate roster section', async () => {
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const prompt = buildStaticIdentity('opus');
     // antigravity should not appear in the roster table (| ... | ... |)
-    // The roster table rows contain catId or mentionPatterns
+    // The roster table rows contain agentId or mentionPatterns
     // Whether or not roster section exists, antigravity must not appear
-    assert.ok(!prompt.includes('antigravity'), 'disabled cat "antigravity" must not appear in static identity prompt');
+    assert.ok(!prompt.includes('antigravity'), 'disabled agent "antigravity" must not appear in static identity prompt');
   });
 
-  test('F182 B2: disabled cat mention patterns do not appear in any prompt section', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+  test('F182 B2: disabled agent mention patterns do not appear in any prompt section', async () => {
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     // Check for opus as subject (antigravity is not opus, so would appear as teammate if not filtered)
     const prompt = buildStaticIdentity('opus');
-    // antigravity has mentionPatterns like @antigravity, @孟加拉猫
-    assert.ok(!prompt.includes('@antigravity'), 'disabled cat @antigravity mention must not appear');
-    // catId should not appear
-    assert.ok(!prompt.includes('antigravity'), 'disabled cat catId "antigravity" must not appear in any section');
+    // antigravity has mentionPatterns like @antigravity, @Visual QA Agent
+    assert.ok(!prompt.includes('@antigravity'), 'disabled agent @antigravity mention must not appear');
+    // agentId should not appear
+    assert.ok(!prompt.includes('antigravity'), 'disabled agent agentId "antigravity" must not appear in any section');
   });
 
-  test('F182 B1+B2: disabled cat does not appear in buildSystemPrompt output', async () => {
+  test('F182 B1+B2: disabled agent does not appear in buildSystemPrompt output', async () => {
     const build = await getBuilder();
     const prompt = build({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(!prompt.includes('antigravity'), 'disabled cat must not appear in full system prompt');
+    assert.ok(!prompt.includes('antigravity'), 'disabled agent must not appear in full system prompt');
   });
 
-  test('F182 B3: available cats still appear in roster (regression guard)', async () => {
-    const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+  test('F182 B3: available agents still appear in roster (regression guard)', async () => {
+    const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     // codex is available — should appear in opus's roster
     const prompt = buildStaticIdentity('opus');
-    assert.ok(prompt.includes('codex'), 'available cat @codex must appear in roster');
+    assert.ok(prompt.includes('codex'), 'available agent @codex must appear in roster');
   });
 
   // F229: ConciergePromptSection guard tests
   test('F229: buildInvocationContext injects concierge duty section when threadKind=concierge', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const context = {
-      catId: 'sonnet',
+      agentId: 'sonnet',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2065,26 +2065,26 @@ describe('SystemPromptBuilder', () => {
       threadKind: 'concierge',
       conciergeConfig: {
         enabled: true,
-        skin: 'ragdoll-v1',
-        displayName: '猫猫球',
+        skin: 'studio-mark-v1',
+        displayName: '任务球',
         personaTone: '温暖、简短、不啰嗦',
-        dutyCatProfileId: 'gemini35',
+        dutyAgentProfileId: 'gemini35',
         proactivePolicy: 'quiet-badge',
         muted: false,
       },
     };
     const result = buildInvocationContext(context);
     assert.ok(result.includes('前台岗位'), 'should contain concierge duty marker');
-    assert.ok(result.includes('猫猫球'), 'should inject displayName');
+    assert.ok(result.includes('任务球'), 'should inject displayName');
     assert.ok(result.includes('温暖、简短、不啰嗦'), 'should inject personaTone');
     assert.ok(result.includes('anchor-first'), 'should contain anchor-first directive');
     assert.ok(result.includes('search_evidence'), 'should list allowed tool search_evidence in whitelist');
   });
 
   test('F229: buildInvocationContext does NOT inject concierge section for normal thread', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const context = {
-      catId: 'sonnet',
+      agentId: 'sonnet',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2096,9 +2096,9 @@ describe('SystemPromptBuilder', () => {
   });
 
   test('F229: buildInvocationContext includes tool whitelist in concierge section', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const result = buildInvocationContext({
-      catId: 'sonnet',
+      agentId: 'sonnet',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2106,10 +2106,10 @@ describe('SystemPromptBuilder', () => {
       threadKind: 'concierge',
       conciergeConfig: {
         enabled: true,
-        skin: 'ragdoll-v1',
-        displayName: 'Desk Cat',
+        skin: 'studio-mark-v1',
+        displayName: 'Desk Agent',
         personaTone: 'brief',
-        dutyCatProfileId: 'gemini35',
+        dutyAgentProfileId: 'gemini35',
         proactivePolicy: 'quiet-badge',
         muted: false,
       },
@@ -2127,9 +2127,9 @@ describe('SystemPromptBuilder', () => {
 
   // KD-17: marker-based instructions replace old Rule #3 (actions array output)
   test('F229 KD-17: concierge prompt has marker instructions [跳过去 R] [原地看 R], not actions array', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const result = buildInvocationContext({
-      catId: 'sonnet',
+      agentId: 'sonnet',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2137,10 +2137,10 @@ describe('SystemPromptBuilder', () => {
       threadKind: 'concierge',
       conciergeConfig: {
         enabled: true,
-        skin: 'ragdoll-v1',
-        displayName: '猫猫球',
+        skin: 'studio-mark-v1',
+        displayName: '任务球',
         personaTone: '温暖、简短',
-        dutyCatProfileId: 'gemini35',
+        dutyAgentProfileId: 'gemini35',
         proactivePolicy: 'quiet-badge',
         muted: false,
       },
@@ -2157,11 +2157,11 @@ describe('SystemPromptBuilder', () => {
     assert.ok(!result.includes('anchor-first 答案必须附 teleport+peek 双动作卡'), 'old Rule #3 text must be removed');
   });
 
-  // F229 Bug 1: Triage boundary criterion — duty cat must know when NOT to triage
+  // F229 Bug 1: Triage boundary criterion — duty agent must know when NOT to triage
   test('F229: concierge prompt contains triage boundary criterion (direct-answer vs triage judgment)', async () => {
-    const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
+    const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
     const result = buildInvocationContext({
-      catId: 'sonnet',
+      agentId: 'sonnet',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -2169,10 +2169,10 @@ describe('SystemPromptBuilder', () => {
       threadKind: 'concierge',
       conciergeConfig: {
         enabled: true,
-        skin: 'ragdoll-v1',
-        displayName: '猫猫球',
+        skin: 'studio-mark-v1',
+        displayName: '任务球',
         personaTone: '温暖、简短',
-        dutyCatProfileId: 'gemini35',
+        dutyAgentProfileId: 'gemini35',
         proactivePolicy: 'quiet-badge',
         muted: false,
       },

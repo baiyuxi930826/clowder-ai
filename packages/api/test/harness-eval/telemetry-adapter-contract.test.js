@@ -19,7 +19,7 @@ describe('F192 Telemetry Adapter Contract', () => {
       const span = result.spans[0];
       assert.equal(span.traceId, 'abcdef1234567890abcdef1234567890');
       assert.equal(span.spanId, '1234567890abcdef');
-      assert.equal(span.name, 'cat_cafe.invocation');
+      assert.equal(span.name, 'agent_studio.invocation');
       assert.equal(typeof span.startTimeMs, 'number');
       assert.equal(typeof span.endTimeMs, 'number');
       assert.equal(typeof span.durationMs, 'number');
@@ -38,7 +38,7 @@ describe('F192 Telemetry Adapter Contract', () => {
       const event = result.spans[0].events[0];
       assert.equal(event.name, 'tool_use');
       assert.equal(typeof event.timeMs, 'number');
-      assert.equal(event.attributes['tool.name'], 'cat_cafe_hold_ball');
+      assert.equal(event.attributes['tool.name'], 'agent_studio_hold_ball');
     });
 
     it('strips storedAt from output (F192 adapter boundary)', () => {
@@ -72,7 +72,7 @@ describe('F192 Telemetry Adapter Contract', () => {
       const snap = result.snapshots[0];
       assert.equal(typeof snap.timestamp, 'number');
       assert.equal(typeof snap.metrics, 'object');
-      assert.equal(snap.metrics['cat_cafe_a2a_inline_action_checked'], 150);
+      assert.equal(snap.metrics['agent_studio_a2a_inline_action_checked'], 150);
     });
 
     it('rejects malformed response missing snapshots', () => {

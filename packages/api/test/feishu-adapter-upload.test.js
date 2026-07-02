@@ -363,7 +363,7 @@ describe('FeishuAdapter sendMedia with upload', () => {
 
     await adapter4.sendMedia('chat_123', {
       type: 'image',
-      url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Cat.jpg/800px-Cat.jpg',
+      url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Agent.jpg/800px-Agent.jpg',
     });
 
     const downloadCall = captureFetch.mock.calls.find(

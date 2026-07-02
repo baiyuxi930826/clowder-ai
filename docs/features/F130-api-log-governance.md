@@ -62,7 +62,7 @@ Issue: [#594](https://github.com/zts212653/clowder-ai/issues/594)
 
 4. **迁移 4 个核心模块的 `console.*`**：
    - `EventAuditLog.ts` — 去掉审计后多余的 console echo
-   - `invoke-single-cat.ts` — 猫猫调用全链路（16 处）
+   - `invoke-single-agent.ts` — 智能体调用全链路（16 处）
    - `route-serial.ts` / `route-parallel.ts` — 路由编排（17+15 处）
    - `SocketManager.ts` — WebSocket 状态（8 处）
 
@@ -89,7 +89,7 @@ Issue: [#594](https://github.com/zts212653/clowder-ai/issues/594)
 - [x] AC-A3: Pino redaction 配置覆盖敏感字段（authorization, cookie, token, apiKey, secret）
 - [x] AC-A4: start-dev.sh 进程层 stderr 独立落盘到 `data/logs/process/`（含未迁移 console 兜底）
 - [x] AC-A5: EventAuditLog 不再 console.log echo（审计层和运行层分离）
-- [x] AC-A6: invoke-single-cat, route-serial, route-parallel, SocketManager 迁移到 logger
+- [x] AC-A6: invoke-single-agent, route-serial, route-parallel, SocketManager 迁移到 logger
 - [x] AC-A7: LOG_LEVEL 环境变量控制日志级别（默认 info）
 - [x] AC-A8: 重启 API 后验证日志文件正确生成
 

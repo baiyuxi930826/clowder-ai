@@ -30,7 +30,7 @@ describe('callback-memory-routes DI (IEvidenceStore path)', () => {
         ok: true,
         record: {
           invocationId: 'inv-1',
-          catId: 'opus',
+          agentId: 'opus',
           userId: 'user-1',
           threadId: 'thread-1',
           callbackToken: 'tok-1',
@@ -192,7 +192,7 @@ describe('callback-memory-routes DI (IEvidenceStore path)', () => {
     assert.ok(marker.source.includes('callback'), 'source must indicate callback origin');
     assert.ok(
       marker.source.includes('inv-1') || marker.source.includes('opus'),
-      'source must contain invocation or cat tracing info',
+      'source must contain invocation or agent tracing info',
     );
   });
 });

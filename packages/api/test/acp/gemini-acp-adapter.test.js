@@ -7,9 +7,9 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { afterEach, describe, it, mock } from 'node:test';
 
-const { GeminiAcpAdapter } = await import('../../dist/domains/cats/services/agents/providers/acp/GeminiAcpAdapter.js');
-const { AcpProcessPool } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpProcessPool.js');
-const { AcpClient } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+const { GeminiAcpAdapter } = await import('../../dist/domains/agents/services/agents/providers/acp/GeminiAcpAdapter.js');
+const { AcpProcessPool } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpProcessPool.js');
+const { AcpClient } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
 const TEST_POOL_KEY = { projectPath: '/tmp', providerProfile: 'test' };
 
@@ -125,7 +125,7 @@ describe('GeminiAcpAdapter', () => {
   it('invoke yields session_init + text + done', async () => {
     const result = createPoolWithAutoRespond();
     pool = result.pool;
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const messages = [];
     for await (const msg of adapter.invoke('hello')) {
@@ -138,7 +138,7 @@ describe('GeminiAcpAdapter', () => {
     assert.ok(types.includes('done'), `Expected done in ${JSON.stringify(types)}`);
 
     for (const msg of messages) {
-      assert.equal(msg.catId, 'gemini');
+      assert.equal(msg.agentId, 'gemini');
     }
 
     const textMsg = messages.find((m) => m.type === 'text');
@@ -153,7 +153,7 @@ describe('GeminiAcpAdapter', () => {
     pool = p;
     const mcpServers = [{ name: 'test-server', command: 'node', args: ['test.js'], env: [{ name: 'K', value: 'V' }] }];
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -173,7 +173,7 @@ describe('GeminiAcpAdapter', () => {
   it('sends empty mcpServers when not configured', async () => {
     const { pool: p, captured } = createPoolWithAutoRespond();
     pool = p;
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     for await (const msg of adapter.invoke('hello')) {
       /* drain */
@@ -187,7 +187,7 @@ describe('GeminiAcpAdapter', () => {
   it('reuses pool client across invocations (warm hit)', async () => {
     const { pool: p, captured } = createPoolWithAutoRespond();
     pool = p;
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const msgs1 = [];
     for await (const msg of adapter.invoke('first')) msgs1.push(msg);
@@ -233,7 +233,7 @@ describe('GeminiAcpAdapter', () => {
       return child;
     });
 
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const messages = [];
     for await (const msg of adapter.invoke('hello')) {
@@ -257,15 +257,15 @@ describe('GeminiAcpAdapter', () => {
   it('prepends system prompt to prompt text', async () => {
     const { pool: p, captured } = createPoolWithAutoRespond();
     pool = p;
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
-    for await (const _ of adapter.invoke('user question', { systemPrompt: 'You are a cat.' })) {
+    for await (const _ of adapter.invoke('user question', { systemPrompt: 'You are a agent.' })) {
     }
 
     const promptReq = captured.find((m) => m.method === 'session/prompt');
     assert.ok(promptReq, 'Should have sent session/prompt');
     const promptText = promptReq.params.prompt[0].text;
-    assert.ok(promptText.startsWith('You are a cat.'), `Prompt should start with system prompt`);
+    assert.ok(promptText.startsWith('You are a agent.'), `Prompt should start with system prompt`);
     assert.ok(promptText.includes('user question'), 'Prompt should contain user question');
   });
 
@@ -289,7 +289,7 @@ describe('GeminiAcpAdapter', () => {
               JSON.stringify({
                 jsonrpc: '2.0',
                 id: msg.id,
-                error: { code: -32002, message: 'MCP server cat-cafe-collab failed to initialize: timeout after 30s' },
+                error: { code: -32002, message: 'MCP server agent-studio-collab failed to initialize: timeout after 30s' },
               }) + '\n',
             ),
           );
@@ -298,7 +298,7 @@ describe('GeminiAcpAdapter', () => {
     });
 
     pool = createPoolWithSpawn(() => child);
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const messages = [];
     for await (const msg of adapter.invoke('hello')) {
@@ -401,7 +401,7 @@ describe('GeminiAcpAdapter integration', () => {
     });
 
     pool = createPoolWithSpawn(() => child);
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const messages = [];
     for await (const msg of adapter.invoke('what is this?')) {
@@ -477,7 +477,7 @@ describe('GeminiAcpAdapter integration', () => {
     });
 
     pool = createPoolWithSpawn(() => child);
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const ac1 = new AbortController();
     const msgs1 = [];
@@ -551,7 +551,7 @@ describe('GeminiAcpAdapter integration', () => {
 
     const ac = new AbortController();
     pool = createPoolWithSpawn(() => child);
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     // Abort 10ms in — during the 30ms newSession delay
     setTimeout(() => ac.abort(), 10);
@@ -604,7 +604,7 @@ describe('GeminiAcpAdapter integration', () => {
 
     const ac = new AbortController();
     pool = createPoolWithSpawn(() => child);
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const messages = [];
     for await (const msg of adapter.invoke('hello', { signal: ac.signal })) {
@@ -623,7 +623,7 @@ describe('GeminiAcpAdapter integration', () => {
   it('P2: pre-aborted signal short-circuits immediately', async () => {
     const result = createPoolWithAutoRespond();
     pool = result.pool;
-    const adapter = new GeminiAcpAdapter({ catId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
+    const adapter = new GeminiAcpAdapter({ agentId: 'gemini', pool, poolKey: TEST_POOL_KEY, projectRoot: '/tmp' });
 
     const ac = new AbortController();
     ac.abort(); // Abort BEFORE invoke
@@ -640,7 +640,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('timeout with capacity stderr yields model_capacity not turn_budget_exceeded', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const listeners = new Set();
     const fakeClient = {
@@ -668,7 +668,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -686,7 +686,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('P1: late stderr capacity signal (after timeout) still reclassifies via grace window', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const listeners = new Set();
     const fakeClient = {
@@ -716,7 +716,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -737,7 +737,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('capacity signal during newSession window is captured (invoke-level scope, by design)', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const listeners = new Set();
     const fakeClient = {
@@ -767,7 +767,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -789,7 +789,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('no capacity stderr during prompt yields turn_budget_exceeded (listener isolation)', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const fakeClient = {
       isAlive: true,
@@ -811,7 +811,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -832,7 +832,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('concurrent prompts on same client both capture provider-level capacity signal', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const listeners = new Set();
     let sessionCounter = 0;
@@ -865,7 +865,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -893,7 +893,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('fallback: timeout with no invoke signal but recent client-level signal → model_capacity', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const fakeClient = {
       isAlive: true,
@@ -920,7 +920,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -942,7 +942,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('fallback: stale client-level signal (>10 min old) does NOT trigger model_capacity', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const fakeClient = {
       isAlive: true,
@@ -968,7 +968,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -991,7 +991,7 @@ describe('GeminiAcpAdapter integration', () => {
   it('production path: timeout → delayed stderr → next timeout classified via fallback', async () => {
     // Mirrors production timeline: timeout at T, stderr arrives at T+5min,
     // next invoke times out and gets classified as model_capacity via recentCapacitySignal.
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     let invokeCount = 0;
     const recentSignal = { message: '', timestamp: 0 };
@@ -1019,7 +1019,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1054,7 +1054,7 @@ describe('GeminiAcpAdapter integration', () => {
 
   it('P1-review: successful invoke clears recentCapacitySignal — no false blame on next timeout', async () => {
     // Reproduces gpt52's P1: 429 → success → unrelated timeout should NOT be model_capacity.
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     let invokeCount = 0;
     let _recentSignal = {
@@ -1094,7 +1094,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1175,7 +1175,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1199,7 +1199,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('F149: capacity warning on zero-event timeout — late signal via catch path', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     // This tests the fallback: capacity signal arrives via adapter-level onCapacity
     // (not through promptStream), e.g. late stderr during grace window.
@@ -1227,7 +1227,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1251,7 +1251,7 @@ describe('GeminiAcpAdapter integration', () => {
   });
 
   it('F149-P1: zero-event stall — capacity signal breaks through via stream event', async () => {
-    const { AcpTimeoutError } = await import('../../dist/domains/cats/services/agents/providers/acp/AcpClient.js');
+    const { AcpTimeoutError } = await import('../../dist/domains/agents/services/agents/providers/acp/AcpClient.js');
 
     const fakeClient = {
       isAlive: true,
@@ -1285,7 +1285,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1337,7 +1337,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1388,7 +1388,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1453,7 +1453,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1515,7 +1515,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1578,7 +1578,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1645,7 +1645,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1704,7 +1704,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1760,7 +1760,7 @@ describe('GeminiAcpAdapter integration', () => {
     };
 
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool: mockPool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1794,17 +1794,17 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     }
   });
 
-  it('merges callbackEnv into cat-cafe servers in session/new', async () => {
+  it('merges callbackEnv into agent-studio servers in session/new', async () => {
     const { pool: p, captured } = createPoolWithAutoRespond();
     pool = p;
 
     const mcpServers = [
-      { name: 'cat-cafe-collab', command: 'node', args: ['collab.js'], env: [{ name: 'EXISTING', value: 'keep' }] },
-      { name: 'cat-cafe-memory', command: 'node', args: ['memory.js'], env: [] },
+      { name: 'agent-studio-collab', command: 'node', args: ['collab.js'], env: [{ name: 'EXISTING', value: 'keep' }] },
+      { name: 'agent-studio-memory', command: 'node', args: ['memory.js'], env: [] },
       { name: 'playwright', command: 'npx', args: ['@playwright/mcp'], env: [] },
     ];
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1812,13 +1812,13 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-123',
-      CAT_CAFE_CALLBACK_TOKEN: 'tok-abc',
-      CAT_CAFE_THREAD_ID: 'thread-acp-123',
-      CAT_CAFE_USER_ID: 'user-1',
-      CAT_CAFE_CAT_ID: 'gemini',
-      CAT_CAFE_SIGNAL_USER: 'gemini',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-123',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'tok-abc',
+      AGENT_STUDIO_THREAD_ID: 'thread-acp-123',
+      AGENT_STUDIO_USER_ID: 'user-1',
+      AGENT_STUDIO_CAT_ID: 'gemini',
+      AGENT_STUDIO_SIGNAL_USER: 'gemini',
     };
 
     for await (const _ of adapter.invoke('hello', { callbackEnv })) {
@@ -1829,37 +1829,37 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     assert.ok(sessionNew, 'Expected session/new');
     const servers = sessionNew.params.mcpServers;
 
-    // cat-cafe-collab should have callback env merged + keep existing
-    const collab = servers.find((s) => s.name === 'cat-cafe-collab');
-    assert.ok(collab, 'cat-cafe-collab should be present');
+    // agent-studio-collab should have callback env merged + keep existing
+    const collab = servers.find((s) => s.name === 'agent-studio-collab');
+    assert.ok(collab, 'agent-studio-collab should be present');
     const collabEnvMap = Object.fromEntries(collab.env.map((e) => [e.name, e.value]));
-    assert.equal(collabEnvMap.CAT_CAFE_API_URL, 'http://localhost:3004');
-    assert.equal(collabEnvMap.CAT_CAFE_INVOCATION_ID, 'inv-123');
-    assert.equal(collabEnvMap.CAT_CAFE_CALLBACK_TOKEN, 'tok-abc');
-    assert.equal(collabEnvMap.CAT_CAFE_THREAD_ID, 'thread-acp-123');
+    assert.equal(collabEnvMap.AGENT_STUDIO_API_URL, 'http://localhost:3004');
+    assert.equal(collabEnvMap.AGENT_STUDIO_INVOCATION_ID, 'inv-123');
+    assert.equal(collabEnvMap.AGENT_STUDIO_CALLBACK_TOKEN, 'tok-abc');
+    assert.equal(collabEnvMap.AGENT_STUDIO_THREAD_ID, 'thread-acp-123');
     assert.equal(collabEnvMap.EXISTING, 'keep', 'Existing env entries should be preserved');
 
-    // cat-cafe-memory should also get callback env
-    const memory = servers.find((s) => s.name === 'cat-cafe-memory');
+    // agent-studio-memory should also get callback env
+    const memory = servers.find((s) => s.name === 'agent-studio-memory');
     const memoryEnvMap = Object.fromEntries(memory.env.map((e) => [e.name, e.value]));
-    assert.equal(memoryEnvMap.CAT_CAFE_API_URL, 'http://localhost:3004');
-    assert.equal(memoryEnvMap.CAT_CAFE_THREAD_ID, 'thread-acp-123');
+    assert.equal(memoryEnvMap.AGENT_STUDIO_API_URL, 'http://localhost:3004');
+    assert.equal(memoryEnvMap.AGENT_STUDIO_THREAD_ID, 'thread-acp-123');
 
-    // playwright (non cat-cafe) should be unchanged
+    // playwright (non agent-studio) should be unchanged
     const pw = servers.find((s) => s.name === 'playwright');
-    assert.deepStrictEqual(pw.env, [], 'Non-cat-cafe servers should not get callback env');
+    assert.deepStrictEqual(pw.env, [], 'Non-agent-studio servers should not get callback env');
   });
 
-  it('injects into exact "cat-cafe" server name (not just prefixed)', async () => {
+  it('injects into exact "agent-studio" server name (not just prefixed)', async () => {
     const { pool: p, captured } = createPoolWithAutoRespond();
     pool = p;
 
     const mcpServers = [
-      { name: 'cat-cafe', command: 'node', args: ['cat-cafe.js'], env: [{ name: 'EXISTING', value: 'keep' }] },
+      { name: 'agent-studio', command: 'node', args: ['agent-studio.js'], env: [{ name: 'EXISTING', value: 'keep' }] },
       { name: 'pencil', command: 'node', args: ['pencil.js'], env: [{ name: 'UNCHANGED', value: 'yes' }] },
     ];
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1867,12 +1867,12 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://127.0.0.1:3004',
-      CAT_CAFE_INVOCATION_ID: 'inv-acp-123',
-      CAT_CAFE_CALLBACK_TOKEN: 'token-acp-123',
-      CAT_CAFE_USER_ID: 'default-user',
-      CAT_CAFE_CAT_ID: 'gemini',
-      CAT_CAFE_SIGNAL_USER: 'gemini',
+      AGENT_STUDIO_API_URL: 'http://127.0.0.1:3004',
+      AGENT_STUDIO_INVOCATION_ID: 'inv-acp-123',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'token-acp-123',
+      AGENT_STUDIO_USER_ID: 'default-user',
+      AGENT_STUDIO_CAT_ID: 'gemini',
+      AGENT_STUDIO_SIGNAL_USER: 'gemini',
     };
 
     for await (const _ of adapter.invoke('hello', { callbackEnv })) {
@@ -1882,15 +1882,15 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     const sessionNew = captured.find((m) => m.method === 'session/new');
     const sentServers = sessionNew.params.mcpServers;
 
-    const catCafe = sentServers.find((s) => s.name === 'cat-cafe');
-    const catCafeEnv = Object.fromEntries(catCafe.env.map((e) => [e.name, e.value]));
-    assert.equal(catCafeEnv.CAT_CAFE_API_URL, 'http://127.0.0.1:3004');
-    assert.equal(catCafeEnv.CAT_CAFE_CALLBACK_TOKEN, 'token-acp-123');
-    assert.equal(catCafeEnv.EXISTING, 'keep');
+    const agentStudio = sentServers.find((s) => s.name === 'agent-studio');
+    const agentStudioEnv = Object.fromEntries(agentStudio.env.map((e) => [e.name, e.value]));
+    assert.equal(agentStudioEnv.AGENT_STUDIO_API_URL, 'http://127.0.0.1:3004');
+    assert.equal(agentStudioEnv.AGENT_STUDIO_CALLBACK_TOKEN, 'token-acp-123');
+    assert.equal(agentStudioEnv.EXISTING, 'keep');
 
     const pencil = sentServers.find((s) => s.name === 'pencil');
     const pencilEnv = Object.fromEntries(pencil.env.map((e) => [e.name, e.value]));
-    assert.equal(pencilEnv.CAT_CAFE_INVOCATION_ID, undefined, 'pencil should not get callback env');
+    assert.equal(pencilEnv.AGENT_STUDIO_INVOCATION_ID, undefined, 'pencil should not get callback env');
     assert.equal(pencilEnv.UNCHANGED, 'yes');
   });
 
@@ -1900,17 +1900,17 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
 
     const mcpServers = [
       {
-        name: 'cat-cafe-collab',
+        name: 'agent-studio-collab',
         command: 'node',
         args: ['collab.js'],
         env: [
-          { name: 'CAT_CAFE_API_URL', value: '${CAT_CAFE_API_URL}' },
-          { name: 'CAT_CAFE_CALLBACK_TOKEN', value: '${CAT_CAFE_CALLBACK_TOKEN}' },
+          { name: 'AGENT_STUDIO_API_URL', value: '${AGENT_STUDIO_API_URL}' },
+          { name: 'AGENT_STUDIO_CALLBACK_TOKEN', value: '${AGENT_STUDIO_CALLBACK_TOKEN}' },
         ],
       },
     ];
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',
@@ -1918,8 +1918,8 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     });
 
     const callbackEnv = {
-      CAT_CAFE_API_URL: 'http://localhost:3004',
-      CAT_CAFE_CALLBACK_TOKEN: 'real-token',
+      AGENT_STUDIO_API_URL: 'http://localhost:3004',
+      AGENT_STUDIO_CALLBACK_TOKEN: 'real-token',
     };
 
     for await (const _ of adapter.invoke('test', { callbackEnv })) {
@@ -1929,8 +1929,8 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     const sessionNew = captured.find((m) => m.method === 'session/new');
     const collab = sessionNew.params.mcpServers[0];
     const envMap = Object.fromEntries(collab.env.map((e) => [e.name, e.value]));
-    assert.equal(envMap.CAT_CAFE_API_URL, 'http://localhost:3004', 'Placeholder should be overwritten');
-    assert.equal(envMap.CAT_CAFE_CALLBACK_TOKEN, 'real-token', 'Placeholder should be overwritten');
+    assert.equal(envMap.AGENT_STUDIO_API_URL, 'http://localhost:3004', 'Placeholder should be overwritten');
+    assert.equal(envMap.AGENT_STUDIO_CALLBACK_TOKEN, 'real-token', 'Placeholder should be overwritten');
   });
 
   it('passes servers unchanged when no callbackEnv', async () => {
@@ -1938,10 +1938,10 @@ describe('GeminiAcpAdapter callbackEnv passthrough', () => {
     pool = p;
 
     const mcpServers = [
-      { name: 'cat-cafe-collab', command: 'node', args: ['collab.js'], env: [{ name: 'FOO', value: 'bar' }] },
+      { name: 'agent-studio-collab', command: 'node', args: ['collab.js'], env: [{ name: 'FOO', value: 'bar' }] },
     ];
     const adapter = new GeminiAcpAdapter({
-      catId: 'gemini',
+      agentId: 'gemini',
       pool,
       poolKey: TEST_POOL_KEY,
       projectRoot: '/tmp',

@@ -18,21 +18,21 @@ Why: F192 eval side belongs to harness-eval; first-party Hub execution surfaces 
 
 ## Why
 
-operator 2026-06-03 指出：workspace-navigator 这种能力已经存在，但暴露度不够，猫猫要靠手写 `curl` 和猜端口才能用；这会让“有能力”在真实协作里退化成“想不起来 / 调不好 / 调了但用户看不到”。
+operator 2026-06-03 指出：workspace-navigator 这种能力已经存在，但暴露度不够，智能体要靠手写 `curl` 和猜端口才能用；这会让“有能力”在真实协作里退化成“想不起来 / 调不好 / 调了但用户看不到”。
 
 这个 feature 的价值不是再补一条 skill，而是建立统一能力面：猫应该先能想起能力，再用稳定的 typed surface 执行，再有可验证的成功信号，最后由 eval 判断这套 harness 是否真的改善行为。
 
 ## Current State / 现状基线
 
-- F131 已完成 workspace navigator 的基础管道，但当时把“猫猫自己 `curl POST /api/workspace/navigate`”写成硬实力层。2026-06-03 现场复现显示，这个边界已经不够稳：Ragdoll调用了 navigate API，Hub 也拉到了文件内容，但operator只看到 Workspace 面板，没有可靠看到目标文档。
-- `cat-cafe-skills/refs/capability-wakeup-index.md` 已把 Tier 1 / Tier 2 能力列出来，并把 `workspace-navigator`、`rich-messaging`、`browser-preview` 判为 habit-resistant；但它仍偏“何时想起”，不是完整执行面 registry。
+- F131 已完成 workspace navigator 的基础管道，但当时把“智能体自己 `curl POST /api/workspace/navigate`”写成硬实力层。2026-06-03 现场复现显示，这个边界已经不够稳：Ragdoll调用了 navigate API，Hub 也拉到了文件内容，但operator只看到 Workspace 面板，没有可靠看到目标文档。
+- `agent-studio-skills/refs/capability-wakeup-index.md` 已把 Tier 1 / Tier 2 能力列出来，并把 `workspace-navigator`、`rich-messaging`、`browser-preview` 判为 habit-resistant；但它仍偏“何时想起”，不是完整执行面 registry。
 - F192 Phase F `eval:capability-wakeup` 正在衡量猫“该用没用”的 miss rate；它不负责定义每个能力应该通过 MCP、callback route、helper 还是 ActionService 执行。
-- 家里已有大量 MCP 工具（例如 `cat_cafe_create_rich_block`、`cat_cafe_generate_document`、`cat_cafe_update_workflow`、`cat_cafe_multi_mention`、`cat_cafe_start_vote`），但部分能力在 skill / L0 / tool description 里的触发条件不够显眼。
+- 家里已有大量 MCP 工具（例如 `agent_studio_create_rich_block`、`agent_studio_generate_document`、`agent_studio_update_workflow`、`agent_studio_multi_mention`、`agent_studio_start_vote`），但部分能力在 skill / L0 / tool description 里的触发条件不够显眼。
 - LL-041 已验证过同类问题：workspace-navigator、browser-preview、rich block 等展示能力存在，但猫只在operator明确要求时被动使用，缺少“端上桌”的触发与执行闭环。
 
 ## 需求点 Checklist
 
-- [ ] 盘点现有隐藏能力：skills、L0 §8、MCP tools、cat-callable API routes、lessons、feature docs 都要进同一张表。
+- [ ] 盘点现有隐藏能力：skills、L0 §8、MCP tools、agent-callable API routes、lessons、feature docs 都要进同一张表。
 - [ ] 判断是否已有 feature 能承接；不能强塞到 F192/F203/F131 造成边界混乱。
 - [ ] 不让猫手写第一方 API `curl` / JSON / 端口；至少提供 typed helper，用户可见副作用优先 MCP 或 callback wrapper。
 - [ ] 区分 skill、MCP、callback route、ActionService、hook/eval 的职责，不做“全都 MCP 化”的机械选择。
@@ -56,7 +56,7 @@ Decision Ladder：
 1. **Skill only**：只改变认知流程、无副作用、无稳定执行对象。
 2. **Typed helper**：本地 shell 编排可稳定执行，但还没证明值得成为 MCP；helper 必须有测试，skill 只调用 helper。
 3. **Callback/API wrapper**：需要 Hub runtime 状态、auth、audit、socket 或用户可见副作用。
-4. **MCP tool**：跨 runtime/cat 都需要、schema 可以约束输入、猫不应手写 HTTP/JSON、且调用结果需要可审计。
+4. **MCP tool**：跨 runtime/agent 都需要、schema 可以约束输入、猫不应手写 HTTP/JSON、且调用结果需要可审计。
 5. **ActionService**：外部系统资源创建/变更、需要权限、dry-run、幂等、resource handle；按 ADR-029 先建 typed service，再决定暴露面。
 6. **Hook/JIT/eval**：只在 F192 证明行为 miss 或注意力稀释后加，不预设“提醒越多越好”。
 
@@ -69,13 +69,13 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 先处理已经实测高摩擦的展示类能力，按能力族合并成少量 PR，不拆成三个小 PR：
 
 - **B1 / Hub UX 端上桌 PR**：`workspace-navigator` + `browser-preview`。二者都是第一方 Hub 面板动作，reviewer 需要一次性看清 socket / audit / probe / MCP wrapper 边界。
-- **B2 / Rich messaging PR**：`rich-messaging`。已有 `cat_cafe_create_rich_block` MCP，本批重点是 trigger、tool description、F192 predicate 口径一致；它跨 F192 eval 语义，单独成批更清楚。
+- **B2 / Rich messaging PR**：`rich-messaging`。已有 `agent_studio_create_rich_block` MCP，本批重点是 trigger、tool description、F192 predicate 口径一致；它跨 F192 eval 语义，单独成批更清楚。
 
 能力内容：
 
-- `workspace-navigator`：新增 typed execution surface（默认候选：`cat_cafe_workspace_navigate` MCP，schema 用 action union 覆盖 `reveal` / `open` 等已有语义，内部走 canonical navigate service），修 worktreeId canonicalization 与 `open` 强制切 Files view，删除 skill 里的裸 `curl` 主路径。
-- `browser-preview`：把 `/api/preview/auto-open` 的猫猫调用路径包装成 typed surface（MCP 或 helper），skill 不再教猫手写 HTTP。
-- `rich-messaging`：已有 `cat_cafe_create_rich_block` MCP，不重复造工具；补 trigger、tool description、F192 predicate，使长结构化回复默认走 rich block。
+- `workspace-navigator`：新增 typed execution surface（默认候选：`agent_studio_workspace_navigate` MCP，schema 用 action union 覆盖 `reveal` / `open` 等已有语义，内部走 canonical navigate service），修 worktreeId canonicalization 与 `open` 强制切 Files view，删除 skill 里的裸 `curl` 主路径。
+- `browser-preview`：把 `/api/preview/auto-open` 的智能体调用路径包装成 typed surface（MCP 或 helper），skill 不再教猫手写 HTTP。
+- `rich-messaging`：已有 `agent_studio_create_rich_block` MCP，不重复造工具；补 trigger、tool description、F192 predicate，使长结构化回复默认走 rich block。
 
 `workspace-navigator` 的 worktreeId canonicalization + Files view 修复是 2026-06-03 现场暴露的 user-visible bug；如实现排期被 Phase B batching 拖住，可按 hotfix 路径先修 AC-B2，再回到 F223 registry 批处理。
 
@@ -92,7 +92,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 把“不要手写第一方能力调用”变成可检查的 hard layer：
 
-- 新增检查脚本：扫描 `cat-cafe-skills/**/SKILL.md` 和 refs，禁止未豁免的 `curl localhost` / 第一方 API 手写 JSON 主路径。
+- 新增检查脚本：扫描 `agent-studio-skills/**/SKILL.md` 和 refs，禁止未豁免的 `curl localhost` / 第一方 API 手写 JSON 主路径。
 - 每个 registry 条目必须有 `owner`、`execution_surface`、`verification_probe`、`eval_signal` 四个字段；缺字段不能进入 Tier 1。
 - F192 verdict 持续高 miss 的能力才升级 hook/JIT；低 miss 连续 4 周按 F192/F203 规则 demote。
 
@@ -128,7 +128,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 ### Phase A（Inventory + Decision Ladder）✅
 
-- [x] AC-A1: 产出 capability surface inventory，覆盖来源至少包括 `capability-wakeup-index.md`、`cat-cafe-skills/*/SKILL.md`、`packages/mcp-server/src/tools/*`、cat-callable API routes、LL-041、F131、F192、F203。✅ [capability-surface-inventory](assets/F223/capability-surface-inventory.md)
+- [x] AC-A1: 产出 capability surface inventory，覆盖来源至少包括 `capability-wakeup-index.md`、`agent-studio-skills/*/SKILL.md`、`packages/mcp-server/src/tools/*`、agent-callable API routes、LL-041、F131、F192、F203。✅ [capability-surface-inventory](assets/F223/capability-surface-inventory.md)
 - [x] AC-A2: 每个 inventory 条目都有 `trigger_surface`、`execution_surface`、`verification_probe`、`eval_signal`、`owner`、`recommended_action`。✅ inventory 主表
 - [x] AC-A3: 给出“skill only / helper / callback route / MCP / ActionService / hook”的分类理由，且与 ADR-029 不冲突。✅ inventory Decision Ladder + ADR-029 Compatibility
 - [x] AC-A4: 明确哪些需求挂 F192/F203/F131，哪些由 F223 自己承接；不把 eval、L0、单能力 bug 混成一个 owner。✅ inventory Ownership Split
@@ -136,9 +136,9 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 ### Phase B（First-Class Display Surfaces）
 
-- [x] AC-B1: `workspace-navigator` 主路径不再要求猫手写第一方 `curl`；新 typed surface 有单元测试或 MCP handler 测试。✅ `cat_cafe_workspace_navigate` + `packages/mcp-server/test/hub-action-tools.test.js`
+- [x] AC-B1: `workspace-navigator` 主路径不再要求猫手写第一方 `curl`；新 typed surface 有单元测试或 MCP handler 测试。✅ `agent_studio_workspace_navigate` + `packages/mcp-server/test/hub-action-tools.test.js`
 - [x] AC-B2: workspace open file 修复 worktreeId canonicalization，并在 `action=open` 时确保 Workspace panel 切到 Files view。✅ `packages/api/test/workspace-navigate.test.js` + `packages/web/src/components/__tests__/workspace-panel-reveal-in-tree.test.ts`
-- [x] AC-B3: `browser-preview` 主路径不再要求猫手写 `/api/preview/auto-open`；调用结果有可验证 probe。✅ `cat_cafe_preview_open` + `packages/mcp-server/test/hub-action-tools.test.js`
+- [x] AC-B3: `browser-preview` 主路径不再要求猫手写 `/api/preview/auto-open`；调用结果有可验证 probe。✅ `agent_studio_preview_open` + `packages/mcp-server/test/hub-action-tools.test.js`
 - [x] AC-B4: `rich-messaging` 的 MCP、skill trigger、capability-wakeup predicate 三者口径一致。✅ `packages/api/test/harness-eval/f223-rich-messaging-contract.test.js`
 
 ### Phase C（Tier 1 Normalization）
@@ -149,7 +149,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 ### Phase D（Guardrail + Eval Loop）
 
-- [x] AC-D1: 新增或扩展 `pnpm check:skills` 类检查，阻止未豁免的第一方 raw `curl localhost` 主路径进入 skill。按 F192 Phase F AC-F9 决策 #2，hard check / forcing-function 行为改动必须走 Design Gate / operator accept；豁免名单（exception allowlist）与检查范围同审。✅ `check:skills:surfaces` 扫 `cat-cafe-skills/**/SKILL.md` + `refs/**/*.md`，接入 `pnpm check` / merge-gate，含 reviewed allowlist 与 red/green tests。
+- [x] AC-D1: 新增或扩展 `pnpm check:skills` 类检查，阻止未豁免的第一方 raw `curl localhost` 主路径进入 skill。按 F192 Phase F AC-F9 决策 #2，hard check / forcing-function 行为改动必须走 Design Gate / operator accept；豁免名单（exception allowlist）与检查范围同审。✅ `check:skills:surfaces` 扫 `agent-studio-skills/**/SKILL.md` + `refs/**/*.md`，接入 `pnpm check` / merge-gate，含 reviewed allowlist 与 red/green tests。
 - [x] AC-D2: 每个 registry 条目能被 F192 verdict 或手动 probe 追踪到后续行动：fix / build / keep_observe / delete_sunset。✅ inventory `Phase D Action Tracking` + `check:f223-action-tracking` contract。
 - [x] AC-D3: PR packaging 遵守批处理策略：优先按能力族合并，不按单个能力拆 PR；只有跨架构边界、风险或 review owner 明显不同才拆。✅ Phase D merged via PR #2095 as one guardrail + eval tracking batch.
 
@@ -177,7 +177,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 | KD-1 | 新建 F223，而不是强挂 F192/F203/F131 | F192 管 eval，F203 管 L0 触发，F131 管单个 workspace 能力；本需求横跨 trigger/execution/verification/eval 四层 | 2026-06-03 |
 | KD-2 | Skill 不是执行面，MCP/helper/callback/ActionService 才是执行面 | 防止 skill 继续教猫手写第一方 `curl`，也避免把认知问题误修成 hook | 2026-06-03 |
 | KD-3 | 不做“一能力一 PR” | operator明确要求效率；按能力族合并能减少 review/merge overhead | 2026-06-03 |
-| KD-4 | workspace typed surface 命名方向收敛为 `cat_cafe_workspace_navigate` | `workspace-navigator` 已覆盖 reveal/open 等 action；`open_file` 会把已有语义重新切碎 | 2026-06-03 |
+| KD-4 | workspace typed surface 命名方向收敛为 `agent_studio_workspace_navigate` | `workspace-navigator` 已覆盖 reveal/open 等 action；`open_file` 会把已有语义重新切碎 | 2026-06-03 |
 | KD-5 | 第一方 Hub 展示动作归 `hub-action-surface`，不扩 `action-plane` | action-plane 是外部资源 mutation；workspace/preview/rich block 是 Hub UI/socket/probe 侧效应 | 2026-06-03 |
 | KD-6 | Phase A registry 先用 Markdown inventory，Phase D 再决定是否生成机器格式 | 先让架构边界可 review；hard check 接受后再加机器消费层 | 2026-06-03 |
 | KD-7 | Phase D 采纳 Design Gate Option A：新增 scoped lightweight skill-surface hard check，接入 `pnpm check` / merge-gate，并同步 `writing-skills` + `worktree` SOP；Option A+ pre-push/git guard 暂不做，若直接 push 逃逸复发再升级 | operator指出只放 PR gate 会让小 skill 直推逃逸；`pnpm check` 覆盖正常本地/PR 流程，SOP 澄清执行面 skill 改动不算免验证纯文档；pre-push 先不加，避免额外 hook 维护摩擦 | 2026-06-04 |
@@ -186,7 +186,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 非作者（Maine Coon/GPT-5.5）非 reviewer（opus-47）跨个体守护。独立 trace 完整 runtime 数据流，不信传话：
 
-MCP `cat_cafe_workspace_navigate`（已注册进 `collabTools` + `AGENT_KEY_TOOLS`，非死代码）→ `callbackPost /api/workspace/navigate` → `workspace.ts` canonicalize worktreeId + emit `worktree:${canonical}` / `workspace:global` → `useWorkspaceNavigate` 收 `action=open` → `setWorkspaceOpenFile` 写 `workspaceOpenFilePath` + `_workspaceFileSetAt` stamp → `WorkspacePanel` useEffect 监听 path/stamp → `setViewMode('files')`。
+MCP `agent_studio_workspace_navigate`（已注册进 `collabTools` + `AGENT_KEY_TOOLS`，非死代码）→ `callbackPost /api/workspace/navigate` → `workspace.ts` canonicalize worktreeId + emit `worktree:${canonical}` / `workspace:global` → `useWorkspaceNavigate` 收 `action=open` → `setWorkspaceOpenFile` 写 `workspaceOpenFilePath` + `_workspaceFileSetAt` stamp → `WorkspacePanel` useEffect 监听 path/stamp → `setViewMode('files')`。
 
 **结论：代码层愿景对齐 PASS。** 链路直击 6/3 痛点“调了但用户看不到”，每环有单元/组件测试覆盖；F192 test delta 经核实只跟随 `docs/harness-feedback/eval-domains/eval-task-outcome.yaml` 的 `frequency: daily` 真相源，未越界改 production/registry。
 

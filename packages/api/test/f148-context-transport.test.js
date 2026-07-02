@@ -13,7 +13,7 @@ import {
   scoreImportance,
   scrubToolPayloads,
   selectAnchors,
-} from '../dist/domains/cats/services/agents/routing/context-transport.js';
+} from '../dist/domains/agents/services/agents/routing/context-transport.js';
 
 // --- Test Helpers ---
 
@@ -25,7 +25,7 @@ function makeMsg(overrides = {}) {
     id: `msg-${seq}`,
     threadId: 'thread-1',
     userId: 'user-1',
-    catId: null,
+    agentId: null,
     content: `Message ${seq}`,
     mentions: [],
     timestamp: Date.now() - (100 - seq) * 60_000, // each msg 1 minute apart
@@ -111,15 +111,15 @@ describe('F148: detectRecentBurst', () => {
     const base = Date.now();
     // 10 msgs, all 1 second apart. Msg 2 (from tail) is tool_use, msg 1 is tool_result
     const msgs = Array.from({ length: 10 }, (_, i) => makeMsg({ timestamp: base + i * 1000 }));
-    // Make msg[8] a tool_use (catId = cat) and msg[9] a tool_result
+    // Make msg[8] a tool_use (agentId = agent) and msg[9] a tool_result
     msgs[8] = {
       ...msgs[8],
-      catId: 'opus',
+      agentId: 'opus',
       toolEvents: [{ id: 'te-1', type: 'tool_use', label: 'search', timestamp: base + 8000 }],
     };
     msgs[9] = {
       ...msgs[9],
-      catId: null,
+      agentId: null,
       toolEvents: [{ id: 'te-2', type: 'tool_result', label: 'search', timestamp: base + 9000 }],
     };
 
@@ -133,25 +133,25 @@ describe('F148: detectRecentBurst', () => {
     assert.ok(hasToolUse && hasToolResult, 'tool_use→tool_result pair must not be split');
   });
 
-  it('does not split user question → cat answer pair at burst boundary', () => {
+  it('does not split user question → agent answer pair at burst boundary', () => {
     resetSeq();
     const base = Date.now();
     const msgs = Array.from({ length: 10 }, (_, i) => makeMsg({ timestamp: base + i * 1000 }));
-    // Make msg[6] a user question, msg[7] a cat answer
-    msgs[6] = { ...msgs[6], catId: null, content: 'What is Redis?' };
-    msgs[7] = { ...msgs[7], catId: 'opus', content: 'Redis is...' };
+    // Make msg[6] a user question, msg[7] a agent answer
+    msgs[6] = { ...msgs[6], agentId: null, content: 'What is Redis?' };
+    msgs[7] = { ...msgs[7], agentId: 'opus', content: 'Redis is...' };
 
     // Cap at 4: should include msg[6-9] (indices from tail: 3,2,1,0)
     // If cap were 3, would need to extend to include the Q→A pair
     const smallConfig = { ...config, maxBurstMessages: 3 };
     const { burst } = detectRecentBurst(msgs, smallConfig);
 
-    // The last 3 are msg[7,8,9]. msg[7] is a cat answer to msg[6] (user question).
+    // The last 3 are msg[7,8,9]. msg[7] is a agent answer to msg[6] (user question).
     // Semantic chain protection should pull in msg[6] too.
     const hasQuestion = burst.some((m) => m.content === 'What is Redis?');
     const hasAnswer = burst.some((m) => m.content === 'Redis is...');
     if (hasAnswer) {
-      assert.ok(hasQuestion, 'if cat answer is in burst, the user question must also be included');
+      assert.ok(hasQuestion, 'if agent answer is in burst, the user question must also be included');
     }
   });
 
@@ -179,10 +179,10 @@ describe('F148: buildTombstone', () => {
     resetSeq();
     const base = Date.now() - 3600_000;
     const omitted = [
-      makeMsg({ timestamp: base, userId: 'user-1', catId: null, content: 'hello' }),
-      makeMsg({ timestamp: base + 60_000, userId: 'user-1', catId: 'opus', content: 'hi there' }),
-      makeMsg({ timestamp: base + 120_000, userId: 'user-2', catId: null, content: 'Redis cluster setup' }),
-      makeMsg({ timestamp: base + 180_000, userId: 'user-1', catId: 'codex', content: 'Redis config looks good' }),
+      makeMsg({ timestamp: base, userId: 'user-1', agentId: null, content: 'hello' }),
+      makeMsg({ timestamp: base + 60_000, userId: 'user-1', agentId: 'opus', content: 'hi there' }),
+      makeMsg({ timestamp: base + 120_000, userId: 'user-2', agentId: null, content: 'Redis cluster setup' }),
+      makeMsg({ timestamp: base + 180_000, userId: 'user-1', agentId: 'codex', content: 'Redis config looks good' }),
     ];
 
     const tombstone = buildTombstone(omitted, 'Redis Migration Thread', config);
@@ -288,7 +288,7 @@ describe('F148: scrubToolPayloads', () => {
     const msgs = [
       makeMsg({
         timestamp: base,
-        catId: 'opus',
+        agentId: 'opus',
         content: 'Let me search...',
         toolEvents: [{ id: 'te-1', type: 'tool_use', label: 'search_evidence', timestamp: base }],
       }),
@@ -310,7 +310,7 @@ describe('F148: scrubToolPayloads', () => {
     const msgs = [
       makeMsg({
         timestamp: base,
-        catId: 'opus',
+        agentId: 'opus',
         content: 'Searching...',
         toolEvents: [{ id: 'te-1', type: 'tool_use', label: 'search_evidence', timestamp: base }],
       }),
@@ -319,8 +319,8 @@ describe('F148: scrubToolPayloads', () => {
         content: '{"result": "very long tool output that should be scrubbed"}',
         toolEvents: [{ id: 'te-2', type: 'tool_result', label: 'search_evidence', timestamp: base + 1000 }],
       }),
-      makeMsg({ timestamp: base + 2000, catId: null, content: 'Thanks, what about Redis?' }),
-      makeMsg({ timestamp: base + 3000, catId: 'opus', content: 'Redis is configured at...' }),
+      makeMsg({ timestamp: base + 2000, agentId: null, content: 'Thanks, what about Redis?' }),
+      makeMsg({ timestamp: base + 3000, agentId: 'opus', content: 'Redis is configured at...' }),
     ];
 
     const scrubbed = scrubToolPayloads(msgs);
@@ -598,7 +598,7 @@ describe('F148 Phase C: formatAnchors', () => {
     const anchors = [
       {
         message: makeMsg({
-          catId: null,
+          agentId: null,
           content: 'CI build failed on commit abc123',
           source: { label: 'GitHub CI' },
         }),
@@ -623,13 +623,13 @@ describe('F148 Phase C: formatAnchors', () => {
     resetSeq();
     const anchors = [
       {
-        message: makeMsg({ catId: null, content: 'What should we do about Redis config?' }),
+        message: makeMsg({ agentId: null, content: 'What should we do about Redis config?' }),
         score: 5,
         signals: { structural: 0, positional: 5, relevance: 0 },
         isPrimacy: true,
       },
       {
-        message: makeMsg({ catId: 'opus', content: 'I suggest we use cluster mode' }),
+        message: makeMsg({ agentId: 'opus', content: 'I suggest we use cluster mode' }),
         score: 3,
         signals: { structural: 1, positional: 0, relevance: 2 },
         isPrimacy: false,
@@ -639,21 +639,21 @@ describe('F148 Phase C: formatAnchors', () => {
     assert.equal(lines.length, 2);
     assert.ok(lines[0].includes('co-creator'), `user anchor should show 'co-creator', got: ${lines[0]}`);
     assert.ok(
-      lines[1].includes('opus') || lines[1].includes('宪宪') || lines[1].includes('布偶猫'),
-      `cat anchor should include speaker name, got: ${lines[1]}`,
+      lines[1].includes('opus') || lines[1].includes('宪宪') || lines[1].includes('Lead Architect'),
+      `agent anchor should include speaker name, got: ${lines[1]}`,
     );
   });
 });
 
 // --- Phase D: AC-D1 — Read ops tracking ---
 
-import { TranscriptWriter } from '../dist/domains/cats/services/session/TranscriptWriter.js';
+import { TranscriptWriter } from '../dist/domains/agents/services/session/TranscriptWriter.js';
 
 describe('Phase D: toolNameToOp read ops (AC-D1)', () => {
   const session = {
     sessionId: 'sess-d1',
     threadId: 'thread-d1',
-    catId: 'cat-d1',
+    agentId: 'agent-d1',
     cliSessionId: 'cli-d1',
     seq: 0,
   };

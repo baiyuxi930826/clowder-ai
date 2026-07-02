@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { buildInvocationContext } from '../../dist/domains/cats/services/context/SystemPromptBuilder.js';
+import { buildInvocationContext } from '../../dist/domains/agents/services/context/SystemPromptBuilder.js';
 import { SqliteEvidenceStore } from '../../dist/domains/memory/SqliteEvidenceStore.js';
 
 describe('F163 always_on injection', () => {
@@ -134,7 +134,7 @@ describe('F163 always_on injection', () => {
 describe('F163 SystemPromptBuilder always_on injection', () => {
   it('injects always_on docs into prompt output', () => {
     const context = {
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -149,7 +149,7 @@ describe('F163 SystemPromptBuilder always_on injection', () => {
 
   it('does not inject when alwaysOnDocs is empty', () => {
     const context = {
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,
@@ -162,7 +162,7 @@ describe('F163 SystemPromptBuilder always_on injection', () => {
 
   it('does not inject when alwaysOnDocs is undefined', () => {
     const context = {
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'independent',
       teammates: [],
       mcpAvailable: false,

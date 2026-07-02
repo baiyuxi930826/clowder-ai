@@ -10,11 +10,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { InvocationRegistry } from '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js';
-import { InvocationTracker } from '../dist/domains/cats/services/agents/invocation/InvocationTracker.js';
-import { InvocationRecordStore } from '../dist/domains/cats/services/stores/ports/InvocationRecordStore.js';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
-import { ThreadStore } from '../dist/domains/cats/services/stores/ports/ThreadStore.js';
+import { InvocationRegistry } from '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js';
+import { InvocationTracker } from '../dist/domains/agents/services/agents/invocation/InvocationTracker.js';
+import { InvocationRecordStore } from '../dist/domains/agents/services/stores/ports/InvocationRecordStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
+import { ThreadStore } from '../dist/domains/agents/services/stores/ports/ThreadStore.js';
 import { invocationsRoutes } from '../dist/routes/invocations.js';
 import { messagesRoutes } from '../dist/routes/messages.js';
 
@@ -48,7 +48,7 @@ function createFaultDrillRouter(modeRef) {
   return {
     async resolveTargetsAndIntent() {
       return {
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute', explicit: false, promptTags: [] },
       };
     },
@@ -57,7 +57,7 @@ function createFaultDrillRouter(modeRef) {
         if (opts.persistenceContext) {
           opts.persistenceContext.failed = true;
           opts.persistenceContext.errors.push({
-            catId: 'opus',
+            agentId: 'opus',
             error: 'Redis disconnected during append',
           });
         }
@@ -65,8 +65,8 @@ function createFaultDrillRouter(modeRef) {
         opts.cursorBoundaries.set('opus', `${Date.now()}:cursor`);
       }
 
-      yield { type: 'text', catId: 'opus', content: 'fault-drill reply', timestamp: Date.now() };
-      yield { type: 'done', catId: 'opus', isFinal: true, timestamp: Date.now() };
+      yield { type: 'text', agentId: 'opus', content: 'fault-drill reply', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', isFinal: true, timestamp: Date.now() };
     },
     async ackCollectedCursors(userId, threadId, boundaries) {
       ackCalls.push({ userId, threadId, boundaries: new Map(boundaries) });
@@ -124,9 +124,9 @@ describe('Persistence fault drills', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: {
-        content: '@布偶猫 persistence drill',
+        content: '@Lead Architect persistence drill',
         threadId,
       },
     });
@@ -161,9 +161,9 @@ describe('Persistence fault drills', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: {
-        content: '@布偶猫 retry drill',
+        content: '@Lead Architect retry drill',
         threadId,
       },
     });

@@ -1,4 +1,4 @@
-import type { StoredEventMemory } from '@cat-cafe/shared';
+import type { StoredEventMemory } from '@agent-studio/shared';
 import { apiFetch } from '@/utils/api-client';
 import type { MeaningMap } from './event-timeline-format';
 

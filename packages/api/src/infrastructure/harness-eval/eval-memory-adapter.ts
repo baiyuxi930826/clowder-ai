@@ -128,7 +128,7 @@ function buildFindingPacketInput(
     ...(verdict === 'delete_sunset' ? { governance: { cvoAcceptRequired: true } } : {}),
     ownerAsk: {
       targetFeatureId: resolvedFeatureId,
-      targetOwnerCatId: domain.handoffTargetResolver.ownerCatId,
+      targetOwnerAgentId: domain.handoffTargetResolver.ownerAgentId,
       requestedAction: `Review ${finding.primaryLayer} and address ${firstAction.action}.`,
     },
     acceptanceReevalPlan: {
@@ -181,7 +181,7 @@ function buildKeepObservePacketInput(
     verdict: 'keep_observe',
     ownerAsk: {
       targetFeatureId: domain.handoffTargetResolver.featureId,
-      targetOwnerCatId: domain.handoffTargetResolver.ownerCatId,
+      targetOwnerAgentId: domain.handoffTargetResolver.ownerAgentId,
       requestedAction: 'No action required; keep observing the next scheduled eval.',
     },
     acceptanceReevalPlan: {

@@ -130,7 +130,7 @@ approve→dispatch 的多步操作（改状态→开 thread→写消息→标记
 
 #### I1: Feature Doc 标准模板
 
-**决策**：在 `cat-cafe-skills/refs/feature-doc-template.md` 建立标准模板，规范 YAML frontmatter、Phase 标题、AC 格式、Dependencies 段落。
+**决策**：在 `agent-studio-skills/refs/feature-doc-template.md` 建立标准模板，规范 YAML frontmatter、Phase 标题、AC 格式、Dependencies 段落。
 
 **目的**：Progress Dashboard parser 需要从 feature docs 自动提取 Phase 进度、AC 完成度。格式统一 = parser 可靠。
 
@@ -241,7 +241,7 @@ approve→dispatch 的多步操作（改状态→开 thread→写消息→标记
 - [x] AC-H7: 保留快速创建和从文档导入功能
 
 ### Phase I（Progress Dashboard + Doc 模板统一）
-- [x] AC-I1: `cat-cafe-skills/refs/feature-doc-template.md` 存在且经operator确认
+- [x] AC-I1: `agent-studio-skills/refs/feature-doc-template.md` 存在且经operator确认
 - [x] AC-I2: `feat-lifecycle` skill kickoff 自动复制模板
 - [x] AC-I3: Feature Row 点击展开一级（Phase 进度条 + Timeline/Risk/PR）
 - [x] AC-I4: Phase 条目点击展开二级（AC 列表 + 完成状态）
@@ -350,7 +350,7 @@ approve→dispatch 的多步操作（改状态→开 thread→写消息→标记
 
 #### Ragdoll Sonnet —— 信息密度分层 + Feature 行
 - **核心问题**：operator按 Feature 想还是按任务状态想？答案是 Feature。
-- Kanban 是猫猫的工作视图，不是产品经理的决策视图
+- Kanban 是智能体的工作视图，不是产品经理的决策视图
 - 主视图 = Feature 行列表（一行一个 Feature，带进度条 + 状态 + 线程数）
 - 点击展开详情（tasks + threads + 操作 + 文档链接）
 - 顶部状态栏 + 底部待操作 badge

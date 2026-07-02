@@ -1,4 +1,4 @@
-import type { WorldActionEnvelope, WorldEventEntry } from '@cat-cafe/shared';
+import type { WorldActionEnvelope, WorldEventEntry } from '@agent-studio/shared';
 import { type ActionContext, getActionHandler } from './action-handlers.js';
 import type { IWorldStore } from './interfaces.js';
 
@@ -75,7 +75,7 @@ export class WorldRuntimeCoordinator {
     const ctx: ActionContext = {
       worldId: envelope.worldId,
       sceneId: envelope.sceneId,
-      actorCatId: envelope.actorCatId,
+      actorAgentId: envelope.actorAgentId,
       store: this.store,
       generateEventId: () => `evt-${++this.idCounter}-${Date.now()}`,
       now,

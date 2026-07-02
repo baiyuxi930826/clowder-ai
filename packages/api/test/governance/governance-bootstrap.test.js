@@ -19,14 +19,14 @@ const expectedApiPort = process.env.API_SERVER_PORT ?? '3004';
 const expectedRuntimePortsText = `frontend ${expectedFrontendPort} and API ${expectedApiPort}`;
 
 describe('GovernanceBootstrapService', () => {
-  let catCafeRoot;
+  let agentStudioRoot;
   let targetProject;
 
   beforeEach(async () => {
-    catCafeRoot = await mkdtemp(join(tmpdir(), 'cat-cafe-root-'));
+    agentStudioRoot = await mkdtemp(join(tmpdir(), 'agent-studio-root-'));
     targetProject = await mkdtemp(join(tmpdir(), 'target-project-'));
-    // Create cat-cafe-skills source directory with sample skills
-    const skillsRoot = join(catCafeRoot, 'cat-cafe-skills');
+    // Create agent-studio-skills source directory with sample skills
+    const skillsRoot = join(agentStudioRoot, 'agent-studio-skills');
     await mkdir(skillsRoot, { recursive: true });
     // ADR-025: per-skill symlinks need actual skills to link
     for (const name of ['tdd', 'worktree', 'quality-gate']) {
@@ -38,12 +38,12 @@ describe('GovernanceBootstrapService', () => {
   });
 
   afterEach(async () => {
-    await rm(catCafeRoot, { recursive: true, force: true });
+    await rm(agentStudioRoot, { recursive: true, force: true });
     await rm(targetProject, { recursive: true, force: true });
   });
 
   it('bootstraps empty project with all governance files', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     const report = await svc.bootstrap(targetProject, { dryRun: false });
 
     assert.equal(report.dryRun, false);
@@ -66,10 +66,10 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('creates per-skill symlinks for all 4 providers (ADR-025)', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
-    const skillsRoot = resolve(catCafeRoot, 'cat-cafe-skills');
+    const skillsRoot = resolve(agentStudioRoot, 'agent-studio-skills');
     for (const dir of ['.claude/skills', '.codex/skills', '.gemini/skills', '.kimi/skills']) {
       // Each skill should have its own symlink (not directory-level)
       for (const skill of ['tdd', 'worktree', 'quality-gate']) {
@@ -78,7 +78,7 @@ describe('GovernanceBootstrapService', () => {
         assert.ok(st.isSymbolicLink(), `${dir}/${skill} should be a symlink`);
         const target = await readlink(linkPath);
         const resolved = resolve(dirname(linkPath), target);
-        assert.equal(resolved, resolve(skillsRoot, skill), `${dir}/${skill} should point to cat-cafe-skills/${skill}`);
+        assert.equal(resolved, resolve(skillsRoot, skill), `${dir}/${skill} should point to agent-studio-skills/${skill}`);
       }
       // refs/ dir (no SKILL.md) should not be symlinked
       await assert.rejects(lstat(join(targetProject, dir, 'refs')), { code: 'ENOENT' });
@@ -86,7 +86,7 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('writes capabilities skillsSync and managed skill mountPaths (F228)', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const config = await readCapabilitiesConfig(targetProject);
@@ -95,7 +95,7 @@ describe('GovernanceBootstrapService', () => {
     assert.ok(config.skillsSync?.lastSyncedAt);
     assert.deepStrictEqual(
       config.capabilities
-        .filter((cap) => cap.type === 'skill' && cap.source === 'cat-cafe')
+        .filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio')
         .map((cap) => [cap.id, cap.mountPaths])
         .sort(([a], [b]) => a.localeCompare(b)),
       [
@@ -107,7 +107,7 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('derives bootstrap skill mounts and mountPaths from effective mount rules', async () => {
-    await writeCapabilitiesConfig(catCafeRoot, {
+    await writeCapabilitiesConfig(agentStudioRoot, {
       version: 2,
       capabilities: [],
       defaultMountRules: [
@@ -119,7 +119,7 @@ describe('GovernanceBootstrapService', () => {
       ],
     });
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     for (const skill of ['tdd', 'worktree', 'quality-gate']) {
@@ -133,7 +133,7 @@ describe('GovernanceBootstrapService', () => {
     const config = await readCapabilitiesConfig(targetProject);
     assert.deepStrictEqual(
       config.capabilities
-        .filter((cap) => cap.type === 'skill' && cap.source === 'cat-cafe')
+        .filter((cap) => cap.type === 'skill' && cap.source === 'agent-studio')
         .map((cap) => [cap.id, cap.mountPaths])
         .sort(([a], [b]) => a.localeCompare(b)),
       [
@@ -145,12 +145,12 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('applies global per-skill mountPaths during project bootstrap', async () => {
-    await writeCapabilitiesConfig(catCafeRoot, {
+    await writeCapabilitiesConfig(agentStudioRoot, {
       version: 2,
-      capabilities: [{ id: 'tdd', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: 'tdd', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     assert.ok((await lstat(join(targetProject, '.claude', 'skills', 'tdd'))).isSymbolicLink());
@@ -170,12 +170,12 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('excludes globally disabled skills when bootstrapping project mounts', async () => {
-    await writeCapabilitiesConfig(catCafeRoot, {
+    await writeCapabilitiesConfig(agentStudioRoot, {
       version: 2,
-      capabilities: [{ id: 'worktree', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'worktree', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     for (const dir of ['.claude/skills', '.codex/skills', '.gemini/skills', '.kimi/skills']) {
@@ -196,21 +196,21 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('ignores same-id plugin skill disables when bootstrapping project mounts', async () => {
-    await writeCapabilitiesConfig(catCafeRoot, {
+    await writeCapabilitiesConfig(agentStudioRoot, {
       version: 2,
       capabilities: [
         {
           id: 'worktree',
           type: 'skill',
           enabled: false,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'same-id-plugin',
           mountPaths: [],
         },
       ],
     });
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     for (const dir of ['.claude/skills', '.codex/skills', '.gemini/skills', '.kimi/skills']) {
@@ -219,15 +219,15 @@ describe('GovernanceBootstrapService', () => {
 
     const config = await readCapabilitiesConfig(targetProject);
     const worktree = config.capabilities.find((cap) => cap.type === 'skill' && cap.id === 'worktree' && !cap.pluginId);
-    assert.ok(worktree, 'source Cat Cafe skill should be bootstrapped independently from same-id plugin policy');
+    assert.ok(worktree, 'source Agent Studio skill should be bootstrapped independently from same-id plugin policy');
     assert.equal(worktree.enabled, true);
     assert.deepStrictEqual(worktree.mountPaths, ['claude', 'codex', 'gemini', 'kimi']);
   });
 
-  it('preserves same-id external skill entries when seeding disabled Cat Cafe skills', async () => {
-    await writeCapabilitiesConfig(catCafeRoot, {
+  it('preserves same-id external skill entries when seeding disabled Agent Studio skills', async () => {
+    await writeCapabilitiesConfig(agentStudioRoot, {
       version: 2,
-      capabilities: [{ id: 'worktree', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'worktree', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     await writeCapabilitiesConfig(targetProject, {
       version: 2,
@@ -242,7 +242,7 @@ describe('GovernanceBootstrapService', () => {
       ],
     });
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const config = await readCapabilitiesConfig(targetProject);
@@ -253,19 +253,19 @@ describe('GovernanceBootstrapService', () => {
     assert.equal(external.enabled, true);
     assert.deepStrictEqual(external.mountPaths, ['claude']);
 
-    const catCafe = config.capabilities.find(
-      (cap) => cap.type === 'skill' && cap.id === 'worktree' && cap.source === 'cat-cafe' && !cap.pluginId,
+    const agentStudio = config.capabilities.find(
+      (cap) => cap.type === 'skill' && cap.id === 'worktree' && cap.source === 'agent-studio' && !cap.pluginId,
     );
-    assert.ok(catCafe, 'disabled first-party Cat Cafe policy should be created separately');
-    assert.equal(catCafe.enabled, false);
-    assert.deepStrictEqual(catCafe.mountPaths, []);
+    assert.ok(agentStudio, 'disabled first-party Agent Studio policy should be created separately');
+    assert.equal(agentStudio.enabled, false);
+    assert.deepStrictEqual(agentStudio.mountPaths, []);
   });
 
   it('appends managed block to existing CLAUDE.md', async () => {
     const existing = '# My Project\n\nSome existing content.\n';
     await writeFile(join(targetProject, 'CLAUDE.md'), existing, 'utf-8');
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const content = await readFile(join(targetProject, 'CLAUDE.md'), 'utf-8');
@@ -275,23 +275,23 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('writes external-context port avoidance wording into external project files', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const content = await readFile(join(targetProject, 'CLAUDE.md'), 'utf-8');
-    assert.ok(content.includes('Clowder AI runtime ports'), 'external project should see reserved runtime ports');
-    assert.ok(content.includes(`${expectedRuntimePortsText} are reserved by Clowder AI`));
+    assert.ok(content.includes('Baiyuxi Agent Studio runtime ports'), 'external project should see reserved runtime ports');
+    assert.ok(content.includes(`${expectedRuntimePortsText} are reserved by Baiyuxi Agent Studio`));
     assert.ok(content.includes("Avoid using these ports for this project's dev servers."));
     assert.ok(!content.includes('Public local defaults'), 'external project should not receive self-context defaults');
     assert.ok(
       !content.includes(`use ${expectedRuntimePortsText}`),
-      'external project must not be told to use Clowder AI ports',
+      'external project must not be told to use Baiyuxi Agent Studio ports',
     );
   });
 
   it('replaces existing managed block on re-bootstrap', async () => {
     // First bootstrap
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const _contentBefore = await readFile(join(targetProject, 'CLAUDE.md'), 'utf-8');
@@ -311,7 +311,7 @@ describe('GovernanceBootstrapService', () => {
     const customBacklog = '# My Custom Backlog\n';
     await writeFile(join(targetProject, 'BACKLOG.md'), customBacklog, 'utf-8');
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     const report = await svc.bootstrap(targetProject, { dryRun: false });
 
     // BACKLOG.md should be untouched
@@ -325,7 +325,7 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('is idempotent — second run produces no created actions', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const report2 = await svc.bootstrap(targetProject, { dryRun: false });
@@ -334,7 +334,7 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('dry-run writes nothing to disk', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     const report = await svc.bootstrap(targetProject, { dryRun: true });
 
     assert.equal(report.dryRun, true);
@@ -346,11 +346,11 @@ describe('GovernanceBootstrapService', () => {
     }
   });
 
-  it('saves bootstrap report to .cat-cafe/', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+  it('saves bootstrap report to .agent-studio/', async () => {
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
-    const reportPath = join(targetProject, '.cat-cafe/governance-bootstrap-report.json');
+    const reportPath = join(targetProject, '.agent-studio/governance-bootstrap-report.json');
     const raw = await readFile(reportPath, 'utf-8');
     const report = JSON.parse(raw);
     assert.equal(report.projectPath, targetProject);
@@ -359,7 +359,7 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('registers project in governance registry', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const registry = svc.getRegistry();
@@ -370,7 +370,7 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('skips symlink if already correct', async () => {
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const report2 = await svc.bootstrap(targetProject, { dryRun: false });
@@ -381,10 +381,10 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('creates hooks symlink for claude provider', async () => {
-    // Create source hooks dir in catCafeRoot
-    await mkdir(join(catCafeRoot, '.claude', 'hooks'), { recursive: true });
+    // Create source hooks dir in agentStudioRoot
+    await mkdir(join(agentStudioRoot, '.claude', 'hooks'), { recursive: true });
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const hooksPath = join(targetProject, '.claude', 'hooks');
@@ -393,9 +393,9 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('creates hooks symlink for kimi provider when source exists', async () => {
-    await mkdir(join(catCafeRoot, '.kimi', 'hooks'), { recursive: true });
+    await mkdir(join(agentStudioRoot, '.kimi', 'hooks'), { recursive: true });
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     await svc.bootstrap(targetProject, { dryRun: false });
 
     const hooksPath = join(targetProject, '.kimi', 'hooks');
@@ -404,8 +404,8 @@ describe('GovernanceBootstrapService', () => {
   });
 
   it('skips hooks symlink when source hooks dir does not exist', async () => {
-    // Don't create .claude/hooks in catCafeRoot
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    // Don't create .claude/hooks in agentStudioRoot
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     const report = await svc.bootstrap(targetProject, { dryRun: false });
 
     // Should have no hooks action (symlinkHooks returns null when source missing)
@@ -421,7 +421,7 @@ describe('GovernanceBootstrapService', () => {
     await mkdir(join(targetProject, '.claude'), { recursive: true });
     await symlink(outsideDir, join(targetProject, '.claude', 'skills'));
 
-    const svc = new GovernanceBootstrapService(catCafeRoot);
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
     const report = await svc.bootstrap(targetProject, { dryRun: false });
 
     // Skills must NOT have been written into the symlink target (outside dir)

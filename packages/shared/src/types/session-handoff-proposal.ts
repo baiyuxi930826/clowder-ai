@@ -1,8 +1,8 @@
 /**
- * F225: Cat-initiated session handoff proposal types.
+ * F225: Agent-initiated session handoff proposal types.
  *
- * 猫在干净断点主动提议封印当前 session → co-creator gate → spawn 同 thread 同 catId
- * 续接 + 注入猫亲手写的五件套交接留言。
+ * 智能体在干净断点主动提议封印当前 session → co-creator gate → spawn 同 thread 同 agentId
+ * 续接 + 注入智能体亲手写的五件套交接留言。
  *
  * 与 F128 ThreadProposal 的关键差异（KD-5）：不复用 ThreadProposal shape（建-thread
  * 专用）。复用 claimForApproval 的 CAS 思路，但 spawn 目标是续接同 session、不是建 thread。
@@ -13,14 +13,14 @@
  *   post-commit（enqueue → finalize）只 recover-forward
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 /**
- * 五件套交接留言——猫亲手写给续接自己的高保真意图。
- * 落 SessionRecord.catHandoffNote（typed，非 continuityCapsule:unknown，KD-4）。
+ * 五件套交接留言——智能体亲手写给续接自己的高保真意图。
+ * 落 SessionRecord.agentHandoffNote（typed，非 continuityCapsule:unknown，KD-4）。
  * 带 proposalId 让 commit point 可从 session 侧反推（KD-9 crash recovery）。
  */
-export interface CatHandoffNote {
+export interface AgentHandoffNote {
   /** 关联的 handoff proposal id（commit-point 反推 key） */
   proposalId: string;
   /** 被封印的源 session id */
@@ -55,10 +55,10 @@ export interface SessionHandoffProposal {
   sourceThreadId: string;
   /** 要封印的当前 session */
   sourceSessionId: string;
-  sourceCatId: CatId;
+  sourceAgentId: AgentId;
   userId: string;
-  /** 猫亲手写的五件套留言 */
-  note: CatHandoffNote;
+  /** 智能体亲手写的五件套留言 */
+  note: AgentHandoffNote;
 
   // ── commit-point checkpoints（KD-8/9，crash recovery 按这些续跑）──
   /** pre-commit: note 持久化完成 */

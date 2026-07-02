@@ -1,7 +1,7 @@
 {
-  "name": "cat-cafe-desktop",
+  "name": "agent-studio-desktop",
   "version": "0.10.1",
-  "description": "Clowder AI Desktop - Multi-Agent Collaboration Platform",
+  "description": "Baiyuxi Agent Studio Desktop - Multi-Agent Collaboration Platform",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -9,16 +9,16 @@
     "dist": "electron-builder",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64"
   },
-  "author": "Clowder AI",
+  "author": "Baiyuxi Agent Studio",
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "electron": "35.7.5",
     "electron-builder": "26.8.1"
   },
   "build": {
-    "appId": "ai.catcafe.desktop",
-    "productName": "Clowder AI",
-    "artifactName": "CatCafe-${version}-${arch}.${ext}",
+    "appId": "ai.agentstudio.desktop",
+    "productName": "Baiyuxi Agent Studio",
+    "artifactName": "AgentStudio-${version}-${arch}.${ext}",
     "win": {
       "target": "dir",
       "icon": "assets/icon.ico"
@@ -45,7 +45,7 @@
         },
         {
           "from": "../bundled/redis-darwin-${arch}",
-          "to": ".cat-cafe/redis/darwin-${arch}"
+          "to": ".agent-studio/redis/darwin-${arch}"
         }
       ]
     },
@@ -74,8 +74,8 @@
         "to": "packages/mcp-server"
       },
       {
-        "from": "../cat-template.json",
-        "to": "cat-template.json"
+        "from": "../agent-template.json",
+        "to": "agent-template.json"
       },
       {
         "from": "../pnpm-workspace.yaml",
@@ -86,8 +86,8 @@
         "to": "package.json"
       },
       {
-        "from": "../cat-cafe-skills",
-        "to": "cat-cafe-skills"
+        "from": "../agent-studio-skills",
+        "to": "agent-studio-skills"
       },
       {
         "from": "../.claude/hooks/user-level",

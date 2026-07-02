@@ -2,7 +2,7 @@
 
 import type { MouseEvent } from 'react';
 import { useMemo } from 'react';
-import type { CapabilityBoardItem, CatFamily } from '../capability-board-ui';
+import type { CapabilityBoardItem, AgentFamily } from '../capability-board-ui';
 import { HubIcon } from '../hub-icons';
 import { SettingsResourceToggleSwitch } from '../SettingsResourceCard';
 import { projectDisplayName } from './useCapabilityState';
@@ -63,8 +63,8 @@ export function ProjectSelector({
     if (!displayPath) return null;
     return (
       <div className="flex items-center gap-2 text-xs">
-        <span className="whitespace-nowrap text-cafe-muted">项目:</span>
-        <code className="min-w-0 flex-1 truncate rounded-lg border border-[var(--console-border-soft)] bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-cafe-secondary">
+        <span className="whitespace-nowrap text-studio-muted">项目:</span>
+        <code className="min-w-0 flex-1 truncate rounded-lg border border-[var(--console-border-soft)] bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-studio-secondary">
           {projectDisplayName(displayPath)}
         </code>
       </div>
@@ -73,14 +73,14 @@ export function ProjectSelector({
 
   return (
     <div className="flex items-center gap-2 text-xs">
-      <label htmlFor="cap-project-select" className="whitespace-nowrap text-cafe-muted">
+      <label htmlFor="cap-project-select" className="whitespace-nowrap text-studio-muted">
         项目:
       </label>
       <select
         id="cap-project-select"
         value={currentSelection ?? ''}
         onChange={(event) => onSwitch(event.target.value || null)}
-        className="min-w-0 flex-1 truncate rounded-lg border border-[var(--console-border-soft)] bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-cafe-secondary"
+        className="min-w-0 flex-1 truncate rounded-lg border border-[var(--console-border-soft)] bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-studio-secondary"
       >
         <option value="">{projectDisplayName(resolvedPath)}</option>
         {allPaths
@@ -101,7 +101,7 @@ export function PluginManagedLink({ pluginId }: { pluginId: string }) {
       href="/settings?s=plugins"
       onClick={(event) => event.stopPropagation()}
       title={`由插件 ${pluginId} 管理，前往插件集成`}
-      className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-cafe-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-cafe-accent"
+      className="inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-studio-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-studio-accent"
     >
       <HubIcon name="puzzle" className="h-3.5 w-3.5" />
       <span className="hidden sm:inline">插件管理</span>
@@ -109,46 +109,46 @@ export function PluginManagedLink({ pluginId }: { pluginId: string }) {
   );
 }
 
-export function PerCatToggles({
+export function PerAgentToggles({
   item,
-  catFamilies,
+  agentFamilies,
   toggling,
   onToggle,
   disabled,
 }: {
   item: CapabilityBoardItem;
-  catFamilies: CatFamily[];
+  agentFamilies: AgentFamily[];
   toggling: string | null;
-  onToggle: (item: CapabilityBoardItem, enabled: boolean, catId?: string) => void;
+  onToggle: (item: CapabilityBoardItem, enabled: boolean, agentId?: string) => void;
   disabled?: boolean;
 }) {
-  if (catFamilies.length === 0 || !item.cats) return null;
-  const catEntries = Object.entries(item.cats);
-  if (catEntries.length === 0) return null;
+  if (agentFamilies.length === 0 || !item.agents) return null;
+  const agentEntries = Object.entries(item.agents);
+  if (agentEntries.length === 0) return null;
 
   return (
     <div className="px-4 pb-3 pt-2">
-      <span className="text-micro font-medium uppercase tracking-wider text-cafe-muted">按猫开关</span>
+      <span className="text-micro font-medium uppercase tracking-wider text-studio-muted">按角色开关</span>
       <div className="mt-1.5 space-y-1">
-        {catFamilies.map((family) => {
-          const relevantCats = family.catIds.filter((catId) => catId in item.cats);
-          if (relevantCats.length === 0) return null;
+        {agentFamilies.map((family) => {
+          const relevantAgents = family.agentIds.filter((agentId) => agentId in item.agents);
+          if (relevantAgents.length === 0) return null;
           return (
             <div key={family.id} className="space-y-1">
-              {relevantCats.length > 1 && <span className="text-micro text-cafe-muted">{family.name}</span>}
-              {relevantCats.map((catId) => {
-                const enabled = item.cats[catId] ?? false;
-                const busy = toggling === `${item.id}:${catId}`;
+              {relevantAgents.length > 1 && <span className="text-micro text-studio-muted">{family.name}</span>}
+              {relevantAgents.map((agentId) => {
+                const enabled = item.agents[agentId] ?? false;
+                const busy = toggling === `${item.id}:${agentId}`;
                 return (
-                  <div key={catId} className="flex items-center justify-between">
-                    <span className="text-xs text-cafe-secondary">{catId}</span>
+                  <div key={agentId} className="flex items-center justify-between">
+                    <span className="text-xs text-studio-secondary">{agentId}</span>
                     <ToggleSwitch
                       enabled={enabled}
                       busy={busy}
                       disabled={disabled}
                       onClick={(event) => {
                         event.stopPropagation();
-                        onToggle(item, !enabled, catId);
+                        onToggle(item, !enabled, agentId);
                       }}
                     />
                   </div>

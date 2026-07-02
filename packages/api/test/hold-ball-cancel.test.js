@@ -14,7 +14,7 @@ function makeTask(overrides = {}) {
     id: `hold-ball-${Date.now()}-abc123`,
     templateId: 'reminder',
     trigger: { type: 'once', fireAt: Date.now() + 60_000 },
-    params: { message: '持球唤醒', targetCatId: 'codex', triggerUserId: 'user1' },
+    params: { message: '持球唤醒', targetAgentId: 'codex', triggerUserId: 'user1' },
     display: { label: '持球唤醒 (codex)', category: 'system', description: '...' },
     deliveryThreadId: 'thread-1',
     enabled: true,

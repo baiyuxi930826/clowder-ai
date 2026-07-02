@@ -3,7 +3,7 @@ import type {} from '@fastify/cookie';
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
 
-const COOKIE_NAME = 'cat_cafe_session';
+const COOKIE_NAME = 'agent_studio_session';
 const TOKEN_BYTES = 32;
 
 declare module 'fastify' {

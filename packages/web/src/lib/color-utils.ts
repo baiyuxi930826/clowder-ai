@@ -1,5 +1,5 @@
 /**
- * Color utilities for dynamic cat theme rendering.
+ * Color utilities for dynamic agent theme rendering.
  * Converts hex colors from API to rgba for glow/shadow effects.
  */
 
@@ -101,8 +101,8 @@ export function oklchContrast(fg: OklchColor, bg: OklchColor): number {
 /* ============================================================
  * F056 Phase E AC-E4 — hex → OKLCH 反推（一次性 migration helper）
  *
- * 从老 cat-template.json 的 primary hex 反推 hue/chroma，
- * 用于 schema 升级时 fallback 算 hue（避免手动转换 14 只猫的 hex）。
+ * 从老 agent-template.json 的 primary hex 反推 hue/chroma，
+ * 用于 schema 升级时 fallback 算 hue（避免手动转换 14 个智能体的 hex）。
  *
  * 算法：sRGB → linear sRGB → OKLab → OKLCH（W3C CSS Color Module Level 4）
  * ============================================================ */

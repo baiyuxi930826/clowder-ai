@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import { threadMemberStrategyRoutes } from '../../dist/routes/thread-member-strategy.js';
 
-const HEADERS = { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' };
+const HEADERS = { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' };
 const THREAD_ID = 'thread-001';
 const CAT_ID = 'opus';
 
@@ -19,16 +19,16 @@ function createMockThreadStore() {
     get(id) {
       return threads.get(id) ?? null;
     },
-    updateMemberSessionStrategy(threadId, catId, strategy) {
-      const key = `${threadId}:${catId}`;
+    updateMemberSessionStrategy(threadId, agentId, strategy) {
+      const key = `${threadId}:${agentId}`;
       if (strategy === null) {
         strategies.delete(key);
       } else {
         strategies.set(key, strategy);
       }
     },
-    getMemberSessionStrategy(threadId, catId, _userId) {
-      return strategies.get(`${threadId}:${catId}`);
+    getMemberSessionStrategy(threadId, agentId, _userId) {
+      return strategies.get(`${threadId}:${agentId}`);
     },
     // Test helpers
     _addThread(id, createdBy = 'test-user') {
@@ -72,7 +72,7 @@ describe('thread-member-strategy routes (#921)', () => {
     const body = JSON.parse(res.payload);
     assert.equal(body.strategy, 'resume');
     assert.equal(body.threadId, THREAD_ID);
-    assert.equal(body.catId, CAT_ID);
+    assert.equal(body.agentId, CAT_ID);
   });
 
   it('PATCH sets strategy to "reborn", subsequent GET returns "reborn"', async () => {

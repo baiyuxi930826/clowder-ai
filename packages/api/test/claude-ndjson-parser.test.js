@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { isResultErrorEvent, transformClaudeEvent } = await import(
-  '../dist/domains/cats/services/agents/providers/claude-ndjson-parser.js'
+  '../dist/domains/agents/services/agents/providers/claude-ndjson-parser.js'
 );
 
 const CAT = 'opus';
@@ -30,7 +30,7 @@ test('system/init → session_init', () => {
   assert.ok(result !== null, 'should not return null');
   assert.ok(!Array.isArray(result));
   assert.equal(result.type, 'session_init');
-  assert.equal(result.catId, CAT);
+  assert.equal(result.agentId, CAT);
   assert.equal(result.sessionId, 'sess-abc');
 });
 
@@ -63,7 +63,7 @@ test('system/init with array mcp_servers → session_init + system_info(mcp_serv
   const parsed = JSON.parse(result[1].content);
   assert.equal(parsed.type, 'mcp_server_status');
   assert.equal(parsed.provider, 'claude');
-  assert.equal(parsed.catId, CAT);
+  assert.equal(parsed.agentId, CAT);
   assert.equal(parsed.sessionId, 'sess-mcp');
   assert.equal(parsed.pendingMeaning, 'deferred_tool_loading');
   assert.deepEqual(parsed.counts, {
@@ -216,10 +216,10 @@ test('content_block_stop with thinking buffer → system_info(thinking)', () => 
   assert.ok(result !== null);
   assert.ok(!Array.isArray(result));
   assert.equal(result.type, 'system_info');
-  assert.equal(result.catId, CAT);
+  assert.equal(result.agentId, CAT);
   const parsed = JSON.parse(result.content);
   assert.equal(parsed.type, 'thinking');
-  assert.equal(parsed.catId, CAT);
+  assert.equal(parsed.agentId, CAT);
   assert.equal(parsed.text, 'my thought');
   // buffer should be cleared
   assert.equal(state.thinkingBuffer, '');
@@ -397,10 +397,10 @@ test('system compact_boundary → system_info(compact_boundary) with preTokens',
   assert.ok(result !== null);
   assert.ok(!Array.isArray(result));
   assert.equal(result.type, 'system_info');
-  assert.equal(result.catId, CAT);
+  assert.equal(result.agentId, CAT);
   const parsed = JSON.parse(result.content);
   assert.equal(parsed.type, 'compact_boundary');
-  assert.equal(parsed.catId, CAT);
+  assert.equal(parsed.agentId, CAT);
   assert.equal(parsed.preTokens, 42000);
 });
 
@@ -415,10 +415,10 @@ test('rate_limit_event → system_info(rate_limit) with utilization and resetsAt
   assert.ok(result !== null);
   assert.ok(!Array.isArray(result));
   assert.equal(result.type, 'system_info');
-  assert.equal(result.catId, CAT);
+  assert.equal(result.agentId, CAT);
   const parsed = JSON.parse(result.content);
   assert.equal(parsed.type, 'rate_limit');
-  assert.equal(parsed.catId, CAT);
+  assert.equal(parsed.agentId, CAT);
   assert.equal(parsed.utilization, 0.87);
   assert.equal(parsed.resetsAt, '2026-02-27T12:00:00Z');
 });
@@ -462,10 +462,10 @@ test('assistant thinking-only message → system_info(thinking) (non-streaming f
   assert.ok(result !== null, 'thinking-only message must not return null');
   assert.ok(!Array.isArray(result), 'should return single message');
   assert.equal(result.type, 'system_info');
-  assert.equal(result.catId, CAT);
+  assert.equal(result.agentId, CAT);
   const parsed = JSON.parse(result.content);
   assert.equal(parsed.type, 'thinking');
-  assert.equal(parsed.catId, CAT);
+  assert.equal(parsed.agentId, CAT);
   assert.equal(parsed.text, 'I need to analyze this problem step by step...');
 });
 

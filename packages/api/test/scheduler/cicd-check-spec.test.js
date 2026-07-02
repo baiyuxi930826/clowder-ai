@@ -9,10 +9,10 @@ function mockTask(pr, overrides = {}) {
     threadId: pr.threadId ?? 't-default',
     subjectKey: `pr:${pr.repoFullName}#${pr.prNumber}`,
     title: `PR ${pr.repoFullName}#${pr.prNumber}`,
-    ownerCatId: pr.catId ?? 'opus',
+    ownerAgentId: pr.agentId ?? 'opus',
     status: 'todo',
     why: '',
-    createdBy: pr.catId ?? 'opus',
+    createdBy: pr.agentId ?? 'opus',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     userId: pr.userId ?? 'u-default',
@@ -65,8 +65,8 @@ describe('CiCdCheckTaskSpec', () => {
   });
 
   // ── F140 Phase C 部分回退：CI pass 由 tracking 的 wake intent 分流（显式声明，不猜 approval）──
-  // intent=review（默认）→ CI pass 静默（猫等 review，pass 是噪音，只留 thread 消息）。
-  // intent=merge → CI pass 唤醒（猫等 CI 绿去 merge，pass 是动作信号 → merge-gate）。
+  // intent=review（默认）→ CI pass 静默（智能体等 review，pass 是噪音，只留 thread 消息）。
+  // intent=merge → CI pass 唤醒（智能体等 CI 绿去 merge，pass 是动作信号 → merge-gate）。
   // CI fail 两种 intent 都 urgent 唤醒。intent 是显式任务意图，不是 repo 类型。
 
   /** Build a CI-pass spec over a task whose tracking intent is `intent` (undefined → field absent). */
@@ -80,7 +80,7 @@ describe('CiCdCheckTaskSpec', () => {
           kind: 'notified',
           bucket: 'pass',
           threadId: 't1',
-          catId: 'opus',
+          agentId: 'opus',
           messageId: 'm1',
           content: 'CI passed',
         }),
@@ -145,7 +145,7 @@ describe('CiCdCheckTaskSpec', () => {
           kind: 'notified',
           bucket: 'fail',
           threadId: 't1',
-          catId: 'opus',
+          agentId: 'opus',
           messageId: 'm1',
           content: 'CI failed',
         }),

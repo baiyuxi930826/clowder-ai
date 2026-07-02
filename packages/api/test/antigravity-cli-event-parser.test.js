@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { describe, test } from 'node:test';
 
 const { classifyAntigravityCliPlainText, extractAntigravityCliConversationId } = await import(
-  '../dist/domains/cats/services/agents/providers/antigravity-cli-event-parser.js'
+  '../dist/domains/agents/services/agents/providers/antigravity-cli-event-parser.js'
 );
 
 const FIXTURE_DIR = [
@@ -41,7 +41,7 @@ describe('Antigravity CLI plain text parser', () => {
 
     const result = classifyAntigravityCliPlainText({ stdout, stderr: '', resumed: false });
 
-    assert.deepEqual(result, { kind: 'text', content: 'CAT_CAFE_AGY_HEADLESS_OK' });
+    assert.deepEqual(result, { kind: 'text', content: 'AGENT_STUDIO_AGY_HEADLESS_OK' });
   });
 
   test('marks resumed F210 stdout as replace because AGY replays prior assistant text', () => {
@@ -50,13 +50,13 @@ describe('Antigravity CLI plain text parser', () => {
     const result = classifyAntigravityCliPlainText({ stdout, stderr: '', resumed: true });
 
     assert.equal(result.kind, 'text');
-    assert.equal(result.content, 'CAT_CAFE_AGY_HEADLESS_OK\nAGY_RESUME_OK');
+    assert.equal(result.content, 'AGENT_STUDIO_AGY_HEADLESS_OK\nAGY_RESUME_OK');
     assert.equal(result.textMode, 'replace');
   });
 
   test('extracts the AGY-created conversation id from print-mode logs', () => {
     const logText = [
-      'W0531 01:14:56.217832 common.go:246] Conversation cat-cafe-probe not found, ignoring --conversation flag',
+      'W0531 01:14:56.217832 common.go:246] Conversation agent-studio-probe not found, ignoring --conversation flag',
       'I0531 01:14:59.518377 server.go:755] Created conversation e40c0f44-8e00-4b21-8ea4-7b17f182a134',
       'I0531 01:14:59.518698 printmode.go:130] Print mode: conversation=e40c0f44-8e00-4b21-8ea4-7b17f182a134, sending message',
     ].join('\n');
@@ -66,12 +66,12 @@ describe('Antigravity CLI plain text parser', () => {
 
   test('strips legacy generated fresh conversation warning before surfacing final text', () => {
     const result = classifyAntigravityCliPlainText({
-      stdout: 'Warning: conversation "agy-live-smoke" not found.\nCAT_CAFE_AGY_E2E_OK\n',
+      stdout: 'Warning: conversation "agy-live-smoke" not found.\nAGENT_STUDIO_AGY_E2E_OK\n',
       stderr: '',
       resumed: false,
     });
 
-    assert.deepEqual(result, { kind: 'text', content: 'CAT_CAFE_AGY_E2E_OK' });
+    assert.deepEqual(result, { kind: 'text', content: 'AGENT_STUDIO_AGY_E2E_OK' });
   });
 
   test('preserves model-authored conversation warning text on fresh turns', () => {

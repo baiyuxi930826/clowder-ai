@@ -1,4 +1,4 @@
-import type { InstallPlan, McpInstallRequest } from '@cat-cafe/shared';
+import type { InstallPlan, McpInstallRequest } from '@agent-studio/shared';
 
 export function toMcpInstallRequest(plan: InstallPlan): McpInstallRequest {
   if (plan.mode !== 'direct_mcp') {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { DraftStore } from '../dist/domains/cats/services/stores/ports/DraftStore.js';
+import { DraftStore } from '../dist/domains/agents/services/stores/ports/DraftStore.js';
 
 describe('DraftStore (in-memory)', () => {
   /** @type {DraftStore} */
@@ -14,7 +14,7 @@ describe('DraftStore (in-memory)', () => {
     userId: 'user-1',
     threadId: 'thread-1',
     invocationId: 'inv-1',
-    catId: 'opus',
+    agentId: 'opus',
     content: 'Hello world',
     updatedAt: Date.now(),
     ...overrides,
@@ -38,8 +38,8 @@ describe('DraftStore (in-memory)', () => {
     });
 
     it('stores multiple drafts for different invocations', () => {
-      store.upsert(makeDraft({ invocationId: 'inv-1', catId: 'opus' }));
-      store.upsert(makeDraft({ invocationId: 'inv-2', catId: 'codex' }));
+      store.upsert(makeDraft({ invocationId: 'inv-1', agentId: 'opus' }));
+      store.upsert(makeDraft({ invocationId: 'inv-2', agentId: 'codex' }));
       const drafts = store.getByThread('user-1', 'thread-1');
       assert.equal(drafts.length, 2);
     });

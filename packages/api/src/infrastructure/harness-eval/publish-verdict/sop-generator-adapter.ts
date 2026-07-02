@@ -10,7 +10,7 @@
  *   6. Return verdictPath + bundleDir + extraStagedPaths
  */
 
-import { getSopDefinition, isSopDefinitionId } from '@cat-cafe/shared';
+import { getSopDefinition, isSopDefinitionId } from '@agent-studio/shared';
 import { generateSopLiveVerdict } from '../sop/eval-sop-live-verdict.js';
 import { evaluateSopDefinition } from '../sop/sop-predicate-evaluator.js';
 import { buildSopTrace } from '../sop/sop-trace-adapter.js';

@@ -99,7 +99,7 @@ describe('eval-domain-daily task spec', () => {
     assert.equal(result.reason, 'no registered eval domains');
   });
 
-  it('execute delivers message to system thread and triggers eval cat as the thread owner (#796)', async () => {
+  it('execute delivers message to system thread and triggers eval agent as the thread owner (#796)', async () => {
     const spec = createEvalDomainDailySpec({
       harnessFeedbackRoot: repoHarnessFeedbackRoot,
       defaultUserId: 'default-user',
@@ -114,7 +114,7 @@ describe('eval-domain-daily task spec', () => {
     const deliverMock = mock.fn(async () => 'msg_123');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };
@@ -133,11 +133,11 @@ describe('eval-domain-daily task spec', () => {
       'legacyCleanup.status should be "disabled" (no active legacy tasks), not "not_checked"',
     );
 
-    // invokeTrigger was called with eval cat
+    // invokeTrigger was called with eval agent
     assert.equal(triggerMock.mock.callCount(), 1);
     const triggerArgs = triggerMock.mock.calls[0].arguments;
     assert.equal(triggerArgs[0], 'thread_eval_a2a'); // threadId
-    assert.ok(triggerArgs[1], 'should have catId'); // catId
+    assert.ok(triggerArgs[1], 'should have agentId'); // agentId
     assert.equal(triggerArgs[2], 'default-user'); // owner userId, so stream replies are visible after refresh
     assert.ok(triggerArgs[3].includes('eval:a2a'), 'reason should mention domain');
     assert.equal(triggerArgs[4], 'msg_123'); // messageId
@@ -159,7 +159,7 @@ describe('eval-domain-daily task spec', () => {
 
     const deliverMock = mock.fn(async () => 'msg_789');
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: mock.fn() },
     };
@@ -198,7 +198,7 @@ describe('eval-domain-daily task spec', () => {
     const deliverMock = mock.fn(async () => 'msg_456');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };
@@ -225,7 +225,7 @@ describe('eval-domain-daily task spec', () => {
     const item = gateResult.workItems[0];
 
     // No deliver = scheduler hasn't wired up message delivery — execute should not throw
-    const ctx = { assignedCatId: null };
+    const ctx = { assignedAgentId: null };
     await spec.run.execute(item.signal, item.subjectKey, ctx);
     // If we get here without throwing, test passes
   });
@@ -316,7 +316,7 @@ describe('eval-domain-weekly task spec (AC-E19, AC-E20)', () => {
     const deliverMock = mock.fn(async () => 'msg_weekly_001');
     const triggerMock = mock.fn();
     const ctx = {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: { trigger: triggerMock },
     };

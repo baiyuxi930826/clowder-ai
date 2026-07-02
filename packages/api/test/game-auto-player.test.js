@@ -1,13 +1,13 @@
 /**
  * GameAutoPlayer — TDD tests
  *
- * Verifies the auto-play loop submits correct actions for AI cat seats.
+ * Verifies the auto-play loop submits correct actions for AI agent seats.
  */
 
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
-import { GameAutoPlayer } from '../dist/domains/cats/services/game/GameAutoPlayer.js';
+import { GameAutoPlayer } from '../dist/domains/agents/services/game/GameAutoPlayer.js';
 
 const disableAiFactory = () => null;
 
@@ -22,12 +22,12 @@ function buildRuntime(overrides = {}) {
     round: 1,
     seats: [
       { seatId: 'P1', actorType: 'human', actorId: 'user-1', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'sonnet', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'codex', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'gpt52', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P7', actorType: 'cat', actorId: 'spark', role: 'guard', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'sonnet', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'gpt52', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P7', actorType: 'agent', actorId: 'spark', role: 'guard', alive: true, properties: {} },
     ],
     pendingActions: {},
     eventLog: [],
@@ -107,7 +107,7 @@ describe('GameAutoPlayer', () => {
     assert.notEqual(actions[0].action.targetSeat, 'P2'); // not self
   });
 
-  it('skips human seats (only cat seats act)', async () => {
+  it('skips human seats (only agent seats act)', async () => {
     const runtime = buildRuntime({ currentPhase: 'day_vote' });
     const actingSeatIds = new Set();
     let callCount = 0;
@@ -138,7 +138,7 @@ describe('GameAutoPlayer', () => {
 
     // P1 is human — should NOT be in the acting seats
     assert.ok(!actingSeatIds.has('P1'), 'Human seat P1 should not act');
-    // All alive cat seats should have voted
+    // All alive agent seats should have voted
     assert.ok(actingSeatIds.has('P2'));
     assert.ok(actingSeatIds.has('P3'));
     assert.ok(actingSeatIds.has('P4'));

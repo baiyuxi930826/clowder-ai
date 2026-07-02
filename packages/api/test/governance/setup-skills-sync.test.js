@@ -179,14 +179,14 @@ describe('runtime governance creates project-level skill links (ADR-025)', () =>
 });
 
 /**
- * Stale step-denominator guard (砚砚 review feedback on cat-cafe#2323).
+ * Stale step-denominator guard (砚砚 review feedback on agent-studio#2323).
  *
  * When install/setup scripts get renumbered (e.g. removing a step), user-facing
  * step markers like `[1/5]` or `Write-Step "Step 5/7"` MUST stay internally
  * consistent within each script. Past blockers:
  *   - clowder-ai#931 missed `install.ps1` help block "skills mount" wording
  *     while step bodies were already renumbered 8→7
- *   - cat-cafe#2323 absorb missed `setup.sh` `[4b/6]` sidecar sub-step
+ *   - agent-studio#2323 absorb missed `setup.sh` `[4b/6]` sidecar sub-step
  *     while main steps were renumbered 6→5
  *
  * This boundary test enforces that all `[N/M]` (POSIX) and `Step N/M` (Windows)

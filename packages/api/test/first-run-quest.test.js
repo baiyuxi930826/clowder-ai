@@ -12,18 +12,18 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
-const AUTH_HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const AUTH_HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 describe('First-Run Quest Routes', () => {
   let threadStore;
   let registry;
 
   beforeEach(async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
     threadStore = new ThreadStore();
     registry = new InvocationRegistry();
@@ -32,7 +32,7 @@ describe('First-Run Quest Routes', () => {
   async function createApp() {
     const { firstRunQuestRoutes } = await import('../dist/routes/first-run-quest.js');
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     const app = Fastify();
     await app.register(firstRunQuestRoutes, { threadStore });
@@ -46,7 +46,7 @@ describe('First-Run Quest Routes', () => {
         },
       },
       threadStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
     });
     return app;
   }
@@ -79,7 +79,7 @@ describe('First-Run Quest Routes', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -92,18 +92,18 @@ describe('First-Run Quest Routes', () => {
       method: 'POST',
       url: '/api/first-run/quest',
       headers: {
-        'x-cat-cafe-user': 'test-user',
+        'x-agent-studio-user': 'test-user',
         'content-type': 'application/json',
       },
-      payload: { firstCatId: 'opus', firstCatName: '宪宪' },
+      payload: { firstAgentId: 'opus', firstCatName: '宪宪' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.ok(body.quest);
     assert.ok(body.quest.threadId);
     assert.equal(body.quest.state.v, 1);
-    assert.equal(body.quest.state.phase, 'quest-2-cat-intro');
-    assert.equal(body.quest.state.firstCatId, 'opus');
+    assert.equal(body.quest.state.phase, 'quest-2-agent-intro');
+    assert.equal(body.quest.state.firstAgentId, 'opus');
     assert.equal(body.quest.state.firstCatName, '宪宪');
   });
 
@@ -113,19 +113,19 @@ describe('First-Run Quest Routes', () => {
     await app.inject({
       method: 'POST',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
-      payload: { firstCatId: 'opus' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
+      payload: { firstAgentId: 'opus' },
     });
     // Now query
     const res = await app.inject({
       method: 'GET',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.ok(body.quest);
-    assert.equal(body.quest.state.firstCatId, 'opus');
+    assert.equal(body.quest.state.firstAgentId, 'opus');
   });
 
   test('POST /api/callbacks/update-quest-state returns 401 without callback auth', async () => {
@@ -133,8 +133,8 @@ describe('First-Run Quest Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
-      payload: { firstCatId: 'opus' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
+      payload: { firstAgentId: 'opus' },
     });
     const { quest } = JSON.parse(createRes.body);
     const updateRes = await app.inject({
@@ -152,8 +152,8 @@ describe('First-Run Quest Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
-      payload: { firstCatId: 'opus' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
+      payload: { firstAgentId: 'opus' },
     });
     const { quest } = JSON.parse(createRes.body);
     const { invocationId, callbackToken } = await registry.create('test-user', 'opus', quest.threadId);
@@ -182,8 +182,8 @@ describe('First-Run Quest Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
-      payload: { firstCatId: 'opus' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
+      payload: { firstAgentId: 'opus' },
     });
     const { quest } = JSON.parse(createRes.body);
     const oldInvocation = await registry.create('test-user', 'opus', quest.threadId);
@@ -205,10 +205,10 @@ describe('First-Run Quest Routes', () => {
     const getRes = await app.inject({
       method: 'GET',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     const body = JSON.parse(getRes.body);
-    assert.equal(body.quest.state.phase, 'quest-2-cat-intro');
+    assert.equal(body.quest.state.phase, 'quest-2-agent-intro');
   });
 
   test('rejects backward phase transition', async () => {
@@ -217,7 +217,7 @@ describe('First-Run Quest Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
       payload: {},
     });
     const { quest } = JSON.parse(createRes.body);
@@ -241,7 +241,7 @@ describe('First-Run Quest Routes', () => {
       method: 'POST',
       url: '/api/callbacks/update-quest-state',
       headers: cbHeaders,
-      payload: { threadId: quest.threadId, phase: 'quest-2-cat-intro' },
+      payload: { threadId: quest.threadId, phase: 'quest-2-agent-intro' },
     });
     assert.equal(backRes.statusCode, 400);
     const body = JSON.parse(backRes.body);
@@ -253,13 +253,13 @@ describe('First-Run Quest Routes', () => {
     const createRes = await app.inject({
       method: 'POST',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
-      payload: { firstCatId: 'opus', firstCatName: '宪宪' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
+      payload: { firstAgentId: 'opus', firstCatName: '宪宪' },
     });
     const { quest } = JSON.parse(createRes.body);
     const { invocationId, callbackToken } = await registry.create('test-user', 'opus', quest.threadId);
 
-    // Update with second cat info (must advance forward from quest-2)
+    // Update with second agent info (must advance forward from quest-2)
     await app.inject({
       method: 'POST',
       url: '/api/callbacks/update-quest-state',
@@ -271,21 +271,21 @@ describe('First-Run Quest Routes', () => {
       payload: {
         threadId: quest.threadId,
         phase: 'quest-3-task-select',
-        secondCatId: 'codex',
+        secondAgentId: 'codex',
         secondCatName: '砚砚',
       },
     });
 
-    // Verify first cat info is preserved
+    // Verify first agent info is preserved
     const getRes = await app.inject({
       method: 'GET',
       url: '/api/first-run/quest',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
     const body = JSON.parse(getRes.body);
-    assert.equal(body.quest.state.firstCatId, 'opus');
+    assert.equal(body.quest.state.firstAgentId, 'opus');
     assert.equal(body.quest.state.firstCatName, '宪宪');
-    assert.equal(body.quest.state.secondCatId, 'codex');
+    assert.equal(body.quest.state.secondAgentId, 'codex');
     assert.equal(body.quest.state.secondCatName, '砚砚');
   });
 });
@@ -294,19 +294,19 @@ describe('POST /api/first-run/connectivity-test', () => {
   /** @type {string | undefined} */ let savedGlobalRoot;
 
   function setGlobalRoot(dir) {
-    savedGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = dir;
+    savedGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = dir;
   }
 
   function restoreGlobalRoot() {
-    if (savedGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = savedGlobalRoot;
+    if (savedGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = savedGlobalRoot;
   }
 
   async function createTestApp() {
     const { firstRunQuestRoutes } = await import('../dist/routes/first-run-quest.js');
     const { accountsRoutes } = await import('../dist/routes/accounts.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const app = Fastify();
     await app.register(firstRunQuestRoutes, { threadStore: new ThreadStore() });
     await app.register(accountsRoutes);
@@ -340,7 +340,7 @@ describe('POST /api/first-run/connectivity-test', () => {
   });
 
   test('returns 404 for nonexistent profile', async () => {
-    const projectDir = await mkdtemp(join(homedir(), '.cat-cafe-frq-test-'));
+    const projectDir = await mkdtemp(join(homedir(), '.agent-studio-frq-test-'));
     setGlobalRoot(projectDir);
     try {
       const app = await createTestApp();
@@ -388,7 +388,7 @@ describe('buildProbeEnv (unit)', () => {
     const { buildProbeEnv } = await import('../dist/routes/first-run-quest.js');
     const env = buildProbeEnv('kimi', 'moon-key', 'https://api.moonshot.cn');
     assert.equal(env.MOONSHOT_API_KEY, 'moon-key');
-    assert.equal(env.CAT_CAFE_KIMI_BASE_URL, 'https://api.moonshot.cn');
+    assert.equal(env.AGENT_STUDIO_KIMI_BASE_URL, 'https://api.moonshot.cn');
   });
 
   test('unknown protocol: falls back to generic API_KEY', async () => {

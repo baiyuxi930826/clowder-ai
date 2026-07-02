@@ -6,12 +6,12 @@
  * 安全：Redis URL 不暴露，只显示连接状态。
  */
 
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import { DEFAULT_CLI_TIMEOUT_MS, readCliTimeoutMsFromEnv } from '../utils/cli-timeout.js';
 import { configStore } from './ConfigStore.js';
-import { getAllCatBudgets } from './cat-budgets.js';
-import { getCoCreatorConfig } from './cat-config-loader.js';
-import { getCatModel } from './cat-models.js';
+import { getAllAgentBudgets } from './agent-budgets.js';
+import { getCoCreatorConfig } from './agent-config-loader.js';
+import { getAgentModel } from './agent-models.js';
 import { getCodexApprovalPolicy, getCodexSandboxMode } from './codex-cli.js';
 import type { CodexAuthMode, ConfigSnapshot } from './config-snapshot.js';
 import { parseBoolean, parseEnum } from './parse-utils.js';
@@ -40,7 +40,7 @@ function formatTtl(raw: string | undefined, defaultSeconds: number): string {
 
 /**
  * Collect a snapshot of all runtime configuration values.
- * Sources: process.env + hardcoded defaults + catRegistry.
+ * Sources: process.env + hardcoded defaults + agentRegistry.
  */
 export function collectConfigSnapshot(): ConfigSnapshot {
   const env = process.env;
@@ -74,24 +74,24 @@ export function collectConfigSnapshot(): ConfigSnapshot {
   const host = env.API_SERVER_HOST ?? '127.0.0.1';
   const redis: 'connected' | 'memory' = env.REDIS_URL ? 'connected' : 'memory';
 
-  // Cats (with env override support) — from catRegistry (.cat-cafe/cat-catalog.json)
-  const cats: ConfigSnapshot['cats'] = {};
-  const allConfigs = catRegistry.getAllConfigs();
+  // Agents (with env override support) — from agentRegistry (.agent-studio/agent-catalog.json)
+  const agents: ConfigSnapshot['agents'] = {};
+  const allConfigs = agentRegistry.getAllConfigs();
   for (const [id, config] of Object.entries(allConfigs)) {
-    cats[id] = {
+    agents[id] = {
       displayName: config.displayName,
       clientId: config.clientId,
-      model: getCatModel(id),
+      model: getAgentModel(id),
       mcpSupport: config.mcpSupport,
     };
   }
 
   // A2A
   const a2aMaxDepth = Number(env.MAX_A2A_DEPTH) || 15;
-  const defaultCodexModel = catRegistry.has('codex') ? getCatModel('codex') : 'codex';
-  const codexExecutionModel = env.CAT_CODEX_EXEC_MODEL?.trim() || defaultCodexModel;
+  const defaultCodexModel = agentRegistry.has('codex') ? getAgentModel('codex') : 'codex';
+  const codexExecutionModel = env.AGENT_CODEX_EXEC_MODEL?.trim() || defaultCodexModel;
   const codexExecutionAuthMode = parseEnum<CodexAuthMode>(env.CODEX_AUTH_MODE, ['oauth', 'api_key', 'auto'], 'oauth');
-  const codexExecutionPassModelArg = parseBoolean(env.CAT_CODEX_PASS_MODEL_ARG, true);
+  const codexExecutionPassModelArg = parseBoolean(env.AGENT_CODEX_PASS_MODEL_ARG, true);
 
   // UI bubble display defaults (hot-updatable via ConfigStore)
   const bubbleThinking = (configStore.get('ui.bubble.thinking') ?? env.UI_BUBBLE_THINKING_DEFAULT ?? 'collapsed') as
@@ -115,14 +115,14 @@ export function collectConfigSnapshot(): ConfigSnapshot {
       maxContentLength,
       maxTotalChars,
       maxPromptTokens,
-      note: 'These are assembleContext defaults; see perCatBudgets for actual per-cat limits',
+      note: 'These are assembleContext defaults; see perAgentBudgets for actual per-agent limits',
     },
-    perCatBudgets: getAllCatBudgets(),
+    perAgentBudgets: getAllAgentBudgets(),
     cli: { timeoutMs, killGraceMs, codexSandboxMode, codexApprovalPolicy },
     storage: { messageTTL, threadTTL, taskTTL, maxMessages: maxMessagesStore, maxThreads },
     upload: { maxFileSize, maxFiles },
     server: { port, host, redis },
-    cats,
+    agents,
     a2a: { enabled: true, maxDepth: a2aMaxDepth },
     memory: { enabled: true, maxKeysPerThread: 50 },
     f102: {

@@ -19,14 +19,14 @@ created: 2026-05-01
 **Verdict**: **PASS**
 
 1. **符合架构愿景？** 是。F185 通过 Phase A (tryAutoExecute) 和 Phase B (routeSerial text-scan) 完整落地了 ADR-034 的统一判忙策略。Phase B 修复了 A2A text-scan 路径对 connector 消息的饿死问题，确保了 "non-agent 优先" 的 fairness invariant。
-2. **用户体验负面影响？** 无。改动提升了系统的响应性，外部信号（如 GitHub PR 状态、CI 结果）不再会被猫猫之间的 @mentions 链无限期阻塞。
+2. **用户体验负面影响？** 无。改动提升了系统的响应性，外部信号（如 GitHub PR 状态、CI 结果）不再会被智能体之间的 @mentions 链无限期阻塞。
 3. **完成度：** 100%。所有 ACs 已满足，测试全绿，代码已合入 main。
 
 ## Why
 
 operator 2026-05-01 报告：PR tracking event 唤醒Ragdoll时Maine Coon在跑，两猫频繁并发，外部 IM/GitHub 消息静默丢弃。
 
-根因：ADR-018 OQ-4 对所有入口统一用 slot 级判忙（`has(threadId, catId)`），把"用户主动 side-dispatch"和"系统自动 connector event"混为一谈。四猫审计一致确认，ADR-034 三猫 review 通过，operator signoff（2026-05-01）。
+根因：ADR-018 OQ-4 对所有入口统一用 slot 级判忙（`has(threadId, agentId)`），把"用户主动 side-dispatch"和"系统自动 connector event"混为一谈。四猫审计一致确认，ADR-034 三猫 review 通过，operator signoff（2026-05-01）。
 
 ## What
 
@@ -36,9 +36,9 @@ operator 2026-05-01 报告：PR tracking event 唤醒Ragdoll时Maine Coon在跑�
 
 `ConnectorInvokeTrigger.trigger()` 的 busy gate 改为两层：
 1. 先检查 `queueProcessor.isThreadBusy(threadId)` 或等价 thread-level queue/processingSlots gate（覆盖 tracker gap）—— 命中则直接 `enqueueWhileActive()`
-2. 未命中则 `tryStartThread(threadId, catId)` 原子获取 slot —— 返回 null 则 `enqueueWhileActive()`，返回 controller 则传入 `executeInBackground()` 复用
+2. 未命中则 `tryStartThread(threadId, agentId)` 原子获取 slot —— 返回 null 则 `enqueueWhileActive()`，返回 controller 则传入 `executeInBackground()` 复用
 
-现有 `has(threadId, catId) || isCatBusy(threadId, catId)` 两个 cat-level 检查统一升为 thread-level。`tryStartThread` 同时提供 TOCTOU 防护（原子 check-and-acquire，消除 has→start 异步间隙）。
+现有 `has(threadId, agentId) || isCatBusy(threadId, agentId)` 两个 agent-level 检查统一升为 thread-level。`tryStartThread` 同时提供 TOCTOU 防护（原子 check-and-acquire，消除 has→start 异步间隙）。
 
 **2. 投递可见性 system_info（KD-3）**
 
@@ -62,7 +62,7 @@ CI/review/conflict/scheduled 等 connector trigger policy 必须写入 `sourceCa
 ## Acceptance Criteria
 
 - [x] AC-1: `ConnectorInvokeTrigger.trigger()` 先检查 thread-level queue/processingSlots gate（`isThreadBusy` 或等价），命中则 `enqueueWhileActive()`
-- [x] AC-2: queue gate 未命中时用 `tryStartThread(threadId, catId)` 原子获取 slot，返回 null 则 `enqueueWhileActive()`
+- [x] AC-2: queue gate 未命中时用 `tryStartThread(threadId, agentId)` 原子获取 slot，返回 null 则 `enqueueWhileActive()`
 - [x] AC-3: `tryStartThread` 返回的 controller 在 `executeInBackground` 中复用，duplicate/throw 路径 `complete()` 释放
 - [x] AC-4: ConnectorInvokeTrigger 层：queue full → thread `system_info`（用户可清队列）；enqueue duplicate → info log（rate-limited by idempotency）
 - [x] AC-5: Router/TaskSpec 层：automation off → thread `system_info`（用户可修改设置）；task 不存在 → gate 返回 `run: false`；pending/fingerprint → rate-limited diagnostics log
@@ -105,15 +105,15 @@ ADR-034 OQ-3 的设计结论是 "non-agent（user + connector）都应阻止 A2A
 | `sourceCategory` | `'a2a'` | 与 `callback-a2a-trigger` 路径一致，确保 QueuePanel 分组和 diagnostics 正确 |
 | `autoExecute` | `true` | non-agent 出队后 `tryAutoExecute` 自动拉起 |
 | `priority` | `'normal'` | agent 禁 urgent（Phase A AC-8） |
-| `targetCatId` | text-scan 解析出的目标猫 id | — |
-| `callerCatId` | 当前猫 `catId`（猫A） | 猫B invocation 需要知道谁传的球 |
+| `targetAgentId` | text-scan 解析出的目标智能体 id | — |
+| `callerAgentId` | 当前猫 `agentId`（猫A） | 猫B invocation 需要知道谁传的球 |
 | `content` | 猫A 的 `storedContent`（当前轮完整输出） | 猫B 必须看到猫A的交接上下文才能继续工作 |
 | `triggerMessageId` | 猫A 持久化的 `storedMsgId` | downstream `currentUserMessageId` / replyTo / cross-thread hint 依赖此关联 |
 
 **入队前必须应用的 guards（与 inline 扩展路径对齐）：**
 
 - `maxDepth`：当前 `a2aCount` 已达上限的 target 不入队
-- `hasQueuedOrActiveAgentForCat`：目标猫已有 active/queued entry 时不重复入队（L1615 dedup）
+- `hasQueuedOrActiveAgentForCat`：目标智能体已有 active/queued entry 时不重复入队（L1615 dedup）
 - F167 ping-pong streak：连续 A2A 往返超过阈值时不入队
 
 **行为对比：**
@@ -143,11 +143,11 @@ ADR-034 OQ-3 的设计结论是 "non-agent（user + connector）都应阻止 A2A
 
 - [x] AC-B1: `routeSerial` text-scan fairness gate 使用 `hasQueuedNonAgentForThread`（检查 user + connector）
 - [x] AC-B2: 4 个注入 call site 全部从 `hasQueuedUserMessagesForThread` 切换到 `hasQueuedNonAgentForThread`
-- [x] AC-B3: fairness gate 命中时，text-scan 命中的 A2A targets 入队（deferred enqueue），不静默丢弃。entry 必须携带完整元数据（见 What §2 字段表）：`sourceCategory='a2a'`、`callerCatId`、`content=storedContent`、`messageId=storedMsgId`
+- [x] AC-B3: fairness gate 命中时，text-scan 命中的 A2A targets 入队（deferred enqueue），不静默丢弃。entry 必须携带完整元数据（见 What §2 字段表）：`sourceCategory='a2a'`、`callerAgentId`、`content=storedContent`、`messageId=storedMsgId`
 - [x] AC-B3a: 入队前应用全部 text-scan guards：`maxDepth`、`hasQueuedOrActiveAgentForCat` dedup、F167 ping-pong streak + abort guard + pendingTail dedup
 - [x] AC-B4: `QueueProcessor` wrapper 方法重命名，注释更新
 - [x] AC-B5: `InvocationQueue.hasQueuedUserMessagesForThread` 注释移除 "connector must NOT block" 误导文案
-- [x] AC-B6: 回归测试：connector queued + A2A text-scan → gate 阻止 worklist 扩展 + A2A target 入队，断言 entry 的 `content`/`messageId`/`callerCatId`/`sourceCategory` 全部正确
+- [x] AC-B6: 回归测试：connector queued + A2A text-scan → gate 阻止 worklist 扩展 + A2A target 入队，断言 entry 的 `content`/`messageId`/`callerAgentId`/`sourceCategory` 全部正确
 - [x] AC-B7: 回归测试：deferred A2A entry 在 connector 出队完成后被 `tryAutoExecute` 拉起，猫B invocation 能读取猫A交接上下文
 - [x] AC-B8: 回归测试：纯 agent entries queued（无 user/connector）→ text-scan 正常扩展（不误阻）
 - [x] AC-B9: 回归测试：user queued + A2A text-scan → 同样 deferred enqueue（修复 Phase A 遗留）
@@ -157,7 +157,7 @@ ADR-034 OQ-3 的设计结论是 "non-agent（user + connector）都应阻止 A2A
 
 | 风险 | 缓解 |
 |------|------|
-| deferred entry 元数据不全导致猫B看不到交接上下文 | AC-B3 字段表 + AC-B6 测试断言 content/triggerMessageId/callerCatId/sourceCategory |
+| deferred entry 元数据不全导致猫B看不到交接上下文 | AC-B3 字段表 + AC-B6 测试断言 content/triggerMessageId/callerAgentId/sourceCategory |
 | deferred enqueue 绕过 text-scan guards（maxDepth/dedup/ping-pong） | AC-B3a 要求入队前应用全部 guards，与 inline 扩展路径对齐 |
 | deferred enqueue 导致 A2A entry 与 `hasQueuedOrActiveAgentForCat` dedup 冲突 | 入队前复用 route-serial 现有 dedup 检查（L1615），已 active 的猫不重复入队 |
 | connector 频繁到达导致 A2A 反复 defer（活锁） | deferred entry 自身也是 agent entry，不阻止后续 non-agent 出队；且 `tryAutoExecute` fairness gate 保证 non-agent 优先，不会活锁 |

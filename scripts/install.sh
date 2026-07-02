@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clowder AI — Cross-Platform One-Click Install Helper (F113)
+# Baiyuxi Agent Studio — Cross-Platform One-Click Install Helper (F113)
 # Usage: bash scripts/install.sh [--start] [--memory] [--registry=URL] [--skip-preflight]
 # Supported: macOS (Homebrew), Debian/Ubuntu, CentOS/RHEL/Fedora
 
@@ -24,8 +24,8 @@ use_registry() {
     export npm_config_registry="$reg" NPM_CONFIG_REGISTRY="$reg" PNPM_CONFIG_REGISTRY="$reg"
 }
 # Registry env fallback chain: preflight.sh suggests npm_config_registry,
-# so we must honour it here too — not just CAT_CAFE_NPM_REGISTRY.
-for _reg_var in CAT_CAFE_NPM_REGISTRY npm_config_registry NPM_CONFIG_REGISTRY PNPM_CONFIG_REGISTRY; do
+# so we must honour it here too — not just AGENT_STUDIO_NPM_REGISTRY.
+for _reg_var in AGENT_STUDIO_NPM_REGISTRY npm_config_registry NPM_CONFIG_REGISTRY PNPM_CONFIG_REGISTRY; do
     [[ -z "$NPM_REGISTRY" && -n "${!_reg_var:-}" ]] && NPM_REGISTRY="${!_reg_var}" && break
 done
 unset _reg_var
@@ -409,11 +409,11 @@ resolve_project_dir_from() {
 resolve_project_dir() {
     local script_source="${BASH_SOURCE[0]:-}"
     [[ -n "$script_source" ]] || {
-        fail "This helper must run from a cat-cafe source tree. Clone or download first, then run: bash scripts/install.sh"
+        fail "This helper must run from a agent-studio source tree. Clone or download first, then run: bash scripts/install.sh"
         exit 1
     }
     PROJECT_DIR="$(resolve_project_dir_from "$script_source")" || {
-        fail "Could not locate the cat-cafe source tree from $script_source. Clone or download first, then run: bash scripts/install.sh"
+        fail "Could not locate the agent-studio source tree from $script_source. Clone or download first, then run: bash scripts/install.sh"
         exit 1
     }
     PROJECT_HAS_GIT_METADATA=false
@@ -528,50 +528,50 @@ provider_profiles_candidate_root_is_allowed() {
 resolve_provider_profiles_dir() {
     local git_entry="$PROJECT_DIR/.git"
     if [[ ! -e "$git_entry" ]]; then
-        printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return
+        printf '%s/.agent-studio\n' "$PROJECT_DIR"; return
     fi
     if [[ -d "$git_entry" ]]; then
-        printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return
+        printf '%s/.agent-studio\n' "$PROJECT_DIR"; return
     fi
     if [[ -f "$git_entry" ]] && command -v git &>/dev/null; then
         local gitdir="" worktrees_dir="" common_git_dir="" candidate=""
         gitdir="$(git -C "$PROJECT_DIR" rev-parse --path-format=absolute --git-dir 2>/dev/null || true)"
-        [[ -n "$gitdir" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        [[ -n "$gitdir" ]] || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
         worktrees_dir="$(dirname "$gitdir" 2>/dev/null)"
-        [[ "$(basename "$worktrees_dir" 2>/dev/null)" == "worktrees" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        [[ "$(basename "$worktrees_dir" 2>/dev/null)" == "worktrees" ]] || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
         common_git_dir="$(dirname "$worktrees_dir" 2>/dev/null)"
-        [[ "$(basename "$common_git_dir" 2>/dev/null)" == ".git" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        [[ "$(basename "$common_git_dir" 2>/dev/null)" == ".git" ]] || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
 
         local backref_file="$gitdir/gitdir" backref_resolved=""
         if [[ ! -f "$backref_file" ]]; then
-            printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return
+            printf '%s/.agent-studio\n' "$PROJECT_DIR"; return
         fi
-        backref_resolved="$(cd "$gitdir" 2>/dev/null && realpath "$(head -1 "$backref_file" 2>/dev/null)" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        backref_resolved="$(cd "$gitdir" 2>/dev/null && realpath "$(head -1 "$backref_file" 2>/dev/null)" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
         local git_entry_resolved=""
-        git_entry_resolved="$(realpath "$git_entry" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        backref_resolved="$(normalize_path_for_compare "$backref_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        git_entry_resolved="$(normalize_path_for_compare "$git_entry_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        [[ "$backref_resolved" == "$git_entry_resolved" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        git_entry_resolved="$(realpath "$git_entry" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        backref_resolved="$(normalize_path_for_compare "$backref_resolved" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        git_entry_resolved="$(normalize_path_for_compare "$git_entry_resolved" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        [[ "$backref_resolved" == "$git_entry_resolved" ]] || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
 
         local commondir_file="$gitdir/commondir" commondir_value="" commondir_resolved=""
         if [[ ! -f "$commondir_file" ]]; then
-            printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return
+            printf '%s/.agent-studio\n' "$PROJECT_DIR"; return
         fi
-        commondir_value="$(head -1 "$commondir_file" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        [[ -n "$commondir_value" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        commondir_resolved="$(cd "$gitdir" 2>/dev/null && realpath "$commondir_value" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        commondir_value="$(head -1 "$commondir_file" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        [[ -n "$commondir_value" ]] || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        commondir_resolved="$(cd "$gitdir" 2>/dev/null && realpath "$commondir_value" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
         local common_git_dir_resolved=""
-        common_git_dir_resolved="$(realpath "$common_git_dir" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        commondir_resolved="$(normalize_path_for_compare "$commondir_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        common_git_dir_resolved="$(normalize_path_for_compare "$common_git_dir_resolved" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        [[ "$commondir_resolved" == "$common_git_dir_resolved" ]] || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
+        common_git_dir_resolved="$(realpath "$common_git_dir" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        commondir_resolved="$(normalize_path_for_compare "$commondir_resolved" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        common_git_dir_resolved="$(normalize_path_for_compare "$common_git_dir_resolved" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        [[ "$commondir_resolved" == "$common_git_dir_resolved" ]] || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
 
         candidate="$(dirname "$common_git_dir_resolved")"
-        candidate="$(normalize_path_lexically "$candidate" 2>/dev/null)" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        provider_profiles_candidate_root_is_allowed "$candidate" || { printf '%s/.cat-cafe\n' "$PROJECT_DIR"; return; }
-        printf '%s/.cat-cafe\n' "$candidate"; return
+        candidate="$(normalize_path_lexically "$candidate" 2>/dev/null)" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        provider_profiles_candidate_root_is_allowed "$candidate" || { printf '%s/.agent-studio\n' "$PROJECT_DIR"; return; }
+        printf '%s/.agent-studio\n' "$candidate"; return
     fi
-    printf '%s/.cat-cafe\n' "$PROJECT_DIR"
+    printf '%s/.agent-studio\n' "$PROJECT_DIR"
 }
 docker_detected() {
     [[ -f /.dockerenv ]] || grep -qsw docker /proc/1/cgroup 2>/dev/null
@@ -608,7 +608,7 @@ clear_env() { ENV_DELETE_KEYS+=("$1"); }
 default_runtime_dir() {
     local parent
     parent="$(cd "$PROJECT_DIR/.." && pwd)"
-    printf '%s/cat-cafe-runtime\n' "$parent"
+    printf '%s/agent-studio-runtime\n' "$parent"
 }
 runtime_worktree_initialized() {
     local runtime_dir="$1"
@@ -640,12 +640,12 @@ runtime_worktree_initialized() {
     return 1
 }
 resolve_installer_auth_config_root() {
-    if [[ -n "${CAT_CAFE_GLOBAL_CONFIG_ROOT:-}" ]]; then
-        printf '%s\n' "$CAT_CAFE_GLOBAL_CONFIG_ROOT"
+    if [[ -n "${AGENT_STUDIO_GLOBAL_CONFIG_ROOT:-}" ]]; then
+        printf '%s\n' "$AGENT_STUDIO_GLOBAL_CONFIG_ROOT"
         return 0
     fi
 
-    local runtime_dir="${CAT_CAFE_RUNTIME_DIR:-}"
+    local runtime_dir="${AGENT_STUDIO_RUNTIME_DIR:-}"
     [[ -n "$runtime_dir" ]] || runtime_dir="$(default_runtime_dir)"
     if runtime_worktree_initialized "$runtime_dir"; then
         (cd "$runtime_dir" && pwd)
@@ -657,9 +657,9 @@ resolve_installer_auth_config_root() {
 run_install_auth_config() {
     local auth_root
     auth_root="$(resolve_installer_auth_config_root)"
-    CAT_CAFE_GLOBAL_CONFIG_ROOT="$auth_root" node scripts/install-auth-config.mjs "$@"
-    if [[ -z "${CAT_CAFE_GLOBAL_CONFIG_ROOT:-}" && "$auth_root" != "$PROJECT_DIR" ]]; then
-        CAT_CAFE_GLOBAL_CONFIG_ROOT="$PROJECT_DIR" node scripts/install-auth-config.mjs "$@"
+    AGENT_STUDIO_GLOBAL_CONFIG_ROOT="$auth_root" node scripts/install-auth-config.mjs "$@"
+    if [[ -z "${AGENT_STUDIO_GLOBAL_CONFIG_ROOT:-}" && "$auth_root" != "$PROJECT_DIR" ]]; then
+        AGENT_STUDIO_GLOBAL_CONFIG_ROOT="$PROJECT_DIR" node scripts/install-auth-config.mjs "$@"
     fi
 }
 
@@ -715,7 +715,7 @@ case "$PLATFORM" in
         fi
         # Persist brew shellenv to login profiles so new terminals find brew, node, etc.
         if [[ "$_brew_recovered" == true ]]; then
-            _shellenv_line="eval \"\$($(command -v brew) shellenv)\"  # Homebrew (added by Clowder AI)"
+            _shellenv_line="eval \"\$($(command -v brew) shellenv)\"  # Homebrew (added by Baiyuxi Agent Studio)"
             for _prof in $(darwin_login_profiles); do
                 append_to_profile "$_shellenv_line" "$_prof"
             done
@@ -761,7 +761,7 @@ esac
 # distros already include ~/.local/bin in PATH via ~/.profile / ~/.bashrc.
 if [[ "$DISTRO_FAMILY" == "darwin" ]]; then
     for _prof in $(darwin_login_profiles); do
-        append_to_profile 'export PATH="$HOME/.local/bin:$PATH"  # Clowder AI user binaries' "$_prof"
+        append_to_profile 'export PATH="$HOME/.local/bin:$PATH"  # Baiyuxi Agent Studio user binaries' "$_prof"
     done
     unset _prof
 fi
@@ -917,7 +917,7 @@ if node_needs_install; then
     # Persist PATH additions to login profiles (zsh + bash) for new terminals.
     if [[ "$DISTRO_FAMILY" == "darwin" ]]; then
         for _prof in $(darwin_login_profiles); do
-            append_to_profile 'export PATH="$HOME/.local/bin:$PATH"  # Clowder AI user binaries' "$_prof"
+            append_to_profile 'export PATH="$HOME/.local/bin:$PATH"  # Baiyuxi Agent Studio user binaries' "$_prof"
             if [[ "$USED_FNM" == true ]]; then
                 _fnm_shell="zsh"
                 [[ "$_prof" == *bash* || "$_prof" == *profile ]] && _fnm_shell="bash"
@@ -947,7 +947,7 @@ if ! command -v pnpm &>/dev/null; then
     # if Node was already present and the Node install step was skipped).
     if [[ "$DISTRO_FAMILY" == "darwin" ]]; then
         for _prof in $(darwin_login_profiles); do
-            append_to_profile 'export PATH="$HOME/.local/bin:$PATH"  # Clowder AI user binaries' "$_prof"
+            append_to_profile 'export PATH="$HOME/.local/bin:$PATH"  # Baiyuxi Agent Studio user binaries' "$_prof"
         done
         unset _prof
     fi
@@ -1005,7 +1005,7 @@ sync_agent_hooks_best_effort
 
 # ── [6/8] Install AI agent CLI tools ─────────────────────
 step "[6/8] Installing AI CLI tools / 安装 AI 命令行工具..."
-info "  Clowder AI spawns CLI subprocesses — these are required"
+info "  Baiyuxi Agent Studio spawns CLI subprocesses — these are required"
 install_npm_cli() {
     local name="$1" cmd="$2" pkg="$3"
     info "  Installing $name ($pkg)..."
@@ -1034,8 +1034,8 @@ install_kimi_cli() {
     # already has, NEVER auto-install uv on their system:
     #   1. uv (reuse only) → uv tool install isolates kimi in its own venv
     #   2. pipx (reuse only) → similar isolation
-    #   3. python-resolve.sh resolver → falls back to ~/.cat-cafe/python/,
-    #      and we create ~/.cat-cafe/kimi-venv/ on top of it, then symlink
+    #   3. python-resolve.sh resolver → falls back to ~/.agent-studio/python/,
+    #      and we create ~/.agent-studio/kimi-venv/ on top of it, then symlink
     #      $USER_BIN_DIR/kimi to the venv's kimi executable.
     local log_file; log_file="$(mktemp)"
     local installer_tried=""
@@ -1061,7 +1061,7 @@ install_kimi_cli() {
             info "    Recovery: install Python 3.12+ (system / brew / uv / pyenv) and rerun"
             exit 1
         fi
-        local kimi_venv="$HOME/.cat-cafe/kimi-venv"
+        local kimi_venv="$HOME/.agent-studio/kimi-venv"
         if [[ ! -x "$kimi_venv/bin/kimi" ]]; then
             "$RESOLVED_PYTHON" -m venv "$kimi_venv" >>"$log_file" 2>&1 || true
         fi
@@ -1191,7 +1191,7 @@ chmod 600 .env 2>/dev/null || true
 
 # ── [8/8] Done ──────────────────────────────────────────────
 step "[8/8] Installation complete! / 安装完成！"
-echo -e "\n  ${GREEN}══ Clowder AI is ready! 猫猫咖啡已就绪！══${NC}\n  Project: $PROJECT_DIR"
+echo -e "\n  ${GREEN}══ Baiyuxi Agent Studio is ready! Agent Studio已就绪！══${NC}\n  Project: $PROJECT_DIR"
 START_CMD="cd $PROJECT_DIR && pnpm start"; [[ "$MEMORY_MODE" == true ]] && START_CMD+=" --memory"
 # The script runs as a subprocess — PATH changes don't propagate to the parent
 # shell. On macOS, prefix the banner command with `source ~/.zprofile` so the

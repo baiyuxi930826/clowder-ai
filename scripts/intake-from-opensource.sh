@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# intake-from-opensource.sh — Clowder AI → Clowder AI 社区贡献吸收
+# intake-from-opensource.sh — Baiyuxi Agent Studio → Baiyuxi Agent Studio 社区贡献吸收
 #
 # Usage: see --help or run without args. V1: plan + record only (apply = V2).
 # Design consensus (2026-03-13): no bidirectional sync, no reverse transform,
@@ -19,7 +19,7 @@ SOURCE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="$SOURCE_DIR/../clowder-ai"
 INTAKE_LEDGER="$SOURCE_DIR/docs/ops/opensource-intake-ledger.json"
 TARGET_REPO="zts212653/clowder-ai"
-SOURCE_REPO="zts212653/cat-cafe"
+SOURCE_REPO="zts212653/agent-studio"
 
 resolve_target_main_head() {
   if git -C "$TARGET_DIR" remote get-url origin >/dev/null 2>&1; then
@@ -90,7 +90,7 @@ is_public_only() {
     CONTRIBUTING.md|SETUP.md|LICENSE|.env.example) return 0 ;;
     .github/pull_request_template.md) return 0 ;;
     CLAUDE.md|AGENTS.md|GEMINI.md) return 0 ;;
-    cat-config.json) return 0 ;;
+    agent-config.json) return 0 ;;
     docs/ROADMAP.md|docs/public-lessons.md|docs/README.md) return 0 ;;
     .sync-provenance.json) return 0 ;;
     *) return 1 ;;
@@ -182,25 +182,25 @@ is_high_risk() {
 # Both --validate-inbound and pre-commit hook consume this list.
 BRAND_EXPECTATIONS=(
   # layout.tsx
-  "packages/web/src/app/layout.tsx|must_not_contain|Clowder AI|title should be Clowder AI"
+  "packages/web/src/app/layout.tsx|must_not_contain|Baiyuxi Agent Studio|title should be Baiyuxi Agent Studio"
   "packages/web/src/app/layout.tsx|must_not_contain|Your AI team collaboration space|description should be Chinese"
   "packages/web/src/app/layout.tsx|must_contain|favicon.svg|favicon declaration required"
   "packages/web/src/app/layout.tsx|must_contain|icon-192x192.png|PWA icon declaration required"
   # SplitPaneView.tsx
-  "packages/web/src/components/SplitPaneView.tsx|must_not_contain|Clowder AI|brand should be Clowder AI"
+  "packages/web/src/components/SplitPaneView.tsx|must_not_contain|Baiyuxi Agent Studio|brand should be Baiyuxi Agent Studio"
   # manifest.json
-  "packages/web/public/manifest.json|must_not_contain|Clowder|name should be Clowder AI"
+  "packages/web/public/manifest.json|must_not_contain|Clowder|name should be Baiyuxi Agent Studio"
   # ChatContainerHeader.tsx — surface text AND semantic fields
-  "packages/web/src/components/ChatContainerHeader.tsx|must_not_contain|Clowder AI|brand should be Clowder AI"
-  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|Cat Caf|must have Clowder AI brand"
-  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|'cat-cafe'|INTERNAL_BASENAMES must include cat-cafe"
-  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|'cat-cafe-runtime'|INTERNAL_BASENAMES must include cat-cafe-runtime"
+  "packages/web/src/components/ChatContainerHeader.tsx|must_not_contain|Baiyuxi Agent Studio|brand should be Baiyuxi Agent Studio"
+  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|Agent Caf|must have Baiyuxi Agent Studio brand"
+  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|'agent-studio'|INTERNAL_BASENAMES must include agent-studio"
+  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|'agent-studio-runtime'|INTERNAL_BASENAMES must include agent-studio-runtime"
   # api-client.ts — comment AND real brand identity (F156: header → session cookie)
-  "packages/web/src/utils/api-client.ts|must_not_contain|client for Clowder AI|comment should reference Clowder AI"
+  "packages/web/src/utils/api-client.ts|must_not_contain|client for Baiyuxi Agent Studio|comment should reference Baiyuxi Agent Studio"
   "packages/web/src/utils/api-client.ts|must_contain|HttpOnly session cookie|identity uses session cookie (F156 D-1)"
   # connector command deep links — home runtime fallback must stay on 3001; public sync transforms it to 3003.
-  "packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts|must_not_contain|http://localhost:3003|connector command fallback should use Clowder AI frontend port"
-  "packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts|must_contain|http://localhost:3003|connector command fallback should use Clowder AI frontend port"
+  "packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts|must_not_contain|http://localhost:3003|connector command fallback should use Baiyuxi Agent Studio frontend port"
+  "packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts|must_contain|http://localhost:3003|connector command fallback should use Baiyuxi Agent Studio frontend port"
   # favicon.svg file
   "packages/web/public/icons/favicon.svg|file_exists||favicon SVG must exist"
 )
@@ -304,7 +304,7 @@ run_brand_validation() {
       # Category 3 cross-validation: verify pattern output matches THREE known anchors
       # from different glob families. A correct-subset that hits some but drops others fails.
       _glob_to_re() { echo "$1" | sed 's/\./\\./g; s/\*\*/__GLOBSTAR__/g; s/\*/[^\/]*/g; s/__GLOBSTAR__/.*/g'; }
-      local _bs_anchors=("packages/web/public/manifest.json" "packages/web/public/icons/logo.png" "packages/web/public/concierge/skins/ragdoll-v1/pet.json")
+      local _bs_anchors=("packages/web/public/manifest.json" "packages/web/public/icons/logo.png" "packages/web/public/concierge/skins/studio-mark-v1/pet.json")
       for _anchor in "${_bs_anchors[@]}"; do
         local _bs_hit=""
         while IFS= read -r pat; do
@@ -402,7 +402,7 @@ validate_review_proof_continuity() {
   local absorb_pr_head_short="${absorb_pr_head:0:8}"
 
   if [ "$review_proof_mode" = "file" ]; then
-    if review_proof_contains_head "$(cat "$REVIEW_PROOF" 2>/dev/null || true)" "$absorb_pr_head" "$absorb_pr_head_short"; then
+    if review_proof_contains_head "$(sed -n '1,$p' "$REVIEW_PROOF" 2>/dev/null || true)" "$absorb_pr_head" "$absorb_pr_head_short"; then
       return 0
     fi
     echo -e "${RED}✗ --review-proof file must mention absorb PR current HEAD ($absorb_pr_head_short)${NC}"
@@ -476,11 +476,11 @@ run_absorbed_record_guard() {
   fi
 
   if [ -z "$INTENT_ISSUE" ]; then
-    echo -e "${RED}✗ absorbed record requires --intent-issue <cat-cafe issue number>${NC}"
+    echo -e "${RED}✗ absorbed record requires --intent-issue <agent-studio issue number>${NC}"
     return 1
   fi
   if [ -z "$ABSORB_PR" ]; then
-    echo -e "${RED}✗ absorbed record requires --absorb-pr <cat-cafe PR number>${NC}"
+    echo -e "${RED}✗ absorbed record requires --absorb-pr <agent-studio PR number>${NC}"
     return 1
   fi
   if [ -z "$REVIEW_PROOF" ]; then
@@ -584,7 +584,7 @@ run_absorbed_record_guard() {
   fi
 
   local absorb_pr_closes_ok
-  absorb_pr_closes_ok=$(echo "$absorb_pr_info" | INTENT_ISSUE_ID="$INTENT_ISSUE" node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); const body=String(d.body||''); const i=process.env.INTENT_ISSUE_ID; const re=new RegExp('Closes\\\\s+(?:cat-cafe#|#)'+i+'\\\\b','i'); console.log(re.test(body) ? 'yes' : 'no')")
+  absorb_pr_closes_ok=$(echo "$absorb_pr_info" | INTENT_ISSUE_ID="$INTENT_ISSUE" node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); const body=String(d.body||''); const i=process.env.INTENT_ISSUE_ID; const re=new RegExp('Closes\\\\s+(?:agent-studio#|#)'+i+'\\\\b','i'); console.log(re.test(body) ? 'yes' : 'no')")
   if [ "$absorb_pr_closes_ok" != "yes" ]; then
     echo -e "${RED}✗ Absorb PR #$ABSORB_PR body must contain: Closes #$INTENT_ISSUE${NC}"
     return 1
@@ -614,7 +614,7 @@ if [ "$VALIDATE_INBOUND" = true ]; then
   if [ "$_BRAND_VIOLATION_COUNT" -gt 0 ]; then
     echo ""
     echo -e "${RED}✗ Found $_BRAND_VIOLATION_COUNT brand violation(s)!${NC}"
-    echo "  These files contain clowder-ai brand strings that should be cat-cafe values."
+    echo "  These files contain clowder-ai brand strings that should be agent-studio values."
     echo "  Fix them before committing. See SKILL.md principle 12-13 for reference values."
     exit 1
   else
@@ -750,7 +750,7 @@ if [ "$ADVANCE_LEDGER" = true ]; then
     RECORDED_SHAS=$(node -e "const l=JSON.parse(require('fs').readFileSync('$INTAKE_LEDGER','utf-8')); l.entries.filter(e=>e.target_merge_commit).forEach(e=>console.log(e.target_merge_commit))" 2>/dev/null || true)
     for c in $(git -C "$TARGET_DIR" rev-list --first-parent "$OLD_HEAD".."$CURRENT_HEAD" 2>/dev/null); do
       MSG=$(git -C "$TARGET_DIR" log --format=%s -1 "$c" 2>/dev/null || true)
-      if echo "$MSG" | grep -qE "^sync:.*(cat-cafe|clowder-ai|v[0-9]+\.[0-9]+|outbound)"; then continue; fi
+      if echo "$MSG" | grep -qE "^sync:.*(agent-studio|clowder-ai|v[0-9]+\.[0-9]+|outbound)"; then continue; fi
       # Check if this landed mainline commit is covered by an entries[] record
       if echo "$RECORDED_SHAS" | grep -q "^${c}$"; then continue; fi
       UNREVIEWED_COUNT=$((UNREVIEWED_COUNT + 1))
@@ -940,7 +940,7 @@ if [ -z "$PR_NUMBER" ]; then
   exit 1
 fi
 
-echo -e "${GREEN}=== Clowder AI → Clowder AI Intake ===${NC}"
+echo -e "${GREEN}=== Baiyuxi Agent Studio → Baiyuxi Agent Studio Intake ===${NC}"
 echo "PR: #$PR_NUMBER"
 echo "Mode: $MODE"
 echo ""
@@ -1027,7 +1027,7 @@ fi
 if [ "$BRAND_COUNT" -gt 0 ]; then
   echo -e "${RED}🛡 BRAND GUARD ($BRAND_COUNT files)${NC} — contains brand identity, DO NOT cherry-pick directly!"
   echo -e "$BRAND_FILES"
-  echo -e "  ${YELLOW}→ Must diff-merge manually: take logic changes, keep cat-cafe brand values${NC}"
+  echo -e "  ${YELLOW}→ Must diff-merge manually: take logic changes, keep agent-studio brand values${NC}"
   echo -e "  ${YELLOW}→ After merge, run: bash scripts/intake-from-opensource.sh --validate-inbound${NC}"
   echo ""
 fi
@@ -1068,7 +1068,7 @@ if [ "$MODE" = "plan" ]; then
   echo -e "${BLUE}── Recommended Actions ──${NC}"
   if [ "$BRAND_COUNT" -gt 0 ]; then
     echo -e "  ${RED}0. 🛡 BRAND GUARD: Manually diff-merge $BRAND_COUNT brand-sensitive file(s)${NC}"
-    echo "     Compare clowder-ai version with cat-cafe version, keep cat-cafe brand values"
+    echo "     Compare clowder-ai version with agent-studio version, keep agent-studio brand values"
     echo "     Run: bash scripts/intake-from-opensource.sh --validate-inbound"
   fi
   if [ "$HIGH_RISK_COUNT" -gt 0 ]; then
@@ -1081,9 +1081,9 @@ if [ "$MODE" = "plan" ]; then
   fi
   if [ "$MANUAL_COUNT" -gt 0 ]; then
     echo "  2. Manually review and port transformed files"
-    echo "     Compare clowder-ai diff with cat-cafe source"
+    echo "     Compare clowder-ai diff with agent-studio source"
   fi
-  echo "  3. Default lane: open the cat-cafe absorb PR with PR body lines:"
+  echo "  3. Default lane: open the agent-studio absorb PR with PR body lines:"
   echo "     Closes #<IntakeIntentIssue>   (one line per issue; auto-close on merge)"
   echo "  4. Record decision:"
   echo "     default lane:"

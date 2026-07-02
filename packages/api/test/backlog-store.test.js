@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
 describe('BacklogStore', () => {
-  /** @type {import('../dist/domains/cats/services/stores/ports/BacklogStore.js').BacklogStore} */
+  /** @type {import('../dist/domains/agents/services/stores/ports/BacklogStore.js').BacklogStore} */
   let store;
   let originalDateNow;
   let now;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     store = new BacklogStore();
     originalDateNow = Date.now;
     now = 1_700_000_000_000;
@@ -107,14 +107,14 @@ describe('BacklogStore', () => {
     });
 
     const suggested = store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'I already touched queue code path',
       plan: 'add guard + tests',
       requestedPhase: 'coding',
     });
 
     assert.equal(suggested?.status, 'suggested');
-    assert.equal(suggested?.suggestion?.catId, 'codex');
+    assert.equal(suggested?.suggestion?.agentId, 'codex');
     assert.equal(suggested?.suggestion?.requestedPhase, 'coding');
     assert.equal(suggested?.suggestion?.status, 'pending');
   });
@@ -130,7 +130,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'opus',
+      agentId: 'opus',
       why: 'Can own architecture',
       plan: 'route + store + UI',
       requestedPhase: 'coding',
@@ -167,7 +167,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'Need to audit race windows',
       plan: 'collect docs',
       requestedPhase: 'research',
@@ -212,7 +212,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'owns this stack',
       plan: 'dispatch safely',
       requestedPhase: 'coding',
@@ -250,7 +250,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'owns stack',
       plan: 'dispatch with recovery',
       requestedPhase: 'coding',
@@ -283,7 +283,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'owns stack',
       plan: 'dispatch safely',
       requestedPhase: 'coding',
@@ -342,7 +342,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'owns stack',
       plan: 'dispatch safely',
       requestedPhase: 'coding',
@@ -393,7 +393,7 @@ describe('BacklogStore', () => {
       createdBy: 'user',
     });
     smallStore.suggestClaim(dispatchedCandidate.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'done',
       plan: 'already shipped',
       requestedPhase: 'coding',
@@ -443,7 +443,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'ready',
       plan: 'dispatch then lease',
       requestedPhase: 'coding',
@@ -459,16 +459,16 @@ describe('BacklogStore', () => {
     });
 
     const acquired = store.acquireLease(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       ttlMs: 60_000,
       actorId: 'default-user',
     });
-    assert.equal(acquired?.lease?.ownerCatId, 'codex');
+    assert.equal(acquired?.lease?.ownerAgentId, 'codex');
     assert.equal(acquired?.lease?.state, 'active');
 
     const previousExpiresAt = acquired?.lease?.expiresAt ?? 0;
     const heartbeated = store.heartbeatLease(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       ttlMs: 120_000,
       actorId: 'default-user',
     });
@@ -476,7 +476,7 @@ describe('BacklogStore', () => {
 
     const released = store.releaseLease(created.id, {
       actorId: 'default-user',
-      catId: 'codex',
+      agentId: 'codex',
     });
     assert.equal(released?.lease?.state, 'released');
   });
@@ -492,7 +492,7 @@ describe('BacklogStore', () => {
     });
 
     store.suggestClaim(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'ready',
       plan: 'dispatch then lease',
       requestedPhase: 'coding',
@@ -508,7 +508,7 @@ describe('BacklogStore', () => {
     });
 
     store.acquireLease(created.id, {
-      catId: 'codex',
+      agentId: 'codex',
       ttlMs: 1,
       actorId: 'default-user',
     });
@@ -522,13 +522,13 @@ describe('BacklogStore', () => {
 });
 
 describe('BacklogStore markDone', () => {
-  /** @type {import('../dist/domains/cats/services/stores/ports/BacklogStore.js').BacklogStore} */
+  /** @type {import('../dist/domains/agents/services/stores/ports/BacklogStore.js').BacklogStore} */
   let store;
   let originalDateNow;
   let now;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     store = new BacklogStore();
     originalDateNow = Date.now;
     now = 1_700_000_000_000;
@@ -548,7 +548,7 @@ describe('BacklogStore markDone', () => {
       tags: [],
       createdBy: 'user',
     });
-    store.suggestClaim(item.id, { catId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
+    store.suggestClaim(item.id, { agentId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
     store.decideClaim(item.id, { decision: 'approve', decidedBy: 'u1', note: 'ok' });
     now += 1000;
     store.updateDispatchProgress(item.id, { updatedBy: 'u1', dispatchAttemptId: 'att1' });
@@ -601,7 +601,7 @@ describe('BacklogStore markDone', () => {
       tags: [],
       createdBy: 'user',
     });
-    store.suggestClaim(item.id, { catId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
+    store.suggestClaim(item.id, { agentId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
     now += 5000;
     const done = store.markDone(item.id, { doneBy: 'u1' });
     assert.strictEqual(done.status, 'done');
@@ -617,7 +617,7 @@ describe('BacklogStore markDone', () => {
       tags: [],
       createdBy: 'user',
     });
-    store.suggestClaim(item.id, { catId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
+    store.suggestClaim(item.id, { agentId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
     store.decideClaim(item.id, { decision: 'approve', decidedBy: 'u1', note: 'ok' });
     now += 5000;
     const done = store.markDone(item.id, { doneBy: 'u1' });
@@ -711,11 +711,11 @@ describe('BacklogStore markDone', () => {
 });
 
 describe('BacklogStore create with initialStatus=done', () => {
-  /** @type {import('../dist/domains/cats/services/stores/ports/BacklogStore.js').BacklogStore} */
+  /** @type {import('../dist/domains/agents/services/stores/ports/BacklogStore.js').BacklogStore} */
   let store;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
     store = new BacklogStore();
   });
 
@@ -757,7 +757,7 @@ describe('BacklogStore atomicDispatch', () => {
   let BacklogStore;
 
   beforeEach(async () => {
-    ({ BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js'));
+    ({ BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js'));
   });
 
   function makeApproved(store) {
@@ -769,7 +769,7 @@ describe('BacklogStore atomicDispatch', () => {
       tags: [],
       createdBy: 'user',
     });
-    store.suggestClaim(item.id, { catId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
+    store.suggestClaim(item.id, { agentId: 'claude-opus', why: 'w', plan: 'p', requestedPhase: 'coding' });
     store.decideClaim(item.id, { decision: 'approve', decidedBy: 'u1' });
     return store.get(item.id);
   }

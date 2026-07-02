@@ -18,10 +18,10 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { TranscriptTailer } from '../dist/domains/cats/services/agents/providers/TranscriptTailer.js';
+import { TranscriptTailer } from '../dist/domains/agents/services/agents/providers/TranscriptTailer.js';
 
 function tmpFile(name = 'transcript.jsonl') {
-  const dir = mkdtempSync(join(tmpdir(), 'cat-cafe-tailer-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'agent-studio-tailer-test-'));
   return join(dir, name);
 }
 

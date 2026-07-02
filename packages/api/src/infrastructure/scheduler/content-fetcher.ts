@@ -77,7 +77,7 @@ export function createFetchContentFn(): (url: string) => Promise<FetchResult> {
     }
 
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'CatCafe-WebDigest/1.0' },
+      headers: { 'User-Agent': 'BaiyuxiAgentStudio-WebDigest/1.0' },
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {

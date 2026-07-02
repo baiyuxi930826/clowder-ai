@@ -16,7 +16,7 @@ import {
   acquireTranscriptDirWatch,
   isBypassConfirmationScreen,
   watchForTranscriptFile,
-} from '../dist/domains/cats/services/agents/providers/pty/pty-utils.js';
+} from '../dist/domains/agents/services/agents/providers/pty/pty-utils.js';
 
 // ─── Step 7b: isBypassConfirmationScreen ─────────────────────────────────────
 // P1-A fix: PtyDriver.start() detects the --permission-mode bypassPermissions

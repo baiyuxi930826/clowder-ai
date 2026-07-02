@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createGameDriver } from '../dist/domains/cats/services/game/createGameDriver.js';
-import { GameNarratorDriver } from '../dist/domains/cats/services/game/GameNarratorDriver.js';
-import { LegacyAutoDriver } from '../dist/domains/cats/services/game/LegacyAutoDriver.js';
+import { createGameDriver } from '../dist/domains/agents/services/game/createGameDriver.js';
+import { GameNarratorDriver } from '../dist/domains/agents/services/game/GameNarratorDriver.js';
+import { LegacyAutoDriver } from '../dist/domains/agents/services/game/LegacyAutoDriver.js';
 
 function makeLegacyDeps() {
   return {
@@ -37,7 +37,7 @@ function makeNarratorDeps() {
       endGame: async () => {},
     },
     orchestrator: { broadcastGameState: async () => {} },
-    wakeCat: async () => {},
+    wakeAgent: async () => {},
     actionNotifier: {
       waitForAction: async () => true,
       waitForAllActions: async () => {},

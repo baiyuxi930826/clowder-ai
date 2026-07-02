@@ -8,20 +8,20 @@
  *   - CI fail → wake (urgent) — both intents.
  *   - CI pass → gated by the tracked PR's wake intent (F140):
  *       intent='review' (default) → silent (review-wait noise; CiCdRouter already posted the message).
- *       intent='merge'            → wake → merge-gate (the cat is waiting on CI-green to merge).
+ *       intent='merge'            → wake → merge-gate (the agent is waiting on CI-green to merge).
  *     Intent is an explicit per-task declaration (set at register_pr_tracking, updated by re-register),
  *     NOT inferred from approval state or repo type — a private PR can be 'merge', an open-source PR
  *     can be 'review'.
  */
-import type { CatId, TaskItem } from '@cat-cafe/shared';
-import { parsePrSubjectKey } from '@cat-cafe/shared';
-import type { ITaskStore } from '../../domains/cats/services/stores/ports/TaskStore.js';
+import type { AgentId, TaskItem } from '@agent-studio/shared';
+import { parsePrSubjectKey } from '@agent-studio/shared';
+import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';
 import type { ExecuteContext, TaskSpec_P1 } from '../scheduler/types.js';
 import type { CiCdRouter, CiPollResult } from './CiCdRouter.js';
 import type { ConnectorInvokeTrigger, ConnectorTriggerPolicy } from './ConnectorInvokeTrigger.js';
 import { fetchPrCiStatus } from './ci-status-fetcher.js';
 
-/** Signal carries the TaskItem so execute can access threadId/catId/userId */
+/** Signal carries the TaskItem so execute can access threadId/agentId/userId */
 export interface CiCdCheckSignal {
   task: TaskItem;
   repoFullName: string;
@@ -97,7 +97,7 @@ export function createCiCdCheckTaskSpec(opts: CiCdCheckTaskSpecOptions): TaskSpe
           void opts.invokeTrigger
             .trigger(
               routeResult.threadId,
-              routeResult.catId as CatId,
+              routeResult.agentId as AgentId,
               signal.task.userId ?? '',
               routeResult.content,
               routeResult.messageId,
@@ -105,18 +105,18 @@ export function createCiCdCheckTaskSpec(opts: CiCdCheckTaskSpecOptions): TaskSpe
               policy,
             )
             .catch((err) => opts.log.warn({ err }, '[cicd-check] trigger failed (best-effort)'));
-          opts.log.info(`[cicd-check] Triggered ${routeResult.catId} for CI failure`);
+          opts.log.info(`[cicd-check] Triggered ${routeResult.agentId} for CI failure`);
           return;
         }
 
         // CI pass → gated by the tracked PR's wake intent (F140 Phase C partial revert).
-        // 'review' (default): the cat is waiting on review feedback → CI-pass is noise. CiCdRouter has
-        //   already posted the "CI 通过" thread message (visible whenever the cat looks), so stay silent.
-        // 'merge': the cat is waiting on CI-green to merge → CI-pass is the action signal → merge-gate.
+        // 'review' (default): the agent is waiting on review feedback → CI-pass is noise. CiCdRouter has
+        //   already posted the "CI 通过" thread message (visible whenever the agent looks), so stay silent.
+        // 'merge': the agent is waiting on CI-green to merge → CI-pass is the action signal → merge-gate.
         const intent = signal.task.automationState?.intent ?? 'review';
         if (intent !== 'merge') {
           opts.log.info(
-            `[cicd-check] CI pass for ${routeResult.catId} — silent (intent=${intent}; thread message only)`,
+            `[cicd-check] CI pass for ${routeResult.agentId} — silent (intent=${intent}; thread message only)`,
           );
           return;
         }
@@ -130,7 +130,7 @@ export function createCiCdCheckTaskSpec(opts: CiCdCheckTaskSpecOptions): TaskSpe
         void opts.invokeTrigger
           .trigger(
             routeResult.threadId,
-            routeResult.catId as CatId,
+            routeResult.agentId as AgentId,
             signal.task.userId ?? '',
             routeResult.content,
             routeResult.messageId,
@@ -138,7 +138,7 @@ export function createCiCdCheckTaskSpec(opts: CiCdCheckTaskSpecOptions): TaskSpe
             policy,
           )
           .catch((err) => opts.log.warn({ err }, '[cicd-check] merge-gate trigger failed (best-effort)'));
-        opts.log.info(`[cicd-check] CI pass → wake ${routeResult.catId} (intent=merge → merge-gate)`);
+        opts.log.info(`[cicd-check] CI pass → wake ${routeResult.agentId} (intent=merge → merge-gate)`);
       },
     },
     state: { runLedger: 'sqlite' },

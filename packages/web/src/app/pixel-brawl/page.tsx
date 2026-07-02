@@ -1,6 +1,6 @@
 'use client';
 
-/* eslint-disable cafe/no-hardcoded-colors -- Pixel-art game UI palette is intentionally
+/* eslint-disable studio/no-hardcoded-colors -- Pixel-art game UI palette is intentionally
  * fixed 8-bit retro colors that do not participate in the F056 theme system.
  * The whole page is a self-contained demo, not part of the chat shell. */
 
@@ -120,7 +120,7 @@ export default function PixelBrawlPage() {
             PIXEL BRAWL
           </h1>
           <p style={{ fontSize: PIXEL_FONT_SIZES.timer, color: PIXEL_PALETTE.caption, margin: 0 }}>
-            Clowder AI Fighting Demo
+            Agent Studio Fighting Demo
           </p>
           <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
             <button
@@ -136,7 +136,7 @@ export default function PixelBrawlPage() {
                 cursor: 'pointer',
               }}
             >
-              4-Cat Brawl (AI)
+              4-Agent Brawl (AI)
             </button>
             <button
               type="button"

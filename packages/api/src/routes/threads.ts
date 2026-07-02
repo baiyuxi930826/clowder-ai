@@ -7,32 +7,32 @@
  * DELETE /api/threads/:id  - 删除对话
  */
 
-import type { CatId } from '@cat-cafe/shared';
-import { catIdSchema } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { InvocationTracker } from '../domains/cats/services/agents/invocation/InvocationTracker.js';
-import type { TaskProgressStore } from '../domains/cats/services/agents/invocation/TaskProgressStore.js';
+import type { InvocationTracker } from '../domains/agents/services/agents/invocation/InvocationTracker.js';
+import type { TaskProgressStore } from '../domains/agents/services/agents/invocation/TaskProgressStore.js';
 import {
   aggregateThreadArtifacts,
   collectAllThreadMessages,
-} from '../domains/cats/services/agents/routing/thread-artifacts-aggregator.js';
-import { resolveBootcampWorkspaceRoot } from '../domains/cats/services/bootcamp/workspace-root.js';
-import { AuditEventTypes, getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
-import type { IBacklogStore } from '../domains/cats/services/stores/ports/BacklogStore.js';
-import type { DeliveryCursorStore } from '../domains/cats/services/stores/ports/DeliveryCursorStore.js';
-import type { IDraftStore } from '../domains/cats/services/stores/ports/DraftStore.js';
-import type { IMemoryStore } from '../domains/cats/services/stores/ports/MemoryStore.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { ITaskStore } from '../domains/cats/services/stores/ports/TaskStore.js';
-import type { IThreadReadStateStore } from '../domains/cats/services/stores/ports/ThreadReadStateStore.js';
+} from '../domains/agents/services/agents/routing/thread-artifacts-aggregator.js';
+import { resolveBootcampWorkspaceRoot } from '../domains/agents/services/bootcamp/workspace-root.js';
+import { AuditEventTypes, getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
+import type { IBacklogStore } from '../domains/agents/services/stores/ports/BacklogStore.js';
+import type { DeliveryCursorStore } from '../domains/agents/services/stores/ports/DeliveryCursorStore.js';
+import type { IDraftStore } from '../domains/agents/services/stores/ports/DraftStore.js';
+import type { IMemoryStore } from '../domains/agents/services/stores/ports/MemoryStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
+import type { IThreadReadStateStore } from '../domains/agents/services/stores/ports/ThreadReadStateStore.js';
 import type {
   BootcampStateV1,
   ILabelStore,
   IThreadStore,
   Thread,
   ThreadRoutingPolicyV1,
-} from '../domains/cats/services/stores/ports/ThreadStore.js';
+} from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { validateProjectPath } from '../utils/project-path.js';
 import { resolveUserId } from '../utils/request-identity.js';
@@ -59,7 +59,7 @@ export interface ThreadsRoutesOptions {
   invocationTracker?: InvocationTracker;
   /** #80: cascade delete streaming drafts */
   draftStore?: IDraftStore;
-  /** F045: per-cat task progress snapshot store (Redis-backed when available) */
+  /** F045: per-agent task progress snapshot store (Redis-backed when available) */
   taskProgressStore?: TaskProgressStore;
   /** F069: per-user/per-thread read state for unread badge persistence */
   readStateStore?: IThreadReadStateStore;
@@ -98,7 +98,7 @@ const bootcampStateSchema = z
   .object({
     v: z.literal(1),
     phase: bootcampPhaseSchema,
-    leadCat: catIdSchema().optional(),
+    leadAgent: agentIdSchema().optional(),
     selectedTaskId: z.string().max(50).optional(),
     /** F171: sub-step for add-teammate / farewell console guide overlay.
      *  Free-form string — guide flows evolve and rigid enums cause silent PATCH failures. */
@@ -114,12 +114,12 @@ const bootcampStateSchema = z
 
 const createThreadSchema = z
   .object({
-    /** Legacy fallback only; preferred identity source is X-Cat-Cafe-User header. */
+    /** Legacy fallback only; preferred identity source is X-Agent-Studio-User header. */
     userId: z.string().min(1).max(100).optional(),
     title: z.string().min(1).max(200).optional(),
     projectPath: z.string().min(1).max(500).optional(),
-    /** F32-b Phase 2: Thread-level cat preference (validated against catRegistry) */
-    preferredCats: z.array(catIdSchema()).max(10).optional(),
+    /** F32-b Phase 2: Thread-level agent preference (validated against agentRegistry) */
+    preferredAgents: z.array(agentIdSchema()).max(10).optional(),
     /** F095 Phase C: Pin thread on creation */
     pinned: z.boolean().optional(),
     /** F095 Phase C: Associate thread with a backlog item at creation */
@@ -188,7 +188,7 @@ function parseOptionalBooleanQuery(value: string | boolean | undefined): boolean
 
 export function sanitizeThreadForResponse(thread: Thread, _userId: string): Thread {
   // Cloud Codex P2: strip internal-only fields that should not appear in API responses.
-  // pendingContinuation is per-cat/user session state — not client-visible.
+  // pendingContinuation is per-agent/user session state — not client-visible.
   if (thread.pendingContinuation) {
     const { pendingContinuation: _, ...sanitized } = thread;
     return sanitized as Thread;
@@ -202,8 +202,8 @@ function isConciergeThread(thread: Thread): boolean {
 
 const threadRoutingRuleSchema = z
   .object({
-    avoidCats: z.array(catIdSchema()).max(10).optional(),
-    preferCats: z.array(catIdSchema()).max(10).optional(),
+    avoidAgents: z.array(agentIdSchema()).max(10).optional(),
+    preferAgents: z.array(agentIdSchema()).max(10).optional(),
     reason: z
       .string()
       .trim()
@@ -234,8 +234,8 @@ const updateThreadSchema = z
     pinned: z.boolean().optional(),
     favorited: z.boolean().optional(),
     thinkingMode: z.enum(['debug', 'play']).optional(),
-    /** F32-b Phase 2: Update thread-level cat preference. Empty array clears. */
-    preferredCats: z.array(catIdSchema()).max(10).optional(),
+    /** F32-b Phase 2: Update thread-level agent preference. Empty array clears. */
+    preferredAgents: z.array(agentIdSchema()).max(10).optional(),
     /** F042: Thread-level routing policy by intent/scope. null clears. */
     routingPolicy: threadRoutingPolicySchema.nullable().optional(),
     /** F092: Voice companion mode toggle. */
@@ -261,7 +261,7 @@ const updateThreadSchema = z
       data.pinned !== undefined ||
       data.favorited !== undefined ||
       data.thinkingMode !== undefined ||
-      data.preferredCats !== undefined ||
+      data.preferredAgents !== undefined ||
       data.routingPolicy !== undefined ||
       data.voiceMode !== undefined ||
       data.bootcampState !== undefined ||
@@ -289,7 +289,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       userId: legacyUserId,
       title,
       projectPath,
-      preferredCats,
+      preferredAgents,
       pinned,
       backlogItemId,
       bootcampState,
@@ -297,7 +297,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     const userId = resolveUserId(request, { fallbackUserId: legacyUserId });
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const resolvedProjectPath = await resolveCreateThreadProjectPath(projectPath, bootcampState as BootcampStateV1);
@@ -308,9 +308,9 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
 
     let thread: Thread = await threadStore.create(userId, title, resolvedProjectPath.projectPath);
 
-    // F32-b Phase 2: Set preferred cats if provided at creation time
-    if (preferredCats && preferredCats.length > 0) {
-      await threadStore.updatePreferredCats(thread.id, preferredCats as CatId[]);
+    // F32-b Phase 2: Set preferred agents if provided at creation time
+    if (preferredAgents && preferredAgents.length > 0) {
+      await threadStore.updatePreferredAgents(thread.id, preferredAgents as AgentId[]);
     }
 
     // F095 Phase C: Pin thread on creation
@@ -331,7 +331,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     }
 
     // Re-fetch if any post-create mutations applied
-    if ((preferredCats && preferredCats.length > 0) || pinned || backlogItemId) {
+    if ((preferredAgents && preferredAgents.length > 0) || pinned || backlogItemId) {
       thread = (await threadStore.get(thread.id)) ?? thread;
     }
 
@@ -417,7 +417,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
         }
         const threadsByFeature: Record<
           string,
-          Array<{ id: string; title: string | null; lastActiveAt: number; participants: CatId[] }>
+          Array<{ id: string; title: string | null; lastActiveAt: number; participants: AgentId[] }>
         > = {};
         for (const thread of threads) {
           const title = thread.title ?? '';
@@ -522,7 +522,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       pinned,
       favorited,
       thinkingMode,
-      preferredCats,
+      preferredAgents,
       routingPolicy,
       voiceMode,
       bootcampState,
@@ -543,7 +543,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     if (pinned !== undefined) await threadStore.updatePin(id, pinned);
     if (favorited !== undefined) await threadStore.updateFavorite(id, favorited);
     if (thinkingMode !== undefined) await threadStore.updateThinkingMode(id, thinkingMode);
-    if (preferredCats !== undefined) await threadStore.updatePreferredCats(id, preferredCats as CatId[]);
+    if (preferredAgents !== undefined) await threadStore.updatePreferredAgents(id, preferredAgents as AgentId[]);
     if (routingPolicy !== undefined) {
       await threadStore.updateRoutingPolicy(id, routingPolicy as ThreadRoutingPolicyV1 | null);
     }
@@ -593,8 +593,8 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
       if (guard?.acquired) guard.release(); // Release tracker guard if we're blocking on MM
       reply.status(409);
       return {
-        error: '猫猫正在工作中',
-        detail: '请等待猫猫完成当前任务后再删除对话',
+        error: 'Agent 正在工作中',
+        detail: '请等待 Agent 完成当前任务后再删除对话',
         code: 'ACTIVE_INVOCATION',
       };
     }
@@ -729,7 +729,7 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     // F232 P1 (cloud review): system thread（createdBy='system'，shared default thread）任何认证用户
     // 都通过上面的 access guard，但 PR tracking task 带注册者 userId（user-specific）。必须按 userId 过滤，
     // 否则 shared system thread 上 Alice 会看到 Bob 的 PR titles/refs。messages 已由
-    // collectAllThreadMessages(userId) scoped；ledger 是 thread 级产物记录（updatedBy=cat/'user'，非
+    // collectAllThreadMessages(userId) scoped；ledger 是 thread 级产物记录（updatedBy=agent/'user'，非
     // user 私有数据），无需过滤。
     const prTasks = allTasks.filter((t) => t.kind === 'pr_tracking' && t.userId === userId);
     const mem = await threadStore.getThreadMemory(threadId);
@@ -775,13 +775,13 @@ export const threadsRoutes: FastifyPluginAsync<ThreadsRoutesOptions> = async (ap
     let all = perThread.flat().sort((a, b) => b.createdAt - a.createdAt);
 
     // F232 Phase B: server-side query param filtering (AC-B1)
-    const { type, cat, q } = request.query as { type?: string; cat?: string; q?: string };
+    const { type, agent, q } = request.query as { type?: string; agent?: string; q?: string };
     if (type) {
       all = all.filter((a) => a.type === type);
     }
-    if (cat) {
-      // Normalize null catId → '—' sentinel (same as client-side extractCatChips)
-      all = all.filter((a) => (a.catId ?? '—') === cat);
+    if (agent) {
+      // Normalize null agentId → '—' sentinel (same as client-side extractAgentChips)
+      all = all.filter((a) => (a.agentId ?? '—') === agent);
     }
     if (q) {
       // Normalize: Fastify may expose duplicate ?q= as array; take first element

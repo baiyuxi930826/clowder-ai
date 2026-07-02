@@ -1,4 +1,4 @@
-import type { SeatView } from '@cat-cafe/shared';
+import type { SeatView } from '@agent-studio/shared';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -8,9 +8,9 @@ Object.assign(globalThis as Record<string, unknown>, { React });
 
 const mockSeats: SeatView[] = [
   { seatId: 'P1', actorType: 'human', actorId: 'coCreator', displayName: 'co-creator', alive: true },
-  { seatId: 'P2', actorType: 'cat', actorId: 'opus', displayName: '宪宪', alive: true },
-  { seatId: 'P3', actorType: 'cat', actorId: 'codex', displayName: '砚砚', alive: true },
-  { seatId: 'P6', actorType: 'cat', actorId: 'dare', displayName: 'Dare', alive: false },
+  { seatId: 'P2', actorType: 'agent', actorId: 'opus', displayName: '宪宪', alive: true },
+  { seatId: 'P3', actorType: 'agent', actorId: 'codex', displayName: '砚砚', alive: true },
+  { seatId: 'P6', actorType: 'agent', actorId: 'dare', displayName: 'Dare', alive: false },
 ];
 
 function render(props: Partial<Parameters<typeof PlayerGrid>[0]> = {}): string {

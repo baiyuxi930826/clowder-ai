@@ -33,9 +33,9 @@ function jsonResponse(body: unknown, status = 200): Response {
 const skillsPayload = {
   skills: [
     {
-      name: 'cross-cat-handoff',
+      name: 'cross-agent-handoff',
       category: '协作',
-      trigger: '交接工作给其他猫',
+      trigger: '交接工作给其他智能体',
       mounts: { claude: true, codex: true, gemini: false, kimi: true },
       requiresMcp: [],
     },
@@ -60,9 +60,9 @@ const skillsPayload = {
   },
   conflicts: [
     {
-      skillName: 'cross-cat-handoff',
-      projectTarget: '/repo/cat-cafe-skills/cross-cat-handoff',
-      userTarget: '/home/user/cross-cat-handoff',
+      skillName: 'cross-agent-handoff',
+      projectTarget: '/repo/agent-studio-skills/cross-agent-handoff',
+      userTarget: '/home/user/cross-agent-handoff',
       activeLayer: 'project',
     },
   ],
@@ -71,24 +71,24 @@ const skillsPayload = {
 const capabilitiesPayload = {
   items: [
     {
-      id: 'cross-cat-handoff',
+      id: 'cross-agent-handoff',
       type: 'skill',
-      source: 'cat-cafe',
+      source: 'agent-studio',
       enabled: true,
-      cats: { opus: true, codex: false },
-      triggers: ['交接工作给其他猫'],
+      agents: { opus: true, codex: false },
+      triggers: ['交接工作给其他智能体'],
     },
     {
       id: 'browser-preview',
       type: 'skill',
-      source: 'cat-cafe',
+      source: 'agent-studio',
       enabled: true,
-      cats: { opus: true, codex: true },
+      agents: { opus: true, codex: true },
       triggers: ['看页面效果'],
     },
   ],
-  catFamilies: [{ id: 'ragdoll', name: '布偶猫族', catIds: ['opus', 'codex'] }],
-  projectPath: '/home/user/cat-cafe',
+  agentFamilies: [{ id: 'lead-architect', name: 'Lead Architect族', agentIds: ['opus', 'codex'] }],
+  projectPath: '/home/user/agent-studio',
 };
 
 const mountRulesPayload = {
@@ -145,7 +145,7 @@ function mockBothApis(
       return Promise.resolve(
         jsonResponse({
           content: '# browser-preview\n\nLocal preview instructions',
-          path: '/repo/cat-cafe-skills/browser-preview/SKILL.md',
+          path: '/repo/agent-studio-skills/browser-preview/SKILL.md',
         }),
       );
     }
@@ -207,7 +207,7 @@ describe('SkillsContent', () => {
 
     expect(container.textContent).toContain('Skill 管理');
     expect(container.textContent).toContain('2 skills');
-    expect(container.textContent).toContain('cross-cat-handoff');
+    expect(container.textContent).toContain('cross-agent-handoff');
     expect(container.textContent).toContain('browser-preview');
     expect(container.textContent).toContain('missing-browser:missing');
     expect(container.textContent).toContain('检测到 1 处 Skill 异常');
@@ -224,7 +224,7 @@ describe('SkillsContent', () => {
 
     const skillsList = container.querySelector('[data-testid="skills-list"]');
     expect(skillsList?.textContent).toContain('browser-preview');
-    expect(skillsList?.textContent).not.toContain('cross-cat-handoff');
+    expect(skillsList?.textContent).not.toContain('cross-agent-handoff');
   });
 
   it('opens a read-only SKILL.md preview from the card', async () => {
@@ -256,7 +256,7 @@ describe('SkillsContent', () => {
     });
 
     const skillsList = container.querySelector('[data-testid="skills-list"]');
-    expect(skillsList?.textContent).toContain('cross-cat-handoff');
+    expect(skillsList?.textContent).toContain('cross-agent-handoff');
     expect(skillsList?.textContent).not.toContain('browser-preview');
   });
 
@@ -302,14 +302,14 @@ describe('SkillsContent', () => {
     mockFetch.mockImplementation((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith('/api/capabilities')) {
-        return Promise.resolve(jsonResponse({ items: [], catFamilies: [], projectPath: '/x' }));
+        return Promise.resolve(jsonResponse({ items: [], agentFamilies: [], projectPath: '/x' }));
       }
       return Promise.resolve(jsonResponse(skillsPayload));
     });
 
     await render(React.createElement(SkillsContent));
 
-    expect(container.textContent).toContain('cross-cat-handoff');
+    expect(container.textContent).toContain('cross-agent-handoff');
     expect(container.textContent).toContain('browser-preview');
     const toggles = container.querySelectorAll('.settings-resource-toggle');
     expect(toggles.length).toBe(0);
@@ -337,7 +337,7 @@ describe('SkillsContent', () => {
 
   it('refetches all-scope skill data after global skill toggles with a retained project selection', async () => {
     const altPath = '/home/user/other-project';
-    mockGetProjectPaths.mockReturnValue(['/home/user/cat-cafe', altPath]);
+    mockGetProjectPaths.mockReturnValue(['/home/user/agent-studio', altPath]);
 
     await render(React.createElement(SkillsContent));
 
@@ -400,7 +400,7 @@ describe('SkillsContent', () => {
   });
 
   it('refetches all-scope skill data after default mount rules save with a retained project selection', async () => {
-    const mainPath = '/home/user/cat-cafe';
+    const mainPath = '/home/user/agent-studio';
     const altPath = '/home/user/other-project';
     mockGetProjectPaths.mockReturnValue([mainPath, altPath]);
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
@@ -574,7 +574,7 @@ describe('SkillsContent', () => {
 
   it('project switch is only available inside the "项目 Skill" tab', async () => {
     const altPath = '/home/user/other-project';
-    mockGetProjectPaths.mockReturnValue(['/home/user/cat-cafe', altPath]);
+    mockGetProjectPaths.mockReturnValue(['/home/user/agent-studio', altPath]);
 
     await render(React.createElement(SkillsContent));
 
@@ -628,7 +628,7 @@ describe('SkillsContent', () => {
     expect(container.textContent).toContain('查看详情');
 
     const skillsList = container.querySelector('[data-testid="skills-list"]');
-    expect(skillsList?.textContent).toContain('cross-cat-handoff');
+    expect(skillsList?.textContent).toContain('cross-agent-handoff');
     expect(skillsList?.textContent).toContain('browser-preview');
     expect(skillsList?.textContent).not.toContain('全部挂载');
     expect(skillsList?.textContent).toMatch(/全部项目一致|部分项目一致|待同步/);
@@ -652,7 +652,7 @@ describe('SkillsContent', () => {
     });
     await flushEffects();
 
-    const projectPath = '/home/user/cat-cafe';
+    const projectPath = '/home/user/agent-studio';
     const urls = mockFetch.mock.calls.map((call: unknown[]) => String(call[0]));
     expect(urls).toContain(`/api/skills?projectPath=${encodeURIComponent(projectPath)}`);
     expect(urls).toContain(`/api/capabilities?projectPath=${encodeURIComponent(projectPath)}`);
@@ -665,7 +665,7 @@ describe('SkillsContent', () => {
         ...skillsPayload.skills,
         {
           name: 'policy-unmounted-skill',
-          source: 'cat-cafe',
+          source: 'agent-studio',
           category: '工具',
           trigger: '/policy-unmounted',
           mountPaths: [],
@@ -680,7 +680,7 @@ describe('SkillsContent', () => {
         },
         {
           name: 'missing-mounted-skill',
-          source: 'cat-cafe',
+          source: 'agent-studio',
           category: '工具',
           trigger: '/missing-mounted',
           mountPaths: ['claude', 'codex', 'gemini', 'kimi'],
@@ -719,19 +719,19 @@ describe('SkillsContent', () => {
         {
           id: 'policy-unmounted-skill',
           type: 'skill',
-          source: 'cat-cafe',
+          source: 'agent-studio',
           enabled: false,
           mountPaths: [],
-          cats: { opus: false, codex: false },
+          agents: { opus: false, codex: false },
           triggers: ['/policy-unmounted'],
         },
         {
           id: 'missing-mounted-skill',
           type: 'skill',
-          source: 'cat-cafe',
+          source: 'agent-studio',
           enabled: true,
           mountPaths: ['claude', 'codex', 'gemini', 'kimi'],
-          cats: { opus: true, codex: true },
+          agents: { opus: true, codex: true },
           triggers: ['/missing-mounted'],
         },
         {
@@ -740,7 +740,7 @@ describe('SkillsContent', () => {
           source: 'external',
           enabled: true,
           mountPaths: [],
-          cats: { opus: true, codex: true },
+          agents: { opus: true, codex: true },
           triggers: ['/external-local'],
         },
       ],
@@ -763,7 +763,7 @@ describe('SkillsContent', () => {
     expect(skillsList?.textContent).toContain('missing-mounted-skill');
     expect(skillsList?.textContent).toContain('0/4 已挂载');
     expect(skillsList?.textContent).toContain('external-local-skill');
-    expect(skillsList?.textContent).toContain('cross-cat-handoff');
+    expect(skillsList?.textContent).toContain('cross-agent-handoff');
     expect(skillsList?.textContent).toContain('browser-preview');
   });
 
@@ -774,7 +774,7 @@ describe('SkillsContent', () => {
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.startsWith('/api/rules/skill/')) {
-        return Promise.resolve(jsonResponse({ content: '# skill', path: '/repo/cat-cafe-skills/skill/SKILL.md' }));
+        return Promise.resolve(jsonResponse({ content: '# skill', path: '/repo/agent-studio-skills/skill/SKILL.md' }));
       }
       if (url.startsWith('/api/capabilities')) {
         return Promise.resolve(jsonResponse({ ...capabilitiesPayload, projectPath: projectA }));
@@ -839,7 +839,7 @@ describe('SkillsContent', () => {
     mockFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.startsWith('/api/rules/skill/')) {
-        return Promise.resolve(jsonResponse({ content: '# skill', path: '/repo/cat-cafe-skills/skill/SKILL.md' }));
+        return Promise.resolve(jsonResponse({ content: '# skill', path: '/repo/agent-studio-skills/skill/SKILL.md' }));
       }
       if (url.startsWith('/api/capabilities')) {
         return Promise.resolve(
@@ -938,7 +938,7 @@ describe('SkillsContent', () => {
         return Promise.resolve(jsonResponse({ threads: [] }));
       }
       if (url.startsWith('/api/rules/skill/')) {
-        return Promise.resolve(jsonResponse({ content: '# skill', path: '/repo/cat-cafe-skills/skill/SKILL.md' }));
+        return Promise.resolve(jsonResponse({ content: '# skill', path: '/repo/agent-studio-skills/skill/SKILL.md' }));
       }
       if (url.startsWith('/api/capabilities')) {
         return Promise.resolve(
@@ -1152,7 +1152,7 @@ describe('SkillsContent', () => {
     const skillsWithCustomMount = {
       ...skillsPayload,
       skills: skillsPayload.skills.map((skill) =>
-        skill.name === 'cross-cat-handoff'
+        skill.name === 'cross-agent-handoff'
           ? {
               ...skill,
               mounts: { ...skill.mounts, test: false },
@@ -1208,7 +1208,7 @@ describe('SkillsContent', () => {
     );
     expect(patchCall).toBeTruthy();
     expect(JSON.parse(String((patchCall?.[1] as { body?: string })?.body ?? '{}'))).toMatchObject({
-      capabilityId: 'cross-cat-handoff',
+      capabilityId: 'cross-agent-handoff',
       capabilityType: 'skill',
       scope: 'project',
       mountPointId: 'test',

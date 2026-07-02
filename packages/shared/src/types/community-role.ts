@@ -1,9 +1,9 @@
 /**
  * Community Role Registry Types (F168 Phase C — Narrator + Role Registry)
  *
- * The community-ops engine routes work by ROLE, never by cat name. A RoleResolver
+ * The community-ops engine routes work by ROLE, never by agent name. A RoleResolver
  * (injected, deployment-owned) maps an abstract CommunityRole → a concrete RoleExecutor
- * (which cat, which model, which prompt). This decouples the engine from the roster
+ * (which agent, which model, which prompt). This decouples the engine from the roster
  * (终态设计 §4) and keeps "who narrates" a config concern, not a code constant (INV-6).
  *
  * Invariants anchored here:
@@ -17,7 +17,7 @@
 /** The closed set of engine roles. Single runtime source for the CommunityRole union. */
 export const COMMUNITY_ROLES = ['narrator', 'case-owner', 'reconciler'] as const;
 
-/** Abstract role the community engine resolves to an executor (never a cat name). */
+/** Abstract role the community engine resolves to an executor (never a agent name). */
 export type CommunityRole = (typeof COMMUNITY_ROLES)[number];
 
 /** Fail-closed membership guard (INV-4). Unknown / malformed input → false, never throws. */
@@ -41,12 +41,12 @@ export function isRoleCapability(value: unknown): value is RoleCapability {
 }
 
 /**
- * Concrete binding a role resolves to: which cat, which model, which prompt template,
+ * Concrete binding a role resolves to: which agent, which model, which prompt template,
  * and the (capped) capabilities it may exercise. Produced by deployment config, consumed
- * by the engine via RoleResolver — the engine never constructs this from cat-name constants.
+ * by the engine via RoleResolver — the engine never constructs this from agent-name constants.
  */
 export interface RoleExecutor {
-  readonly catId: string;
+  readonly agentId: string;
   readonly model: string;
   readonly promptTemplateId: string;
   readonly capabilities: readonly RoleCapability[];

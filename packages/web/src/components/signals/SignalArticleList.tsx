@@ -1,4 +1,4 @@
-import type { SignalArticle, SignalArticleStatus } from '@cat-cafe/shared';
+import type { SignalArticle, SignalArticleStatus } from '@agent-studio/shared';
 import { SignalTierBadge } from './SignalTierBadge';
 
 const statusLabelMap: Record<SignalArticleStatus, string> = {
@@ -9,9 +9,9 @@ const statusLabelMap: Record<SignalArticleStatus, string> = {
 };
 
 const statusClassMap: Record<SignalArticleStatus, string> = {
-  inbox: 'text-cafe-black bg-[var(--console-field-bg)]',
-  read: 'text-cafe-secondary bg-[var(--console-field-bg)]',
-  archived: 'text-cafe-secondary bg-[var(--console-field-bg)]',
+  inbox: 'text-studio-black bg-[var(--console-field-bg)]',
+  read: 'text-studio-secondary bg-[var(--console-field-bg)]',
+  archived: 'text-studio-secondary bg-[var(--console-field-bg)]',
   starred: 'text-conn-amber-text bg-conn-amber-bg',
 };
 
@@ -54,7 +54,7 @@ export function SignalArticleList({
           fill="none"
           stroke="currentColor"
           strokeWidth="1.5"
-          className="mb-3 h-10 w-10 text-cafe-muted opacity-40"
+          className="mb-3 h-10 w-10 text-studio-muted opacity-40"
         >
           <path
             d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"
@@ -63,8 +63,8 @@ export function SignalArticleList({
           />
           <line x1="4" y1="22" x2="4" y2="15" strokeLinecap="round" />
         </svg>
-        <p className="text-sm font-semibold text-cafe">当前筛选条件下没有文章</p>
-        <p className="mt-1 text-xs text-cafe-muted">尝试调整筛选条件或等待新信号</p>
+        <p className="text-sm font-semibold text-studio">当前筛选条件下没有文章</p>
+        <p className="mt-1 text-xs text-studio-muted">尝试调整筛选条件或等待新信号</p>
       </div>
     );
   }
@@ -107,12 +107,12 @@ export function SignalArticleList({
                   className="shrink-0"
                 />
               )}
-              <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] bg-[var(--console-card-bg)] text-xs font-semibold text-cafe-secondary">
+              <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] bg-[var(--console-card-bg)] text-xs font-semibold text-studio-secondary">
                 {initial}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-2 text-sm font-semibold leading-[1.35] text-cafe">{article.title}</p>
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-cafe-secondary">
+                <p className="line-clamp-2 text-sm font-semibold leading-[1.35] text-studio">{article.title}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-studio-secondary">
                   <span>{article.source}</span>
                   <span>·</span>
                   <span>{formatDate(article.fetchedAt)}</span>
@@ -148,7 +148,7 @@ export function SignalArticleList({
                     event.stopPropagation();
                     void onStatusChange(article.id, 'read');
                   }}
-                  className="rounded-md bg-[var(--console-card-bg)] px-2 py-1 text-micro font-semibold text-cafe-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition hover:text-cafe"
+                  className="rounded-md bg-[var(--console-card-bg)] px-2 py-1 text-micro font-semibold text-studio-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] transition hover:text-studio"
                 >
                   已读
                 </button>

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-function createMentionService(catId, content) {
+function createMentionService(agentId, content) {
   return {
     async *invoke() {
-      yield { type: 'text', catId, content, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -36,7 +36,7 @@ function createDeps(services, options = {}) {
     messageStore: {
       append: async (payload) => {
         appendCalls.push(payload);
-        return { id: `msg-${counter}`, userId: '', catId: null, content: '', mentions: [], timestamp: 0 };
+        return { id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 };
       },
       getRecent: () => [],
       getMentionsFor: () => [],
@@ -49,8 +49,8 @@ function createDeps(services, options = {}) {
 }
 
 describe('F167 L2: routeParallel mention suppression', () => {
-  test('parallel mode does not emit a2a_followup_available even when cats @ each other', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  test('parallel mode does not emit a2a_followup_available even when agents @ each other', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const deps = createDeps({
       opus: createMentionService('opus', '我觉得方向不错\n@codex 你看看'),
@@ -69,7 +69,7 @@ describe('F167 L2: routeParallel mention suppression', () => {
   });
 
   test('parallel mode with no inline @mentions: no followup emitted (baseline)', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const deps = createDeps({
       opus: createMentionService('opus', '独立意见 A'),
@@ -89,10 +89,10 @@ describe('F167 L2: routeParallel mention suppression', () => {
 
   test('parallel mode persists mentions=[] (AC-A5): pending-mentions flow must not pull parallel @ messages', async () => {
     // Codex P1-3 regression: parseA2AMentions still ran and its result was written into
-    // messageStore.append({ mentions }), which means MessageStore.getMentionsFor(catId)
+    // messageStore.append({ mentions }), which means MessageStore.getMentionsFor(agentId)
     // would return parallel-mode @ messages to the pending-mentions pull. Parallel mode
     // explicitly has no routing semantics, so mentions MUST be [].
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const appendCalls = [];
     const deps = createDeps(
       {
@@ -107,13 +107,13 @@ describe('F167 L2: routeParallel mention suppression', () => {
 
     // Every persisted agent message in parallel mode must carry mentions=[].
     // Otherwise MessageStore.getMentionsFor / getRecentMentionsFor will surface parallel @ messages.
-    const agentAppends = appendCalls.filter((c) => c.catId && c.origin === 'stream');
+    const agentAppends = appendCalls.filter((c) => c.agentId && c.origin === 'stream');
     assert.ok(agentAppends.length >= 2, 'expected at least two agent append calls');
     for (const call of agentAppends) {
       assert.deepStrictEqual(
         call.mentions,
         [],
-        `parallel-mode agent message must persist mentions=[], got ${JSON.stringify(call.mentions)} for catId=${call.catId}`,
+        `parallel-mode agent message must persist mentions=[], got ${JSON.stringify(call.mentions)} for agentId=${call.agentId}`,
       );
     }
   });

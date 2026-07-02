@@ -3,30 +3,30 @@
  *
  * Bug (docs/bug-report/2026-05-29-invocation-stale-active-recovery §3.2 Thread 1 trigger):
  *   When user sends "@kimi 你来做" but kimi is disabled/not-in-roster:
- *   - `resolveCatTarget` → cat_not_found error → routing_warnings populated
- *   - AgentRouter.resolveTargets finds no valid mentions → falls back to default cat
+ *   - `resolveAgentTarget` → agent_not_found error → routing_warnings populated
+ *   - AgentRouter.resolveTargets finds no valid mentions → falls back to default agent
  *   - User gets NO feedback that @kimi was not found → confusion (opus answers unexpectedly)
  *
- * Fix: resolveTargetsAndIntent returns routing_warnings alongside targetCats/intent/hasMentions.
+ * Fix: resolveTargetsAndIntent returns routing_warnings alongside targetAgents/intent/hasMentions.
  * Callers (messages.ts) can use this to emit a user-visible warning.
  *
  * RED → GREEN after modifying AgentRouter.resolveTargetsAndIntent to expose routing_warnings
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createCatId } from '@cat-cafe/shared';
+import { createAgentId } from '@agent-studio/shared';
 
-const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
-const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
+const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
 
-function createMockService(catId) {
+function createMockService(agentId) {
   return {
-    catId: createCatId(catId),
+    agentId: createAgentId(agentId),
     async *invoke(prompt) {
-      yield { type: 'text', catId: createCatId(catId), content: `[${catId}] ${prompt}`, timestamp: Date.now() };
-      yield { type: 'done', catId: createCatId(catId), timestamp: Date.now() };
+      yield { type: 'text', agentId: createAgentId(agentId), content: `[${agentId}] ${prompt}`, timestamp: Date.now() };
+      yield { type: 'done', agentId: createAgentId(agentId), timestamp: Date.now() };
     },
   };
 }
@@ -64,7 +64,7 @@ function buildRouter() {
   });
 }
 
-describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found cats', () => {
+describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found agents', () => {
   it('returns routing_warnings field (at minimum an empty array)', async () => {
     const router = buildRouter();
     const result = await router.resolveTargetsAndIntent('help me', 'thread-1');
@@ -83,14 +83,14 @@ describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found ca
 
     assert.ok('routing_warnings' in result, 'routing_warnings field must exist');
     assert.deepEqual(result.routing_warnings, [], 'No warnings when @opus is valid');
-    assert.deepEqual(result.targetCats.map(String), ['opus'], 'targetCats should be opus for @opus mention');
+    assert.deepEqual(result.targetAgents.map(String), ['opus'], 'targetAgents should be opus for @opus mention');
   });
 
-  it('returns cat_not_found routing_warning for an unknown line-start handle', async () => {
+  it('returns agent_not_found routing_warning for an unknown line-start handle', async () => {
     const router = buildRouter();
 
-    // @ghostcat is NOT in cat-template.json → matches no registered cat pattern → unknown handle.
-    // (The earlier version used @kimi, but kimi IS in cat-template.json — so @kimi matched a real
+    // @ghostcat is NOT in agent-template.json → matches no registered agent pattern → unknown handle.
+    // (The earlier version used @kimi, but kimi IS in agent-template.json — so @kimi matched a real
     //  pattern via the main loop and never exercised the unknown path. Combined with the old
     //  Array.isArray-only assertion, that was a double false-green. @ghostcat guarantees the
     //  unknown-handle path codex flagged in P2.)
@@ -99,32 +99,32 @@ describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found ca
     assert.ok('routing_warnings' in result, 'routing_warnings field must exist');
     assert.ok(
       result.routing_warnings.length > 0,
-      'unknown line-start @handle must produce a routing_warning, not silently fall back to default cat',
+      'unknown line-start @handle must produce a routing_warning, not silently fall back to default agent',
     );
-    assert.equal(result.routing_warnings[0]?.kind, 'cat_not_found', 'warning kind must be cat_not_found');
+    assert.equal(result.routing_warnings[0]?.kind, 'agent_not_found', 'warning kind must be agent_not_found');
   });
 
-  it('preserves warning for breed-handle without service when another group mention matches (#826 P2)', async () => {
+  it('preserves warning for role-handle without service when another group mention matches (#826 P2)', async () => {
     const router = buildRouter();
 
-    // "dare" (breedId: dragon-li) is registered in catRegistry but NOT in agentRegistry,
-    // so @all-dragon-li has no service-backed pattern in parseGroupMentions.
+    // "dare" (roleId: runtime-engineer) is registered in agentRegistry but NOT in agentRegistry,
+    // so @all-runtime-engineer has no service-backed pattern in parseGroupMentions.
     // When a different group mention (@thread) matches first, parseMentionsRaw generates
-    // a cat_not_found warning for @all-dragon-li. That warning must NOT be suppressed —
-    // the user should know @all-dragon-li did not route anywhere.
-    const result = await router.resolveTargetsAndIntent('@thread\n@all-dragon-li hi', 'thread-1');
+    // a agent_not_found warning for @all-runtime-engineer. That warning must NOT be suppressed —
+    // the user should know @all-runtime-engineer did not route anywhere.
+    const result = await router.resolveTargetsAndIntent('@thread\n@all-runtime-engineer hi', 'thread-1');
 
     const dragonWarning = result.routing_warnings.find(
-      (w) => w.kind === 'cat_not_found' && w.mention.toLowerCase().includes('dragon'),
+      (w) => w.kind === 'agent_not_found' && w.mention.toLowerCase().includes('dragon'),
     );
     assert.ok(
       dragonWarning,
-      `expected cat_not_found warning for unroutable @all-dragon-li breed handle, got warnings: ${JSON.stringify(result.routing_warnings)}`,
+      `expected agent_not_found warning for unroutable @all-runtime-engineer role handle, got warnings: ${JSON.stringify(result.routing_warnings)}`,
     );
   });
 
-  it('preserves warning for breed with service but all cats unavailable (#826 maintainer re-review)', async () => {
-    // "antigravity" (breedId: bengal) has available:false in cat-template.json.
+  it('preserves warning for role with service but all agents unavailable (#826 maintainer re-review)', async () => {
+    // "antigravity" (roleId: visual-qa) has available:false in agent-template.json.
     // Register a service for it so it's service-backed but unavailable.
     const agentRegistry = new AgentRegistry();
     agentRegistry.register('opus', createMockService('opus'));
@@ -137,16 +137,16 @@ describe('AgentRouter.resolveTargetsAndIntent: routing_warnings for not-found ca
       messageStore: createMockMessageStore(),
     });
 
-    // antigravity has a service but available:false → isRoutableCat returns false.
-    // @all-bengal should NOT be suppressed — user should know the breed didn't route.
-    const result = await router.resolveTargetsAndIntent('@thread\n@all-bengal hi', 'thread-1');
+    // antigravity has a service but available:false → isRoutableAgent returns false.
+    // @all-visual-qa should NOT be suppressed — user should know the role didn't route.
+    const result = await router.resolveTargetsAndIntent('@thread\n@all-visual-qa hi', 'thread-1');
 
-    const bengalWarning = result.routing_warnings.find(
-      (w) => w.kind === 'cat_not_found' && w.mention.toLowerCase().includes('bengal'),
+    const visual-qaWarning = result.routing_warnings.find(
+      (w) => w.kind === 'agent_not_found' && w.mention.toLowerCase().includes('visual-qa'),
     );
     assert.ok(
-      bengalWarning,
-      `expected cat_not_found warning for unavailable @all-bengal breed, got warnings: ${JSON.stringify(result.routing_warnings)}`,
+      visual-qaWarning,
+      `expected agent_not_found warning for unavailable @all-visual-qa role, got warnings: ${JSON.stringify(result.routing_warnings)}`,
     );
   });
 });

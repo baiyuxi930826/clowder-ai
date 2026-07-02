@@ -15,7 +15,7 @@ import { PassThrough } from 'node:stream';
 import { describe, mock, test } from 'node:test';
 import { ensureFakeCliOnPath } from './helpers/fake-cli-path.js';
 
-const { GeminiAgentService } = await import('../dist/domains/cats/services/agents/providers/GeminiAgentService.js');
+const { GeminiAgentService } = await import('../dist/domains/agents/services/agents/providers/GeminiAgentService.js');
 
 ensureFakeCliOnPath('gemini');
 
@@ -156,25 +156,25 @@ describe('Gemini streaming delta — no synthetic \\n\\n', () => {
     assert.ok(!texts[1].content.startsWith('\n\n'));
   });
 
-  test('@ handle chunk boundary: @缅 + 因猫 → @缅因猫 intact for routing', async () => {
+  test('@ handle chunk boundary: @缅 + 因智能体 → @Code Reviewer intact for routing', async () => {
     const { proc, service } = setup();
     const promise = collect(service.invoke('test'));
 
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 's5', model: 'auto' },
       { type: 'message', role: 'assistant', content: '一些文字\n@缅', delta: true },
-      { type: 'message', role: 'assistant', content: '因猫\n请帮忙', delta: true },
+      { type: 'message', role: 'assistant', content: '因智能体\n请帮忙', delta: true },
       { type: 'result', status: 'success', stats: {} },
     ]);
 
     const msgs = await promise;
     const texts = msgs.filter((m) => m.type === 'text');
-    assert.equal(texts[1].content, '因猫\n请帮忙', 'second chunk has no \\n\\n prefix');
+    assert.equal(texts[1].content, '因智能体\n请帮忙', 'second chunk has no \\n\\n prefix');
 
     const combined = texts.map((m) => m.content).join('');
-    assert.equal(combined, '一些文字\n@缅因猫\n请帮忙');
-    assert.ok(combined.includes('\n@缅因猫\n'), '@ handle is intact on its own line');
-    assert.ok(!combined.includes('@缅\n\n因猫'), 'no synthetic \\n\\n splitting the handle');
+    assert.equal(combined, '一些文字\n@Code Reviewer\n请帮忙');
+    assert.ok(combined.includes('\n@Code Reviewer\n'), '@ handle is intact on its own line');
+    assert.ok(!combined.includes('@缅\n\n因智能体'), 'no synthetic \\n\\n splitting the handle');
   });
 
   test('multiple chunks after tool_use: no synthetic \\n\\n', async () => {

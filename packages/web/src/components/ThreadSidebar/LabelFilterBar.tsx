@@ -52,8 +52,8 @@ export function LabelFilterBar({
           onClick={() => handleClick('__uncategorized__')}
           className={`text-micro px-1.5 py-0.5 rounded-full border transition-colors ${
             selectedFilter === '__uncategorized__'
-              ? 'border-[var(--console-border-soft)] bg-[var(--console-field-bg)] text-cafe-black'
-              : 'border-transparent text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-secondary'
+              ? 'border-[var(--console-border-soft)] bg-[var(--console-field-bg)] text-studio-black'
+              : 'border-transparent text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-secondary'
           }`}
         >
           未分类 ({uncategorizedCount})
@@ -63,8 +63,8 @@ export function LabelFilterBar({
         <button
           type="button"
           onClick={onOrganize}
-          className="rounded-full px-1 py-0.5 text-cafe-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-conn-amber-text"
-          title="猫猫帮你分类"
+          className="rounded-full px-1 py-0.5 text-studio-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-conn-amber-text"
+          title="Agent 帮你分类"
         >
           <svg
             aria-hidden="true"
@@ -85,7 +85,7 @@ export function LabelFilterBar({
         <button
           type="button"
           onClick={onManualOrganize}
-          className="rounded-full px-1 py-0.5 text-cafe-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-cafe-secondary"
+          className="rounded-full px-1 py-0.5 text-studio-muted transition-colors hover:bg-[var(--console-hover-bg)] hover:text-studio-secondary"
           title="手动批量分类"
         >
           <svg
@@ -112,8 +112,8 @@ export function LabelFilterBar({
           onClick={() => handleClick(label.id)}
           className={`text-micro px-1.5 py-0.5 rounded-full border transition-colors flex items-center gap-1 ${
             selectedFilter === label.id
-              ? 'border-[var(--console-border-soft)] bg-[var(--console-field-bg)] text-cafe-black'
-              : 'border-transparent text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-secondary'
+              ? 'border-[var(--console-border-soft)] bg-[var(--console-field-bg)] text-studio-black'
+              : 'border-transparent text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-secondary'
           }`}
           title={label.name}
         >
@@ -126,7 +126,7 @@ export function LabelFilterBar({
           <button
             type="button"
             onClick={() => setShowOverflow(!showOverflow)}
-            className="rounded-full px-1 py-0.5 text-micro text-cafe-muted hover:bg-[var(--console-hover-bg)] hover:text-cafe-secondary"
+            className="rounded-full px-1 py-0.5 text-micro text-studio-muted hover:bg-[var(--console-hover-bg)] hover:text-studio-secondary"
           >
             ...
           </button>
@@ -141,7 +141,7 @@ export function LabelFilterBar({
                     setShowOverflow(false);
                   }}
                   className={`w-full text-left text-micro px-2 py-1 flex items-center gap-1.5 hover:bg-[var(--console-hover-bg)] ${
-                    selectedFilter === label.id ? 'text-cafe-black font-medium' : 'text-cafe-muted'
+                    selectedFilter === label.id ? 'text-studio-black font-medium' : 'text-studio-muted'
                   }`}
                 >
                   <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: label.color }} />

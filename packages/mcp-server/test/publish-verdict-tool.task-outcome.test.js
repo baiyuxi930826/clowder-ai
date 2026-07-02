@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
-describe('cat_cafe_publish_verdict task-outcome wrapper', () => {
+describe('agent_studio_publish_verdict task-outcome wrapper', () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
-    process.env.CAT_CAFE_API_URL = 'http://localhost:3004';
-    process.env.CAT_CAFE_INVOCATION_ID = 'inv-test';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'cb-test';
+    process.env.AGENT_STUDIO_API_URL = 'http://localhost:3004';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'inv-test';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'cb-test';
   });
 
   afterEach(() => {
@@ -82,7 +82,7 @@ describe('cat_cafe_publish_verdict task-outcome wrapper', () => {
   });
 
   it('uses a long callback timeout and avoids retrying long-running publish requests', async () => {
-    process.env.CAT_CAFE_CALLBACK_FETCH_TIMEOUT_MS = '10';
+    process.env.AGENT_STUDIO_CALLBACK_FETCH_TIMEOUT_MS = '10';
 
     let attemptCount = 0;
     const fetchMock = mock.method(globalThis, 'fetch', (_url, opts) => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sync-skills.sh — 从 cat-cafe-skills/ 自动同步 symlinks 到 provider skills 目录
+# sync-skills.sh — 从 agent-studio-skills/ 自动同步 symlinks 到 provider skills 目录
 # 解决 Wave 2 欠债：手工 symlink 反复遗漏
 #
 # 同步目标（默认 — project-level）：
@@ -13,14 +13,14 @@
 #   6. HOME 级  ~/.kimi/skills/            （Kimi）
 #
 # 注：ADR-025 第 3 条规定用户级目录不默认承载官方 skills；
-#     contributor 想全局共享 cat-cafe-skills/ 需显式 `--user` opt-in。
+#     contributor 想全局共享 agent-studio-skills/ 需显式 `--user` opt-in。
 #
 # 用法: pnpm sync:skills [--dry-run] [--user]
 
 set -euo pipefail
 
 MAIN_REPO="$(git worktree list --porcelain | head -1 | sed 's/^worktree //')"
-SKILLS_SRC="$MAIN_REPO/cat-cafe-skills"
+SKILLS_SRC="$MAIN_REPO/agent-studio-skills"
 
 # HOME-level uses absolute symlinks (check-skills-mount.sh expects this)
 HOME_CLAUDE="$HOME/.claude/skills"
@@ -86,7 +86,7 @@ canon_path() {
 # AND main-repo sources so a legacy dir-level symlink targeting either is
 # treated as valid (cloud P2 round 2 on PR #2325: worktrees may have dir-
 # level mounts pointing at the main source even when worktree-local
-# cat-cafe-skills/ exists).
+# agent-studio-skills/ exists).
 #
 # Echoes one of:
 #   skip      $skills_dir is a valid directory-level symlink to any of the
@@ -177,7 +177,7 @@ for skill_dir in "$SKILLS_SRC"/*/; do
   skill_names+=("$skill_name")
 done
 
-printf "\n${BOLD}Clowder AI Skills Sync${NC}\n"
+printf "\n${BOLD}Baiyuxi Agent Studio Skills Sync${NC}\n"
 printf "源: %s (%d skills)\n" "$SKILLS_SRC" "${#skill_names[@]}"
 $DRY_RUN && printf "${YELLOW}[DRY RUN MODE]${NC}\n"
 
@@ -211,11 +211,11 @@ for wt in "${worktree_paths[@]}"; do
   [ "$wt" = "$MAIN_REPO" ] && wt_label="main"
 
   # Per-worktree expected mount source(s): primary is worktree-local
-  # `cat-cafe-skills/` (matches per-skill relative target `../../cat-cafe-skills/$skill_name`).
+  # `agent-studio-skills/` (matches per-skill relative target `../../agent-studio-skills/$skill_name`).
   # Legacy directory-level symlinks may target either the worktree-local source
   # OR the main repo's source — classify_provider_dir accepts a list of expected
   # sources, so we pass both candidates and any match counts as valid.
-  wt_skills_src="$wt/cat-cafe-skills"
+  wt_skills_src="$wt/agent-studio-skills"
   [ -d "$wt_skills_src" ] || wt_skills_src="$SKILLS_SRC"
 
   # ADR-025: project-level mount covers all 4 providers (claude/codex/gemini/kimi),
@@ -225,7 +225,7 @@ for wt in "${worktree_paths[@]}"; do
     wt_skills="$wt/.${provider}/skills"
 
     # Provider-dir guard (mirrors skill-sync.ts shouldSkipDirectoryLevelSkillsSymlink):
-    # If $wt_skills itself is a symlink to a cat-cafe-skills/ source, the provider
+    # If $wt_skills itself is a symlink to a agent-studio-skills/ source, the provider
     # is already mounted at the directory level. Descending into it would re-enter
     # the source tree and report bogus per-skill anomalies — skip wholesale.
     # Accept either worktree-local OR main-repo source as a valid dir-mount target.
@@ -244,15 +244,15 @@ for wt in "${worktree_paths[@]}"; do
         ;;
     esac
 
-    # Per-skill links use relative target `../../cat-cafe-skills/$skill` which
-    # resolves to $wt/cat-cafe-skills/$skill. If the worktree lacks its own
-    # cat-cafe-skills/ (sparse checkout, old branch), relative links would
+    # Per-skill links use relative target `../../agent-studio-skills/$skill` which
+    # resolves to $wt/agent-studio-skills/$skill. If the worktree lacks its own
+    # agent-studio-skills/ (sparse checkout, old branch), relative links would
     # dangle into a non-existent path. Skip per-skill mount in that case —
     # the worktree can still pick up dir-level mounts via the guard above,
     # but plain per-skill writes would create broken symlinks (cloud P2
     # round 3 on PR #2325 line 220).
-    if [ ! -d "$wt/cat-cafe-skills" ]; then
-      printf "  ${YELLOW}skip${NC} %s (.${provider}): no %s/cat-cafe-skills/\n" "$wt_label" "$wt_label"
+    if [ ! -d "$wt/agent-studio-skills" ]; then
+      printf "  ${YELLOW}skip${NC} %s (.${provider}): no %s/agent-studio-skills/\n" "$wt_label" "$wt_label"
       continue
     fi
 
@@ -276,7 +276,7 @@ for wt in "${worktree_paths[@]}"; do
     synced=0
     for skill_name in "${skill_names[@]}"; do
       before=$created
-      sync_link "$skill_name" "$wt_skills" "../../cat-cafe-skills/$skill_name"
+      sync_link "$skill_name" "$wt_skills" "../../agent-studio-skills/$skill_name"
       [ "$created" -gt "$before" ] && synced=$((synced + 1))
     done
     if [ "$synced" -gt 0 ]; then
@@ -309,7 +309,7 @@ fi
 # Legacy: skills-state.json kept for backward compatibility
 
 if ! $DRY_RUN && [ "$errors" -eq 0 ]; then
-  STATE_DIR="$MAIN_REPO/.cat-cafe"
+  STATE_DIR="$MAIN_REPO/.agent-studio"
   mkdir -p "$STATE_DIR"
 
   # Compute manifest hash: SHA-256 of sorted skill names
@@ -318,7 +318,7 @@ if ! $DRY_RUN && [ "$errors" -eq 0 ]; then
   SYNCED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
   # sourceRoot: relative path from project root to skills source
-  # For main repo: SKILLS_SRC is $MAIN_REPO/cat-cafe-skills → relative = "cat-cafe-skills"
+  # For main repo: SKILLS_SRC is $MAIN_REPO/agent-studio-skills → relative = "agent-studio-skills"
   SOURCE_ROOT="${SKILLS_SRC#"$MAIN_REPO"/}"
 
   # v2: merge skillsSync into capabilities.json (source of truth for API staleness)
@@ -338,7 +338,7 @@ writeFileSync(capFile, JSON.stringify(config, null, 2) + '\n');
   # Legacy: skills-state.json (backward compat — will be removed in a future cleanup)
   STATE_FILE="$STATE_DIR/skills-state.json"
   SORTED_NAMES=$(printf '%s\n' "${skill_names[@]}" | sort | awk '{printf "    \"%s\"", $0; if (NR<TOTAL) printf ","; printf "\n"}' TOTAL="${#skill_names[@]}")
-  cat > "$STATE_FILE" <<EOJSON
+  agent > "$STATE_FILE" <<EOJSON
 {
   "managedSkillNames": [
 ${SORTED_NAMES}

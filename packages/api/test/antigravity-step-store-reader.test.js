@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import Database from 'better-sqlite3';
-import { AntigravityStepStoreReader } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityStepStoreReader.js';
+import { AntigravityStepStoreReader } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityStepStoreReader.js';
 
 // Build a fixture conversation db matching the real Antigravity `steps` schema (idx PK + blobs).
 function makeConversationDb(appDataDir, conversationId, steps, { withStepsTable = true } = {}) {

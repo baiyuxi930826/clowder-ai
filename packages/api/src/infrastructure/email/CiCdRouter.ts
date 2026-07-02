@@ -3,10 +3,10 @@
  *
  * #320: Reads from unified TaskStore instead of PrTrackingStore.
  */
-import type { ConnectorSource } from '@cat-cafe/shared';
-import { parsePrSubjectKey, prSubjectKey } from '@cat-cafe/shared';
+import type { ConnectorSource } from '@agent-studio/shared';
+import { parsePrSubjectKey, prSubjectKey } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
-import type { ITaskStore } from '../../domains/cats/services/stores/ports/TaskStore.js';
+import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';
 import type { ICommunityEventLog } from '../../domains/community/CommunityEventLog.js';
 import type { ConnectorDeliveryDeps } from './deliver-connector-message.js';
 import { deliverConnectorMessage } from './deliver-connector-message.js';
@@ -36,7 +36,7 @@ export interface CiPollResult {
 }
 
 export type CiRouteResult =
-  | { kind: 'notified'; threadId: string; catId: string; messageId: string; bucket: CiBucket; content: string }
+  | { kind: 'notified'; threadId: string; agentId: string; messageId: string; bucket: CiBucket; content: string }
   | { kind: 'deduped'; reason: string }
   | { kind: 'skipped'; reason: string };
 
@@ -159,7 +159,7 @@ export class CiCdRouter {
     task: {
       id: string;
       threadId: string;
-      ownerCatId: string | null;
+      ownerAgentId: string | null;
       userId?: string;
       automationState?: { trackingInstructions?: string };
     },
@@ -178,7 +178,7 @@ export class CiCdRouter {
     const result = await deliverConnectorMessage(this.opts.deliveryDeps, {
       threadId: task.threadId,
       userId: task.userId ?? '',
-      catId: task.ownerCatId ?? '',
+      agentId: task.ownerAgentId ?? '',
       content,
       source,
     });
@@ -194,13 +194,13 @@ export class CiCdRouter {
     });
 
     log.info(
-      `[CiCdRouter] CI ${poll.aggregateBucket} → ${task.ownerCatId} in thread ${task.threadId} (${fingerprint})`,
+      `[CiCdRouter] CI ${poll.aggregateBucket} → ${task.ownerAgentId} in thread ${task.threadId} (${fingerprint})`,
     );
 
     return {
       kind: 'notified',
       threadId: task.threadId,
-      catId: task.ownerCatId ?? '',
+      agentId: task.ownerAgentId ?? '',
       messageId: result.messageId,
       bucket: poll.aggregateBucket,
       content,

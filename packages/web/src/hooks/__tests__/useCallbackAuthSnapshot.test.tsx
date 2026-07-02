@@ -1,7 +1,7 @@
 /**
  * F174 D2b-2 — pure-unit tests for the snapshot derivation logic.
  *
- * Covers `deriveByCat` thresholds (healthy / degraded / broken). The hook's
+ * Covers `deriveByAgent` thresholds (healthy / degraded / broken). The hook's
  * fetch + polling lifecycle is exercised through HubCallbackAuthPanel
  * integration in alpha rather than React-Testing-Library here (this package
  * doesn't bring @testing-library/react).
@@ -10,7 +10,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
-import { type CallbackAuthSnapshot, deriveByCat, useCallbackAuthSnapshot } from '../useCallbackAuthSnapshot';
+import { type CallbackAuthSnapshot, deriveByAgent, useCallbackAuthSnapshot } from '../useCallbackAuthSnapshot';
 
 vi.mock('@/utils/api-client', () => ({
   apiFetch: (...args: unknown[]) => (globalThis as { __apiFetch?: (...a: unknown[]) => unknown }).__apiFetch?.(...args),
@@ -21,38 +21,38 @@ Object.assign(globalThis as Record<string, unknown>, { React });
 const baseSnapshot: CallbackAuthSnapshot = {
   reasonCounts: { expired: 0, invalid_token: 0, unknown_invocation: 0, stale_invocation: 0, missing_creds: 0 },
   toolCounts: {},
-  byCat: {},
+  byAgent: {},
   recentSamples: [],
   totalFailures: 0,
   startedAt: 0,
   uptimeMs: 0,
-  recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byCat: {} },
+  recent24h: { totalFailures: 0, byReason: {}, byTool: {}, byAgent: {} },
 };
 
-describe('deriveByCat (F174 D2b-2 status thresholds)', () => {
+describe('deriveByAgent (F174 D2b-2 status thresholds)', () => {
   it('returns empty when snapshot is null', () => {
-    expect(deriveByCat(null)).toEqual({});
+    expect(deriveByAgent(null)).toEqual({});
   });
 
   it('classifies 0 failures as healthy', () => {
-    const result = deriveByCat({ ...baseSnapshot, recent24h: { ...baseSnapshot.recent24h, byCat: { opus: 0 } } });
+    const result = deriveByAgent({ ...baseSnapshot, recent24h: { ...baseSnapshot.recent24h, byAgent: { opus: 0 } } });
     expect(result.opus.status).toBe('healthy');
     expect(result.opus.failures24h).toBe(0);
   });
 
   it('classifies 1-5 failures as degraded', () => {
-    const result = deriveByCat({
+    const result = deriveByAgent({
       ...baseSnapshot,
-      recent24h: { ...baseSnapshot.recent24h, byCat: { opus: 1, codex: 5 } },
+      recent24h: { ...baseSnapshot.recent24h, byAgent: { opus: 1, codex: 5 } },
     });
     expect(result.opus.status).toBe('degraded');
     expect(result.codex.status).toBe('degraded');
   });
 
   it('classifies 6+ failures as broken', () => {
-    const result = deriveByCat({
+    const result = deriveByAgent({
       ...baseSnapshot,
-      recent24h: { ...baseSnapshot.recent24h, byCat: { opus: 6, codex: 100 } },
+      recent24h: { ...baseSnapshot.recent24h, byAgent: { opus: 6, codex: 100 } },
     });
     expect(result.opus.status).toBe('broken');
     expect(result.codex.status).toBe('broken');
@@ -185,9 +185,9 @@ describe('deriveByCat (F174 D2b-2 status thresholds)', () => {
   });
 
   it('handles mixed-status cohort', () => {
-    const result = deriveByCat({
+    const result = deriveByAgent({
       ...baseSnapshot,
-      recent24h: { ...baseSnapshot.recent24h, byCat: { opus: 0, codex: 3, gemini: 99 } },
+      recent24h: { ...baseSnapshot.recent24h, byAgent: { opus: 0, codex: 3, gemini: 99 } },
     });
     expect(result.opus.status).toBe('healthy');
     expect(result.codex.status).toBe('degraded');

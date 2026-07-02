@@ -97,7 +97,7 @@ test('F153: AgentPaneRegistry marks aborted invocations as crashed', async (t) =
 
 test('F153: abort path marks pane as crashed (not done)', () => {
   const source = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
 
@@ -111,7 +111,7 @@ test('F153: abort path marks pane as crashed (not done)', () => {
 
 test('F153: all three observation systems align on abort', () => {
   const source = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
 

@@ -12,9 +12,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { buildDeps, mockMsg } from './helpers/incremental-context-helpers.js';
 
-const { assembleIncrementalContext } = await import('../dist/domains/cats/services/agents/routing/route-helpers.js');
-const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { DeliveryCursorStore } = await import('../dist/domains/cats/services/stores/ports/DeliveryCursorStore.js');
+const { assembleIncrementalContext } = await import('../dist/domains/agents/services/agents/routing/route-helpers.js');
+const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { DeliveryCursorStore } = await import('../dist/domains/agents/services/stores/ports/DeliveryCursorStore.js');
 const { estimateTokens } = await import('../dist/utils/token-counter.js');
 
 function seedLongMessages(messageStore, count, threadId = 'thread-1') {

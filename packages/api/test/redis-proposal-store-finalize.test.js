@@ -37,11 +37,11 @@ describe(
       return {
         sourceThreadId: 'thread_src',
         sourceInvocationId: 'inv_1',
-        sourceCatId: 'opus',
+        sourceAgentId: 'opus',
         title: 'rehome',
         reason: 'F128 projectPath finalize',
         parentThreadId: 'thread_src',
-        preferredCats: [],
+        preferredAgents: [],
         projectPath: '/projects/orig',
         createdBy: 'alice',
         ...overrides,
@@ -52,9 +52,9 @@ describe(
 
     before(async () => {
       assertRedisIsolationOrThrow(REDIS_URL, 'RedisProposalStore');
-      const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisProposalStore.js');
+      const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisProposalStore.js');
       RedisProposalStore = storeModule.RedisProposalStore;
-      const { createRedisClient } = await import('@cat-cafe/shared/utils');
+      const { createRedisClient } = await import('@agent-studio/shared/utils');
       redis = createRedisClient({ url: REDIS_URL });
       try {
         await redis.ping();

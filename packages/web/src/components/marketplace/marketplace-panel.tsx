@@ -15,9 +15,9 @@ function LoadingSkeleton() {
           key={i}
           className="animate-pulse rounded-xl bg-[var(--console-card-bg)] p-4 shadow-[0_8px_22px_rgba(43,33,26,0.04)]"
         >
-          <div className="h-4 w-1/3 rounded bg-cafe-border" />
-          <div className="mt-2 h-3 w-2/3 rounded bg-cafe-border/60" />
-          <div className="mt-1.5 h-3 w-1/2 rounded bg-cafe-border/40" />
+          <div className="h-4 w-1/3 rounded bg-studio-border" />
+          <div className="mt-2 h-3 w-2/3 rounded bg-studio-border/60" />
+          <div className="mt-1.5 h-3 w-1/2 rounded bg-studio-border/40" />
         </div>
       ))}
     </div>
@@ -76,7 +76,7 @@ export function MarketplacePanel() {
 
       {!loading && !error && results.length > 0 && (
         <>
-          <p className="text-xs text-cafe-muted">
+          <p className="text-xs text-studio-muted">
             {query ? `找到 ${results.length} 个结果` : `共 ${results.length} 个能力`}
           </p>
           <div className="space-y-2">
@@ -88,11 +88,11 @@ export function MarketplacePanel() {
       )}
 
       {!loading && !error && query && results.length === 0 && (
-        <div className="py-8 text-center text-sm text-cafe-muted">未找到匹配 &ldquo;{query}&rdquo; 的能力</div>
+        <div className="py-8 text-center text-sm text-studio-muted">未找到匹配 &ldquo;{query}&rdquo; 的能力</div>
       )}
 
       {!loading && !error && !query && results.length === 0 && (
-        <div className="flex flex-col items-center py-12 text-cafe-muted">
+        <div className="flex flex-col items-center py-12 text-studio-muted">
           <HubIcon name="search" className="mb-3 h-8 w-8 opacity-30" />
           <p className="text-sm">搜索关键词，发现能力</p>
           <p className="mt-1 text-xs">支持 Claude · Codex · OpenClaw · Antigravity 四大生态</p>

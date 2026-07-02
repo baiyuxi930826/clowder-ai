@@ -53,7 +53,7 @@ export function createRepoActivityTemplate(options: RepoActivityTemplateOptions 
             });
             if (since) params.set('since', since);
             const apiUrl = `https://api.github.com/repos/${repoName}/issues?${params}`;
-            const headers: Record<string, string> = { 'User-Agent': 'CatCafe-RepoActivity/1.0' };
+            const headers: Record<string, string> = { 'User-Agent': 'BaiyuxiAgentStudio-RepoActivity/1.0' };
             const githubToken = getGitHubToken()?.trim();
             if (githubToken) headers.Authorization = `Bearer ${githubToken}`;
 

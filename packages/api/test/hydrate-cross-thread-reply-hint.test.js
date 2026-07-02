@@ -6,10 +6,10 @@
  *  2. Trigger has NO crossPost metadata (same-thread post) → null
  *     (KD-1 boundary: agent-key target-thread writes also have no crossPost,
  *      so this case covers both)
- *  3. Trigger has NO catId (user-authored message) → null
+ *  3. Trigger has NO agentId (user-authored message) → null
  *
- * Positive case: trigger has both crossPost.sourceThreadId + catId →
- * structured { sourceThreadId, senderCatId } returned.
+ * Positive case: trigger has both crossPost.sourceThreadId + agentId →
+ * structured { sourceThreadId, senderAgentId } returned.
  */
 
 import assert from 'node:assert/strict';
@@ -17,20 +17,20 @@ import { describe, test } from 'node:test';
 
 describe('F193 AC-B4: hydrateCrossThreadReplyHint boundary', () => {
   test('trigger message not found → null', async () => {
-    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = { getById: async () => null };
     const result = await hydrateCrossThreadReplyHint(store, 'nonexistent-id');
     assert.equal(result, null);
   });
 
   test('same-thread post (no extra.crossPost) → null', async () => {
-    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = {
       getById: async () => ({
         id: 'msg-1',
         threadId: 'same-thread',
         userId: 'user-1',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'just a status update',
         mentions: [],
         timestamp: Date.now(),
@@ -41,14 +41,14 @@ describe('F193 AC-B4: hydrateCrossThreadReplyHint boundary', () => {
     assert.equal(result, null, 'same-thread / agent-key target-thread → no hint');
   });
 
-  test('user-authored message (catId null) → null', async () => {
-    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  test('user-authored message (agentId null) → null', async () => {
+    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = {
       getById: async () => ({
         id: 'user-msg',
         threadId: 'thread-x',
         userId: 'user-1',
-        catId: null, // user message
+        agentId: null, // user message
         content: '@codex hi',
         mentions: ['codex'],
         timestamp: Date.now(),
@@ -58,21 +58,21 @@ describe('F193 AC-B4: hydrateCrossThreadReplyHint boundary', () => {
       }),
     };
     const result = await hydrateCrossThreadReplyHint(store, 'user-msg');
-    assert.equal(result, null, 'user-authored cross-post → no hint (relay is cat→cat only)');
+    assert.equal(result, null, 'user-authored cross-post → no hint (relay is agent→agent only)');
   });
 
   test('codex P1 (2026-05-08): queue-path fallback — empty worklist map + currentUserMessageId still hydrates hint', async () => {
     // Closes Codex review P1: modern InvocationQueue path doesn't register
-    // initial target catId in worklistEntry.a2aTriggerMessageId map (only
+    // initial target agentId in worklistEntry.a2aTriggerMessageId map (only
     // downstream A2A targets register there). Trigger id arrives via
     // routeOptions.currentUserMessageId (QueueProcessor → routeExecution).
     //
     // route-serial.ts uses:
-    //   const triggerId = worklistEntry.a2aTriggerMessageId.get(catId) ?? currentUserMessageId;
+    //   const triggerId = worklistEntry.a2aTriggerMessageId.get(agentId) ?? currentUserMessageId;
     //
     // This test locks that fallback contract — without it, queue-path
     // cross-post triggers wouldn't inject the reply hint.
-    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = {
       getById: async (id) => {
         if (id !== 'queue-trigger-msg') return null;
@@ -80,7 +80,7 @@ describe('F193 AC-B4: hydrateCrossThreadReplyHint boundary', () => {
           id: 'queue-trigger-msg',
           threadId: 'target-thread',
           userId: 'user-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'hi codex from another thread',
           mentions: ['codex'],
           timestamp: Date.now(),
@@ -95,29 +95,29 @@ describe('F193 AC-B4: hydrateCrossThreadReplyHint boundary', () => {
     //   - worklistMap is empty for the initial target via queue path
     //   - currentUserMessageId is the trigger id from QueueProcessor backfill
     const worklistMap = new Map();
-    const catId = 'codex';
+    const agentId = 'codex';
     const currentUserMessageId = 'queue-trigger-msg';
-    const triggerId = worklistMap.get(catId) ?? currentUserMessageId;
+    const triggerId = worklistMap.get(agentId) ?? currentUserMessageId;
 
     const result = await hydrateCrossThreadReplyHint(store, triggerId);
     assert.deepEqual(
       result,
       {
         sourceThreadId: 'thread_source_via_queue_path',
-        senderCatId: 'opus',
+        senderAgentId: 'opus',
       },
       'queue-path fallback must hydrate hint when worklist map empty',
     );
   });
 
-  test('valid cross-thread relay → structured { sourceThreadId, senderCatId }', async () => {
-    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+  test('valid cross-thread relay → structured { sourceThreadId, senderAgentId }', async () => {
+    const { hydrateCrossThreadReplyHint } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const store = {
       getById: async () => ({
         id: 'relay-msg',
         threadId: 'thread-target',
         userId: 'user-1',
-        catId: 'opus',
+        agentId: 'opus',
         content: '@codex please review',
         mentions: ['codex'],
         timestamp: Date.now(),
@@ -132,7 +132,7 @@ describe('F193 AC-B4: hydrateCrossThreadReplyHint boundary', () => {
     const result = await hydrateCrossThreadReplyHint(store, 'relay-msg');
     assert.deepEqual(result, {
       sourceThreadId: 'thread_source_full_id_abc123def456',
-      senderCatId: 'opus',
+      senderAgentId: 'opus',
     });
   });
 });

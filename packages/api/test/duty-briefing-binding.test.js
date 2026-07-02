@@ -11,7 +11,7 @@ import { after, before, beforeEach, describe, it, test } from 'node:test';
 import { cleanupPrefixedRedisKeys } from './helpers/redis-test-helpers.js';
 
 const { MemoryBriefingConfigStore, RedisBriefingConfigStore, resolveBriefingTarget } = await import(
-  '../dist/domains/cats/services/duty-briefing/BriefingConfigStore.js'
+  '../dist/domains/agents/services/duty-briefing/BriefingConfigStore.js'
 );
 
 // ─── Memory store: 状态机逻辑（无 Redis，总跑）───
@@ -60,7 +60,7 @@ test('resolveBriefingTarget: degraded（INV-2 绑定但 thread 删→不静默�
 // ─── Redis store: 持久化覆盖（INV-1 真 Redis 单 key）───
 
 const REDIS_URL = process.env.REDIS_URL;
-const ISOLATED = process.env.CAT_CAFE_REDIS_TEST_ISOLATED === '1';
+const ISOLATED = process.env.AGENT_STUDIO_REDIS_TEST_ISOLATED === '1';
 const shouldSkipSuite = !REDIS_URL || !ISOLATED;
 const BINDING_KEY_PATTERNS = ['duty-briefing:*'];
 
@@ -73,7 +73,7 @@ describe(
     let connected = false;
 
     before(async () => {
-      ({ createRedisClient } = await import('@cat-cafe/shared/utils'));
+      ({ createRedisClient } = await import('@agent-studio/shared/utils'));
       redis = createRedisClient({ url: REDIS_URL });
       try {
         await redis.ping();

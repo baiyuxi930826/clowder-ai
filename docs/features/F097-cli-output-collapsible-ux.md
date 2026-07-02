@@ -146,7 +146,7 @@ Before:                              After:
 
 **状态枚举**：`进行中 | 已完成 | 失败 | 已中断`（摘要行、active row 高亮、auto-collapse 条件共用）
 
-**可见性 chip**（遵循 F056 猫猫设计语言）：
+**可见性 chip**（遵循 F056 智能体设计语言）：
 - 来源：thread `thinkingMode`（不是 `message.whisper`）
 - 规则：
   - `thinkingMode = shared` → `共享给其他猫` + 猫爪 SVG icon（表示"其他猫能看到"）
@@ -197,7 +197,7 @@ Before:                              After:
 ## Dependencies
 
 - **Evolved from**: F009（tool_use/tool_result 显示）、F081（气泡连续性）
-- **Related**: F056（猫猫设计语言 — icon/token 规范）、F071（UX debt batch）、F096（Interactive Rich Blocks）
+- **Related**: F056（智能体设计语言 — icon/token 规范）、F071（UX debt batch）、F096（Interactive Rich Blocks）
 
 ## Risk
 
@@ -314,13 +314,13 @@ Phase A 写完代码 → review → merge，全程没有拿 runtime 截图和 Pe
 | # | 设计稿有 | 实现缺失/错误 | 根因 |
 |---|---------|-------------|------|
 | 1 | Header: `CLI 输出 · 已完成 · 6 tools · 2m15s 共享给其他猫` | 只有 `49 tools`，无状态、无时长、无可见性 chip | runtime 仍在跑旧 ToolEventsPanel 或 label 适配层有 bug |
-| 2 | Tool 行: `✓ 🔧 Read src/components/index.ts` | 显示 `✓ 🔧 opus → Bash` — catId 前缀暴露，无参数 | **label 格式错误**：`useAgentMessages` 生成 `${catId} → ${toolName}`，CliOutputBlock 直接展示 |
+| 2 | Tool 行: `✓ 🔧 Read src/components/index.ts` | 显示 `✓ 🔧 opus → Bash` — agentId 前缀暴露，无参数 | **label 格式错误**：`useAgentMessages` 生成 `${agentId} → ${toolName}`，CliOutputBlock 直接展示 |
 | 3 | 结果摘要: `Bash pnpm test` 旁有绿色 `12 passed` | 无任何结果摘要 | tool_result detail 没被解析为行内摘要 |
 | 4 | Active tool: 紫色半透明 bg + 左边框 + spinner + 亮色文字 | 代码有但 runtime 可能没触发（status 判断/label 匹配问题） | 需验证 streaming 态是否正确高亮 |
 | 5 | `── stdout ──` 分隔 + 输出文本 | 代码有但 runtime 是否渲染取决于 textEvents 是否非空 | 需验证 streamContent 是否正确传入 |
 | 6 | SVG icons 清晰精致 | stroke-based SVG 在 11-12px 下太细，不够醒目 | 设计稿用 icon font 渲染，天然粗一些；SVG stroke 需要调整 strokeWidth |
 
-**核心根因：label 适配层 `toCliEvents.ts` 直接透传了 `${catId} → ${toolName}` 格式的 label，没有解析出纯工具名 + 参数。**
+**核心根因：label 适配层 `toCliEvents.ts` 直接透传了 `${agentId} → ${toolName}` 格式的 label，没有解析出纯工具名 + 参数。**
 
 这导致：
 - ToolRow 的 `label.split(' ')[0]` 拿到的是 `"opus"` 不是 `"Read"`
@@ -328,7 +328,7 @@ Phase A 写完代码 → review → merge，全程没有拿 runtime 截图和 Pe
 - 整个工具列表变成无意义的 `opus → X` 重复列表
 
 **修复方案**：
-1. `toCliEvents.ts` 中 strip `catId → ` 前缀，只保留 `toolName args`
+1. `toCliEvents.ts` 中 strip `agentId → ` 前缀，只保留 `toolName args`
 2. 如果原始 label 无 args（如 `opus → Bash`），至少显示正确的工具名 `Bash`
 3. tool_result 的 detail 解析短摘要（如 `12 passed`），显示在行内
 
@@ -341,7 +341,7 @@ Phase A 写完代码 → review → merge，全程没有拿 runtime 截图和 Pe
 | # | operator指出的问题 | 我做了什么 | 应该做什么 | Commit |
 |---|---------------|----------|----------|--------|
 | 1 | SVG 图标不是 lucide 的 | 手画 SVG path | 用 lucide 官方 SVG | `437000e0` |
-| 2 | Tool label 显示 `opus → Bash` | 没解析 label 格式 | `toCliEvents.ts` strip catId 前缀 + 提取主参数 | session 前已修 |
+| 2 | Tool label 显示 `opus → Bash` | 没解析 label 格式 | `toCliEvents.ts` strip agentId 前缀 + 提取主参数 | session 前已修 |
 | 3 | 扳手图标看不见 | 用 `stroke="currentColor"` 没设色 | 显式传 `color` prop (#E2E8F0 / #F5F3FF) | session 前已修 |
 | 4 | 文字溢出 CLI 块外 | 没发现，operator截图指出 | `hasCliBlock ? null :` 防御性 guard | `776afed9` |
 | 5 | 气泡"乌漆嘛黑"看不出品种色 | `#283548` 固定深蓝灰 | `hexToRgba(accent, 0.10)` 品种色混合 | `791b381d` |

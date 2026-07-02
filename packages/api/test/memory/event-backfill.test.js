@@ -22,7 +22,7 @@ function storedMsg(over = {}) {
     threadId: 't1',
     content: '',
     timestamp: 1000,
-    catId: null, // null = user (co-creator) message
+    agentId: null, // null = user (co-creator) message
     userId: 'default-user', // owner; runCorpusBackfill only marks rows whose userId === owner (P1)
     mentions: [],
     extra: undefined,
@@ -34,23 +34,23 @@ function storedMsg(over = {}) {
 const OWNER = 'owner-1';
 
 describe('F227 PR-2: extractBackfillMessage', () => {
-  it('marks a user (catId=null) message as cocreator-authored', () => {
-    const b = extractBackfillMessage(storedMsg({ catId: null }));
+  it('marks a user (agentId=null) message as cocreator-authored', () => {
+    const b = extractBackfillMessage(storedMsg({ agentId: null }));
     assert.equal(b.authoredByCocreator, true);
   });
 
-  it('marks a cat message as NOT cocreator-authored', () => {
-    const b = extractBackfillMessage(storedMsg({ catId: 'opus' }));
+  it('marks a agent message as NOT cocreator-authored', () => {
+    const b = extractBackfillMessage(storedMsg({ agentId: 'opus' }));
     assert.equal(b.authoredByCocreator, false);
   });
 
-  it('derives targetCat from extra.targetCats first, then mentions', () => {
+  it('derives targetAgent from extra.targetAgents first, then mentions', () => {
     assert.equal(
-      extractBackfillMessage(storedMsg({ extra: { targetCats: ['codex'] }, mentions: ['opus'] })).targetCat,
+      extractBackfillMessage(storedMsg({ extra: { targetAgents: ['codex'] }, mentions: ['opus'] })).targetAgent,
       'codex',
     );
-    assert.equal(extractBackfillMessage(storedMsg({ mentions: ['opus'] })).targetCat, 'opus');
-    assert.equal(extractBackfillMessage(storedMsg({})).targetCat, null);
+    assert.equal(extractBackfillMessage(storedMsg({ mentions: ['opus'] })).targetAgent, 'opus');
+    assert.equal(extractBackfillMessage(storedMsg({})).targetAgent, null);
   });
 
   it('carries id/threadId/content/timestamp through', () => {
@@ -69,14 +69,14 @@ describe('F227 PR-2: buildBackfillEvent', () => {
     content: '这是脚手架',
     timestamp: 99,
     authoredByCocreator: true,
-    targetCat: 'opus',
+    targetAgent: 'opus',
   };
 
   it('builds the terminal 10-field record (high → user_brake transition)', () => {
     const e = buildBackfillEvent(base, { word: '脚手架', confidence: 'high' });
     assert.equal(e.type, '脚手架');
     assert.equal(e.trigger, 'human_brake');
-    assert.equal(e.cat, 'opus');
+    assert.equal(e.agent, 'opus');
     assert.equal(e.threadId, 't1');
     assert.equal(e.messageId, 'm1');
     assert.equal(e.timestamp, 99);
@@ -89,9 +89,9 @@ describe('F227 PR-2: buildBackfillEvent', () => {
     assert.equal(buildBackfillEvent(base, { word: '脚手架', confidence: 'low' }).cognitiveTransition, null);
   });
 
-  it('null targetCat → cat "unknown" (mirrors live path)', () => {
+  it('null targetAgent → agent "unknown" (mirrors live path)', () => {
     assert.equal(
-      buildBackfillEvent({ ...base, targetCat: null }, { word: '脚手架', confidence: 'mid' }).cat,
+      buildBackfillEvent({ ...base, targetAgent: null }, { word: '脚手架', confidence: 'mid' }).agent,
       'unknown',
     );
   });
@@ -111,20 +111,20 @@ describe('F227 PR-2: backfillMagicWordEvents', () => {
     await store.initialize();
   });
 
-  it('marks a cocreator brake directed at a cat as a high event', () => {
+  it('marks a cocreator brake directed at a agent as a high event', () => {
     const msgs = [
-      extractBackfillMessage(storedMsg({ content: '这是脚手架吧 @opus 重写', catId: null, mentions: ['opus'] })),
+      extractBackfillMessage(storedMsg({ content: '这是脚手架吧 @opus 重写', agentId: null, mentions: ['opus'] })),
     ];
     const res = backfillMagicWordEvents(msgs, store, OWNER);
     assert.equal(res.marked, 1);
     const [e] = store.listEvents();
     assert.equal(e.type, '脚手架');
     assert.equal(e.confidence, 'high');
-    assert.equal(e.cat, 'opus');
+    assert.equal(e.agent, 'opus');
   });
 
-  it('marks a cat-authored magic word as low (discussion)', () => {
-    const msgs = [extractBackfillMessage(storedMsg({ content: '我刚写得有点脚手架', catId: 'opus' }))];
+  it('marks a agent-authored magic word as low (discussion)', () => {
+    const msgs = [extractBackfillMessage(storedMsg({ content: '我刚写得有点脚手架', agentId: 'opus' }))];
     backfillMagicWordEvents(msgs, store, OWNER);
     const [e] = store.listEvents();
     assert.equal(e.confidence, 'low');
@@ -272,7 +272,7 @@ describe('F227 PR-2: runCorpusBackfill (resumable thread+message iteration)', ()
           threadId: 'default',
           content: '脚手架 @opus',
           timestamp: 100,
-          catId: null,
+          agentId: null,
           userId: 'me',
           mentions: ['opus'],
         },
@@ -281,7 +281,7 @@ describe('F227 PR-2: runCorpusBackfill (resumable thread+message iteration)', ()
           threadId: 'default',
           content: '补锅匠 @opus',
           timestamp: 200,
-          catId: null,
+          agentId: null,
           userId: 'other',
           mentions: ['opus'],
         },
@@ -305,7 +305,7 @@ describe('F227 PR-2: runCorpusBackfill (resumable thread+message iteration)', ()
 
   it("skips globally-visible system messages — only the owner's own rows are marked (P1)", async () => {
     // Regression: cloud-review P1. getByThreadAfter(userId) returns the owner's rows OR
-    // SYSTEM messages (isSystemUserMessage) — both catId=null. A system message quoting a
+    // SYSTEM messages (isSystemUserMessage) — both agentId=null. A system message quoting a
     // magic word in the shared default thread must NOT be backfilled as the owner's brake.
     const corpus = {
       default: [
@@ -314,17 +314,17 @@ describe('F227 PR-2: runCorpusBackfill (resumable thread+message iteration)', ()
           threadId: 'default',
           content: '脚手架 @opus',
           timestamp: 100,
-          catId: null,
+          agentId: null,
           userId: 'me',
           mentions: ['opus'],
         },
-        // a system row (catId=null, non-owner userId) that getByThreadAfter still returns
+        // a system row (agentId=null, non-owner userId) that getByThreadAfter still returns
         {
           id: 'sys',
           threadId: 'default',
           content: '系统提示包含 补锅匠 字样',
           timestamp: 200,
-          catId: null,
+          agentId: null,
           userId: 'system',
           mentions: [],
         },

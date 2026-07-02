@@ -6,10 +6,10 @@ export function isWithinProjectRoot(projectRoot: string, candidatePath: string):
 }
 
 export function resolveProjectTemplatePath(projectRoot: string): string {
-  const envPath = process.env.CAT_TEMPLATE_PATH?.trim();
+  const envPath = process.env.AGENT_TEMPLATE_PATH?.trim();
   if (envPath) {
     const resolvedEnvPath = resolve(envPath);
     if (isWithinProjectRoot(projectRoot, resolvedEnvPath)) return resolvedEnvPath;
   }
-  return resolve(projectRoot, 'cat-template.json');
+  return resolve(projectRoot, 'agent-template.json');
 }

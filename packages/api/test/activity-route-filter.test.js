@@ -4,7 +4,7 @@ import { shouldTrackApiActivity } from '../dist/domains/health/activity-route-fi
 
 describe('shouldTrackApiActivity', () => {
   it('tracks ordinary API requests', () => {
-    assert.equal(shouldTrackApiActivity('/api/cats'), true);
+    assert.equal(shouldTrackApiActivity('/api/agents'), true);
     assert.equal(shouldTrackApiActivity('/api/messages?threadId=t1'), true);
   });
 

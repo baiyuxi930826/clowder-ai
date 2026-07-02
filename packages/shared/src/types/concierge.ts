@@ -1,23 +1,23 @@
 /**
- * F229: 猫猫球前台猫 — 共享类型定义
+ * F229: 任务球前台智能体 — 共享类型定义
  *
  * ConciergeConfig: per-deployment 配置，per-user 存储（TTL=0，铁律 5）
  * ConciergeBallState: 球的八态状态机（UI 侧驱动）
  * ConciergeCardAction: CardBlock concierge actions（前端 action handler 注册）
  */
 
-/** ConciergeConfig: 前台猫配置（per-user 持久化，用户可见可追溯可恢复） */
+/** ConciergeConfig: 前台智能体配置（per-user 持久化，用户可见可追溯可恢复） */
 export interface ConciergeConfig {
-  /** 是否启用前台猫 (default true) */
+  /** 是否启用前台智能体 (default true) */
   enabled: boolean;
-  /** 皮肤 — Phase E0: ragdoll-v1 默认，yarn-ball 保留为 legacy fallback */
-  skin: 'yarn-ball' | 'ragdoll-v1';
-  /** 前台猫显示名（KD-6: per-deployment 可配置，本家 Phase A 落地投票） */
+  /** 皮肤 — Phase E0: studio-mark-v1 默认，yarn-ball 保留为 legacy fallback */
+  skin: ConciergeSkin;
+  /** 前台智能体显示名（KD-6: per-deployment 可配置，本家 Phase A 落地投票） */
   displayName: string;
   /** 一句话人设基调（注入岗位 prompt） */
   personaTone: string;
-  /** 值班猫 profileId — 指向已配置的 cat profile (KD-7: provider-agnostic) */
-  dutyCatProfileId: string;
+  /** 值班智能体 profileId — 指向已配置的 agent profile (KD-7: provider-agnostic) */
+  dutyAgentProfileId: string;
   /**
    * 主动性等级（OQ-4 四级白名单）:
    * - 'ambient': Tier 0 仅环境感知，零主动文本
@@ -30,11 +30,20 @@ export interface ConciergeConfig {
   ballPosition: { x: number; y: number } | null;
 }
 
-/** ConciergeConfig 默认值（dutyCatProfileId 由 API 层根据 roster 解析） */
-export const CONCIERGE_CONFIG_DEFAULTS: Omit<ConciergeConfig, 'dutyCatProfileId'> = {
+export type ConciergeSkin = 'yarn-ball' | 'studio-mark-v1';
+export type LegacyConciergeSkin = ConciergeSkin | 'ragdoll-v1';
+
+export function normalizeConciergeSkin(skin: string | null | undefined): ConciergeSkin {
+  if (skin === 'yarn-ball') return 'yarn-ball';
+  if (skin === 'ragdoll-v1') return 'studio-mark-v1';
+  return 'studio-mark-v1';
+}
+
+/** ConciergeConfig 默认值（dutyAgentProfileId 由 API 层根据 roster 解析） */
+export const CONCIERGE_CONFIG_DEFAULTS: Omit<ConciergeConfig, 'dutyAgentProfileId'> = {
   enabled: true,
-  skin: 'ragdoll-v1',
-  displayName: '猫猫球',
+  skin: 'studio-mark-v1',
+  displayName: '任务球',
   personaTone: '温暖、简短、不啰嗦',
   proactivePolicy: 'quiet-badge',
   muted: false,
@@ -46,7 +55,7 @@ export const CONCIERGE_CONFIG_DEFAULTS: Omit<ConciergeConfig, 'dutyCatProfileId'
  * idle        — 默认待机（呼吸动画）
  * sleeping    — 静音/非活跃（可配置降级态）
  * listening   — STT 录音中（Phase C）
- * thinking    — 值班猫 invocation 进行中
+ * thinking    — 值班智能体 invocation 进行中
  * found       — 记忆/功能发现返回结果（态 3）
  * needs-confirmation — 待用户确认（态 4 转接 / 任何 action card）
  * handoff     — relay 投递完成，等回执
@@ -64,13 +73,13 @@ export type ConciergeBallState =
 
 /**
  * threadKind: Thread 字段扩展（F229）
- * concierge = 专属前台猫对话载体（per-user，sidebar 默认隐藏）
+ * concierge = 专属前台智能体对话载体（per-user，sidebar 默认隐藏）
  */
 export type ConciergeThreadKind = 'concierge';
 
 /**
  * CardBlock concierge actions（前端 action handler 注册点）
- * 前台猫不直接执行跳转/传话——发确认卡，用户点击后由前端执行（调研红线）
+ * 前台智能体不直接执行跳转/传话——发确认卡，用户点击后由前端执行（调研红线）
  */
 export type ConciergeCardAction =
   /** 去：F227 teleport 跳转到目标 thread/message */
@@ -81,7 +90,7 @@ export type ConciergeCardAction =
   | {
       kind: 'concierge_relay';
       targetThreadId: string;
-      targetCats: string[];
+      targetAgents: string[];
       originalText: string;
       sourceMessageId: string;
     }
@@ -120,7 +129,7 @@ export interface RelayReceipt {
   userId: string;
   conciergeThreadId: string;
   targetThreadId: string;
-  targetCats: string[];
+  targetAgents: string[];
   /** 用户原话全文（KD-3/KD-13：不是模型复述） */
   originalText: string;
   /** concierge thread 中的源消息 ID */
@@ -167,13 +176,13 @@ export interface PendingConfirmation {
  * relay: 传话到目标 thread
  * go: 跳转到目标 thread
  * propose_thread: 开新调查 thread
- * investigate: 前台猫自己查（Phase B2 InvestigationJob）
+ * investigate: 前台智能体自己查（Phase B2 InvestigationJob）
  */
 export type TriagePlanIntent = 'relay' | 'go' | 'propose_thread' | 'investigate';
 
 /**
  * TriagePlan 状态：
- *   proposed(值班猫生成) → confirmed(用户点确认) → dispatched(执行中)
+ *   proposed(值班智能体生成) → confirmed(用户点确认) → dispatched(执行中)
  *                                                → completed(执行成功)
  *                                                → failed(执行失败，可重试)
  *   proposed → cancelled(用户取消/超时)
@@ -191,10 +200,10 @@ export interface TriagePlanTarget {
   threadId?: string;
   /** 目标 thread 标题（展示用） */
   threadTitle?: string;
-  /** relay 的目标猫（resolver 产出或用户选择） */
-  targetCats?: string[];
-  /** relay 目标猫候选（resolver 模糊时，等待用户选择） */
-  candidateCats?: string[];
+  /** relay 的目标智能体（resolver 产出或用户选择） */
+  targetAgents?: string[];
+  /** relay 目标智能体候选（resolver 模糊时，等待用户选择） */
+  candidateAgents?: string[];
   /** investigate/propose_thread 的查询/描述 */
   query?: string;
 }
@@ -210,7 +219,7 @@ export interface TriagePlanResult {
 }
 
 /**
- * TriagePlan: 用户描述 → 值班猫分诊 → 可确认的执行计划
+ * TriagePlan: 用户描述 → 值班智能体分诊 → 可确认的执行计划
  * TTL=0（铁律 5 LL-048）
  */
 export interface TriagePlan {
@@ -218,7 +227,7 @@ export interface TriagePlan {
   userId: string;
   /** 用户原话所在消息 ID */
   sourceMessageId: string;
-  /** 承载确认卡的值班猫回复消息 ID（刷新后恢复 CardBlock 状态用） */
+  /** 承载确认卡的值班智能体回复消息 ID（刷新后恢复 CardBlock 状态用） */
   confirmationMessageId?: string;
   /** 用户原话全文快照 */
   originalText: string;
@@ -281,7 +290,7 @@ export interface InvestigationReport {
 }
 
 /**
- * InvestigationJob: 前台猫自查——bounded async 调查任务
+ * InvestigationJob: 前台智能体自查——bounded async 调查任务
  * TTL=0（铁律 5 LL-048）
  */
 export interface InvestigationJob {

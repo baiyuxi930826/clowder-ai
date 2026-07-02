@@ -7,7 +7,7 @@ import { pushThreadRouteWithHistory } from '@/components/ThreadSidebar/thread-na
 import type { RichCardBlock } from '@/stores/chat-types';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
-import { CafeIcon } from './CafeIcons';
+import { StudioIcon } from './StudioIcons';
 import {
   displayProposalTitle,
   EditField,
@@ -23,7 +23,7 @@ import {
   type ProposalCardStatus,
   type ProposalFieldEdits,
   type ProposalSnapshot,
-  parsePreferredCats,
+  parsePreferredAgents,
   readField,
   readProjectPathEdit,
   readReportingModeEdit,
@@ -53,7 +53,7 @@ export function ProposalCard({ block }: ProposalCardProps) {
   const [edits, setEdits] = useState<ProposalFieldEdits>(() => ({
     title: block.title.replace(/^(?:📥 )?提议新建 thread：/, ''),
     parentThreadId: readField(block, '父 Thread'),
-    preferredCats: readField(block, '建议成员'),
+    preferredAgents: readField(block, '建议成员'),
     initialMessage: readField(block, '首条消息'),
     projectPath: readProjectPathEdit(block),
     reportingMode: readReportingModeEdit(block),
@@ -102,9 +102,9 @@ export function ProposalCard({ block }: ProposalCardProps) {
         setEdits((prev) => ({ ...prev, reportingMode: detail.reportingMode ?? prev.reportingMode }));
       }
     };
-    window.addEventListener('cat-cafe:proposal-updated', handler);
+    window.addEventListener('agent-studio:proposal-updated', handler);
     return () => {
-      window.removeEventListener('cat-cafe:proposal-updated', handler);
+      window.removeEventListener('agent-studio:proposal-updated', handler);
     };
   }, [proposalId]);
 
@@ -116,7 +116,7 @@ export function ProposalCard({ block }: ProposalCardProps) {
       ? {
           title: edits.title.trim() || undefined,
           parentThreadId: edits.parentThreadId.trim() || undefined,
-          preferredCats: parsePreferredCats(edits.preferredCats),
+          preferredAgents: parsePreferredAgents(edits.preferredAgents),
           initialMessage: edits.initialMessage.trim() ? edits.initialMessage.trim() : null,
           // F128: empty box = no override (keep the proposal's projectPath); a path re-homes the
           // child thread. Backend validates + fail-loud rejects an invalid path (400).
@@ -200,38 +200,38 @@ export function ProposalCard({ block }: ProposalCardProps) {
         <div className="font-medium text-sm">{displayProposalTitle(block.title)}</div>
       </div>
       {block.bodyMarkdown && (
-        <div className="mt-1 text-xs text-cafe-secondary [&_p]:mb-1 [&_p:last-child]:mb-0">
+        <div className="mt-1 text-xs text-studio-secondary [&_p]:mb-1 [&_p:last-child]:mb-0">
           <MarkdownContent content={block.bodyMarkdown} className="!text-xs" disableCommandPrefix />
         </div>
       )}
       {!editing && (
         <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs">
           <div>
-            <span className="text-cafe-muted">父 Thread:</span>{' '}
+            <span className="text-studio-muted">父 Thread:</span>{' '}
             <span className="font-mono break-all">{edits.parentThreadId}</span>
           </div>
           <div>
-            <span className="text-cafe-muted">建议成员:</span>{' '}
-            <span className="font-mono break-all">{edits.preferredCats || '（未指定）'}</span>
+            <span className="text-studio-muted">建议成员:</span>{' '}
+            <span className="font-mono break-all">{edits.preferredAgents || '（未指定）'}</span>
           </div>
           <div className="sm:col-span-2">
-            <span className="text-cafe-muted">回报模式:</span> <span>{reportingMode}</span>
+            <span className="text-studio-muted">回报模式:</span> <span>{reportingMode}</span>
           </div>
           {projectOwnership && (
             <div className="sm:col-span-2">
-              <span className="text-cafe-muted">项目归属:</span>{' '}
+              <span className="text-studio-muted">项目归属:</span>{' '}
               <span className="font-mono break-all">{projectOwnership}</span>
             </div>
           )}
           {edits.initialMessage && (
             <div className="sm:col-span-2">
-              <span className="text-cafe-muted">首条消息:</span> <span>{edits.initialMessage}</span>
+              <span className="text-studio-muted">首条消息:</span> <span>{edits.initialMessage}</span>
             </div>
           )}
         </div>
       )}
       {needsProjectChoice && !editing && (
-        <div className="mt-2 rounded border border-[var(--semantic-warning)] bg-[var(--semantic-warning-surface)] px-2 py-1 text-xs text-cafe-secondary">
+        <div className="mt-2 rounded border border-[var(--semantic-warning)] bg-[var(--semantic-warning-surface)] px-2 py-1 text-xs text-studio-secondary">
           这个子 thread 会进入未分类。点“编辑”选择项目，或直接批准表示保留未分类。
         </div>
       )}
@@ -255,8 +255,8 @@ export function ProposalCard({ block }: ProposalCardProps) {
           />
           <EditField
             label="建议成员 (逗号分隔)"
-            value={edits.preferredCats}
-            onChange={(v) => setEdits((p) => ({ ...p, preferredCats: v }))}
+            value={edits.preferredAgents}
+            onChange={(v) => setEdits((p) => ({ ...p, preferredAgents: v }))}
           />
           <EditField
             label="首条消息"
@@ -275,7 +275,7 @@ export function ProposalCard({ block }: ProposalCardProps) {
               onChange={(e) => setPinOnApprove(e.target.checked)}
               className="rounded border-gray-300 dark:border-gray-600"
             />
-            <CafeIcon name="pin" className="h-3.5 w-3.5 text-cafe-muted" />
+            <StudioIcon name="pin" className="h-3.5 w-3.5 text-studio-muted" />
             置顶新 thread
           </label>
           <div className="flex flex-wrap gap-2">
@@ -300,7 +300,7 @@ export function ProposalCard({ block }: ProposalCardProps) {
       {status === 'approving' && <div className="mt-2 text-xs text-[var(--semantic-info)] ">批准中…</div>}
       {status === 'approved' && (
         <div className="mt-2 flex items-center gap-1 text-xs text-conn-emerald-text">
-          <CafeIcon name="check" className="h-3.5 w-3.5 shrink-0" />
+          <StudioIcon name="check" className="h-3.5 w-3.5 shrink-0" />
           已批准，thread 已创建{' '}
           {resultThreadId ? (
             <button
@@ -318,7 +318,7 @@ export function ProposalCard({ block }: ProposalCardProps) {
       )}
       {status === 'rejected' && (
         <div className="mt-2 flex items-center gap-1 text-xs text-conn-red-text">
-          <CafeIcon name="cross" className="h-3.5 w-3.5 shrink-0" />
+          <StudioIcon name="cross" className="h-3.5 w-3.5 shrink-0" />
           已驳回
         </div>
       )}
@@ -328,9 +328,9 @@ export function ProposalCard({ block }: ProposalCardProps) {
 }
 
 const btnPrimary =
-  'text-xs px-3 py-1 rounded bg-[var(--semantic-info)] hover:opacity-90 text-[var(--cafe-surface)] disabled:opacity-50 transition-colors';
+  'text-xs px-3 py-1 rounded bg-[var(--semantic-info)] hover:opacity-90 text-[var(--studio-surface)] disabled:opacity-50 transition-colors';
 const btnSecondary =
-  'text-xs px-3 py-1 rounded bg-cafe-surface-elevated hover:bg-[var(--console-hover-bg)] dark:hover:bg-gray-700 text-cafe-secondary border border-[var(--console-border-soft)] disabled:opacity-50 transition-colors';
+  'text-xs px-3 py-1 rounded bg-studio-surface-elevated hover:bg-[var(--console-hover-bg)] dark:hover:bg-gray-700 text-studio-secondary border border-[var(--console-border-soft)] disabled:opacity-50 transition-colors';
 const btnDanger =
   'text-xs px-3 py-1 rounded bg-[var(--semantic-critical-surface)] hover:bg-red-200 dark:hover:bg-red-800/50 text-conn-red-text border border-[var(--semantic-critical)] disabled:opacity-50 transition-colors';
 

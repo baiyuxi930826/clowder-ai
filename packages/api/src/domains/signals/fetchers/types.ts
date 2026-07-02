@@ -1,4 +1,4 @@
-import type { SignalSource } from '@cat-cafe/shared';
+import type { SignalSource } from '@agent-studio/shared';
 
 export interface RawArticle {
   readonly url: string;

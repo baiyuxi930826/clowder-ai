@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { parseMultipart } from '../dist/routes/parse-multipart.js';
 
 test('parseMultipart drains file stream before waiting for remaining parts', async () => {
-  const uploadDir = await mkdtemp(join(tmpdir(), 'cat-cafe-parse-multipart-'));
+  const uploadDir = await mkdtemp(join(tmpdir(), 'agent-studio-parse-multipart-'));
   let fileConsumed = false;
   let releaseIterator = false;
 
@@ -19,7 +19,7 @@ test('parseMultipart drains file stream before waiting for remaining parts', asy
       yield {
         type: 'file',
         fieldname: 'images',
-        filename: 'cat.png',
+        filename: 'agent.png',
         mimetype: 'image/png',
         toBuffer: async () => {
           fileConsumed = true;

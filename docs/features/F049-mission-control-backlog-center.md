@@ -17,17 +17,17 @@ created: 2026-03-01
 
 ## Why
 
-operator希望把“想法/任务”的全局调度放进 Cat Café 本体，而不是依赖 IDE 打开 `docs/`：
+operator希望把“想法/任务”的全局调度放进 Agent Studio 本体，而不是依赖 IDE 打开 `docs/`：
 
 - **低摩擦**：随手记录/分拣/派发不该要求打开 VSCode/WebStorm。
-- **跨 thread 协同**：未来可以同时开多个 thread（多组猫猫）并行作战，需要一个全局任务池承载“要做什么”。
+- **跨 thread 协同**：未来可以同时开多个 thread（多组智能体）并行作战，需要一个全局任务池承载“要做什么”。
 - **演进路径**：早期operator指挥更安全；未来模型能力提升后，逐步放开自组织协作（权限棘轮）。
 
 这条线与 F037（Agent Swarm）中的 “Global Backlog → 领取/批准 → 自动开新 Thread” 强绑定。
 
 ## What
 
-在 Cat Café 里新增一个 **Mission Hub / Backlog Center**：
+在 Agent Studio 里新增一个 **Mission Hub / Backlog Center**：
 
 - 作为**全局任务池（Global）**：收纳 “想法/任务/候选 Feature/Tech Debt”；
 - 支持**建议领取 → operator批准 → 自动创建执行 thread（Thread）**；
@@ -110,8 +110,8 @@ F049 的核心操作包含：claim/lease/heartbeat/原子派发/审计。这是�
 
 ## Phase3 Progress（2026-03-02）
 
-- [x] `selfClaimScope=once`：同一 cat 的第二次非幂等自领会被阻断（403）。
-- [x] `selfClaimScope=thread`：当该 cat 在其他 item 上有 active lease 时，阻断新的自领（409）；释放后可继续。
+- [x] `selfClaimScope=once`：同一 agent 的第二次非幂等自领会被阻断（403）。
+- [x] `selfClaimScope=thread`：当该 agent 在其他 item 上有 active lease 时，阻断新的自领（409）；释放后可继续。
 - [x] lease 四条状态迁移（acquire/heartbeat/release/reclaim）升级为 Redis Lua/CAS 原子更新。
 - [x] Mission Hub 显式展示 policy 阻断原因（once 已消费 / thread 活跃冲突）并和 API 语义对齐。
 
@@ -125,7 +125,7 @@ F049 的核心操作包含：claim/lease/heartbeat/原子派发/审计。这是�
 ## Follow-up（post-merge）
 
 - [x] NEW-1（P2）测试 fixture 对齐 `audit.actor` 结构化类型（`{ kind, id }`），避免未来 audit UI 开发时踩坑。
-- [x] NEW-2（P3）`SuggestionDrawer` 的 `catId` 初始值从 `'codex'` 改为 `'' + useEffect`。
+- [x] NEW-2（P3）`SuggestionDrawer` 的 `agentId` 初始值从 `'codex'` 改为 `'' + useEffect`。
 - [x] NEW-3（P3）抽取 `makeUserActor/makeCatActor/makeCreatorActor` 到 shared，去除 store 间重复。
 - [x] NEW-4（P3）拆分 `SuggestionDrawer.tsx`，控制单文件复杂度（200+ 行告警）。
 
@@ -141,4 +141,4 @@ F049 的核心操作包含：claim/lease/heartbeat/原子派发/审计。这是�
 ## Test Evidence
 - `cd packages/api && node --test test/backlog-store.test.js test/backlog-routes.test.js`（含导入刷新用例）
 - `pnpm --dir packages/web test -- src/components/__tests__/mission-control-page.test.ts`
-- `pnpm --filter @cat-cafe/web build`
+- `pnpm --filter @agent-studio/web build`

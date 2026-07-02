@@ -37,16 +37,16 @@ Phase 5 要集成 Hindsight 作为协作记忆系统。在开工前需要拍板 
 
 | 方案 | Bank 结构 | 优点 | 缺点 |
 |------|----------|------|------|
-| A | 单一 `cat-cafe` | 简单 | 所有记忆混在一起 |
-| B | `cat-cafe-shared` + `cat-cafe-{catId}` | 共享 vs 个人分离 | 需要决定什么进哪里 |
-| C | `cat-cafe-{projectPath}` | 项目独立 | 跨项目知识不能共享 |
+| A | 单一 `agent-studio` | 简单 | 所有记忆混在一起 |
+| B | `agent-studio-shared` + `agent-studio-{agentId}` | 共享 vs 个人分离 | 需要决定什么进哪里 |
+| C | `agent-studio-{projectPath}` | 项目独立 | 跨项目知识不能共享 |
 | D | B + C 混合 | 最灵活 | 最复杂 |
 
-Ragdoll推荐 B：共享知识放 `cat-cafe-shared`，个人经验放 `cat-cafe-{catId}`。
+Ragdoll推荐 B：共享知识放 `agent-studio-shared`，个人经验放 `agent-studio-{agentId}`。
 
 ### operator反馈 🐬
 
-> "如果缅因大猫不知道你为什么如此架构他要如何 review 你的代码呢？他可能会猫猫疑惑你这到底是 bug 还是 feature。"
+> "如果缅因大猫不知道你为什么如此架构他要如何 review 你的代码呢？他可能会智能体疑惑你这到底是 bug 还是 feature。"
 
 **核心洞察**：
 1. **"个人经验"不应该隔离** — 架构决策必须共享，否则其他猫无法理解 why
@@ -56,15 +56,15 @@ Ragdoll推荐 B：共享知识放 `cat-cafe-shared`，个人经验放 `cat-cafe-
 ### 最终决策
 
 **Bank 结构**:
-- `cat-cafe-shared`: 所有项目知识、决策记录、协作规则（三猫都能读写）
-- 暂不做 `cat-cafe-{catId}` — 避免知识孤岛
+- `agent-studio-shared`: 所有项目知识、决策记录、协作规则（三猫都能读写）
+- 暂不做 `agent-studio-{agentId}` — 避免知识孤岛
 
 ### 补充决策：单一 Bank 下的“可过滤”约定 ✅
 
 既然不做个人 bank，那么“避免混在一起”的能力必须由 **tags/metadata 约定**来承担，否则 Recall/Reflect 很容易跨项目/跨阶段串味。
 
-**决策**：写入 `cat-cafe-shared` 的每条 `MemoryItem`（或每个文档的 items）必须满足：
-- 至少 1 个 `project:*` tag（Cat Café 固定为 `project:cat-cafe`）
+**决策**：写入 `agent-studio-shared` 的每条 `MemoryItem`（或每个文档的 items）必须满足：
+- 至少 1 个 `project:*` tag（Agent Studio 固定为 `project:agent-studio`）
 - 至少 1 个 `kind:*` tag（例如：`kind:decision` / `kind:phase` / `kind:discussion` / `kind:backlog`）
 - `metadata` 至少包含：
   - `anchor`：稳定证据锚点（例如 `docs/decisions/005-hindsight-integration-decisions.md` 或 `commit:<sha>`）
@@ -76,7 +76,7 @@ Ragdoll推荐 B：共享知识放 `cat-cafe-shared`，个人经验放 `cat-cafe-
 **记忆层次**:
 ```
 ┌─────────────────────────────────────────────────────────┐
-│ Hindsight (cat-cafe-shared)                             │
+│ Hindsight (agent-studio-shared)                             │
 │ - 决策记录 (docs/decisions/)                            │
 │ - 阶段计划 (docs/phases/ 归档后的)                       │
 │ - 协作规则、架构知识                                     │
@@ -97,7 +97,7 @@ Ragdoll推荐 B：共享知识放 `cat-cafe-shared`，个人经验放 `cat-cafe-
 ┌─────────────────────────────────────────────────────────┐
 │ Redis (MessageStore)                                     │
 │ - 当前 thread 完整消息                                   │
-│ - 猫猫压缩后可回溯                                       │
+│ - 智能体压缩后可回溯                                       │
 └─────────────────────────────────────────────────────────┘
                          ▲
                          │ 索引/摘要
@@ -110,13 +110,13 @@ Ragdoll推荐 B：共享知识放 `cat-cafe-shared`，个人经验放 `cat-cafe-
 ```
 
 **MCP 封装约束**:
-- Cat Café 的 MCP 工具**只暴露 `cat-cafe-*` 开头的 bank**
-- 不让猫猫看到其他项目的 bank（如 `routing-shared`, `mission-control-hub` 等）
-- 原因：避免浪费猫猫上下文，聚焦当前项目
+- Agent Studio 的 MCP 工具**只暴露 `agent-studio-*` 开头的 bank**
+- 不让智能体看到其他项目的 bank（如 `routing-shared`, `mission-control-hub` 等）
+- 原因：避免浪费智能体上下文，聚焦当前项目
 
 **待办**:
 - [ ] 调研/确认 Hindsight 的 memory types（world/observation/experience/opinion…）与我们导入文档的映射策略
-- [ ] MCP 封装时过滤 bank 列表（只返回 `cat-cafe-*`）
+- [ ] MCP 封装时过滤 bank 列表（只返回 `agent-studio-*`）
 
 ---
 
@@ -132,18 +132,18 @@ Ragdoll推荐 B：共享知识放 `cat-cafe-shared`，个人经验放 `cat-cafe-
 
 ### operator反馈 🐬
 
-> "F3-lite 像快速的短期记忆。猫猫压缩后丢失完整记忆，但有摘要。用摘要去 F3-lite 找，找不到就去 thread log 找。"
+> "F3-lite 像快速的短期记忆。智能体压缩后丢失完整记忆，但有摘要。用摘要去 F3-lite 找，找不到就去 thread log 找。"
 
 ### 最终决策: 方案 B（分层）
 
 **F3-lite 定位**:
 - 短期记忆 / 摘要索引
-- 猫猫压缩上下文后，留下的"指针"
+- 智能体压缩上下文后，留下的"指针"
 - 例如：`/remember api-design 见 thread log 2026-02-08 的讨论`
 
 **检索链路**:
 ```
-猫猫需要回忆
+智能体需要回忆
     │
     ▼
 F3-lite (摘要索引)
@@ -163,7 +163,7 @@ Hindsight Recall (语义检索)
 
 | 方案 | 描述 |
 |------|------|
-| A | Cat Café 调用层实现（Redis 存状态） |
+| A | Agent Studio 调用层实现（Redis 存状态） |
 | B | 用 Hindsight 的 metadata/tags 存状态 |
 | C | 不做门禁，全部写入即生效 |
 
@@ -171,7 +171,7 @@ Hindsight Recall (语义检索)
 
 > "可以注意做好优雅的实现，别丢东西 🤣 什么优雅停机之类的保障都搞上"
 
-### 最终决策: 方案 A（Cat Café 调用层）
+### 最终决策: 方案 A（Agent Studio 调用层）
 
 **实现要点**:
 - Redis 存状态机 (draft → pending_review → published)
@@ -181,7 +181,7 @@ Hindsight Recall (语义检索)
 ### 补充决策：安全边界与降级策略 ✅
 
 **安全边界**
-- Hindsight 当前为本地开发环境（无认证）。Cat Café 集成时应 **只允许服务端调用** Hindsight（避免浏览器直连 `localhost:8888`，也避免把无认证服务暴露到前端）。
+- Hindsight 当前为本地开发环境（无认证）。Agent Studio 集成时应 **只允许服务端调用** Hindsight（避免浏览器直连 `localhost:8888`，也避免把无认证服务暴露到前端）。
 
 **降级策略**
 - Hindsight 不可用时：检索链路降级为 `docs/` 文件搜索（grep/简单倒排），并在 UI 明确提示“已降级/结果可能不完整”。
@@ -199,7 +199,7 @@ Hindsight Recall (语义检索)
 | B | 用 grep/glob 文件搜索 |
 | C | 混合：先 grep 找候选，再用 LLM 排序 |
 
-Ragdoll推荐 A，创建 `cat-cafe-evidence` bank。
+Ragdoll推荐 A，创建 `agent-studio-evidence` bank。
 
 ### operator反馈 🐬
 
@@ -210,7 +210,7 @@ Ragdoll推荐 A，创建 `cat-cafe-evidence` bank。
 ### 最终决策: 方案 A（Hindsight Recall）
 
 **调整**:
-- 不单独建 `cat-cafe-evidence` bank，直接用 `cat-cafe-shared`
+- 不单独建 `agent-studio-evidence` bank，直接用 `agent-studio-shared`
 - **两只猫需要调研**: Hindsight 的 memory types 如何利用
 
 **导入策略**:
@@ -234,13 +234,13 @@ Ragdoll推荐 A，创建 `cat-cafe-evidence` bank。
 
 ### operator反馈 🐬
 
-> "优先让猫猫和人自己主动调用，比如猫猫通过 MCP，人通过 slash magic word"
+> "优先让智能体和人自己主动调用，比如智能体通过 MCP，人通过 slash magic word"
 
 ### 最终决策: 手动优先
 
 **实现**:
 - 用户: `/reflect [query]` slash command
-- 猫猫: `cat_cafe_reflect` MCP callback
+- 智能体: `agent_studio_reflect` MCP callback
 - 后续可加定时/自动
 
 ---
@@ -261,16 +261,16 @@ Ragdoll推荐 B（卡片）。
 
 > "我同意你的方式，但是放的位置可能都是在右边？参考 Claude Code 的 cowork 截图。"
 >
-> "我们现在的 tool_use 和 error 事件现在是被丢弃的 → 这个必须之后展示！可观测性很重要，不然等了几分钟前端只有猫猫在思考，感受太差了。"
+> "我们现在的 tool_use 和 error 事件现在是被丢弃的 → 这个必须之后展示！可观测性很重要，不然等了几分钟前端只有智能体在思考，感受太差了。"
 >
-> "这估计就是你这只猫猫写的 bug（还是 feature？🤣 这里就说明了问题 2 —— 你的架构决策如果只是你的记忆，operator都无法判断到底为什么了！）"
+> "这估计就是你这只智能体写的 bug（还是 feature？🤣 这里就说明了问题 2 —— 你的架构决策如果只是你的记忆，operator都无法判断到底为什么了！）"
 
 ### 最终决策: 卡片组件 + 右侧面板 + 可观测性修复
 
 **布局参考**: Claude Code cowork 截图 (`reference-pictures/`)
 
 **必须修复的 bug/feature**:
-- `tool_use` 事件当前被丢弃 → 必须展示（猫猫在调用什么工具）
+- `tool_use` 事件当前被丢弃 → 必须展示（智能体在调用什么工具）
 - `error` 事件当前被丢弃 → 必须展示
 - 这是可观测性问题，也是 UX 问题
 
@@ -297,7 +297,7 @@ Ragdoll推荐 B（卡片）。
 
 - 观察到的 fact types（至少包含）：`world`、`observation`、`experience`、`opinion`
 - 示例（`dare-framework`）：`total_nodes=377`；`world=271`、`observation=87`、`experience=8`、`opinion=11`
-- 说明：这只是现有 bank 的快照；`cat-cafe-shared` 的写入策略仍应以 **tags/metadata 约定**为主，避免单一 bank 串味。
+- 说明：这只是现有 bank 的快照；`agent-studio-shared` 的写入策略仍应以 **tags/metadata 约定**为主，避免单一 bank 串味。
 
 ---
 
@@ -312,7 +312,7 @@ Ragdoll推荐 B（卡片）。
 
 ### 现场快照（2026-02-13）
 
-- `cat-cafe-shared` 当前呈现为 `opinion-only`（`nodes_by_fact_type={"opinion":27}`）
+- `agent-studio-shared` 当前呈现为 `opinion-only`（`nodes_by_fact_type={"opinion":27}`）
 - `tags` 为空（`total=0`）
 
 ### 回流要点（待讨论）
@@ -407,7 +407,7 @@ Ragdoll推荐 B（卡片）。
 **决策**：P0 prompt 约束 + 审计观测；P1 根据 evidence_hit_rate 评估 callback 强制
 
 - P0：更新 CLAUDE.md / AGENTS.md，加规则"回答决策类问题前先 Recall"
-- P0：审计日志记录猫猫是否在回答前调了 recall
+- P0：审计日志记录智能体是否在回答前调了 recall
 - P1 判断标准：2 周后 evidence_hit_rate > 80% → 不需要 callback；< 50% → 升级到 callback
 
 **否决理由**：
@@ -438,9 +438,9 @@ Ragdoll推荐 B（卡片）。
 ### 已完成（P0）
 
 1. 导入契约 + 导入器 + CLI 落地
-   - 入口：`pnpm --filter @cat-cafe/api hindsight:import:p0 -- --all`
+   - 入口：`pnpm --filter @agent-studio/api hindsight:import:p0 -- --all`
 2. 默认 evidence 检索收紧
-   - 默认 tags：`project:cat-cafe` + `origin:git`
+   - 默认 tags：`project:agent-studio` + `origin:git`
    - 默认 tagsMatch：`all_strict`（由 runtime config 管理）
 3. 可观测三件套落地
    - 脚本：`scripts/hindsight/p0-health-check.sh`
@@ -448,7 +448,7 @@ Ragdoll推荐 B（卡片）。
 
 ### 2026-02-13 验收快照
 
-- `pnpm --filter @cat-cafe/api test`：`984 pass / 0 fail / 1 skip`
+- `pnpm --filter @agent-studio/api test`：`984 pass / 0 fail / 1 skip`
 - `bash scripts/hindsight/p0-health-check.sh`：PASS
   - `stats.total_nodes=66`
   - `tags.total=23`
@@ -485,7 +485,7 @@ Ragdoll推荐 B（卡片）。
 3. `docs/decisions/003-project-thread-architecture.md`
 4. `docs/decisions/007-cascade-delete-semantics.md`
 5. `docs/decisions/008-conversation-mutability-and-invocation-lifecycle.md`
-6. `docs/decisions/009-cat-cafe-skills-distribution.md`
+6. `docs/decisions/009-agent-studio-skills-distribution.md`
 
 ### 验收命令
 
@@ -496,7 +496,7 @@ for f in \
   docs/decisions/003-project-thread-architecture.md \
   docs/decisions/007-cascade-delete-semantics.md \
   docs/decisions/008-conversation-mutability-and-invocation-lifecycle.md \
-  docs/decisions/009-cat-cafe-skills-distribution.md; do
+  docs/decisions/009-agent-studio-skills-distribution.md; do
   rg -q "^## 否决理由（P0\.5 回填）$" "$f" || { echo "MISSING: $f"; exit 1; }
 done
 ```
@@ -520,7 +520,7 @@ done
 > 触发条件：本次合入包含可导入源变更（ADR / `CLAUDE.md` / `AGENTS.md` / `docs/public-lessons.md`）。
 
 ```bash
-pnpm --filter @cat-cafe/api hindsight:import:p0 -- --all
+pnpm --filter @agent-studio/api hindsight:import:p0 -- --all
 bash scripts/hindsight/p0-health-check.sh
 ```
 
@@ -529,7 +529,7 @@ bash scripts/hindsight/p0-health-check.sh
 
 ### 2026-02-14 收口执行结果（main）
 
-- 导入：`pnpm --filter @cat-cafe/api hindsight:import:p0 -- --all`
+- 导入：`pnpm --filter @agent-studio/api hindsight:import:p0 -- --all`
   - 结果：`sources=10 chunks=111 dryRun=false`
 - 健康检查：`bash scripts/hindsight/p0-health-check.sh`
   - 结果：`PASS stats.total_nodes=112 total_documents=30`

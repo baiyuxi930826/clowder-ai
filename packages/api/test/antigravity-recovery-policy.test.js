@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { decideAntigravityRecovery } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-recovery-policy.js';
+import { decideAntigravityRecovery } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-recovery-policy.js';
 
 const emptyJournalSummary = {
   entries: [],
@@ -25,7 +25,7 @@ const completedJournalSummary = {
   entries: [
     {
       threadId: 'thread-1',
-      catId: 'antig-opus',
+      agentId: 'antig-opus',
       cascadeId: 'cascade-1',
       stepIndex: 7,
       stepType: 'CORTEX_STEP_TYPE_CODE_ACTION',

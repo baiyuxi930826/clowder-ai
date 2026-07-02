@@ -1,4 +1,4 @@
-import type { CapabilityEntry } from '@cat-cafe/shared';
+import type { CapabilityEntry } from '@agent-studio/shared';
 
 interface RevokeResult {
   entry: CapabilityEntry;
@@ -8,8 +8,8 @@ interface RevokeResult {
 }
 
 export function revokeCapability(entry: CapabilityEntry, revoker: string): RevokeResult {
-  if (entry.source === 'cat-cafe') {
-    throw new Error(`cannot revoke cat-cafe source capability: ${entry.id}`);
+  if (entry.source === 'agent-studio') {
+    throw new Error(`cannot revoke agent-studio source capability: ${entry.id}`);
   }
 
   return {

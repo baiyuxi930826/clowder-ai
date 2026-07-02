@@ -7,8 +7,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { AutoSummarizer } = await import('../dist/domains/cats/services/orchestration/AutoSummarizer.js');
-const { SummaryStore } = await import('../dist/domains/cats/services/stores/ports/SummaryStore.js');
+const { AutoSummarizer } = await import('../dist/domains/agents/services/orchestration/AutoSummarizer.js');
+const { SummaryStore } = await import('../dist/domains/agents/services/stores/ports/SummaryStore.js');
 
 /**
  * Minimal in-memory message store stub for testing.
@@ -20,19 +20,19 @@ function createMockMessageStore(messages = []) {
   };
 }
 
-function makeCatMessage(content, catId = 'opus', timestamp = Date.now()) {
-  return { id: `msg-${timestamp}`, content, catId, timestamp, userId: 'user-1', threadId: 'thread-1', mentions: [] };
+function makeAgentMessage(content, agentId = 'opus', timestamp = Date.now()) {
+  return { id: `msg-${timestamp}`, content, agentId, timestamp, userId: 'user-1', threadId: 'thread-1', mentions: [] };
 }
 
 describe('AutoSummarizer', () => {
   describe('P1-A: createdBy attribution', () => {
-    it('auto-summary createdBy should be "system", never a cat ID', async () => {
+    it('auto-summary createdBy should be "system", never a agent ID', async () => {
       const now = Date.now();
       // Generate 25 messages with conclusion-like content
       const messages = [];
       for (let i = 0; i < 25; i++) {
         messages.push(
-          makeCatMessage(
+          makeAgentMessage(
             i === 20 ? '我们决定采用 CLI 子进程模式来实现 agent 调用' : `这是第 ${i} 条测试消息，内容需要超过20个字符`,
             'opus',
             now + i * 1000,
@@ -61,7 +61,7 @@ describe('AutoSummarizer', () => {
       const oldMessages = [];
       for (let i = 0; i < 25; i++) {
         oldMessages.push(
-          makeCatMessage(
+          makeAgentMessage(
             i === 0 ? '讨论旧话题：我们确定要使用 Redis 作为持久化层' : `旧话题消息 ${i}，内容需要超过二十个字符`,
             'codex',
             oldTimestamp + i * 1000,
@@ -85,7 +85,7 @@ describe('AutoSummarizer', () => {
       const allMessages = [...oldMessages];
       for (let i = 0; i < 25; i++) {
         allMessages.push(
-          makeCatMessage(
+          makeAgentMessage(
             i === 0 ? '新话题：我们选择 Fastify 作为 HTTP 框架' : `新话题消息 ${i}，内容也需要超过二十个字符`,
             'opus',
             now + i * 1000,
@@ -111,7 +111,7 @@ describe('AutoSummarizer', () => {
     it('returns null when fewer than 20 messages', async () => {
       const messages = [];
       for (let i = 0; i < 15; i++) {
-        messages.push(makeCatMessage(`消息 ${i} 内容需要超过二十个字符`, 'opus', Date.now() + i * 1000));
+        messages.push(makeAgentMessage(`消息 ${i} 内容需要超过二十个字符`, 'opus', Date.now() + i * 1000));
       }
 
       const summarizer = new AutoSummarizer({

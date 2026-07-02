@@ -2,13 +2,13 @@
  * Registry exports
  */
 
-export type { CatRegistryEntry } from './CatRegistry.js';
+export type { AgentRegistryEntry } from './AgentRegistry.js';
 export {
-  assertKnownCatId,
-  CatRegistry,
-  catRegistry,
-} from './CatRegistry.js';
+  assertKnownAgentId,
+  AgentRegistry,
+  agentRegistry,
+} from './AgentRegistry.js';
 
-export { catIdSchema } from './cat-id-schema.js';
+export { agentIdSchema } from './agent-id-schema.js';
 
-export { type NormalizeCatResult, normalizeCatId } from './normalize-cat-id.js';
+export { type NormalizeAgentResult, normalizeAgentId } from './normalize-agent-id.js';

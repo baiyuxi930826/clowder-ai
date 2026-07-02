@@ -11,12 +11,12 @@
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { IBriefingConfigStore } from '../domains/cats/services/duty-briefing/BriefingConfigStore.js';
-import { deliverBriefingCard, hasBriefingToday } from '../domains/cats/services/duty-briefing/briefing-delivery.js';
-import type { CollectDutyBriefingDeps } from '../domains/cats/services/duty-briefing/collectDutyBriefingInput.js';
-import { generateAndDeliverBriefing } from '../domains/cats/services/duty-briefing/generateAndDeliverBriefing.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IBriefingConfigStore } from '../domains/agents/services/duty-briefing/BriefingConfigStore.js';
+import { deliverBriefingCard, hasBriefingToday } from '../domains/agents/services/duty-briefing/briefing-delivery.js';
+import type { CollectDutyBriefingDeps } from '../domains/agents/services/duty-briefing/collectDutyBriefingInput.js';
+import { generateAndDeliverBriefing } from '../domains/agents/services/duty-briefing/generateAndDeliverBriefing.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { requirePrivilegedRouteOwner } from '../utils/privileged-route-guard.js';
 
 export interface DutyBriefingRoutesOptions {

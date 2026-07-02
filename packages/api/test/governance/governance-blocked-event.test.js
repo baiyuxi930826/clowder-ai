@@ -6,22 +6,22 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { checkGovernancePreflight } from '../../dist/config/governance/governance-preflight.js';
 
 describe('F070: governance_blocked event contract', () => {
-  let catCafeRoot;
+  let agentStudioRoot;
   let externalProject;
 
   beforeEach(async () => {
-    catCafeRoot = await mkdtemp(join(tmpdir(), 'cat-cafe-root-'));
+    agentStudioRoot = await mkdtemp(join(tmpdir(), 'agent-studio-root-'));
     externalProject = await mkdtemp(join(tmpdir(), 'external-project-'));
-    await mkdir(join(catCafeRoot, 'cat-cafe-skills'), { recursive: true });
+    await mkdir(join(agentStudioRoot, 'agent-studio-skills'), { recursive: true });
   });
 
   afterEach(async () => {
-    await rm(catCafeRoot, { recursive: true, force: true });
+    await rm(agentStudioRoot, { recursive: true, force: true });
     await rm(externalProject, { recursive: true, force: true });
   });
 
   it('governance_blocked payload has required fields for frontend card', async () => {
-    const preflight = await checkGovernancePreflight(externalProject, catCafeRoot);
+    const preflight = await checkGovernancePreflight(externalProject, agentStudioRoot);
     assert.equal(preflight.ready, false);
 
     const reasonKind = preflight.needsBootstrap
@@ -48,7 +48,7 @@ describe('F070: governance_blocked event contract', () => {
   });
 
   it('reasonKind maps correctly for unregistered project', async () => {
-    const preflight = await checkGovernancePreflight(externalProject, catCafeRoot);
+    const preflight = await checkGovernancePreflight(externalProject, agentStudioRoot);
     const reasonKind = preflight.needsBootstrap
       ? 'needs_bootstrap'
       : preflight.needsConfirmation
@@ -61,7 +61,7 @@ describe('F070: governance_blocked event contract', () => {
   it('done event with errorCode is valid for retry flow', () => {
     const doneEvent = {
       type: 'done',
-      catId: 'opus',
+      agentId: 'opus',
       isFinal: true,
       errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED',
       timestamp: Date.now(),
@@ -75,8 +75,8 @@ describe('F070: governance_blocked event contract', () => {
   it('errorCode on done signals routes to mark invocation as failed', () => {
     let governanceErrorCode;
     const messages = [
-      { type: 'system_info', catId: 'opus', content: '{}', timestamp: Date.now() },
-      { type: 'done', catId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
+      { type: 'system_info', agentId: 'opus', content: '{}', timestamp: Date.now() },
+      { type: 'done', agentId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
     ];
 
     for (const msg of messages) {
@@ -90,8 +90,8 @@ describe('F070: governance_blocked event contract', () => {
     assert.equal(finalStatus, 'failed');
   });
 
-  it('multi-cat dispatch deduplicates governance_blocked by projectPath', async () => {
-    const preflight = await checkGovernancePreflight(externalProject, catCafeRoot);
+  it('multi-agent dispatch deduplicates governance_blocked by projectPath', async () => {
+    const preflight = await checkGovernancePreflight(externalProject, agentStudioRoot);
     assert.equal(preflight.ready, false);
 
     const cat1Payload = {
@@ -139,8 +139,8 @@ describe('F070: governance_blocked event contract', () => {
 
   it('errorCode on done signals both messages.ts and invocations.ts to mark failed', () => {
     const messages = [
-      { type: 'system_info', catId: 'opus', content: '{}', timestamp: Date.now() },
-      { type: 'done', catId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
+      { type: 'system_info', agentId: 'opus', content: '{}', timestamp: Date.now() },
+      { type: 'done', agentId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
     ];
 
     let messagesPathErrorCode;
@@ -162,8 +162,8 @@ describe('F070: governance_blocked event contract', () => {
 
   it('errorCode capture works for all 4 routeExecution consumers', () => {
     const messages = [
-      { type: 'text', catId: 'opus', content: 'hello', timestamp: Date.now() },
-      { type: 'done', catId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
+      { type: 'text', agentId: 'opus', content: 'hello', timestamp: Date.now() },
+      { type: 'done', agentId: 'opus', isFinal: true, errorCode: 'GOVERNANCE_BOOTSTRAP_REQUIRED', timestamp: Date.now() },
     ];
 
     const consumers = ['messages.ts', 'invocations.ts', 'callback-a2a-trigger.ts', 'callback-multi-mention-routes.ts'];

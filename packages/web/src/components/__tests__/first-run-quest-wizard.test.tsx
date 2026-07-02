@@ -11,12 +11,12 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
     isLoading: false,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
     refresh: () => Promise.resolve([]),
   }),
 }));
@@ -61,12 +61,12 @@ describe('FirstRunQuestWizard', () => {
 
   it('renders template step on open and loads templates', async () => {
     mockApiFetch.mockImplementation(async (url) => {
-      if (typeof url === 'string' && url.includes('/api/cat-templates')) {
+      if (typeof url === 'string' && url.includes('/api/agent-templates')) {
         return jsonResponse({
           templates: [
             {
               id: 'opus',
-              name: '布偶猫',
+              name: 'Lead Architect',
               nickname: '宪宪',
               avatar: '/avatars/opus.png',
               color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
@@ -86,7 +86,7 @@ describe('FirstRunQuestWizard', () => {
 
     // FirstRunQuestWizard uses createPortal to document.body
     expect(document.body.textContent).toContain('选择角色模板');
-    expect(document.body.textContent).toContain('布偶猫');
+    expect(document.body.textContent).toContain('Lead Architect');
     expect(document.body.textContent).toContain('宪宪');
   });
 
@@ -128,16 +128,16 @@ describe('FirstRunQuestWizard', () => {
     expect(document.body.textContent).toContain('暂无可用角色模板');
   });
 
-  it('sends clientId (not client) in POST /api/cats payload', async () => {
+  it('sends clientId (not client) in POST /api/agents payload', async () => {
     let catsPayload: Record<string, unknown> | null = null;
 
     mockApiFetch.mockImplementation(async (url: string, init?: RequestInit) => {
-      if (url.includes('/api/cat-templates')) {
+      if (url.includes('/api/agent-templates')) {
         return jsonResponse({
           templates: [
             {
-              id: 'ragdoll',
-              name: '布偶猫',
+              id: 'lead-architect',
+              name: 'Lead Architect',
               nickname: '宪宪',
               avatar: '/avatars/opus.png',
               color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
@@ -182,9 +182,9 @@ describe('FirstRunQuestWizard', () => {
       if (url.includes('/api/first-run/connectivity-test')) {
         return jsonResponse({ ok: true, message: '连接成功' });
       }
-      if (url === '/api/cats' && init?.method === 'POST') {
+      if (url === '/api/agents' && init?.method === 'POST') {
         catsPayload = JSON.parse(String(init.body)) as Record<string, unknown>;
-        return jsonResponse({ cat: { id: 'ragdoll-test', displayName: '布偶猫' } });
+        return jsonResponse({ agent: { id: 'lead-architect-test', displayName: 'Lead Architect' } });
       }
       if (url === '/api/threads' && init?.method === 'POST') {
         return jsonResponse({ id: 'thread-test-123' });
@@ -203,7 +203,7 @@ describe('FirstRunQuestWizard', () => {
     // Step 1: select template
     // FirstRunQuestWizard uses createPortal to document.body
     const templateButton = Array.from(document.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('布偶猫'),
+      b.textContent?.includes('Lead Architect'),
     );
     expect(templateButton).toBeTruthy();
     await act(async () => {
@@ -231,7 +231,7 @@ describe('FirstRunQuestWizard', () => {
 
     // Click create button
     const createButton = Array.from(document.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('创建猫猫'),
+      b.textContent?.includes('创建开发角色'),
     );
     if (createButton && !createButton.disabled) {
       await act(async () => {
@@ -240,7 +240,7 @@ describe('FirstRunQuestWizard', () => {
       await flushEffects();
     }
 
-    // Assert: POST /api/cats must use clientId, not client
+    // Assert: POST /api/agents must use clientId, not client
     expect(catsPayload).not.toBeNull();
     expect(catsPayload!.clientId).toBe('anthropic');
     expect(catsPayload!.client).toBeUndefined();

@@ -31,7 +31,7 @@ const LIFECYCLE_BADGES: Record<string, RuntimeLifecycleBadge> = {
   sealed: {
     label: '已封存',
     tone: 'sealed',
-    className: 'bg-cafe-surface-elevated text-cafe-secondary',
+    className: 'bg-studio-surface-elevated text-studio-secondary',
   },
 };
 
@@ -53,7 +53,7 @@ export function formatLifecycleBadge(lifecycle: ExternalRuntimeSessionLifecycle)
     LIFECYCLE_BADGES[lifecycle.state] ?? {
       label: lifecycle.state,
       tone: 'neutral',
-      className: 'bg-cafe-surface-elevated text-cafe-muted',
+      className: 'bg-studio-surface-elevated text-studio-muted',
     }
   );
 }
@@ -68,7 +68,7 @@ export function formatBindingLabel(binding: ExternalRuntimeSessionBinding): stri
   return 'Thread 绑定';
 }
 
-// F211-REG1: surface tells the user how the session was created — a Cat-Cafe @mention
+// F211-REG1: surface tells the user how the session was created — a Agent-Studio @mention
 // dispatch vs a direct IDE conversation. Both are now listed in the runtime panel.
 export interface RuntimeSurfaceBadge {
   label: string;
@@ -76,11 +76,11 @@ export interface RuntimeSurfaceBadge {
 }
 
 export function formatSurfaceBadge(surface: string | undefined): RuntimeSurfaceBadge | null {
-  if (surface === 'cat-cafe-dispatch') {
-    return { label: 'Café 派发', className: 'bg-conn-blue-bg text-conn-blue-text' };
+  if (surface === 'agent-studio-dispatch') {
+    return { label: 'Agent 派发', className: 'bg-conn-blue-bg text-conn-blue-text' };
   }
   if (surface === 'ide-direct') {
-    return { label: 'IDE 直连', className: 'bg-cafe-surface-elevated text-cafe-secondary' };
+    return { label: 'IDE 直连', className: 'bg-studio-surface-elevated text-studio-secondary' };
   }
   return null;
 }
@@ -88,7 +88,7 @@ export function formatSurfaceBadge(surface: string | undefined): RuntimeSurfaceB
 export function formatRuntimeSessionTitle(session: ExternalRuntimeSessionListItem): string {
   const title = session.title?.trim();
   if (title) return title;
-  return `${session.catId} · ${session.model ?? shortRuntimeId(session.runtimeSessionId)}`;
+  return `${session.agentId} · ${session.model ?? shortRuntimeId(session.runtimeSessionId)}`;
 }
 
 export function shortRuntimeId(id: string): string {

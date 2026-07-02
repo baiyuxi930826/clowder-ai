@@ -16,7 +16,7 @@ Map delta: routeSerial 从 2302 行单函数拆为决策层(纯函数) + 执行�
 
 ## Why
 
-routeSerial 是 Cat Cafe 的核心路由引擎——所有 A2A 串行调度、mention 路由、callback、F215 relay 都经过这个函数。当前状态：
+routeSerial 是 Agent Studio 的核心路由引擎——所有 A2A 串行调度、mention 路由、callback、F215 relay 都经过这个函数。当前状态：
 
 - **2302 行单函数**，cognitive complexity 255（biome noExcessiveCognitiveComplexity 报 warning 但被豁免）
 - **5 套并行路由路径**（inline mention / deferred mention / callback A2A / F215 malformed relay / executed-relay dedup）共享同一个可变 `worklist`
@@ -32,7 +32,7 @@ routeSerial 是 Cat Cafe 的核心路由引擎——所有 A2A 串行调度、me
 把 routeSerial 的 for-await 循环中的每个路由决策（mention / relay / deferred / callback）抽成独立函数，各自返回"worklist 扩展清单"而非直接 mutate worklist。
 
 **Before**: 5 处 `worklist.push(...)` 散落在 for-await 循环的不同分支里
-**After**: `resolveNextCats(signal, context) → CatId[]`，for-await 循环只负责 `worklist.push(...resolved)`
+**After**: `resolveNextCats(signal, context) → AgentId[]`，for-await 循环只负责 `worklist.push(...resolved)`
 
 ### Phase B: 决策/执行分离
 
@@ -81,7 +81,7 @@ routeSerial 是 Cat Cafe 的核心路由引擎——所有 A2A 串行调度、me
 > **不是已完成**——下面三条不作为 F216 close 验收目标，剩余风险（routeSerial 本体仍多处 push/可变状态）
 > 转入 routeSerial complexity 技术债（见 AC-B2 备注）。
 - [~] AC-A1: ~~每个路由决策点提取为独立函数~~ → superseded（决策抽成单个 `resolveRoutingDecisions` 纯函数，非"每点独立函数"）
-- [~] AC-A2: ~~worklist.push 只出现在一处~~ → superseded（执行层逐 cat apply，push 未收敛到单点；转技术债）
+- [~] AC-A2: ~~worklist.push 只出现在一处~~ → superseded（执行层逐 agent apply，push 未收敛到单点；转技术债）
 - [~] AC-A3: ~~F215 16 测试 + 全量 route 测试零回归~~ → 由 Phase B/D 的零回归验证覆盖（330 + alpha 22/22 全绿）
 
 ### Phase B
@@ -91,7 +91,7 @@ routeSerial 是 Cat Cafe 的核心路由引擎——所有 A2A 串行调度、me
 
 > **PR #1987（c0–c1.3）已合入 main（squash `32f88814e`，2026-05-31）**。Maine Coon GPT-5.5 跨族 review 两轮（R1 三个 P1 全修 red→green：caller-scope 生产 lookup 漏接 / multi-target streak 陈旧快照 / pnpm check import-sort；R2 Findings: none 放行）+ 云端 codex review（1 个 P2 docs frontmatter，已修）。
 > **本 PR 落地**：c0 caller-scope（`findInFlightAgentEntry` 第 3 参）+ c1.1 `peekStreakOnPush` 纯读预判 + c1.2 `resolveRoutingDecisions` 纯决策函数 + c1.3 inline-mention 接线（副作用留执行层）。
-> **PR #1991（c2）已合入 main（squash `d3966c85d`，2026-05-31）**：queue-pending（deferred）A2A 路径接入 `resolveRoutingDecisions`（逐 cat resolve+apply，非 batch，避免 P1-2 stale-streak），三条路径（inline/relay/queue-pending）统一决策层。Maine Coon跨族 review 三轮（R1 3 P1：followup-tails subject / defer_queue 未计 depth / P2 fix 漏提交；R2-3 Findings: none 放行）+ 云端 codex review（0 findings）。
+> **PR #1991（c2）已合入 main（squash `d3966c85d`，2026-05-31）**：queue-pending（deferred）A2A 路径接入 `resolveRoutingDecisions`（逐 agent resolve+apply，非 batch，避免 P1-2 stale-streak），三条路径（inline/relay/queue-pending）统一决策层。Maine Coon跨族 review 三轮（R1 3 P1：followup-tails subject / defer_queue 未计 depth / P2 fix 漏提交；R2-3 Findings: none 放行）+ 云端 codex review（0 findings）。
 > **剩余**：c3（supersede 执行层 = Phase D processing 主场景 — operator报的"at 两次同猫，第一条已 processing 时 abort 重启"那个 bug 的主场景）。
 
 ### Phase C（conditional）
@@ -112,7 +112,7 @@ routeSerial 是 Cat Cafe 的核心路由引擎——所有 A2A 串行调度、me
 
 - [x] AC-D1: processing 中的 target 收到同 turn follow-up → abort 正在跑的 + 用 follow-up（last-wins）重启，不重跑被 supersede 的第一条（PR #1997）
 - [x] AC-D2: abort+restart 不引入 `processingSlots` mutex race（复用 force-send 的 cancelInvocation+clearPause+releaseSlot 已验证模式 + tombstone guard）（PR #1997）
-- [x] AC-D3: 真实 runtime 验证——猫连发两条矛盾 handoff 给同一只猫，目标猫只执行最终意图，不先跑错第一步（正式 alpha 验收 PASS：`pnpm alpha:start` 隔离环境，a2a-coalesce 22/22 + process-liveness 15/15）
+- [x] AC-D3: 真实 runtime 验证——猫连发两条矛盾 handoff 给同一只猫，目标智能体只执行最终意图，不先跑错第一步（正式 alpha 验收 PASS：`pnpm alpha:start` 隔离环境，a2a-coalesce 22/22 + process-liveness 15/15）
 - [x] AC-D4: queued-merge（已交付）零回归——22 个 a2a-coalesce + 85 queue-processor 测试全绿（PR #1997）
 
 #### Review nits 收口（PR #1971 已交付后的 reviewer 建议，归 Phase D 一并清理）

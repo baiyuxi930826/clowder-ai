@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
-import type { ArtifactJobState, ArtifactKind } from '@cat-cafe/shared';
-import { SignalArticleStatusSchema } from '@cat-cafe/shared';
+import type { ArtifactJobState, ArtifactKind } from '@agent-studio/shared';
+import { SignalArticleStatusSchema } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveSignalPaths } from '../domains/signals/config/sources-loader.js';
 import { SignalArticleQueryService } from '../domains/signals/services/article-query-service.js';
 import { readInboxRecords } from '../domains/signals/services/inbox-records.js';

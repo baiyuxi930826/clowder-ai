@@ -24,7 +24,7 @@ describe('F200 Phase D — task_trajectories schema V22', () => {
     assert.ok(colNames.includes('trajectory_id'), 'missing trajectory_id');
     assert.ok(colNames.includes('invocation_id'), 'missing invocation_id');
     assert.ok(colNames.includes('thread_id'), 'missing thread_id');
-    assert.ok(colNames.includes('cat_id'), 'missing cat_id');
+    assert.ok(colNames.includes('agent_id'), 'missing agent_id');
     assert.ok(colNames.includes('task_context'), 'missing task_context');
     assert.ok(colNames.includes('search_event_ids_json'), 'missing search_event_ids_json');
     assert.ok(colNames.includes('files_read_json'), 'missing files_read_json');
@@ -37,7 +37,7 @@ describe('F200 Phase D — task_trajectories schema V22', () => {
     assert.ok(colNames.includes('updated_at'), 'missing updated_at');
   });
 
-  it('has indexes on invocation_id, thread_id, cat_id, output_verified', () => {
+  it('has indexes on invocation_id, thread_id, agent_id, output_verified', () => {
     const indexes = db.prepare("PRAGMA index_list('task_trajectories')").all();
     const indexNames = indexes.map((i) => i.name);
     assert.ok(
@@ -49,8 +49,8 @@ describe('F200 Phase D — task_trajectories schema V22', () => {
       'missing thread_id index',
     );
     assert.ok(
-      indexNames.some((n) => n.includes('cat')),
-      'missing cat_id index',
+      indexNames.some((n) => n.includes('agent')),
+      'missing agent_id index',
     );
     assert.ok(
       indexNames.some((n) => n.includes('verified')),
@@ -62,7 +62,7 @@ describe('F200 Phase D — task_trajectories schema V22', () => {
     const now = Date.now();
     db.prepare(`
       INSERT INTO task_trajectories (
-        trajectory_id, invocation_id, thread_id, cat_id, task_context,
+        trajectory_id, invocation_id, thread_id, agent_id, task_context,
         search_event_ids_json, files_read_json, files_modified_json,
         output_verified, output_verified_signals_json,
         total_token_cost, duration, created_at, updated_at
@@ -87,7 +87,7 @@ describe('F200 Phase D — task_trajectories schema V22', () => {
     const row = db.prepare('SELECT * FROM task_trajectories WHERE trajectory_id = ?').get('traj-001');
     assert.equal(row.invocation_id, 'inv-001');
     assert.equal(row.thread_id, 'thread-001');
-    assert.equal(row.cat_id, 'opus-46');
+    assert.equal(row.agent_id, 'opus-46');
     assert.equal(row.task_context, 'F200 search → recall');
     assert.deepEqual(JSON.parse(row.search_event_ids_json), ['re-001', 're-002']);
     assert.deepEqual(JSON.parse(row.files_read_json), ['src/foo.ts']);

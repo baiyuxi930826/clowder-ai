@@ -186,7 +186,7 @@ function generateVideoSpec() {
     version: 1,
     status: 'editorial',
     meta: {
-      title: `Clowder AI ${slug}`,
+      title: `Baiyuxi Agent Studio ${slug}`,
       type: videoType,
       ...(style && { style }),
       target_duration_ms: 60000,

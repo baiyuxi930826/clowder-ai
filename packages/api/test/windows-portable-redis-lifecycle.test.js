@@ -72,7 +72,7 @@ test('Windows startup quotes portable Redis file arguments before Start-Process'
 test('Windows stop script only stops Clowder-owned API and frontend listeners', () => {
   assert.match(
     stopWindowsScript,
-    /\$RunDir = if \(\$ProjectRoot\) \{ Join-Path \$ProjectRoot "\.cat-cafe\/run\/windows" \} else \{ \$null \}/,
+    /\$RunDir = if \(\$ProjectRoot\) \{ Join-Path \$ProjectRoot "\.agent-studio\/run\/windows" \} else \{ \$null \}/,
   );
   assert.match(stopWindowsScript, /Get-ManagedProcessId/);
   assert.match(stopWindowsScript, /Test-ClowderOwnedProcess/);
@@ -102,8 +102,8 @@ test('Windows startup preserves runtime Redis overrides, validates artifacts, an
   assert.match(startWindowsScript, /\$runtimeEnvOverrides = @\{/);
   assert.match(startWindowsScript, /REDIS_URL = \$env:REDIS_URL/);
   assert.match(startWindowsScript, /MEMORY_STORE = \$env:MEMORY_STORE/);
-  assert.match(startWindowsScript, /\$workspaceRoot = if \(\$env:CAT_CAFE_WORKSPACE_ROOT\)/);
-  assert.match(startWindowsScript, /CAT_CAFE_WORKSPACE_ROOT = \$workspaceRoot/);
+  assert.match(startWindowsScript, /\$workspaceRoot = if \(\$env:AGENT_STUDIO_WORKSPACE_ROOT\)/);
+  assert.match(startWindowsScript, /AGENT_STUDIO_WORKSPACE_ROOT = \$workspaceRoot/);
   assert.match(startWindowsScript, /try \{\s+# -- Build \(unless -Quick\) -+\s+if \(-not \$Quick\) \{/s);
   assert.match(startWindowsScript, /\$apiEntry = Join-Path \$ProjectRoot "packages\/api\/dist\/index\.js"/);
   assert.match(startWindowsScript, /API build artifact not found - run without -Quick first to build/);
@@ -139,7 +139,7 @@ test('Windows startup refuses non-Clowder Redis listeners before reusing port 63
 });
 
 test('Windows startup only stops Clowder-owned listeners and records managed service PIDs', () => {
-  assert.match(startWindowsScript, /\$RunDir = Join-Path \$ProjectRoot "\.cat-cafe\/run\/windows"/);
+  assert.match(startWindowsScript, /\$RunDir = Join-Path \$ProjectRoot "\.agent-studio\/run\/windows"/);
   assert.match(startWindowsScript, /\$ApiPidFile = Join-Path \$RunDir "api-\$ApiPort\.pid"/);
   assert.match(startWindowsScript, /function Get-ManagedProcessId/);
   assert.match(startWindowsScript, /function Set-ManagedProcessId/);

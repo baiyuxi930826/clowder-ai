@@ -55,8 +55,8 @@ operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线�
 **operator现在的人肉话术**（应被系统取代）：
 > - 看到新 issue/PR → "加载开源社区管理 skills，看看这个 PR inbound 流程，maintainer 身份而言这个 PR 对我们自己有益吗？他的内容是什么？我们值得 merge 和 intake 吗？"
 > - 方向评估 → "我一般会 at 两只猫，因为一只猫视角大概率有偏颇。但如果是二次 review 一般只会一只"
-> - 决定 intake → "那你走 intake 回家的流程吧，merge 然后读 SOP 走流程回家。记得一定要好好看看 intake skills，大多数猫猫都会犯错，而且是从以前到现在每次 intake 都会有各种错误没有一次不是"
-> - intake 完成后 → "我建议你守护一下这个 intake 流程，大概率猫猫会丢三落四，你自己加载 skills 看看"
+> - 决定 intake → "那你走 intake 回家的流程吧，merge 然后读 SOP 走流程回家。记得一定要好好看看 intake skills，大多数智能体都会犯错，而且是从以前到现在每次 intake 都会有各种错误没有一次不是"
+> - intake 完成后 → "我建议你守护一下这个 intake 流程，大概率智能体会丢三落四，你自己加载 skills 看看"
 > - 卡点 → "卡点只在于这个 issue 和这个 PR 本质我们能不能 intake？除非是 bug fix 这种确定 bug 那你们不用找我"
 
 **社区系统 thread 调度模式**：
@@ -65,12 +65,12 @@ operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线�
 
 **前端心智模型**：
 > "不应该和失败的 mission hub（我几乎不打开）那样放在独立的页面。应该和成功的 workspace 里面的开发、记忆、调度、任务那些 tab 一样挂在右边"
-> "大多数我们的操作！谁自己手点啊！都是和猫猫自然语言。所以似乎这个能力应该是打开了社区系统 thread，右边可以看到社区事务管理，然后里边就是看板了"
-> "比如说我可以点击跳转到 feat153 里面去看这个社区处理进度，毕竟猫猫跑在 thread 里！我觉得应该这样联动才是对的！"
+> "大多数我们的操作！谁自己手点啊！都是和智能体自然语言。所以似乎这个能力应该是打开了社区系统 thread，右边可以看到社区事务管理，然后里边就是看板了"
+> "比如说我可以点击跳转到 feat153 里面去看这个社区处理进度，毕竟智能体跑在 thread 里！我觉得应该这样联动才是对的！"
 
 **架构约束**：
 > "未来这个 feat 最后一个阶段就是要允许社区其他小伙伴用你们这套管理他们自己的社区！你们在架构设计上必须是解耦的！"
-> "人家也是用自己家里搭建的猫猫咖啡呀！不是用这本地这个！但是必须是比如说你的 landy 可以管理 clowder-ai 也能管理其他 landy 的自己的仓"
+> "人家也是用自己家里搭建的Agent Studio呀！不是用这本地这个！但是必须是比如说你的 landy 可以管理 clowder-ai 也能管理其他 landy 的自己的仓"
 
 **初版交互策略**：
 > "我建议我们最开始的 A-C 的完整版本，这里的 issue 和 PR 触发别是自动的巡检，而是我手动点击"
@@ -83,7 +83,7 @@ operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线�
 
 ### 目标
 
-把operator从"人肉编排器"解放成"决策者"——猫猫自动发现、分拣、分配、跟踪、守护，operator只需要在关键节点拍板。
+把operator从"人肉编排器"解放成"决策者"——智能体自动发现、分拣、分配、跟踪、守护，operator只需要在关键节点拍板。
 
 ## What
 
@@ -91,7 +91,7 @@ operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线�
 
 把operator的人肉 dispatch 话术模板化为标准流程：
 
-1. **定方向卡片（Direction Card）**：猫猫 triage 完后，向 Inbox thread 发一张结构化 rich block：
+1. **定方向卡片（Direction Card）**：智能体 triage 完后，向 Inbox thread 发一张结构化 rich block：
    - 事项来源（issue/PR #、repo）
    - 是什么（一句话）
    - 关联 feat（如有）
@@ -123,7 +123,7 @@ interface CommunityIssueItem {
   replyState: 'unreplied' | 'replied';   // 有没有回复过对方
   consensusState?: 'discussing' | 'consensus-reached' | 'stalled'; // 讨论进度
   assignedThreadId: string | null;       // 工作线程
-  assignedCatId: string | null;          // 负责猫
+  assignedAgentId: string | null;          // 负责猫
   linkedPrNumbers: number[];             // 关联的 PR（一个 issue 可能有多个 PR）
   directionCard: object | null;          // 定方向卡片快照
   ownerDecision: 'accepted' | 'declined' | null; // operator拍板
@@ -168,7 +168,7 @@ unreplied → discussing → pending-decision → accepted / declined
 | 新 commit 检测 | `ci.headSha` + `ci.lastFingerprint`（格式 `${headSha}:${bucket}`） | `lastFingerprint` 不以 `headSha:` 开头 → headSha 已变更 → 有新 commit |
 | Merge/关闭 | `closedAt` | 非 null → PR 已关闭/合并 |
 | Conflict | `conflict.mergeState` (`'CONFLICTING' \| 'MERGEABLE' \| 'UNKNOWN'`) | `'CONFLICTING'` → 有冲突；`'MERGEABLE'` → 可合并；`'UNKNOWN'` → 待重试 |
-| 负责猫 | `TaskItem.ownerCatId` | 直接读取 |
+| 负责猫 | `TaskItem.ownerAgentId` | 直接读取 |
 | 所在线程 | `TaskItem.threadId` | 直接读取 |
 | 关联 issue | 从 `CommunityIssueItem.linkedPrNumbers` 反查 | 遍历 issue 表匹配 |
 
@@ -198,7 +198,7 @@ function derivePrGroup(task: TaskItem): PrBoardGroup {
 
 **PR re-review 信号**：已分配 PR 的新 commit + CI 绿 → F140 现有 `CiCdCheckTaskSpec` 已自动推送到 thread。看板只需读取最新状态，不需要自己发通知。
 
-**Intake 状态**：当前 `pr_tracking` 无 intake 字段。如需在看板展示 intake 进度，Phase D 时扩展 `AutomationState` 加 `intake?: { state, guardianCatId }`。
+**Intake 状态**：当前 `pr_tracking` 无 intake 字段。如需在看板展示 intake 进度，Phase D 时扩展 `AutomationState` 加 `intake?: { state, guardianAgentId }`。
 
 #### 4. 触发模式（初版 A-C）
 
@@ -208,7 +208,7 @@ function derivePrGroup(task: TaskItem): PrBoardGroup {
 
 #### 5. 多仓库支持
 
-repo 是绑定参数，一个 Cat Café 实例可管理多个 repo。`CommunityIssueItem.repo` + `pr_tracking` 的 `subjectKey`（格式 `pr:{owner/repo}#{num}`）天然支持多仓库。
+repo 是绑定参数，一个 Agent Studio 实例可管理多个 repo。`CommunityIssueItem.repo` + `pr_tracking` 的 `subjectKey`（格式 `pr:{owner/repo}#{num}`）天然支持多仓库。
 
 #### 6. 持久化
 
@@ -306,7 +306,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 
 ### Phase F: GitHub PR 同步管线（Issue sync 的对称版） ✅
 
-看板 Issue 已有进货通道（Phase E），但 PR 区只显示猫猫主动注册的 `pr_tracking` 条目。operator需要看到**所有 PR**的回复状态——和 issue 一样的体验。
+看板 Issue 已有进货通道（Phase E），但 PR 区只显示智能体主动注册的 `pr_tracking` 条目。operator需要看到**所有 PR**的回复状态——和 issue 一样的体验。
 
 1. **PR Sync 入口**：复用同步按钮 → 后端调 `GET /repos/{repo}/pulls`（`state=all --paginate`）→ 写入 `CommunityPrStore`
 2. **回复状态检测**（replyState）：对每个 open PR，查 `GET /repos/{repo}/pulls/{number}/reviews`，有非 author 的 review → `replied`，否则 → `unreplied`
@@ -314,7 +314,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 4. **看板合并**：board endpoint 合并 `CommunityPrStore`（全量发现层）+ `pr_tracking`（已注册的富数据），按 PR number 去重，`pr_tracking` 优先
 5. **前端 PR 分组**：unreplied → "未回复" / replied → "已回复" / has-new-activity → "有新动态" / merged → "已合入" / closed → "已关闭"（替代旧的 in-review/re-review/has-conflict/completed 分组）
 
-**与 KD-11 的关系**：KD-11（"PR 不另建台账"）针对的是已注册 PR 的跟踪数据。Phase F 新增的 `CommunityPrStore` 是**发现层**——让operator看到所有 PR，不只是猫猫注册过的。两层共存，board 合并展示。
+**与 KD-11 的关系**：KD-11（"PR 不另建台账"）针对的是已注册 PR 的跟踪数据。Phase F 新增的 `CommunityPrStore` 是**发现层**——让operator看到所有 PR，不只是智能体注册过的。两层共存，board 合并展示。
 
 **operator experience**（2026-04-19）：
 > "这里的 PR 我是想看到和 issue 那样，哪些我们回了哪些没回，比如上次回了之后对方有没有新的更新这些的"
@@ -333,7 +333,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 ### Phase A（定方向卡片 + Inbox 分拣）
 - [x] AC-A1: 首猫 triage 后自动向 Inbox 发结构化定方向卡片（rich block）— `opensource-ops` skill + Direction Card 模板 + `triage-complete` 端点已接通
 - [x] AC-A2: 定方向卡片包含：事项来源、关联 feat、5 问结果、猫建议、operator决策点 — `DirectionCardPayload` + Direction Card 模板字段已覆盖
-- [x] AC-A3: 首猫自动 @ 第二只猫交叉评估方向（非 bugfix 场景）— `opensource-ops` skill 非 bugfix 双猫交叉 + backend `await-second-cat` 流程已接通
+- [x] AC-A3: 首猫自动 @ 第二只猫交叉评估方向（非 bugfix 场景）— `opensource-ops` skill 非 bugfix 双猫交叉 + backend `await-second-agent` 流程已接通
 - [x] AC-A4: 两猫意见汇总后，自动标记是否需要operator拍板 — resolveConsensus + TriageOrchestrator 完整实现
 - [x] AC-A5: 已有 feat 事项自动路由到该 feat thread 并 @ 负责猫 — routeAccepted 支持 relatedFeature+threadId 透传，猫侧通过 resolve 端点调用
 - [x] AC-A6: 全新事项经operator OK 后，首猫创建新 thread 并分配负责猫 — resolve 端点+routeAccepted 自动创建 thread+resolveUserId 身份链
@@ -375,7 +375,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 
 ### Phase E（GitHub Issue 同步管线 — 地基）
 - [x] AC-E1: 点击同步按钮 → 调 GitHub API 拉取指定 repo 的所有 issues（`state=all`）→ 写入 CommunityIssueStore（增量去重，按 repo+issueNumber）
-- [x] AC-E2: Issue 状态自动映射 — 未回复(no cat comment) / 讨论中(has cat comment, open) / 待决策(needs-decision label or triage pending) / 已接受 / 已拒绝 / 已关闭
+- [x] AC-E2: Issue 状态自动映射 — 未回复(no agent comment) / 讨论中(has agent comment, open) / 待决策(needs-decision label or triage pending) / 已接受 / 已拒绝 / 已关闭
 - [x] AC-E3: 同步结果实时反映到看板 — Issues 分类计数与 GitHub 实际状态一致
 - [x] AC-E4: 已有 CommunityIssueStore 条目的 issue 不重复创建；更新 `title/replyState`，并保护本地 triage 生命周期状态
 
@@ -402,7 +402,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 单实例多仓库，非多租户 | 每人自建 Cat Café 实例，不做 SaaS；data model 按 repo 隔离 | 2026-04-18 |
+| KD-1 | 单实例多仓库，非多租户 | 每人自建 Agent Studio 实例，不做 SaaS；data model 按 repo 隔离 | 2026-04-18 |
 | KD-2 | Inbox 首猫分拣制 | 中央入口 + 分发，operator只看 Inbox 就知全局 | 2026-04-18 |
 | KD-3 | 方向评估必须双猫 | operator："一只猫视角大概率有偏颇"，非 bugfix 场景强制双猫交叉 | 2026-04-18 |
 | KD-4 | Intake guardian 由系统自动触发 | operator："每次 intake 都出错没有一次不是"→ 不靠叮嘱靠门禁 | 2026-04-18 |

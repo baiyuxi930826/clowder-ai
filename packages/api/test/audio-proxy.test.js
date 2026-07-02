@@ -8,12 +8,12 @@ import { setServiceConfig } from '../dist/domains/services/service-config.js';
 import { audioProxyRoutes } from '../dist/routes/audio-proxy.js';
 
 const originalFetch = globalThis.fetch;
-const originalServicesConfig = process.env.CAT_CAFE_SERVICES_CONFIG;
+const originalServicesConfig = process.env.AGENT_STUDIO_SERVICES_CONFIG;
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  if (originalServicesConfig === undefined) delete process.env.CAT_CAFE_SERVICES_CONFIG;
-  else process.env.CAT_CAFE_SERVICES_CONFIG = originalServicesConfig;
+  if (originalServicesConfig === undefined) delete process.env.AGENT_STUDIO_SERVICES_CONFIG;
+  else process.env.AGENT_STUDIO_SERVICES_CONFIG = originalServicesConfig;
 });
 
 async function buildApp() {
@@ -29,7 +29,7 @@ async function buildApp() {
 describe('audio proxy routes', () => {
   it('proxies audio calls to the persisted audio-capture service port', async () => {
     const configDir = mkdtempSync(join(tmpdir(), 'audio-proxy-config-'));
-    process.env.CAT_CAFE_SERVICES_CONFIG = join(configDir, 'services.json');
+    process.env.AGENT_STUDIO_SERVICES_CONFIG = join(configDir, 'services.json');
     delete process.env.AUDIO_SERVICE_URL;
     setServiceConfig('audio-capture', { enabled: true, installed: true, port: 19985 });
     const fetchMock = mock.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { AntigravityAgentService } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { AntigravityAgentService } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
 import {
   assessAntigravityCascadeHealth,
   cascadeHealthThresholdsFromEnv,
   DEFAULT_ANTIGRAVITY_CASCADE_HEALTH_THRESHOLDS,
-} from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-cascade-health.js';
-import { decideAntigravityRecovery } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-recovery-policy.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-cascade-health.js';
+import { decideAntigravityRecovery } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-recovery-policy.js';
 import { collect, createMockBridge } from './antigravity-agent-service-test-helpers.js';
 
 const emptyJournalSummary = {
@@ -153,7 +153,7 @@ describe('F201 Phase D cascade health', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -201,7 +201,7 @@ describe('F201 Phase D cascade health', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],
@@ -257,7 +257,7 @@ describe('F201 Phase D cascade health', () => {
     };
 
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       modelCapacityRetryDelaysMs: [0],

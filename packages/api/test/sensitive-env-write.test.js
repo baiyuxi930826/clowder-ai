@@ -37,7 +37,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('rejects sensitive env writes from non-owner session operators', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     setEnv('DEFAULT_OWNER_USER_ID', 'you');
@@ -70,7 +70,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('rejects sensitive env writes with header-only (non-session) identity', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     delete process.env.DEFAULT_OWNER_USER_ID;
@@ -88,7 +88,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'forged' },
+        headers: { 'x-agent-studio-user': 'forged' },
         payload: { updates: [{ name: 'F102_API_KEY', value: 'sk-new' }] },
       });
 
@@ -103,7 +103,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('allows sensitive env writes in single-user mode when DEFAULT_OWNER_USER_ID is not configured (issue #794)', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     delete process.env.DEFAULT_OWNER_USER_ID;
@@ -134,7 +134,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('owner can write sensitive env vars and triggers dual audit trail', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     setEnv('DEFAULT_OWNER_USER_ID', 'you');
@@ -186,7 +186,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('sensitive write audit uses session identity, not forgeable header', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     setEnv('DEFAULT_OWNER_USER_ID', 'you');
@@ -205,7 +205,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-test-session-user': 'you', 'x-cat-cafe-user': 'attacker' },
+        headers: { 'x-test-session-user': 'you', 'x-agent-studio-user': 'attacker' },
         payload: { updates: [{ name: 'F102_API_KEY', value: 'sk-new' }] },
       });
 
@@ -222,7 +222,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('rejects DEFAULT_OWNER_USER_ID edits (trust anchor protection, P1 fix)', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'DEFAULT_OWNER_USER_ID=you\n', 'utf8');
 
@@ -238,7 +238,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'attacker' },
+        headers: { 'x-agent-studio-user': 'attacker' },
         payload: { updates: [{ name: 'DEFAULT_OWNER_USER_ID', value: 'attacker' }] },
       });
 
@@ -252,7 +252,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('mixed-batch audit only logs sensitive keys (P2 fix)', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'FRONTEND_URL=http://old\nF102_API_KEY=sk-old\n', 'utf8');
     setEnv('DEFAULT_OWNER_USER_ID', 'you');
@@ -293,7 +293,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('rejects sensitive env writes from non-loopback when owner is not configured (#794 P1)', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     delete process.env.DEFAULT_OWNER_USER_ID;
@@ -332,7 +332,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('allows sensitive env writes from non-loopback when owner IS configured and matches', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     setEnv('DEFAULT_OWNER_USER_ID', 'the-owner');
@@ -364,7 +364,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('rejects proxy-forwarded loopback sensitive writes when owner is not configured (#794 proxy guard)', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'F102_API_KEY=sk-old\n', 'utf8');
     delete process.env.DEFAULT_OWNER_USER_ID;
@@ -400,7 +400,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
 
   it('non-sensitive vars bypass owner gate even when DEFAULT_OWNER_USER_ID is set', async () => {
     const { configRoutes } = await import('../dist/routes/config.js');
-    const tempRoot = mkdtempSync(resolve(tmpdir(), 'cat-cafe-env-'));
+    const tempRoot = mkdtempSync(resolve(tmpdir(), 'agent-studio-env-'));
     const envFilePath = resolve(tempRoot, '.env');
     writeFileSync(envFilePath, 'FRONTEND_URL=http://old\n', 'utf8');
     setEnv('DEFAULT_OWNER_USER_ID', 'you');
@@ -417,7 +417,7 @@ describe('PATCH /api/config/env — sensitive env owner gate', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/config/env',
-        headers: { 'x-cat-cafe-user': 'codex' },
+        headers: { 'x-agent-studio-user': 'codex' },
         payload: { updates: [{ name: 'FRONTEND_URL', value: 'http://new' }] },
       });
 

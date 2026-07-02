@@ -34,9 +34,9 @@ describe('RedisSessionHandoffProposalStore', { skip: redisIsolationSkipReason(RE
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisSessionHandoffProposalStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisSessionHandoffProposalStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisSessionHandoffProposalStore.js');
     RedisSessionHandoffProposalStore = storeModule.RedisSessionHandoffProposalStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -66,7 +66,7 @@ describe('RedisSessionHandoffProposalStore', { skip: redisIsolationSkipReason(RE
   const baseInput = (over = {}) => ({
     sourceThreadId: 'thread_1',
     sourceSessionId: 'sess_1',
-    sourceCatId: 'opus-45',
+    sourceAgentId: 'opus-45',
     userId: 'user_1',
     note: { done: 'wrote types', nextSteps: 'write store' },
     ...over,
@@ -193,7 +193,7 @@ describe('RedisSessionHandoffProposalStore', { skip: redisIsolationSkipReason(RE
     assert.equal((await store.listActiveBySession('sess_2')).length, 1);
   });
 
-  it('getMostRecentByCatThread: latest per-(user,cat,thread), monotonic same-ms deterministic (砚砚 P1-3/P2)', async () => {
+  it('getMostRecentByCatThread: latest per-(user,agent,thread), monotonic same-ms deterministic (砚砚 P1-3/P2)', async () => {
     const p1 = await store.create(baseInput());
     await store.markRejected(p1.proposalId);
     const p2 = await store.create(baseInput());
@@ -201,9 +201,9 @@ describe('RedisSessionHandoffProposalStore', { skip: redisIsolationSkipReason(RE
     assert.ok(p2.createdAt > p1.createdAt, 'monotonic: p2.createdAt strictly greater (no same-ms Redis tie)');
     const recent = await store.getMostRecentByCatThread('user_1', 'opus-45', 'thread_1');
     assert.equal(recent.proposalId, p2.proposalId, 'deterministic newest, not tie-broken to the older one');
-    // different cat+thread isolated
+    // different agent+thread isolated
     assert.equal(await store.getMostRecentByCatThread('user_1', 'opus-45', 'other_thread'), null);
-    // P2: per-user — a user_2 proposal in the same cat+thread must NOT leak into user_1's cooldown
+    // P2: per-user — a user_2 proposal in the same agent+thread must NOT leak into user_1's cooldown
     await store.create(baseInput({ userId: 'user_2' }));
     assert.equal(
       (await store.getMostRecentByCatThread('user_1', 'opus-45', 'thread_1')).proposalId,
@@ -213,7 +213,7 @@ describe('RedisSessionHandoffProposalStore', { skip: redisIsolationSkipReason(RE
     assert.ok(await store.getMostRecentByCatThread('user_2', 'opus-45', 'thread_1'), 'user_2 has its own cooldown');
   });
 
-  it('countRecentByCatThread: ZCOUNT window per (user,cat,thread) — A4 hourly cap (砚砚 re-review P2)', async () => {
+  it('countRecentByCatThread: ZCOUNT window per (user,agent,thread) — A4 hourly cap (砚砚 re-review P2)', async () => {
     const p1 = await store.create(baseInput());
     const p2 = await store.create(baseInput());
     assert.equal(await store.countRecentByCatThread('user_1', 'opus-45', 'thread_1', 0), 2, 'both in window');

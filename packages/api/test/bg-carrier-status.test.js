@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ClaudeBgCarrierService } from '../dist/domains/cats/services/agents/providers/ClaudeBgCarrierService.js';
+import { ClaudeBgCarrierService } from '../dist/domains/agents/services/agents/providers/ClaudeBgCarrierService.js';
 import { fakeL0Compiler } from './helpers/fake-l0-compiler.js';
 
 function buildFakeSpawn({ stdout = '', exitCode = 0 }) {
@@ -29,7 +29,7 @@ function buildFakeSpawn({ stdout = '', exitCode = 0 }) {
 }
 
 test('F198-C AC-C2: emits status message when state.detail changes from null to a string', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-status-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-status-test-'));
   const shortId = 'c2a11111';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -72,12 +72,12 @@ test('F198-C AC-C2: emits status message when state.detail changes from null to 
     'searching for F198 evidence...',
     'status message content must be the detail string',
   );
-  assert.equal(statusEvents[0].catId, service.catId, 'status message must carry catId');
+  assert.equal(statusEvents[0].agentId, service.agentId, 'status message must carry agentId');
   assert.ok(typeof statusEvents[0].timestamp === 'number', 'status message must have timestamp');
 });
 
 test('F198-C AC-C2: same detail value repeated across multiple polls → only 1 status message (dedup)', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-status-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-status-test-'));
   const shortId = 'c2a22222';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -113,7 +113,7 @@ test('F198-C AC-C2: same detail value repeated across multiple polls → only 1 
 });
 
 test('F198-C AC-C2: detail=null → no status message emitted', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-status-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-status-test-'));
   const shortId = 'c2a33333';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });
@@ -145,7 +145,7 @@ test('F198-C AC-C2: detail=null → no status message emitted', async () => {
 });
 
 test('F198-C AC-C2: detail changes multiple times → emits status for each distinct value', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-status-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-status-test-'));
   const shortId = 'c2a44444';
   const jobDir = join(tmpJobsDir, shortId);
   mkdirSync(jobDir, { recursive: true });

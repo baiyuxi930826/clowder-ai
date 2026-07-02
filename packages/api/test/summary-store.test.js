@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-const { SummaryStore } = await import('../dist/domains/cats/services/stores/ports/SummaryStore.js');
+const { SummaryStore } = await import('../dist/domains/agents/services/stores/ports/SummaryStore.js');
 
 describe('SummaryStore', () => {
   /** @type {InstanceType<typeof SummaryStore>} */
@@ -14,7 +14,7 @@ describe('SummaryStore', () => {
   const makeInput = (overrides = {}) => ({
     threadId: 'thread-1',
     topic: '讨论 AgentRouter 重构',
-    conclusions: ['拆分为 invoke-single-cat', '并行流用 mergeStreams'],
+    conclusions: ['拆分为 invoke-single-agent', '并行流用 mergeStreams'],
     openQuestions: ['是否需要进程池?'],
     createdBy: 'opus',
     ...overrides,
@@ -26,7 +26,7 @@ describe('SummaryStore', () => {
       assert.ok(summary.id);
       assert.equal(summary.threadId, 'thread-1');
       assert.equal(summary.topic, '讨论 AgentRouter 重构');
-      assert.deepEqual(summary.conclusions, ['拆分为 invoke-single-cat', '并行流用 mergeStreams']);
+      assert.deepEqual(summary.conclusions, ['拆分为 invoke-single-agent', '并行流用 mergeStreams']);
       assert.deepEqual(summary.openQuestions, ['是否需要进程池?']);
       assert.equal(summary.createdBy, 'opus');
       assert.ok(summary.createdAt > 0);

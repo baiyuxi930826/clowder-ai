@@ -7,7 +7,7 @@
  * Task 6: full rule table — awaiting_external state + OWNER/MEMBER association silencing.
  */
 
-import type { CommunityEventKind, CommunityObjectState, GitHubAuthorAssociation } from '@cat-cafe/shared';
+import type { CommunityEventKind, CommunityObjectState, GitHubAuthorAssociation } from '@agent-studio/shared';
 
 export type DeliveryDecision = 'wake-owner' | 'silent-log';
 

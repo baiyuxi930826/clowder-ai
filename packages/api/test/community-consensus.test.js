@@ -11,8 +11,8 @@ const fivePass = [
   { id: 'Q5', result: 'PASS' },
 ];
 
-const entry = (catId, verdict, reasonCode) => ({
-  catId,
+const entry = (agentId, verdict, reasonCode) => ({
+  agentId,
   verdict,
   questions: fivePass,
   reasonCode,
@@ -59,7 +59,7 @@ describe('resolveConsensus', () => {
     assert.equal(r.needsOwner, false);
   });
 
-  test('single POLITELY-DECLINE → needsOwner false (bug = cat auto-decides)', () => {
+  test('single POLITELY-DECLINE → needsOwner false (bug = agent auto-decides)', () => {
     const r = resolveConsensus([entry('opus', 'POLITELY-DECLINE', 'DUPLICATE')]);
     assert.equal(r.verdict, 'POLITELY-DECLINE');
     assert.equal(r.needsOwner, false);

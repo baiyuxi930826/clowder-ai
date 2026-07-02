@@ -1,4 +1,4 @@
-import type { RichBlock } from '@cat-cafe/shared';
+import type { RichBlock } from '@agent-studio/shared';
 
 const TONE_TO_COLOR: Record<string, string> = {
   info: 'blue',
@@ -52,10 +52,10 @@ function blockToElements(block: RichBlock): LarkCardElement[] {
   }
 }
 
-export function formatFeishuCard(blocks: RichBlock[], catDisplayName: string, textContent?: string): LarkCard {
+export function formatFeishuCard(blocks: RichBlock[], agentDisplayName: string, textContent?: string): LarkCard {
   const firstCard = blocks.find((b) => b.kind === 'card');
   const title =
-    firstCard && firstCard.kind === 'card' ? `【${catDisplayName}🐱】${firstCard.title}` : `【${catDisplayName}🐱】`;
+    firstCard && firstCard.kind === 'card' ? `【Agent ${agentDisplayName}】${firstCard.title}` : `【Agent ${agentDisplayName}】`;
   const tone = (firstCard?.kind === 'card' && firstCard.tone) || 'info';
   const template = TONE_TO_COLOR[tone] || 'blue';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import type { PluginInfo, PluginStatus } from '@cat-cafe/shared';
+import type { PluginInfo, PluginStatus } from '@agent-studio/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 import { HubIcon } from '../hub-icons';
@@ -31,7 +31,7 @@ const BUILTIN_GITHUB_PLUGIN: PluginInfo = {
   icon: 'github',
   iconBg: '#24292e',
   docsUrl: 'https://cli.github.com/manual/gh_auth_login',
-  setupSteps: ['在运行 Clowder AI 的机器上执行 gh auth login', '可选：仅在需要显式覆盖 gh 登录态时配置插件 token'],
+  setupSteps: ['在运行 Baiyuxi Agent Studio 的机器上执行 gh auth login', '可选：仅在需要显式覆盖 gh 登录态时配置插件 token'],
   status: 'configured',
   configured: true,
   config: [],
@@ -79,7 +79,7 @@ export function PluginsContent() {
           textAlign: 'center',
         }}
       >
-        <span className="mb-3 opacity-40" style={{ color: 'var(--cafe-text-muted)' }}>
+        <span className="mb-3 opacity-40" style={{ color: 'var(--studio-text-muted)' }}>
           <HubIcon name="blocks" className="h-10 w-10" />
         </span>
         <SettingsText as="p" variant="sm" tone="default" className="font-semibold">
@@ -108,10 +108,10 @@ export function PluginsContent() {
             >
               <div
                 className={settingsResourceAvatarClass}
-                style={{ backgroundColor: plugin.iconBg ?? '#9ca3af', color: 'var(--cafe-surface)' }}
+                style={{ backgroundColor: plugin.iconBg ?? '#9ca3af', color: 'var(--studio-surface)' }}
               >
                 {plugin.icon === 'github' ? (
-                  <GitHubIcon className="h-5 w-5" color="var(--cafe-surface)" />
+                  <GitHubIcon className="h-5 w-5" color="var(--studio-surface)" />
                 ) : (
                   <HubIcon name={plugin.icon ?? 'blocks'} className="h-5 w-5" />
                 )}

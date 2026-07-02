@@ -1,4 +1,4 @@
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 // ── Multi-Mention Status ─────────────────────────────────────────────
 export type MultiMentionStatus = 'pending' | 'running' | 'partial' | 'done' | 'timeout' | 'failed';
@@ -27,9 +27,9 @@ export type MultiMentionTriggerType = 'high-impact' | 'cross-domain' | 'uncertai
 export interface MultiMentionRequest {
   readonly id: string;
   readonly threadId: string;
-  readonly initiator: CatId;
-  readonly callbackTo: CatId;
-  readonly targets: readonly CatId[];
+  readonly initiator: AgentId;
+  readonly callbackTo: AgentId;
+  readonly targets: readonly AgentId[];
   readonly question: string;
   readonly context?: string;
   readonly idempotencyKey?: string;
@@ -42,11 +42,11 @@ export interface MultiMentionRequest {
   readonly overrideReason?: string;
 }
 
-// ── Response (per-cat) ───────────────────────────────────────────────
+// ── Response (per-agent) ───────────────────────────────────────────────
 export type MultiMentionResponseStatus = 'received' | 'timeout' | 'failed';
 
 export interface MultiMentionResponse {
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly content: string;
   readonly timestamp: number;
   readonly status: MultiMentionResponseStatus;

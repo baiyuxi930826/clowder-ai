@@ -265,15 +265,15 @@ describe('WeComActionService', () => {
       // Override exec to handle sequence
       let createDocCallCount = 0;
       const origExec = mockExec.exec.bind(mockExec);
-      mockExec.exec = async (cat, method, params) => {
-        if (cat === 'doc' && method === 'create_doc') {
+      mockExec.exec = async (agent, method, params) => {
+        if (agent === 'doc' && method === 'create_doc') {
           createDocCallCount++;
           if (createDocCallCount === 2) {
             return { errcode: 0, errmsg: 'ok', docid: 'TBL_GC', url: 'https://doc.weixin.qq.com/TBL_GC' };
           }
         }
-        mockExec.calls.push({ category: cat, method, params });
-        return origExec(cat, method, params);
+        mockExec.calls.push({ category: agent, method, params });
+        return origExec(agent, method, params);
       };
 
       // Step 2 sub-commands (smart table default field flow)

@@ -7,10 +7,10 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GameViewBuilder } from '../dist/domains/cats/services/game/GameViewBuilder.js';
-import { WerewolfAIPlayer } from '../dist/domains/cats/services/game/werewolf/WerewolfAIPlayer.js';
-import { createWerewolfDefinition } from '../dist/domains/cats/services/game/werewolf/WerewolfDefinition.js';
-import { buildWerewolfPrompt } from '../dist/domains/cats/services/game/werewolf/werewolf-prompts.js';
+import { GameViewBuilder } from '../dist/domains/agents/services/game/GameViewBuilder.js';
+import { WerewolfAIPlayer } from '../dist/domains/agents/services/game/werewolf/WerewolfAIPlayer.js';
+import { createWerewolfDefinition } from '../dist/domains/agents/services/game/werewolf/WerewolfDefinition.js';
+import { buildWerewolfPrompt } from '../dist/domains/agents/services/game/werewolf/werewolf-prompts.js';
 
 function create9pRuntime() {
   const def = createWerewolfDefinition(9);
@@ -20,12 +20,12 @@ function create9pRuntime() {
     gameType: 'werewolf',
     definition: def,
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P3', actorType: 'human', actorId: 'alice', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gemini', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'sonnet', role: 'hunter', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'haiku', role: 'guard', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gemini', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'sonnet', role: 'hunter', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'haiku', role: 'guard', alive: true, properties: {} },
       { seatId: 'P7', actorType: 'human', actorId: 'bob', role: 'villager', alive: true, properties: {} },
       { seatId: 'P8', actorType: 'human', actorId: 'charlie', role: 'villager', alive: true, properties: {} },
       { seatId: 'P9', actorType: 'human', actorId: 'dave', role: 'villager', alive: true, properties: {} },

@@ -2,8 +2,8 @@
  * F102 Phase J: RecallFeed / useRecallEvents logic tests (AC-J5, AC-J6)
  *
  * Tests use PRODUCTION-REALISTIC data shapes:
- * - tool_use.label = "${catId} → ${toolName}" (e.g. "opus → search_evidence")
- * - tool_result.label = "${catId} ← result" (generic, no tool name)
+ * - tool_use.label = "${agentId} → ${toolName}" (e.g. "opus → search_evidence")
+ * - tool_result.label = "${agentId} ← result" (generic, no tool name)
  * - tool_result.detail = plain text from evidence-tools.ts, truncated by compactToolResultDetail
  */
 
@@ -40,8 +40,8 @@ const FULL_RESULT_DETAIL = `Found 3 result(s):
   type: lesson
   > ioredis keyPrefix only applies to simple commands`;
 
-const VARIANT_RESULT_DETAIL = `mcp:cat-cafe-memory/cat_cafe_search_evidence (completed)
-Found 6 result(s) for "猫猫杀" [variant=2ca79b599d26]:
+const VARIANT_RESULT_DETAIL = `mcp:agent-studio-memory/agent_studio_search_evidence (completed)
+Found 6 result(s) for "团队演练" [variant=2ca79b599d26]:
 
 [high] F102 Memory Adapter
   anchor: F102
@@ -80,7 +80,7 @@ describe('parseTextResults', () => {
 });
 
 describe('filterRecallEvents', () => {
-  it('extracts search_evidence with catId prefix label', () => {
+  it('extracts search_evidence with agentId prefix label', () => {
     const events: ToolEvent[] = [
       makeToolEvent('opus → search_evidence', 'tool_use', '{"q":"redis pitfall","mode":"hybrid"}'),
       makeToolEvent('opus → read_file', 'tool_use', '{"file_path":"/foo"}'),
@@ -109,7 +109,7 @@ describe('filterRecallEvents', () => {
 
   it('extracts result count when evidence output includes a variant suffix', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"猫猫杀","mode":"hybrid"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"团队演练","mode":"hybrid"}'),
       makeToolEvent('codex ← result', 'tool_result', VARIANT_RESULT_DETAIL),
     ];
     const recall = filterRecallEvents(events);
@@ -121,8 +121,8 @@ describe('filterRecallEvents', () => {
 
   it('pairs concurrent search_evidence uses with their later evidence results in FIFO order', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"first"}'),
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"second"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"first"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"second"}'),
       makeToolEvent(
         'codex ← result',
         'tool_result',
@@ -146,8 +146,8 @@ describe('filterRecallEvents', () => {
 
   it('dequeues a pending search when its evidence result is an error', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"first"}'),
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"second"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"first"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"second"}'),
       makeToolEvent('codex ← result', 'tool_result', 'Evidence search request failed: connection refused'),
       makeToolEvent(
         'codex ← result',
@@ -167,11 +167,11 @@ describe('filterRecallEvents', () => {
 
   it('does not report token-cap spill output as zero hits', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"large history search"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"large history search"}'),
       makeToolEvent(
         'codex ← result',
         'tool_result',
-        'Evidence search request failed: Error: result exceeds maximum allowed tokens. Full result saved to /tmp/cat-cafe/search-evidence-result.txt',
+        'Evidence search request failed: Error: result exceeds maximum allowed tokens. Full result saved to /tmp/agent-studio/search-evidence-result.txt',
       ),
     ];
     const recall = filterRecallEvents(events);
@@ -183,8 +183,8 @@ describe('filterRecallEvents', () => {
 
   it('does not assign a later search result to an earlier stale pending search', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"first"}'),
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"second"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"first"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"second"}'),
       makeToolEvent(
         'codex ← result',
         'tool_result',
@@ -206,8 +206,8 @@ describe('filterRecallEvents', () => {
     const truncatedHeader =
       `Evidence search results: Found 1 result(s) for ${JSON.stringify(longQuery)}`.slice(0, 220) + '…';
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"first"}'),
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', JSON.stringify({ query: longQuery })),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"first"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', JSON.stringify({ query: longQuery })),
       makeToolEvent('codex ← result', 'tool_result', truncatedHeader),
     ];
     const recall = filterRecallEvents(events);
@@ -223,8 +223,8 @@ describe('filterRecallEvents', () => {
     const longQuery = `${'very long query '.repeat(18)}tail`;
     const truncatedUseDetail = JSON.stringify({ query: longQuery }).slice(0, 200) + '…';
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"known-stale"}'),
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', truncatedUseDetail),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"known-stale"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', truncatedUseDetail),
       makeToolEvent(
         'codex ← result',
         'tool_result',
@@ -242,25 +242,25 @@ describe('filterRecallEvents', () => {
 
   it('does not consume session search output as an evidence result', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"猫猫杀"}'),
-      makeToolEvent('codex → cat_cafe_read_session_events', 'tool_use', '{"sessionId":"sess-1"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"团队演练"}'),
+      makeToolEvent('codex → agent_studio_read_session_events', 'tool_use', '{"sessionId":"sess-1"}'),
       makeToolEvent(
         'codex ← result',
         'tool_result',
-        'Found 1 result(s) for "猫猫杀":\n\n[transcript] session=sess-1 score=0.92\n  eventNo: 42\n  > 猫猫杀 discussion',
+        'Found 1 result(s) for "团队演练":\n\n[transcript] session=sess-1 score=0.92\n  eventNo: 42\n  > 团队演练 discussion',
       ),
     ];
     const recall = filterRecallEvents(events);
     expect(recall).toHaveLength(1);
-    expect(recall[0].query).toBe('猫猫杀');
+    expect(recall[0].query).toBe('团队演练');
     expect(recall[0].resultCount).toBeUndefined();
     expect(recall[0].results).toBeUndefined();
   });
 
   it('preserves FIFO for partial legacy search result batches without query tags', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"first"}'),
-      makeToolEvent('codex → cat_cafe_search_evidence', 'tool_use', '{"query":"second"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"first"}'),
+      makeToolEvent('codex → agent_studio_search_evidence', 'tool_use', '{"query":"second"}'),
       makeToolEvent(
         'codex ← result',
         'tool_result',
@@ -297,15 +297,15 @@ describe('filterRecallEvents', () => {
 
   it('ignores non-search_evidence events', () => {
     const events: ToolEvent[] = [
-      makeToolEvent('opus → cat_cafe_post_message', 'tool_use', '{"text":"hi"}'),
+      makeToolEvent('opus → agent_studio_post_message', 'tool_use', '{"text":"hi"}'),
       makeToolEvent('opus ← result', 'tool_result', '{}'),
     ];
     const recall = filterRecallEvents(events);
     expect(recall).toHaveLength(0);
   });
 
-  it('handles cat_cafe_search_evidence label variant', () => {
-    const events: ToolEvent[] = [makeToolEvent('opus → cat_cafe_search_evidence', 'tool_use', '{"q":"test query"}')];
+  it('handles agent_studio_search_evidence label variant', () => {
+    const events: ToolEvent[] = [makeToolEvent('opus → agent_studio_search_evidence', 'tool_use', '{"q":"test query"}')];
     const recall = filterRecallEvents(events);
     expect(recall).toHaveLength(1);
     expect(recall[0].query).toBe('test query');

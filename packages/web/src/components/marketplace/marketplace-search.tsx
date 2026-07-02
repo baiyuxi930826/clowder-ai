@@ -1,7 +1,7 @@
 'use client';
 
-import type { MarketplaceEcosystem, TrustLevel } from '@cat-cafe/shared';
-import { MARKETPLACE_ECOSYSTEMS, TRUST_LEVELS } from '@cat-cafe/shared';
+import type { MarketplaceEcosystem, TrustLevel } from '@agent-studio/shared';
+import { MARKETPLACE_ECOSYSTEMS, TRUST_LEVELS } from '@agent-studio/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMarketplaceStore } from '@/stores/marketplaceStore';
 import { HubIcon } from '../hub-icons';
@@ -81,7 +81,7 @@ export function MarketplaceSearch() {
   return (
     <div className="space-y-3">
       <div className="relative">
-        <span className="absolute inset-y-0 left-3 flex items-center text-cafe-muted">
+        <span className="absolute inset-y-0 left-3 flex items-center text-studio-muted">
           <HubIcon name="search" className="h-4 w-4" />
         </span>
         <input
@@ -90,7 +90,7 @@ export function MarketplaceSearch() {
           onChange={handleInput}
           onKeyDown={handleKeyDown}
           placeholder="搜索能力..."
-          className="w-full rounded-lg border border-[var(--console-border-soft)] bg-transparent py-2 pl-9 pr-3 text-xs text-cafe-secondary placeholder:text-cafe-muted outline-none transition focus:bg-[var(--console-card-bg)] focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+          className="w-full rounded-lg border border-[var(--console-border-soft)] bg-transparent py-2 pl-9 pr-3 text-xs text-studio-secondary placeholder:text-studio-muted outline-none transition focus:bg-[var(--console-card-bg)] focus:ring-1 focus:ring-[var(--console-input-stroke)]"
         />
       </div>
 
@@ -99,8 +99,8 @@ export function MarketplaceSearch() {
           onClick={() => setEcosystemFilter([])}
           className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
             isAll
-              ? 'border-transparent bg-cafe-accent text-[var(--cafe-surface)]'
-              : 'border-transparent bg-[var(--console-field-bg)] text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+              ? 'border-transparent bg-studio-accent text-[var(--studio-surface)]'
+              : 'border-transparent bg-[var(--console-field-bg)] text-studio-secondary hover:bg-[var(--console-hover-bg)]'
           }`}
         >
           全部
@@ -113,8 +113,8 @@ export function MarketplaceSearch() {
               onClick={() => toggleEcosystem(eco)}
               className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                 active
-                  ? 'border-transparent bg-cafe-accent text-[var(--cafe-surface)]'
-                  : 'border-transparent bg-[var(--console-field-bg)] text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+                  ? 'border-transparent bg-studio-accent text-[var(--studio-surface)]'
+                  : 'border-transparent bg-[var(--console-field-bg)] text-studio-secondary hover:bg-[var(--console-hover-bg)]'
               }`}
             >
               {ECOSYSTEM_LABELS[eco]}
@@ -124,13 +124,13 @@ export function MarketplaceSearch() {
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        <span className="self-center text-micro text-cafe-muted">信任:</span>
+        <span className="self-center text-micro text-studio-muted">信任:</span>
         <button
           onClick={() => setTrustFilter([])}
           className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
             isTrustAll
-              ? 'border-transparent bg-cafe-accent text-[var(--cafe-surface)]'
-              : 'border-transparent bg-[var(--console-field-bg)] text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+              ? 'border-transparent bg-studio-accent text-[var(--studio-surface)]'
+              : 'border-transparent bg-[var(--console-field-bg)] text-studio-secondary hover:bg-[var(--console-hover-bg)]'
           }`}
         >
           全部
@@ -143,8 +143,8 @@ export function MarketplaceSearch() {
               onClick={() => toggleTrust(level)}
               className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                 active
-                  ? 'border-transparent bg-cafe-accent text-[var(--cafe-surface)]'
-                  : 'border-transparent bg-[var(--console-field-bg)] text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+                  ? 'border-transparent bg-studio-accent text-[var(--studio-surface)]'
+                  : 'border-transparent bg-[var(--console-field-bg)] text-studio-secondary hover:bg-[var(--console-hover-bg)]'
               }`}
             >
               {TRUST_LABELS[level]}

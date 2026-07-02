@@ -175,7 +175,7 @@ Maine Coon当时挡掉过同样的 `stderrTail` 直传方案：
 
 ### Phase G: Silent-stdout observability follow-up（2026-06-08 Maine Coon cross-thread packet 自 clowder-ai#875）
 
-**触发**：社区 issue clowder-ai#875 — OpenCode + DeepSeek 用户撞到 silent-stdout case：fresh OpenCode CLI 直接 reproduce — NDJSON stream 只有 1 个 `{"type":"step_start"}` event，无 text，无 explicit error。新 API key/新猫 rebind 不解决。当前 Cat Cafe surface 给用户 generic `"{catName} completed without textual output."`（route-serial:2165 + route-parallel:1193），**所有诊断证据丢失**：event count、event 类型、model/provider、session id prefix、exit status、stderr presence 都拿不到。Maine Coon跨 thread 投递完整 packet + verify scope。
+**触发**：社区 issue clowder-ai#875 — OpenCode + DeepSeek 用户撞到 silent-stdout case：fresh OpenCode CLI 直接 reproduce — NDJSON stream 只有 1 个 `{"type":"step_start"}` event，无 text，无 explicit error。新 API key/新猫 rebind 不解决。当前 Agent Studio surface 给用户 generic `"{catName} completed without textual output."`（route-serial:2165 + route-parallel:1193），**所有诊断证据丢失**：event count、event 类型、model/provider、session id prefix、exit status、stderr presence 都拿不到。Maine Coon跨 thread 投递完整 packet + verify scope。
 
 **根因（verified in main `92433bcc0`）**：
 1. `OpenCodeAgentService.ts:322` — `textEventCount === 0` 只 backend `log.warn`，**不 yield 任何 cliDiagnostics surface** 给前端
@@ -183,7 +183,7 @@ Maine Coon当时挡掉过同样的 `stderrTail` 直传方案：
 3. `route-serial.ts:2165` + `route-parallel.ts:1193` — fallback collapse 到 generic message，丢失所有诊断证据
 4. F212 当前 scope 只覆盖 stderr-error 路径（Phase A-D + E + F），**silent-stdout 路径完全 lossy**
 
-**Scope（不动 OpenCode/DeepSeek upstream，只动 Cat Cafe diagnostics surface）**：
+**Scope（不动 OpenCode/DeepSeek upstream，只动 Agent Studio diagnostics surface）**：
 1. 触发条件: `eventCount > 0 && textEventCount === 0`
 2. Track + surface safe fields:
    - `eventCount` (total events received)
@@ -198,7 +198,7 @@ Maine Coon当时挡掉过同样的 `stderrTail` 直传方案：
 **Sibling sweep 覆盖（LL-069 应用）**：
 - ✅ `OpenCodeAgentService.ts:322`（primary anchor from packet）
 - ✅ `ClaudeAgentService.ts:721`（sibling same pattern）
-- ✅ Codex / Antigravity / Gemini / Dare / CatAgent grep 确认无 `textEventCount === 0` 同 pattern（不同 event tracking model，不在 Phase G scope）
+- ✅ Codex / Antigravity / Gemini / Dare / AgentRunner grep 确认无 `textEventCount === 0` 同 pattern（不同 event tracking model，不在 Phase G scope）
 
 **修复（与 Phase F/E 同 surface 机制）**：
 1. **扩 reasonCode**：加 `silent_completion`（"CLI 完成但无文字输出 — 通常是 step_start-only event stream，常见于 OpenCode/DeepSeek upstream issue"）
@@ -222,7 +222,7 @@ Maine Coon当时挡掉过同样的 `stderrTail` 直传方案：
 
 ### Phase B（Frontend 折叠面板）— implementation complete (pending review)
 
-- [x] AC-B1: `CliDiagnostics` type hoisted to `@cat-cafe/shared`. `MessageMetadata.cliDiagnostics` (api) → `BackgroundAgentMessage.metadata.cliDiagnostics` (web wire, type widened in `useAgentMessages.ts`) → `ChatMessage.extra.cliDiagnostics` (unpacked in error-path) → reducer generic extra passthrough (no domain-specific code in `bubble-reducer.ts` — confirmed via dedicated test). History merge (`useChatHistory.ts`) preserves cliDiagnostics across F5 / re-fetch.
+- [x] AC-B1: `CliDiagnostics` type hoisted to `@agent-studio/shared`. `MessageMetadata.cliDiagnostics` (api) → `BackgroundAgentMessage.metadata.cliDiagnostics` (web wire, type widened in `useAgentMessages.ts`) → `ChatMessage.extra.cliDiagnostics` (unpacked in error-path) → reducer generic extra passthrough (no domain-specific code in `bubble-reducer.ts` — confirmed via dedicated test). History merge (`useChatHistory.ts`) preserves cliDiagnostics across F5 / re-fetch.
 - [x] AC-B2: `CliDiagnosticsPanel.tsx` mirrors `TimeoutDiagnosticsPanel` visual contract (banner + collapsible detail). Default folded — `safeExcerpt` only renders after toggle click.
 - [x] AC-B3: `publicSummary` + `publicHint` always visible in banner; `safeExcerpt` requires explicit toggle (隐式 opt-in). KD-1 hardened: when `reasonCode` undefined (unclassified stderr), the disclosure toggle hides entirely — there is nothing to opt into.
 - [x] AC-B4: All 9 reasonCodes mapped to inline-SVG icons (KD-4 — Lucide source, no emoji). 4-tier severity color grouping (KD-5 author 自决): user-fix→red / transient→amber / system→slate / cognitive→violet. Fallback `UnknownReasonIcon` for undefined reasonCode.

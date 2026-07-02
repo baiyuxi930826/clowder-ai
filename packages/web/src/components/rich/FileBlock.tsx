@@ -34,12 +34,12 @@ export function FileBlock({ block }: { block: RichFileBlock }) {
     <a
       href={safeHref}
       download={safeHref ? block.fileName : undefined}
-      className="flex items-center gap-3 rounded-lg border border-cafe px-4 py-3 hover:bg-cafe-surface-elevated  transition-colors"
+      className="flex items-center gap-3 rounded-lg border border-studio px-4 py-3 hover:bg-studio-surface-elevated  transition-colors"
     >
-      <HubIcon name={iconName} className="h-6 w-6 flex-shrink-0 text-cafe-muted" />
+      <HubIcon name={iconName} className="h-6 w-6 flex-shrink-0 text-studio-muted" />
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-cafe-black  truncate">{block.fileName}</div>
-        {block.fileSize != null && <div className="text-xs text-cafe-muted">{formatFileSize(block.fileSize)}</div>}
+        <div className="text-sm font-medium text-studio-black  truncate">{block.fileName}</div>
+        {block.fileSize != null && <div className="text-xs text-studio-muted">{formatFileSize(block.fileSize)}</div>}
       </div>
     </a>
   );

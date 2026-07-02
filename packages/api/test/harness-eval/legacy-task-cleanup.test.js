@@ -9,7 +9,7 @@ const a2aDomain = {
   domainId: 'eval:a2a',
   displayName: 'A2A Harness Eval',
   systemThreadId: 'thread_eval_a2a',
-  evalCat: { catId: 'codex', handle: '@codex', model: 'gpt-5.5' },
+  evalAgent: { agentId: 'codex', handle: '@codex', model: 'gpt-5.5' },
   frequency: 'daily',
   sourceAdapter: 'f167-runtime-eval',
   threadPolicy: {
@@ -18,7 +18,7 @@ const a2aDomain = {
     allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
   },
   legacyScheduledTaskIds: ['harness-fit-digest'],
-  handoffTargetResolver: { featureId: 'F167', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+  handoffTargetResolver: { featureId: 'F167', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
   sla: { acknowledgeHours: 24, reevalWithinHours: 72 },
 };
 
@@ -26,7 +26,7 @@ const memoryDomain = {
   domainId: 'eval:memory',
   displayName: 'Memory Recall & Library Health Eval',
   systemThreadId: 'thread_eval_memory',
-  evalCat: { catId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
+  evalAgent: { agentId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
   frequency: 'daily',
   sourceAdapter: 'f200-f188-memory-eval',
   threadPolicy: {
@@ -35,7 +35,7 @@ const memoryDomain = {
     allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
   },
   legacyScheduledTaskIds: ['memory-recall-digest'],
-  handoffTargetResolver: { featureId: 'F200', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+  handoffTargetResolver: { featureId: 'F200', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
   sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
 };
 

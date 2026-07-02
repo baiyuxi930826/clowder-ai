@@ -28,7 +28,7 @@ export interface SlashCommandDefinition {
 export interface ParsedCommand {
   /** Matched command name, e.g. '/signals' */
   readonly name: string;
-  /** Matched subcommand, e.g. 'search' for '/signals search cats' */
+  /** Matched subcommand, e.g. 'search' for '/signals search agents' */
   readonly subcommand?: string;
   /** Remaining text after command + subcommand */
   readonly args: string;

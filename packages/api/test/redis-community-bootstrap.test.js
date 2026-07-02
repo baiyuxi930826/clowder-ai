@@ -28,7 +28,7 @@ function makeIssueRecord(repo, issueNumber, state) {
     state,
     replyState: 'unreplied',
     assignedThreadId: null,
-    assignedCatId: null,
+    assignedAgentId: null,
     linkedPrNumbers: [],
     directionCard: null,
     ownerDecision: null,
@@ -64,7 +64,7 @@ describe('community-bootstrap (Redis)', { skip: redisIsolationSkipReason(REDIS_U
     const osMod = await import('../dist/domains/community/CommunityObjectStore.js');
     CommunityObjectStore = osMod.RedisCommunityObjectStore;
 
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient(REDIS_URL);

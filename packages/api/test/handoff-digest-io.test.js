@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { TranscriptReader } from '../dist/domains/cats/services/session/TranscriptReader.js';
-import { TranscriptWriter } from '../dist/domains/cats/services/session/TranscriptWriter.js';
+import { TranscriptReader } from '../dist/domains/agents/services/session/TranscriptReader.js';
+import { TranscriptWriter } from '../dist/domains/agents/services/session/TranscriptWriter.js';
 
 describe('handoff digest IO', () => {
   let tempDir;
@@ -33,7 +33,7 @@ describe('handoff digest IO', () => {
         '---',
         '',
         '## Session Summary',
-        'Cat worked on feature X.',
+        'Agent worked on feature X.',
       ].join('\n'),
     );
 
@@ -98,7 +98,7 @@ describe('handoff digest IO', () => {
           v: 1,
           t: 1709700000000 + i,
           threadId: 'thread1',
-          catId: 'cat1',
+          agentId: 'cat1',
           sessionId: 'sess-all',
           cliSessionId: 'cli1',
           eventNo: i,

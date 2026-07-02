@@ -28,7 +28,7 @@ describe('chatStore.acknowledgeCatchUp (F183 Phase C 砚砚 R5 P1)', () => {
     useChatStore.setState({
       lastSeqByThread: {},
       lastSeqEpochByThread: {},
-      pendingCatchUpTargetSeqByThread: {},
+      pendingAgentchUpTargetSeqByThread: {},
       streamCatchUpVersionByThread: {},
     });
   });
@@ -36,33 +36,33 @@ describe('chatStore.acknowledgeCatchUp (F183 Phase C 砚砚 R5 P1)', () => {
   it('no-op when ackedTargetSeq is 0/negative (defensive)', () => {
     useChatStore.setState({
       lastSeqByThread: { 'thread-A': 5 },
-      pendingCatchUpTargetSeqByThread: { 'thread-A': 8 },
+      pendingAgentchUpTargetSeqByThread: { 'thread-A': 8 },
     });
     useChatStore.getState().acknowledgeCatchUp('thread-A', 0);
     expect(useChatStore.getState().lastSeqByThread['thread-A']).toBe(5);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBe(8);
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBe(8);
   });
 
   it('matched ack: pending unchanged during fetch → advance lastSeq + clear pending', () => {
     useChatStore.setState({
       lastSeqByThread: { 'thread-A': 5 },
-      pendingCatchUpTargetSeqByThread: { 'thread-A': 8 },
+      pendingAgentchUpTargetSeqByThread: { 'thread-A': 8 },
     });
     useChatStore.getState().acknowledgeCatchUp('thread-A', 8);
     expect(useChatStore.getState().lastSeqByThread['thread-A']).toBe(8);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBeUndefined();
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBeUndefined();
   });
 
   it('per-thread isolation — ack thread A leaves thread B untouched', () => {
     useChatStore.setState({
       lastSeqByThread: { 'thread-A': 5, 'thread-B': 100 },
-      pendingCatchUpTargetSeqByThread: { 'thread-A': 8, 'thread-B': 105 },
+      pendingAgentchUpTargetSeqByThread: { 'thread-A': 8, 'thread-B': 105 },
     });
     useChatStore.getState().acknowledgeCatchUp('thread-A', 8);
     expect(useChatStore.getState().lastSeqByThread['thread-A']).toBe(8);
     expect(useChatStore.getState().lastSeqByThread['thread-B']).toBe(100);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBeUndefined();
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-B']).toBe(105);
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBeUndefined();
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-B']).toBe(105);
   });
 
   it('砚砚 R6 P1 fix: stale fetch ack does NOT advance to refreshed pending', () => {
@@ -71,12 +71,12 @@ describe('chatStore.acknowledgeCatchUp (F183 Phase C 砚砚 R5 P1)', () => {
     // ack(8) should advance lastSeq to 8 only, keep pending=12 for next fetch.
     useChatStore.setState({
       lastSeqByThread: { 'thread-A': 5 },
-      pendingCatchUpTargetSeqByThread: { 'thread-A': 12 }, // refreshed mid-flight
+      pendingAgentchUpTargetSeqByThread: { 'thread-A': 12 }, // refreshed mid-flight
     });
     useChatStore.getState().acknowledgeCatchUp('thread-A', 8); // ack with stale target
     expect(useChatStore.getState().lastSeqByThread['thread-A']).toBe(8);
     // CRITICAL: pending must NOT be cleared — newer gap range still pending
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBe(12);
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBe(12);
   });
 
   it('砚砚 R6 P1 fix: subsequent fetch ack(12) covers refreshed pending', () => {
@@ -85,11 +85,11 @@ describe('chatStore.acknowledgeCatchUp (F183 Phase C 砚砚 R5 P1)', () => {
     // Next fetch starts with target=13, ack(13) advances lastSeq to 13 + clears.
     useChatStore.setState({
       lastSeqByThread: { 'thread-A': 8 }, // already advanced from stale ack
-      pendingCatchUpTargetSeqByThread: { 'thread-A': 13 },
+      pendingAgentchUpTargetSeqByThread: { 'thread-A': 13 },
     });
     useChatStore.getState().acknowledgeCatchUp('thread-A', 13);
     expect(useChatStore.getState().lastSeqByThread['thread-A']).toBe(13);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBeUndefined();
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBeUndefined();
   });
 
   it('defensive: ack with target lower than current lastSeq does NOT decrease lastSeq', () => {
@@ -97,7 +97,7 @@ describe('chatStore.acknowledgeCatchUp (F183 Phase C 砚砚 R5 P1)', () => {
     // delivered after fetch B (target=12) already acked. Don't regress lastSeq.
     useChatStore.setState({
       lastSeqByThread: { 'thread-A': 12 },
-      pendingCatchUpTargetSeqByThread: {},
+      pendingAgentchUpTargetSeqByThread: {},
     });
     useChatStore.getState().acknowledgeCatchUp('thread-A', 8);
     expect(useChatStore.getState().lastSeqByThread['thread-A']).toBe(12);
@@ -107,20 +107,20 @@ describe('chatStore.acknowledgeCatchUp (F183 Phase C 砚砚 R5 P1)', () => {
     // End-to-end smoke: gap → ack → next live event is 'advance', NOT 'gap'.
     useChatStore.setState({
       lastSeqByThread: { 'thread-A': 5 },
-      pendingCatchUpTargetSeqByThread: { 'thread-A': 8 },
+      pendingAgentchUpTargetSeqByThread: { 'thread-A': 8 },
     });
     useChatStore.getState().acknowledgeCatchUp('thread-A', 8);
     expect(useChatStore.getState().lastSeqByThread['thread-A']).toBe(8);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBeUndefined();
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBeUndefined();
   });
 
   it('setPendingCatchUpTargetSeq overwrites prior pending (latest wins)', () => {
     useChatStore.getState().setPendingCatchUpTargetSeq('thread-A', 8);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBe(8);
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBe(8);
     useChatStore.getState().setPendingCatchUpTargetSeq('thread-A', 12);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBe(12);
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBe(12);
     useChatStore.getState().setPendingCatchUpTargetSeq('thread-A', 20);
-    expect(useChatStore.getState().pendingCatchUpTargetSeqByThread['thread-A']).toBe(20);
+    expect(useChatStore.getState().pendingAgentchUpTargetSeqByThread['thread-A']).toBe(20);
   });
 
   it('setPendingCatchUpTargetSeq idempotent — same seq twice does not re-write', () => {
@@ -129,8 +129,8 @@ describe('chatStore.acknowledgeCatchUp (F183 Phase C 砚砚 R5 P1)', () => {
     const stateAfterFirst = useChatStore.getState();
     useChatStore.getState().setPendingCatchUpTargetSeq('thread-A', 8);
     const stateAfterSecond = useChatStore.getState();
-    // pendingCatchUpTargetSeqByThread reference is the same (no spread reallocation)
-    expect(stateAfterSecond.pendingCatchUpTargetSeqByThread).toBe(stateAfterFirst.pendingCatchUpTargetSeqByThread);
+    // pendingAgentchUpTargetSeqByThread reference is the same (no spread reallocation)
+    expect(stateAfterSecond.pendingAgentchUpTargetSeqByThread).toBe(stateAfterFirst.pendingAgentchUpTargetSeqByThread);
   });
 
   // F183 Phase C cloud R3 P2 fix: per-thread consumed version marker prevents

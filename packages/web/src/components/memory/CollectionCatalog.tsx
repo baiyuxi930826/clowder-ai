@@ -37,12 +37,12 @@ const SENSITIVITY_BADGE: Record<string, string> = {
 };
 
 const STATUS_BADGE: Record<string, string> = {
-  registered: 'bg-cafe-surface-elevated text-cafe-secondary',
+  registered: 'bg-studio-surface-elevated text-studio-secondary',
   indexing: 'bg-[var(--semantic-info-surface)] text-[var(--semantic-info)]',
   active: 'bg-conn-green-bg text-conn-emerald-text',
   stale: 'bg-conn-amber-bg text-conn-amber-text',
   blocked: 'bg-conn-red-bg text-conn-red-text',
-  archived: 'bg-cafe-surface text-cafe-muted',
+  archived: 'bg-studio-surface text-studio-muted',
 };
 
 function CollectionDetail({ collectionId }: { collectionId: string }) {
@@ -58,11 +58,11 @@ function CollectionDetail({ collectionId }: { collectionId: string }) {
   }, [collectionId]);
 
   if (loading) {
-    return <div className="text-xs text-cafe-secondary py-2">加载文档...</div>;
+    return <div className="text-xs text-studio-secondary py-2">加载文档...</div>;
   }
 
   if (groups.length === 0) {
-    return <div className="text-xs text-cafe-secondary py-2">暂无已索引文档。</div>;
+    return <div className="text-xs text-studio-secondary py-2">暂无已索引文档。</div>;
   }
 
   return (
@@ -70,22 +70,22 @@ function CollectionDetail({ collectionId }: { collectionId: string }) {
       {groups.map((g) => (
         <div key={g.kind}>
           <div className="flex items-center gap-1.5 mb-1">
-            <span className="text-xs font-medium text-cafe-primary capitalize">{g.kind}</span>
-            <span className="text-micro text-cafe-secondary">({g.count})</span>
+            <span className="text-xs font-medium text-studio-primary capitalize">{g.kind}</span>
+            <span className="text-micro text-studio-secondary">({g.count})</span>
           </div>
           <ul className="space-y-0.5 pl-3">
             {g.documents.map((doc) => (
-              <li key={doc.anchor} className="text-xs text-cafe-secondary flex items-baseline gap-1.5">
+              <li key={doc.anchor} className="text-xs text-studio-secondary flex items-baseline gap-1.5">
                 <span className="truncate" title={doc.anchor}>
                   {doc.title || doc.anchor}
                 </span>
                 {doc.updatedAt && (
-                  <span className="text-micro text-cafe-tertiary shrink-0">{doc.updatedAt.slice(0, 10)}</span>
+                  <span className="text-micro text-studio-tertiary shrink-0">{doc.updatedAt.slice(0, 10)}</span>
                 )}
               </li>
             ))}
             {g.hasMore && (
-              <li className="text-micro text-cafe-tertiary italic">还有 {g.count - g.documents.length} 条...</li>
+              <li className="text-micro text-studio-tertiary italic">还有 {g.count - g.documents.length} 条...</li>
             )}
           </ul>
         </div>
@@ -101,7 +101,7 @@ export function CollectionCatalog() {
   const [showCreate, setShowCreate] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const loadCatalog = useCallback(() => {
+  const loadAgentalog = useCallback(() => {
     fetch('/api/library/catalog')
       .then((r) => r.json())
       .then((data) => setCollections(data.collections ?? []))
@@ -110,8 +110,8 @@ export function CollectionCatalog() {
   }, []);
 
   useEffect(() => {
-    loadCatalog();
-  }, [loadCatalog]);
+    loadAgentalog();
+  }, [loadAgentalog]);
 
   const toggleExpand = useCallback((id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -122,12 +122,12 @@ export function CollectionCatalog() {
       setActionLoading(id);
       try {
         await fetch(`/api/library/${encodeURIComponent(id)}/archive`, { method: 'POST' });
-        loadCatalog();
+        loadAgentalog();
       } finally {
         setActionLoading(null);
       }
     },
-    [loadCatalog],
+    [loadAgentalog],
   );
 
   const handleUnarchive = useCallback(
@@ -135,12 +135,12 @@ export function CollectionCatalog() {
       setActionLoading(id);
       try {
         await fetch(`/api/library/${encodeURIComponent(id)}/unarchive`, { method: 'POST' });
-        loadCatalog();
+        loadAgentalog();
       } finally {
         setActionLoading(null);
       }
     },
-    [loadCatalog],
+    [loadAgentalog],
   );
 
   const handleRebuild = useCallback(
@@ -148,26 +148,26 @@ export function CollectionCatalog() {
       setActionLoading(id);
       try {
         await fetch(`/api/library/${encodeURIComponent(id)}/rebuild`, { method: 'POST' });
-        loadCatalog();
+        loadAgentalog();
       } finally {
         setActionLoading(null);
       }
     },
-    [loadCatalog],
+    [loadAgentalog],
   );
 
   if (loading) {
-    return <div className="p-4 text-cafe-secondary text-sm">加载集合...</div>;
+    return <div className="p-4 text-studio-secondary text-sm">加载集合...</div>;
   }
 
   return (
     <div data-testid="collection-catalog">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-xs text-cafe-secondary">{collections.length} 个集合</span>
+        <span className="text-xs text-studio-secondary">{collections.length} 个集合</span>
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="px-3 py-1 text-xs text-[var(--cafe-surface)] bg-cafe-accent rounded-lg hover:bg-cafe-interactive"
+          className="px-3 py-1 text-xs text-[var(--studio-surface)] bg-studio-accent rounded-lg hover:bg-studio-interactive"
           data-testid="create-collection-btn"
         >
           + 新建集合
@@ -178,11 +178,11 @@ export function CollectionCatalog() {
           onClose={() => setShowCreate(false)}
           onCreated={() => {
             setShowCreate(false);
-            loadCatalog();
+            loadAgentalog();
           }}
         />
       )}
-      {collections.length === 0 && <div className="p-4 text-cafe-secondary text-sm">暂无已注册集合。</div>}
+      {collections.length === 0 && <div className="p-4 text-studio-secondary text-sm">暂无已注册集合。</div>}
       <div className="grid gap-3">
         {collections.map((c) => {
           const isExpanded = expandedId === c.manifest.id;
@@ -207,7 +207,7 @@ export function CollectionCatalog() {
                     🔒
                   </span>
                 )}
-                <span className="font-semibold text-sm text-cafe-primary">{c.manifest.displayName}</span>
+                <span className="font-semibold text-sm text-studio-primary">{c.manifest.displayName}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-micro font-medium ${SENSITIVITY_BADGE[c.manifest.sensitivity] ?? ''}`}
                 >
@@ -216,10 +216,10 @@ export function CollectionCatalog() {
                 <span className={`rounded-full px-2 py-0.5 text-micro font-medium ${STATUS_BADGE[status] ?? ''}`}>
                   {status}
                 </span>
-                <span className="text-micro text-cafe-secondary">{c.manifest.kind}</span>
+                <span className="text-micro text-studio-secondary">{c.manifest.kind}</span>
               </button>
               {c.overview && (
-                <div className="text-xs text-cafe-secondary">
+                <div className="text-xs text-studio-secondary">
                   <span>{c.overview.docCount} 篇文档</span>
                   {c.overview.topKinds.length > 0 && (
                     <span className="ml-2">
@@ -233,7 +233,7 @@ export function CollectionCatalog() {
                 </div>
               )}
               {c.health && (
-                <div className="text-xs text-cafe-secondary mt-1">
+                <div className="text-xs text-studio-secondary mt-1">
                   <span>最近索引: {c.health.indexFreshness || '从未'}</span>
                   {c.health.pendingReviewCount > 0 && (
                     <span className="ml-2 text-conn-amber-text">{c.health.pendingReviewCount} 条待审核</span>
@@ -246,7 +246,7 @@ export function CollectionCatalog() {
                     type="button"
                     onClick={() => handleUnarchive(c.manifest.id)}
                     disabled={isBusy}
-                    className="px-2.5 py-1 text-xs rounded-lg bg-[var(--console-card-bg)] text-cafe-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
+                    className="px-2.5 py-1 text-xs rounded-lg bg-[var(--console-card-bg)] text-studio-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
                     data-testid={`unarchive-${c.manifest.id}`}
                   >
                     {isBusy ? '...' : '取消归档'}
@@ -257,7 +257,7 @@ export function CollectionCatalog() {
                       type="button"
                       onClick={() => handleRebuild(c.manifest.id)}
                       disabled={isBusy}
-                      className="px-2.5 py-1 text-xs rounded-lg bg-[var(--console-card-bg)] text-cafe-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
+                      className="px-2.5 py-1 text-xs rounded-lg bg-[var(--console-card-bg)] text-studio-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
                       data-testid={`rebuild-${c.manifest.id}`}
                     >
                       {isBusy ? '...' : '重建索引'}
@@ -266,7 +266,7 @@ export function CollectionCatalog() {
                       type="button"
                       onClick={() => handleArchive(c.manifest.id)}
                       disabled={isBusy}
-                      className="px-2.5 py-1 text-xs rounded-lg bg-[var(--console-card-bg)] text-cafe-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
+                      className="px-2.5 py-1 text-xs rounded-lg bg-[var(--console-card-bg)] text-studio-secondary shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
                       data-testid={`archive-${c.manifest.id}`}
                     >
                       {isBusy ? '...' : '归档'}

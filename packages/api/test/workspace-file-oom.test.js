@@ -34,7 +34,7 @@ function sha256(s) {
 async function findWorktree() {
   const { listWorktrees } = await import('../dist/domains/workspace/workspace-security.js');
   const worktrees = await listWorktrees();
-  const mine = worktrees.find((w) => w.root.endsWith('cat-cafe-workspace-file-oom'));
+  const mine = worktrees.find((w) => w.root.endsWith('agent-studio-workspace-file-oom'));
   return mine ?? worktrees[0];
 }
 

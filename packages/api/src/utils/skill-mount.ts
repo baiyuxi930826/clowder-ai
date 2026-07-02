@@ -1,6 +1,6 @@
 import { lstat, readlink, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
-import { DEFAULT_MOUNT_RULES, type MountRules, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES, type MountRules, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import { pathsEqual } from './project-path.js';
 import { resolveStartupProjectRoot } from './startup-root.js';
 
@@ -138,7 +138,7 @@ export async function isManagedDirectoryLevelSkillsSymlink(
   return true;
 }
 
-/** Accept symlink target when it points to expected path OR main-repo cat-cafe-skills/{skillName}. */
+/** Accept symlink target when it points to expected path OR main-repo agent-studio-skills/{skillName}. */
 export async function isCorrectSymlink(
   linkPath: string,
   expectedTarget: string,
@@ -161,7 +161,7 @@ export async function isCorrectSymlink(
     if (skillName && fallbackSkillsRoot) {
       const parentDir = dirname(normalizedDest);
       const nameMatches = normalizedDest.endsWith(`${sep}${skillName}`);
-      const isCatCafeSkillsDir = basename(parentDir) === 'cat-cafe-skills';
+      const isAgentStudioSkillsDir = basename(parentDir) === 'agent-studio-skills';
       const resolvedFallbackRoot = (await realpath(fallbackSkillsRoot).catch(() => fallbackSkillsRoot)).replace(
         /[/\\]$/,
         '',
@@ -173,7 +173,7 @@ export async function isCorrectSymlink(
       const hasSkillMd = await realpath(join(normalizedDest, 'SKILL.md'))
         .then(() => true)
         .catch(() => false);
-      if (isCatCafeSkillsDir && inFallbackRoot && nameMatches && hasManifest && hasSkillMd) {
+      if (isAgentStudioSkillsDir && inFallbackRoot && nameMatches && hasManifest && hasSkillMd) {
         return true;
       }
     }
@@ -205,7 +205,7 @@ export async function isSkillMountedAtPoint(
  * Resolve the project root where this process was started.
  *
  * Delegates to `resolveStartupProjectRoot()` which walks upward from the
- * compiled module directory looking for `cat-cafe-skills/manifest.yaml`.
+ * compiled module directory looking for `agent-studio-skills/manifest.yaml`.
  * This correctly returns the startup worktree (not the git main worktree).
  */
 export async function resolveMainRepoPath(): Promise<string> {

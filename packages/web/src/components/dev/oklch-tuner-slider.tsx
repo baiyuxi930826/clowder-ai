@@ -1,4 +1,4 @@
-/* eslint-disable cafe/no-hardcoded-colors -- OKLCH Tuner sub-module; preview swatches
+/* eslint-disable studio/no-hardcoded-colors -- OKLCH Tuner sub-module; preview swatches
  * must render dynamic oklch() literals computed from live params. AC-E11 exception. */
 
 /* Shared range slider for OKLCH Tuner sections */
@@ -31,7 +31,7 @@ export function Slider({
           style={{ background: swatch }}
         />
       )}
-      <span className="w-5 text-[10px] text-cafe-muted shrink-0">{label}</span>
+      <span className="w-5 text-[10px] text-studio-muted shrink-0">{label}</span>
       <input
         type="range"
         aria-label={label}
@@ -40,7 +40,7 @@ export function Slider({
         step={step}
         value={value}
         onChange={(e) => onChange(+e.target.value)}
-        className="flex-1 h-1 accent-[var(--color-cafe-accent)]"
+        className="flex-1 h-1 accent-[var(--color-studio-accent)]"
       />
       <span className="w-10 text-right text-[10px] tabular-nums shrink-0">{fmt}</span>
     </div>

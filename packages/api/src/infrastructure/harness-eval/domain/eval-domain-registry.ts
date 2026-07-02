@@ -12,8 +12,8 @@ const evalDomainRegistryEntrySchema = z.object({
   domainId: z.enum(['eval:a2a', 'eval:memory', 'eval:sop', 'eval:capability-wakeup', 'eval:task-outcome']),
   displayName: z.string().min(1),
   systemThreadId: z.string().min(1, 'systemThreadId is required'),
-  evalCat: z.object({
-    catId: z.string().min(1),
+  evalAgent: z.object({
+    agentId: z.string().min(1),
     handle: z.string().min(1),
     model: z.string().min(1),
   }),
@@ -33,7 +33,7 @@ const evalDomainRegistryEntrySchema = z.object({
   legacyScheduledTaskIds: z.array(z.string().min(1)),
   handoffTargetResolver: z.object({
     featureId: z.string().regex(/^F\d{3}$/, 'featureId must match F followed by 3 digits'),
-    ownerCatId: z.string().min(1),
+    ownerAgentId: z.string().min(1),
     threadLookup: z.literal('feature-thread'),
   }),
   sla: z.object({

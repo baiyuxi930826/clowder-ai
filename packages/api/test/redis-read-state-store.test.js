@@ -2,9 +2,9 @@
  * RedisThreadReadStateStore tests (F069)
  * 有 Redis → 测全量；无 Redis → skip
  *
- * Real data model: cat messages and user messages share the same userId (tenant ID).
- * User's own message: catId=null, no source.
- * Cat message: catId='opus' (or any CatId).
+ * Real data model: agent messages and user messages share the same userId (tenant ID).
+ * User's own message: agentId=null, no source.
+ * Agent message: agentId='opus' (or any AgentId).
  * Connector message: source={...}.
  */
 
@@ -33,11 +33,11 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisThreadReadStateStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisThreadReadStateStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisThreadReadStateStore.js');
     RedisThreadReadStateStore = storeModule.RedisThreadReadStateStore;
-    const msgModule = await import('../dist/domains/cats/services/stores/redis/RedisMessageStore.js');
+    const msgModule = await import('../dist/domains/agents/services/stores/redis/RedisMessageStore.js');
     RedisMessageStore = msgModule.RedisMessageStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -111,14 +111,14 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     assert.equal(advanced, false);
   });
 
-  // --- getUnreadSummaries (realistic data model: same userId for user + cat messages) ---
+  // --- getUnreadSummaries (realistic data model: same userId for user + agent messages) ---
 
-  it('getUnreadSummaries() counts cat messages as unread', async () => {
+  it('getUnreadSummaries() counts agent messages as unread', async () => {
     const tid = uniqueId('t');
-    // Cat messages share same userId as tenant — catId distinguishes them
+    // Agent messages share same userId as tenant — agentId distinguishes them
     const m1 = await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       mentions: [],
       timestamp: Date.now() - 3000,
@@ -126,7 +126,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'world',
       mentions: [],
       timestamp: Date.now() - 2000,
@@ -134,7 +134,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'test',
       mentions: [],
       timestamp: Date.now() - 1000,
@@ -150,31 +150,31 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     assert.equal(summaries[0].hasUserMention, false);
   });
 
-  it('getUnreadSummaries() excludes user own messages (catId=null)', async () => {
+  it('getUnreadSummaries() excludes user own messages (agentId=null)', async () => {
     const tid = uniqueId('t');
-    // Cat message (catId='opus') — should be counted
+    // Agent message (agentId='opus') — should be counted
     const m1 = await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
-      content: 'cat reply',
+      agentId: 'opus',
+      content: 'agent reply',
       mentions: [],
       timestamp: Date.now() - 3000,
       threadId: tid,
     });
-    // User's own message (catId=null) — should NOT be counted
+    // User's own message (agentId=null) — should NOT be counted
     await messageStore.append({
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: 'my question',
       mentions: [],
       timestamp: Date.now() - 2000,
       threadId: tid,
     });
-    // Cat reply (catId='opus') — should be counted
+    // Agent reply (agentId='opus') — should be counted
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
-      content: 'cat reply 2',
+      agentId: 'opus',
+      content: 'agent reply 2',
       mentions: [],
       timestamp: Date.now() - 1000,
       threadId: tid,
@@ -183,7 +183,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     await store.ack('user1', tid, m1.id);
 
     const summaries = await store.getUnreadSummaries('user1', [tid], messageStore);
-    // Only 1 unread (cat reply 2), user's own message excluded
+    // Only 1 unread (agent reply 2), user's own message excluded
     assert.equal(summaries[0].unreadCount, 1);
   });
 
@@ -191,7 +191,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     const tid = uniqueId('t');
     const m1 = await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       mentions: [],
       timestamp: Date.now() - 3000,
@@ -199,7 +199,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     const m2 = await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'to delete',
       mentions: [],
       timestamp: Date.now() - 2000,
@@ -207,7 +207,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'keep',
       mentions: [],
       timestamp: Date.now() - 1000,
@@ -226,7 +226,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     const tid = uniqueId('t');
     const m1 = await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       mentions: [],
       timestamp: Date.now() - 2000,
@@ -234,7 +234,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: '@co-creator look',
       mentions: [],
       mentionsUser: true,
@@ -252,7 +252,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     const tid = uniqueId('t');
     const m1 = await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       mentions: [],
       timestamp: Date.now(),
@@ -268,7 +268,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     const tid = uniqueId('t');
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       mentions: [],
       timestamp: Date.now() - 1000,
@@ -276,7 +276,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'world',
       mentions: [],
       timestamp: Date.now(),
@@ -296,7 +296,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     const tB = uniqueId('t');
     const mA1 = await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'a1',
       mentions: [],
       timestamp: Date.now() - 2000,
@@ -304,7 +304,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'a2',
       mentions: [],
       timestamp: Date.now() - 1000,
@@ -312,7 +312,7 @@ describe('RedisThreadReadStateStore', { skip: redisIsolationSkipReason(REDIS_URL
     });
     await messageStore.append({
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'b',
       mentions: [],
       timestamp: Date.now(),

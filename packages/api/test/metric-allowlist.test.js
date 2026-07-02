@@ -27,11 +27,11 @@ describe('F152 metric-allowlist — C2 observability labels (PR #2058 R1 regress
   });
 
   test('TRIGGER is allowlisted (reused by C2 verdict-fire counters for the matched keyword)', () => {
-    // TRIGGER predates this PR (invoke-single-cat uses it for triggerType), but the
+    // TRIGGER predates this PR (invoke-single-agent uses it for triggerType), but the
     // assertion guards against a future refactor removing it from the allowlist.
     assert.ok(
       ALLOWED_METRIC_ATTRIBUTES.has(TRIGGER),
-      `metric-allowlist must include ${TRIGGER} — used by both catInvocationCount (triggerType) and the C2 verdict-fire counters (matched keyword)`,
+      `metric-allowlist must include ${TRIGGER} — used by both agentInvocationCount (triggerType) and the C2 verdict-fire counters (matched keyword)`,
     );
   });
 

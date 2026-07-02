@@ -146,7 +146,7 @@ describe('filterEvidenceVars', () => {
 
   it('excludes non-toggle vars like URLs and paths', () => {
     const urlVar = { ...mkVar('EMBED_URL', 'evidence'), defaultValue: 'http://127.0.0.1:9880' };
-    const pathVar = { ...mkVar('F102_GLOBAL_DB_PATH', 'evidence'), defaultValue: '~/.cat-cafe/global.sqlite' };
+    const pathVar = { ...mkVar('F102_GLOBAL_DB_PATH', 'evidence'), defaultValue: '~/.agent-studio/global.sqlite' };
     const toggleVar = mkVar('F102_ABSTRACTIVE', 'evidence'); // defaultValue='off'
     const result = filterEvidenceVars([urlVar, pathVar, toggleVar]);
     expect(result).toHaveLength(1);

@@ -48,16 +48,16 @@ Service Manifest、MCP install/manage 写接口、voice refAudio upload、IM con
 | Slice | Source | 家里状态 | 口径 |
 |-------|--------|----------|------|
 | AppShell / ActivityBar / Settings skeleton | clowder-ai#662 | 已合入 main | Phase A |
-| Rules/SOP settings | clowder-ai#669 | 已合入 main via cat-cafe#1650 | read-only |
-| Ops subtabs | clowder-ai#669 | 已合入 main via cat-cafe#1650 | wrapper + existing panels |
-| Marketplace settings | clowder-ai#669 | 已合入 main via cat-cafe#1650 | existing marketplace panel |
-| MCP settings entry | clowder-ai#669 | 已合入 main via cat-cafe#1650 | read-only capability board filter；不接写接口 |
-| Skill preview modal | clowder-ai#669 | 已合入 main via cat-cafe#1650 | read-only `SKILL.md` preview |
-| MCP install/manage write path hardening | clowder-ai#669 + home F146/F193 route | 已合入 main via cat-cafe#1651 | owner-gated secret write hardening；不接 Plugins UI 写回 |
-| Service Manifest read-only status | clowder-ai#669 | 已合入 main via cat-cafe#1652 | auth-gated manifest/status/endpoints；不接 lifecycle writes |
+| Rules/SOP settings | clowder-ai#669 | 已合入 main via agent-studio#1650 | read-only |
+| Ops subtabs | clowder-ai#669 | 已合入 main via agent-studio#1650 | wrapper + existing panels |
+| Marketplace settings | clowder-ai#669 | 已合入 main via agent-studio#1650 | existing marketplace panel |
+| MCP settings entry | clowder-ai#669 | 已合入 main via agent-studio#1650 | read-only capability board filter；不接写接口 |
+| Skill preview modal | clowder-ai#669 | 已合入 main via agent-studio#1650 | read-only `SKILL.md` preview |
+| MCP install/manage write path hardening | clowder-ai#669 + home F146/F193 route | 已合入 main via agent-studio#1651 | owner-gated secret write hardening；不接 Plugins UI 写回 |
+| Service Manifest read-only status | clowder-ai#669 | 已合入 main via agent-studio#1652 | auth-gated manifest/status/endpoints；不接 lifecycle writes |
 | Service lifecycle writes | clowder-ai#669 | deferred | start/stop/install/uninstall 需要独立 runtime source + security review |
-| refAudio upload | clowder-ai#669 + home F103/F195 boundary | 已合入 main via cat-cafe#1654 | auth-gated multipart upload + `/uploads` path resolver；不接 F195 meeting audio runtime |
-| IM connector write | clowder-ai#669 + home F132/F134/F136/F137 routes | 已合入 main via cat-cafe#1655 | harden existing credential writes；不新增 callback URL / provider endpoint 写面 |
+| refAudio upload | clowder-ai#669 + home F103/F195 boundary | 已合入 main via agent-studio#1654 | auth-gated multipart upload + `/uploads` path resolver；不接 F195 meeting audio runtime |
+| IM connector write | clowder-ai#669 + home F132/F134/F136/F137 routes | 已合入 main via agent-studio#1655 | harden existing credential writes；不新增 callback URL / provider endpoint 写面 |
 | Chat rendering / bubble behavior | clowder-ai#669 | not in F190 | F183/F184/F194 ownership；F190 不触碰 |
 | Service install pipeline + async lifecycle | clowder-ai#674 | **BLOCKED** — REQUEST_CHANGES | P1: F198 编号撞车（家里 F198 = Subscription Carrier）；需改号或折入 F190 sub-scope。111 files / 9k 行需 manual-port，不可 cherry-pick |
 
@@ -93,7 +93,7 @@ Phase C complete: all four high-risk slices (MCP write / Service Manifest read-o
 ## Dependencies
 
 - **Evolved from**: [clowder-ai#645](https://github.com/zts212653/clowder-ai/pull/645)（Console Architecture Restructure prototype）
-- **Related**: F056（Cat Café design language）
+- **Related**: F056（Agent Studio design language）
 - **Related**: F063（Hub Workspace Explorer）
 - **Related**: F116（Open-Source Ops inbound/intake gate）
 - **Must preserve**: F183 / F184（Bubble pipeline + ChatMessage mount/rendering invariants）
@@ -121,8 +121,8 @@ Phase C complete: all four high-risk slices (MCP write / Service Manifest read-o
 | KD-7 | Service Manifest 第一刀只暴露服务清单、endpoint 与 health status，不 port #669 的 lifecycle scripts / process killing / install flows | 家里还没有单一 service lifecycle truth source；直接搬 spawn/SIGTERM/install script 会把运行态控制伪装成已验证平台能力 | 2026-05-13 |
 | KD-8 | Service Manifest 可显示 `audio-capture` health probe，但不接管 F195 meeting audio ownership | F190 只 own service status visibility surface；F195 仍 own meeting audio recording/transcript runtime 与 refAudio/upload 边界，F190 不顺手扩到 audio service 控制面 | 2026-05-13 |
 | KD-9 | Service Manifest routes 必须使用 `request.sessionUserId` 严格 session identity，不调用 `resolveUserId`/trusted Origin fallback | 可信 Origin header 可被非浏览器客户端伪造；read-only 服务清单仍暴露内部服务拓扑与 endpoint，不能以 `default-user` 兼容回退放行 | 2026-05-13 |
-| KD-10 | refAudio upload 第一刀只接 TTS reference-audio 上传与 cat voiceConfig 写回，不接管 F195 meeting audio runtime | 上传 route 必须使用真实 session identity，生成文件名并写入 `UPLOAD_DIR`，`cat-voices` 只允许 `/uploads/...` 解析回 upload dir；录音、转写、会议音频存储仍属 F195 | 2026-05-13 |
-| KD-11 | `voiceConfig.refAudio` 的期望格式是上传 route 返回的 `/uploads/<server-generated>`，或 legacy character voice dir 内的相对/绝对路径 | cats 写路径保留字符串兼容性；读端 resolver 对空值、traversal、越界路径 fail-safe 到 `invalid-ref`，所以手写异常路径可以持久化但不会被 TTS 使用 | 2026-05-13 |
+| KD-10 | refAudio upload 第一刀只接 TTS reference-audio 上传与 agent voiceConfig 写回，不接管 F195 meeting audio runtime | 上传 route 必须使用真实 session identity，生成文件名并写入 `UPLOAD_DIR`，`agent-voices` 只允许 `/uploads/...` 解析回 upload dir；录音、转写、会议音频存储仍属 F195 | 2026-05-13 |
+| KD-11 | `voiceConfig.refAudio` 的期望格式是上传 route 返回的 `/uploads/<server-generated>`，或 legacy character voice dir 内的相对/绝对路径 | agents 写路径保留字符串兼容性；读端 resolver 对空值、traversal、越界路径 fail-safe 到 `invalid-ref`，所以手写异常路径可以持久化但不会被 TTS 使用 | 2026-05-13 |
 | KD-12 | IM connector write 第一刀只 harden 现有 `/api/config/secrets` 与 guided connector credential routes，不新增 callback URL / provider endpoint 写面 | 写路径必须使用真实 session identity + explicit owner fail-closed，拒写 redacted placeholder，保留 omitted secret / `null` 删除 / F136 hot reload；F190 不接管 F088/F124 connector runtime、transport、message routing | 2026-05-13 |
 
 ## Known Limitations
@@ -139,7 +139,7 @@ Phase C complete: all four high-risk slices (MCP write / Service Manifest read-o
 |-------------------|----------------------|--------|
 | "我们不就是 intake 一个前端回家" | F190 只 intake Console/Settings rail 方向：Phase A skeleton + #1650 read-only section wrappers；没有接收 #645/#669 whole diff | ✅ |
 | "搞完别出太多 bug，我们家后续的那些功能别改坏了，包括气泡的那些" | Opus-46 愿景守护验证 Phase C 4/4 已合入 main、F183/F184/F194 红区 12 文件零触碰；PR #1658 alpha smoke 旧 chat 首页 + settings 7 路由全 200 | ✅ |
-| "pnpm alpha:start 这个你能跑吧？alpha 测试！" | Codex 启动 alpha 隔离环境并定位 dev CSP + ThreadCatPill alpha blocker；Sonnet 复跑 alpha smoke PASS；hotfix PR #1658 merged `c1cfa294e` | ✅ |
+| "pnpm alpha:start 这个你能跑吧？alpha 测试！" | Codex 启动 alpha 隔离环境并定位 dev CSP + ThreadAgentPill alpha blocker；Sonnet 复跑 alpha smoke PASS；hotfix PR #1658 merged `c1cfa294e` | ✅ |
 
 ## Close Gate Report
 
@@ -214,9 +214,9 @@ close_gate_report:
 
 | # | 组件 | 来源 | 处置建议 |
 |---|------|------|----------|
-| 1 | CatCafeLogo | 本地品牌 | ✅ **保留**（operator 确认） |
+| 1 | AgentStudioLogo | 本地品牌 | ✅ **保留**（operator 确认） |
 | 2 | DaemonActiveIndicator | F198 | ✅ **保留**（operator 确认，本地独有） |
-| 3 | ThreadCatPill | F154 | ✅ **保留**（operator 确认，本地独有） |
+| 3 | ThreadAgentPill | F154 | ✅ **保留**（operator 确认，本地独有） |
 | 4 | LiveAudioToggle（🎤 麦克风） | F195 会议副驾驶 | ✅ **保留**（本地独有功能） |
 | 5 | ~~Signal Inbox bell（🔔 铃铛）~~ | Signals | ✅ **已删除**（2026-05-16 grep 验证：ChatContainerHeader 0 匹配） |
 | 6 | ~~ThemeToggle~~ | — | ✅ **已删除**（同上） |
@@ -230,7 +230,7 @@ close_gate_report:
 |---|------|------|----------|
 | 1 | ~~Memory Hub 按钮~~ | — | ✅ **已删除**（2026-05-16 grep 验证：ThreadSidebar 0 匹配） |
 | 2 | ~~IM Hub 按钮~~ | — | ✅ **已删除**（同上） |
-| 3 | Mission Hub section | 本地功能 | 保留（开源只有猫猫训练营） |
+| 3 | Mission Hub section | 本地功能 | 保留（开源只有智能体训练营） |
 | 4 | LabelFilterBar | 本地功能 | 保留（thread 过滤） |
 
 #### 3. Hub 内容与 Settings 页面重复
@@ -307,11 +307,11 @@ clowder-ai source 已把桌面 ThreadSidebar 归到 `AppShell`：非 `/settings`
 | RightStatusPanel | ~~extra Hub gear~~ | ✅ **已删除**（2026-05-16 grep 验证：0 匹配） |
 | 字号 | text-xs vs text-[11px] | 本地略小 |
 
-注意：`ParallelStatusBar` / `RightStatusPanel` 含家里 F194/F154 行为补丁（例如 active cat intent mode），Phase F 只能做入口/视觉收敛，不能整文件 source-replace。
+注意：`ParallelStatusBar` / `RightStatusPanel` 含家里 F194/F154 行为补丁（例如 active agent intent mode），Phase F 只能做入口/视觉收敛，不能整文件 source-replace。
 
 #### 7. Hub 导航 vs Settings 导航孤立组件
 
-Hub（CatCafeHub.tsx）使用 accordion 分 3 组 19 tab，Settings 使用 flat 12 section。以下组件**文件存在但未接入任何导航**：
+Hub（AgentStudioHub.tsx）使用 accordion 分 3 组 19 tab，Settings 使用 flat 12 section。以下组件**文件存在但未接入任何导航**：
 
 | 孤立组件 | 说明 | 状态（2026-05-16 验证） |
 |---------|------|------------------------|
@@ -427,7 +427,7 @@ operator 对比开源截图后确认以下设计模式需要跟进：
 |------|------|------|
 | 分隔方式 | `border-b border-gray-50`（线分隔） | `mx-2 rounded-[14px]` + padding（卡片间距） |
 | Active 状态 | `bg-cocreator-light` | `bg-[var(--console-active-bg)]` |
-| Hover 状态 | `hover:bg-cafe-surface-elevated` | `hover:bg-[var(--console-hover-bg)]` |
+| Hover 状态 | `hover:bg-studio-surface-elevated` | `hover:bg-[var(--console-hover-bg)]` |
 
 ##### 11b. "新对话" Button Depth
 
@@ -436,12 +436,12 @@ operator 对比开源截图后确认以下设计模式需要跟进：
 
 ##### 11c. Trash Area Styling
 
-本地：`border-t border-[var(--console-border-soft)]` 纯文本行 + `text-cafe-muted`。
+本地：`border-t border-[var(--console-border-soft)]` 纯文本行 + `text-studio-muted`。
 开源：`bg-[var(--console-code-bg)] rounded-xl h-9` 样式化工具行 + `hover:opacity-80`。
 
 ##### 11d. "全部已读" Affordance
 
-本地：`text-[10px] text-cafe-muted`（纯文字链接，无容器）。
+本地：`text-[10px] text-studio-muted`（纯文字链接，无容器）。
 operator 要求：改为 button 或 card 样式，提供可点击视觉暗示。
 
 ##### 11e. Tag Label Visual Distinction
@@ -454,7 +454,7 @@ ThreadItem 内 `LabelDots` 渲染 `w-1.5 h-1.5` 色点堆叠，视觉区分度�
 |------|------|----------|------|
 | ThreadItem.tsx | Thread 列表项 | `border-b border-gray-50` | 改 card gap |
 | QueueEntryRow.tsx | 队列行 | `border-b last:border-b-0` | 改 card gap |
-| IndexStatus.tsx | 状态行（×3） | `border-b border-cafe/50 last:border-b-0` | 改 card gap |
+| IndexStatus.tsx | 状态行（×3） | `border-b border-studio/50 last:border-b-0` | 改 card gap |
 | CommunityPanel.tsx | 统计/分区 | `border-b border-cocreator-light/20` | 改 card gap |
 | SchedulePanel.tsx | 任务行（×3） | `border-b border-[#E8DFD4]` | 改 card gap |
 | TranslationMatrix.tsx | 表格行 | `divide-y divide-[#F0E8DB]` | 保持（表格合理） |
@@ -466,14 +466,14 @@ ThreadItem 内 `LabelDots` 渲染 `w-1.5 h-1.5` 色点堆叠，视觉区分度�
 
 > **Status**: ✅ merged (PR #1712) | **Trigger**: 2026-05-16 三猫对比审计收敛 + operator 拍板
 > **原则**：能力保留，视觉降噪。不为好看砍功能——开源天然清爽是因为能力少，我们的路线是 token 收敛让现有功能视觉统一。
-> **根因**：cafe-/console-/cocreator- 三套 token 并存，globals.css 623 行（开源 300 行），13 个组件同文件混用多套 token → 系统性视觉熵
+> **根因**：studio-/console-/cocreator- 三套 token 并存，globals.css 623 行（开源 300 行），13 个组件同文件混用多套 token → 系统性视觉熵
 
 ### AC
 
 | # | 内容 | 优先级 | 验收标准 |
 |---|------|--------|----------|
-| G-1 | Token 体系收敛：三轨→单轨 | P0 | ✅ globals.css 623→334 行；cocreator-* 定义全删；组件统一引用 cafe-/console-/conn-* 单一源；重复定义清除 |
-| G-2 | ThreadSidebar 二级控件 + DirectoryPickerModal 统一 console token | P1 | ⚠️ **部分完成**：主壳 + 高频 hover controls 已迁 conn-*/console-*；DirectoryPickerModal 主结构改用 `rounded-[28px]` + `console-card-bg`，但二级控件仍有 45 处 `border-cafe`/`bg-cafe-surface*` 残留（9 文件，DirectoryPickerModal 16 处最多）。后续 V-10~V-18 梯队一并清理 |
+| G-1 | Token 体系收敛：三轨→单轨 | P0 | ✅ globals.css 623→334 行；cocreator-* 定义全删；组件统一引用 studio-/console-/conn-* 单一源；重复定义清除 |
+| G-2 | ThreadSidebar 二级控件 + DirectoryPickerModal 统一 console token | P1 | ⚠️ **部分完成**：主壳 + 高频 hover controls 已迁 conn-*/console-*；DirectoryPickerModal 主结构改用 `rounded-[28px]` + `console-card-bg`，但二级控件仍有 45 处 `border-studio`/`bg-studio-surface*` 残留（9 文件，DirectoryPickerModal 16 处最多）。后续 V-10~V-18 梯队一并清理 |
 | G-3 | Modal/Overlay 色语义化 | P1 | ✅ 所有 `bg-black/[0-40%]` 硬编码替换为 `var(--console-overlay-backdrop)` / `var(--console-overlay-medium)` |
 | G-4 | CardBlock info/success/danger 改 conn-* 语义色 | P2 | ✅ info/success/danger/warning 四态全迁到 conn-* 语义色 |
 | G-5 | Workspace 面板 line-divider audit | P2 | ✅ 列表类（SchedulePanel）改 card gap；密集内容（DiffViewer/ConsolePanel/BrowserPanel）保留语义化 border |
@@ -533,7 +533,7 @@ G-1~G-6 全是 CSS class 替换，无逻辑改动。一个 PR 让 reviewer 做�
 | # | 区域 | 问题 | 修改内容 | 优先级 |
 |---|------|------|----------|--------|
 | D-7 | AppShell / ChatContainer（🔴 红区） | desktop sidebar owner 错位 | AppShell 接管 desktop ThreadSidebar | **Deferred**（operator 2026-05-17: "先不做，记录一下"） |
-| S-2 | Hub/Settings 重复 | IM/Env/Governance 三处 | Hub 改为摘要 + deep-link | ✅ **已清理** (PR #1742)：CatCafeHub modal + 8 Hub-only 组件 + 6 test 删除（~3,100 行）；3 callers 重定向到 `/settings` deep-link；OpsContent URL deep-linking (`ops=`/`obs=`) |
+| S-2 | Hub/Settings 重复 | IM/Env/Governance 三处 | Hub 改为摘要 + deep-link | ✅ **已清理** (PR #1742)：AgentStudioHub modal + 8 Hub-only 组件 + 6 test 删除（~3,100 行）；3 callers 重定向到 `/settings` deep-link；OpsContent URL deep-linking (`ops=`/`obs=`) |
 | S-4 | Console tokens | font / color token drift | 字号五档收敛（见下方 spec）；消灭 raw px 值 | ✅ PR #1748 merged（133 files CSS-only，Maine Coon review PASS + cloud review 0 P1/P2） |
 | S-5 | Thread/Top/Status visual | 视觉不一致 | 间距/圆角 role-based 规范（见下方 spec）；不一刀切 | ✅ PR #1748 merged（同 PR，border-radius 四档统一） |
 
@@ -561,7 +561,7 @@ G-1~G-6 全是 CSS class 替换，无逻辑改动。一个 PR 让 reviewer 做�
 
 ### S-4/S-5 执行 Spec（三猫讨论收敛 2026-05-17）
 
-> 参与：opus（提案）+ codex（review 意见）+ opus-47（独立观点）。operator 授权猫猫自决，约束："别太夸张"、gap-4 保留。
+> 参与：opus（提案）+ codex（review 意见）+ opus-47（独立观点）。operator 授权智能体自决，约束："别太夸张"、gap-4 保留。
 > 原则：**role-based 规范**，不一刀切。Console 是密集工具界面，header/sidebar/settings panel 密度本来不同。
 > 分歧裁决：16px 保留（Maine Coon ✓）；圆角 md=8px（Maine Coon ✓）；gap-3 保留（Maine Coon ✓）；10px budget + lint（47 ✓）；density scale 命名（47 ✓）。
 

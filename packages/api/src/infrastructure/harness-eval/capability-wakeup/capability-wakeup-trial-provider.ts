@@ -3,13 +3,13 @@ import type { ClassifiedCapabilityWakeupTrial } from './eval-capability-wakeup-a
 /**
  * F192 Phase H 收尾 — contract alignment with砚砚 R0 (Path B narrowing).
  *
- * Capability-wakeup trials don't have stable IDs or a durable store yet; cat-mediated
+ * Capability-wakeup trials don't have stable IDs or a durable store yet; agent-mediated
  * publish needs a stable way to rehydrate trials from a query (so the handler can pass
  * fresh trials into `generateCapabilityWakeupLiveVerdict`'s `submittedPacket` flow
- * without trusting cat to enumerate them).
+ * without trusting agent to enumerate them).
  *
  * The selector shape uses **window range**, not trial IDs (砚砚 R0: trialIds is
- * 伪精确 without durable IDs; window range is the only honest cat-facing source ref
+ * 伪精确 without durable IDs; window range is the only honest agent-facing source ref
  * we can lock today). Future-add `{kind: 'capability-wakeup-trial-ids', trialIds}`
  * when a trial store / stable IDs ship.
  */

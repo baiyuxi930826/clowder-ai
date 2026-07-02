@@ -6,7 +6,7 @@ import { applyMigrations } from '../../dist/domains/world/schema.js';
 
 const NOW = '2026-04-30T12:00:00Z';
 const LATER = '2026-04-30T13:00:00Z';
-const actor = { kind: 'cat', id: 'opus', displayName: '宪宪' };
+const actor = { kind: 'agent', id: 'opus', displayName: '宪宪' };
 const userActor = { kind: 'user', id: 'you' };
 
 function makeWorld(overrides = {}) {
@@ -152,17 +152,17 @@ describe('SqliteWorldStore', () => {
       assert.deepEqual(got.growthState, {});
     });
 
-    it('preserves maskOverlay and baseCatId', async () => {
+    it('preserves maskOverlay and baseAgentId', async () => {
       await store.createWorld(makeWorld());
       await store.upsertCharacter(
         makeCharacter({
           maskOverlay: { overlayPersonality: '冷酷', sceneDisplayName: '暗影' },
-          baseCatId: 'opus',
+          baseAgentId: 'opus',
         }),
       );
       const got = await store.getCharacter('c1');
       assert.deepEqual(got.maskOverlay, { overlayPersonality: '冷酷', sceneDisplayName: '暗影' });
-      assert.equal(got.baseCatId, 'opus');
+      assert.equal(got.baseAgentId, 'opus');
     });
 
     it('upsert updates existing character', async () => {

@@ -8,7 +8,7 @@ describe('account-resolver (4b unified runtime resolution)', () => {
   let projectRoot;
   let previousGlobalRoot;
   const ENV_KEYS_TO_ISOLATE = [
-    'CAT_CAFE_GLOBAL_CONFIG_ROOT',
+    'AGENT_STUDIO_GLOBAL_CONFIG_ROOT',
     'ANTHROPIC_API_KEY',
     'OPENAI_API_KEY',
     'GOOGLE_API_KEY',
@@ -23,10 +23,10 @@ describe('account-resolver (4b unified runtime resolution)', () => {
       savedEnv[key] = process.env[key];
       delete process.env[key];
     }
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = projectRoot;
-    // Isolate homedir so the homedir migration doesn't pick up real ~/.cat-cafe/ files
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = projectRoot;
+    // Isolate homedir so the homedir migration doesn't pick up real ~/.agent-studio/ files
     process.env.HOME = projectRoot;
-    await mkdir(join(projectRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(projectRoot, '.agent-studio'), { recursive: true });
   });
 
   afterEach(async () => {
@@ -41,7 +41,7 @@ describe('account-resolver (4b unified runtime resolution)', () => {
   function writeCatalog(accounts) {
     const catalog = {
       version: 2,
-      breeds: [],
+      roles: [],
       roster: {},
       reviewPolicy: {
         requireDifferentFamily: true,
@@ -51,11 +51,11 @@ describe('account-resolver (4b unified runtime resolution)', () => {
       },
       accounts,
     };
-    return writeFile(join(projectRoot, '.cat-cafe', 'cat-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
+    return writeFile(join(projectRoot, '.agent-studio', 'agent-catalog.json'), JSON.stringify(catalog, null, 2), 'utf-8');
   }
 
   function writeCredentials(creds) {
-    return writeFile(join(projectRoot, '.cat-cafe', 'credentials.json'), JSON.stringify(creds, null, 2), 'utf-8');
+    return writeFile(join(projectRoot, '.agent-studio', 'credentials.json'), JSON.stringify(creds, null, 2), 'utf-8');
   }
 
   it('resolveByAccountRef returns RuntimeProviderProfile from accounts + credentials', async () => {

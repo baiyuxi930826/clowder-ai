@@ -22,21 +22,21 @@ type TestThread = {
   createdAt: number;
   pinned: boolean;
   favorited: boolean;
-  preferredCats: string[];
+  preferredAgents: string[];
 };
 
 const NOW = 1_710_000_000_000;
 const TEST_THREADS: TestThread[] = Array.from({ length: 24 }, (_, index) => ({
   id: `thread-${String(index + 1).padStart(2, '0')}`,
   title: `测试对话 ${index + 1}`,
-  projectPath: '/projects/cat-cafe',
+  projectPath: '/projects/agent-studio',
   createdBy: 'user1',
   participants: ['user1'],
   lastActiveAt: NOW - index * 1_000,
   createdAt: NOW - 100_000 - index * 1_000,
   pinned: false,
   favorited: false,
-  preferredCats: [],
+  preferredAgents: [],
 }));
 
 let storeThreads = [...TEST_THREADS];
@@ -52,10 +52,10 @@ const mockStore: Record<string, unknown> = {
   isLoadingThreads: false,
   setLoadingThreads: vi.fn(),
   updateThreadTitle: vi.fn(),
-  getThreadState: () => ({ catStatuses: {}, unreadCount: 0 }),
+  getThreadState: () => ({ agentStatuses: {}, unreadCount: 0 }),
   updateThreadPin: vi.fn(),
   updateThreadFavorite: vi.fn(),
-  updateThreadPreferredCats: vi.fn(),
+  updateThreadPreferredAgents: vi.fn(),
   threadStates: {},
   clearUnread: vi.fn(),
   clearAllUnread: vi.fn(),
@@ -72,8 +72,8 @@ vi.mock('@/stores/chatStore', () => {
 });
 
 vi.mock('../TaskPanel', () => ({ TaskPanel: () => null }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({ getCatById: () => null, cats: [] }),
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({ getAgentById: () => null, agents: [] }),
 }));
 
 function jsonOk(data: unknown) {
@@ -211,12 +211,12 @@ describe('ThreadSidebar scroll memory', () => {
     });
 
     // sessionStorage should have 350 from the scroll handler
-    expect(window.sessionStorage.getItem('cat-cafe:sidebar:scrollTop')).toBe('350');
+    expect(window.sessionStorage.getItem('agent-studio:sidebar:scrollTop')).toBe('350');
 
     // Unmount — cleanup effect fires while DOM element may be detached
     act(() => root.unmount());
 
     // The critical assertion: sessionStorage must still hold 350, NOT 0
-    expect(window.sessionStorage.getItem('cat-cafe:sidebar:scrollTop')).toBe('350');
+    expect(window.sessionStorage.getItem('agent-studio:sidebar:scrollTop')).toBe('350');
   });
 });

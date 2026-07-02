@@ -34,20 +34,20 @@ export interface PerspectiveRoutesOptions {
 }
 
 const SUPPORTED_TYPED_READERS = new Set([
-  'cat_cafe_get_thread_context',
-  'cat_cafe_read_session_digest',
-  'cat_cafe_read_session_events',
-  'cat_cafe_read_invocation_detail',
-  'cat_cafe_read_file_slice',
-  'cat_cafe_graph_resolve',
+  'agent_studio_get_thread_context',
+  'agent_studio_read_session_digest',
+  'agent_studio_read_session_events',
+  'agent_studio_read_invocation_detail',
+  'agent_studio_read_file_slice',
+  'agent_studio_graph_resolve',
 ]);
-const COLLECTION_URI_PREFIX = 'cat-cafe://collection/';
-const LOCAL_PROJECT_COLLECTION_ID = 'project:cat-cafe';
+const COLLECTION_URI_PREFIX = 'agent-studio://collection/';
+const LOCAL_PROJECT_COLLECTION_ID = 'project:agent-studio';
 
 export const perspectiveRoutes: FastifyPluginAsync<PerspectiveRoutesOptions> = async (app, opts) => {
   app.get<{
     Params: { featureId: string; slug: string };
-    Querystring: { actorCatId?: string };
+    Querystring: { actorAgentId?: string };
   }>('/api/perspectives/:featureId/:slug/run', async (request, reply) => {
     const planId = `${request.params.featureId}/${request.params.slug}`;
     const loader = new PerspectivePlanLoader({ repoRoot: resolve(opts.repoRoot ?? process.cwd()) });
@@ -71,7 +71,7 @@ export const perspectiveRoutes: FastifyPluginAsync<PerspectiveRoutesOptions> = a
     });
 
     const run = await runner.run(loaded.plan, {
-      actorCatId: request.query.actorCatId ?? 'unknown',
+      actorAgentId: request.query.actorAgentId ?? 'unknown',
     });
     return reply.send(run);
   });
@@ -132,13 +132,13 @@ function drillDownFromGraphAnchor(anchor: string, sourcePath?: string, collectio
   const filePath = sourcePath ? graphSourcePathForDrillDown(sourcePath, collectionId) : sourcePathFromAnchor(anchor);
   if (filePath) {
     return {
-      tool: 'cat_cafe_read_file_slice',
+      tool: 'agent_studio_read_file_slice',
       params: { path: filePath, startLine: '1', endLine: '120' },
       hint: `打开文件切片：read_file_slice(path="${filePath}", startLine=1, endLine=120)`,
     };
   }
   return {
-    tool: 'cat_cafe_graph_resolve',
+    tool: 'agent_studio_graph_resolve',
     params: { query: anchor, depth: '1' },
     hint: `查看图谱节点：graph_resolve(query="${anchor}", depth=1)`,
   };
@@ -158,7 +158,7 @@ function graphSourcePathForDrillDown(sourcePath: string, collectionId?: string):
 
 function sourcePathFromAnchor(anchor: string): string | undefined {
   if (anchor.startsWith('docs/') && anchor.endsWith('.md')) return anchor;
-  if (anchor.startsWith('cat-cafe://collection/')) return anchor;
+  if (anchor.startsWith('agent-studio://collection/')) return anchor;
   return undefined;
 }
 

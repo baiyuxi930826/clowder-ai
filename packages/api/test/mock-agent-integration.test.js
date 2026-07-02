@@ -1,41 +1,41 @@
 /**
  * F32-a Mock Agent Integration Test
  *
- * Verifies that a dynamically registered fourth cat ("mock-cat") works
- * through the entire system: catRegistry, AgentRegistry, catIdSchema(),
+ * Verifies that a dynamically registered fourth agent ("mock-agent") works
+ * through the entire system: agentRegistry, AgentRegistry, agentIdSchema(),
  * route schemas, config lookups, and AgentRouter routing.
  *
  * This is the primary verification of F32-a's design goal:
- * "A new cat can be plugged in via runtime registration, not hardcoding."
+ * "A new agent can be plugged in via runtime registration, not hardcoding."
  */
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
 // Shared registry + helpers
-import { catRegistry } from '@cat-cafe/shared';
-import './helpers/setup-cat-registry.js';
+import { agentRegistry } from '@agent-studio/shared';
+import './helpers/setup-agent-registry.js';
 
-/** Mock cat config (similar structure to built-in cats) */
+/** Mock agent config (similar structure to built-in agents) */
 const MOCK_CAT_CONFIG = {
-  id: 'mock-cat',
-  name: 'Mock Cat',
-  displayName: '模拟猫',
+  id: 'mock-agent',
+  name: 'Mock Agent',
+  displayName: '模拟智能体',
   nickname: null,
   color: '#888888',
   clientId: 'mock',
   defaultModel: 'mock-v1',
-  mentionPatterns: ['@mock-cat', '@模拟猫'],
+  mentionPatterns: ['@mock-agent', '@模拟智能体'],
   mcpSupport: false,
-  roleDescription: 'A mock cat for testing dynamic registration',
+  roleDescription: 'A mock agent for testing dynamic registration',
   personality: 'Test personality',
 };
 
 describe('F32-a Mock Agent Integration', () => {
   beforeEach(() => {
-    // Register mock cat (safe if already registered from a previous run)
-    if (!catRegistry.has('mock-cat')) {
-      catRegistry.register('mock-cat', MOCK_CAT_CONFIG);
+    // Register mock agent (safe if already registered from a previous run)
+    if (!agentRegistry.has('mock-agent')) {
+      agentRegistry.register('mock-agent', MOCK_CAT_CONFIG);
     }
   });
 
@@ -43,94 +43,94 @@ describe('F32-a Mock Agent Integration', () => {
     // Don't reset — other tests in the suite share the registry
   });
 
-  // ── CatRegistry ───────────────────────────────────────────
+  // ── AgentRegistry ───────────────────────────────────────────
 
-  describe('CatRegistry: mock-cat registration', () => {
-    test('mock-cat is registered and retrievable', () => {
-      assert.ok(catRegistry.has('mock-cat'));
-      const entry = catRegistry.getOrThrow('mock-cat');
-      assert.equal(entry.config.displayName, '模拟猫');
+  describe('AgentRegistry: mock-agent registration', () => {
+    test('mock-agent is registered and retrievable', () => {
+      assert.ok(agentRegistry.has('mock-agent'));
+      const entry = agentRegistry.getOrThrow('mock-agent');
+      assert.equal(entry.config.displayName, '模拟智能体');
       assert.equal(entry.config.clientId, 'mock');
     });
 
-    test('getAllIds includes mock-cat alongside built-in cats', () => {
-      const ids = catRegistry.getAllIds();
+    test('getAllIds includes mock-agent alongside built-in agents', () => {
+      const ids = agentRegistry.getAllIds();
       assert.ok(ids.includes('opus'), 'should include opus');
       assert.ok(ids.includes('codex'), 'should include codex');
       assert.ok(ids.includes('gemini'), 'should include gemini');
-      assert.ok(ids.includes('mock-cat'), 'should include mock-cat');
+      assert.ok(ids.includes('mock-agent'), 'should include mock-agent');
     });
 
-    test('getAllConfigs includes mock-cat', () => {
-      const configs = catRegistry.getAllConfigs();
-      assert.ok('mock-cat' in configs);
-      assert.equal(configs['mock-cat'].displayName, '模拟猫');
+    test('getAllConfigs includes mock-agent', () => {
+      const configs = agentRegistry.getAllConfigs();
+      assert.ok('mock-agent' in configs);
+      assert.equal(configs['mock-agent'].displayName, '模拟智能体');
     });
 
-    test('tryGet returns undefined for unregistered cat', () => {
-      assert.equal(catRegistry.tryGet('nonexistent'), undefined);
+    test('tryGet returns undefined for unregistered agent', () => {
+      assert.equal(agentRegistry.tryGet('nonexistent'), undefined);
     });
 
-    test('getOrThrow throws for unregistered cat', () => {
-      assert.throws(() => catRegistry.getOrThrow('nonexistent'), /Unknown cat ID/);
+    test('getOrThrow throws for unregistered agent', () => {
+      assert.throws(() => agentRegistry.getOrThrow('nonexistent'), /Unknown agent ID/);
     });
 
     test('duplicate registration throws', () => {
-      assert.throws(() => catRegistry.register('mock-cat', MOCK_CAT_CONFIG), /already registered/i);
+      assert.throws(() => agentRegistry.register('mock-agent', MOCK_CAT_CONFIG), /already registered/i);
     });
   });
 
-  // ── catIdSchema ───────────────────────────────────────────
+  // ── agentIdSchema ───────────────────────────────────────────
 
-  describe('catIdSchema: dynamic validation', () => {
-    test('accepts registered mock-cat', async () => {
-      const { catIdSchema } = await import('@cat-cafe/shared');
-      const schema = catIdSchema();
-      const result = schema.safeParse('mock-cat');
-      assert.ok(result.success, 'mock-cat should be valid');
+  describe('agentIdSchema: dynamic validation', () => {
+    test('accepts registered mock-agent', async () => {
+      const { agentIdSchema } = await import('@agent-studio/shared');
+      const schema = agentIdSchema();
+      const result = schema.safeParse('mock-agent');
+      assert.ok(result.success, 'mock-agent should be valid');
     });
 
-    test('accepts built-in cats', async () => {
-      const { catIdSchema } = await import('@cat-cafe/shared');
-      const schema = catIdSchema();
+    test('accepts built-in agents', async () => {
+      const { agentIdSchema } = await import('@agent-studio/shared');
+      const schema = agentIdSchema();
       for (const id of ['opus', 'codex', 'gemini']) {
         const result = schema.safeParse(id);
         assert.ok(result.success, `${id} should be valid`);
       }
     });
 
-    test('rejects unregistered cat', async () => {
-      const { catIdSchema } = await import('@cat-cafe/shared');
-      const schema = catIdSchema();
-      const result = schema.safeParse('nonexistent-cat');
-      assert.ok(!result.success, 'nonexistent-cat should be invalid');
-      assert.match(result.error.message, /Unknown cat ID/);
+    test('rejects unregistered agent', async () => {
+      const { agentIdSchema } = await import('@agent-studio/shared');
+      const schema = agentIdSchema();
+      const result = schema.safeParse('nonexistent-agent');
+      assert.ok(!result.success, 'nonexistent-agent should be invalid');
+      assert.match(result.error.message, /Unknown agent ID/);
     });
   });
 
   // ── AgentRegistry ─────────────────────────────────────────
 
-  describe('AgentRegistry: mock-cat service', () => {
+  describe('AgentRegistry: mock-agent service', () => {
     test('registers and retrieves mock agent service', async () => {
-      const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+      const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
       const agentRegistry = new AgentRegistry();
 
       // Mock AgentService (minimal interface)
       const mockService = {
         invoke: async function* () {
-          yield { type: 'text', catId: 'mock-cat', content: 'Hello from mock-cat!' };
-          yield { type: 'done', catId: 'mock-cat' };
+          yield { type: 'text', agentId: 'mock-agent', content: 'Hello from mock-agent!' };
+          yield { type: 'done', agentId: 'mock-agent' };
         },
       };
 
-      agentRegistry.register('mock-cat', mockService);
+      agentRegistry.register('mock-agent', mockService);
 
-      assert.ok(agentRegistry.has('mock-cat'));
-      assert.strictEqual(agentRegistry.get('mock-cat'), mockService);
+      assert.ok(agentRegistry.has('mock-agent'));
+      assert.strictEqual(agentRegistry.get('mock-agent'), mockService);
     });
 
-    test('get() throws for unregistered cat', async () => {
-      const { AgentRegistry } = await import('../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+    test('get() throws for unregistered agent', async () => {
+      const { AgentRegistry } = await import('../dist/domains/agents/services/agents/registry/AgentRegistry.js');
       const agentRegistry = new AgentRegistry();
       assert.throws(() => agentRegistry.get('nonexistent'), /No AgentService registered/);
     });
@@ -138,95 +138,95 @@ describe('F32-a Mock Agent Integration', () => {
 
   // ── Config lookups ────────────────────────────────────────
 
-  describe('Config lookups for mock-cat', () => {
-    test('getCatContextBudget returns fallback for mock-cat', async () => {
-      const { getCatContextBudget } = await import('../dist/config/cat-budgets.js');
-      const budget = getCatContextBudget('mock-cat');
+  describe('Config lookups for mock-agent', () => {
+    test('getAgentContextBudget returns fallback for mock-agent', async () => {
+      const { getAgentContextBudget } = await import('../dist/config/agent-budgets.js');
+      const budget = getAgentContextBudget('mock-agent');
       assert.ok(budget.maxPromptTokens > 0, 'should have positive maxPromptTokens');
       assert.ok(budget.maxMessages > 0, 'should have positive maxMessages');
     });
 
-    test('getSealConfig returns global fallback for mock-cat (unknown provider)', async () => {
+    test('getSealConfig returns global fallback for mock-agent (unknown provider)', async () => {
       // F33 Phase 2: seal-thresholds.ts merged into session-strategy.ts
       const { getSealConfig } = await import('../dist/config/session-strategy.js');
-      const config = getSealConfig('mock-cat');
-      // mock-cat has provider='mock' which has no entry in DEFAULT_SEAL_BY_PROVIDER,
+      const config = getSealConfig('mock-agent');
+      // mock-agent has provider='mock' which has no entry in DEFAULT_SEAL_BY_PROVIDER,
       // so it falls back to GLOBAL_DEFAULT
       assert.ok(config.sealThreshold > 0, 'should have positive sealThreshold');
       assert.ok(config.warnThreshold > 0, 'should have positive warnThreshold');
       assert.ok(config.turnBudget > 0, 'should have positive turnBudget');
     });
 
-    test('getCatModel returns registry model for mock-cat', async () => {
-      const { getCatModel } = await import('../dist/config/cat-models.js');
-      // F32-a: getCatModel now falls back to catRegistry for dynamic cats
-      const model = getCatModel('mock-cat');
-      assert.equal(model, 'mock-v1', 'should return mock-cat defaultModel from registry');
+    test('getAgentModel returns registry model for mock-agent', async () => {
+      const { getAgentModel } = await import('../dist/config/agent-models.js');
+      // F32-a: getAgentModel now falls back to agentRegistry for dynamic agents
+      const model = getAgentModel('mock-agent');
+      assert.equal(model, 'mock-v1', 'should return mock-agent defaultModel from registry');
     });
 
-    test('getCatModel still throws for completely unknown cat', async () => {
-      const { getCatModel } = await import('../dist/config/cat-models.js');
-      assert.throws(() => getCatModel('nonexistent-cat'), /No model configured/);
+    test('getAgentModel still throws for completely unknown agent', async () => {
+      const { getAgentModel } = await import('../dist/config/agent-models.js');
+      assert.throws(() => getAgentModel('nonexistent-agent'), /No model configured/);
     });
   });
 
   // ── SystemPromptBuilder ───────────────────────────────────
 
-  describe('SystemPromptBuilder with mock-cat', () => {
-    test('buildStaticIdentity includes mock-cat identity', async () => {
-      const { buildStaticIdentity } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-      const { createCatId } = await import('@cat-cafe/shared');
-      const identity = buildStaticIdentity(createCatId('mock-cat'));
-      assert.ok(identity.includes('模拟猫'), 'should include display name');
+  describe('SystemPromptBuilder with mock-agent', () => {
+    test('buildStaticIdentity includes mock-agent identity', async () => {
+      const { buildStaticIdentity } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+      const { createAgentId } = await import('@agent-studio/shared');
+      const identity = buildStaticIdentity(createAgentId('mock-agent'));
+      assert.ok(identity.includes('模拟智能体'), 'should include display name');
       assert.ok(identity.includes('mock'), 'should include provider');
     });
 
-    test('buildInvocationContext includes mock-cat teammates', async () => {
-      const { buildInvocationContext } = await import('../dist/domains/cats/services/context/SystemPromptBuilder.js');
-      const { createCatId } = await import('@cat-cafe/shared');
+    test('buildInvocationContext includes mock-agent teammates', async () => {
+      const { buildInvocationContext } = await import('../dist/domains/agents/services/context/SystemPromptBuilder.js');
+      const { createAgentId } = await import('@agent-studio/shared');
       const context = buildInvocationContext({
-        catId: createCatId('opus'),
+        agentId: createAgentId('opus'),
         mode: 'independent',
-        teammates: [createCatId('mock-cat')],
+        teammates: [createAgentId('mock-agent')],
         mcpAvailable: false,
       });
-      assert.ok(context.includes('模拟猫'), 'should list mock-cat as teammate');
+      assert.ok(context.includes('模拟智能体'), 'should list mock-agent as teammate');
     });
   });
 
   // ── A2A mention detection ─────────────────────────────────
 
-  describe('A2A mentions detect mock-cat', () => {
-    test('parseA2AMentions detects @模拟猫', async () => {
-      const { parseA2AMentions } = await import('../dist/domains/cats/services/agents/routing/a2a-mentions.js');
-      const { createCatId } = await import('@cat-cafe/shared');
-      const mentions = parseA2AMentions('@模拟猫 请确认这个改动', createCatId('opus'));
+  describe('A2A mentions detect mock-agent', () => {
+    test('parseA2AMentions detects @模拟智能体', async () => {
+      const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+      const { createAgentId } = await import('@agent-studio/shared');
+      const mentions = parseA2AMentions('@模拟智能体 请确认这个改动', createAgentId('opus'));
       assert.ok(
-        mentions.some((m) => m === 'mock-cat'),
-        'should detect mock-cat',
+        mentions.some((m) => m === 'mock-agent'),
+        'should detect mock-agent',
       );
     });
 
-    test('parseA2AMentions detects @mock-cat', async () => {
-      const { parseA2AMentions } = await import('../dist/domains/cats/services/agents/routing/a2a-mentions.js');
-      const { createCatId } = await import('@cat-cafe/shared');
-      const mentions = parseA2AMentions('@mock-cat please review', createCatId('opus'));
+    test('parseA2AMentions detects @mock-agent', async () => {
+      const { parseA2AMentions } = await import('../dist/domains/agents/services/agents/routing/a2a-mentions.js');
+      const { createAgentId } = await import('@agent-studio/shared');
+      const mentions = parseA2AMentions('@mock-agent please review', createAgentId('opus'));
       assert.ok(
-        mentions.some((m) => m === 'mock-cat'),
-        'should detect mock-cat',
+        mentions.some((m) => m === 'mock-agent'),
+        'should detect mock-agent',
       );
     });
   });
 
   // ── ContextAssembler ──────────────────────────────────────
 
-  describe('ContextAssembler with mock-cat messages', () => {
-    test('formatMessage uses mock-cat display name', async () => {
-      const { formatMessage } = await import('../dist/domains/cats/services/context/ContextAssembler.js');
+  describe('ContextAssembler with mock-agent messages', () => {
+    test('formatMessage uses mock-agent display name', async () => {
+      const { formatMessage } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
       const msg = {
         id: 'msg-1',
         userId: 'user-1',
-        catId: 'mock-cat',
+        agentId: 'mock-agent',
         content: '你好世界',
         mentions: [],
         timestamp: new Date('2026-02-18T12:00:00Z').getTime(),
@@ -234,48 +234,48 @@ describe('F32-a Mock Agent Integration', () => {
         origin: 'stream',
       };
       const formatted = formatMessage(msg);
-      assert.ok(formatted.includes('模拟猫'), 'should use mock-cat display name');
+      assert.ok(formatted.includes('模拟智能体'), 'should use mock-agent display name');
       assert.ok(formatted.includes('你好世界'), 'should include content');
     });
   });
 
-  // ── Cats API route ────────────────────────────────────────
+  // ── Agents API route ────────────────────────────────────────
 
-  describe('/api/cats route includes mock-cat', () => {
-    test('GET /api/cats returns mock-cat in list', async () => {
+  describe('/api/agents route includes mock-agent', () => {
+    test('GET /api/agents returns mock-agent in list', async () => {
       const Fastify = (await import('fastify')).default;
-      const { catsRoutes } = await import('../dist/routes/cats.js');
+      const { catsRoutes } = await import('../dist/routes/agents.js');
 
       const app = Fastify();
       await app.register(catsRoutes);
 
-      const res = await app.inject({ method: 'GET', url: '/api/cats' });
+      const res = await app.inject({ method: 'GET', url: '/api/agents' });
       assert.equal(res.statusCode, 200);
       const body = JSON.parse(res.body);
-      const mockEntry = body.cats.find((c) => c.id === 'mock-cat');
-      assert.ok(mockEntry, 'mock-cat should be in cats list');
-      assert.equal(mockEntry.displayName, '模拟猫');
+      const mockEntry = body.agents.find((c) => c.id === 'mock-agent');
+      assert.ok(mockEntry, 'mock-agent should be in agents list');
+      assert.equal(mockEntry.displayName, '模拟智能体');
     });
 
-    test('GET /api/cats/:id/status returns mock-cat status', async () => {
+    test('GET /api/agents/:id/status returns mock-agent status', async () => {
       const Fastify = (await import('fastify')).default;
-      const { catsRoutes } = await import('../dist/routes/cats.js');
+      const { catsRoutes } = await import('../dist/routes/agents.js');
 
       const app = Fastify();
       await app.register(catsRoutes);
 
-      const res = await app.inject({ method: 'GET', url: '/api/cats/mock-cat/status' });
+      const res = await app.inject({ method: 'GET', url: '/api/agents/mock-agent/status' });
       assert.equal(res.statusCode, 200);
       const body = JSON.parse(res.body);
-      assert.equal(body.id, 'mock-cat');
-      assert.equal(body.displayName, '模拟猫');
+      assert.equal(body.id, 'mock-agent');
+      assert.equal(body.displayName, '模拟智能体');
     });
   });
 
   // ── Capabilities route ──────────────────────────────────
 
-  describe('/api/capabilities includes mock-cat', () => {
-    test('GET /api/capabilities returns board items with mock-cat in cats map', async () => {
+  describe('/api/capabilities includes mock-agent', () => {
+    test('GET /api/capabilities returns board items with mock-agent in agents map', async () => {
       const Fastify = (await import('fastify')).default;
       const { capabilitiesRoutes } = await import('../dist/routes/capabilities.js');
 
@@ -285,17 +285,17 @@ describe('F32-a Mock Agent Integration', () => {
       const res = await app.inject({
         method: 'GET',
         url: '/api/capabilities',
-        headers: { 'x-cat-cafe-user': 'test-user' },
+        headers: { 'x-agent-studio-user': 'test-user' },
       });
       assert.equal(res.statusCode, 200);
       const body = JSON.parse(res.body);
-      // F041 re-open: response is now { items, catFamilies, projectPath }
+      // F041 re-open: response is now { items, agentFamilies, projectPath }
       assert.ok(Array.isArray(body.items), 'response.items should be an array');
       assert.ok(typeof body.projectPath === 'string', 'response.projectPath should be a string');
-      // Each MCP item's cats map should include mock-cat with a boolean
+      // Each MCP item's agents map should include mock-agent with a boolean
       for (const item of body.items) {
         if (item.type === 'mcp') {
-          assert.ok('mock-cat' in item.cats, 'MCP items should include mock-cat in cats map');
+          assert.ok('mock-agent' in item.agents, 'MCP items should include mock-agent in agents map');
         }
       }
     });
@@ -303,8 +303,8 @@ describe('F32-a Mock Agent Integration', () => {
 
   // ── Memory publish route ────────────────────────────────
 
-  describe('memory-publish accepts mock-cat as actor', () => {
-    test('POST /api/memory/publish accepts mock-cat actor', async () => {
+  describe('memory-publish accepts mock-agent as actor', () => {
+    test('POST /api/memory/publish accepts mock-agent actor', async () => {
       const Fastify = (await import('fastify')).default;
       const { memoryPublishRoutes } = await import('../dist/routes/memory-publish.js');
 
@@ -334,7 +334,7 @@ describe('F32-a Mock Agent Integration', () => {
         payload: {
           entryId: 'test-entry-1',
           action: 'submit_review',
-          actor: 'mock-cat',
+          actor: 'mock-agent',
         },
       });
       assert.equal(res.statusCode, 200, `expected 200 but got ${res.statusCode}: ${res.body}`);
@@ -342,7 +342,7 @@ describe('F32-a Mock Agent Integration', () => {
       assert.equal(body.entryId, 'test-entry-1');
     });
 
-    test('POST /api/memory/publish rejects unregistered cat as actor', async () => {
+    test('POST /api/memory/publish rejects unregistered agent as actor', async () => {
       const Fastify = (await import('fastify')).default;
       const { memoryPublishRoutes } = await import('../dist/routes/memory-publish.js');
 
@@ -361,10 +361,10 @@ describe('F32-a Mock Agent Integration', () => {
         payload: {
           entryId: 'test-entry-2',
           action: 'submit_review',
-          actor: 'nonexistent-cat',
+          actor: 'nonexistent-agent',
         },
       });
-      assert.equal(res.statusCode, 400, 'unregistered cat should be rejected');
+      assert.equal(res.statusCode, 400, 'unregistered agent should be rejected');
     });
   });
 });

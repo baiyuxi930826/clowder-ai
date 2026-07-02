@@ -1,16 +1,16 @@
 /**
- * F148 fix: Multi-cat invocation abort must still ack cursors for completed cats.
+ * F148 fix: Multi-agent invocation abort must still ack cursors for completed agents.
  *
  * Root cause: QueueProcessor step 8 (abort check) returns 'canceled' before
- * step 9 (ackCollectedCursors), losing cursor progress for cats that already
+ * step 9 (ackCollectedCursors), losing cursor progress for agents that already
  * completed. This causes repeated cold-start briefing injections.
  */
 
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { QueueProcessor } = await import('../dist/domains/cats/services/agents/invocation/QueueProcessor.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { QueueProcessor } = await import('../dist/domains/agents/services/agents/invocation/QueueProcessor.js');
 
 function stubDeps(overrides = {}) {
   return {
@@ -31,7 +31,7 @@ function stubDeps(overrides = {}) {
     },
     router: {
       routeExecution: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
     },
@@ -59,14 +59,14 @@ function enqueueEntry(queue, overrides = {}) {
     userId: 'u1',
     content: '@gemini @opus hello',
     source: 'user',
-    targetCats: ['gemini', 'opus'],
+    targetAgents: ['gemini', 'opus'],
     intent: 'execute',
     ...overrides,
   });
   return result.entry;
 }
 
-describe('F148 fix: cursor ack on abort (multi-cat)', () => {
+describe('F148 fix: cursor ack on abort (multi-agent)', () => {
   it('acks collected cursors when aborted after partial completion', async () => {
     const abortController = new AbortController();
 
@@ -82,12 +82,12 @@ describe('F148 fix: cursor ack on abort (multi-cat)', () => {
         routeExecution: mock.fn(async function* (_u, _m, _t, _mid, _cats, _intent, opts) {
           // Gemini completes — cursor boundary collected
           opts.cursorBoundaries.set('gemini', 'boundary-gemini-001');
-          yield { type: 'text', catId: 'gemini', content: 'hi', timestamp: Date.now() };
-          yield { type: 'done', catId: 'gemini', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'gemini', content: 'hi', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'gemini', timestamp: Date.now() };
           // Opus starts — abort fires mid-execution (no cursor collected for opus)
           abortController.abort('preempted');
-          yield { type: 'text', catId: 'opus', content: 'partial', timestamp: Date.now() };
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: 'partial', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
@@ -106,7 +106,7 @@ describe('F148 fix: cursor ack on abort (multi-cat)', () => {
     const canceledCall = updateCalls.find((c) => c.arguments[1]?.status === 'canceled');
     assert.ok(canceledCall, 'invocation should be marked canceled');
 
-    // Cursor ack must still happen for completed cats
+    // Cursor ack must still happen for completed agents
     const ackCalls = deps.router.ackCollectedCursors.mock.calls;
     assert.equal(ackCalls.length, 1, 'ackCollectedCursors must be called even on abort');
     assert.equal(ackCalls[0].arguments[0], 'u1');
@@ -122,8 +122,8 @@ describe('F148 fix: cursor ack on abort (multi-cat)', () => {
         routeExecution: mock.fn(async function* (_u, _m, _t, _mid, _cats, _intent, opts) {
           // Gemini completes — cursor boundary collected
           opts.cursorBoundaries.set('gemini', 'boundary-gemini-002');
-          yield { type: 'text', catId: 'gemini', content: 'done', timestamp: Date.now() };
-          yield { type: 'done', catId: 'gemini', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'gemini', content: 'done', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'gemini', timestamp: Date.now() };
           // Opus crashes
           throw new Error('ACP process crashed');
         }),
@@ -144,7 +144,7 @@ describe('F148 fix: cursor ack on abort (multi-cat)', () => {
     const failedCall = updateCalls.find((c) => c.arguments[1]?.status === 'failed');
     assert.ok(failedCall, 'invocation should be marked failed');
 
-    // Cursor ack must still happen for completed cats
+    // Cursor ack must still happen for completed agents
     const ackCalls = deps.router.ackCollectedCursors.mock.calls;
     assert.equal(ackCalls.length, 1, 'ackCollectedCursors must be called even on exception');
     const boundaries = ackCalls[0].arguments[2];
@@ -166,13 +166,13 @@ describe('F148 fix: cursor ack on abort (multi-cat)', () => {
         routeExecution: mock.fn(async function* () {
           // Abort fires immediately — no cursor boundaries collected
           abortController.abort('preempted');
-          yield { type: 'text', catId: 'opus', content: 'partial', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: 'partial', timestamp: Date.now() };
         }),
         ackCollectedCursors: mock.fn(async () => {}),
       },
     });
 
-    const entry = enqueueEntry(deps.queue, { targetCats: ['opus'] });
+    const entry = enqueueEntry(deps.queue, { targetAgents: ['opus'] });
     deps.queue.backfillMessageId('t1', 'u1', entry.id, 'msg-3');
 
     const processor = new QueueProcessor(deps);

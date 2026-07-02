@@ -6,7 +6,7 @@
 
 <a id="english"></a>
 
-This guide is for **maintainers and triagers** of the Clowder AI project. If you're looking for how to contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+This guide is for **maintainers and triagers** of the Baiyuxi Agent Studio project. If you're looking for how to contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 1. Issue Triage
 
@@ -228,7 +228,7 @@ will be preserved and credited in the upstream fix.
 
 When discussing issues across contexts, **always include the repository prefix**:
 
-- `clowder-ai#58` or `cat-cafe#120` — unambiguous
+- `clowder-ai#58` or `agent-studio#120` — unambiguous
 - `#58` (bare number) — only use in PR bodies for GitHub auto-close syntax (`Fixes #58`)
 
 **In comments, discussions, and cross-references, always use the full prefix.**
@@ -288,7 +288,7 @@ Your first week:
 
 <a id="中文"></a>
 
-本指南面向 Clowder AI 项目的 **maintainer 和 triager**。如果你想了解如何贡献代码，请看 [CONTRIBUTING.md](CONTRIBUTING.md)。
+本指南面向 Baiyuxi Agent Studio 项目的 **maintainer 和 triager**。如果你想了解如何贡献代码，请看 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 1. Issue 分类（Triage）
 

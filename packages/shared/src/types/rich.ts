@@ -80,10 +80,10 @@ export interface RichMediaGalleryBlock extends RichBlockBase {
 export interface RichAudioBlock extends RichBlockBase {
   kind: 'audio';
   url: string;
-  /** F34-b: Voice message text (what the cat "said"). Present = voice message style. */
+  /** F34-b: Voice message text (what the agent "said"). Present = voice message style. */
   text?: string;
-  /** F085-P3: Override voice — use this cat's voice instead of the message sender's.
-   *  Enables multi-cat voice in a single message (e.g. three cats taking turns). */
+  /** F085-P3: Override voice — use this agent's voice instead of the message sender's.
+   *  Enables multi-agent voice in a single message (e.g. three agents taking turns). */
   speaker?: string;
   title?: string;
   durationSec?: number;
@@ -105,7 +105,7 @@ export interface InteractiveOption {
   id: string;
   label: string;
   emoji?: string;
-  /** SVG icon name from the café icon set — preferred over emoji for visual consistency */
+  /** SVG icon name from the studio icon set — preferred over emoji for visual consistency */
   icon?: string;
   description?: string;
   level?: number;

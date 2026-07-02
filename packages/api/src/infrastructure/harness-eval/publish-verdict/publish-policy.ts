@@ -7,7 +7,7 @@ import type { VerdictHandoffPacket } from '../verdict-handoff.js';
  * PR — including `keep_observe + noFindingRecord` runs that need no action. operator asked
  * "who merges this?" and the answer "you" is wrong product-shape. This policy separates:
  *   - Real workspace PRs (owner action) — `regular_pr`
- *   - Low-noise evidence artifacts (cat-owned merge) — `evidence_only_interim_pr`
+ *   - Low-noise evidence artifacts (agent-owned merge) — `evidence_only_interim_pr`
  *
  * `evidence_only_interim_pr` is INTERIM — it still opens a PR (PR-3 doesn't ship rollup
  * mechanism). `futureMode: 'rollup_deferred'` documents the design-intent end state
@@ -17,7 +17,7 @@ import type { VerdictHandoffPacket } from '../verdict-handoff.js';
  *
  * 砚砚 R2 FAIL-OPEN rule: any attribution shape ambiguity → `regular_pr`. Misclassifying
  * actionable evidence as "no-action" is worse than misclassifying noise as actionable
- * (false positive = extra cat work; false negative = missed signal goes silent).
+ * (false positive = extra agent work; false negative = missed signal goes silent).
  */
 
 export type PublishPolicy =
@@ -74,14 +74,14 @@ export function computePublishPolicy(packet: VerdictHandoffPacket, attribution: 
   }
 
   // keep_observe + actionable findings → regular PR with evidence-only label
-  // (cat-owned merge per artifact-merge-gate SOP, not operator).
+  // (agent-owned merge per artifact-merge-gate SOP, not operator).
   if (hasFindings) {
     return { mode: 'regular_pr', labels: ['evidence-only'], cvoMergeRequired: false };
   }
 
   // keep_observe + noFindingRecord (no actionable signal) → interim PR.
   // PR-3 still opens a PR (rollup sink not implemented); labels + body footer
-  // flag it as no-action artifact for cat-owned merge.
+  // flag it as no-action artifact for agent-owned merge.
   if (hasNoFindingRecord) {
     return {
       mode: 'evidence_only_interim_pr',

@@ -39,12 +39,12 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn((catId: string, info: Record<string, unknown>) => {
-  storeState.catInvocations = {
-    ...storeState.catInvocations,
-    [catId]: { ...storeState.catInvocations[catId], ...info },
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn((agentId: string, info: Record<string, unknown>) => {
+  storeState.agentInvocations = {
+    ...storeState.agentInvocations,
+    [agentId]: { ...storeState.agentInvocations[agentId], ...info },
   };
 });
 const mockSetMessageUsage = vi.fn();
@@ -75,9 +75,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -93,8 +93,8 @@ const storeState = {
   setThreadMessageStreaming: mockSetThreadMessageStreaming,
   getThreadState: mockGetThreadState,
   currentThreadId: 'thread-1',
-  catInvocations: {} as Record<string, { invocationId?: string }>,
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
+  agentInvocations: {} as Record<string, { invocationId?: string }>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
   hasMore: true,
   removeActiveInvocation: mockRemoveActiveInvocation,
 };
@@ -131,7 +131,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     root = createRoot(container);
     captured = undefined;
     storeState.messages = [];
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.activeInvocations = {};
     storeState.hasMore = true;
     recordViolationSpy.mockClear();
@@ -151,7 +151,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const existing: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'hello',
       isStreaming: true,
       origin: 'stream',
@@ -159,7 +159,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
       timestamp: 1000,
     };
     storeState.messages = [existing];
-    storeState.catInvocations = { codex: { invocationId: 'inv-1' } };
+    storeState.agentInvocations = { codex: { invocationId: 'inv-1' } };
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -168,7 +168,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: ' world',
         origin: 'stream',
@@ -184,7 +184,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     expect(nextMessages).toHaveLength(1);
     expect(nextMessages[0]).toMatchObject({
       id: 'msg-inv-1-codex',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'hello world',
       isStreaming: true,
     });
@@ -198,7 +198,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const existing: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'hello',
       isStreaming: true,
       origin: 'stream',
@@ -215,7 +215,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: ' world',
         origin: 'stream',
@@ -264,7 +264,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const existing: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'first',
       isStreaming: true,
       origin: 'stream',
@@ -281,7 +281,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: ' second',
         origin: 'stream',
@@ -309,7 +309,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const existing: ChatMessage = {
       id: 'msg-inv-catchup-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: '',
       isStreaming: true,
       origin: 'stream',
@@ -325,7 +325,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'late stdout tail',
         origin: 'stream',
@@ -344,7 +344,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const existing: ChatMessage = {
       id: 'msg-inv-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'old draft text',
       isStreaming: true,
       origin: 'stream',
@@ -352,7 +352,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
       timestamp: 1000,
     };
     storeState.messages = [existing];
-    storeState.catInvocations = { codex: { invocationId: 'inv-1' } };
+    storeState.agentInvocations = { codex: { invocationId: 'inv-1' } };
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -361,7 +361,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'rewritten output',
         origin: 'stream',
@@ -385,7 +385,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     // No pre-existing bubble; activeInvocations carries the slot so wire-up
     // can derive invocationId fallback even if msg.invocationId is missing.
     storeState.messages = [];
-    storeState.activeInvocations = { 'inv-1': { catId: 'codex', mode: 'stream' } };
+    storeState.activeInvocations = { 'inv-1': { agentId: 'codex', mode: 'stream' } };
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -394,7 +394,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'hello world',
         origin: 'stream',
@@ -411,13 +411,13 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     expect(nextMessages).toHaveLength(1);
     expect(nextMessages[0]).toMatchObject({
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'hello world',
       isStreaming: true,
       origin: 'stream',
       extra: { stream: { invocationId: 'inv-1' } },
     });
-    // ID 与 deriveBubbleId('msg-${inv}-${cat}') 兼容（不带 bubbleKind 后缀）
+    // ID 与 deriveBubbleId('msg-${inv}-${agent}') 兼容（不带 bubbleKind 后缀）
     expect(nextMessages[0].id).toBe('msg-inv-1-codex');
   });
 
@@ -429,7 +429,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const streaming: ChatMessage = {
       id: 'msg-inv-cb-1-codex',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'streaming...',
       isStreaming: true,
       origin: 'stream',
@@ -445,7 +445,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'final answer',
         origin: 'callback',
@@ -460,7 +460,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         invocationId: 'inv-cb-1',
         isFinal: true,
@@ -496,7 +496,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'standalone callback',
         origin: 'callback',
@@ -513,7 +513,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     expect(nextMessages).toHaveLength(1);
     expect(nextMessages[0]).toMatchObject({
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'standalone callback',
       isStreaming: false,
       origin: 'callback',
@@ -555,7 +555,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'callback authoritative content',
         origin: 'callback',
@@ -609,7 +609,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const colliding: ChatMessage = {
       id: 'msg-existing-collision',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'pre-existing different content',
       isStreaming: false,
       origin: 'callback',
@@ -624,7 +624,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'callback authoritative content',
         origin: 'callback',
@@ -678,7 +678,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'callback content during sot-override',
         origin: 'callback',
@@ -702,7 +702,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     const liveStream: ChatMessage = {
       id: 'msg-live',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'I am still streaming',
       isStreaming: true,
       origin: 'stream',
@@ -718,7 +718,7 @@ describe('F183 Phase B1.2.2 — active text stream wire-up to reducer', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread-1',
         content: 'callback for different invocation',
         origin: 'callback',

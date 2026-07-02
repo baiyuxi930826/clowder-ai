@@ -51,11 +51,11 @@ pnpm start
 #   pnpm start:direct
 ```
 
-To enable local semantic rerank for the memory system, install the **Embedding** service from Console settings — the installer creates `~/.cat-cafe/embed-venv` with the right backend for your platform (MLX on Apple Silicon, fastembed/ONNX or sentence-transformers elsewhere). On Windows, `pnpm start` / `pnpm start:direct` then auto-launches `scripts/services/embed-server.ps1` when Console reports the service as installed + enabled. Uninstalling or disabling via Console will skip the autostart.
+To enable local semantic rerank for the memory system, install the **Embedding** service from Console settings — the installer creates `~/.agent-studio/embed-venv` with the right backend for your platform (MLX on Apple Silicon, fastembed/ONNX or sentence-transformers elsewhere). On Windows, `pnpm start` / `pnpm start:direct` then auto-launches `scripts/services/embed-server.ps1` when Console reports the service as installed + enabled. Uninstalling or disabling via Console will skip the autostart.
 
-`pnpm start` uses the **runtime worktree** architecture: it creates an isolated `../cat-cafe-runtime` worktree (on first run), syncs it to `origin/main`, builds, starts Redis, and launches Frontend (port 3003) + API (port 3004). This keeps your development checkout clean.
+`pnpm start` uses the **runtime worktree** architecture: it creates an isolated `../agent-studio-runtime` worktree (on first run), syncs it to `origin/main`, builds, starts Redis, and launches Frontend (port 3003) + API (port 3004). This keeps your development checkout clean.
 
-> **Tip:** If `pnpm start` fails because `../cat-cafe-runtime` already exists, use `pnpm start:direct` instead — it runs directly in your current checkout without creating a worktree. You can also set a custom path: `CAT_CAFE_RUNTIME_DIR=../my-runtime pnpm start`.
+> **Tip:** If `pnpm start` fails because `../agent-studio-runtime` already exists, use `pnpm start:direct` instead — it runs directly in your current checkout without creating a worktree. You can also set a custom path: `AGENT_STUDIO_RUNTIME_DIR=../my-runtime pnpm start`.
 
 Open `http://localhost:3003` and start talking to your team.
 
@@ -68,7 +68,7 @@ Clowder uses a **runtime worktree** to keep your dev checkout clean:
 ```
 your-projects/
 ├── clowder-ai/             # Your development checkout (feature branches, edits)
-└── cat-cafe-runtime/       # Auto-created runtime worktree (tracks origin/main)
+└── agent-studio-runtime/       # Auto-created runtime worktree (tracks origin/main)
 ```
 
 | Command | What it does |
@@ -76,7 +76,7 @@ your-projects/
 | `pnpm start` | Init (first time) → sync to origin/main → build → start Redis + API + Frontend |
 | `pnpm start --memory` | Same, but skip Redis (in-memory store, data lost on restart) |
 | `pnpm start --quick` | Same, but skip rebuild (use existing `dist/`) |
-| `pnpm start --daemon` | Same, but run in background (logs to `cat-cafe-daemon.log`) |
+| `pnpm start --daemon` | Same, but run in background (logs to `agent-studio-daemon.log`) |
 | `pnpm start:direct` | Bypass worktree — start from current checkout without auto-update ([details](#running-a-specific-version-without-auto-update)) |
 | `pnpm stop` | Stop background daemon |
 | `pnpm start:status` | Check if daemon is running |
@@ -84,9 +84,9 @@ your-projects/
 | `pnpm runtime:sync` | Only sync worktree to origin/main (no start) |
 | `pnpm runtime:status` | Show worktree path, branch, HEAD, ahead/behind |
 
-First run creates `../cat-cafe-runtime` automatically. Subsequent runs do a fast-forward sync then start.
+First run creates `../agent-studio-runtime` automatically. Subsequent runs do a fast-forward sync then start.
 
-> **Custom runtime path:** Set `CAT_CAFE_RUNTIME_DIR` to use a different location: `CAT_CAFE_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+> **Custom runtime path:** Set `AGENT_STUDIO_RUNTIME_DIR` to use a different location: `AGENT_STUDIO_RUNTIME_DIR=../my-clowder-runtime pnpm start`
 
 ## Running a Specific Version (Without Auto-Update)
 
@@ -152,17 +152,17 @@ pnpm start --daemon --quick
 pnpm start:status
 
 # View logs
-tail -f cat-cafe-daemon.log
+tail -f agent-studio-daemon.log
 
 # Stop
 pnpm stop
 ```
 
-The daemon writes logs to `cat-cafe-daemon.log` in the project root (or runtime worktree root). A PID file (`~/.cat-cafe/daemon.pid`) tracks the running process.
+The daemon writes logs to `agent-studio-daemon.log` in the project root (or runtime worktree root). A PID file (`~/.agent-studio/daemon.pid`) tracks the running process.
 
 > **Alternative approaches** (if you prefer not to use `--daemon`):
-> - **tmux / screen**: `tmux new -s cat-cafe` → `pnpm start` → detach with `Ctrl+B D`
-> - **nohup**: `nohup pnpm start > cat-cafe.log 2>&1 &`
+> - **tmux / screen**: `tmux new -s agent-studio` → `pnpm start` → detach with `Ctrl+B D`
+> - **nohup**: `nohup pnpm start > agent-studio.log 2>&1 &`
 > - **systemd** (Linux production): create a service file — see below
 
 <details>
@@ -171,7 +171,7 @@ The daemon writes logs to `cat-cafe-daemon.log` in the project root (or runtime 
 ```ini
 # /etc/systemd/system/clowder-ai.service
 [Unit]
-Description=Clowder AI (Cat Café)
+Description=Baiyuxi Agent Studio (Agent Studio)
 After=network.target
 
 [Service]
@@ -206,7 +206,7 @@ The `.env` file configures **infrastructure only** — ports, Redis, and optiona
 REDIS_URL=redis://localhost:6399
 ```
 
-The `pnpm start` command auto-starts Redis on port 6399. Data persists in `~/.cat-cafe/redis-dev/`.
+The `pnpm start` command auto-starts Redis on port 6399. Data persists in `~/.agent-studio/redis-dev/`.
 
 **No Redis?** Use `pnpm start --memory` for in-memory mode (data lost on restart — fine for trying things out).
 
@@ -246,7 +246,7 @@ These providers are configured as API key accounts with a custom base URL. In th
 
 ### Member Configuration
 
-To add team members (cats) that use specific providers:
+To add team members (agents) that use specific providers:
 
 1. Go to **Hub → Member Collaboration → Overview**
 2. Each member can be bound to a provider account from your Account Configuration
@@ -285,7 +285,7 @@ The newest version across all editors is selected. When two editors have the sam
 
 ### Voice Input / Output
 
-Talk to your cats hands-free. Requires local ASR/TTS services.
+Talk to your agents hands-free. Requires local ASR/TTS services.
 
 ```bash
 ASR_ENABLED=1
@@ -309,7 +309,7 @@ These services are disabled by default. Set the corresponding `*_ENABLED=1` flag
 
 **Starting voice services:**
 ```bash
-# TTS (Text-to-Speech) — requires Python 3, creates venv at ~/.cat-cafe/tts-venv
+# TTS (Text-to-Speech) — requires Python 3, creates venv at ~/.agent-studio/tts-venv
 ./scripts/tts-server.sh                    # default: Qwen3-TTS (三猫声线)
 TTS_PROVIDER=edge-tts ./scripts/tts-server.sh  # edge-tts fallback (no GPU needed)
 
@@ -328,7 +328,7 @@ ANTHROPIC_PROXY_ENABLED=1          # default: 0 (disabled)
 ANTHROPIC_PROXY_PORT=9877          # proxy listen port
 ```
 
-Configure upstreams in `.cat-cafe/proxy-upstreams.json`:
+Configure upstreams in `.agent-studio/proxy-upstreams.json`:
 ```json
 { "my-gateway": "https://your-gateway.example.com/api" }
 ```
@@ -379,7 +379,7 @@ TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
 
 ### GitHub PR Review Notifications
 
-Get notified when GitHub review emails arrive (polls IMAP). Review comments are automatically routed to the right cat and thread.
+Get notified when GitHub review emails arrive (polls IMAP). Review comments are automatically routed to the right agent and thread.
 
 ```bash
 # QQ Mail example
@@ -405,15 +405,15 @@ GITHUB_MCP_PAT=ghp_...
 ```
 
 **How routing works (3-tier):**
-1. **PR Registration** (primary): Cats register PRs via `register_pr_tracking` MCP tool when they open a PR. When a review email arrives, it routes directly to that cat's thread.
-2. **Title Tag** (fallback): If no registration found, the system looks for a cat name tag in the PR title (e.g., `[宪宪🐾]`) and routes to that cat's Review Inbox.
-3. **Triage** (last resort): If no cat can be identified, the review goes to a Triage thread for manual assignment.
+1. **PR Registration** (primary): Agents register PRs via `register_pr_tracking` MCP tool when they open a PR. When a review email arrives, it routes directly to that agent's thread.
+2. **Title Tag** (fallback): If no registration found, the system looks for a agent name tag in the PR title (e.g., `[宪宪🐾]`) and routes to that agent's Review Inbox.
+3. **Triage** (last resort): If no agent can be identified, the review goes to a Triage thread for manual assignment.
 
 Review content is fetched via GitHub API (using `GITHUB_MCP_PAT`) for automatic severity extraction (P0/P1/P2 labeling).
 
 ### Web Push Notifications
 
-Browser push notifications when cats need your attention.
+Browser push notifications when agents need your attention.
 
 ```bash
 VAPID_PUBLIC_KEY=...
@@ -429,7 +429,7 @@ Project knowledge (decisions, lessons, discussions) is stored locally in SQLite 
 
 Each project gets its own `evidence.sqlite` file (auto-created on first run) with FTS5 full-text search. Data stays on your machine.
 
-Cats use `search_evidence` and `reflect` MCP tools to query this store. No configuration needed — it works out of the box.
+Agents use `search_evidence` and `reflect` MCP tools to query this store. No configuration needed — it works out of the box.
 
 ## Agent CLI Configuration
 
@@ -496,7 +496,7 @@ pnpm start:direct       # Start dev server directly (bypasses worktree)
 # === Daemon Management ===
 pnpm stop               # Stop background daemon
 pnpm start:status       # Check if daemon is running
-                        # View logs: tail -f cat-cafe-daemon.log
+                        # View logs: tail -f agent-studio-daemon.log
 
 # === Runtime Worktree ===
 pnpm runtime:init       # Create runtime worktree (first time only)
@@ -543,7 +543,7 @@ pnpm threads:autosave:status           # Check autosave status
 pnpm threads:autosave:uninstall        # Remove autosave cron job
 
 # === Alpha Worktree (pre-release testing) ===
-pnpm alpha:init         # Create alpha worktree (../cat-cafe-alpha)
+pnpm alpha:init         # Create alpha worktree (../agent-studio-alpha)
 pnpm alpha:sync         # Sync alpha worktree to origin/main
 pnpm alpha:start        # Start alpha environment (ports 3011/3012)
 pnpm alpha:status       # Show alpha worktree status
@@ -590,7 +590,7 @@ The API automatically accepts requests from:
 - `localhost` / `127.0.0.1` (any port)
 - The `FRONTEND_URL` you set
 
-If you open Cat Cafe directly from a LAN / Tailscale IP (for example `http://192.168.x.x:3003` or `http://100.x.x.x:3003`), also set:
+If you open Agent Studio directly from a LAN / Tailscale IP (for example `http://192.168.x.x:3003` or `http://100.x.x.x:3003`), also set:
 
 ```bash
 API_SERVER_HOST=0.0.0.0
@@ -601,7 +601,7 @@ This opt-in trusts browsers from RFC 1918 private networks (`10.x.x.x`, `172.16-
 
 ### Owner Identity for LAN/Remote Mode
 
-When the API is accessible from non-localhost addresses (`API_SERVER_HOST=0.0.0.0`), most privileged write operations (sensitive env vars, connector credentials, skill sync, default cat) require `DEFAULT_OWNER_USER_ID` to be set. Without it, these writes are rejected with 403 to prevent unauthorized LAN access. Plugin/capability config writes remain direct-localhost-only regardless of this setting.
+When the API is accessible from non-localhost addresses (`API_SERVER_HOST=0.0.0.0`), most privileged write operations (sensitive env vars, connector credentials, skill sync, default agent) require `DEFAULT_OWNER_USER_ID` to be set. Without it, these writes are rejected with 403 to prevent unauthorized LAN access. Plugin/capability config writes remain direct-localhost-only regardless of this setting.
 
 ```bash
 # Required for LAN/Tailscale/remote deployments that need privileged writes
@@ -613,9 +613,9 @@ Local (localhost) deployments do **not** need this — all privileged writes wor
 ## Troubleshooting
 
 **`pnpm start` fails with "target path exists"?**
-- The runtime worktree path `../cat-cafe-runtime` is already occupied by another project or directory
+- The runtime worktree path `../agent-studio-runtime` is already occupied by another project or directory
 - **Quick fix:** Use `pnpm start:direct` to bypass the worktree and run directly in your checkout
-- **Alternative:** Set a custom runtime path: `CAT_CAFE_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+- **Alternative:** Set a custom runtime path: `AGENT_STUDIO_RUNTIME_DIR=../my-clowder-runtime pnpm start`
 - If you don't need Redis: `pnpm start:direct -- --memory`
 
 **Redis won't start?**

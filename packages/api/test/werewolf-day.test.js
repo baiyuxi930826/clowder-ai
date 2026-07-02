@@ -6,8 +6,8 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createWerewolfDefinition } from '../dist/domains/cats/services/game/werewolf/WerewolfDefinition.js';
-import { WerewolfEngine } from '../dist/domains/cats/services/game/werewolf/WerewolfEngine.js';
+import { createWerewolfDefinition } from '../dist/domains/agents/services/game/werewolf/WerewolfDefinition.js';
+import { WerewolfEngine } from '../dist/domains/agents/services/game/werewolf/WerewolfEngine.js';
 
 function create9pRuntime() {
   const def = createWerewolfDefinition(9);
@@ -17,12 +17,12 @@ function create9pRuntime() {
     gameType: 'werewolf',
     definition: def,
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'a1', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P2', actorType: 'cat', actorId: 'a2', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'a1', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P2', actorType: 'agent', actorId: 'a2', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P3', actorType: 'human', actorId: 'a3', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'a4', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'a5', role: 'hunter', alive: true, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'a6', role: 'guard', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'a4', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'a5', role: 'hunter', alive: true, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'a6', role: 'guard', alive: true, properties: {} },
       { seatId: 'P7', actorType: 'human', actorId: 'a7', role: 'villager', alive: true, properties: {} },
       { seatId: 'P8', actorType: 'human', actorId: 'a8', role: 'villager', alive: true, properties: {} },
       { seatId: 'P9', actorType: 'human', actorId: 'a9', role: 'villager', alive: true, properties: {} },
@@ -145,7 +145,7 @@ describe('WerewolfEngine — Day Phase', () => {
     // Add idiot seat
     runtime.seats.push({
       seatId: 'P10',
-      actorType: 'cat',
+      actorType: 'agent',
       actorId: 'a10',
       role: 'idiot',
       alive: true,

@@ -17,7 +17,7 @@ const block: RichChecklistBlock = {
   ],
 };
 
-describe('ChecklistBlock (F225 猫猫化 — ☑ ☐ → CafeIcon SVG)', () => {
+describe('ChecklistBlock (F225 Agent化 — ☑ ☐ → StudioIcon SVG)', () => {
   let container: HTMLDivElement;
   let root: Root;
 

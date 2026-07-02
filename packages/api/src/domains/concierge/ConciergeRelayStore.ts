@@ -9,8 +9,8 @@
  * INV R4: 旁路禁令——仅 relay 端点写 relay 记录
  */
 
-import type { RelayReceipt, RelayReceiptStatus } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { RelayReceipt, RelayReceiptStatus } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { ConciergeKeys } from './concierge-keys.js';
 
 // ---------------------------------------------------------------------------

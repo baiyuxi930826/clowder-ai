@@ -1,25 +1,25 @@
-import type { CatData } from '@/hooks/useCatData';
-import { catColorVar } from '@/lib/cat-slug';
+import type { AgentData } from '@/hooks/useAgentData';
+import { agentColorVar } from '@/lib/agent-slug';
 import { GROUP_MENTION_COLOR } from '@/lib/color-defaults';
 
-export interface CatOption {
+export interface AgentOption {
   id: string;
   label: string;
   desc: string;
   insert: string;
   color: string; // CSS color (var or hex) for inline style
   avatar: string;
-  /** Group mention (e.g. @thread, @all) — renders group icon instead of cat avatar */
+  /** Group mention (e.g. @thread, @all) — renders group icon instead of agent avatar */
   isGroup?: boolean;
 }
 
 /** Static group mention shortcuts — shown at top of autocomplete.
  *  Aligned with backend AgentRouter.parseGroupMentions patterns. */
-const STATIC_GROUP_MENTIONS: CatOption[] = [
+const STATIC_GROUP_MENTIONS: AgentOption[] = [
   {
     id: 'thread',
     label: '@thread',
-    desc: '本帖全体参与猫猫',
+    desc: '本帖全体参与角色',
     insert: '@thread ',
     color: GROUP_MENTION_COLOR,
     avatar: '',
@@ -28,7 +28,7 @@ const STATIC_GROUP_MENTIONS: CatOption[] = [
   {
     id: 'all',
     label: '@all',
-    desc: '全体猫猫',
+    desc: '全体Agent',
     insert: '@all ',
     color: GROUP_MENTION_COLOR,
     avatar: '',
@@ -36,27 +36,27 @@ const STATIC_GROUP_MENTIONS: CatOption[] = [
   },
 ];
 
-/** Build breed-scoped group mention options (e.g. @全体布偶猫) from cat data.
- *  Only generates options for breeds with 2+ available cats. */
-function buildBreedGroupOptions(cats: CatData[]): CatOption[] {
+/** Build role-scoped group mention options (e.g. @全体Lead Architect) from agent data.
+ *  Only generates options for roles with 2+ available agents. */
+function buildBreedGroupOptions(agents: AgentData[]): AgentOption[] {
   const breedMap = new Map<string, { displayName: string; color: string; count: number }>();
-  for (const cat of cats) {
-    if (!cat.breedId || !isAvailable(cat)) continue;
-    const existing = breedMap.get(cat.breedId);
+  for (const agent of agents) {
+    if (!agent.roleId || !isAvailable(agent)) continue;
+    const existing = breedMap.get(agent.roleId);
     if (existing) {
       existing.count++;
     } else {
-      breedMap.set(cat.breedId, {
-        displayName: cat.breedDisplayName ?? cat.displayName,
-        color: catColorVar(cat.id, 'primary'),
+      breedMap.set(agent.roleId, {
+        displayName: agent.roleDisplayName ?? agent.displayName,
+        color: agentColorVar(agent.id, 'primary'),
         count: 1,
       });
     }
   }
   return [...breedMap.entries()]
     .filter(([, info]) => info.count >= 2)
-    .map(([breedId, info]) => ({
-      id: `breed:${breedId}`,
+    .map(([roleId, info]) => ({
+      id: `role:${roleId}`,
       label: `@全体${info.displayName}`,
       desc: `${info.displayName}全体 (${info.count}只)`,
       insert: `@全体${info.displayName} `,
@@ -66,45 +66,45 @@ function buildBreedGroupOptions(cats: CatData[]): CatOption[] {
     }));
 }
 
-/** Build @mention autocomplete options from dynamic cat data.
- *  Filters out cats with no mentionPatterns (not routable via @mention). */
+/** Build @mention autocomplete options from dynamic agent data.
+ *  Filters out agents with no mentionPatterns (not routable via @mention). */
 /** Format display label with optional variant disambiguation */
-function formatCatLabel(cat: CatData): string {
-  return cat.variantLabel ? `@${cat.displayName} (${cat.variantLabel})` : `@${cat.displayName}`;
+function formatAgentLabel(agent: AgentData): string {
+  return agent.variantLabel ? `@${agent.displayName} (${agent.variantLabel})` : `@${agent.displayName}`;
 }
 
-function isAvailable(cat: CatData): boolean {
-  return cat.roster?.available !== false;
+function isAvailable(agent: AgentData): boolean {
+  return agent.roster?.available !== false;
 }
 
-export function buildCatOptions(cats: CatData[]): CatOption[] {
-  const breedGroups = buildBreedGroupOptions(cats);
-  const individuals = cats
-    .filter((cat) => cat.mentionPatterns.length > 0 && isAvailable(cat))
-    .map((cat) => ({
-      id: cat.id,
-      label: formatCatLabel(cat),
-      desc: cat.roleDescription,
-      insert: `@${cat.mentionPatterns[0].replace(/^@/, '')} `,
-      color: catColorVar(cat.id, 'primary'),
-      avatar: cat.avatar,
+export function buildAgentOptions(agents: AgentData[]): AgentOption[] {
+  const breedGroups = buildBreedGroupOptions(agents);
+  const individuals = agents
+    .filter((agent) => agent.mentionPatterns.length > 0 && isAvailable(agent))
+    .map((agent) => ({
+      id: agent.id,
+      label: formatAgentLabel(agent),
+      desc: agent.roleDescription,
+      insert: `@${agent.mentionPatterns[0].replace(/^@/, '')} `,
+      color: agentColorVar(agent.id, 'primary'),
+      avatar: agent.avatar,
     }));
-  // Group mentions (@thread, @all, @全体xx猫) are low-frequency — put them
-  // at the bottom so individual cats occupy the prime visible slots.
+  // Group mentions (@thread, @all, @全体xx角色) are low-frequency — put them
+  // at the bottom so individual agents occupy the prime visible slots.
   // Users can still reach groups via arrow-up or by typing the filter text.
   return [...individuals, ...STATIC_GROUP_MENTIONS, ...breedGroups];
 }
 
-/** Build whisper target options from dynamic cat data.
- *  Includes ALL cats — whisper routing accepts any catId regardless of mentionPatterns. */
-export function buildWhisperOptions(cats: CatData[]): CatOption[] {
-  return cats.filter(isAvailable).map((cat) => ({
-    id: cat.id,
-    label: formatCatLabel(cat),
-    desc: cat.roleDescription,
-    insert: cat.mentionPatterns.length > 0 ? `@${cat.mentionPatterns[0].replace(/^@/, '')} ` : '',
-    color: cat.color.primary,
-    avatar: cat.avatar,
+/** Build whisper target options from dynamic agent data.
+ *  Includes ALL agents — whisper routing accepts any agentId regardless of mentionPatterns. */
+export function buildWhisperOptions(agents: AgentData[]): AgentOption[] {
+  return agents.filter(isAvailable).map((agent) => ({
+    id: agent.id,
+    label: formatAgentLabel(agent),
+    desc: agent.roleDescription,
+    insert: agent.mentionPatterns.length > 0 ? `@${agent.mentionPatterns[0].replace(/^@/, '')} ` : '',
+    color: agent.color.primary,
+    avatar: agent.avatar,
   }));
 }
 
@@ -121,7 +121,7 @@ export const GAME_LIST = [
 export const WEREWOLF_MODES = [
   { id: 'player', label: '玩家模式', desc: '当一名玩家参与', command: '/game werewolf player' },
   { id: 'god-view', label: '上帝视角', desc: '观战所有角色动态', command: '/game werewolf god-view' },
-  { id: 'detective', label: '推理模式', desc: '绑定一只猫的视角推理', command: '/game werewolf detective' },
+  { id: 'detective', label: '推理模式', desc: '绑定一个角色的视角推理', command: '/game werewolf detective' },
   { id: 'player-voice', label: '玩家模式（语音）', desc: '语音发言+互动', command: '/game werewolf player voice' },
   { id: 'god-view-voice', label: '上帝视角（语音）', desc: '语音观战体验', command: '/game werewolf god-view voice' },
 ] as const;

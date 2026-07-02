@@ -23,7 +23,7 @@ const QUEUED_ENTRY: QueueEntry = {
   messageId: 'm1',
   mergedMessageIds: [],
   source: 'user',
-  targetCats: ['opus'],
+  targetAgents: ['opus'],
   intent: 'execute',
   status: 'queued',
   createdAt: NOW,
@@ -50,51 +50,51 @@ describe('computeQueueWaitInfo', () => {
     expect(computeQueueWaitInfo(undefined, ['opus'], NOW)).toBeNull();
   });
 
-  it('reports the targeted active cat + elapsed', () => {
-    const info = computeQueueWaitInfo({ inv1: { catId: 'opus', startedAt: NOW - 65_000 } }, ['opus'], NOW);
-    expect(info?.catId).toBe('opus');
+  it('reports the targeted active agent + elapsed', () => {
+    const info = computeQueueWaitInfo({ inv1: { agentId: 'opus', startedAt: NOW - 65_000 } }, ['opus'], NOW);
+    expect(info?.agentId).toBe('opus');
     expect(info?.elapsedLabel).toBe('1m');
   });
 
-  // 砚砚 P1 regression: a longer-running NON-target active cat (codex) must NOT be shown as the
-  // blocker when the visible queued entry actually targets a different cat (opus). Per-cat slot.
-  it('attributes the TARGET cat, not the oldest unrelated active cat (砚砚 P1)', () => {
+  // 砚砚 P1 regression: a longer-running NON-target active agent (codex) must NOT be shown as the
+  // blocker when the visible queued entry actually targets a different agent (opus). Per-agent slot.
+  it('attributes the TARGET agent, not the oldest unrelated active agent (砚砚 P1)', () => {
     const info = computeQueueWaitInfo(
       {
-        invCodex: { catId: 'codex', startedAt: NOW - 600_000 }, // older, but NOT the queued target
-        invOpus: { catId: 'opus', startedAt: NOW - 30_000 }, // the queued entry's target
+        invCodex: { agentId: 'codex', startedAt: NOW - 600_000 }, // older, but NOT the queued target
+        invOpus: { agentId: 'opus', startedAt: NOW - 30_000 }, // the queued entry's target
       },
       ['opus'],
       NOW,
     );
-    expect(info?.catId).toBe('opus');
+    expect(info?.agentId).toBe('opus');
     expect(info?.elapsedLabel).toBe('30s');
   });
 
-  it('picks the OLDEST among multiple TARGET active cats', () => {
+  it('picks the OLDEST among multiple TARGET active agents', () => {
     const info = computeQueueWaitInfo(
       {
-        invA: { catId: 'opus', startedAt: NOW - 120_000 },
-        invB: { catId: 'sonnet', startedAt: NOW - 5_000 },
+        invA: { agentId: 'opus', startedAt: NOW - 120_000 },
+        invB: { agentId: 'sonnet', startedAt: NOW - 5_000 },
       },
       ['opus', 'sonnet'],
       NOW,
     );
-    expect(info?.catId).toBe('opus');
+    expect(info?.agentId).toBe('opus');
     expect(info?.elapsedLabel).toBe('2m');
   });
 
-  it('falls back to oldest active (thread-level) when NO target cat is active', () => {
+  it('falls back to oldest active (thread-level) when NO target agent is active', () => {
     // entry targets opus, but only codex is active → thread-level block; codex is a correct
-    // attribution (no target cat is active, so this branch cannot misattribute a target blocker).
-    const info = computeQueueWaitInfo({ invCodex: { catId: 'codex', startedAt: NOW - 90_000 } }, ['opus'], NOW);
-    expect(info?.catId).toBe('codex');
+    // attribution (no target agent is active, so this branch cannot misattribute a target blocker).
+    const info = computeQueueWaitInfo({ invCodex: { agentId: 'codex', startedAt: NOW - 90_000 } }, ['opus'], NOW);
+    expect(info?.agentId).toBe('codex');
     expect(info?.elapsedLabel).toBe('1m');
   });
 
   it('null elapsedLabel when startedAt is missing', () => {
-    const info = computeQueueWaitInfo({ inv1: { catId: 'opus' } }, ['opus'], NOW);
-    expect(info?.catId).toBe('opus');
+    const info = computeQueueWaitInfo({ inv1: { agentId: 'opus' } }, ['opus'], NOW);
+    expect(info?.agentId).toBe('opus');
     expect(info?.elapsedLabel).toBeNull();
   });
 });
@@ -132,10 +132,10 @@ describe('QueuePanel wait-reason render', () => {
     vi.clearAllMocks();
   });
 
-  it('shows "等待 {cat} 当前回合（已运行 …）" when an invocation is active and entries are queued', () => {
+  it('shows "等待 {agent} 当前回合（已运行 …）" when an invocation is active and entries are queued', () => {
     useChatStore.setState({
       queue: [QUEUED_ENTRY],
-      activeInvocations: { inv1: { catId: 'opus', mode: 'execute', startedAt: NOW - 90_000 } },
+      activeInvocations: { inv1: { agentId: 'opus', mode: 'execute', startedAt: NOW - 90_000 } },
     });
     act(() => {
       root.render(React.createElement(QueuePanel, { threadId: 'thread-1' }));
@@ -157,12 +157,12 @@ describe('QueuePanel wait-reason render', () => {
 
   // 砚砚 P1 end-to-end: queued entry targets opus; codex is active LONGER but is not the target.
   // The panel must attribute the wait to opus (the target), not codex.
-  it('shows the TARGET cat (opus), not an older unrelated active cat (codex)', () => {
+  it('shows the TARGET agent (opus), not an older unrelated active agent (codex)', () => {
     useChatStore.setState({
-      queue: [QUEUED_ENTRY], // targetCats: ['opus']
+      queue: [QUEUED_ENTRY], // targetAgents: ['opus']
       activeInvocations: {
-        invCodex: { catId: 'codex', mode: 'execute', startedAt: NOW - 600_000 },
-        invOpus: { catId: 'opus', mode: 'execute', startedAt: NOW - 30_000 },
+        invCodex: { agentId: 'codex', mode: 'execute', startedAt: NOW - 600_000 },
+        invOpus: { agentId: 'opus', mode: 'execute', startedAt: NOW - 30_000 },
       },
     });
     act(() => {

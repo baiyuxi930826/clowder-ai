@@ -1,7 +1,7 @@
 /**
  * F168 Phase B — Task 7: Redis-backed integration tests (awaiting_external e2e chain)
  *
- * Redis-backed — must run via `pnpm --filter @cat-cafe/api test:redis`.
+ * Redis-backed — must run via `pnpm --filter @agent-studio/api test:redis`.
  *
  * Two chains:
  *  A. awaiting_external → OWNER maintainer comment → silent-log + state stays awaiting_external
@@ -77,7 +77,7 @@ describe('F168 Phase B: awaiting_external e2e chain (Redis)', { skip: redisIsola
     const dpMod = await import('../dist/domains/community/community-delivery-policy.js');
     decideDelivery = dpMod.decideDelivery;
 
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient(REDIS_URL);

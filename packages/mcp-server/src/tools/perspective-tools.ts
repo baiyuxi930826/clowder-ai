@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
 
-const API_URL = process.env['CAT_CAFE_API_URL'] ?? 'http://localhost:3004';
+const API_URL = process.env['AGENT_STUDIO_API_URL'] ?? 'http://localhost:3004';
 
 type PerspectiveDrillDown = {
   tool: string;
@@ -19,7 +19,7 @@ type PerspectiveRunResponse = {
   planId: string;
   runId: string;
   startedAt: string;
-  actorCatId: string;
+  actorAgentId: string;
   steps: Array<{
     id: string;
     type: string;
@@ -57,12 +57,12 @@ export const runPerspectiveInputSchema = {
     .string()
     .regex(/^[^/]+\/[^/]+$/)
     .describe('Perspective plan id in the form <featureId>/<slug>, e.g. F209/f209-phase-d-orientation'),
-  actorCatId: z.string().optional().describe('Cat id running the Perspective, e.g. codex'),
+  actorAgentId: z.string().optional().describe('Agent id running the Perspective, e.g. codex'),
 };
 
 export async function handleRunPerspective(input: {
   planId: string;
-  actorCatId?: string | undefined;
+  actorAgentId?: string | undefined;
 }): Promise<ToolResult> {
   const [featureId, slug] = input.planId.split('/');
   if (!featureId || !slug) {
@@ -70,7 +70,7 @@ export async function handleRunPerspective(input: {
   }
 
   const params = new URLSearchParams();
-  if (input.actorCatId) params.set('actorCatId', input.actorCatId);
+  if (input.actorAgentId) params.set('actorAgentId', input.actorAgentId);
   const query = params.toString();
   const url = `${API_URL}/api/perspectives/${encodeURIComponent(featureId)}/${encodeURIComponent(slug)}/run${
     query ? `?${query}` : ''
@@ -94,7 +94,7 @@ function formatPerspectiveRun(run: PerspectiveRunResponse): string {
   const lines = [
     `Perspective run: ${run.planId}`,
     `runId: ${run.runId}`,
-    `actorCatId: ${run.actorCatId}`,
+    `actorAgentId: ${run.actorAgentId}`,
     `startedAt: ${run.startedAt}`,
     '',
     'steps:',
@@ -177,10 +177,10 @@ function formatDrillDownLines(drillDown: PerspectiveDrillDown): string[] {
 
 export const perspectiveTools = [
   {
-    name: 'cat_cafe_run_perspective',
+    name: 'agent_studio_run_perspective',
     description:
       'Run a git-backed Perspective live query plan by id and return traceable steps, candidate anchors, typed reader route hints, degraded metadata, and warnings. ' +
-      'Use this when a cat-authored plan should reopen a known investigation route. It returns route hints and anchors only; cats must invoke the typed reader to fetch evidence content. It does not write conclusions or store result sets.',
+      'Use this when a agent-authored plan should reopen a known investigation route. It returns route hints and anchors only; agents must invoke the typed reader to fetch evidence content. It does not write conclusions or store result sets.',
     inputSchema: runPerspectiveInputSchema,
     handler: handleRunPerspective,
   },

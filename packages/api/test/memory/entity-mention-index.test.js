@@ -39,7 +39,7 @@ describe('F209 entity mention indexing', () => {
       {
         id: 'm1',
         content: 'co-creator要求 alias registry 不能变成 classifier。',
-        catId: 'codex',
+        agentId: 'codex',
         timestamp: Date.parse('2026-05-22T02:00:00Z'),
       },
     ];

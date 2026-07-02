@@ -1,29 +1,29 @@
 /**
  * mint-agent-key — F178 Phase D (V3) admin CLI: mint an agent-key for a
- * named cat (e.g. fable-5) into the user's local sidecar secret directory.
+ * named agent (e.g. fable-5) into the user's local sidecar secret directory.
  *
  * Triple-explicit safety (codex APPROVE V2 §A):
  *   --execute                    : without it = forced dry-run (no Redis I/O, no fs writes)
  *   --redis-url <url>            : required; NO default (avoid silent 6399 hit)
  *   --i-understand-runtime-redis : required iff --redis-url targets production Redis (sacred) (any host)
  *
- * catId allowlist is read from runtime cat-config.json (fail-closed); not
+ * agentId allowlist is read from runtime agent-config.json (fail-closed); not
  * found → reject. Existing secret file → reject (rotate is separate).
  * Secret file written exclusively (wx) at mode 0o600 + chmod-verified.
  *
  * Design doc: docs/discussions/2026-06-13-fable-cowork-adapter-phase0.md
  *
  * Usage:
- *   pnpm --filter @cat-cafe/api build
+ *   pnpm --filter @agent-studio/api build
  *   # dry-run (safe; no side-effects)
  *   node packages/api/dist/scripts/mint-agent-key.js \
- *     --cat-id fable-5 \
+ *     --agent-id fable-5 \
  *     --redis-url redis://127.0.0.1:6399 \
  *     --i-understand-runtime-redis
  *
  *   # mint
  *   node packages/api/dist/scripts/mint-agent-key.js \
- *     --cat-id fable-5 \
+ *     --agent-id fable-5 \
  *     --redis-url redis://127.0.0.1:6399 \
  *     --i-understand-runtime-redis \
  *     --execute
@@ -32,7 +32,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mintAgentKey } from './mint-agent-key/mint.js';
-import { loadCatIdAllowlistFromConfig, parseMintArgs } from './mint-agent-key/parse.js';
+import { loadAgentIdAllowlistFromConfig, parseMintArgs } from './mint-agent-key/parse.js';
 import { DEFAULT_USER_ID, type MintDeps, type MintFsOps, type RegistryProvider } from './mint-agent-key/types.js';
 
 export { mintAgentKey } from './mint-agent-key/mint.js';
@@ -40,7 +40,7 @@ export { mintAgentKey } from './mint-agent-key/mint.js';
 // import paths stable while implementation moved into mint-agent-key/*.ts.
 export {
   isSanctuaryRedisUrl,
-  loadCatIdAllowlistFromConfig,
+  loadAgentIdAllowlistFromConfig,
   parseMintArgs,
 } from './mint-agent-key/parse.js';
 export type {
@@ -59,7 +59,7 @@ export type {
 const USAGE = `Usage: node packages/api/dist/scripts/mint-agent-key.js [options]
 
 Required:
-  --cat-id <id>                 Cat id (must exist in cat-config.json roster)
+  --agent-id <id>                 Agent id (must exist in agent-config.json roster)
   --redis-url <url>             Redis connection URL (NO default; explicit)
 
 Triple-explicit safety:
@@ -68,18 +68,18 @@ Triple-explicit safety:
 
 Optional:
   --user-id <id>                Defaults to "${DEFAULT_USER_ID}"
-  --key-file <path>             Defaults to ~/.cat-cafe/agent-keys/<catId>.secret
+  --key-file <path>             Defaults to ~/.agent-studio/agent-keys/<agentId>.secret
 
 Examples:
   # Dry-run (safe; no Redis I/O, no fs writes)
   node packages/api/dist/scripts/mint-agent-key.js \\
-    --cat-id fable-5 \\
+    --agent-id fable-5 \\
     --redis-url redis://127.0.0.1:6399 \\
     --i-understand-runtime-redis
 
   # Mint
   node packages/api/dist/scripts/mint-agent-key.js \\
-    --cat-id fable-5 \\
+    --agent-id fable-5 \\
     --redis-url redis://127.0.0.1:6399 \\
     --i-understand-runtime-redis \\
     --execute
@@ -119,15 +119,15 @@ async function main(): Promise<void> {
     process.exit(2);
   }
 
-  // dist/scripts/mint-agent-key.js → repo root (../../../../cat-config.json)
+  // dist/scripts/mint-agent-key.js → repo root (../../../../agent-config.json)
   const distDir = dirname(fileURLToPath(import.meta.url));
-  const configPath = resolve(distDir, '../../../../cat-config.json');
+  const configPath = resolve(distDir, '../../../../agent-config.json');
 
   let allowlist: Set<string>;
   try {
-    allowlist = await loadCatIdAllowlistFromConfig(configPath);
+    allowlist = await loadAgentIdAllowlistFromConfig(configPath);
   } catch (err) {
-    console.error(`Failed to load cat-config.json from ${configPath}: ${err instanceof Error ? err.message : err}`);
+    console.error(`Failed to load agent-config.json from ${configPath}: ${err instanceof Error ? err.message : err}`);
     process.exit(3);
   }
 
@@ -136,10 +136,10 @@ async function main(): Promise<void> {
   // Lazy registryProvider — only invoked inside executeMint AFTER preflight
   // passes (codex review P1 #3).
   const registryProvider: RegistryProvider = async () => {
-    const { createRedisClient } = await import('@cat-cafe/shared/utils');
+    const { createRedisClient } = await import('@agent-studio/shared/utils');
     const redis = createRedisClient({ url: parsed.redisUrl });
-    const { AgentKeyRegistry } = await import('../domains/cats/services/agents/agent-key/AgentKeyRegistry.js');
-    const { RedisAgentKeyBackend } = await import('../domains/cats/services/agents/agent-key/RedisAgentKeyBackend.js');
+    const { AgentKeyRegistry } = await import('../domains/agents/services/agents/agent-key/AgentKeyRegistry.js');
+    const { RedisAgentKeyBackend } = await import('../domains/agents/services/agents/agent-key/RedisAgentKeyBackend.js');
     return {
       registry: new AgentKeyRegistry({ backend: new RedisAgentKeyBackend(redis) }),
       cleanup: async () => {

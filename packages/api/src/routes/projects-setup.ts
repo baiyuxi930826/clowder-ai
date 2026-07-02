@@ -18,8 +18,8 @@ type SetupMode = (typeof VALID_MODES)[number];
 export interface ProjectSetupRouteOptions {
   memoryBootstrapService?: { bootstrap: (projectPath: string, options?: unknown) => Promise<unknown> };
   socketManager?: { emitToUser(userId: string, event: string, data: unknown): void };
-  /** Override Clowder AI root for testing — avoids polluting real registry (#926) */
-  catCafeRoot?: string;
+  /** Override Agent Studio root for testing — avoids polluting real registry (#926) */
+  agentStudioRoot?: string;
 }
 
 /** Only allow https:// and git@ URLs */
@@ -137,7 +137,7 @@ export const projectSetupRoute: FastifyPluginAsync<ProjectSetupRouteOptions> = a
     const userId = resolveHeaderUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const body = request.body as {
@@ -166,11 +166,11 @@ export const projectSetupRoute: FastifyPluginAsync<ProjectSetupRouteOptions> = a
       return { error: 'Project path not allowed' };
     }
 
-    // Guard: never bootstrap Clowder AI's own directory (same as governance/confirm)
-    const catCafeRoot = opts?.catCafeRoot ?? findMonorepoRoot(process.cwd());
-    if (validated === catCafeRoot) {
+    // Guard: never bootstrap Agent Studio's own directory (same as governance/confirm)
+    const agentStudioRoot = opts?.agentStudioRoot ?? findMonorepoRoot(process.cwd());
+    if (validated === agentStudioRoot) {
       reply.status(400);
-      return { error: 'Cannot setup governance for Clowder AI itself' };
+      return { error: 'Cannot setup governance for Agent Studio itself' };
     }
 
     // ── Mode: clone ──
@@ -217,7 +217,7 @@ export const projectSetupRoute: FastifyPluginAsync<ProjectSetupRouteOptions> = a
     // ── Governance bootstrap (all modes) ──
     try {
       const { GovernanceBootstrapService } = await import('../config/governance/governance-bootstrap.js');
-      const service = new GovernanceBootstrapService(catCafeRoot);
+      const service = new GovernanceBootstrapService(agentStudioRoot);
       const report = await service.bootstrap(validated, { dryRun: false });
 
       // F152 Phase B: fire-and-forget memory bootstrap after governance succeeds

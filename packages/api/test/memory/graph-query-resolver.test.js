@@ -68,8 +68,8 @@ describe('GraphQueryResolver', () => {
             {
               anchor: 'F102',
               relation: 'related_to',
-              fromCollectionId: 'project:cat-cafe',
-              toCollectionId: 'project:cat-cafe',
+              fromCollectionId: 'project:agent-studio',
+              toCollectionId: 'project:agent-studio',
               edgeSensitivity: 'internal',
               provenance: 'frontmatter',
             },
@@ -78,11 +78,11 @@ describe('GraphQueryResolver', () => {
       },
     );
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('F186', { depth: 1, callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('F186', { depth: 1, callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'graph');
     assert.equal(result.queryKind, 'exact');
@@ -96,11 +96,11 @@ describe('GraphQueryResolver', () => {
     const GraphQueryResolver = await loadResolver();
     const store = createStore([item('F186', { title: 'Library Memory Architecture' })]);
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('f186', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('f186', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'graph');
     assert.equal(result.resolvedAnchor, 'F186');
@@ -115,19 +115,19 @@ describe('GraphQueryResolver', () => {
     const privateStore = createStore([item('F186', { title: 'Hidden Library Architecture' })]);
     const resolver = new GraphQueryResolver(
       catalog([
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'private:lab', sensitivity: 'private', kind: 'domain' },
       ]),
       new Map([
-        ['project:cat-cafe', publicStore],
+        ['project:agent-studio', publicStore],
         ['private:lab', privateStore],
       ]),
     );
 
-    const result = await resolver.resolve('F186', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('F186', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'graph');
-    assert.equal(result.graph.nodes[0].collectionId, 'project:cat-cafe');
+    assert.equal(result.graph.nodes[0].collectionId, 'project:agent-studio');
     assert.equal(result.graph.nodes[0].title, 'Visible Library Architecture');
     assert.ok(!JSON.stringify(result).includes('Hidden Library Architecture'));
   });
@@ -148,8 +148,8 @@ describe('GraphQueryResolver', () => {
           {
             anchor: 'F186',
             relation: 'related_to',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
             edgeSensitivity: 'internal',
             provenance: 'content',
           },
@@ -157,11 +157,11 @@ describe('GraphQueryResolver', () => {
       },
     });
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('harness', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('harness', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'candidates');
     assert.equal(result.queryKind, 'search');
@@ -189,15 +189,15 @@ describe('GraphQueryResolver', () => {
             {
               anchor: 'F186',
               relation: 'related_to',
-              fromCollectionId: 'project:cat-cafe',
-              toCollectionId: 'project:cat-cafe',
+              fromCollectionId: 'project:agent-studio',
+              toCollectionId: 'project:agent-studio',
               edgeSensitivity: 'internal',
               provenance: 'content',
             },
             {
               anchor: 'secret:harness',
               relation: 'related_to',
-              fromCollectionId: 'project:cat-cafe',
+              fromCollectionId: 'project:agent-studio',
               toCollectionId: 'private:landy',
               edgeSensitivity: 'private',
               provenance: 'content',
@@ -208,13 +208,13 @@ describe('GraphQueryResolver', () => {
     );
     const resolver = new GraphQueryResolver(
       catalog([
-        { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+        { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
         { id: 'private:landy', sensitivity: 'private', kind: 'domain' },
       ]),
-      new Map([['project:cat-cafe', store]]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('harness', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('harness', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'candidates');
     assert.equal(result.candidates[0].edgeCount, 1);
@@ -224,12 +224,12 @@ describe('GraphQueryResolver', () => {
     const GraphQueryResolver = await loadResolver();
     const store = createStore([]);
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('landy favorite salary cat', {
-      callerCollections: ['project:cat-cafe'],
+    const result = await resolver.resolve('landy favorite salary agent', {
+      callerCollections: ['project:agent-studio'],
     });
 
     assert.equal(result.status, 'no_match');
@@ -251,12 +251,12 @@ describe('GraphQueryResolver', () => {
       { passthroughSearch: true },
     );
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
     const result = await resolver.resolve('zzzz-no-such-anchor-987654321', {
-      callerCollections: ['project:cat-cafe'],
+      callerCollections: ['project:agent-studio'],
     });
 
     assert.equal(result.status, 'no_match');
@@ -266,11 +266,11 @@ describe('GraphQueryResolver', () => {
     const GraphQueryResolver = await loadResolver();
     const store = createStore([item('F999', { title: 'Lonely Feature' })]);
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('F999', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('F999', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'graph');
     assert.equal(result.note, 'no_edges');
@@ -283,29 +283,29 @@ describe('GraphQueryResolver', () => {
     const publicStore = createStore([item('F200', { title: 'Harness public note' })]);
     const privateStore = createStore([item('secret:harness', { title: 'Harness private payroll note' })]);
     const manifests = [
-      { id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' },
+      { id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' },
       { id: 'private:landy', sensitivity: 'private', kind: 'domain' },
     ];
     const stores = new Map([
-      ['project:cat-cafe', publicStore],
+      ['project:agent-studio', publicStore],
       ['private:landy', privateStore],
     ]);
     const resolver = new GraphQueryResolver(catalog(manifests), stores);
 
-    const hidden = await resolver.resolve('harness', { callerCollections: ['project:cat-cafe'] });
+    const hidden = await resolver.resolve('harness', { callerCollections: ['project:agent-studio'] });
     assert.equal(hidden.status, 'candidates');
     assert.deepEqual(
       hidden.candidates.map((candidate) => candidate.collectionId),
-      ['project:cat-cafe'],
+      ['project:agent-studio'],
     );
     assert.ok(!JSON.stringify(hidden).includes('payroll'));
 
     const visible = await resolver.resolve('harness', {
-      callerCollections: ['project:cat-cafe', 'private:landy'],
+      callerCollections: ['project:agent-studio', 'private:landy'],
     });
     assert.equal(visible.status, 'candidates');
     const visibleCollections = visible.candidates.map((candidate) => candidate.collectionId).sort();
-    assert.deepEqual(visibleCollections, ['private:landy', 'project:cat-cafe']);
+    assert.deepEqual(visibleCollections, ['private:landy', 'project:agent-studio']);
   });
 
   it('sorts candidates by weightedEdgeScore (R2-P3 — edge weight ranking)', async () => {
@@ -321,8 +321,8 @@ describe('GraphQueryResolver', () => {
           {
             anchor: 'F100',
             relation: 'feature_ref',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
             edgeSensitivity: 'internal',
             provenance: 'content',
             traversalCount: 5,
@@ -331,8 +331,8 @@ describe('GraphQueryResolver', () => {
           {
             anchor: 'F101',
             relation: 'wikilink',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
             edgeSensitivity: 'internal',
             provenance: 'frontmatter',
             traversalCount: 3,
@@ -342,11 +342,11 @@ describe('GraphQueryResolver', () => {
       },
     });
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('harness', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('harness', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'candidates');
     assert.equal(result.candidates[0].anchor, 'F202', 'candidate with edges should sort first');
@@ -360,8 +360,8 @@ describe('GraphQueryResolver', () => {
     const manyEdges = Array.from({ length: 20 }, (_, i) => ({
       anchor: `E${i}`,
       relation: 'feature_ref',
-      fromCollectionId: 'project:cat-cafe',
-      toCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'content',
       traversalCount: 10,
@@ -389,8 +389,8 @@ describe('GraphQueryResolver', () => {
           {
             anchor: 'F186',
             relation: 'related_to',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
             edgeSensitivity: 'internal',
             provenance: 'frontmatter',
             traversalCount: 1,
@@ -400,11 +400,11 @@ describe('GraphQueryResolver', () => {
       },
     });
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('recall eval', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('recall eval', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'candidates');
     assert.ok(result.candidates.length >= 2, 'should have at least 2 candidates');
@@ -421,8 +421,8 @@ describe('GraphQueryResolver', () => {
     const manyEdges = Array.from({ length: 20 }, (_, i) => ({
       anchor: `E${i}`,
       relation: 'feature_ref',
-      fromCollectionId: 'project:cat-cafe',
-      toCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'content',
       traversalCount: 10,
@@ -450,8 +450,8 @@ describe('GraphQueryResolver', () => {
           {
             anchor: 'F186',
             relation: 'related_to',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
             edgeSensitivity: 'internal',
             provenance: 'frontmatter',
             traversalCount: 1,
@@ -461,11 +461,11 @@ describe('GraphQueryResolver', () => {
       },
     });
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('F200 v1.1 issues', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('F200 v1.1 issues', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'candidates');
     assert.ok(result.candidates.length >= 2, 'should have at least 2 candidates');
@@ -500,26 +500,26 @@ describe('GraphQueryResolver', () => {
           F10: Array.from({ length: 15 }, (_, i) => ({
             anchor: `related-${i}`,
             relation: 'references',
-            fromCollectionId: 'project:cat-cafe',
-            toCollectionId: 'project:cat-cafe',
+            fromCollectionId: 'project:agent-studio',
+            toCollectionId: 'project:agent-studio',
           })),
           F100: [
             {
               anchor: 'single-rel',
               relation: 'references',
-              fromCollectionId: 'project:cat-cafe',
-              toCollectionId: 'project:cat-cafe',
+              fromCollectionId: 'project:agent-studio',
+              toCollectionId: 'project:agent-studio',
             },
           ],
         },
       },
     );
     const resolver = new GraphQueryResolver(
-      catalog([{ id: 'project:cat-cafe', sensitivity: 'internal', kind: 'project' }]),
-      new Map([['project:cat-cafe', store]]),
+      catalog([{ id: 'project:agent-studio', sensitivity: 'internal', kind: 'project' }]),
+      new Map([['project:agent-studio', store]]),
     );
 
-    const result = await resolver.resolve('F100 issues', { callerCollections: ['project:cat-cafe'] });
+    const result = await resolver.resolve('F100 issues', { callerCollections: ['project:agent-studio'] });
 
     assert.equal(result.status, 'candidates');
     assert.ok(result.candidates.length >= 2, 'should have at least 2 candidates');

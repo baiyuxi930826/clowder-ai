@@ -14,7 +14,7 @@ created: 2026-03-27
 
 operator experience（2026-03-27）：
 
-> "如果要让你组织猫猫们来实现一个 ppt 生成的 skills 或者说引擎！比如我和你说我想要华为/IBM/xxx/yyy 风格的 ppt，然后给你们一些主题……来吧我们也来搞一个业界 sota 的 ppt skills！"
+> "如果要让你组织智能体们来实现一个 ppt 生成的 skills 或者说引擎！比如我和你说我想要华为/IBM/xxx/yyy 风格的 ppt，然后给你们一些主题……来吧我们也来搞一个业界 sota 的 ppt skills！"
 >
 > "笑他们要再欺负我，下次他们汇报说什么都是他们做的完全不提我的时候，我就说我也有个 ppt 生成的能力，现场对比啊。"
 
@@ -219,9 +219,9 @@ svg_to_pptx.py (41k Python) → python-pptx 组装
 2. **C2-Assist**: AI-direct SVG 可选通道 + 人工验收 gate
 3. **AC-B4 并行**: 字体嵌入（SVG 保真的前置依赖）
 
-### Phase D: AI 猫猫画 HTML — 学 pptx-craft 超越 pptx-craft
+### Phase D: AI 智能体画 HTML — 学 pptx-craft 超越 pptx-craft
 
-> **方向转变（2026-04-03）**：Phase C 的确定性 SVG 编译器解决了 CJK 渲染问题（不再竖排乱码），但布局密度仍不够华为级。operator分析 pptx-craft 后拍板：**核心页面让猫猫直接写 HTML+CSS，不靠编译器算布局**。
+> **方向转变（2026-04-03）**：Phase C 的确定性 SVG 编译器解决了 CJK 渲染问题（不再竖排乱码），但布局密度仍不够华为级。operator分析 pptx-craft 后拍板：**核心页面让智能体直接写 HTML+CSS，不靠编译器算布局**。
 
 #### 核心思路
 
@@ -234,15 +234,15 @@ pptx-craft 的关键技术：**AI (Opus) 直接生成 HTML+Tailwind (1280×720) 
 
 #### Phase D 交付项
 
-1. **D1-Core**: AI 猫猫直接写 HTML+Tailwind 页面布局（不走 Blueprint→编译器，猫猫拿 storyline.md + theme tokens 直接画）
+1. **D1-Core**: AI 智能体直接写 HTML+Tailwind 页面布局（不走 Blueprint→编译器，智能体拿 storyline.md + theme tokens 直接画）
 2. **D2-TwoPhase**: 两阶段密度控制 — Draft(640×360, 强制高密度) → Final(1280×720, 只增强不减密)
-3. **D3-DensityGate**: Playwright 渲染后自动检测白空间占比 + 溢出检测，不达标退回猫猫重画
+3. **D3-DensityGate**: Playwright 渲染后自动检测白空间占比 + 溢出检测，不达标退回智能体重画
 4. **D4-Integration**: 集成进 F144 管线 — Research → Narrative → **AI 画 HTML** → Playwright → dom-to-pptx → .pptx
-5. **D5-VerticalSlice**: 先做 1 页高密页验证"猫猫画 HTML → PPTX"全链路（HTML→截图→density 报告→PPTX），通过后再扩页。输入六件套（品牌/受众/页型/观看模式/页目的/证据源），输出四件套（HTML/截图/density/PPTX）
+5. **D5-VerticalSlice**: 先做 1 页高密页验证"智能体画 HTML → PPTX"全链路（HTML→截图→density 报告→PPTX），通过后再扩页。输入六件套（品牌/受众/页型/观看模式/页目的/证据源），输出四件套（HTML/截图/density/PPTX）
 
 #### 华为级密度填充技巧（operator反馈沉淀 2026-04-05）
 
-operator反复指出猫猫画的 HTML"空白太多"。根本问题不是空白检测不够，而是猫猫没有用足页面空间。华为真正的 PPT 会用以下手段把页面塞满：
+operator反复指出智能体画的 HTML"空白太多"。根本问题不是空白检测不够，而是智能体没有用足页面空间。华为真正的 PPT 会用以下手段把页面塞满：
 
 1. **SmartArt/流程图**：把端到端工作流画成箭头连接的步骤图，占满横向空间
 2. **多区块混排**：一页同时包含表格 + 文字总结 + 图表 + 截图/示意图
@@ -276,7 +276,7 @@ operator反复指出猫猫画的 HTML"空白太多"。根本问题不是空白�
 - [x] AC-A9: 密排状态矩阵表格 — 单元格级颜色编码，可编辑
 - [x] AC-A10: （Level 2 stretch / non-blocking）嵌套盒子架构图 — nested-box renderer，只矩形/圆角矩形/侧栏标签，最大 3 层，输入必须是树不是图，不做 connector/自动布线
 - [x] AC-A11: CJK 图表字体 POC 通过（release-gate P1，不过则收紧支持矩阵）
-- [ ] AC-A12: 生成的 .pptx 在 PPT 365 Win/Mac 打开无 repair 弹窗 — **BLOCKED(owner: @you, action: 用 PPT 365 打开 ~/Desktop/cat-cafe-architecture.pptx 验证无 repair)**
+- [ ] AC-A12: 生成的 .pptx 在 PPT 365 Win/Mac 打开无 repair 弹窗 — **BLOCKED(owner: @you, action: 用 PPT 365 打开 ~/Desktop/agent-studio-architecture.pptx 验证无 repair)**
 
 ### Phase B（HTML Layout Compiler — 共享编译基础设施，见 KD-19）
 - [x] AC-B1: `html-layout-compiler` 子模块可用 — Blueprint → HTML+Tailwind → Playwright 布局求值 → DOM 坐标提取
@@ -295,8 +295,8 @@ operator反复指出猫猫画的 HTML"空白太多"。根本问题不是空白�
 - [x] AC-C5: 性能 gate — 50+ box diagram 编译 < 5s，单 slide 体积 < 2MB
 - [x] AC-C6: （可选）C2-Assist 通道 — AI-direct SVG + 人工验收 gate 可用
 
-### Phase D（AI 猫猫画 HTML — 学 pptx-craft 超越 pptx-craft）
-- [x] AC-D1: AI 猫猫直接写 HTML+Tailwind 页面（拿 storyline.md + theme tokens 画布局，不走确定性编译器）
+### Phase D（AI 智能体画 HTML — 学 pptx-craft 超越 pptx-craft）
+- [x] AC-D1: AI 智能体直接写 HTML+Tailwind 页面（拿 storyline.md + theme tokens 画布局，不走确定性编译器）
 - [x] AC-D2: 两阶段密度控制 — Draft(640×360) 强制高密度 → Final(1280×720) 只增强不减密
 - [x] AC-D3: Playwright 白空间检测 — 渲染后自动检测白空间占比 < 30%，溢出检测，不达标退回
 - [x] AC-D4: 同一主题对比 pptx-craft vs Phase D 输出，信息密度 ≥ 对方，内容准确性 > 对方（research 质量差异）
@@ -361,7 +361,7 @@ operator反复指出猫猫画的 HTML"空白太多"。根本问题不是空白�
 | KD-1 | ~~四层~~ → **五层架构**（Research → Narrative → Blueprint → Style → Export） | 头脑风暴收敛：金渐层+Maine Coon一致认为 Narrative→Visual 之间缺 Blueprint 契约层 | 2026-03-27 |
 | KD-2 | ~~Pencil MCP 主力~~ → **Pencil 降级为可选审批器**，Phase A 主路径不依赖 | Maine Coon pushback：Pencil 不支持 PPTX 导出，Phase A 核心胜负手是稳定产出，不能被集成卡住 | 2026-03-27 |
 | KD-3 | **pptxgenjs 作为导出引擎** | 金渐层七方案对比 + 对方 pptx-craft 也用它（业界共识），原生 OOXML 可编辑可搜索 | 2026-03-27 |
-| KD-4 | Phase A 首个风格选 **nvidia-like 企业风格**，不选 Cat Cafe | Maine Coon pushback：目标是"现场对比打脸"，Cat Cafe 适合 smoke test 不适合证明能力 | 2026-03-27 |
+| KD-4 | Phase A 首个风格选 **nvidia-like 企业风格**，不选 Agent Studio | Maine Coon pushback：目标是"现场对比打脸"，Agent Studio 适合 smoke test 不适合证明能力 | 2026-03-27 |
 | KD-5 | **五份中间产物作为 contract chain** | Maine Coon提出：research.md → storyline.md → deck.blueprint.json → theme.tokens.json → deck.pptx，每份可审计可回溯 | 2026-03-27 |
 | KD-6 | **五道门禁嵌入管线** | Maine Coon提出：Research/Narrative/Blueprint/Export/Vision Gate，审批点前置防止级联浪费 | 2026-03-27 |
 | KD-7 | **叙事引擎 = 结构化模板 + prompt 增强** | 金渐层+Maine Coon共识：纯 prompt 不稳定，纯模板僵硬，混合方案最优 | 2026-03-27 |
@@ -373,8 +373,8 @@ operator反复指出猫猫画的 HTML"空白太多"。根本问题不是空白�
 | KD-12 | **Phase A 分 Level 1/2 两级** | Level 1 = 表格+KPI+图表（必须做到）；Level 2 = DiagramElement 架构图（挑战目标） | 2026-03-27 |
 | KD-14 | **Phase C 选型：C3 确定性 SVG 编译为主，C2 AI-direct SVG 为辅** | Ragdoll+Maine Coon共识：C3 确定性强/可测/可回归；C2 创意强但不稳定，进人工验收通道。C1 operator否决（不引入 Python），C4 仅应急兜底 | 2026-04-02 |
 | KD-15 | **Pencil MCP 定位为 design-time，不进 runtime 主路径** | Maine Coon pushback：Pencil 主打 .pen 编辑/导出，自动化 Blueprint→稳定 SVG 链路不够硬。适合模板设计与视觉校准 | 2026-04-02 |
-| KD-16 | **Phase D 方向转变：AI 猫猫直接画 HTML，不靠确定性编译器排版** | operator拍板：确定性编译器/规则自动生成布局效果不够好，密度不够华为级。学习 pptx-craft 的 "AI 直接写 HTML+CSS" 路线——让猫猫（Opus）直接画布局，而不是用算法算。Phase C SVG 编译器保留为 diagram fallback。核心差异化：我们的 research pipeline（deep-research + 多猫讨论）内容质量碾压对方 web fetch，配合 AI 画 HTML 实现"高质量内容 × 高密度布局" | 2026-04-03 |
-| KD-17 | **默认主路径：AI 猫猫画 HTML 是唯一创作路径** | 编译器（Phase B/C）不替猫猫做版式决策。猫猫拿 storyline + theme tokens 直接画 1280×720 HTML+CSS。编译器降级为基础设施：只负责 HTML→可编辑 PPTX 的转换 + 密度/溢出门禁检测。chart/table/KPI 保留语义 emitter（原生可编辑对象），但版式由猫猫在 HTML 中决定。猫猫画的 D4 华为高密战略页密度远超编译器自动布局，operator直接确认。Ragdoll+Maine Coon共识 | 2026-04-05 |
+| KD-16 | **Phase D 方向转变：AI 智能体直接画 HTML，不靠确定性编译器排版** | operator拍板：确定性编译器/规则自动生成布局效果不够好，密度不够华为级。学习 pptx-craft 的 "AI 直接写 HTML+CSS" 路线——让智能体（Opus）直接画布局，而不是用算法算。Phase C SVG 编译器保留为 diagram fallback。核心差异化：我们的 research pipeline（deep-research + 多猫讨论）内容质量碾压对方 web fetch，配合 AI 画 HTML 实现"高质量内容 × 高密度布局" | 2026-04-03 |
+| KD-17 | **默认主路径：AI 智能体画 HTML 是唯一创作路径** | 编译器（Phase B/C）不替智能体做版式决策。智能体拿 storyline + theme tokens 直接画 1280×720 HTML+CSS。编译器降级为基础设施：只负责 HTML→可编辑 PPTX 的转换 + 密度/溢出门禁检测。chart/table/KPI 保留语义 emitter（原生可编辑对象），但版式由智能体在 HTML 中决定。智能体画的 D4 华为高密战略页密度远超编译器自动布局，operator直接确认。Ragdoll+Maine Coon共识 | 2026-04-05 |
 | KD-18 | **D4 对比口径：密度结论有效，baseline 是模拟非实测** | AC-D4 的 4.1% vs 43.9% 白空间对比有效证明方向正确，但 pptx-craft baseline 是竞品报告模拟生成、非实际 pptx-craft 跑出来的。后续需对方实际输出作为对拍基准集。不影响 Phase D 默认路径决策 | 2026-04-05 |
 | KD-19 | **Phase B 角色重定义：从“终态主路径”降级为“共享编译基础设施”** | KD-16/KD-17 落定后，Phase B 不再拥有核心页面创作权。B1/B2 保留为基础设施，B3/B5/B6 关闭为 superseded，B4/B7 保留为跨 Phase 能力 backlog。以后判断 F144 剩余工作，以 D5/D6/D7 + B4/B7 + A8/A12 为准 | 2026-04-14 |
 

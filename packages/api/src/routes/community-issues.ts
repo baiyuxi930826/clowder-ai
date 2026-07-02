@@ -7,29 +7,29 @@
  * PATCH  /api/community-issues/:id           → 更新状态/字段
  * DELETE /api/community-issues/:id           → 删除
  * POST   /api/community-issues/:id/dispatch  → 手动触发 triage
- * POST   /api/community-issues/:id/triage-complete → 猫上报 triage 结果
+ * POST   /api/community-issues/:id/triage-complete → 智能体上报 triage 结果
  * POST   /api/community-issues/:id/resolve   → co-creator拍板 accept/decline
  * GET    /api/community-board?repo=xxx       → 聚合看板（issues + PR projection）
  */
 
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  type CatId,
+  type AgentId,
   type CommunityEvent,
-  createCatId,
+  createAgentId,
   DEFAULT_INTAKE_CHECKLIST,
   parseIssueSubjectKey,
   parsePrSubjectKey,
   validateIntakeChecklist,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { getRoster } from '../config/cat-config-loader.js';
-import type { VerifyResult } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
-import type { ICommunityIssueStore } from '../domains/cats/services/stores/ports/CommunityIssueStore.js';
-import type { ICommunityPrStore } from '../domains/cats/services/stores/ports/CommunityPrStore.js';
-import type { ITaskStore } from '../domains/cats/services/stores/ports/TaskStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { getRoster } from '../config/agent-config-loader.js';
+import type { VerifyResult } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
+import type { ICommunityIssueStore } from '../domains/agents/services/stores/ports/CommunityIssueStore.js';
+import type { ICommunityPrStore } from '../domains/agents/services/stores/ports/CommunityPrStore.js';
+import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { ICommunityEventLog } from '../domains/community/CommunityEventLog.js';
 import type { ICommunityObjectStore } from '../domains/community/CommunityObjectStore.js';
 import { registerRoutingTracking } from '../domains/community/community-auto-tracking.js';
@@ -67,7 +67,7 @@ export interface CommunityIssuesRoutesOptions {
   // F168 Phase A Task 9: object store for board projection enrichment
   objectStore?: ICommunityObjectStore;
   // F168 Phase C C2.2: narrator spawn driver (optional; fire-and-forget after case.triaged)
-  // Inject NarratorDriver constructed in index.ts with the shared wakeCat + RoleResolver.
+  // Inject NarratorDriver constructed in index.ts with the shared wakeAgent + RoleResolver.
   narratorDriver?: NarratorDriver;
 }
 
@@ -91,7 +91,7 @@ const updateSchema = z
     issueType: z.enum(VALID_ISSUE_TYPES).optional(),
     title: z.string().min(1).max(300).optional(),
     assignedThreadId: z.string().nullable().optional(),
-    assignedCatId: z.string().nullable().optional(),
+    assignedAgentId: z.string().nullable().optional(),
     linkedPrNumbers: z.array(z.number().int().positive()).optional(),
     directionCard: z.record(z.unknown()).nullable().optional(),
     ownerDecision: z.enum(['accepted', 'declined']).nullable().optional(),
@@ -363,7 +363,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
   ]);
 
   const triageCompleteSchema = z.object({
-    catId: z.string().min(1),
+    agentId: z.string().min(1),
     verdict: z.enum(['WELCOME', 'NEEDS-DISCUSSION', 'POLITELY-DECLINE']),
     questions: z
       .array(
@@ -401,7 +401,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
       return { error: 'Issue not in triageable state', currentState: issue.state };
     }
 
-    const entry = { ...result.data, timestamp: Date.now() } as import('@cat-cafe/shared').TriageEntry;
+    const entry = { ...result.data, timestamp: Date.now() } as import('@agent-studio/shared').TriageEntry;
     const orchestrator = new TriageOrchestrator({ communityIssueStore, threadStore: opts.threadStore });
     return orchestrator.recordTriageEntry(id, entry);
   });
@@ -410,7 +410,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
     decision: z.enum(['accepted', 'declined']),
     relatedFeature: z.string().nullable().optional(),
     threadId: z.string().min(1).optional(),
-    catId: z.string().min(1).optional(),
+    agentId: z.string().min(1).optional(),
     routeRecommendation: routeRecommendationSchema.optional(),
   });
 
@@ -478,8 +478,8 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
     } else {
       await orchestrator.routeDeclined(id);
     }
-    if (result.data.catId) {
-      await communityIssueStore.update(id, { assignedCatId: result.data.catId });
+    if (result.data.agentId) {
+      await communityIssueStore.update(id, { assignedAgentId: result.data.agentId });
     }
 
     // Cloud R11 P1: routeAccepted() may auto-create a thread (assignedThreadId) when
@@ -493,7 +493,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
     }
 
     // F168 Phase B Task 5: emit case.routed event + auto-register tracking (best-effort)
-    if (result.data.decision === 'accepted' && opts.eventLog && resolvedThreadId && result.data.catId) {
+    if (result.data.decision === 'accepted' && opts.eventLog && resolvedThreadId && result.data.agentId) {
       try {
         const subjectKey = `issue:${issue.repo}#${issue.issueNumber}`;
         const routedEvent: CommunityEvent = {
@@ -503,11 +503,11 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
           classification: 'state-changing',
           payload: {
             ownerThreadId: resolvedThreadId,
-            catId: result.data.catId,
-            // Cloud R7 P2: ownerRole must be the assigned cat (catId), not the feature ID.
-            // The projector maps ownerRole → assignedCatId in the board view; storing
-            // relatedFeature here would display the feature ID as the owner cat.
-            ownerRole: result.data.catId ?? null,
+            agentId: result.data.agentId,
+            // Cloud R7 P2: ownerRole must be the assigned agent (agentId), not the feature ID.
+            // The projector maps ownerRole → assignedAgentId in the board view; storing
+            // relatedFeature here would display the feature ID as the owner agent.
+            ownerRole: result.data.agentId ?? null,
             relatedFeature: result.data.relatedFeature ?? null,
             routedAt: Date.now(),
           },
@@ -643,8 +643,8 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
     }
 
     const match = await resolveGuardian({
-      author: createCatId(authorId),
-      reviewer: createCatId(reviewerId),
+      author: createAgentId(authorId),
+      reviewer: createAgentId(reviewerId),
     });
 
     const checklist = DEFAULT_INTAKE_CHECKLIST.map((item) => ({
@@ -657,10 +657,10 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
     const signoffToken = randomUUID();
     const signoffTokenHash = createHash('sha256').update(signoffToken).digest('hex');
 
-    const guardianCatId = match.guardian as string;
+    const guardianAgentId = match.guardian as string;
     const updated = await communityIssueStore.update(id, {
       guardianAssignment: {
-        guardianCatId,
+        guardianAgentId,
         signoffTokenHash,
         requestedAt: Date.now(),
         requestedBy: result.data.author,
@@ -673,7 +673,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
   });
 
   const guardianSignoffSchema = z.object({
-    catId: z.string().min(1),
+    agentId: z.string().min(1),
     signoffToken: z.string().min(1),
     checklist: z.array(
       z.object({
@@ -715,15 +715,15 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
       reply.status(403);
       return { error: 'Invalid signoff token' };
     }
-    const callerCatId = request.callbackAuth.catId as string;
+    const callerAgentId = request.callbackAuth.agentId as string;
     const signoffRoster = getRoster();
-    if (!signoffRoster[callerCatId]) {
+    if (!signoffRoster[callerAgentId]) {
       reply.status(400);
-      return { error: `Cat '${callerCatId}' not found in roster` };
+      return { error: `Agent '${callerAgentId}' not found in roster` };
     }
-    if (issue.guardianAssignment.guardianCatId !== callerCatId) {
+    if (issue.guardianAssignment.guardianAgentId !== callerAgentId) {
       reply.status(403);
-      return { error: 'Only the assigned guardian can sign off', expected: issue.guardianAssignment.guardianCatId };
+      return { error: 'Only the assigned guardian can sign off', expected: issue.guardianAssignment.guardianAgentId };
     }
 
     if (result.data.approved) {
@@ -840,7 +840,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
 
     const body = (request.body ?? {}) as { reason?: string };
     const at = Date.now();
-    const callerCatId = (request.callbackAuth.catId as string | undefined) ?? 'unknown';
+    const callerAgentId = (request.callbackAuth.agentId as string | undefined) ?? 'unknown';
     const communityEvent: CommunityEvent = {
       sourceEventId: `await-external:${subjectKey}:${at}`,
       subjectKey,
@@ -848,7 +848,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
       classification: 'state-changing',
       payload: {
         reason: body.reason ?? null,
-        declaredBy: callerCatId,
+        declaredBy: callerAgentId,
         declaredAt: at,
       },
       at,
@@ -918,7 +918,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
         taskId: t.id,
         threadId: t.threadId,
         prNumber,
-        ownerCatId: t.ownerCatId,
+        ownerAgentId: t.ownerAgentId,
         title: t.title,
         status: t.status,
         group,
@@ -1008,7 +1008,7 @@ export const communityIssueRoutes: FastifyPluginAsync<CommunityIssuesRoutesOptio
               state: issueState,
               replyState: 'unreplied' as const,
               assignedThreadId: proj.ownerThreadId,
-              assignedCatId: proj.ownerRole,
+              assignedAgentId: proj.ownerRole,
               linkedPrNumbers: proj.linkedPrs ?? [],
               directionCard: null,
               ownerDecision: null,

@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Clowder AI (Cat Cafe) - Windows Stop Script
+  Baiyuxi Agent Studio (Agent Studio) - Windows Stop Script
 
 .DESCRIPTION
-  Stops Cat Cafe services (API, Frontend, Redis) by port.
+  Stops Agent Studio services (API, Frontend, Redis) by port.
 
 .EXAMPLE
   .\scripts\stop-windows.ps1
@@ -20,9 +20,9 @@ if ($ScriptDir) {
     . (Join-Path $ScriptDir "install-windows-helpers.ps1")
 }
 $ProjectRoot = if ($ScriptDir) { Split-Path -Parent $ScriptDir } else { $null }
-$RunDir = if ($ProjectRoot) { Join-Path $ProjectRoot ".cat-cafe/run/windows" } else { $null }
+$RunDir = if ($ProjectRoot) { Join-Path $ProjectRoot ".agent-studio/run/windows" } else { $null }
 
-Write-Host "Cat Cafe - Stopping services" -ForegroundColor Cyan
+Write-Host "Agent Studio - Stopping services" -ForegroundColor Cyan
 Write-Host "============================="
 
 # Load .env for port config

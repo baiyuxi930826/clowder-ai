@@ -19,16 +19,16 @@ describe('approveProfileUpdate service (lock + crash recovery + state machine)',
   beforeEach(async () => {
     profileDir = mkdtempSync(join(tmpdir(), 'f231-approve-'));
     mkdirSync(join(profileDir, 'relationship'), { recursive: true });
-    mod = await import('../dist/domains/cats/services/profile/approveProfileUpdate.js');
-    writeMod = await import('../dist/domains/cats/services/profile/writeProfileUpdate.js');
-    StoreMod = await import('../dist/domains/cats/services/stores/ports/ProfileUpdateProposalStore.js');
-    MutexMod = await import('../dist/domains/cats/services/agents/invocation/SessionMutex.js');
+    mod = await import('../dist/domains/agents/services/profile/approveProfileUpdate.js');
+    writeMod = await import('../dist/domains/agents/services/profile/writeProfileUpdate.js');
+    StoreMod = await import('../dist/domains/agents/services/stores/ports/ProfileUpdateProposalStore.js');
+    MutexMod = await import('../dist/domains/agents/services/agents/invocation/SessionMutex.js');
   });
 
   afterEach(() => rmSync(profileDir, { recursive: true, force: true }));
 
-  const seedPrimer = (content, catId = 'codex') => {
-    writeFileSync(join(profileDir, 'relationship', `${catId}-primer.md`), content, 'utf8');
+  const seedPrimer = (content, agentId = 'codex') => {
+    writeFileSync(join(profileDir, 'relationship', `${agentId}-primer.md`), content, 'utf8');
     return writeMod.hashContent(content);
   };
 
@@ -36,14 +36,14 @@ describe('approveProfileUpdate service (lock + crash recovery + state machine)',
     store.create({
       sourceThreadId: 'thread_1',
       sourceInvocationId: 'inv_1',
-      sourceCatId: 'codex',
+      sourceAgentId: 'codex',
       targetLayer: 'primer',
       targetPath: join('relationship', 'codex-primer.md'),
       beforeContent: 'OLD',
       baseContentHash: writeMod.hashContent('OLD'),
       afterContent: 'NEW',
       rationale: 'landy likes blue',
-      signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1' },
+      signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1' },
       createdBy: 'alice',
       ...over,
     });

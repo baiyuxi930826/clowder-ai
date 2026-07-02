@@ -41,25 +41,25 @@ export function MemoryFlagPanel() {
     );
   }
 
-  if (!flags) return <p className="text-sm text-cafe-muted">加载中...</p>;
+  if (!flags) return <p className="text-sm text-studio-muted">加载中...</p>;
 
   const mode = flags.f200.consumptionRerank;
   const badge = MODE_LABELS[mode] ?? MODE_LABELS.off!;
 
   return (
     <div className="rounded-lg bg-[var(--console-card-bg)] p-4" data-testid="memory-flag-panel">
-      <h3 className="mb-3 text-sm font-medium text-cafe-text">召回功能标志</h3>
+      <h3 className="mb-3 text-sm font-medium text-studio-text">召回功能标志</h3>
       <div className="flex items-center gap-3">
-        <span className="text-xs text-cafe-muted">F200 消费重排序</span>
+        <span className="text-xs text-studio-muted">F200 消费重排序</span>
         <span
-          className={`rounded px-2 py-0.5 text-xs font-medium text-[var(--cafe-surface)] ${badge.color}`}
+          className={`rounded px-2 py-0.5 text-xs font-medium text-[var(--studio-surface)] ${badge.color}`}
           data-testid="f200-rerank-badge"
         >
           {badge.label}
         </span>
       </div>
       {mode === 'shadow' && (
-        <p className="mt-2 text-xs text-cafe-muted">
+        <p className="mt-2 text-xs text-studio-muted">
           影子模式：计算并记录评分，但不改变实际排序。请在 metrics 中查看 shadowConsumedMRR。
         </p>
       )}

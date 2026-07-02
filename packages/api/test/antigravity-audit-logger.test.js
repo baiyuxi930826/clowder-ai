@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import { AuditLogger } from '../dist/domains/cats/services/agents/providers/antigravity/executors/AuditLogger.js';
+import { AuditLogger } from '../dist/domains/agents/services/agents/providers/antigravity/executors/AuditLogger.js';
 
 describe('AuditLogger', () => {
   let logDir;

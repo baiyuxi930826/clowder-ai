@@ -1,4 +1,4 @@
-import type { GameView, SeatId } from '@cat-cafe/shared';
+import type { GameView, SeatId } from '@agent-studio/shared';
 import { create } from 'zustand';
 
 /** Phase → backend action name mapping (must match WerewolfDefinition.buildActions) */
@@ -102,7 +102,7 @@ export interface GameStoreState {
   myRole: string | null;
   isGodView: boolean;
   isDetective: boolean;
-  /** Display name of the cat bound in detective mode */
+  /** Display name of the agent bound in detective mode */
   detectiveBoundName: string | null;
   myActionLabel: string | null;
   myRoleIcon: string | null;
@@ -224,7 +224,7 @@ function deriveFromView(
   const isNight = deriveIsNight(view.currentPhase);
   const showInspector = isGodView || isDetective;
 
-  // Detective bound cat display name
+  // Detective bound agent display name
   const detectiveBoundName =
     isDetective && view.config.detectiveSeatId
       ? (view.seats.find((s) => s.seatId === view.config.detectiveSeatId)?.displayName ?? null)

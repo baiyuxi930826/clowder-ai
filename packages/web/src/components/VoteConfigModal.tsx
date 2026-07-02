@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIMEGuard } from '@/hooks/useIMEGuard';
-import { CatSelector } from './ThreadSidebar/CatSelector';
+import { AgentSelector } from './ThreadSidebar/AgentSelector';
 
 export interface VoteConfig {
   question: string;
@@ -74,15 +74,15 @@ export function VoteConfigModal({
     >
       <div
         ref={modalRef}
-        className="bg-cafe-surface rounded-xl shadow-2xl w-full max-w-[480px] mx-4 max-h-[80vh] flex flex-col overflow-hidden"
+        className="bg-studio-surface rounded-xl shadow-2xl w-full max-w-[480px] mx-4 max-h-[80vh] flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-cafe-subtle flex items-center justify-between">
-          <h2 className="text-base font-semibold text-cafe-black">发起投票</h2>
+        <div className="px-5 py-4 border-b border-studio-subtle flex items-center justify-between">
+          <h2 className="text-base font-semibold text-studio-black">发起投票</h2>
           <button
             type="button"
             onClick={onCancel}
-            className="text-cafe-muted hover:text-cafe-secondary transition-colors p-1"
+            className="text-studio-muted hover:text-studio-secondary transition-colors p-1"
             title="关闭"
             aria-label="关闭"
           >
@@ -99,7 +99,7 @@ export function VoteConfigModal({
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {/* Question */}
           <div>
-            <label htmlFor="vote-question" className="block text-sm font-medium text-cafe-secondary mb-1">
+            <label htmlFor="vote-question" className="block text-sm font-medium text-studio-secondary mb-1">
               问题
             </label>
             <input
@@ -109,13 +109,13 @@ export function VoteConfigModal({
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="例：谁最绿茶？"
               maxLength={500}
-              className="w-full text-sm px-3 py-2 rounded-lg border border-cafe bg-cafe-surface focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+              className="w-full text-sm px-3 py-2 rounded-lg border border-studio bg-studio-surface focus:outline-none focus:ring-1 focus:ring-studio-accent"
             />
           </div>
 
           {/* Options */}
           <div>
-            <span className="block text-sm font-medium text-cafe-secondary mb-1">选项</span>
+            <span className="block text-sm font-medium text-studio-secondary mb-1">选项</span>
             <div className="space-y-2">
               {options.map((opt, i) => (
                 <div key={i} className="flex gap-2">
@@ -125,7 +125,7 @@ export function VoteConfigModal({
                     onChange={(e) => updateOption(i, e.target.value)}
                     placeholder={`选项 ${i + 1}`}
                     maxLength={100}
-                    className="flex-1 text-sm px-3 py-2 rounded-lg border border-cafe bg-cafe-surface focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+                    className="flex-1 text-sm px-3 py-2 rounded-lg border border-studio bg-studio-surface focus:outline-none focus:ring-1 focus:ring-studio-accent"
                     onCompositionStart={ime.onCompositionStart}
                     onCompositionEnd={ime.onCompositionEnd}
                     onKeyDown={(e) => {
@@ -140,7 +140,7 @@ export function VoteConfigModal({
                     <button
                       type="button"
                       onClick={() => removeOption(i)}
-                      className="text-cafe-muted hover:text-conn-red-text transition-colors px-1"
+                      className="text-studio-muted hover:text-conn-red-text transition-colors px-1"
                       title={`删除选项 ${i + 1}`}
                       aria-label={`删除选项 ${i + 1}`}
                     >
@@ -160,38 +160,38 @@ export function VoteConfigModal({
               <button
                 type="button"
                 onClick={addOption}
-                className="mt-2 text-xs text-cafe-accent hover:text-cafe-interactive transition-colors"
+                className="mt-2 text-xs text-studio-accent hover:text-studio-interactive transition-colors"
               >
                 + 添加选项
               </button>
             )}
           </div>
 
-          {/* Voter cats */}
+          {/* Voter agents */}
           <div>
-            <span className="block text-sm font-medium text-cafe-secondary mb-1">投票猫猫</span>
-            <CatSelector selectedCats={voters} onSelectionChange={setVoters} />
+            <span className="block text-sm font-medium text-studio-secondary mb-1">投票角色</span>
+            <AgentSelector selectedAgents={voters} onSelectionChange={setVoters} />
           </div>
 
           {/* Settings row */}
           <div className="flex items-center gap-4">
-            <label className="flex items-center gap-2 text-sm text-cafe-secondary cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-studio-secondary cursor-pointer">
               <input
                 type="checkbox"
                 checked={anonymous}
                 onChange={(e) => setAnonymous(e.target.checked)}
-                className="rounded border-cafe text-cafe-accent focus:ring-cafe-accent"
+                className="rounded border-studio text-studio-accent focus:ring-studio-accent"
               />
               匿名投票
             </label>
 
-            <div className="flex items-center gap-2 text-sm text-cafe-secondary">
+            <div className="flex items-center gap-2 text-sm text-studio-secondary">
               <label htmlFor="vote-timeout">超时</label>
               <select
                 id="vote-timeout"
                 value={timeoutSec}
                 onChange={(e) => setTimeoutSec(Number(e.target.value))}
-                className="text-sm px-2 py-1 rounded border border-cafe bg-cafe-surface focus:outline-none focus:ring-1 focus:ring-cafe-accent"
+                className="text-sm px-2 py-1 rounded border border-studio bg-studio-surface focus:outline-none focus:ring-1 focus:ring-studio-accent"
               >
                 <option value={60}>1 分钟</option>
                 <option value={120}>2 分钟</option>
@@ -203,11 +203,11 @@ export function VoteConfigModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t border-cafe-subtle flex justify-end gap-3">
+        <div className="px-5 py-4 border-t border-studio-subtle flex justify-end gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 text-sm text-cafe-secondary hover:text-cafe transition-colors"
+            className="px-4 py-2 text-sm text-studio-secondary hover:text-studio transition-colors"
           >
             取消
           </button>
@@ -215,7 +215,7 @@ export function VoteConfigModal({
             type="button"
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className="px-4 py-2 text-sm font-semibold rounded-lg bg-cafe-accent text-[var(--cafe-surface)] hover:bg-cafe-interactive transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm font-semibold rounded-lg bg-studio-accent text-[var(--studio-surface)] hover:bg-studio-interactive transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             开始投票
           </button>

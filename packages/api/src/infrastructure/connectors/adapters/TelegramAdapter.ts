@@ -9,7 +9,7 @@
  * F088 Multi-Platform Chat Gateway
  */
 
-import type { RichBlock } from '@cat-cafe/shared';
+import type { RichBlock } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { Bot, GrammyError, InputFile } from 'grammy';
 import type { IStreamableOutboundAdapter } from '../OutboundDeliveryHook.js';
@@ -380,9 +380,9 @@ export class TelegramAdapter implements IStreamableOutboundAdapter {
     externalChatId: string,
     textContent: string,
     blocks: RichBlock[],
-    catDisplayName: string,
+    agentDisplayName: string,
   ): Promise<void> {
-    const html = formatTelegramHtml(blocks, catDisplayName, textContent);
+    const html = formatTelegramHtml(blocks, agentDisplayName, textContent);
 
     const richQueue = this.pendingInlineFinal.get(externalChatId);
     // Consume (shift) before the async editMessage call to prevent concurrent deliveries

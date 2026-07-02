@@ -15,11 +15,11 @@ decision_id: ADR-021
 
 ## Context
 
-Cat Café 已有 120+ features，cat-config + skills + shared-rules 体系经过验证。但这套体系目前是硬编码在项目里的，无法让用户自定义、无法分享、无法适配非 coding 场景。
+Agent Studio 已有 120+ features，agent-config + skills + shared-rules 体系经过验证。但这套体系目前是硬编码在项目里的，无法让用户自定义、无法分享、无法适配非 coding 场景。
 
 ### 核心问题
 
-operator的原话：*"如果我是金融从业者？如果我是跑团爱好者？如果我是律师？……me & world & cats，我可以是任何身份的我。"*
+operator的原话：*"如果我是金融从业者？如果我是跑团爱好者？如果我是律师？……me & world & agents，我可以是任何身份的我。"*
 
 **需要一个机制，让"多 agent 协作世界"可定义、可分享、可组合。**
 
@@ -29,7 +29,7 @@ operator的原话：*"如果我是金融从业者？如果我是跑团爱好者�
 |------|-------------------|------------------|
 | 定义 | 一个 agent 怎么工作 | 一群 agent 怎么协作 |
 | 核心差异 | 无 | **shared-rules — 团队社会契约** |
-| 例子 | Claude Code CLAUDE.md | Cat Café shared-rules.md |
+| 例子 | Claude Code CLAUDE.md | Agent Studio shared-rules.md |
 
 单 agent 系统的 skill 只需要告诉一个 agent 怎么工作。多 agent 系统还需要定义 agent 之间的协作规范——这就是 shared-rules。目前业界（OpenClaw、SillyTavern、Cursor）的 skill/plugin 体系都停留在 single-agent 层面。
 
@@ -43,7 +43,7 @@ Experience = Me（本地私有） × Pack（可分享） + Growth（私有生长
 
 - **Me** = 用户自己，不打包
 - **Pack** = 一个完整的"多 agent 共创世界"定义（文化种子）
-- **Growth** = 用户和猫猫一起长出来的私有关系/记忆（关系果实）
+- **Growth** = 用户和智能体一起长出来的私有关系/记忆（关系果实）
 
 > **KD-11 边界**：Pack 只定义亲密协作发生的条件，不承诺承载亲密协作本身。Growth 不可直接打包外发，只能经蒸馏后回流为方法论/模板（W5）。
 
@@ -80,7 +80,7 @@ graph TB
 | **Core Rails** | 不可覆盖 | 平台（hardcoded） |
 | **Pack** | 社区分享 | Pack 作者 |
 | **World Driver** | 随 Pack 分享 | Pack 作者 |
-| **Growth** | 本地私有 | 用户 × 猫猫 |
+| **Growth** | 本地私有 | 用户 × 智能体 |
 
 ### 3. 双轨信任边界（KD-9）
 
@@ -138,13 +138,13 @@ my-pack/
 ```mermaid
 sequenceDiagram
     participant User as 用户
-    participant CLI as cafe CLI
+    participant CLI as studio CLI
     participant Loader as Pack Loader
     participant Compiler as Pack Compiler
     participant SPB as SystemPromptBuilder
-    participant Agent as 猫猫 (Agent)
+    participant Agent as 智能体 (Agent)
 
-    User->>CLI: cafe pack add <url>
+    User->>CLI: studio pack add <url>
     CLI->>Loader: 下载 + schema 校验
     Note over Loader: fail-closed：<br/>未知字段 → reject<br/>capabilities/ → reject (Phase A)
 
@@ -186,7 +186,7 @@ graph LR
         SE["Extensions<br/>Browser JS"]
     end
 
-    subgraph "Cat Café Pack"
+    subgraph "Agent Studio Pack"
         PM["masks/"]
         PW["workflows/<br/>defaults/"]
         PK["knowledge/"]
@@ -237,7 +237,7 @@ graph TB
 
 ### 9. 与业界方案的定位差异
 
-| 维度 | OpenClaw / SillyTavern | Cursor / Claude Code | **Cat Café Pack** |
+| 维度 | OpenClaw / SillyTavern | Cursor / Claude Code | **Agent Studio Pack** |
 |------|----------------------|---------------------|-------------------|
 | Agent 数量 | 单 agent | 单 agent | **多 agent** |
 | 协作规范 | 无一等公民多 agent 协作规范 | 无一等公民多 agent 协作规范 | **shared-rules 拆为 guardrails + defaults** |
@@ -252,7 +252,7 @@ graph TB
 - 用户无需写代码即可定义自己的多 agent 协作世界
 - shared-rules 的团队协作规范可分享，填补业界 multi-agent skill 空白
 - 双轨信任边界防止社区 Pack 污染核心身份和安全边界
-- Growth 私有层保护用户与猫猫的亲密关系不被商品化
+- Growth 私有层保护用户与智能体的亲密关系不被商品化
 
 ### 风险
 - Pack 格式过度设计 → Phase A 只做最小格式，dogfood 验证
@@ -282,7 +282,7 @@ graph TB
 | 类型 | 路径 |
 |------|------|
 | Feature Spec | `docs/features/F129-pack-system-multi-agent-mod.md` |
-| Vision | `docs/VISION.md` §Cats & U + §人与猫 |
+| Vision | `docs/VISION.md` §Agents & U + §人与猫 |
 | Discussion | *(internal reference removed)* |
 | Research | *(internal reference removed)* |
 | Lesson | `docs/public-lessons.md` §LL-037 |

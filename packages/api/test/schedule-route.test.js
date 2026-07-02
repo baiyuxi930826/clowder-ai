@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import Database from 'better-sqlite3';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('Schedule Routes', () => {
   let app, db, ledger, runner, taskStore;
@@ -19,7 +19,7 @@ describe('Schedule Routes', () => {
     const { RunLedger } = await import('../dist/infrastructure/scheduler/RunLedger.js');
     const { TaskRunnerV2 } = await import('../dist/infrastructure/scheduler/TaskRunnerV2.js');
     const { scheduleRoutes } = await import('../dist/routes/schedule.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
 
     applyMigrations(db);
     ledger = new RunLedger(db);
@@ -387,7 +387,7 @@ describe('Schedule Routes', () => {
       const { templateRegistry } = await import('../dist/infrastructure/scheduler/templates/registry.js');
       const { scheduleRoutes: sr } = await import('../dist/routes/schedule.js');
       const { InvocationRegistry } = await import(
-        '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+        '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
       );
       const store = new DynamicTaskStore(db);
       registry = new InvocationRegistry();
@@ -493,7 +493,7 @@ describe('Schedule Routes', () => {
     });
   });
 
-  describe('POST /api/schedule/tasks — targetCatId flows through to reminder execute', () => {
+  describe('POST /api/schedule/tasks — targetAgentId flows through to reminder execute', () => {
     let appDyn;
     let store;
 
@@ -512,8 +512,8 @@ describe('Schedule Routes', () => {
       await appDyn.close();
     });
 
-    it('reminder registered with targetCatId=gpt52 wakes gpt52 not opus', async () => {
-      // Register with explicit targetCatId
+    it('reminder registered with targetAgentId=gpt52 wakes gpt52 not opus', async () => {
+      // Register with explicit targetAgentId
       const triggerCalls = [];
       const mockDeliver = async () => 'msg-e2e';
       const mockInvokeTrigger = { trigger: (...args) => triggerCalls.push(args) };
@@ -529,14 +529,14 @@ describe('Schedule Routes', () => {
 
       const { templateRegistry } = await import('../dist/infrastructure/scheduler/templates/registry.js');
       const template = templateRegistry.get('reminder');
-      const spec = template.createSpec('e2e-cat-routing', {
+      const spec = template.createSpec('e2e-agent-routing', {
         trigger: { type: 'interval', ms: 999999 },
-        params: { message: '巡查新闻', targetCatId: 'gpt52' },
+        params: { message: '巡查新闻', targetAgentId: 'gpt52' },
         deliveryThreadId: 'th-e2e',
       });
       runnerWithDeps.register(spec);
 
-      await runnerWithDeps.triggerNow('e2e-cat-routing');
+      await runnerWithDeps.triggerNow('e2e-agent-routing');
 
       // Verify invokeTrigger was called with gpt52
       assert.equal(triggerCalls.length, 1, 'invokeTrigger should be called once');
@@ -544,7 +544,7 @@ describe('Schedule Routes', () => {
       runnerWithDeps.stop();
     });
 
-    it('reminder without targetCatId falls back to opus (backwards compat)', async () => {
+    it('reminder without targetAgentId falls back to opus (backwards compat)', async () => {
       const triggerCalls = [];
       const mockDeliver = async () => 'msg-e2e-2';
       const mockInvokeTrigger = { trigger: (...args) => triggerCalls.push(args) };
@@ -561,7 +561,7 @@ describe('Schedule Routes', () => {
       const template = templateRegistry.get('reminder');
       const spec = template.createSpec('e2e-fallback', {
         trigger: { type: 'interval', ms: 999999 },
-        params: { message: '默认猫' },
+        params: { message: '默认智能体' },
         deliveryThreadId: 'th-e2e-2',
       });
       runnerNoCat.register(spec);
@@ -569,25 +569,25 @@ describe('Schedule Routes', () => {
       await runnerNoCat.triggerNow('e2e-fallback');
 
       assert.equal(triggerCalls.length, 1);
-      assert.equal(triggerCalls[0][1], 'opus', 'should fall back to opus when no targetCatId');
+      assert.equal(triggerCalls[0][1], 'opus', 'should fall back to opus when no targetAgentId');
       runnerNoCat.stop();
     });
 
-    it('cloud-P1: stores canonical catId when @mention alias format is sent', async () => {
+    it('cloud-P1: stores canonical agentId when @mention alias format is sent', async () => {
       const createRes = await appDyn.inject({
         method: 'POST',
         url: '/api/schedule/tasks',
-        headers: { 'x-cat-cafe-user': 'u1' },
+        headers: { 'x-agent-studio-user': 'u1' },
         payload: {
           templateId: 'reminder',
           trigger: { type: 'interval', ms: 60000 },
-          params: { message: 'alias-canonicalize-test', targetCatId: '@codex' },
+          params: { message: 'alias-canonicalize-test', targetAgentId: '@codex' },
         },
       });
       assert.equal(createRes.statusCode, 200, `expected 200, got ${createRes.statusCode}: ${createRes.body}`);
       const stored = store.getAll().find((d) => d.params?.message === 'alias-canonicalize-test');
       assert.ok(stored, 'task should be persisted');
-      assert.equal(stored.params.targetCatId, 'codex', 'must store canonical catId not @mention alias');
+      assert.equal(stored.params.targetAgentId, 'codex', 'must store canonical agentId not @mention alias');
     });
   });
 
@@ -613,7 +613,7 @@ describe('Schedule Routes', () => {
       const createRes = await appDyn.inject({
         method: 'POST',
         url: '/api/schedule/tasks',
-        headers: { 'x-cat-cafe-user': 'real-user-123' },
+        headers: { 'x-agent-studio-user': 'real-user-123' },
         payload: {
           templateId: 'reminder',
           trigger: { type: 'interval', ms: 60000 },
@@ -667,7 +667,7 @@ describe('Schedule Routes', () => {
       const { templateRegistry } = await import('../dist/infrastructure/scheduler/templates/registry.js');
       const { scheduleRoutes: sr } = await import('../dist/routes/schedule.js');
       const { InvocationRegistry } = await import(
-        '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+        '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
       );
       store = new DynamicTaskStore(db);
       registry = new InvocationRegistry();
@@ -708,12 +708,12 @@ describe('Schedule Routes', () => {
         headers: {
           'x-invocation-id': invocationId,
           'x-callback-token': callbackToken,
-          'x-cat-cafe-user': 'evil-header-user',
+          'x-agent-studio-user': 'evil-header-user',
         },
         payload: {
           templateId: 'reminder',
           trigger: { type: 'once', delayMs: 1000 },
-          createdBy: 'evil-body-cat',
+          createdBy: 'evil-body-agent',
           params: { message: 'callback-actor-auth', triggerUserId: 'evil-body-user' },
         },
       });
@@ -721,7 +721,7 @@ describe('Schedule Routes', () => {
 
       const stored = store.getAll().find((d) => d.params?.message === 'callback-actor-auth');
       assert.ok(stored, 'task should be persisted');
-      assert.equal(stored.createdBy, 'opus', 'createdBy must come from callbackAuth.catId');
+      assert.equal(stored.createdBy, 'opus', 'createdBy must come from callbackAuth.agentId');
       assert.equal(stored.params.triggerUserId, 'user-1', 'triggerUserId must come from callbackAuth.userId');
     });
 

@@ -1,15 +1,15 @@
 /**
- * F231 Phase C Task3: cat-side propose-profile-update callback route.
+ * F231 Phase C Task3: agent-side propose-profile-update callback route.
  *
  * POST /api/callbacks/propose-profile-update
- *   Cat-auth. Pins the current primer as beforeContent + baseContentHash (the P1-2 optimistic
+ *   Agent-auth. Pins the current primer as beforeContent + baseContentHash (the P1-2 optimistic
  *   lock base — approve re-reads and compares before writing). Creates a ProfileUpdateProposal
  *   (status=pending) and appends the confirmation card; does NOT write the primer. Idempotent
  *   via clientRequestId.
  *
- * targetPath is DERIVED from the authenticated cat (`relationship/{catId}-primer.md`), never
+ * targetPath is DERIVED from the authenticated agent (`relationship/{agentId}-primer.md`), never
  * user-supplied — so a malicious afterContent can't escape the profile dir. INV-6: AC-C1 only
- * writes the per-cat primer; capsule is rejected at the schema layer.
+ * writes the per-agent primer; capsule is rejected at the schema layer.
  *
  * The companion approve/reject endpoints are user-authenticated and live in
  * profile-update-decision-routes.ts.
@@ -17,17 +17,17 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { generateProposalId, type ProfileUpdateProposal } from '@cat-cafe/shared';
+import { generateProposalId, type ProfileUpdateProposal } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
 import {
   hashContent,
   InvalidPrimerPathError,
   resolvePrimerPath,
-} from '../domains/cats/services/profile/writeProfileUpdate.js';
-import type { IMessageStore, StoredMessage } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IProfileUpdateProposalStore } from '../domains/cats/services/stores/ports/ProfileUpdateProposalStore.js';
+} from '../domains/agents/services/profile/writeProfileUpdate.js';
+import type { IMessageStore, StoredMessage } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IProfileUpdateProposalStore } from '../domains/agents/services/stores/ports/ProfileUpdateProposalStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { requireCallbackAuth } from './callback-auth-prehandler.js';
 import { buildProfileUpdateCardBlock } from './profile-update-card-block.js';
@@ -40,9 +40,9 @@ const SELF_HEAL_SCAN_LIMIT = 10000;
 const proposeSchema = z.object({
   afterContent: z.string().min(1).max(20000),
   rationale: z.string().trim().min(1).max(1000),
-  signalKind: z.enum(['cat-declared', 'cvo-instructed']),
+  signalKind: z.enum(['agent-declared', 'cvo-instructed']),
   sourceMessageId: z.string().min(1).optional(),
-  // INV-6: AC-C1 writes the per-cat primer only. `capsule` is not in the union → 400.
+  // INV-6: AC-C1 writes the per-agent primer only. `capsule` is not in the union → 400.
   targetLayer: z.literal('primer').optional(),
   clientRequestId: z.string().min(1).max(200).optional(),
 });
@@ -82,11 +82,11 @@ export function registerCallbackProposeProfileUpdateRoutes(app: FastifyInstance,
       }
     }
 
-    // targetPath is derived from the authenticated cat (per-cat primer) — never user-supplied.
-    const targetPath = join('relationship', `${record.catId}-primer.md`);
+    // targetPath is derived from the authenticated agent (per-agent primer) — never user-supplied.
+    const targetPath = join('relationship', `${record.agentId}-primer.md`);
     let fullPath: string;
     try {
-      fullPath = resolvePrimerPath(profileDir, targetPath, record.catId);
+      fullPath = resolvePrimerPath(profileDir, targetPath, record.agentId);
     } catch (err) {
       reply.status(400);
       return { error: err instanceof InvalidPrimerPathError ? err.message : 'invalid primer path' };
@@ -112,7 +112,7 @@ export function registerCallbackProposeProfileUpdateRoutes(app: FastifyInstance,
         proposalId,
         sourceThreadId: record.threadId,
         sourceInvocationId: invocationId,
-        sourceCatId: record.catId,
+        sourceAgentId: record.agentId,
         targetLayer: 'primer',
         targetPath,
         beforeContent,
@@ -144,8 +144,8 @@ export function registerCallbackProposeProfileUpdateRoutes(app: FastifyInstance,
     try {
       stored = await messageStore.append({
         userId: record.userId,
-        catId: record.catId,
-        content: `提议更新 ${record.catId} 的关系档案（primer）`,
+        agentId: record.agentId,
+        content: `提议更新 ${record.agentId} 的关系档案（primer）`,
         mentions: [],
         timestamp: Date.now(),
         threadId: record.threadId,
@@ -178,8 +178,8 @@ export function registerCallbackProposeProfileUpdateRoutes(app: FastifyInstance,
       threadId: record.threadId,
       message: {
         id: stored.id,
-        type: 'cat',
-        catId: record.catId,
+        type: 'agent',
+        agentId: record.agentId,
         content: stored.content,
         timestamp: stored.timestamp,
         extra: stored.extra,

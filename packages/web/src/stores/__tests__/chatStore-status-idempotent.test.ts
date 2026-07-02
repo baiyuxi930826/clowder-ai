@@ -3,16 +3,16 @@ import { DEFAULT_THREAD_STATE } from '../chat-types';
 import { useChatStore } from '../chatStore';
 
 /**
- * Issue #84 — setCatStatus high-frequency "stack explosion"
+ * Issue #84 — setAgentStatus high-frequency "stack explosion"
  *
- * Root cause: setCatStatus creates a new catStatuses object reference on every call,
+ * Root cause: setAgentStatus creates a new agentStatuses object reference on every call,
  * even when the status hasn't changed. During SSE streaming, each text/tool_use/tool_result
- * chunk calls setCatStatus(catId, 'streaming'), producing hundreds of unnecessary
+ * chunk calls setAgentStatus(agentId, 'streaming'), producing hundreds of unnecessary
  * Zustand state updates → React re-renders.
  *
- * Fix: bail out (return unchanged state) when catStatuses[catId] === status already.
+ * Fix: bail out (return unchanged state) when agentStatuses[agentId] === status already.
  */
-describe('setCatStatus idempotent guard (#84)', () => {
+describe('setAgentStatus idempotent guard (#84)', () => {
   beforeEach(() => {
     useChatStore.setState({
       messages: [],
@@ -21,9 +21,9 @@ describe('setCatStatus idempotent guard (#84)', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
       threadStates: {},
       viewMode: 'single',
@@ -38,17 +38,17 @@ describe('setCatStatus idempotent guard (#84)', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns the SAME catStatuses reference when status is unchanged', () => {
-    const { setCatStatus } = useChatStore.getState();
+  it('returns the SAME agentStatuses reference when status is unchanged', () => {
+    const { setAgentStatus } = useChatStore.getState();
 
     // First call — sets to 'streaming'
-    setCatStatus('opus', 'streaming');
-    const ref1 = useChatStore.getState().catStatuses;
+    setAgentStatus('opus', 'streaming');
+    const ref1 = useChatStore.getState().agentStatuses;
     expect(ref1.opus).toBe('streaming');
 
-    // Second call — same catId + same status → should NOT create new object
-    setCatStatus('opus', 'streaming');
-    const ref2 = useChatStore.getState().catStatuses;
+    // Second call — same agentId + same status → should NOT create new object
+    setAgentStatus('opus', 'streaming');
+    const ref2 = useChatStore.getState().agentStatuses;
 
     expect(ref2.opus).toBe('streaming');
     // Key assertion: reference equality means Zustand subscribers won't re-render
@@ -56,45 +56,45 @@ describe('setCatStatus idempotent guard (#84)', () => {
   });
 
   it('DOES create a new reference when status actually changes', () => {
-    const { setCatStatus } = useChatStore.getState();
+    const { setAgentStatus } = useChatStore.getState();
 
-    setCatStatus('opus', 'streaming');
-    const ref1 = useChatStore.getState().catStatuses;
+    setAgentStatus('opus', 'streaming');
+    const ref1 = useChatStore.getState().agentStatuses;
 
-    setCatStatus('opus', 'done');
-    const ref2 = useChatStore.getState().catStatuses;
+    setAgentStatus('opus', 'done');
+    const ref2 = useChatStore.getState().agentStatuses;
 
     expect(ref2.opus).toBe('done');
     // Status changed, so new reference is expected
     expect(ref2).not.toBe(ref1);
   });
 
-  it('DOES create a new reference when setting a different cat', () => {
-    const { setCatStatus } = useChatStore.getState();
+  it('DOES create a new reference when setting a different agent', () => {
+    const { setAgentStatus } = useChatStore.getState();
 
-    setCatStatus('opus', 'streaming');
-    const ref1 = useChatStore.getState().catStatuses;
+    setAgentStatus('opus', 'streaming');
+    const ref1 = useChatStore.getState().agentStatuses;
 
-    setCatStatus('codex', 'streaming');
-    const ref2 = useChatStore.getState().catStatuses;
+    setAgentStatus('codex', 'streaming');
+    const ref2 = useChatStore.getState().agentStatuses;
 
     expect(ref2.codex).toBe('streaming');
     expect(ref2.opus).toBe('streaming');
-    // Different cat, so new reference is expected
+    // Different agent, so new reference is expected
     expect(ref2).not.toBe(ref1);
   });
 
   it('does not trigger Zustand listeners on idempotent calls', () => {
-    const { setCatStatus } = useChatStore.getState();
+    const { setAgentStatus } = useChatStore.getState();
 
-    setCatStatus('opus', 'streaming');
+    setAgentStatus('opus', 'streaming');
 
     const listener = vi.fn();
     const unsub = useChatStore.subscribe(listener);
 
     // 100 rapid-fire calls with same status — should trigger ZERO listener calls
     for (let i = 0; i < 100; i++) {
-      setCatStatus('opus', 'streaming');
+      setAgentStatus('opus', 'streaming');
     }
 
     expect(listener).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('setCatStatus idempotent guard (#84)', () => {
   });
 });
 
-describe('updateThreadCatStatus idempotent guard (#84)', () => {
+describe('updateThreadAgentStatus idempotent guard (#84)', () => {
   beforeEach(() => {
     useChatStore.setState({
       messages: [],
@@ -111,9 +111,9 @@ describe('updateThreadCatStatus idempotent guard (#84)', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
       threadStates: {
         'bg-thread': { ...DEFAULT_THREAD_STATE, lastActivity: Date.now() },
@@ -131,26 +131,26 @@ describe('updateThreadCatStatus idempotent guard (#84)', () => {
   });
 
   it('returns same threadStates reference for background thread when status unchanged', () => {
-    const { updateThreadCatStatus } = useChatStore.getState();
+    const { updateThreadAgentStatus } = useChatStore.getState();
 
-    updateThreadCatStatus('bg-thread', 'opus', 'streaming');
+    updateThreadAgentStatus('bg-thread', 'opus', 'streaming');
     const ref1 = useChatStore.getState().threadStates;
 
-    updateThreadCatStatus('bg-thread', 'opus', 'streaming');
+    updateThreadAgentStatus('bg-thread', 'opus', 'streaming');
     const ref2 = useChatStore.getState().threadStates;
 
-    expect(ref2['bg-thread']?.catStatuses?.opus).toBe('streaming');
+    expect(ref2['bg-thread']?.agentStatuses?.opus).toBe('streaming');
     expect(ref2).toBe(ref1);
   });
 
-  it('returns same catStatuses reference for active thread when status unchanged', () => {
-    const { updateThreadCatStatus } = useChatStore.getState();
+  it('returns same agentStatuses reference for active thread when status unchanged', () => {
+    const { updateThreadAgentStatus } = useChatStore.getState();
 
-    updateThreadCatStatus('thread-1', 'opus', 'streaming');
-    const ref1 = useChatStore.getState().catStatuses;
+    updateThreadAgentStatus('thread-1', 'opus', 'streaming');
+    const ref1 = useChatStore.getState().agentStatuses;
 
-    updateThreadCatStatus('thread-1', 'opus', 'streaming');
-    const ref2 = useChatStore.getState().catStatuses;
+    updateThreadAgentStatus('thread-1', 'opus', 'streaming');
+    const ref2 = useChatStore.getState().agentStatuses;
 
     expect(ref2.opus).toBe('streaming');
     expect(ref2).toBe(ref1);

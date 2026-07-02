@@ -44,12 +44,12 @@ async function getSessionCookie(app) {
   const res = await app.inject({
     method: 'GET',
     url: '/api/session',
-    headers: { 'x-cat-cafe-user': 'test-user' },
+    headers: { 'x-agent-studio-user': 'test-user' },
   });
   const setCookie = res.headers['set-cookie'];
   if (!setCookie) return '';
-  const match = String(setCookie).match(/cat_cafe_session=([^;]+)/);
-  return match ? `cat_cafe_session=${match[1]}` : '';
+  const match = String(setCookie).match(/agent_studio_session=([^;]+)/);
+  return match ? `agent_studio_session=${match[1]}` : '';
 }
 
 /** Make a DTO for test fixtures. */

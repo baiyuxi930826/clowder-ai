@@ -105,9 +105,9 @@ describe('refresh loop algorithm (F174-C)', () => {
       };
     };
 
-    process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+    process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
 
     try {
       const result = await performRefreshTick();
@@ -130,9 +130,9 @@ describe('refresh loop algorithm (F174-C)', () => {
       fetchCallCount++;
       return { ok: false, status: 503, text: async () => 'service unavailable' };
     };
-    process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+    process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
 
     try {
       const result = await performRefreshTick();
@@ -213,9 +213,9 @@ describe('refresh loop algorithm (F174-C)', () => {
         });
       });
 
-    process.env.CAT_CAFE_API_URL = 'http://localhost:3003';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-inv';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-tok';
+    process.env.AGENT_STUDIO_API_URL = 'http://localhost:3003';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-inv';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-tok';
 
     try {
       const t0 = Date.now();

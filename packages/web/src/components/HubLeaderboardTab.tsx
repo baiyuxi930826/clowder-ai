@@ -1,13 +1,13 @@
 'use client';
 
-import type { LeaderboardRange, LeaderboardStatsResponse } from '@cat-cafe/shared';
+import type { LeaderboardRange, LeaderboardStatsResponse } from '@agent-studio/shared';
 import localFont from 'next/font/local';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
-import { CatHeroCard, MiniRanked, SectionCard, StreakRanked, WorkMetric } from './leaderboard-cards';
-import { AchievementWall, CvoLevelCard, GameArena, SillyCatsList } from './leaderboard-phase-bc';
+import { AgentHeroCard, MiniRanked, SectionCard, StreakRanked, WorkMetric } from './leaderboard-cards';
+import { AchievementWall, CvoLevelCard, GameArena, SillyAgentsList } from './leaderboard-phase-bc';
 
-/* -- Design tokens from designs/f075-cat-leaderboard.pen (lzNOb) -- */
+/* -- Design tokens from designs/f075-agent-leaderboard.pen (lzNOb) -- */
 const fraunces = localFont({ src: '../fonts/Fraunces-Medium.woff2', weight: '500', display: 'swap' });
 const plusJakartaSans = localFont({
   src: '../fonts/PlusJakartaSans-Variable.woff2',
@@ -45,7 +45,7 @@ export function HubLeaderboardTab() {
     fetchStats(range);
   }, [range, fetchStats]);
 
-  const top3 = data?.mentions.favoriteCat.slice(0, 3) ?? [];
+  const top3 = data?.mentions.favoriteAgent.slice(0, 3) ?? [];
 
   return (
     <div
@@ -56,9 +56,9 @@ export function HubLeaderboardTab() {
       <div className="flex items-center justify-between">
         <h2
           className="text-xl font-medium"
-          style={{ fontFamily: fraunces.style.fontFamily, color: 'var(--cafe-text)' }}
+          style={{ fontFamily: fraunces.style.fontFamily, color: 'var(--studio-text)' }}
         >
-          Cat Leaderboard
+          Agent Leaderboard
         </h2>
         <div className="flex gap-3">
           {RANGE_OPTIONS.map((opt) => (
@@ -69,8 +69,8 @@ export function HubLeaderboardTab() {
               className="rounded-lg px-4 py-2.5 text-compact font-medium transition-colors"
               style={
                 range === opt.value
-                  ? { background: 'var(--cafe-accent)', color: 'var(--cafe-surface)' }
-                  : { background: 'transparent', color: 'var(--cafe-text-muted)' }
+                  ? { background: 'var(--studio-accent)', color: 'var(--studio-surface)' }
+                  : { background: 'transparent', color: 'var(--studio-text-muted)' }
               }
             >
               {opt.label}
@@ -82,13 +82,13 @@ export function HubLeaderboardTab() {
       {error && (
         <p
           className="text-sm rounded-lg px-3 py-2"
-          style={{ color: 'var(--cafe-accent)', background: 'color-mix(in srgb, var(--cafe-accent) 10%, transparent)' }}
+          style={{ color: 'var(--studio-accent)', background: 'color-mix(in srgb, var(--studio-accent) 10%, transparent)' }}
         >
           {error}
         </p>
       )}
       {loading && !data && (
-        <p className="text-sm" style={{ color: 'var(--cafe-text-muted)' }}>
+        <p className="text-sm" style={{ color: 'var(--studio-text-muted)' }}>
           加载中...
         </p>
       )}
@@ -97,12 +97,12 @@ export function HubLeaderboardTab() {
         <>
           {/* Hero — Most Beloved */}
           <SectionCard title="本周之星">
-            <p className="text-compact" style={{ color: 'var(--cafe-text-muted)' }}>
+            <p className="text-compact" style={{ color: 'var(--studio-text-muted)' }}>
               Who is the most beloved feline?
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              {top3.map((cat) => (
-                <CatHeroCard key={cat.catId} cat={cat} unit="times mentioned" />
+              {top3.map((agent) => (
+                <AgentHeroCard key={agent.agentId} agent={agent} unit="times mentioned" />
               ))}
             </div>
           </SectionCard>
@@ -110,15 +110,15 @@ export function HubLeaderboardTab() {
           {/* Work Stats — 搬砖排行 */}
           <SectionCard title="搬砖排行">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <WorkMetric cat={data.work.commits[0]} label="Commits" />
-              <WorkMetric cat={data.work.reviews[0]} label="Reviews" />
-              <WorkMetric cat={data.work.bugFixes[0]} label="Bug Fixes" />
+              <WorkMetric agent={data.work.commits[0]} label="Commits" />
+              <WorkMetric agent={data.work.reviews[0]} label="Reviews" />
+              <WorkMetric agent={data.work.bugFixes[0]} label="Bug Fixes" />
             </div>
           </SectionCard>
 
           {/* Mention Stats Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <SectionCard title="夜猫子">
+            <SectionCard title="夜间高频">
               <MiniRanked items={data.mentions.nightOwl} unit="次深夜 @" />
             </SectionCard>
             <SectionCard title="话痨">
@@ -128,7 +128,7 @@ export function HubLeaderboardTab() {
               <StreakRanked items={data.mentions.streak} />
             </SectionCard>
             <SectionCard title="翻车现场">
-              <SillyCatsList entries={data.silly?.entries ?? []} />
+              <SillyAgentsList entries={data.silly?.entries ?? []} />
             </SectionCard>
           </div>
 
@@ -141,7 +141,7 @@ export function HubLeaderboardTab() {
               {data.cvoLevel ? (
                 <CvoLevelCard level={data.cvoLevel} />
               ) : (
-                <p className="text-sm" style={{ color: 'var(--cafe-text-muted)' }}>
+                <p className="text-sm" style={{ color: 'var(--studio-text-muted)' }}>
                   暂无等级数据
                 </p>
               )}
@@ -150,7 +150,7 @@ export function HubLeaderboardTab() {
               {data.games ? (
                 <GameArena stats={data.games} />
               ) : (
-                <p className="text-sm" style={{ color: 'var(--cafe-text-muted)' }}>
+                <p className="text-sm" style={{ color: 'var(--studio-text-muted)' }}>
                   暂无游戏数据
                 </p>
               )}

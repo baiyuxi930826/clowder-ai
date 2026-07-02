@@ -14,7 +14,7 @@ created: 2026-05-14
 
 ### 问题
 
-Cat Cafe 的记忆系统（F102 存储基座 + F163 治理层 + F188 管护工具链）已经能"记住"和"治理"知识，但**不知道猫用得好不好**。现有 telemetry（F188 三入口分布 + nudge follow + grep fallback rate）已有 adoption/friction 信号，但缺少 **search result → read/use/verify 的正向 consumption 信号**。我们无法回答：
+Agent Studio 的记忆系统（F102 存储基座 + F163 治理层 + F188 管护工具链）已经能"记住"和"治理"知识，但**不知道猫用得好不好**。现有 telemetry（F188 三入口分布 + nudge follow + grep fallback rate）已有 adoption/friction 信号，但缺少 **search result → read/use/verify 的正向 consumption 信号**。我们无法回答：
 
 - 搜索结果排第几的被猫真正读了？
 - 猫搜了几轮才找到想要的东西？
@@ -24,11 +24,11 @@ Cat Cafe 的记忆系统（F102 存储基座 + F163 治理层 + F188 管护工�
 
 ### operator启发（2026-05-14 原话摘录）
 
-> "如果猫猫搜了 evidence 然后他决定用任何方式去读了 evidence 去推荐的文档！！是不是可以算真实命中！你想哦！！你们在 agentic search 的时候！！可是要决定要不要往下读！！"
+> "如果智能体搜了 evidence 然后他决定用任何方式去读了 evidence 去推荐的文档！！是不是可以算真实命中！你想哦！！你们在 agentic search 的时候！！可是要决定要不要往下读！！"
 
 > "有的时候行为能暴露出你们对于这些东西的判断的！！！"
 
-> "比如猫猫目前的任务 xxxx，猫猫搜索了 xxxx 看了 xxx 文档 修改了 xxx 干了啥啥啥，最后产出 yyyy，我倒是觉得这个轨迹很值钱，搜集的多了都能优化我们的系统"
+> "比如智能体目前的任务 xxxx，智能体搜索了 xxxx 看了 xxx 文档 修改了 xxx 干了啥啥啥，最后产出 yyyy，我倒是觉得这个轨迹很值钱，搜集的多了都能优化我们的系统"
 
 > "这些可是不需要大模型就能做的！！"
 
@@ -62,7 +62,7 @@ F192 是 harness 层面的社会技术评估框架（共创机制 + harness-feed
 ```typescript
 interface RecallEvent {
   recallId: string;
-  catId: string;
+  agentId: string;
   invocationId: string;
   toolName: 'search_evidence' | 'graph_resolve' | 'list_recent';
   query: string;
@@ -250,7 +250,7 @@ interface TaskTrajectory {
   filesRead: string[];
   filesModified: string[];
   outputVerified: boolean;     // 候选信号源见下方（47 R2 #5）
-  catId: string;
+  agentId: string;
   totalTokenCost: number;
   duration: number;
 }
@@ -271,10 +271,10 @@ outputVerified = signal_or(
 - 成功轨迹复用（"上次做这类任务的猫搜了这些、读了这些"）
 - 失败轨迹诊断（搜 5 轮 + 读 8 个文档但 review 退回 → 为什么）
 - 跨猫对比找 index 盲点（同样任务，不同猫的 effort 差异——只用于系统诊断，不评价个猫）
-- **Cross-Cat Effort Variance**：`std(reformulation_count) across cats for similar queries`，揭示 index/alias 对不同搜索习惯的覆盖差距
+- **Cross-Agent Effort Variance**：`std(reformulation_count) across agents for similar queries`，揭示 index/alias 对不同搜索习惯的覆盖差距
 - **ConsumedButNotUsedRate**：读了但最终 commit/review/post 中没引用，可能是噪音或探索成本高
 
-### Phase E: Cross-Cat Query Pattern Recommendation（deferred）
+### Phase E: Cross-Agent Query Pattern Recommendation（deferred）
 
 > Deferred until Phase A-D stable + ethical framework reviewed.
 
@@ -308,7 +308,7 @@ outputVerified = signal_or(
 
 | # | 问题 | 归属 | 发现 |
 |---|------|------|------|
-| DF-7 | semantic confidence 与相关性错位（embedding 距离≠真实相关，"cat naming origin" → Architecture Map 排 high）| F102/F188 | 46 R2 |
+| DF-7 | semantic confidence 与相关性错位（embedding 距离≠真实相关，"agent naming origin" → Architecture Map 排 high）| F102/F188 | 46 R2 |
 | DF-10 | graph fuzzy 跨域假阳性（"consumption ranking" → 癌症研究 klra5，~20%）| F188 | 46 R2 |
 
 ✅ **三猫共识 OK（确认 working，不动）**：
@@ -325,11 +325,11 @@ outputVerified = signal_or(
 **触发**：operator AUDHD recall 任务（"哪些 thread / md 沉淀过 audhd/adhd/asd"）暴露——三猫搜出**不同子集**（46 主干索引 / 47 语义扩散 / Maine Coon source-thread provenance），单 query top-k 无法满足 "X 主题在我们家有哪些沉淀" 这类 coverage/source-map 任务。
 
 **operator核心论点（2026-05-17 拍板）**：
-> "搜索系统怎么知道 audhd 应该搜什么？而是我们可能需要有 hook 或者 mcp tools 描述要告诉猫猫如何搜索！"
+> "搜索系统怎么知道 audhd 应该搜什么？而是我们可能需要有 hook 或者 mcp tools 描述要告诉智能体如何搜索！"
 
 → **Query expansion 不在搜索系统做**（系统是 dumb 的，agent 是 smart 的——领域知识展开由 agent 用 LLM 能力完成）；硬实力只做"可解释的结构性 expansion"（来自 frontmatter aliases / canonical doc 内的 source threads / glossary / graph 显式 alias 边），不做黑盒猜测。引擎层 expansion 违反 KD-8（不用 regex/小模型替猫判断 intent，给数据不给结论）。
 
-**关键发现（operator特别问的"有没有新硬实力 bug"）**：v1.1 全部 merged 后，这一轮 dogfood **没暴露新的紧急硬实力 bug**——核心三入口 + ranking on + Phase D trajectory 都 working。三猫差异 = 检索策略偏好不同，不是引擎缺陷。所以 v1.2 是**能力补充**（coverage 模式）+ **配套软实力**（教猫怎么用），不是紧急 bug 修复。2026-05-18 runtime 重启后实测：metrics API 已 live（`GET /api/recall/metrics?days=7&refresh=1` + `X-Cat-Cafe-User`），7 天窗口内采到 **146 条 recall events / 6 条 consumed（4.11%）/ 58 条 trajectories / 380 条 anchor metrics**。这说明"其他猫、其他 thread 调用 search_evidence/list_recent/graph_resolve"已经在被记录；但有效 consumption 样本仍太少，只能看使用体感和趋势，不能据此 close OQ-6/OQ-7 这类排序策略决策。另：58 条 trajectory 里 `outputVerified=0`，说明轨迹采集已工作，但强成功信号（PR merged / operator accept / reviewer approval / CI passed）还没自动流入。
+**关键发现（operator特别问的"有没有新硬实力 bug"）**：v1.1 全部 merged 后，这一轮 dogfood **没暴露新的紧急硬实力 bug**——核心三入口 + ranking on + Phase D trajectory 都 working。三猫差异 = 检索策略偏好不同，不是引擎缺陷。所以 v1.2 是**能力补充**（coverage 模式）+ **配套软实力**（教猫怎么用），不是紧急 bug 修复。2026-05-18 runtime 重启后实测：metrics API 已 live（`GET /api/recall/metrics?days=7&refresh=1` + `X-Agent-Studio-User`），7 天窗口内采到 **146 条 recall events / 6 条 consumed（4.11%）/ 58 条 trajectories / 380 条 anchor metrics**。这说明"其他猫、其他 thread 调用 search_evidence/list_recent/graph_resolve"已经在被记录；但有效 consumption 样本仍太少，只能看使用体感和趋势，不能据此 close OQ-6/OQ-7 这类排序策略决策。另：58 条 trajectory 里 `outputVerified=0`，说明轨迹采集已工作，但强成功信号（PR merged / operator accept / reviewer approval / CI passed）还没自动流入。
 
 #### 软实力（SW，1-2 天可落，先做，立刻可验证）
 
@@ -345,7 +345,7 @@ outputVerified = signal_or(
 |---|------|------|------|
 | HW-1 | **coverage/source-map 模式（Maine Coon 5 步 pipeline）** | (1) 分 scope 配额（每类 source 保底 top-N 避免 docs 挤掉 threads） (2) 可解释 expansion 从 canonical doc 抽 source threads + frontmatter aliases (3) union+dedup (4) 输出 coverage matrix（item/source/谁提到/直接 vs 间接/置信度） (5) 展示 expansion 来源（用户原词 / doc alias / source thread / graph edge）—— 不偷偷扩 | 等 SW-1 跑 1-2 周，从猫的实际使用模式收敛 spec（避免做出"实现正确但语义错"的硬实力，如 DF-1 list_recent timestamp 教训） |
 | HW-2 | **可解释 expansion 数据源结构化** | frontmatter aliases/tags 索引化；canonical doc 内的 source-thread 链接结构化；graph 增 `alias_of` 显式边类型 | HW-1 spec 拍板后做 |
-| HW-3 | **OQ-6/OQ-7 数据驱动决策** | Runtime 重启后实测：`consumed_anchor_not_in_pool_rate=0%`（阈值 15%）/ `maxAnchor≈33%`（阈值 50%）→ 当前结论方向仍是"暂不需要第三路 RRF / 暂不需要 query-conditioned prior"。但 7 天窗口只有 **146 events / 6 consumed（4.11%）**，数据太薄，**"没有证据需要行动" ≠ "有证据证明不需要行动"**——需 1-2 周 ranking on + 真实 dogfood 让数据增长后再 close。**统计窗口必须限定 post-v1.1 + post-SW**（Maine Coon P2-2）——v1.1 之前的 events 含 DF-1 timestamp 错乱 + DF-6 静默 0 + 猫还没学 coverage recipe，会系统性压低 consumption rate，拿脏数据做决策 = 错 baseline。**运行时检查**：metrics API 已 live，正确入口是 `GET /api/recall/metrics?days=...&refresh=1`，需要 `X-Cat-Cafe-User` header | dogfood 持续累积；监控 consumption rate 是否随 SW-1/2/3 落地后回升（猫学会搜→Read 链条更完整） |
+| HW-3 | **OQ-6/OQ-7 数据驱动决策** | Runtime 重启后实测：`consumed_anchor_not_in_pool_rate=0%`（阈值 15%）/ `maxAnchor≈33%`（阈值 50%）→ 当前结论方向仍是"暂不需要第三路 RRF / 暂不需要 query-conditioned prior"。但 7 天窗口只有 **146 events / 6 consumed（4.11%）**，数据太薄，**"没有证据需要行动" ≠ "有证据证明不需要行动"**——需 1-2 周 ranking on + 真实 dogfood 让数据增长后再 close。**统计窗口必须限定 post-v1.1 + post-SW**（Maine Coon P2-2）——v1.1 之前的 events 含 DF-1 timestamp 错乱 + DF-6 静默 0 + 猫还没学 coverage recipe，会系统性压低 consumption rate，拿脏数据做决策 = 错 baseline。**运行时检查**：metrics API 已 live，正确入口是 `GET /api/recall/metrics?days=...&refresh=1`，需要 `X-Agent-Studio-User` header | dogfood 持续累积；监控 consumption rate 是否随 SW-1/2/3 落地后回升（猫学会搜→Read 链条更完整） |
 | HW-4 | **P1: Consumption attribution fix（消费归因可信度修复）** | operator challenge 成立且必须修：大规模并发搜索下，当前 consumed 是同 invocation 后续 tool event 的反推 proxy，不是真实用户点击/确认。初筛已发现 `candidates_json=[]` 高达 59.2%，且 Codex 大量 `sed/rg/nl` shell 读文件不被算作消费。Round 1 抽样已钉死三类根因：① Claude/Opus parallel 路由里 tool_result 没有可靠 merge 回 tool_use，导致 `_f200Candidates` 丢失（不是单纯正则错）；② Codex `command_execution` 读文件未进入 consumption / trajectory filesRead；③ 现有 6 条 positive 全来自 2 个 invocation，都是后续 `graph_resolve(F200)` 反推，属于 bundle-level ambiguous signal，不是 clean per-search truth。修复范围：parallel result pairing / `sourcePath` candidates / shell-read parsing / ambiguity-aware `resultSetId` 或 bundle marker。**在修复前，F200 consumption-based eval 不可信，只能看粗趋势，不能作为排序策略裁判。** | **HW-3 前置**：没有 attribution audit + 归因修复，不用 consumption 数据 close OQ-6/OQ-7 |
 | HW-5 | **F209 fixture recall@k wrapper** | F209 D.0 已用 F209-owned 四项 observability 完成 Phase D unblock；但 F200 仍应把 `docs/eval/f209-phase-{a,b,c}-*.md` 纳入一键 recall@k cross-validation，输出每个 fixture 的 query、expected anchor、top-k hit、mode/depth、degraded/effectiveMode 摘要。任务：`[F200/F209] Add fixture recall@k wrapper for F209 eval docs`。 | Cross-validation follow-up；不卡 F209 Phase D product spike；不改变 runtime ranking |
 
@@ -359,7 +359,7 @@ outputVerified = signal_or(
 
 > **2026-05-18 Runtime Signal Check（说人话版）**：现在能看见"哪只猫 / 哪个 thread / 哪次 invocation / 用了哪个工具 / 搜了什么 / 返回了哪些候选 / 后面有没有 Read 或消费 / 有没有放弃或换 query / 形成了哪条 trajectory / 读改了哪些文件"。现在还不能可靠判断"排序策略一定更好"或"哪条 trajectory 一定成功"，因为 consumed 只有 6 条，`outputVerified` 强信号自动接入还是 0。GitHub PR merge 在模型里是 `pr_merged` 强信号，endpoint 支持外部注入，但自动桥接仍待接入；operator accept / reviewer approval / CI check 同理。
 >
-> **2026-05-18 Consumption Accuracy Caveat（operator挑战后补）**：当前 `consumed` 不是"猫亲口确认我用了这条结果"，而是 `RecallEventCorrelator` 在同一只猫 / 同一 invocation / 后续 20 个 tool calls 或 300s 内，用 `Read` / `Grep` / `graph_resolve` / session read 等工具事件反推的 proxy。它会漏掉很多真实消费：猫只读 search snippet 就回答、用 `sed/cat/nl` 等 Bash 读文件、读了候选里链接出去的 source thread、并发多次 search 后再读导致归因不唯一、或者超过时间/距离窗口才读。反过来，同一个后续 Read 也可能被多个前序 search 同时归因。因此 consumption 指标适合看趋势和粗粒度排序反馈，**不能当单条结果的绝对真相**。operator拍板：这不是普通优化，是 F200 eval 可信度 P1；修复前 consumption-based eval 不可靠不可信，OQ-6/OQ-7 不能 close。初筛报告见 `docs/audits/2026-05-18-f200-consumption-attribution-audit.md`。
+> **2026-05-18 Consumption Accuracy Caveat（operator挑战后补）**：当前 `consumed` 不是"猫亲口确认我用了这条结果"，而是 `RecallEventCorrelator` 在同一只猫 / 同一 invocation / 后续 20 个 tool calls 或 300s 内，用 `Read` / `Grep` / `graph_resolve` / session read 等工具事件反推的 proxy。它会漏掉很多真实消费：猫只读 search snippet 就回答、用 `sed/agent/nl` 等 Bash 读文件、读了候选里链接出去的 source thread、并发多次 search 后再读导致归因不唯一、或者超过时间/距离窗口才读。反过来，同一个后续 Read 也可能被多个前序 search 同时归因。因此 consumption 指标适合看趋势和粗粒度排序反馈，**不能当单条结果的绝对真相**。operator拍板：这不是普通优化，是 F200 eval 可信度 P1；修复前 consumption-based eval 不可靠不可信，OQ-6/OQ-7 不能 close。初筛报告见 `docs/audits/2026-05-18-f200-consumption-attribution-audit.md`。
 
 > **Review 状态**（2026-05-17）：Maine Coon + 46 双 reviewer pass。2 P2 patched（SW-3 nudge 改 intent 触发不绑 result count / HW-3 窗口限定 post-v1.1+post-SW），1 P3 标注（runtime metrics API sync 是 HW-3 前置）。SW-1 题型 5→8（+source-map +absence-check +delta）。Patch commit 接续 `9d475a918`。47 可直接开 SW-1（writing-skills SOP）。
 
@@ -392,7 +392,7 @@ outputVerified = signal_or(
 - [x] AC-C5: consumption_prior 不影响 authority（constitutional/ADR 免疫降权）
 - [x] AC-C6: `consumed_anchor_not_in_pool_rate` 指标上线，数据驱动 pool 扩展决策
 - [x] AC-C7: graph edge_weight（type_base + traversal_count_30d × edge_recency_decay）用于候选排序
-- [x] AC-C8: shadow 确认排序改进后，同步更新以下软约束文件的记忆系统段：`CLAUDE.md`、`AGENTS.md`、`cat-cafe-skills/refs/memory-routing-partial.md`（愿景守护检查项）
+- [x] AC-C8: shadow 确认排序改进后，同步更新以下软约束文件的记忆系统段：`CLAUDE.md`、`AGENTS.md`、`agent-studio-skills/refs/memory-routing-partial.md`（愿景守护检查项）
 - [x] AC-C9: Memory Hub flag panel 中显示 F200_CONSUMPTION_RERANK 开关状态（operator directive 2026-05-15）
 
 ### Phase D（Full Trajectory Records）✅
@@ -402,7 +402,7 @@ outputVerified = signal_or(
 - [x] AC-D2.2: CI check 信号源（pr_tracking task automationState.ci.lastBucket + fingerprint alignment，PR #1898）
 - [x] AC-D2.3: GitHub PR merge → `pr_merged` trajectory signal 自动桥接（CiCdRouter 持久化 prState + ThreadAwareSignalSources.isPrMergedForThread，PR #1898）
 - [x] AC-D3: 成功轨迹可被 list_recent 或 search_evidence 召回（scope="trajectories"）
-- [x] AC-D4: Cross-Cat Effort Variance 和 ConsumedButNotUsedRate 指标上线
+- [x] AC-D4: Cross-Agent Effort Variance 和 ConsumedButNotUsedRate 指标上线
 
 ## Eval / Tracking Contract
 

@@ -14,7 +14,7 @@ function makeDomain(overrides = {}) {
     domainId: 'eval:code-review-quality',
     displayName: 'Code Review Quality Eval',
     systemThreadId: 'thread_eval_code_review',
-    evalCat: { catId: 'reviewer-bot', handle: '@reviewer-bot', model: 'community-model-v1' },
+    evalAgent: { agentId: 'reviewer-bot', handle: '@reviewer-bot', model: 'community-model-v1' },
     frequency: 'weekly',
     sourceAdapter: 'community-custom',
     threadPolicy: {
@@ -65,7 +65,7 @@ describe('CommunityEvalDomainEntry', () => {
         makeDomain({
           handoffTargetResolver: {
             featureId: 'F999',
-            ownerCatId: 'community-lead',
+            ownerAgentId: 'community-lead',
             threadLookup: 'feature-thread',
           },
         }),
@@ -117,9 +117,9 @@ describe('CommunityEvalDomainEntry', () => {
 domainId: eval:test-domain
 displayName: Test Domain
 systemThreadId: thread_eval_test
-evalCat:
-  catId: test-cat
-  handle: "@test-cat"
+evalAgent:
+  agentId: test-agent
+  handle: "@test-agent"
   model: test-model-v1
 frequency: daily
 sourceAdapter: community-custom

@@ -31,7 +31,7 @@ test('mirrors bundled plugins into the writable API project root', async () => {
     for (const name of ['.claude', 'assets', 'docs', 'guides', 'packages', 'scripts']) {
       seedMirrorSource(installRoot, name);
     }
-    seedMirrorSource(installRoot, 'cat-cafe-skills', path.join('refs', 'shared-rules.md'));
+    seedMirrorSource(installRoot, 'agent-studio-skills', path.join('refs', 'shared-rules.md'));
     seedMirrorSource(installRoot, 'plugins', path.join('github', 'plugin.yaml'));
 
     const manager = new ServiceManager(installRoot, { frontendPort: 3003, apiPort: 3004 });
@@ -52,7 +52,7 @@ test('probes bundled plugin mirror and rebuilds it when the first read fails', a
     for (const name of ['.claude', 'assets', 'docs', 'guides', 'packages', 'scripts']) {
       seedMirrorSource(installRoot, name);
     }
-    seedMirrorSource(installRoot, 'cat-cafe-skills', path.join('refs', 'shared-rules.md'));
+    seedMirrorSource(installRoot, 'agent-studio-skills', path.join('refs', 'shared-rules.md'));
     seedMirrorSource(installRoot, 'plugins', path.join('github', 'plugin.yaml'));
 
     const pluginProbePath = path.join(userDataRoot, 'project', 'plugins', 'github', 'plugin.yaml');

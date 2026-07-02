@@ -52,7 +52,7 @@ describe('Query Capture — collection routing metadata (AC-E1)', () => {
         results: [
           { anchor: 'world:lexander:doc/lore', kind: 'lore', status: 'active', title: 'Lore', updatedAt: '2026-01-01' },
           {
-            anchor: 'project:cat-cafe:doc/f186',
+            anchor: 'project:agent-studio:doc/f186',
             kind: 'feature',
             status: 'active',
             title: 'F186',
@@ -78,13 +78,13 @@ describe('Query Capture — collection routing metadata (AC-E1)', () => {
             ],
           },
           {
-            collectionId: 'project:cat-cafe',
+            collectionId: 'project:agent-studio',
             sensitivity: 'internal',
             status: 'ok',
             durationMs: 3,
             items: [
               {
-                anchor: 'project:cat-cafe:doc/f186',
+                anchor: 'project:agent-studio:doc/f186',
                 kind: 'feature',
                 status: 'active',
                 title: 'F186',
@@ -116,7 +116,7 @@ describe('Query Capture — collection routing metadata (AC-E1)', () => {
 
     const res = await app.inject({
       method: 'GET',
-      url: '/api/evidence/search?q=lore&scope=docs&dimension=library&collections=world:lexander,project:cat-cafe',
+      url: '/api/evidence/search?q=lore&scope=docs&dimension=library&collections=world:lexander,project:agent-studio',
     });
 
     assert.equal(res.statusCode, 200);
@@ -127,12 +127,12 @@ describe('Query Capture — collection routing metadata (AC-E1)', () => {
 
     assert.equal(payload.scope, 'docs', 'payload must include scope');
     assert.equal(payload.dimension, 'library', 'payload must include dimension');
-    assert.deepEqual(payload.collections, ['world:lexander', 'project:cat-cafe'], 'payload must include collections');
+    assert.deepEqual(payload.collections, ['world:lexander', 'project:agent-studio'], 'payload must include collections');
     assert.ok(payload.topKPerCollection, 'payload must include topKPerCollection');
     assert.deepEqual(payload.topKPerCollection['world:lexander'], { count: 1, anchors: ['world:lexander:doc/lore'] });
-    assert.deepEqual(payload.topKPerCollection['project:cat-cafe'], {
+    assert.deepEqual(payload.topKPerCollection['project:agent-studio'], {
       count: 1,
-      anchors: ['project:cat-cafe:doc/f186'],
+      anchors: ['project:agent-studio:doc/f186'],
     });
   });
 });

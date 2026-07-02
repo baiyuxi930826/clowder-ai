@@ -7,11 +7,11 @@ import { describe, test } from 'node:test';
 const ctx = {
   projectPath: '/projects/awesome-app',
   threadId: 'thread-001',
-  catId: 'opus',
+  agentId: 'opus',
   userId: 'user1',
 };
 
-/** @type {import('@cat-cafe/shared').DispatchMissionPack} */
+/** @type {import('@agent-studio/shared').DispatchMissionPack} */
 const missionPack = {
   mission: 'Fix the login bug',
   workItem: 'BUG-42',
@@ -30,7 +30,7 @@ describe('captureExecutionDigest', () => {
     );
     assert.equal(result.status, 'completed');
     assert.equal(result.projectPath, '/projects/awesome-app');
-    assert.equal(result.catId, 'opus');
+    assert.equal(result.agentId, 'opus');
     assert.equal(result.summary, 'Fixed auth');
     assert.deepEqual(result.filesChanged, ['src/auth.ts']);
     assert.equal(result.doneWhenResults.length, 2);

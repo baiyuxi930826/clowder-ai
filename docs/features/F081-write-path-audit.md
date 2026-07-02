@@ -1,7 +1,7 @@
 ---
 feature_ids: [F081]
 related_features: [F069, F072]
-topics: [audit, state-machine, write-path, unread, catStatuses, messages, bubble]
+topics: [audit, state-machine, write-path, unread, agentStatuses, messages, bubble]
 doc_kind: audit
 created: 2026-03-10
 status: done
@@ -20,7 +20,7 @@ F081 附录文档用于把“消息/未读/猫状态”的写路径一次性摸�
 
 ## What
 
-1. 盘点 `messages/catStatuses/unreadCount/hasActiveInvocation` 的写入入口
+1. 盘点 `messages/agentStatuses/unreadCount/hasActiveInvocation` 的写入入口
 2. 建立 thread lifecycle 场景矩阵，标记已修与剩余风险
 3. 输出固定的风险清单与后续 TODO，作为回归基线
 
@@ -45,14 +45,14 @@ F081 附录文档用于把“消息/未读/猫状态”的写路径一次性摸�
 | 风险 | 缓解 |
 |------|------|
 | 写路径分散导致修复互相覆盖 | 固定 write-path inventory + 场景矩阵，变更必须回填 |
-| catStatuses 与 hasActiveInvocation 脱节引发幽灵状态 | 追加联动断言与 E2E 生命周期测试 |
+| agentStatuses 与 hasActiveInvocation 脱节引发幽灵状态 | 追加联动断言与 E2E 生命周期测试 |
 
 ## 1. State Fields Under Audit
 
 | Field | 类型 | 真相源 | 存储 |
 |-------|------|--------|------|
 | `messages` | `ChatMessage[]` | 混合（server persisted + local synthetic） | Zustand flat (active) / threadStates map (bg) |
-| `catStatuses` | `Record<string, CatStatus>` | 前端派生 | Zustand flat (active) / threadStates map (bg) |
+| `agentStatuses` | `Record<string, AgentStatus>` | 前端派生 | Zustand flat (active) / threadStates map (bg) |
 | `unreadCount` | `number` | **服务端**（RedisThreadReadStateStore） | Zustand threadStates + API hydration |
 | `hasUserMention` | `boolean` | **服务端** | Zustand threadStates + API hydration |
 | `hasActiveInvocation` | `boolean` | 前端派生（socket 事件驱动） | Zustand flat (active) / threadStates map (bg) |
@@ -106,35 +106,35 @@ F081 附录文档用于把“消息/未读/猫状态”的写路径一次性摸�
 | `useSocket.ts` | addMessageToThread | connector 消息 |
 | `useSocket-background.ts` | addMessageToThread/batchStreamChunkUpdate/appendToolEventToThread | 后台 agent 流 |
 
-### 2.2 `catStatuses` — 28 个写入点
+### 2.2 `agentStatuses` — 28 个写入点
 
 #### Active Thread
 
 | # | Action | File:Line | Trigger | 值 |
 |---|--------|-----------|---------|---|
-| 1 | `setTargetCats(cats)` | chatStore:635 | 用户选猫 | `{cat: 'pending'}` 全部预置 |
-| 2 | `setCatStatus(id, s)` | chatStore:637 | 单猫更新 | 直接设置 |
-| 3 | `clearCatStatuses()` | chatStore:639 | 发送/取消 | `{}` 清空 |
+| 1 | `setTargetAgents(agents)` | chatStore:635 | 用户选猫 | `{agent: 'pending'}` 全部预置 |
+| 2 | `setAgentStatus(id, s)` | chatStore:637 | 单猫更新 | 直接设置 |
+| 3 | `clearAgentStatuses()` | chatStore:639 | 发送/取消 | `{}` 清空 |
 | 4 | `setThreadIntentMode()` | chatStore:960 | intent 切换 | `{}` 清空 |
 | 5 | `batchStreamChunkUpdate()` | chatStore:1106 | HOT PATH | 批量设置 |
-| 6-13 | `setCatStatus()` calls | useAgentMessages | text/tool/done/error 事件 | streaming/done/error |
-| 14 | `clearCatStatuses()` | useAgentMessages | isFinal=true / Stop | `{}` 清空 |
-| 15 | `setTargetCats()` | useChatSocketCallbacks:52 | intent_mode 事件 | `{cat: 'pending'}` |
+| 6-13 | `setAgentStatus()` calls | useAgentMessages | text/tool/done/error 事件 | streaming/done/error |
+| 14 | `clearAgentStatuses()` | useAgentMessages | isFinal=true / Stop | `{}` 清空 |
+| 15 | `setTargetAgents()` | useChatSocketCallbacks:52 | intent_mode 事件 | `{agent: 'pending'}` |
 
 #### Background Thread
 
 | # | Action | File:Line | Trigger | 值 |
 |---|--------|-----------|---------|---|
-| 16 | `setThreadTargetCats()` | chatStore:982 | intent_mode 事件 | `{cat: 'pending'}` ← **PR #335 修复** |
+| 16 | `setThreadTargetAgents()` | chatStore:982 | intent_mode 事件 | `{agent: 'pending'}` ← **PR #335 修复** |
 | 17 | `setThreadIntentMode()` | chatStore:969 | intent 切换 | `{}` 清空 |
-| 18 | `updateThreadCatStatus()` | chatStore:1075 | 单猫更新 | 直接设置 |
+| 18 | `updateThreadAgentStatus()` | chatStore:1075 | 单猫更新 | 直接设置 |
 | 19 | `batchStreamChunkUpdate()` | chatStore:1118 | HOT PATH | 批量设置 |
 | 20 | `resetThreadInvocationState()` | chatStore:1151 | 超时/完成 | `{}` 清空 |
-| 21-28 | `updateThreadCatStatus()` | useSocket-background | text/done/error/tool/status 事件 | streaming/done/error |
+| 21-28 | `updateThreadAgentStatus()` | useSocket-background | text/done/error/tool/status 事件 | streaming/done/error |
 
 **关键发现**：
-- `setThreadIntentMode()` 在 `setThreadTargetCats()` **之前**调用 → 先清空 `{}`，再预置 `pending`
-- PR #335 之前 background `setThreadTargetCats` 没有预置 pending → 黄色猫不出现
+- `setThreadIntentMode()` 在 `setThreadTargetAgents()` **之前**调用 → 先清空 `{}`，再预置 `pending`
+- PR #335 之前 background `setThreadTargetAgents` 没有预置 pending → 黄色猫不出现
 
 ### 2.3 `unreadCount` / `hasUserMention` — 8 个写入点
 
@@ -173,21 +173,21 @@ F081 附录文档用于把“消息/未读/猫状态”的写路径一次性摸�
 
 ## 3. State Matrix — Thread Lifecycle Scenarios
 
-| Scenario | messages | catStatuses | unreadCount | hasActiveInvocation |
+| Scenario | messages | agentStatuses | unreadCount | hasActiveInvocation |
 |----------|----------|-------------|-------------|---------------------|
 | **进入 active thread** | clearMessages → replaceMessages (API) | 保持 / 被 intent_mode 重置 | clearUnread → 0 + 10s 抑制 | 保持 |
 | **离开 active thread** | snapshotActive → threadStates map | snapshotActive 保存 | snapshotActive: 0 | snapshotActive 保存 |
-| **BG thread 收到新消息** | addMessageToThread +1 | updateThreadCatStatus → streaming | +1 | markInvocationActive → true |
-| **BG thread 完成** | addMessageToThread(final) | updateThreadCatStatus → done | +1 | markInvocationComplete → false |
+| **BG thread 收到新消息** | addMessageToThread +1 | updateThreadAgentStatus → streaming | +1 | markInvocationActive → true |
+| **BG thread 完成** | addMessageToThread(final) | updateThreadAgentStatus → done | +1 | markInvocationComplete → false |
 | **F5 刷新** | 清空 → GET /api/messages hydrate | 清空 → `{}` | GET /api/threads hydrate | false (重新从 socket 驱动) |
 | **切走再切回 (cached)** | 从 threadStates 恢复 | 从 threadStates 恢复 | clearUnread → 0 | 保持 threadStates 值 |
 | **切走再切回 (unread>0)** | force fetchHistory(replace) | 保持 | clearUnread → 0 + POST /read/latest | 保持 |
 | **Stream placeholder → real msg** | replaceMessageId (乐观→真实) | 不变 | 不变 | 不变 |
 | **Mark all read** | 不变 | 不变 | clearAllUnread → 0 + POST mark-all | 不变 |
-| **Done + isFinal** | addMessage(system) | clearCatStatuses → `{}` | 不变 | → false |
-| **Error + isFinal** | addMessage(error) | setCatStatus → error → clear | 不变 | → false |
+| **Done + isFinal** | addMessage(system) | clearAgentStatuses → `{}` | 不变 | → false |
+| **Error + isFinal** | addMessage(error) | setAgentStatus → error → clear | 不变 | → false |
 | **5min 超时** | addMessage(timeout) | 不变 (active) / reset (bg) | 不变 | → false |
-| **用户 Stop** | 不变 | clearCatStatuses → `{}` | 不变 | → false |
+| **用户 Stop** | 不变 | clearAgentStatuses → `{}` | 不变 | → false |
 
 ## 4. Known Risks & Fixed Bugs
 
@@ -196,7 +196,7 @@ F081 附录文档用于把“消息/未读/猫状态”的写路径一次性摸�
 | Badge 点不掉 (R1-R3) | ack 到 synthetic ID → 400 | sortable ID 白名单 | #279, #282, #295 |
 | Badge 点不掉 (R4) | cached thread 不刷新 → ack 旧 ID | force fetchHistory when unread>0 | #327 |
 | Badge 点不掉 (R5) | 前端猜 ID 竞态 | POST /read/latest 后端真相源 | #331 |
-| 黄色猫不出现 | BG setThreadTargetCats 没预置 pending | 对称预置 pending | #335 |
+| 黄色猫不出现 | BG setThreadTargetAgents 没预置 pending | 对称预置 pending | #335 |
 | Stale API 回写 badge | initThreadUnread 在 ack 前触发 | 10s 抑制窗口 | #279 |
 | F5 后 badge 爆炸 | 无 cursor = 全 unread | 冷启动: 无 cursor = 0 unread | #267 |
 
@@ -204,6 +204,6 @@ F081 附录文档用于把“消息/未读/猫状态”的写路径一次性摸�
 
 - [ ] `incrementUnread()` (chatStore:1005) 在生产代码中未被调用，可考虑删除
 - [ ] `_unreadSuppressedUntil` 无清理策略，长会话可能累积 key
-- [ ] `catStatuses` 与 `hasActiveInvocation` 分离 → ThreadCatStatus 只看 catStatuses，如果 catStatuses 被清空但 hasActiveInvocation 仍为 true，就会出现"还在跑但显示 idle"
-- [ ] `batchStreamChunkUpdate()` 的 catStatus 参数如果传 undefined 会保持原值，但 done/error 事件不走 batch path → 可能存在竞态
-- [ ] 缺少 E2E 测试覆盖完整 thread lifecycle（进入→消息到达→切走→切回→badge/cat 状态一致性）
+- [ ] `agentStatuses` 与 `hasActiveInvocation` 分离 → ThreadAgentStatus 只看 agentStatuses，如果 agentStatuses 被清空但 hasActiveInvocation 仍为 true，就会出现"还在跑但显示 idle"
+- [ ] `batchStreamChunkUpdate()` 的 agentStatus 参数如果传 undefined 会保持原值，但 done/error 事件不走 batch path → 可能存在竞态
+- [ ] 缺少 E2E 测试覆盖完整 thread lifecycle（进入→消息到达→切走→切回→badge/agent 状态一致性）

@@ -60,7 +60,7 @@ operator experience（2026-04-30）：
 
 | 风险 | 缓解 |
 |------|------|
-| 占号文档被误认为完整 spec，导致猫猫直接开工 | Status 保持 `idea`，并在文档头部写明未补齐前不得实现 |
+| 占号文档被误认为完整 spec，导致智能体直接开工 | Status 保持 `idea`，并在文档头部写明未补齐前不得实现 |
 | 后续发现其实是已有 feature 子任务 | AC-A3 要求推进前做重复/关联检测，必要时把 F181 改为 related/parking anchor |
 | 未知上下文长期悬空 | BACKLOG 保留 `idea` 状态，后续由 operator 或接球猫补 scope 后推进 |
 

@@ -27,14 +27,14 @@ describe('F200 Phase D — end-to-end integration', () => {
     applyMigrations(db);
   });
 
-  function makeMemoryEvents(invocationId, catId, threadId, opts = {}) {
+  function makeMemoryEvents(invocationId, agentId, threadId, opts = {}) {
     const base = Date.now();
     const events = [
       {
         invocationId,
         sessionId: 's1',
         threadId,
-        catId,
+        agentId,
         toolName: 'search_evidence',
         timestamp: base,
         turnIndex: 0,
@@ -54,7 +54,7 @@ describe('F200 Phase D — end-to-end integration', () => {
         invocationId,
         sessionId: 's1',
         threadId,
-        catId,
+        agentId,
         toolName: 'Read',
         timestamp: base + 2000,
         turnIndex: 1,
@@ -67,7 +67,7 @@ describe('F200 Phase D — end-to-end integration', () => {
         invocationId,
         sessionId: 's1',
         threadId,
-        catId,
+        agentId,
         toolName: 'search_evidence',
         timestamp: base + 5000,
         turnIndex: 2,
@@ -89,7 +89,7 @@ describe('F200 Phase D — end-to-end integration', () => {
         invocationId,
         sessionId: 's1',
         threadId,
-        catId,
+        agentId,
         toolName: 'Edit',
         timestamp: base + 8000,
         turnIndex: 3,
@@ -100,7 +100,7 @@ describe('F200 Phase D — end-to-end integration', () => {
     return events;
   }
 
-  it('full pipeline: correlation → trajectory → query → cross-cat metrics', async () => {
+  it('full pipeline: correlation → trajectory → query → cross-agent metrics', async () => {
     await triggerRecallCorrelation(db, makeMemoryEvents('inv-a', 'opus-46', 'thread-1'), 'inv-a', 'opus-46');
     await triggerRecallCorrelation(
       db,
@@ -119,10 +119,10 @@ describe('F200 Phase D — end-to-end integration', () => {
     const all = svc.listRecent({ limit: 50 });
     assert.equal(all.length, 3, 'three trajectories created');
 
-    const opusOnly = svc.listRecent({ catId: 'opus-46', limit: 50 });
+    const opusOnly = svc.listRecent({ agentId: 'opus-46', limit: 50 });
     assert.equal(opusOnly.length, 2);
 
-    const codexOnly = svc.listRecent({ catId: 'codex', limit: 50 });
+    const codexOnly = svc.listRecent({ agentId: 'codex', limit: 50 });
     assert.equal(codexOnly.length, 1);
     assert.deepEqual(codexOnly[0].filesRead, ['docs/features/F200.md']);
 
@@ -133,7 +133,7 @@ describe('F200 Phase D — end-to-end integration', () => {
     assert.ok(metrics.crossCatReformulationSpread >= 0);
   });
 
-  it('markVerified updates trajectory and cross-cat verified count', async () => {
+  it('markVerified updates trajectory and cross-agent verified count', async () => {
     await triggerRecallCorrelation(db, makeMemoryEvents('inv-x', 'opus-46', 'thread-10'), 'inv-x', 'opus-46');
 
     const svc = new TrajectoryQueryService(db);
@@ -200,7 +200,7 @@ describe('F200 Phase D — end-to-end integration', () => {
     const now = Date.now();
     const insert = db.prepare(`
       INSERT INTO task_trajectories
-        (trajectory_id, invocation_id, thread_id, cat_id, task_context,
+        (trajectory_id, invocation_id, thread_id, agent_id, task_context,
          search_event_ids_json, files_read_json, files_modified_json,
          output_verified, output_verified_signals_json,
          total_token_cost, duration, created_at, updated_at)
@@ -229,7 +229,7 @@ describe('F200 Phase D — end-to-end integration', () => {
         invocationId: 'inv-path',
         sessionId: 's1',
         threadId: 'th-path',
-        catId: 'opus-46',
+        agentId: 'opus-46',
         toolName: 'search_evidence',
         timestamp: base,
         turnIndex: 0,
@@ -244,7 +244,7 @@ describe('F200 Phase D — end-to-end integration', () => {
         invocationId: 'inv-path',
         sessionId: 's1',
         threadId: 'th-path',
-        catId: 'opus-46',
+        agentId: 'opus-46',
         toolName: 'Read',
         timestamp: base + 1000,
         turnIndex: 1,
@@ -255,7 +255,7 @@ describe('F200 Phase D — end-to-end integration', () => {
         invocationId: 'inv-path',
         sessionId: 's1',
         threadId: 'th-path',
-        catId: 'opus-46',
+        agentId: 'opus-46',
         toolName: 'Write',
         timestamp: base + 2000,
         turnIndex: 2,

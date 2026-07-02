@@ -1,15 +1,15 @@
 /**
  * F32-b Phase 3: Regression test for mention menu selectedIdx OOB guard.
  *
- * Guards against a race condition: catOptions can shrink (e.g. API fetch
- * returns fewer cats than fallback) while the mention menu is open and
+ * Guards against a race condition: agentOptions can shrink (e.g. API fetch
+ * returns fewer agents than fallback) while the mention menu is open and
  * selectedIdx points to a now-invalid position. The sync guard at the
  * Enter/Tab insertion point prevents `insertMention(undefined)` crash.
  *
  * Since `act()` flushes React effects (making the async clamp fire before
  * keydown), we test the two defensive layers independently:
- * 1. Empty catOptions: typing "@" then Enter → no crash, menu closes
- * 2. Happy path: typing "@" then Enter with valid cats → mention inserted
+ * 1. Empty agentOptions: typing "@" then Enter → no crash, menu closes
+ * 2. Happy path: typing "@" then Enter with valid agents → mention inserted
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -29,25 +29,25 @@ vi.mock('@/components/icons/AttachIcon', () => ({
 vi.mock('@/components/ImagePreview', () => ({ ImagePreview: () => null }));
 vi.mock('@/utils/compressImage', () => ({ compressImage: (f: File) => Promise.resolve(f) }));
 
-// Controllable useCatData mock — swap cats mid-test via mockCats
-const mockCats = { current: buildCatsWithPatterns() };
+// Controllable useAgentData mock — swap agents mid-test via mockAgents
+const mockAgents = { current: buildAgentsWithPatterns() };
 
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: mockCats.current,
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: mockAgents.current,
     isLoading: false,
-    getCatById: (id: string) => mockCats.current.find((c: { id: string }) => c.id === id),
-    getCatsByBreed: () => new Map(),
+    getAgentById: (id: string) => mockAgents.current.find((c: { id: string }) => c.id === id),
+    getAgentsByRole: () => new Map(),
   }),
 }));
 
-function buildCatsWithPatterns() {
+function buildAgentsWithPatterns() {
   return [
     {
       id: 'opus',
-      displayName: '布偶猫',
+      displayName: 'Lead Architect',
       color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-      mentionPatterns: ['布偶', '布偶猫', 'opus'],
+      mentionPatterns: ['布偶', 'Lead Architect', 'opus'],
       clientId: 'anthropic',
       defaultModel: 'opus',
       avatar: '/a.png',
@@ -56,9 +56,9 @@ function buildCatsWithPatterns() {
     },
     {
       id: 'codex',
-      displayName: '缅因猫',
+      displayName: 'Code Reviewer',
       color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
-      mentionPatterns: ['缅因', '缅因猫', 'codex'],
+      mentionPatterns: ['缅因', 'Code Reviewer', 'codex'],
       clientId: 'openai',
       defaultModel: 'codex',
       avatar: '/b.png',
@@ -68,11 +68,11 @@ function buildCatsWithPatterns() {
   ];
 }
 
-function buildCatsNoPatterns() {
+function buildAgentsNoPatterns() {
   return [
     {
       id: 'opus',
-      displayName: '布偶猫',
+      displayName: 'Lead Architect',
       color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
       mentionPatterns: [] as string[],
       clientId: 'anthropic',
@@ -101,7 +101,7 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  mockCats.current = buildCatsWithPatterns();
+  mockAgents.current = buildAgentsWithPatterns();
 });
 
 afterEach(() => {
@@ -139,9 +139,9 @@ function pressKey(key: string) {
 }
 
 describe('ChatInput mention menu guards', () => {
-  it('Enter on mention menu with empty catOptions does not crash and closes menu', () => {
-    // All cats have empty mentionPatterns → buildCatOptions filters all out → catOptions = []
-    mockCats.current = buildCatsNoPatterns();
+  it('Enter on mention menu with empty agentOptions does not crash and closes menu', () => {
+    // All agents have empty mentionPatterns → buildAgentOptions filters all out → agentOptions = []
+    mockAgents.current = buildAgentsNoPatterns();
     render();
 
     // Type "@" to trigger mention menu
@@ -154,7 +154,7 @@ describe('ChatInput mention menu guards', () => {
     expect(container.querySelectorAll('.w-64').length).toBe(0);
   });
 
-  it('Enter on mention menu with valid catOptions inserts mention', () => {
+  it('Enter on mention menu with valid agentOptions inserts mention', () => {
     render();
 
     // Type "@" to open mention menu
@@ -163,7 +163,7 @@ describe('ChatInput mention menu guards', () => {
     // Mention menu should be visible
     expect(container.querySelectorAll('.w-64').length).toBe(1);
 
-    // Press Enter to select first cat (selectedIdx defaults to 0)
+    // Press Enter to select first agent (selectedIdx defaults to 0)
     pressKey('Enter');
 
     // Menu should close
@@ -175,17 +175,17 @@ describe('ChatInput mention menu guards', () => {
   });
 
   it('ArrowDown past last item wraps to 0 and Enter still works', () => {
-    // 4 options: 布偶猫, 缅因猫 (individuals), @thread, @all (groups).
+    // 4 options: Lead Architect, Code Reviewer (individuals), @thread, @all (groups).
     // Default selectedIdx = 0 (first individual, groups are at bottom).
     render();
 
     typeInTextarea('@');
     expect(container.querySelectorAll('.w-64').length).toBe(1);
 
-    // ArrowDown once from idx 2 → idx 3 (缅因猫)
+    // ArrowDown once from idx 2 → idx 3 (Code Reviewer)
     pressKey('ArrowDown');
 
-    // Enter should insert 缅因猫
+    // Enter should insert Code Reviewer
     pressKey('Enter');
 
     const ta = getTextarea();

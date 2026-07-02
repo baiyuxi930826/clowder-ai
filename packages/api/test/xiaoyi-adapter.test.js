@@ -74,13 +74,13 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
 
     sent.length = 0;
 
-    // sendReply — first cat uses append=false
+    // sendReply — first agent uses append=false
     await adapter.sendReply('agent-1:sess-1', 'world');
     const replyDetail = parseDetail(sent[0]);
     assert.equal(replyDetail.result.kind, 'artifact-update');
     assert.equal(replyDetail.result.artifact.artifactId, 'task-1:2', 'seq 2 (thinkId took seq 1)');
     assert.equal(replyDetail.result.artifact.parts[0].text, 'world');
-    assert.equal(replyDetail.result.append, false, 'first cat: append=false');
+    assert.equal(replyDetail.result.append, false, 'first agent: append=false');
     assert.equal(replyDetail.result.lastChunk, true);
     assert.equal(replyDetail.result.final, false, 'artifact never carries final');
 
@@ -104,9 +104,9 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
 
     adapter.handleInbound(mkInbound('task-1', 'sess-1', 'go'), 'primary');
 
-    await adapter.sendReply('agent-1:sess-1', 'Cat A');
-    await adapter.sendReply('agent-1:sess-1', 'Cat B');
-    await adapter.sendReply('agent-1:sess-1', 'Cat C');
+    await adapter.sendReply('agent-1:sess-1', 'Agent A');
+    await adapter.sendReply('agent-1:sess-1', 'Agent B');
+    await adapter.sendReply('agent-1:sess-1', 'Agent C');
 
     const artifacts = sent.map((f) => parseDetail(f)).filter((d) => d.result?.kind === 'artifact-update');
     assert.equal(artifacts.length, 3);
@@ -115,16 +115,16 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
     const artIds = artifacts.map((a) => a.result.artifact.artifactId);
     assert.equal(new Set(artIds).size, 3, 'all artifactIds must be unique');
 
-    // First cat: append=false, plain text
-    assert.equal(artifacts[0].result.append, false, 'first cat: append=false');
-    assert.equal(artifacts[0].result.artifact.parts[0].text, 'Cat A');
+    // First agent: append=false, plain text
+    assert.equal(artifacts[0].result.append, false, 'first agent: append=false');
+    assert.equal(artifacts[0].result.artifact.parts[0].text, 'Agent A');
 
-    // Second cat: append=true, with separator prefix
-    assert.equal(artifacts[1].result.append, true, 'second cat: append=true');
+    // Second agent: append=true, with separator prefix
+    assert.equal(artifacts[1].result.append, true, 'second agent: append=true');
     assert.equal(artifacts[1].result.artifact.parts[0].text, '\n\n---\n\nCat B');
 
-    // Third cat: append=true, with separator prefix
-    assert.equal(artifacts[2].result.append, true, 'third cat: append=true');
+    // Third agent: append=true, with separator prefix
+    assert.equal(artifacts[2].result.append, true, 'third agent: append=true');
     assert.equal(artifacts[2].result.artifact.parts[0].text, '\n\n---\n\nCat C');
 
     await adapter.stopStream();
@@ -162,13 +162,13 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
     adapter.handleInbound(mkInbound('task-B', 'sess-1', 'msg2'), 'primary');
     assert.deepEqual(dispatched, ['task-A'], 'task-B queued behind A');
 
-    // Cat A succeeds — sends reply
-    await adapter.sendReply('agent-1:sess-1', 'Cat A ok');
-    // Cat B fails — no sendReply, but chain is done
+    // Agent A succeeds — sends reply
+    await adapter.sendReply('agent-1:sess-1', 'Agent A ok');
+    // Agent B fails — no sendReply, but chain is done
     sent.length = 0;
     await adapter.onDeliveryBatchDone('agent-1:sess-1', true);
 
-    // Task A should close with completed (has artifact from Cat A)
+    // Task A should close with completed (has artifact from Agent A)
     const closeDetail = parseDetail(sent[0]);
     assert.equal(closeDetail.result.kind, 'status-update');
     assert.equal(closeDetail.result.status.state, 'completed');
@@ -180,7 +180,7 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
     await adapter.stopStream();
   });
 
-  it('P3-P1: all cats fail (no artifact) → task closes with failed state', async () => {
+  it('P3-P1: all agents fail (no artifact) → task closes with failed state', async () => {
     const { XiaoyiAdapter } = await import('../dist/infrastructure/connectors/adapters/XiaoyiAdapter.js');
     const adapter = new XiaoyiAdapter(mkLog(), mkOpts());
     const sent = captureSent(adapter);
@@ -188,7 +188,7 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
 
     adapter.handleInbound(mkInbound('task-1', 'sess-1', 'go'), 'primary');
 
-    // Placeholder sent but NO sendReply (all cats failed)
+    // Placeholder sent but NO sendReply (all agents failed)
     await adapter.sendPlaceholder('agent-1:sess-1', '...');
     sent.length = 0;
 
@@ -275,7 +275,7 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
     await adapter.stopStream();
   });
 
-  it('multi-cat: append accumulation with separator', async () => {
+  it('multi-agent: append accumulation with separator', async () => {
     const { XiaoyiAdapter } = await import('../dist/infrastructure/connectors/adapters/XiaoyiAdapter.js');
     const adapter = new XiaoyiAdapter(mkLog(), mkOpts());
     const sent = captureSent(adapter);
@@ -283,20 +283,20 @@ describe('XiaoyiAdapter: non-streaming append accumulation', () => {
 
     adapter.handleInbound(mkInbound('task-1', 'sess-1', 'hello'), 'primary');
 
-    await adapter.sendReply('agent-1:sess-1', 'Cat A response');
-    await adapter.sendReply('agent-1:sess-1', 'Cat B response');
+    await adapter.sendReply('agent-1:sess-1', 'Agent A response');
+    await adapter.sendReply('agent-1:sess-1', 'Agent B response');
 
     const artifacts = sent.map((f) => parseDetail(f)).filter((d) => d.result?.kind === 'artifact-update');
 
     assert.equal(artifacts.length, 2);
     assert.notEqual(artifacts[0].result.artifact.artifactId, artifacts[1].result.artifact.artifactId);
 
-    // Cat A: append=false, plain text
-    assert.equal(artifacts[0].result.append, false, 'first cat: append=false');
-    assert.equal(artifacts[0].result.artifact.parts[0].text, 'Cat A response');
+    // Agent A: append=false, plain text
+    assert.equal(artifacts[0].result.append, false, 'first agent: append=false');
+    assert.equal(artifacts[0].result.artifact.parts[0].text, 'Agent A response');
 
-    // Cat B: append=true, with separator
-    assert.equal(artifacts[1].result.append, true, 'second cat: append=true');
+    // Agent B: append=true, with separator
+    assert.equal(artifacts[1].result.append, true, 'second agent: append=true');
     assert.equal(artifacts[1].result.artifact.parts[0].text, '\n\n---\n\nCat B response');
 
     // Both have final=false

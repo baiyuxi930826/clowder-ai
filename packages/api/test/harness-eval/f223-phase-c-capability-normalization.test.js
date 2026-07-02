@@ -14,10 +14,10 @@ const TIER_1_CAPABILITIES = [
   { label: 'pencil-design', wakeup: /pencil-design/i, inventory: /pencil-design/i },
   { label: 'guide-interaction', wakeup: /guide-interaction/i, inventory: /guide-interaction/i },
   { label: 'expert-panel', wakeup: /expert-panel/i, inventory: /expert-panel/i },
-  { label: 'cat_cafe_propose_thread', wakeup: /cat_cafe_propose_thread/i, inventory: /cat_cafe_propose_thread/i },
+  { label: 'agent_studio_propose_thread', wakeup: /agent_studio_propose_thread/i, inventory: /agent_studio_propose_thread/i },
   {
     label: 'F211 external runtime sessions',
-    wakeup: /F211[\s\S]*cat_cafe_list_external_runtime_sessions/i,
+    wakeup: /F211[\s\S]*agent_studio_list_external_runtime_sessions/i,
     inventory: /F211 external runtime sessions/i,
   },
   { label: 'F212 CLI diagnostics', wakeup: /F212[\s\S]*cliDiagnostics/i, inventory: /F212 CLI diagnostics/i },
@@ -27,7 +27,7 @@ const TIER_1_CAPABILITIES = [
     inventory: /F192 Eval Hub \/ Verdict Handoff/i,
   },
   { label: 'search_evidence', wakeup: /search_evidence/i, inventory: /search_evidence/i },
-  { label: 'cat_cafe_update_workflow', wakeup: /cat_cafe_update_workflow/i, inventory: /cat_cafe_update_workflow/i },
+  { label: 'agent_studio_update_workflow', wakeup: /agent_studio_update_workflow/i, inventory: /agent_studio_update_workflow/i },
 ];
 
 const F192_TIER_1_CAPABILITY_SPLIT_THRESHOLD = TIER_1_CAPABILITIES.length;
@@ -54,7 +54,7 @@ function assertPhaseCMappingGuard(typesSource) {
 
 describe('F223 Phase C capability normalization contract', () => {
   it('keeps all L0 Tier 1 capabilities in both the wakeup index and F223 inventory', () => {
-    const wakeupIndex = readRepoFile('cat-cafe-skills/refs/capability-wakeup-index.md');
+    const wakeupIndex = readRepoFile('agent-studio-skills/refs/capability-wakeup-index.md');
     const inventory = readRepoFile('docs/features/assets/F223/capability-surface-inventory.md');
 
     for (const capability of TIER_1_CAPABILITIES) {
@@ -72,32 +72,32 @@ describe('F223 Phase C capability normalization contract', () => {
   });
 
   it('keeps underused capability MCPs discoverable through index triggers and tool descriptions', () => {
-    const wakeupIndex = readRepoFile('cat-cafe-skills/refs/capability-wakeup-index.md');
+    const wakeupIndex = readRepoFile('agent-studio-skills/refs/capability-wakeup-index.md');
     const callbackTools = readRepoFile('packages/mcp-server/src/tools/callback-tools.ts');
     const externalRuntimeTools = readRepoFile('packages/mcp-server/src/tools/external-runtime-session-tools.ts');
 
-    assert.match(wakeupIndex, /cat_cafe_start_vote[\s\S]*结构化表决/);
-    assert.match(callbackTools, /cat_cafe_start_vote[\s\S]*Use when[\s\S]*decision/i);
-    assert.match(callbackTools, /cat_cafe_start_vote[\s\S]*Output:[\s\S]*vote/i);
+    assert.match(wakeupIndex, /agent_studio_start_vote[\s\S]*结构化表决/);
+    assert.match(callbackTools, /agent_studio_start_vote[\s\S]*Use when[\s\S]*decision/i);
+    assert.match(callbackTools, /agent_studio_start_vote[\s\S]*Output:[\s\S]*vote/i);
 
-    assert.match(wakeupIndex, /cat_cafe_multi_mention[\s\S]*一次性 @ 多猫/);
-    assert.match(callbackTools, /cat_cafe_multi_mention[\s\S]*REQUIRES: searchEvidenceRefs/);
+    assert.match(wakeupIndex, /agent_studio_multi_mention[\s\S]*一次性 @ 多智能体/);
+    assert.match(callbackTools, /agent_studio_multi_mention[\s\S]*REQUIRES: searchEvidenceRefs/);
 
-    assert.match(wakeupIndex, /cat_cafe_generate_document[\s\S]*正式 DOCX\/PDF/);
-    assert.match(callbackTools, /cat_cafe_generate_document[\s\S]*Use when[\s\S]*document generation/i);
-    assert.match(callbackTools, /cat_cafe_generate_document[\s\S]*Do NOT manually run pandoc/i);
+    assert.match(wakeupIndex, /agent_studio_generate_document[\s\S]*正式 DOCX\/PDF/);
+    assert.match(callbackTools, /agent_studio_generate_document[\s\S]*Use when[\s\S]*document generation/i);
+    assert.match(callbackTools, /agent_studio_generate_document[\s\S]*Do NOT manually run pandoc/i);
 
-    assert.match(wakeupIndex, /cat_cafe_update_workflow[\s\S]*阶段进度只在聊天里说/);
-    assert.match(callbackTools, /cat_cafe_update_workflow[\s\S]*Use to record current stage/);
-    assert.match(callbackTools, /cat_cafe_update_workflow[\s\S]*resumeCapsule/);
+    assert.match(wakeupIndex, /agent_studio_update_workflow[\s\S]*阶段进度只在聊天里说/);
+    assert.match(callbackTools, /agent_studio_update_workflow[\s\S]*Use to record current stage/);
+    assert.match(callbackTools, /agent_studio_update_workflow[\s\S]*resumeCapsule/);
 
-    assert.match(wakeupIndex, /cat_cafe_list_external_runtime_sessions/);
-    assert.match(wakeupIndex, /cat_cafe_read_external_runtime_session/);
+    assert.match(wakeupIndex, /agent_studio_list_external_runtime_sessions/);
+    assert.match(wakeupIndex, /agent_studio_read_external_runtime_session/);
     assert.match(
       externalRuntimeTools,
-      /cat_cafe_list_external_runtime_sessions[\s\S]*Use when[\s\S]*external runtime session/i,
+      /agent_studio_list_external_runtime_sessions[\s\S]*Use when[\s\S]*external runtime session/i,
     );
-    assert.match(externalRuntimeTools, /cat_cafe_read_external_runtime_session[\s\S]*Use after list/i);
+    assert.match(externalRuntimeTools, /agent_studio_read_external_runtime_session[\s\S]*Use after list/i);
   });
 
   it('guards F192 capability-wakeup hardcoded capability mappings from growing past Tier 1 coverage', () => {
@@ -110,19 +110,19 @@ describe('F223 Phase C capability normalization contract', () => {
   it('allows all 13 F192 Tier 1 mappings before the classifier split threshold', () => {
     assertPhaseCMappingGuard(`
       export const HOW_TO_PATH_HINTS = {
-        'rich-messaging': 'cat-cafe-skills/rich-messaging/SKILL.md',
-        'workspace-navigator': 'cat-cafe-skills/workspace-navigator/SKILL.md',
-        'browser-preview': 'cat-cafe-skills/browser-preview/SKILL.md',
-        'image-generation': 'cat-cafe-skills/image-generation/SKILL.md',
-        'pencil-design': 'cat-cafe-skills/pencil-design/SKILL.md',
-        'guide-interaction': 'cat-cafe-skills/guide-interaction/SKILL.md',
-        'expert-panel': 'cat-cafe-skills/expert-panel/SKILL.md',
-        'propose-thread': 'cat-cafe-skills/thread-orchestration/SKILL.md',
-        'external-runtime-sessions': 'cat-cafe-skills/refs/capability-wakeup-index.md',
-        'cli-diagnostics': 'cat-cafe-skills/refs/capability-wakeup-index.md',
-        'eval-verdict': 'cat-cafe-skills/refs/capability-wakeup-index.md',
-        'memory-drilldown': 'cat-cafe-skills/memory-navigation/SKILL.md',
-        'update-workflow': 'cat-cafe-skills/refs/capability-wakeup-index.md',
+        'rich-messaging': 'agent-studio-skills/rich-messaging/SKILL.md',
+        'workspace-navigator': 'agent-studio-skills/workspace-navigator/SKILL.md',
+        'browser-preview': 'agent-studio-skills/browser-preview/SKILL.md',
+        'image-generation': 'agent-studio-skills/image-generation/SKILL.md',
+        'pencil-design': 'agent-studio-skills/pencil-design/SKILL.md',
+        'guide-interaction': 'agent-studio-skills/guide-interaction/SKILL.md',
+        'expert-panel': 'agent-studio-skills/expert-panel/SKILL.md',
+        'propose-thread': 'agent-studio-skills/thread-orchestration/SKILL.md',
+        'external-runtime-sessions': 'agent-studio-skills/refs/capability-wakeup-index.md',
+        'cli-diagnostics': 'agent-studio-skills/refs/capability-wakeup-index.md',
+        'eval-verdict': 'agent-studio-skills/refs/capability-wakeup-index.md',
+        'memory-drilldown': 'agent-studio-skills/memory-navigation/SKILL.md',
+        'update-workflow': 'agent-studio-skills/refs/capability-wakeup-index.md',
       };
       export const CAPABILITY_SKILL_IDS = {};
     `);
@@ -133,20 +133,20 @@ describe('F223 Phase C capability normalization contract', () => {
       () =>
         assertPhaseCMappingGuard(`
           export const HOW_TO_PATH_HINTS = {
-            'rich-messaging': 'cat-cafe-skills/rich-messaging/SKILL.md',
-            'workspace-navigator': 'cat-cafe-skills/workspace-navigator/SKILL.md',
-            'browser-preview': 'cat-cafe-skills/browser-preview/SKILL.md',
-            'image-generation': 'cat-cafe-skills/image-generation/SKILL.md',
-            'pencil-design': 'cat-cafe-skills/pencil-design/SKILL.md',
-            'guide-interaction': 'cat-cafe-skills/guide-interaction/SKILL.md',
-            'expert-panel': 'cat-cafe-skills/expert-panel/SKILL.md',
-            'propose-thread': 'cat-cafe-skills/thread-orchestration/SKILL.md',
-            'external-runtime-sessions': 'cat-cafe-skills/refs/capability-wakeup-index.md',
-            'cli-diagnostics': 'cat-cafe-skills/refs/capability-wakeup-index.md',
-            'eval-verdict': 'cat-cafe-skills/refs/capability-wakeup-index.md',
-            'memory-drilldown': 'cat-cafe-skills/memory-navigation/SKILL.md',
-            'update-workflow': 'cat-cafe-skills/refs/capability-wakeup-index.md',
-            'new-capability-extra': 'cat-cafe-skills/new-capability-extra/SKILL.md',
+            'rich-messaging': 'agent-studio-skills/rich-messaging/SKILL.md',
+            'workspace-navigator': 'agent-studio-skills/workspace-navigator/SKILL.md',
+            'browser-preview': 'agent-studio-skills/browser-preview/SKILL.md',
+            'image-generation': 'agent-studio-skills/image-generation/SKILL.md',
+            'pencil-design': 'agent-studio-skills/pencil-design/SKILL.md',
+            'guide-interaction': 'agent-studio-skills/guide-interaction/SKILL.md',
+            'expert-panel': 'agent-studio-skills/expert-panel/SKILL.md',
+            'propose-thread': 'agent-studio-skills/thread-orchestration/SKILL.md',
+            'external-runtime-sessions': 'agent-studio-skills/refs/capability-wakeup-index.md',
+            'cli-diagnostics': 'agent-studio-skills/refs/capability-wakeup-index.md',
+            'eval-verdict': 'agent-studio-skills/refs/capability-wakeup-index.md',
+            'memory-drilldown': 'agent-studio-skills/memory-navigation/SKILL.md',
+            'update-workflow': 'agent-studio-skills/refs/capability-wakeup-index.md',
+            'new-capability-extra': 'agent-studio-skills/new-capability-extra/SKILL.md',
           };
           export const CAPABILITY_SKILL_IDS = {};
         `),
@@ -159,7 +159,7 @@ describe('F223 Phase C capability normalization contract', () => {
       () =>
         assertPhaseCMappingGuard(`
           export const HOW_TO_PATH_HINTS = {
-            'rich-messaging': 'cat-cafe-skills/rich-messaging/SKILL.md',
+            'rich-messaging': 'agent-studio-skills/rich-messaging/SKILL.md',
           };
         `),
       /CAPABILITY_SKILL_IDS/,

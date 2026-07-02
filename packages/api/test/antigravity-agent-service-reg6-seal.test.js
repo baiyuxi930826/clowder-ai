@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { AntigravityAgentService } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { AntigravityAgentService } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
 import { collect, createMockBridge } from './antigravity-agent-service-test-helpers.js';
 
 function activeRecord(runtimeSessionId) {
@@ -9,9 +9,9 @@ function activeRecord(runtimeSessionId) {
     runtime: 'antigravity-desktop',
     runtimeSessionId,
     threadId: 'thread-reg6',
-    catId: 'antigravity',
-    surface: 'cat-cafe-dispatch',
-    identityHistory: [{ catId: 'antigravity', model: 'gemini-3.1-pro', from: 1000, source: 'session_init' }],
+    agentId: 'antigravity',
+    surface: 'agent-studio-dispatch',
+    identityHistory: [{ agentId: 'antigravity', model: 'gemini-3.1-pro', from: 1000, source: 'session_init' }],
     lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 2000 },
   };
 }
@@ -20,7 +20,7 @@ function storeProbe(record) {
     upsert: mock.fn(async (m) => m),
     getBySessionId: mock.fn(async () => null),
     getByRuntimeSession: mock.fn(async () => record ?? null),
-    getActiveByThreadCat: mock.fn(async () => null),
+    getActiveByThreadAgent: mock.fn(async () => null),
     listByLifecycleState: mock.fn(async () => []),
     listRecent: mock.fn(async () => []),
     updateLifecycle: mock.fn(async () => null),
@@ -31,7 +31,7 @@ describe('F211-REG6: interruption-abort must not be sealed as a runtime crash', 
   test('an "Aborted" interruption mid-invoke does NOT seal runtime_error_reset (preserve cascade for REG5 reuse)', async () => {
     const bridge = createMockBridge({ cascadeId: 'cascade-reg6', pollError: 'Aborted' });
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       runtimeSessionStore: storeProbe(activeRecord('cascade-reg6')),
@@ -52,7 +52,7 @@ describe('F211-REG6: interruption-abort must not be sealed as a runtime crash', 
   test('a genuine runtime error DOES still seal runtime_error_reset (crash classification preserved)', async () => {
     const bridge = createMockBridge({ cascadeId: 'cascade-reg6b', pollError: 'LS connection exploded' });
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       runtimeSessionStore: storeProbe(activeRecord('cascade-reg6b')),

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, afterEach, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { TtsRegistry } from '../dist/domains/cats/services/tts/TtsRegistry.js';
+import { TtsRegistry } from '../dist/domains/agents/services/tts/TtsRegistry.js';
 import { ttsRoutes } from '../dist/routes/tts.js';
 
 function createMockProvider() {
@@ -52,7 +52,7 @@ describe('POST /api/tts/stream (SSE)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/tts/stream',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
       payload: { text: '' },
     });
     assert.equal(res.statusCode, 400);
@@ -63,7 +63,7 @@ describe('POST /api/tts/stream (SSE)', () => {
       method: 'POST',
       url: '/api/tts/stream',
       headers: {
-        'x-cat-cafe-user': 'test-user',
+        'x-agent-studio-user': 'test-user',
         'content-type': 'application/json',
       },
       payload: JSON.stringify({ text: '第一句话。第二句话。第三句话。' }),
@@ -99,7 +99,7 @@ describe('POST /api/tts/stream (SSE)', () => {
       method: 'POST',
       url: '/api/tts/stream',
       headers: {
-        'x-cat-cafe-user': 'test-user',
+        'x-agent-studio-user': 'test-user',
         'content-type': 'application/json',
       },
       payload: JSON.stringify({ text: '你好世界' }),
@@ -121,7 +121,7 @@ describe('POST /api/tts/stream (SSE)', () => {
       method: 'POST',
       url: '/api/tts/synthesize',
       headers: {
-        'x-cat-cafe-user': 'test-user',
+        'x-agent-studio-user': 'test-user',
         'content-type': 'application/json',
       },
       payload: JSON.stringify({ text: '测试回归' }),
@@ -139,7 +139,7 @@ describe('POST /api/tts/stream (SSE)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/tts/stream',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
       payload: JSON.stringify({ text: longText }),
     });
     assert.equal(res.statusCode, 200);
@@ -151,7 +151,7 @@ describe('POST /api/tts/stream (SSE)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/tts/stream',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
       payload: JSON.stringify({ text: tooLong }),
     });
     assert.equal(res.statusCode, 400);
@@ -162,7 +162,7 @@ describe('POST /api/tts/stream (SSE)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/tts/synthesize',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
       payload: JSON.stringify({ text: longText }),
     });
     assert.equal(res.statusCode, 200);
@@ -173,7 +173,7 @@ describe('POST /api/tts/stream (SSE)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/tts/synthesize',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
       payload: JSON.stringify({ text: tooLong }),
     });
     assert.equal(res.statusCode, 400);
@@ -198,7 +198,7 @@ describe('POST /api/tts/stream — chunk failure resilience', () => {
     const res = await failApp.inject({
       method: 'POST',
       url: '/api/tts/stream',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
       payload: JSON.stringify({ text: '第一句。第二句。第三句。' }),
     });
 
@@ -246,7 +246,7 @@ describe('POST /api/tts/stream — chunk failure resilience', () => {
     const res = await partialApp.inject({
       method: 'POST',
       url: '/api/tts/stream',
-      headers: { 'x-cat-cafe-user': 'test-user', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'test-user', 'content-type': 'application/json' },
       payload: JSON.stringify({ text: '第一句。第二句。第三句。' }),
     });
 

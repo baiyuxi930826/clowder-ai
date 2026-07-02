@@ -21,7 +21,7 @@ import { maybeCollectStreamError } from '../../utils/cli-spawn.js';
 import { resolveCliTimeoutMs } from '../../utils/cli-timeout.js';
 import type { CliSpawnOptions } from '../../utils/cli-types.js';
 // parseNDJSON not used directly — we create readline inline for killability.
-import type { SpawnCliOverride } from '../cats/services/types.js';
+import type { SpawnCliOverride } from '../agents/services/types.js';
 import type { AgentPaneRegistry } from './agent-pane-registry.js';
 import type { TmuxGateway } from './tmux-gateway.js';
 
@@ -67,7 +67,7 @@ function buildPaneCommand(
   // pipefail ensures $? reflects the CLI exit code, not tee's
   if (opts.outputMode === 'plainText') {
     const stderrFile = shellEscape(stderrFilePath);
-    return `set -o pipefail; ${parts.join(' ')}${stdinRedirect} 2> ${stderrFile} | tee ${shellEscape(fifoPath)}; echo "EXIT:$?" > ${shellEscape(exitFilePath)}; cat ${stderrFile} >&2`;
+    return `set -o pipefail; ${parts.join(' ')}${stdinRedirect} 2> ${stderrFile} | tee ${shellEscape(fifoPath)}; echo "EXIT:$?" > ${shellEscape(exitFilePath)}; sed -n '1,$p' ${stderrFile} >&2`;
   }
   return `set -o pipefail; ${parts.join(' ')}${stdinRedirect} 2>&1 | tee ${shellEscape(fifoPath)}; echo "EXIT:$?" > ${shellEscape(exitFilePath)}`;
 }
@@ -101,7 +101,7 @@ export async function* spawnCliInTmux(
     options.firstEventTimeoutMs ??
     (options.outputMode === 'plainText' ? idleTimeoutMs : DEFAULT_FIRST_EVENT_TIMEOUT_MS);
 
-  const tmpDir = await mkdtemp(join(tmpdir(), `catcafe-agent-${options.invocationId}-`));
+  const tmpDir = await mkdtemp(join(tmpdir(), `agentstudio-agent-${options.invocationId}-`));
   const fifoPath = join(tmpDir, 'output.fifo');
   const exitFilePath = join(tmpDir, 'exit-code');
   const stderrFilePath = join(tmpDir, 'stderr.log');
@@ -479,7 +479,7 @@ export async function* spawnCliInTmux(
 
 /**
  * Create a SpawnCliOverride that routes agent execution through tmux panes.
- * Called per-invocation in invoke-single-cat.ts when tmux is available.
+ * Called per-invocation in invoke-single-agent.ts when tmux is available.
  */
 export function createTmuxSpawnOverride(
   worktreeId: string,

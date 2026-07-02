@@ -136,8 +136,8 @@ export function getConfigVars(vars: EnvVar[]): EnvVar[] {
 function StatusRow({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex items-center justify-between rounded-lg px-2 py-2">
-      <span className="text-xs text-cafe-secondary">{label}</span>
-      <span className="text-sm font-medium text-cafe-black">{value}</span>
+      <span className="text-xs text-studio-secondary">{label}</span>
+      <span className="text-sm font-medium text-studio-black">{value}</span>
     </div>
   );
 }
@@ -220,7 +220,7 @@ export function IndexStatus() {
   if (!status) {
     return (
       <div data-testid="index-status" className="p-4">
-        <p className="text-sm text-cafe-secondary">加载中...</p>
+        <p className="text-sm text-studio-secondary">加载中...</p>
       </div>
     );
   }
@@ -232,8 +232,8 @@ export function IndexStatus() {
         <span
           className={`inline-block h-2.5 w-2.5 rounded-full ${status.healthy ? 'bg-conn-green-text' : 'bg-conn-red-text'}`}
         />
-        <span className="text-sm font-medium text-cafe-black">{status.healthy ? '健康' : '异常'}</span>
-        {status.reason && <span className="text-xs text-cafe-secondary">({status.reason})</span>}
+        <span className="text-sm font-medium text-studio-black">{status.healthy ? '健康' : '异常'}</span>
+        {status.reason && <span className="text-xs text-studio-secondary">({status.reason})</span>}
       </div>
 
       {/* F209: background embedding warm-up banner (auto-hides once fully embedded) */}
@@ -253,7 +253,7 @@ export function IndexStatus() {
               }}
             />
           </div>
-          <p className="mt-1.5 text-micro text-cafe-secondary">
+          <p className="mt-1.5 text-micro text-studio-secondary">
             关键词检索已就绪；语义召回在后台补全，完成前部分历史暂未覆盖。
           </p>
         </div>
@@ -280,7 +280,7 @@ export function IndexStatus() {
       {/* Feature flags */}
       {evidenceVars.length > 0 && (
         <div className="rounded-lg bg-[var(--console-card-bg)] p-3">
-          <h3 className="mb-2 text-xs font-semibold text-cafe-black">功能开关</h3>
+          <h3 className="mb-2 text-xs font-semibold text-studio-black">功能开关</h3>
           {evidenceVars.map((v) => {
             const isOn = v.currentValue === 'on';
             const hasMultiValues = v.allowedValues && v.allowedValues.length > 2;
@@ -289,8 +289,8 @@ export function IndexStatus() {
             return (
               <div key={v.name} className="flex items-center justify-between rounded-lg px-2 py-2">
                 <div className="flex-1 pr-3">
-                  <div className="text-xs font-medium text-cafe-black">{v.name}</div>
-                  <div className="text-micro text-cafe-secondary">{v.description}</div>
+                  <div className="text-xs font-medium text-studio-black">{v.name}</div>
+                  <div className="text-micro text-studio-secondary">{v.description}</div>
                 </div>
                 {hasMultiValues ? (
                   <button
@@ -299,9 +299,9 @@ export function IndexStatus() {
                     onClick={() => cycleEnvVar(v.name, v.currentValue, v.allowedValues)}
                     className={`rounded px-2 py-0.5 text-micro font-medium transition-colors ${
                       current === 'on' || current === 'apply'
-                        ? 'bg-cafe-accent text-[var(--cafe-surface)] hover:bg-cafe-accent-hover'
+                        ? 'bg-studio-accent text-[var(--studio-surface)] hover:bg-studio-accent-hover'
                         : current === 'off'
-                          ? 'bg-[var(--console-field-bg)] text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+                          ? 'bg-[var(--console-field-bg)] text-studio-secondary hover:bg-[var(--console-hover-bg)]'
                           : 'bg-conn-amber-bg text-conn-amber-text hover:opacity-80'
                     } ${isUpdating ? 'opacity-50' : ''}`}
                     title={`点击切换: ${v.allowedValues!.join(' → ')}`}
@@ -313,10 +313,10 @@ export function IndexStatus() {
                     type="button"
                     disabled={isUpdating}
                     onClick={() => cycleEnvVar(v.name, v.currentValue)}
-                    className={`relative h-5 w-9 rounded-full transition-colors ${isOn ? 'bg-cafe-accent' : 'bg-[var(--console-field-bg)]'} ${isUpdating ? 'opacity-50' : ''}`}
+                    className={`relative h-5 w-9 rounded-full transition-colors ${isOn ? 'bg-studio-accent' : 'bg-[var(--console-field-bg)]'} ${isUpdating ? 'opacity-50' : ''}`}
                   >
                     <span
-                      className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[var(--cafe-surface)] shadow transition-transform ${isOn ? 'translate-x-4' : ''}`}
+                      className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[var(--studio-surface)] shadow transition-transform ${isOn ? 'translate-x-4' : ''}`}
                     />
                   </button>
                 )}
@@ -329,17 +329,17 @@ export function IndexStatus() {
       {/* Config reference — all non-toggle evidence env vars */}
       {configVars.length > 0 && (
         <div className="rounded-lg bg-[var(--console-card-bg)] p-3">
-          <h3 className="mb-2 text-xs font-semibold text-cafe-black">配置参考</h3>
-          <p className="mb-2 text-micro text-cafe-secondary">以下配置需在 .env 中设置，修改后重启生效。</p>
+          <h3 className="mb-2 text-xs font-semibold text-studio-black">配置参考</h3>
+          <p className="mb-2 text-micro text-studio-secondary">以下配置需在 .env 中设置，修改后重启生效。</p>
           {configVars.map((v) => (
             <div key={v.name} className="rounded-lg px-2 py-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium font-mono text-cafe-black">{v.name}</span>
-                <span className="text-micro font-mono text-cafe-secondary truncate max-w-[50%] text-right">
+                <span className="text-xs font-medium font-mono text-studio-black">{v.name}</span>
+                <span className="text-micro font-mono text-studio-secondary truncate max-w-[50%] text-right">
                   {v.sensitive ? '••••••' : v.currentValue || v.defaultValue}
                 </span>
               </div>
-              <div className="text-micro text-cafe-secondary mt-0.5">{v.description}</div>
+              <div className="text-micro text-studio-secondary mt-0.5">{v.description}</div>
             </div>
           ))}
         </div>
@@ -351,7 +351,7 @@ export function IndexStatus() {
         <button
           type="button"
           onClick={fetchAll}
-          className="rounded-lg bg-cafe-accent px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover"
+          className="rounded-lg bg-studio-accent px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover"
         >
           刷新状态
         </button>

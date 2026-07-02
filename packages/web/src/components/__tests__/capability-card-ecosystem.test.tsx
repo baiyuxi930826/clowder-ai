@@ -32,11 +32,11 @@ describe('F146-D: CapabilityCard ecosystem badge', () => {
               type: 'mcp',
               source: 'external',
               enabled: true,
-              cats: {},
+              agents: {},
               ecosystem: 'claude',
             },
           ]}
-          catFamilies={[]}
+          agentFamilies={[]}
           toggling={null}
           onToggle={() => {}}
         />,
@@ -61,10 +61,10 @@ describe('F146-D: CapabilityCard ecosystem badge', () => {
               type: 'mcp',
               source: 'external',
               enabled: true,
-              cats: {},
+              agents: {},
             },
           ]}
-          catFamilies={[]}
+          agentFamilies={[]}
           toggling={null}
           onToggle={() => {}}
         />,

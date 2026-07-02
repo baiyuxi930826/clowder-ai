@@ -58,7 +58,7 @@ collect_env "NEW_KEY" "new-value"
 clear_env "STALE_KEY"
 for key in "\${ENV_DELETE_KEYS[@]}"; do delete_env_key "$key"; done
 for i in "\${!ENV_KEYS[@]}"; do write_env_key "\${ENV_KEYS[$i]}" "\${ENV_VALUES[$i]}"; done
-cat .env
+agent .env
 `);
 
     assert.match(output, /^NEW_KEY='new-value'$/m);
@@ -70,9 +70,9 @@ cat .env
 });
 
 test('installer auth config root follows an existing runtime worktree', () => {
-  const parentRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-install-auth-runtime-root-'));
-  const projectRoot = join(parentRoot, 'cat-cafe');
-  const runtimeRoot = join(parentRoot, 'cat-cafe-runtime');
+  const parentRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-auth-runtime-root-'));
+  const projectRoot = join(parentRoot, 'agent-studio');
+  const runtimeRoot = join(parentRoot, 'agent-studio-runtime');
 
   try {
     mkdirSync(projectRoot, { recursive: true });
@@ -91,9 +91,9 @@ printf '%s' "$(resolve_installer_auth_config_root)"
 });
 
 test('installer auth config root falls back to project root when runtime dir is not an initialized worktree', () => {
-  const parentRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-install-auth-uninit-runtime-root-'));
-  const projectRoot = join(parentRoot, 'cat-cafe');
-  const runtimeRoot = join(parentRoot, 'cat-cafe-runtime');
+  const parentRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-auth-uninit-runtime-root-'));
+  const projectRoot = join(parentRoot, 'agent-studio');
+  const runtimeRoot = join(parentRoot, 'agent-studio-runtime');
 
   try {
     mkdirSync(projectRoot, { recursive: true });
@@ -111,9 +111,9 @@ printf '%s' "$(resolve_installer_auth_config_root)"
 });
 
 test('installer auth config root ignores initialized sibling repos that are not this project worktrees', () => {
-  const parentRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-install-auth-foreign-runtime-root-'));
-  const projectRoot = join(parentRoot, 'cat-cafe');
-  const runtimeRoot = join(parentRoot, 'cat-cafe-runtime');
+  const parentRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-auth-foreign-runtime-root-'));
+  const projectRoot = join(parentRoot, 'agent-studio');
+  const runtimeRoot = join(parentRoot, 'agent-studio-runtime');
 
   try {
     mkdirSync(projectRoot, { recursive: true });
@@ -133,22 +133,22 @@ printf '%s' "$(resolve_installer_auth_config_root)"
 });
 
 test('installer auth config root ignores parent repo worktrees when project dir has no local git metadata', () => {
-  const parentRepoRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-install-auth-parent-repo-'));
-  const projectRoot = join(parentRepoRoot, 'deployments', 'cat-cafe');
-  const runtimeRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-parent-runtime-'));
+  const parentRepoRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-auth-parent-repo-'));
+  const projectRoot = join(parentRepoRoot, 'deployments', 'agent-studio');
+  const runtimeRoot = mkdtempSync(join(tmpdir(), 'agent-studio-parent-runtime-'));
 
   try {
     mkdirSync(projectRoot, { recursive: true });
     mkdirSync(join(projectRoot, 'scripts'), { recursive: true });
     mkdirSync(join(projectRoot, 'packages', 'api'), { recursive: true });
-    writeFileSync(join(projectRoot, 'package.json'), '{"name":"cat-cafe"}\n', 'utf8');
+    writeFileSync(join(projectRoot, 'package.json'), '{"name":"agent-studio"}\n', 'utf8');
 
     initGitRepo(parentRepoRoot);
     addWorktree(parentRepoRoot, runtimeRoot, 'runtime/main-sync');
 
     const output = runSourceOnlySnippet(`
 PROJECT_DIR="${projectRoot}"
-CAT_CAFE_RUNTIME_DIR="${runtimeRoot}"
+AGENT_STUDIO_RUNTIME_DIR="${runtimeRoot}"
 printf '%s' "$(resolve_installer_auth_config_root)"
 `);
 
@@ -160,8 +160,8 @@ printf '%s' "$(resolve_installer_auth_config_root)"
 });
 
 test('installer auth config root falls back to project root before runtime exists', () => {
-  const parentRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-install-auth-project-root-'));
-  const projectRoot = join(parentRoot, 'cat-cafe');
+  const parentRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-auth-project-root-'));
+  const projectRoot = join(parentRoot, 'agent-studio');
 
   try {
     mkdirSync(projectRoot, { recursive: true });
@@ -178,7 +178,7 @@ printf '%s' "$(resolve_installer_auth_config_root)"
 });
 
 // `configure_agent_auth`-based tests removed: install.sh no longer prompts for
-// per-cat OAuth / API-key configuration during install (per operator). Users now
+// per-agent OAuth / API-key configuration during install (per operator). Users now
 // authenticate each CLI themselves with the standard flow (e.g. `claude login`)
 // after install completes. The install-auth-config.mjs helper itself is kept
 // for project-local auth tooling outside the installer pipeline; tests below
@@ -187,9 +187,9 @@ printf '%s' "$(resolve_installer_auth_config_root)"
 // profile`) continue to exercise that helper directly.
 
 test('runtime-aware auth wrapper also updates project-local state for direct start modes', () => {
-  const parentRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-install-auth-direct-mode-'));
-  const projectRoot = join(parentRoot, 'cat-cafe');
-  const runtimeRoot = join(parentRoot, 'cat-cafe-runtime');
+  const parentRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-auth-direct-mode-'));
+  const projectRoot = join(parentRoot, 'agent-studio');
+  const runtimeRoot = join(parentRoot, 'agent-studio-runtime');
   const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
   try {
@@ -203,12 +203,12 @@ test('runtime-aware auth wrapper also updates project-local state for direct sta
     runSourceOnlySnippet(`
 cd "${toBashPath(repoRoot)}"
 PROJECT_DIR="${projectRootForBash}"
-CAT_CAFE_RUNTIME_DIR="${runtimeRootForBash}"
+AGENT_STUDIO_RUNTIME_DIR="${runtimeRootForBash}"
 run_install_auth_config client-auth set --project-dir "${projectRootForBash}" --client codex --mode oauth
 `);
 
-    const runtimeAccounts = JSON.parse(readFileSync(join(runtimeRoot, '.cat-cafe', 'accounts.json'), 'utf8'));
-    const projectAccounts = JSON.parse(readFileSync(join(projectRoot, '.cat-cafe', 'accounts.json'), 'utf8'));
+    const runtimeAccounts = JSON.parse(readFileSync(join(runtimeRoot, '.agent-studio', 'accounts.json'), 'utf8'));
+    const projectAccounts = JSON.parse(readFileSync(join(projectRoot, '.agent-studio', 'accounts.json'), 'utf8'));
 
     assert.equal(runtimeAccounts.codex?.authType, 'oauth');
     assert.equal(projectAccounts.codex?.authType, 'oauth');
@@ -219,12 +219,12 @@ run_install_auth_config client-auth set --project-dir "${projectRootForBash}" --
 
 test('Claude empty API key removes stale installer-managed profile', () => {
   const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-claude-empty-'));
-  const catCafeDir = join(envRoot, '.cat-cafe');
+  const agentStudioDir = join(envRoot, '.agent-studio');
 
   try {
-    mkdirSync(catCafeDir, { recursive: true });
+    mkdirSync(agentStudioDir, { recursive: true });
     writeFileSync(
-      join(catCafeDir, 'provider-profiles.json'),
+      join(agentStudioDir, 'provider-profiles.json'),
       JSON.stringify({
         version: 1,
         providers: {
@@ -236,7 +236,7 @@ test('Claude empty API key removes stale installer-managed profile', () => {
       }),
     );
     writeFileSync(
-      join(catCafeDir, 'provider-profiles.secrets.local.json'),
+      join(agentStudioDir, 'provider-profiles.secrets.local.json'),
       JSON.stringify({
         version: 1,
         providers: { anthropic: { 'installer-managed': { apiKey: 'sk-old-stale-key' } } },
@@ -245,15 +245,15 @@ test('Claude empty API key removes stale installer-managed profile', () => {
 
     runSourceOnlySnippet(`
 PROJECT_DIR="${envRoot}"
-export CAT_CAFE_GLOBAL_CONFIG_ROOT="${envRoot}"
+export AGENT_STUDIO_GLOBAL_CONFIG_ROOT="${envRoot}"
 node scripts/install-auth-config.mjs claude-profile remove --project-dir "${envRoot}" --force true 2>/dev/null || true
 `);
 
     // After migration + remove, accounts.json should not contain installer-managed
-    const accountsPath = join(catCafeDir, 'accounts.json');
+    const accountsPath = join(agentStudioDir, 'accounts.json');
     const accounts = existsSync(accountsPath) ? JSON.parse(readFileSync(accountsPath, 'utf8')) : {};
     assert.equal(accounts['installer-managed'], undefined, 'installer-managed account must be removed');
-    const credPath = join(catCafeDir, 'credentials.json');
+    const credPath = join(agentStudioDir, 'credentials.json');
     const creds = existsSync(credPath) ? JSON.parse(readFileSync(credPath, 'utf8')) : {};
     assert.equal(creds['installer-managed'], undefined, 'installer-managed credential must be removed');
   } finally {
@@ -311,7 +311,7 @@ cd "${envRoot}"
 ENV_CREATED=false
 docker_detected() { return 0; }
 maybe_write_docker_api_host
-cat .env
+agent .env
 `);
 
     assert.match(output, /API_SERVER_HOST='0\.0\.0\.0'/, 'Must auto-write API_SERVER_HOST when missing');
@@ -338,7 +338,7 @@ cd "${envRoot}"
 ENV_CREATED=false
 docker_detected() { return 0; }
 maybe_write_docker_api_host
-cat .env
+agent .env
 `);
 
     assert.match(output, /^API_SERVER_HOST='127.0.0.1'$/m);
@@ -349,8 +349,8 @@ cat .env
   }
 });
 
-// CAT_CAFE_BOOTSTRAP_EMPTY_MEMBERS removed — empty catalog is now the default.
-// CAT_CAFE_BOOTSTRAP_SEED_TEMPLATE=1 is dev-only opt-in, not managed by installer.
+// AGENT_STUDIO_BOOTSTRAP_EMPTY_MEMBERS removed — empty catalog is now the default.
+// AGENT_STUDIO_BOOTSTRAP_SEED_TEMPLATE=1 is dev-only opt-in, not managed by installer.
 
 test('use_registry sets only env vars without writing to user npmrc', () => {
   const tmpHome = mkdtempSync(join(tmpdir(), 'clowder-install-registry-'));
@@ -371,9 +371,9 @@ printf 'npm=%s|pnpm=%s' "$npm_config_registry" "$PNPM_CONFIG_REGISTRY"
   }
 });
 
-test('registry fallback chain picks up npm_config_registry when CAT_CAFE_NPM_REGISTRY is unset', () => {
+test('registry fallback chain picks up npm_config_registry when AGENT_STUDIO_NPM_REGISTRY is unset', () => {
   // Regression: preflight.sh suggests setting npm_config_registry, but install.sh
-  // previously only read CAT_CAFE_NPM_REGISTRY — the two paths were inconsistent.
+  // previously only read AGENT_STUDIO_NPM_REGISTRY — the two paths were inconsistent.
   const result = spawnSync(
     bashBin,
     ['-lc', 'source "$1" --source-only >/dev/null 2>&1; printf \'%s\' "$NPM_REGISTRY"', '_', toBashPath(installScript)],
@@ -382,7 +382,7 @@ test('registry fallback chain picks up npm_config_registry when CAT_CAFE_NPM_REG
       env: {
         ...process.env,
         npm_config_registry: 'https://fallback-mirror.test/',
-        CAT_CAFE_NPM_REGISTRY: '',
+        AGENT_STUDIO_NPM_REGISTRY: '',
         NPM_REGISTRY: '',
       },
     },
@@ -391,7 +391,7 @@ test('registry fallback chain picks up npm_config_registry when CAT_CAFE_NPM_REG
   assert.equal(result.stdout, 'https://fallback-mirror.test/');
 });
 
-test('registry fallback chain prefers CAT_CAFE_NPM_REGISTRY over npm_config_registry', () => {
+test('registry fallback chain prefers AGENT_STUDIO_NPM_REGISTRY over npm_config_registry', () => {
   const result = spawnSync(
     bashBin,
     ['-lc', 'source "$1" --source-only >/dev/null 2>&1; printf \'%s\' "$NPM_REGISTRY"', '_', toBashPath(installScript)],
@@ -399,7 +399,7 @@ test('registry fallback chain prefers CAT_CAFE_NPM_REGISTRY over npm_config_regi
       encoding: 'utf8',
       env: {
         ...process.env,
-        CAT_CAFE_NPM_REGISTRY: 'https://primary.test/',
+        AGENT_STUDIO_NPM_REGISTRY: 'https://primary.test/',
         npm_config_registry: 'https://secondary.test/',
         NPM_REGISTRY: '',
       },
@@ -428,7 +428,7 @@ printf '%s' "$(default_frontend_url)"
 });
 
 test('append_to_profile adds newline before appending when file lacks trailing newline', () => {
-  const tmpDir = mkdtempSync(join(tmpdir(), 'cat-cafe-install-append-nl-'));
+  const tmpDir = mkdtempSync(join(tmpdir(), 'agent-studio-install-append-nl-'));
 
   try {
     const profile = join(tmpDir, '.zprofile');
@@ -437,7 +437,7 @@ test('append_to_profile adds newline before appending when file lacks trailing n
 
     const output = runSourceOnlySnippet(`
 append_to_profile 'export NEW_LINE=added' "${profile}"
-cat "${profile}"
+agent "${profile}"
 `);
 
     // The new line must be on its own line, not concatenated
@@ -450,7 +450,7 @@ cat "${profile}"
 });
 
 test('append_to_profile skips extra newline when file already ends with newline', () => {
-  const tmpDir = mkdtempSync(join(tmpdir(), 'cat-cafe-install-append-nl2-'));
+  const tmpDir = mkdtempSync(join(tmpdir(), 'agent-studio-install-append-nl2-'));
 
   try {
     const profile = join(tmpDir, '.zprofile');
@@ -459,7 +459,7 @@ test('append_to_profile skips extra newline when file already ends with newline'
 
     const output = runSourceOnlySnippet(`
 append_to_profile 'export NEW_LINE=added' "${profile}"
-cat "${profile}"
+agent "${profile}"
 `);
 
     // Should not add an extra blank line

@@ -19,8 +19,8 @@ import {
   writeFileSync,
 } from './install-script-test-helpers.js';
 
-function catCafeDir(path) {
-  return `${toBashPath(path)}/.cat-cafe`;
+function agentStudioDir(path) {
+  return `${toBashPath(path)}/.agent-studio`;
 }
 
 function assertSamePath(actual, expected, message) {
@@ -54,7 +54,7 @@ unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-      assertSamePath(output, catCafeDir(canonicalRepoRoot));
+      assertSamePath(output, agentStudioDir(canonicalRepoRoot));
     },
   );
 });
@@ -72,7 +72,7 @@ unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-      assertSamePath(output, catCafeDir(worktreeRoot));
+      assertSamePath(output, agentStudioDir(worktreeRoot));
     },
   );
 });
@@ -92,7 +92,7 @@ unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-      assertSamePath(output, catCafeDir(canonicalRepoRoot));
+      assertSamePath(output, agentStudioDir(canonicalRepoRoot));
     },
   );
 });
@@ -116,7 +116,7 @@ unset PROJECT_ALLOWED_ROOTS_APPEND
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-        assertSamePath(output, catCafeDir(worktreeRoot));
+        assertSamePath(output, agentStudioDir(worktreeRoot));
       },
     );
   } finally {
@@ -165,9 +165,9 @@ PROJECT_DIR="${toBashPath(childDir)}"
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-    const parentCatCafe = catCafeDir(realpathSync(parentRepo));
-    assert.notEqual(output, parentCatCafe, 'Must NOT write profiles to parent repo');
-    assertSamePath(output, catCafeDir(childDir), 'Must stay local to the child project');
+    const parentAgentStudio = agentStudioDir(realpathSync(parentRepo));
+    assert.notEqual(output, parentAgentStudio, 'Must NOT write profiles to parent repo');
+    assertSamePath(output, agentStudioDir(childDir), 'Must stay local to the child project');
   } finally {
     rmSync(parentRepo, { recursive: true, force: true });
   }
@@ -187,9 +187,9 @@ PROJECT_DIR="${toBashPath(archiveDir)}"
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-    const outerCatCafe = catCafeDir(realpathSync(outerRepo));
-    assert.notEqual(output, outerCatCafe, 'Must NOT write profiles to outer repo');
-    assertSamePath(output, catCafeDir(archiveDir), 'Must stay local to the archive');
+    const outerAgentStudio = agentStudioDir(realpathSync(outerRepo));
+    assert.notEqual(output, outerAgentStudio, 'Must NOT write profiles to outer repo');
+    assertSamePath(output, agentStudioDir(archiveDir), 'Must stay local to the archive');
   } finally {
     rmSync(outerRepo, { recursive: true, force: true });
   }
@@ -215,9 +215,9 @@ PROJECT_DIR="${toBashPath(impostorDir)}"
 printf '%s' "$(resolve_provider_profiles_dir)"
 `);
 
-    const victimCatCafe = catCafeDir(realpathSync(victimRepo));
-    assert.notEqual(output, victimCatCafe, 'Must NOT write profiles to victim repo (forged .git)');
-    assertSamePath(output, catCafeDir(impostorDir), 'Must stay local when gitdir back-ref does not match');
+    const victimAgentStudio = agentStudioDir(realpathSync(victimRepo));
+    assert.notEqual(output, victimAgentStudio, 'Must NOT write profiles to victim repo (forged .git)');
+    assertSamePath(output, agentStudioDir(impostorDir), 'Must stay local when gitdir back-ref does not match');
   } finally {
     rmSync(realWorktreeDir, { recursive: true, force: true });
     rmSync(victimRepo, { recursive: true, force: true });

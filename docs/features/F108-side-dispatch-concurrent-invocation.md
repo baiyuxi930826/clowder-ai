@@ -29,13 +29,13 @@ operator experience（2026-03-12）：
 
 ### Phase A: 运行时并发基座 ✅
 
-**核心改动**：InvocationTracker 从 per-thread 单锁改为 per-thread-per-cat 多槽。
+**核心改动**：InvocationTracker 从 per-thread 单锁改为 per-thread-per-agent 多槽。
 
-1. **Invocation 多槽模型**：一个 thread 可以有多个并发 invocation，按 `catId` 隔离
-2. **Side-Dispatch 路由**：当 thread 已有活跃 invocation 时，新消息根据 `targetCat` 路由到旁路执行，不 abort 主执行流
+1. **Invocation 多槽模型**：一个 thread 可以有多个并发 invocation，按 `agentId` 隔离
+2. **Side-Dispatch 路由**：当 thread 已有活跃 invocation 时，新消息根据 `targetAgent` 路由到旁路执行，不 abort 主执行流
 3. **消息可见性**：旁路执行的消息在同一 thread 可见（所有参与者看到完整对话）
 4. **安全约束**：
-   - 同一 catId 在同一 thread 不能有多个并发 invocation（保留原有单锁语义，只是粒度从 thread 细化到 thread+cat）
+   - 同一 agentId 在同一 thread 不能有多个并发 invocation（保留原有单锁语义，只是粒度从 thread 细化到 thread+agent）
    - 文件锁/worktree 冲突检测（两只猫不能同时改同一个文件）
 
 ### Phase B: 双模发送 UX（operator 2026-03-12 定义）
@@ -48,8 +48,8 @@ operator发消息有两种模式：
 交互流：
 1. operator点击输入框旁的 🔒 锁头按钮 → 进入悄悄话模式
 2. 出现猫选择器（⚠️ 不能选当前正在执行的猫）
-3. 选择目标猫 → 输入消息 → 发送
-4. 目标猫开始旁路执行（不打断当前执行猫）
+3. 选择目标智能体 → 输入消息 → 发送
+4. 目标智能体开始旁路执行（不打断当前执行猫）
 5. 当前执行猫看不到这条消息（whisper 可见性）
 ```
 
@@ -73,15 +73,15 @@ operator发消息有两种模式：
 #### 共通 UX
 
 - **Thread 执行状态指示**：显示当前 thread 有哪些猫在活跃执行（头像 + 状态）
-- **Stop 按钮**：并发时每只猫独立 Stop（不再整 thread 清零）
-- **输入框状态**：只有目标猫正在执行时才显示 Queue/Force；给空闲猫发消息直接发送
+- **Stop 按钮**：并发时每个智能体独立 Stop（不再整 thread 清零）
+- **输入框状态**：只有目标智能体正在执行时才显示 Queue/Force；给空闲猫发消息直接发送
 
 ## Acceptance Criteria
 
 ### Phase A（运行时并发基座）✅
 - [x] AC-A1: 同一 thread 中，两只不同的猫可以有并发 invocation，互不 abort
 - [x] AC-A2: 旁路 invocation 的消息在 thread 中对所有参与者可见
-- [x] AC-A3: 同一 catId 在同一 thread 仍保持单锁语义（不能自己和自己并发）
+- [x] AC-A3: 同一 agentId 在同一 thread 仍保持单锁语义（不能自己和自己并发）
 - [x] AC-A4: InvocationRecord 存储结构支持 per-thread 多条并发记录
 - [x] AC-A5: 现有 multi_mention 等编排工具继续正常工作（向后兼容）
 
@@ -91,7 +91,7 @@ operator发消息有两种模式：
 - [x] AC-B3: 广播消息（不点锁头）不打断当前执行猫，排队到下次拉起
 - [x] AC-B4: 广播消息中 @ 特定猫，该猫开始旁路执行
 - [x] AC-B5: Thread 执行状态指示（头像 + 活跃状态）
-- [x] AC-B6: Stop 按钮精确到每只猫（不再整 thread 清零）
+- [x] AC-B6: Stop 按钮精确到每个智能体（不再整 thread 清零）
 - [x] AC-B7: 输入框状态：给空闲猫发消息直接发送，不显示 Queue/Force
 
 ## Dependencies
@@ -99,7 +99,7 @@ operator发消息有两种模式：
 - **Evolved from**: F086（多猫并行编排——F086 解决了猫发起的并行，F108 解决operator发起的并行）
 - **Related**: F039（消息排队——需要适配多槽模型）
 - **Related**: F048（Restart Recovery——InvocationRecord 结构变更需要迁移）
-- **Related**: F052（跨线程身份隔离——同 thread 多 cat 的身份隔离复用）
+- **Related**: F052（跨线程身份隔离——同 thread 多 agent 的身份隔离复用）
 
 ## Risk
 
@@ -107,14 +107,14 @@ operator发消息有两种模式：
 |------|------|
 | InvocationTracker 改动影响所有消息处理链路 | Phase A 仅改锁粒度，不改接口；充分的集成测试 |
 | 两只猫并发改同一个文件造成冲突 | worktree 隔离 + 文件锁检测（Phase A 约束 4） |
-| 消息顺序混乱（两只猫交叉回复） | 消息带 invocationId 标记，前端按 cat 分组或按时间排列 |
+| 消息顺序混乱（两只猫交叉回复） | 消息带 invocationId 标记，前端按 agent 分组或按时间排列 |
 | 向后兼容——现有 multi_mention / steer 行为变化 | Phase A AC-A5 强制向后兼容测试 |
 
 ## Key Decisions
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 锁粒度从 per-thread 改为 per-thread-per-cat（不是完全无锁） | 保留同一猫的串行语义，避免自己和自己竞争 | 2026-03-12 |
+| KD-1 | 锁粒度从 per-thread 改为 per-thread-per-agent（不是完全无锁） | 保留同一猫的串行语义，避免自己和自己竞争 | 2026-03-12 |
 
 ## UX Fidelity Gap（功能闭环 vs UX 闭环）
 
@@ -126,9 +126,9 @@ operator发消息有两种模式：
 | Scene | 设计稿内容 | 实现状态 | Gap |
 |-------|-----------|---------|-----|
 | Scene 1: Whisper Mode | 锁头 toggle → 猫选择 chips，默认不选 | ✅ ALIGNED | PR #837 修复默认选中问题 |
-| Scene 2: Cat Selector | **下拉列表**：头像 + 全名 + radio + 状态徽章 | ✅ ALIGNED | PR #846 v2: @ mention 风格浮动弹窗（头像 + formatCatName 唯一标识 + 职责 + 执行中徽章） |
+| Scene 2: Agent Selector | **下拉列表**：头像 + 全名 + radio + 状态徽章 | ✅ ALIGNED | PR #846 v2: @ mention 风格浮动弹窗（头像 + formatAgentName 唯一标识 + 职责 + 执行中徽章） |
 | Scene 3: Execution Bar | "执行中" + 猫色点 + 名称 + 计时 | ✅ ALIGNED | PR #837 修复 hydration |
-| Scene 4: Per-Cat Stop | × 按钮 + "全部停止" | ✅ ALIGNED | — |
+| Scene 4: Per-Agent Stop | × 按钮 + "全部停止" | ✅ ALIGNED | — |
 | Scene 5A: Idle Input | 橙色发送按钮 | ✅ ALIGNED | — |
 | Scene 5B: Busy Input | 紫色排队按钮 | ✅ ALIGNED | — |
 | Scene 5C: Force Send | 黄色 "⚡ 强制" 标签按钮 | ⚠️ MINOR | 实现为小红色闪电图标，无黄色背景无文字标签 |

@@ -1,6 +1,6 @@
 'use client';
 
-import { SCHEDULER_TRIGGER_PREFIX } from '@cat-cafe/shared';
+import { SCHEDULER_TRIGGER_PREFIX } from '@agent-studio/shared';
 import { closestCenter, DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useCallback, useMemo, useState } from 'react';
@@ -43,33 +43,33 @@ export function formatElapsed(ms: number): string {
  * A2A queue visibility (2026-06-02): derive what the queue is waiting behind from the live
  * activeInvocations map. Returns null when nothing is active (queue is draining, not blocked).
  *
- * Per-cat slot semantics (QueueProcessor uses a `threadId:catId` slot mutex): a queued entry
- * waits on ITS target cat's slot, NOT just any active turn. So we PREFER the oldest active
- * invocation whose catId a visible queued entry actually targets — this avoids the 砚砚-P1 bug
- * where a longer-running non-target cat (e.g. codex) would be shown as the blocker when the
- * visible queued entry is really waiting on a different cat (e.g. opus). Only when NO target
- * cat is active do we fall back to the oldest active turn (thread-level block, e.g. a
+ * Per-agent slot semantics (QueueProcessor uses a `threadId:agentId` slot mutex): a queued entry
+ * waits on ITS target agent's slot, NOT just any active turn. So we PREFER the oldest active
+ * invocation whose agentId a visible queued entry actually targets — this avoids the 砚砚-P1 bug
+ * where a longer-running non-target agent (e.g. codex) would be shown as the blocker when the
+ * visible queued entry is really waiting on a different agent (e.g. opus). Only when NO target
+ * agent is active do we fall back to the oldest active turn (thread-level block, e.g. a
  * broadcast entry queued because the thread is busy) — that fallback can never misattribute a
- * target-cat blocker, since by definition no target cat is active in that branch.
+ * target-agent blocker, since by definition no target agent is active in that branch.
  *
  * Pure: `now` injected for testing.
  */
 export function computeQueueWaitInfo(
-  activeInvocations: Record<string, { catId: string; mode?: string; startedAt?: number }> | undefined,
-  queuedTargetCatIds: Iterable<string> = [],
+  activeInvocations: Record<string, { agentId: string; mode?: string; startedAt?: number }> | undefined,
+  queuedTargetAgentIds: Iterable<string> = [],
   now: number = Date.now(),
-): { catId: string; elapsedLabel: string | null } | null {
+): { agentId: string; elapsedLabel: string | null } | null {
   const slots = Object.values(activeInvocations ?? {});
   if (slots.length === 0) return null;
-  const targets = new Set(queuedTargetCatIds);
-  const targeted = targets.size > 0 ? slots.filter((s) => targets.has(s.catId)) : [];
+  const targets = new Set(queuedTargetAgentIds);
+  const targeted = targets.size > 0 ? slots.filter((s) => targets.has(s.agentId)) : [];
   const candidates = targeted.length > 0 ? targeted : slots;
   let oldest = candidates[0];
   for (const s of candidates) {
     if ((s.startedAt ?? Number.POSITIVE_INFINITY) < (oldest.startedAt ?? Number.POSITIVE_INFINITY)) oldest = s;
   }
   return {
-    catId: oldest.catId,
+    agentId: oldest.agentId,
     elapsedLabel: oldest.startedAt ? formatElapsed(Math.max(0, now - oldest.startedAt)) : null,
   };
 }
@@ -107,14 +107,14 @@ export function QueuePanel({ threadId }: QueuePanelProps) {
 
   // A2A queue visibility: explain WHY entries are queued (waiting behind the active turn) so the
   // user can tell "waiting for the current turn" apart from "stuck". Passes the visible queued
-  // entries' target cats so the wait reason attributes the RIGHT cat (per-cat slot), not just the
+  // entries' target agents so the wait reason attributes the RIGHT agent (per-agent slot), not just the
   // oldest active turn. Recomputed when activeInvocations/visibleEntries change; elapsed reflects
   // the last store update (acceptable for v1 — no per-second tick).
   const waitInfo = useMemo(
     () =>
       computeQueueWaitInfo(
         activeInvocations,
-        visibleEntries.flatMap((e) => e.targetCats),
+        visibleEntries.flatMap((e) => e.targetAgents),
       ),
     [activeInvocations, visibleEntries],
   );
@@ -317,10 +317,10 @@ export function QueuePanel({ threadId }: QueuePanelProps) {
         }
       >
         <div className="flex items-center gap-2">
-          <svg className="w-4 h-4 text-cafe-secondary" viewBox="0 0 20 20" fill="currentColor">
+          <svg className="w-4 h-4 text-studio-secondary" viewBox="0 0 20 20" fill="currentColor">
             <path d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" />
           </svg>
-          <span className="text-xs font-medium text-cafe-secondary">{queuePaused ? '队列已暂停' : '排队中'}</span>
+          <span className="text-xs font-medium text-studio-secondary">{queuePaused ? '队列已暂停' : '排队中'}</span>
           <span
             className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
               queuePaused
@@ -340,18 +340,18 @@ export function QueuePanel({ threadId }: QueuePanelProps) {
           {queuePaused && (
             <button
               onClick={handleContinue}
-              className="text-xs px-2 py-1 rounded-md bg-[var(--semantic-success)] text-[var(--cafe-surface)] hover:opacity-90 transition-colors"
+              className="text-xs px-2 py-1 rounded-md bg-[var(--semantic-success)] text-[var(--studio-surface)] hover:opacity-90 transition-colors"
             >
               继续
             </button>
           )}
           <button
             onClick={() => setCollapsed(!isCollapsed)}
-            className="text-xs text-cafe-muted hover:text-cafe-secondary transition-colors"
+            className="text-xs text-studio-muted hover:text-studio-secondary transition-colors"
           >
             {isCollapsed ? '展开' : '收起'}
           </button>
-          <button onClick={handleClear} className="text-xs text-cafe-muted hover:text-conn-red-text transition-colors">
+          <button onClick={handleClear} className="text-xs text-studio-muted hover:text-conn-red-text transition-colors">
             清空
           </button>
         </div>
@@ -363,10 +363,10 @@ export function QueuePanel({ threadId }: QueuePanelProps) {
 
       {!queuePaused && waitInfo && visibleEntries.length > 0 && (
         <div
-          className="px-3 py-1.5 text-xs text-cafe-muted border-b"
+          className="px-3 py-1.5 text-xs text-studio-muted border-b"
           style={{ borderColor: 'color-mix(in oklch, var(--color-cocreator-primary) 10%, transparent)' }}
         >
-          等待 <span className="font-medium text-cafe-secondary">{waitInfo.catId}</span> 当前回合
+          等待 <span className="font-medium text-studio-secondary">{waitInfo.agentId}</span> 当前回合
           {waitInfo.elapsedLabel ? `（已运行 ${waitInfo.elapsedLabel}）` : ''}
         </div>
       )}

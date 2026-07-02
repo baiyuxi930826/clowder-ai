@@ -5,11 +5,11 @@
  * DELETE /api/memory - Delete memory entry
  */
 
-import { catIdSchema, createCatId } from '@cat-cafe/shared';
+import { agentIdSchema, createAgentId } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { IMemoryStore } from '../domains/cats/services/stores/ports/MemoryStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IMemoryStore } from '../domains/agents/services/stores/ports/MemoryStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 export interface MemoryRoutesOptions {
@@ -22,7 +22,7 @@ const writeSchema = z.object({
   threadId: z.string().min(1).max(100),
   key: z.string().min(1).max(100),
   value: z.string().min(1).max(10000),
-  updatedBy: z.union([catIdSchema(), z.literal('user')]),
+  updatedBy: z.union([agentIdSchema(), z.literal('user')]),
 });
 
 const readSchema = z.object({
@@ -61,7 +61,7 @@ export const memoryRoutes: FastifyPluginAsync<MemoryRoutesOptions> = async (app,
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const { threadId, key, value, updatedBy } = parseResult.data;
@@ -71,7 +71,7 @@ export const memoryRoutes: FastifyPluginAsync<MemoryRoutesOptions> = async (app,
       return { error: 'Access denied' };
     }
 
-    const resolvedUpdatedBy = updatedBy === 'user' ? ('user' as const) : createCatId(updatedBy);
+    const resolvedUpdatedBy = updatedBy === 'user' ? ('user' as const) : createAgentId(updatedBy);
     const entry = await opts.memoryStore.set({ threadId, key, value, updatedBy: resolvedUpdatedBy });
 
     reply.status(201);
@@ -89,7 +89,7 @@ export const memoryRoutes: FastifyPluginAsync<MemoryRoutesOptions> = async (app,
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const { threadId, key } = parseResult.data;
@@ -125,7 +125,7 @@ export const memoryRoutes: FastifyPluginAsync<MemoryRoutesOptions> = async (app,
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const { threadId, key } = parseResult.data;

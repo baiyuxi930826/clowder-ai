@@ -7,7 +7,7 @@ import {
   buildMcpEnvForTest,
   CallMcpToolExecutor,
   resolveMcpEntrypointForTest,
-} from '../dist/domains/cats/services/agents/providers/antigravity/executors/McpToolExecutor.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/executors/McpToolExecutor.js';
 
 function makeContext() {
   const entries = [];
@@ -35,9 +35,9 @@ describe('CallMcpToolExecutor', () => {
 
     const result = await executor.execute(
       {
-        serverName: 'cat-cafe-memory',
-        toolName: 'cat_cafe_list_session_chain',
-        arguments: { threadId: 'thread-1', catId: 'antig-opus', limit: 5 },
+        serverName: 'agent-studio-memory',
+        toolName: 'agent_studio_list_session_chain',
+        arguments: { threadId: 'thread-1', agentId: 'antig-opus', limit: 5 },
       },
       ctx,
     );
@@ -46,9 +46,9 @@ describe('CallMcpToolExecutor', () => {
     assert.equal(result.stdout, 'session-chain-ok');
     assert.equal(callTool.mock.callCount(), 1);
     assert.deepEqual(callTool.mock.calls[0].arguments[0], {
-      serverName: 'cat-cafe-memory',
-      toolName: 'cat_cafe_list_session_chain',
-      arguments: { threadId: 'thread-1', catId: 'antig-opus', limit: 5 },
+      serverName: 'agent-studio-memory',
+      toolName: 'agent_studio_list_session_chain',
+      arguments: { threadId: 'thread-1', agentId: 'antig-opus', limit: 5 },
     });
     assert.equal(entries.length, 1);
     assert.equal(entries[0].tool, 'call_mcp_tool');
@@ -62,8 +62,8 @@ describe('CallMcpToolExecutor', () => {
 
     const result = await executor.execute(
       {
-        serverName: 'cat-cafe-memory',
-        toolName: 'cat_cafe_read_file_slice',
+        serverName: 'agent-studio-memory',
+        toolName: 'agent_studio_read_file_slice',
         arguments: {
           path: 'docs/features/F211-cross-runtime-session-transparency.md',
           startLine: 220,
@@ -77,8 +77,8 @@ describe('CallMcpToolExecutor', () => {
     assert.equal(result.stdout, 'Phase D lines');
     assert.equal(callTool.mock.callCount(), 1);
     assert.deepEqual(callTool.mock.calls[0].arguments[0], {
-      serverName: 'cat-cafe-memory',
-      toolName: 'cat_cafe_read_file_slice',
+      serverName: 'agent-studio-memory',
+      toolName: 'agent_studio_read_file_slice',
       arguments: {
         path: 'docs/features/F211-cross-runtime-session-transparency.md',
         startLine: 220,
@@ -96,8 +96,8 @@ describe('CallMcpToolExecutor', () => {
 
     const result = await executor.execute(
       {
-        serverName: 'cat-cafe-collab',
-        toolName: 'cat_cafe_post_message',
+        serverName: 'agent-studio-collab',
+        toolName: 'agent_studio_post_message',
         arguments: { content: 'nope' },
       },
       ctx,
@@ -121,9 +121,9 @@ describe('CallMcpToolExecutor', () => {
 
     const result = await executor.execute(
       {
-        serverName: 'cat-cafe-memory',
-        toolName: 'cat_cafe_list_session_chain',
-        arguments: { threadId: 'thread-1', catId: 'antig-opus' },
+        serverName: 'agent-studio-memory',
+        toolName: 'agent_studio_list_session_chain',
+        arguments: { threadId: 'thread-1', agentId: 'antig-opus' },
       },
       ctx,
     );
@@ -134,10 +134,10 @@ describe('CallMcpToolExecutor', () => {
 
   test('buildMcpEnvForTest falls back to API_SERVER_PORT before PORT', () => {
     const env = buildMcpEnvForTest({ API_SERVER_PORT: '3012', PORT: '3011' });
-    assert.equal(env.CAT_CAFE_API_URL, 'http://127.0.0.1:3012');
+    assert.equal(env.AGENT_STUDIO_API_URL, 'http://127.0.0.1:3012');
 
-    const explicit = buildMcpEnvForTest({ CAT_CAFE_API_URL: 'http://127.0.0.1:4999', API_SERVER_PORT: '3012' });
-    assert.equal(explicit.CAT_CAFE_API_URL, 'http://127.0.0.1:4999');
+    const explicit = buildMcpEnvForTest({ AGENT_STUDIO_API_URL: 'http://127.0.0.1:4999', API_SERVER_PORT: '3012' });
+    assert.equal(explicit.AGENT_STUDIO_API_URL, 'http://127.0.0.1:4999');
   });
 
   test('resolveMcpEntrypointForTest resolves from invocation workspace cwd when runtime root is unset', () => {
@@ -153,7 +153,7 @@ describe('CallMcpToolExecutor', () => {
       fs.writeFileSync(path.join(mcpDistDir, 'memory.js'), '');
 
       process.chdir(processRoot);
-      const resolved = resolveMcpEntrypointForTest('cat-cafe-memory', apiDir, {});
+      const resolved = resolveMcpEntrypointForTest('agent-studio-memory', apiDir, {});
 
       assert.deepEqual(resolved, {
         entrypoint: path.join(mcpDistDir, 'memory.js'),
@@ -177,8 +177,8 @@ describe('CallMcpToolExecutor', () => {
 
       fs.writeFileSync(path.join(externalRoot, 'pnpm-workspace.yaml'), 'packages:\\n  - packages/*\\n');
 
-      const resolved = resolveMcpEntrypointForTest('cat-cafe-memory', externalRoot, {
-        CAT_CAFE_RUNTIME_ROOT: runtimeRoot,
+      const resolved = resolveMcpEntrypointForTest('agent-studio-memory', externalRoot, {
+        AGENT_STUDIO_RUNTIME_ROOT: runtimeRoot,
       });
 
       assert.deepEqual(resolved, {

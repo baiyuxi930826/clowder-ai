@@ -7,20 +7,20 @@
  * - SessionChainStore (session records)
  * - SessionSealer (lifecycle transitions)
  * - shouldSeal() (threshold detection)
- * - getSealConfig() (per-cat configuration)
+ * - getSealConfig() (per-agent configuration)
  *
- * Note: invoke-single-cat integration is tested here at the logic level,
+ * Note: invoke-single-agent integration is tested here at the logic level,
  * not by running the full generator (which requires mocking AgentService).
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 describe('Seal trigger integration', () => {
   async function loadModules() {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { SessionSealer } = await import('../dist/domains/cats/services/session/SessionSealer.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { SessionSealer } = await import('../dist/domains/agents/services/session/SessionSealer.js');
     // F33 Phase 2: seal-thresholds.ts merged into session-strategy.ts
     const { shouldSeal, getSealConfig } = await import('../dist/config/session-strategy.js');
     return { SessionChainStore, SessionSealer, shouldSeal, getSealConfig };
@@ -29,7 +29,7 @@ describe('Seal trigger integration', () => {
   const BASE_INPUT = {
     cliSessionId: 'cli-sess-1',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     userId: 'user-1',
   };
 
@@ -98,7 +98,7 @@ describe('Seal trigger integration', () => {
       const sealer = new SessionSealer(store);
       const config = getSealConfig('codex');
 
-      const s0 = store.create({ ...BASE_INPUT, catId: 'codex' });
+      const s0 = store.create({ ...BASE_INPUT, agentId: 'codex' });
 
       const health = {
         usedTokens: 108_800,
@@ -120,7 +120,7 @@ describe('Seal trigger integration', () => {
       const sealer = new SessionSealer(store);
       const config = getSealConfig('gemini');
 
-      const s0 = store.create({ ...BASE_INPUT, catId: 'gemini' });
+      const s0 = store.create({ ...BASE_INPUT, agentId: 'gemini' });
 
       const health = {
         usedTokens: 650_000,

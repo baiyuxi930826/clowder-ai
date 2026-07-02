@@ -3,13 +3,13 @@
 /**
  * F174 D2b-2 — global callback-auth health store.
  *
- * Single source of truth for the per-cat status dot. Mounted once at app
+ * Single source of truth for the per-agent status dot. Mounted once at app
  * level via `useCallbackAuthSnapshotProvider()` so ThreadItem participants,
- * Hub roster, and any other CatAvatar callsite can read per-cat status with
+ * Hub roster, and any other AgentAvatar callsite can read per-agent status with
  * a tiny zustand selector — no per-callsite polling.
  *
  * 砚砚 P1 #1403: D2b-2 must be daily-visible (not buried inside D2b-3
- * dashboard). The store + selector pattern lets every CatAvatar that
+ * dashboard). The store + selector pattern lets every AgentAvatar that
  * matters become a passive consumer of one shared snapshot.
  */
 
@@ -18,8 +18,8 @@ import { create } from 'zustand';
 import {
   type CallbackAuthHealth,
   type CallbackAuthSnapshot,
-  type CatCallbackAuthStatus,
-  deriveByCat,
+  type AgentCallbackAuthStatus,
+  deriveByAgent,
   useCallbackAuthSnapshot,
 } from '@/hooks/useCallbackAuthSnapshot';
 import { apiFetch } from '@/utils/api-client';
@@ -42,10 +42,10 @@ interface CallbackAuthState {
   /** Cloud Codex P2 #1403 (round 6): keep the raw snapshot so HubCallbackAuthPanel
    *  can render every field (recentSamples, legacyFallbackHits, etc.) WITHOUT
    *  spawning its own polling instance. Single source of truth for the panel's
-   *  byCat list AND CallbackAuthCatAvatar dot status — eliminates split-snapshot
+   *  byAgent list AND CallbackAuthAgentAvatar dot status — eliminates split-snapshot
    *  staleness between roster row and avatar. */
   snapshot: CallbackAuthSnapshot | null;
-  byCatStatus: Record<string, CatCallbackAuthStatus>;
+  byAgentStatus: Record<string, AgentCallbackAuthStatus>;
   aggregate: CallbackAuthAggregate;
   /** false when snapshot fetch fails (non-owner / network) — selectors then return undefined / null defaults. */
   isAvailable: boolean;
@@ -106,7 +106,7 @@ export function buildAggregate(snapshot: CallbackAuthSnapshot): CallbackAuthAggr
 
 export const useCallbackAuthStore = create<CallbackAuthState>((set, get) => ({
   snapshot: null,
-  byCatStatus: {},
+  byAgentStatus: {},
   aggregate: EMPTY_AGGREGATE,
   isAvailable: false,
   lastError: null,
@@ -145,7 +145,7 @@ export const useCallbackAuthStore = create<CallbackAuthState>((set, get) => ({
 
     set({
       snapshot,
-      byCatStatus: deriveByCat(snapshot),
+      byAgentStatus: deriveByAgent(snapshot),
       aggregate,
       isAvailable: true,
       lastError: null,
@@ -154,7 +154,7 @@ export const useCallbackAuthStore = create<CallbackAuthState>((set, get) => ({
   },
   markViewed: async () => {
     try {
-      // F174 D2b-1 alpha #6 fix: co-creator reported "小红点点进去看板没消除".
+      // F174 D2b-1 alpha #6 fix: owner reported "小红点点进去看板没消除".
       //
       // Original Cloud P2 round 1 design: pass viewedUpTo = snapshot's
       // server-side "as of" timestamp to avoid ack'ing failures user hasn't
@@ -172,7 +172,7 @@ export const useCallbackAuthStore = create<CallbackAuthState>((set, get) => ({
       // get auto-ack'd. They show up in next-poll'd snapshot's recentSamples
       // (history preserved) but don't trigger an unread-badge re-appear.
       // For active-failure scenarios, badge will re-populate on next failure
-      // anyway. For idle-cat scenarios (alpha #6 root case), badge cleanly
+      // anyway. For idle-agent scenarios (alpha #6 root case), badge cleanly
       // clears on panel open and stays cleared.
       //
       // Server defaults to Date.now() when no body provided.
@@ -247,9 +247,9 @@ export function CallbackAuthSnapshotMount(props: { enabled?: boolean; pollInterv
   return null;
 }
 
-/** Per-cat selector. Returns undefined when no data (cat had no callback-auth events in 24h). */
-export function useCallbackAuthByCat(catId: string | null | undefined): CatCallbackAuthStatus | undefined {
-  return useCallbackAuthStore((s) => (catId ? s.byCatStatus[catId] : undefined));
+/** Per-agent selector. Returns undefined when no data (agent had no callback-auth events in 24h). */
+export function useCallbackAuthByAgent(agentId: string | null | undefined): AgentCallbackAuthStatus | undefined {
+  return useCallbackAuthStore((s) => (agentId ? s.byAgentStatus[agentId] : undefined));
 }
 
 /** Aggregate selector for hover popover content. */

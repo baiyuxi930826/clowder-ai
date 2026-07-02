@@ -78,7 +78,7 @@ interface InvocationRecord {
   threadId: string;
   userId: string;
   userMessageId: string | null;   // 关联的用户消息 ID（null = 消息尚未写入，需补偿）
-  targetCats: CatId[];           // 路由目标
+  targetAgents: AgentId[];           // 路由目标
   intent: 'execute' | 'ideate';  // 执行意图
   status: InvocationStatus;
   idempotencyKey: string;         // 幂等 key（客户端提供或后端自动生成，始终有值）
@@ -168,7 +168,7 @@ POST /api/invocations/:id/retry
 
 ### 存储
 
-- Redis: `cat-cafe:invocation:{id}` Hash，TTL 7 天
+- Redis: `agent-studio:invocation:{id}` Hash，TTL 7 天
 - 内存 fallback: bounded Map，MAX 500
 
 ### Why
@@ -195,7 +195,7 @@ POST /api/messages 支持可选的 `idempotencyKey` 字段。
 ### 设计
 
 ```
-Redis key: cat-cafe:idemp:{threadId}:{userId}:{clientKey}
+Redis key: agent-studio:idemp:{threadId}:{userId}:{clientKey}
 Value: invocationId (D1 的 InvocationRecord ID)
 TTL: 300 秒 (5 分钟)
 ```
@@ -206,9 +206,9 @@ TTL: 300 秒 (5 分钟)
 2. 后端生成 `invocationId`，执行 **单个 Lua 脚本** 完成以下操作：
 
 ```lua
--- KEYS[1] = cat-cafe:idemp:{threadId}:{userId}:{clientKey}
--- KEYS[2] = cat-cafe:invocation:{invocationId}
--- ARGV = invocationId, threadId, userId, targetCats, intent, idempotencyKey, now
+-- KEYS[1] = agent-studio:idemp:{threadId}:{userId}:{clientKey}
+-- KEYS[2] = agent-studio:invocation:{invocationId}
+-- ARGV = invocationId, threadId, userId, targetAgents, intent, idempotencyKey, now
 local existing = redis.call('GET', KEYS[1])
 if existing then
   return {'duplicate', existing}
@@ -216,7 +216,7 @@ end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', 300)
 redis.call('HSET', KEYS[2],
   'id', ARGV[1], 'threadId', ARGV[2], 'userId', ARGV[3],
-  'targetCats', ARGV[4], 'intent', ARGV[5],
+  'targetAgents', ARGV[4], 'intent', ARGV[5],
   'idempotencyKey', ARGV[6], 'status', 'queued',
   'userMessageId', '', 'createdAt', ARGV[7], 'updatedAt', ARGV[7])
 redis.call('EXPIRE', KEYS[2], 604800)  -- 7 天 TTL
@@ -247,7 +247,7 @@ const sendMessageSchema = z.object({
 理由：
 - 整个数据模型是 thread-scoped，幂等 key 应保持一致
 - 不同 thread 中的相同 key 不冲突（理论上不可能，UUID 碰撞概率极低，但语义上正确）
-- 与现有 Redis key pattern（`cat-cafe:msg:thread:{threadId}`）一致
+- 与现有 Redis key pattern（`agent-studio:msg:thread:{threadId}`）一致
 
 ### 向后兼容 + 内部强制保证
 
@@ -389,7 +389,7 @@ POST /api/threads/:id/branch
 
 1. 获取 `fromMessageId` 之前（含）的所有消息
 2. 创建新 thread：`title = "{原标题} (分支)"`，`participants` 复制自原 thread
-3. 按顺序复制消息到新 thread（生成新 ID，保留原始 content/catId/metadata）
+3. 按顺序复制消息到新 thread（生成新 ID，保留原始 content/agentId/metadata）
 4. 如果有 `editedContent`：最后一条消息用编辑后的内容替换
 5. 新 thread 的 cursor 从零开始（无 cursor = 下次调用发送全部历史）
 6. 前端跳转到新 thread
@@ -422,7 +422,7 @@ POST /api/threads/:id/branch
 
 1. 不如原地编辑直觉 — 需要用户理解"分支"概念
 2. 消息复制增加存储 — 可接受（Redis 7 天 TTL 自然清理）
-3. 分支后的新 thread 没有 cat session resume — 是 feature（从干净状态开始）
+3. 分支后的新 thread 没有 agent session resume — 是 feature（从干净状态开始）
 
 ---
 
@@ -508,11 +508,11 @@ interface StoredMessage {
   id: string;
   threadId: string;
   userId: string;
-  catId: CatId | null;
+  agentId: AgentId | null;
   content: string;
   contentBlocks?: readonly MessageContent[];
   metadata?: MessageMetadata;
-  mentions: readonly CatId[];
+  mentions: readonly AgentId[];
   timestamp: number;
   // ---- 新增 ----
   deletedAt?: number;        // 软删除时间戳

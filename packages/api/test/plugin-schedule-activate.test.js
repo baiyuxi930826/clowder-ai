@@ -31,7 +31,7 @@ function makeScheduleResource(overrides = {}) {
 }
 
 function makeCapabilitiesStore() {
-  /** @type {import('@cat-cafe/shared').CapabilitiesConfig | null} */
+  /** @type {import('@agent-studio/shared').CapabilitiesConfig | null} */
   let config = null;
   return {
     get() {
@@ -40,7 +40,7 @@ function makeCapabilitiesStore() {
     async read() {
       return config;
     },
-    async write(/** @type {import('@cat-cafe/shared').CapabilitiesConfig} */ c) {
+    async write(/** @type {import('@agent-studio/shared').CapabilitiesConfig} */ c) {
       config = structuredClone(c);
     },
   };
@@ -194,7 +194,7 @@ describe('PluginResourceActivator — schedule resources', () => {
           id: 'plugin:test-plugin:my-poller',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
         },
       ],
@@ -419,7 +419,7 @@ describe('PluginResourceActivator — schedule resources', () => {
           id: 'plugin:test-plugin:old-poller',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
         },
       ],
@@ -527,7 +527,7 @@ describe('PluginResourceActivator — schedule resources', () => {
           id: 'plugin:test-plugin:my-poller',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
         },
       ],
@@ -677,7 +677,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
     registry.register(makeStubFactory('test.poller'));
     const taskRunner = makeTaskRunner();
 
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     const capabilities = {
       version: 1,
       capabilities: [
@@ -685,7 +685,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
           id: 'plugin:test-plugin:my-poller',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           scheduleTaskId: 'schedule:test-plugin:my-poller',
         },
@@ -721,7 +721,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
     registry.register(makeStubFactory('test.poller'));
     const taskRunner = makeTaskRunner();
 
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     const capabilities = {
       version: 1,
       capabilities: [
@@ -729,7 +729,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
           id: 'plugin:test-plugin:my-poller',
           type: 'schedule',
           enabled: false, // disabled
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           scheduleTaskId: 'schedule:test-plugin:my-poller',
         },
@@ -758,7 +758,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
     const taskRunner = makeTaskRunner();
     const warnings = [];
 
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     const capabilities = {
       version: 1,
       capabilities: [
@@ -766,7 +766,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
           id: 'plugin:test-plugin:my-poller',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           scheduleTaskId: 'schedule:test-plugin:my-poller',
         },
@@ -820,7 +820,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
     const taskRunner = makeTaskRunner();
     const warnings = [];
 
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     const capabilities = {
       version: 1,
       capabilities: [
@@ -828,7 +828,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
           id: 'plugin:test-plugin:my-poller',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'test-plugin',
           scheduleTaskId: 'schedule:test-plugin:my-poller',
         },
@@ -865,7 +865,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
     const taskRunner = makeTaskRunner();
     const warnings = [];
 
-    /** @type {import('@cat-cafe/shared').CapabilitiesConfig} */
+    /** @type {import('@agent-studio/shared').CapabilitiesConfig} */
     const capabilities = {
       version: 1,
       capabilities: [
@@ -873,7 +873,7 @@ describe('rehydrateEnabledPluginSchedules', () => {
           id: 'plugin:other-plugin:review-feedback',
           type: 'schedule',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'other-plugin',
           scheduleTaskId: 'schedule:other-plugin:review-feedback',
         },

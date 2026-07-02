@@ -23,7 +23,7 @@ describe('F235: CommunityIssueDraft types', () => {
       sourceId: 'fi_abc123',
       title: 'Permission prompts too frequent',
       bodyMarkdown: '## Problem\nUser cancelled 4 times in 60s.',
-      targetRepo: 'clowder-ai/cat-cafe',
+      targetRepo: 'clowder-ai/agent-studio',
       labels: ['bug', 'user-reported'],
       threadId: 'thread_xyz',
       userId: 'usr_test',
@@ -48,7 +48,7 @@ describe('F235: CommunityIssueDraft types', () => {
       assert.equal(draft.sourceId, 'fi_abc123');
       assert.equal(draft.title, 'Permission prompts too frequent');
       assert.equal(draft.bodyMarkdown, '## Problem\nUser cancelled 4 times in 60s.');
-      assert.equal(draft.targetRepo, 'clowder-ai/cat-cafe');
+      assert.equal(draft.targetRepo, 'clowder-ai/agent-studio');
       assert.deepEqual(draft.labels, ['bug', 'user-reported']);
       assert.equal(draft.threadId, 'thread_xyz');
       assert.equal(draft.userId, 'usr_test');

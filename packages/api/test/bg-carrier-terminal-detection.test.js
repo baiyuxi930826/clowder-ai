@@ -22,7 +22,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ClaudeBgCarrierService } from '../dist/domains/cats/services/agents/providers/ClaudeBgCarrierService.js';
+import { ClaudeBgCarrierService } from '../dist/domains/agents/services/agents/providers/ClaudeBgCarrierService.js';
 import { fakeL0Compiler } from './helpers/fake-l0-compiler.js';
 
 function buildFakeSpawn({ stdout = '', exitCode = 0 }) {
@@ -67,7 +67,7 @@ function seedJob(jobsDir, shortId, { state, detail, needs, output, transcriptLin
 }
 
 test('Bug #2: invoke() terminates via transcript turn_duration even when state.json stuck at working', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-term-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-term-test-'));
   const shortId = 'aaaa1111';
   // state.json PERMANENTLY stuck at working — daemon never writes done
   // (reproduces the real `77df0627` evidence). Transcript HAS the turn
@@ -102,7 +102,7 @@ test('Bug #2: invoke() terminates via transcript turn_duration even when state.j
 });
 
 test('Bug #2: invoke() treats state=failed as terminal error', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-term-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-term-test-'));
   const shortId = 'bbbb2222';
   seedJob(tmpJobsDir, shortId, { state: 'failed', detail: 'exit 1 before init — bad MCP config' });
 
@@ -126,7 +126,7 @@ test('Bug #2: invoke() treats state=failed as terminal error', async () => {
 });
 
 test('Bug #2: invoke() treats state=blocked as terminal (surfaces needs)', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-term-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-term-test-'));
   const shortId = 'cccc3333';
   seedJob(tmpJobsDir, shortId, {
     state: 'blocked',
@@ -154,7 +154,7 @@ test('Bug #2: invoke() treats state=blocked as terminal (surfaces needs)', async
 });
 
 test('Bug #2: invoke() treats state=stopped as terminal', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-term-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-term-test-'));
   const shortId = 'dddd4444';
   seedJob(tmpJobsDir, shortId, { state: 'stopped', detail: 'stopped' });
 

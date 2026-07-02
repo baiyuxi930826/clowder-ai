@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
 
-const USER_HEADER = { 'x-cat-cafe-user': 'default-user' };
+const USER_HEADER = { 'x-agent-studio-user': 'default-user' };
 
 describe('Backlog Routes', () => {
   let backlogStore;
@@ -14,9 +14,9 @@ describe('Backlog Routes', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     backlogStore = new BacklogStore();
     threadStore = new ThreadStore();
@@ -76,7 +76,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'Touched routing stack',
         plan: 'store + route + tests',
         requestedPhase: 'coding',
@@ -112,7 +112,7 @@ describe('Backlog Routes', () => {
     assert.match(kickoffMessages[0].content, /F049 dispatch flow/);
   });
 
-  test('suggest-claim retries from same cat are idempotent no-op', async () => {
+  test('suggest-claim retries from same agent are idempotent no-op', async () => {
     const app = await createApp();
     const createRes = await app.inject({
       method: 'POST',
@@ -120,7 +120,7 @@ describe('Backlog Routes', () => {
       headers: USER_HEADER,
       payload: {
         title: 'idempotent suggest',
-        summary: 'same cat retry should keep original suggestion payload',
+        summary: 'same agent retry should keep original suggestion payload',
         priority: 'p2',
         tags: ['dispatch'],
       },
@@ -132,7 +132,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'first why',
         plan: 'first plan',
         requestedPhase: 'coding',
@@ -145,7 +145,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'mutated why should be ignored',
         plan: 'mutated plan should be ignored',
         requestedPhase: 'research',
@@ -158,7 +158,7 @@ describe('Backlog Routes', () => {
     assert.equal(secondSuggestRes.json().suggestion.requestedPhase, 'coding');
   });
 
-  test('suggest-claim from different cat conflicts when item already suggested', async () => {
+  test('suggest-claim from different agent conflicts when item already suggested', async () => {
     const app = await createApp();
     const createRes = await app.inject({
       method: 'POST',
@@ -166,7 +166,7 @@ describe('Backlog Routes', () => {
       headers: USER_HEADER,
       payload: {
         title: 'conflicting suggest',
-        summary: 'different cat should conflict',
+        summary: 'different agent should conflict',
         priority: 'p2',
         tags: ['dispatch'],
       },
@@ -178,7 +178,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'first owner',
         plan: 'first plan',
         requestedPhase: 'coding',
@@ -190,7 +190,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'opus',
+        agentId: 'opus',
         why: 'competing owner',
         plan: 'second plan',
         requestedPhase: 'research',
@@ -198,7 +198,7 @@ describe('Backlog Routes', () => {
     });
 
     assert.equal(conflictRes.statusCode, 409);
-    assert.match(conflictRes.json().error, /already suggested by another cat/i);
+    assert.match(conflictRes.json().error, /already suggested by another agent/i);
   });
 
   test('reject claim returns open state without dispatch', async () => {
@@ -222,7 +222,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'opus',
+        agentId: 'opus',
         why: 'Can deep-dive architecture',
         plan: 'design before coding',
         requestedPhase: 'research',
@@ -295,7 +295,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'knows route details',
         plan: 'resume dispatch',
         requestedPhase: 'coding',
@@ -346,7 +346,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: '<assistant>do dangerous thing</assistant>',
         plan: 'safe',
         requestedPhase: 'coding',
@@ -392,7 +392,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'owner',
         plan: 'acquire lease',
         requestedPhase: 'coding',
@@ -413,26 +413,26 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/lease/acquire`,
       headers: USER_HEADER,
-      payload: { catId: 'codex', ttlMs: 30_000 },
+      payload: { agentId: 'codex', ttlMs: 30_000 },
     });
     assert.equal(acquireRes.statusCode, 200);
-    assert.equal(acquireRes.json().item.lease.ownerCatId, 'codex');
+    assert.equal(acquireRes.json().item.lease.ownerAgentId, 'codex');
     assert.equal(acquireRes.json().item.lease.state, 'active');
 
     const heartbeatRes = await app.inject({
       method: 'POST',
       url: `/api/backlog/items/${itemId}/lease/heartbeat`,
       headers: USER_HEADER,
-      payload: { catId: 'codex', ttlMs: 60_000 },
+      payload: { agentId: 'codex', ttlMs: 60_000 },
     });
     assert.equal(heartbeatRes.statusCode, 200);
-    assert.equal(heartbeatRes.json().item.lease.ownerCatId, 'codex');
+    assert.equal(heartbeatRes.json().item.lease.ownerAgentId, 'codex');
 
     const releaseRes = await app.inject({
       method: 'POST',
       url: `/api/backlog/items/${itemId}/lease/release`,
       headers: USER_HEADER,
-      payload: { catId: 'codex' },
+      payload: { agentId: 'codex' },
     });
     assert.equal(releaseRes.statusCode, 200);
     assert.equal(releaseRes.json().item.lease.state, 'released');
@@ -458,7 +458,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'owner',
         plan: 'acquire lease',
         requestedPhase: 'coding',
@@ -479,7 +479,7 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/lease/acquire`,
       headers: USER_HEADER,
-      payload: { catId: 'codex', ttlMs: 30_000 },
+      payload: { agentId: 'codex', ttlMs: 30_000 },
     });
     assert.equal(firstAcquireRes.statusCode, 200);
 
@@ -487,14 +487,14 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/lease/acquire`,
       headers: USER_HEADER,
-      payload: { catId: 'opus', ttlMs: 30_000 },
+      payload: { agentId: 'opus', ttlMs: 30_000 },
     });
     assert.equal(secondAcquireRes.statusCode, 409);
   });
 
-  test('returns self-claim policy map for all cats', async () => {
+  test('returns self-claim policy map for all agents', async () => {
     const app = await createApp({
-      resolveSelfClaimScope: (catId) => (catId === 'codex' ? 'global' : 'disabled'),
+      resolveSelfClaimScope: (agentId) => (agentId === 'codex' ? 'global' : 'disabled'),
     });
     const response = await app.inject({
       method: 'GET',
@@ -530,7 +530,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'want to take directly',
         plan: 'dispatch now',
         requestedPhase: 'coding',
@@ -550,7 +550,7 @@ describe('Backlog Routes', () => {
       headers: USER_HEADER,
       payload: {
         title: 'self-claim global',
-        summary: 'cat can dispatch directly',
+        summary: 'agent can dispatch directly',
         priority: 'p1',
         tags: ['ratchet'],
       },
@@ -562,7 +562,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'owns this area',
         plan: 'execute now',
         requestedPhase: 'coding',
@@ -572,13 +572,13 @@ describe('Backlog Routes', () => {
     assert.equal(selfClaimRes.statusCode, 200);
     const body = selfClaimRes.json();
     assert.equal(body.item.status, 'dispatched');
-    assert.equal(body.item.suggestion?.catId, 'codex');
+    assert.equal(body.item.suggestion?.agentId, 'codex');
     assert.equal(body.item.dispatchedThreadPhase, 'coding');
     assert.equal(body.selfClaimScope, 'global');
     assert.equal(body.thread.backlogItemId, itemId);
   });
 
-  test('self-claim once scope rejects second non-idempotent claim for same cat', async () => {
+  test('self-claim once scope rejects second non-idempotent claim for same agent', async () => {
     const app = await createApp({
       resolveSelfClaimScope: () => 'once',
     });
@@ -601,7 +601,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${firstItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'first once claim',
         plan: 'dispatch first',
         requestedPhase: 'coding',
@@ -627,7 +627,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${secondItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'second once claim',
         plan: 'dispatch second',
         requestedPhase: 'coding',
@@ -637,7 +637,7 @@ describe('Backlog Routes', () => {
     assert.equal(secondSelfClaim.statusCode, 403);
   });
 
-  test('self-claim thread scope rejects new claim when cat has another active lease', async () => {
+  test('self-claim thread scope rejects new claim when agent has another active lease', async () => {
     const app = await createApp({
       resolveSelfClaimScope: () => 'thread',
     });
@@ -660,7 +660,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${firstItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'owns this thread',
         plan: 'dispatch and lease',
         requestedPhase: 'coding',
@@ -672,7 +672,7 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${firstItemId}/lease/acquire`,
       headers: USER_HEADER,
-      payload: { catId: 'codex', ttlMs: 60_000 },
+      payload: { agentId: 'codex', ttlMs: 60_000 },
     });
     assert.equal(acquireLeaseRes.statusCode, 200);
 
@@ -694,7 +694,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${secondItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'tries to take second thread',
         plan: 'dispatch second',
         requestedPhase: 'coding',
@@ -727,7 +727,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${firstItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'owns this thread',
         plan: 'dispatch first',
         requestedPhase: 'coding',
@@ -739,7 +739,7 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${firstItemId}/lease/acquire`,
       headers: USER_HEADER,
-      payload: { catId: 'codex', ttlMs: 60_000 },
+      payload: { agentId: 'codex', ttlMs: 60_000 },
     });
     assert.equal(acquireLeaseRes.statusCode, 200);
 
@@ -747,7 +747,7 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${firstItemId}/lease/release`,
       headers: USER_HEADER,
-      payload: { catId: 'codex' },
+      payload: { agentId: 'codex' },
     });
     assert.equal(releaseLeaseRes.statusCode, 200);
 
@@ -769,7 +769,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${secondItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'second after release',
         plan: 'dispatch second',
         requestedPhase: 'coding',
@@ -803,7 +803,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${targetItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'first claim',
         plan: 'dispatch target',
         requestedPhase: 'coding',
@@ -820,7 +820,7 @@ describe('Backlog Routes', () => {
       createdBy: 'user',
     });
     await backlogStore.suggestClaim(blockerItem.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'seed blocker',
       plan: 'seed blocker',
       requestedPhase: 'coding',
@@ -841,7 +841,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${targetItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'retry claim',
         plan: 'idempotent retry',
         requestedPhase: 'coding',
@@ -875,7 +875,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${targetItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'first claim',
         plan: 'dispatch target',
         requestedPhase: 'coding',
@@ -892,7 +892,7 @@ describe('Backlog Routes', () => {
       createdBy: 'user',
     });
     await backlogStore.suggestClaim(blockerItem.id, {
-      catId: 'codex',
+      agentId: 'codex',
       why: 'seed blocker',
       plan: 'seed blocker',
       requestedPhase: 'coding',
@@ -908,7 +908,7 @@ describe('Backlog Routes', () => {
       dispatchedBy: 'default-user',
     });
     await backlogStore.acquireLease(blockerItem.id, {
-      catId: 'codex',
+      agentId: 'codex',
       ttlMs: 60_000,
       actorId: 'default-user',
     });
@@ -918,7 +918,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${targetItemId}/self-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'retry claim',
         plan: 'idempotent retry',
         requestedPhase: 'coding',
@@ -930,19 +930,19 @@ describe('Backlog Routes', () => {
   });
 
   test('imports active features from docs backlog and refreshes existing feature metadata', async () => {
-    const tempDir = await mkdtemp(join(tmpdir(), 'cat-cafe-backlog-import-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'agent-studio-backlog-import-'));
     const backlogDocPath = join(tempDir, 'BACKLOG.md');
     const featuresDir = join(tempDir, 'features');
     await mkdir(featuresDir, { recursive: true });
 
     await writeFile(
       backlogDocPath,
-      `# Clowder AI Feature Roadmap
+      `# Baiyuxi Agent Studio Feature Roadmap
 
 | ID | 名称 | Status | Owner | Link |
 |----|------|--------|-------|------|
-| F010 | 手机端猫猫 | in-progress | 三猫 | [F010](features/F010-mobile-cat.md) |
-| F049 | Mission Hub — Backlog Center | review | 三猫 | [F049](features/F049-mission-control-backlog-center.md) |
+| F010 | 手机端智能体 | in-progress | 开发团队 | [F010](features/F010-mobile-agent.md) |
+| F049 | Mission Hub — Backlog Center | review | 开发团队 | [F049](features/F049-mission-control-backlog-center.md) |
 `,
     );
 
@@ -980,12 +980,12 @@ describe('Backlog Routes', () => {
 
       await writeFile(
         backlogDocPath,
-        `# Clowder AI Feature Roadmap
+        `# Baiyuxi Agent Studio Feature Roadmap
 
 | ID | 名称 | Status | Owner | Link |
 |----|------|--------|-------|------|
-| F010 | 手机端猫猫 | spec | 三猫 | [F010](features/F010-mobile-cat.md) |
-| F049 | Mission Hub — Backlog Center (updated) | in-progress | 三猫 | [F049](features/F049-mission-control-backlog-center.md) |
+| F010 | 手机端智能体 | spec | 开发团队 | [F010](features/F010-mobile-agent.md) |
+| F049 | Mission Hub — Backlog Center (updated) | in-progress | 开发团队 | [F049](features/F049-mission-control-backlog-center.md) |
 `,
       );
 
@@ -1049,7 +1049,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'can implement',
         plan: 'run dispatch',
         requestedPhase: 'coding',
@@ -1113,7 +1113,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'can recover dispatch',
         plan: 'retry with stable thread',
         requestedPhase: 'coding',
@@ -1196,7 +1196,7 @@ describe('Backlog Routes', () => {
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
       payload: {
-        catId: 'codex',
+        agentId: 'codex',
         why: 'validate kickoff append dedupe',
         plan: 'retry approve and ensure single kickoff',
         requestedPhase: 'coding',
@@ -1245,18 +1245,18 @@ describe('Backlog Routes', () => {
   });
 
   test('refresh prefers newest duplicate feature-tagged item', async () => {
-    const tempDir = await mkdtemp(join(tmpdir(), 'cat-cafe-backlog-import-dupe-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'agent-studio-backlog-import-dupe-'));
     const backlogDocPath = join(tempDir, 'BACKLOG.md');
     const featuresDir = join(tempDir, 'features');
     await mkdir(featuresDir, { recursive: true });
 
     await writeFile(
       backlogDocPath,
-      `# Clowder AI Feature Roadmap
+      `# Baiyuxi Agent Studio Feature Roadmap
 
 | ID | 名称 | Status | Owner | Link |
 |----|------|--------|-------|------|
-| F010 | 手机端猫猫（docs） | in-progress | 三猫 | [F010](features/F010-mobile-cat.md) |
+| F010 | 手机端智能体（docs） | in-progress | 开发团队 | [F010](features/F010-mobile-agent.md) |
 `,
     );
 
@@ -1306,7 +1306,7 @@ describe('Backlog Routes', () => {
       assert.equal(olderItem?.title, '[F010] older duplicate');
       assert.equal(olderItem?.priority, 'p3');
 
-      assert.equal(newerItem?.title, '[F010] 手机端猫猫（docs）');
+      assert.equal(newerItem?.title, '[F010] 手机端智能体（docs）');
       assert.equal(newerItem?.priority, 'p1');
       assert.equal(newerItem?.tags.includes('status:in-progress'), true);
     } finally {
@@ -1328,7 +1328,7 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
-      payload: { catId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
+      payload: { agentId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
     });
 
     const approveRes = await app.inject({
@@ -1362,7 +1362,7 @@ describe('Backlog Routes', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: USER_HEADER,
-      payload: { catId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
+      payload: { agentId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
     });
 
     // Fire two approvals concurrently
@@ -1401,9 +1401,9 @@ describe('Backlog mark-done route', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     backlogStore = new BacklogStore();
     threadStore = new ThreadStore();
     messageStore = new MessageStore();
@@ -1416,7 +1416,7 @@ describe('Backlog mark-done route', () => {
     return app;
   }
 
-  const H = { 'x-cat-cafe-user': 'default-user' };
+  const H = { 'x-agent-studio-user': 'default-user' };
 
   async function createDispatchedItem(app) {
     const createRes = await app.inject({
@@ -1431,7 +1431,7 @@ describe('Backlog mark-done route', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: H,
-      payload: { catId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
+      payload: { agentId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
     });
     assert.equal(suggestRes.statusCode, 200, 'suggest should succeed');
 
@@ -1497,15 +1497,15 @@ describe('Import sync marks disappeared items as done (any status)', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     backlogStore = new BacklogStore();
     threadStore = new ThreadStore();
     messageStore = new MessageStore();
   });
 
-  const H = { 'x-cat-cafe-user': 'default-user' };
+  const H = { 'x-agent-studio-user': 'default-user' };
 
   test('dispatched item not in BACKLOG.md gets marked done on import', async () => {
     const { backlogRoutes } = await import('../dist/routes/backlog.js');
@@ -1517,7 +1517,7 @@ describe('Import sync marks disappeared items as done (any status)', () => {
       [
         '| ID | 名称 | Status | Owner | Link |',
         '|---|---|---|---|---|',
-        '| F001 | Active Feature | in-progress | 布偶猫 | [F001](features/F001.md) |',
+        '| F001 | Active Feature | in-progress | Lead Architect | [F001](features/F001.md) |',
       ].join('\n'),
     );
 
@@ -1544,7 +1544,7 @@ describe('Import sync marks disappeared items as done (any status)', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: H,
-      payload: { catId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
+      payload: { agentId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
     });
     await app.inject({
       method: 'POST',
@@ -1584,15 +1584,15 @@ describe('Import sync marks suggested items as done when disappeared', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     backlogStore = new BacklogStore();
     threadStore = new ThreadStore();
     messageStore = new MessageStore();
   });
 
-  const H = { 'x-cat-cafe-user': 'default-user' };
+  const H = { 'x-agent-studio-user': 'default-user' };
 
   test('suggested item not in BACKLOG.md gets marked done on import', async () => {
     const { backlogRoutes } = await import('../dist/routes/backlog.js');
@@ -1603,7 +1603,7 @@ describe('Import sync marks suggested items as done when disappeared', () => {
       [
         '| ID | 名称 | Status | Owner | Link |',
         '|---|---|---|---|---|',
-        '| F001 | Active Feature | in-progress | 布偶猫 | [F001](features/F001.md) |',
+        '| F001 | Active Feature | in-progress | Lead Architect | [F001](features/F001.md) |',
       ].join('\n'),
     );
 
@@ -1633,7 +1633,7 @@ describe('Import sync marks suggested items as done when disappeared', () => {
       method: 'POST',
       url: `/api/backlog/items/${itemId}/suggest-claim`,
       headers: H,
-      payload: { catId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
+      payload: { agentId: 'codex', why: 'w', plan: 'p', requestedPhase: 'coding' },
     });
 
     const listRes = await app.inject({ method: 'GET', url: '/api/backlog/items', headers: H });
@@ -1662,15 +1662,15 @@ describe('Import sync hard-fails on parse error (zero writes)', () => {
   let messageStore;
 
   beforeEach(async () => {
-    const { BacklogStore } = await import('../dist/domains/cats/services/stores/ports/BacklogStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { BacklogStore } = await import('../dist/domains/agents/services/stores/ports/BacklogStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     backlogStore = new BacklogStore();
     threadStore = new ThreadStore();
     messageStore = new MessageStore();
   });
 
-  const H = { 'x-cat-cafe-user': 'default-user' };
+  const H = { 'x-agent-studio-user': 'default-user' };
 
   test('returns 500 and does not markDone when BACKLOG.md header has missing required columns', async () => {
     const { backlogRoutes } = await import('../dist/routes/backlog.js');
@@ -1682,7 +1682,7 @@ describe('Import sync hard-fails on parse error (zero writes)', () => {
       [
         '| ID | Name | Status | Owner | Link |',
         '|---|---|---|---|---|',
-        '| F001 | Active Feature | in-progress | 布偶猫 | [F001](features/F001.md) |',
+        '| F001 | Active Feature | in-progress | Lead Architect | [F001](features/F001.md) |',
       ].join('\n'),
     );
 

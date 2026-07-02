@@ -16,22 +16,22 @@ describe('propose-session-handoff route (F225 ②a)', () => {
   let callbacksRoutes;
 
   beforeEach(async () => {
-    ({ InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'));
-    ({ MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js'));
+    ({ InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'));
+    ({ MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js'));
     ({ InMemorySessionHandoffProposalStore } = await import(
-      '../dist/domains/cats/services/stores/ports/SessionHandoffProposalStore.js'
+      '../dist/domains/agents/services/stores/ports/SessionHandoffProposalStore.js'
     ));
     ({ callbacksRoutes } = await import('../dist/routes/index.js'));
   });
 
-  const ACTIVE = { id: 'sess_active', status: 'active', catId: 'opus', threadId: 'thread_1', userId: 'user_1' };
+  const ACTIVE = { id: 'sess_active', status: 'active', agentId: 'opus', threadId: 'thread_1', userId: 'user_1' };
 
   async function buildCtx({ messageStoreOverride, sessionChainStoreOverride, handoffStoreOverride } = {}) {
     const registry = new InvocationRegistry();
     const messageStore = messageStoreOverride ?? new MessageStore();
     const handoffStore = handoffStoreOverride ?? new InMemorySessionHandoffProposalStore();
     const sessionChainStore = sessionChainStoreOverride ?? {
-      getActive: async (catId, threadId) => (catId === ACTIVE.catId && threadId === ACTIVE.threadId ? ACTIVE : null),
+      getActive: async (agentId, threadId) => (agentId === ACTIVE.agentId && threadId === ACTIVE.threadId ? ACTIVE : null),
     };
     const socketEvents = [];
     const socketManager = {
@@ -59,8 +59,8 @@ describe('propose-session-handoff route (F225 ②a)', () => {
       reflectionService: { reflect() {} },
     });
 
-    async function propose({ userId = 'user_1', catId = 'opus', threadId = 'thread_1', body } = {}) {
-      const { invocationId, callbackToken } = await registry.create(userId, catId, threadId);
+    async function propose({ userId = 'user_1', agentId = 'opus', threadId = 'thread_1', body } = {}) {
+      const { invocationId, callbackToken } = await registry.create(userId, agentId, threadId);
       return app.inject({
         method: 'POST',
         url: '/api/callbacks/propose-session-handoff',
@@ -98,7 +98,7 @@ describe('propose-session-handoff route (F225 ②a)', () => {
 
   it('no active session → gate rejected (200, not seal, not error)', async () => {
     const ctx = await buildCtx();
-    const res = await ctx.propose({ catId: 'opus', threadId: 'thread_no_active' });
+    const res = await ctx.propose({ agentId: 'opus', threadId: 'thread_no_active' });
     assert.equal(res.statusCode, 200);
     assert.equal(res.json().status, 'rejected');
     assert.equal(res.json().reason, 'no_active_session');
@@ -155,10 +155,10 @@ describe('propose-session-handoff route (F225 ②a)', () => {
     // NOT release, the key points at a never-created proposal and every retry 503s forever (InMemory).
     let calls = 0;
     const flakyChain = {
-      getActive: async (catId, threadId) => {
+      getActive: async (agentId, threadId) => {
         calls += 1;
         if (calls === 1) throw new Error('store blip after reserve, before create');
-        return catId === ACTIVE.catId && threadId === ACTIVE.threadId ? ACTIVE : null;
+        return agentId === ACTIVE.agentId && threadId === ACTIVE.threadId ? ACTIVE : null;
       },
     };
     const ctx = await buildCtx({ sessionChainStoreOverride: flakyChain });

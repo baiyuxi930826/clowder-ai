@@ -2,9 +2,9 @@
  * F192 livefix OQ-17 + AC-E19/E20: Frequency-aware eval domain task specs.
  *
  * Reads all eval-domains/*.yaml at gate time, filters by frequency
- * (daily vs weekly), builds invocation packets via buildEvalCatInvocation(),
+ * (daily vs weekly), builds invocation packets via buildEvalAgentInvocation(),
  * and delivers instructions to each domain's system thread + triggers the
- * assigned eval cat.
+ * assigned eval agent.
  *
  * Daily: 03:00 UTC every day (eval:a2a, eval:memory)
  * Weekly: 03:00 UTC every Sunday (eval:sop)
@@ -13,12 +13,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import type { IThreadStore } from '../../../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IThreadStore } from '../../../domains/agents/services/stores/ports/ThreadStore.js';
 import type { TaskSpec_P1 } from '../../scheduler/types.js';
-import { buildEvalCatInvocation } from '../eval-cat-invocation.js';
+import { buildEvalAgentInvocation } from '../eval-agent-invocation.js';
 import { ensureEvalDomainThreads } from '../hub/eval-hub-thread-ensure.js';
 import { inventoryLegacyTasks, type LegacyScheduledTaskLike } from '../legacy-task-cleanup.js';
-import { getEvalCatOverride } from './eval-domain-override.js';
+import { getEvalAgentOverride } from './eval-domain-override.js';
 import { type EvalDomainRegistryEntry, parseEvalDomainRegistryFile } from './eval-domain-registry.js';
 
 export interface EvalDomainScheduleOpts {
@@ -28,13 +28,13 @@ export interface EvalDomainScheduleOpts {
   defaultUserId?: string;
   /** When provided, gate filters out domains whose legacy tasks are still enabled — prevents double-trigger. */
   listDynamicTasks?: () => LegacyScheduledTaskLike[];
-  /** OQ-20: Redis client for reading evalCat overrides (community users may assign different cats). */
+  /** OQ-20: Redis client for reading evalAgent overrides (community users may assign different agents). */
   redis?: import('ioredis').Redis;
   /**
    * cloud R6 P2 (PR-2): runtime-wired publish-verdict domain set. Bootstrap (index.ts)
    * passes `new Set(Object.keys(verdictGenerators))` here so the scheduled daily/weekly
    * runner gates publish instructions on actual runtime support (no Redis → cw generator
-   * skipped → cw cats see base instructions, NOT 501-bound publish path). Omit/undefined
+   * skipped → cw agents see base instructions, NOT 501-bound publish path). Omit/undefined
    * → legacy default (all known-wireable domains get publish instructions in invocation).
    */
   wiredPublishDomains?: ReadonlySet<EvalDomainRegistryEntry['domainId']>;
@@ -45,13 +45,13 @@ export interface EvalDomainScheduleOpts {
    * publish-verdict tool actually support the current sourceRefs contract?". A stale
    * runtime (e.g. dogfood worktree on an outdated branch) can have the generator in its
    * `verdictGenerators` map yet lack the sourceRefs validation added by later commits.
-   * When that mismatch happens, the eval cat receives the full publish + cross-post
+   * When that mismatch happens, the eval agent receives the full publish + cross-post
    * instructions, hits an infra blocker at publish time, and (per its prompt) cross-posts
    * the blocker into a feature thread — exactly the leak clowder-ai#923 reported.
    *
-   * The probe runs PER DOMAIN, PER CRON FIRE, BEFORE the cat is invoked. If it returns
+   * The probe runs PER DOMAIN, PER CRON FIRE, BEFORE the agent is invoked. If it returns
    * `false` (or throws), the cron writes a "blocked status" message to the domain's own
-   * system thread and skips cat invocation entirely. **Cat is never invoked when probe
+   * system thread and skips agent invocation entirely. **Agent is never invoked when probe
    * fails** → no LLM discretion → no possibility of cross-post leak.
    *
    * Omit/undefined → backward-compat (no skip; existing pass-through behaviour).
@@ -73,7 +73,7 @@ export function createEvalDomainDailySpec(opts: EvalDomainScheduleOpts): TaskSpe
     id: 'eval-domain-daily',
     cron: '0 3 * * *',
     label: '每日 Harness Eval',
-    description: 'Daily harness eval — reads domain registry, triggers eval cat per domain',
+    description: 'Daily harness eval — reads domain registry, triggers eval agent per domain',
     triggerReasonPrefix: 'Daily eval',
   });
 }
@@ -85,7 +85,7 @@ export function createEvalDomainWeeklySpec(opts: EvalDomainScheduleOpts): TaskSp
     id: 'eval-domain-weekly',
     cron: '0 3 * * 0',
     label: '每周 Harness Eval',
-    description: 'Weekly harness eval — reads domain registry, triggers eval cat for weekly domains',
+    description: 'Weekly harness eval — reads domain registry, triggers eval agent for weekly domains',
     triggerReasonPrefix: 'Weekly eval',
   });
 }
@@ -103,7 +103,7 @@ interface EvalDomainSpecConfig extends EvalDomainScheduleOpts {
 
 /**
  * Direction B (clowder-ai#923): build the "publish prereq missing" status message that
- * gets posted to the domain's OWN system thread when the cron skips cat invocation.
+ * gets posted to the domain's OWN system thread when the cron skips agent invocation.
  *
  * The message is intentionally human-readable + has a stable header (`SKIPPED (publish
  * prereq missing)`) so future eval-domain readers / log scrubbers can recognize and
@@ -118,7 +118,7 @@ function buildPublishPrereqSkippedMessage(domain: EvalDomainRegistryEntry): stri
     'export the verdict-publish prerequisites required to run this eval domain end-to-end',
     '(e.g. the `isA2aSourceRefs` validator exported by `publish-verdict/validation.js`).',
     '',
-    'Why this matters: invoking the eval cat without the prerequisites would let it hit',
+    'Why this matters: invoking the eval agent without the prerequisites would let it hit',
     'an infra blocker at publish time, and (per its prompt) cross-post that blocker into',
     'a feature thread — exactly the leak [clowder-ai#923] reported. The fail-closed skip',
     'keeps the failure contained in this eval domain thread.',
@@ -133,7 +133,7 @@ async function evaluatePublishPrereq(
   domainId: EvalDomainRegistryEntry['domainId'],
 ): Promise<boolean> {
   // Fail-closed on throw: a probe that fails to introspect the runtime is treated as
-  // "prereq missing" — better to skip a recoverable eval than to invoke the cat into a
+  // "prereq missing" — better to skip a recoverable eval than to invoke the agent into a
   // potential cross-post leak.
   try {
     return await Promise.resolve(probe(domainId));
@@ -194,8 +194,8 @@ function createEvalDomainSpec(config: EvalDomainSpecConfig): TaskSpec_P1<EvalDom
         }
 
         // Direction B (clowder-ai#923 fix): publish-prereq gate.
-        // Runs BEFORE legacy-gate / override / buildEvalCatInvocation so that a runtime
-        // missing publish-verdict prerequisites never invokes the eval cat. The cat
+        // Runs BEFORE legacy-gate / override / buildEvalAgentInvocation so that a runtime
+        // missing publish-verdict prerequisites never invokes the eval agent. The agent
         // (LLM) is the only path through which the cross_post_message prompt instruction
         // can fire — eliminating the invocation eliminates the leak class entirely.
         // Probe omitted → backward-compat (no skip). Probe throws → fail-closed.
@@ -221,19 +221,19 @@ function createEvalDomainSpec(config: EvalDomainSpecConfig): TaskSpec_P1<EvalDom
         const enabledLegacy = inventoryLegacyTasks(domain, activeTasks).filter((t) => t.enabled);
         const legacyStatus = enabledLegacy.length > 0 ? 'dry_run_ready' : 'disabled';
 
-        // OQ-20: Apply Redis evalCat override if community user assigned a different cat.
+        // OQ-20: Apply Redis evalAgent override if community user assigned a different agent.
         let effectiveDomain = domain;
         if (config.redis) {
-          const override = await getEvalCatOverride(config.redis, domain.domainId);
+          const override = await getEvalAgentOverride(config.redis, domain.domainId);
           if (override) {
             effectiveDomain = {
               ...domain,
-              evalCat: { catId: override.catId, handle: override.handle, model: override.model },
+              evalAgent: { agentId: override.agentId, handle: override.handle, model: override.model },
             };
           }
         }
 
-        const invocation = buildEvalCatInvocation(
+        const invocation = buildEvalAgentInvocation(
           {
             domain: effectiveDomain,
             trendRefs: [],
@@ -241,7 +241,7 @@ function createEvalDomainSpec(config: EvalDomainSpecConfig): TaskSpec_P1<EvalDom
             legacyCleanup: { status: legacyStatus },
           },
           // cloud R6 P2 (PR-2): gate scheduled invocation's publish instructions on
-          // actual runtime support so weekly cw scheduled eval doesn't tell cat to
+          // actual runtime support so weekly cw scheduled eval doesn't tell agent to
           // publish when bootstrap skipped cw generator wire (501 from handler).
           { wiredPublishDomains: config.wiredPublishDomains },
         );
@@ -266,7 +266,7 @@ function createEvalDomainSpec(config: EvalDomainSpecConfig): TaskSpec_P1<EvalDom
               void Promise.resolve(
                 ctx.invokeTrigger.trigger(
                   invocation.targetThreadId,
-                  invocation.evalCat.catId,
+                  invocation.evalAgent.agentId,
                   triggerUserId,
                   `${config.triggerReasonPrefix}: ${invocation.domainId}`,
                   messageId,

@@ -10,8 +10,8 @@ import { describe, test } from 'node:test';
 
 describe('SessionSealer', () => {
   async function createFixtures() {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { SessionSealer } = await import('../dist/domains/cats/services/session/SessionSealer.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { SessionSealer } = await import('../dist/domains/agents/services/session/SessionSealer.js');
     const store = new SessionChainStore();
     const sealer = new SessionSealer(store);
     return { store, sealer };
@@ -20,7 +20,7 @@ describe('SessionSealer', () => {
   const BASE_INPUT = {
     cliSessionId: 'cli-sess-1',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     userId: 'user-1',
   };
 
@@ -153,8 +153,8 @@ describe('SessionSealer', () => {
 
   describe('finalize() liveness guarantees', () => {
     test('force-seals even when doFinalize hangs (timeout)', async () => {
-      const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-      const { SessionSealer } = await import('../dist/domains/cats/services/session/SessionSealer.js');
+      const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+      const { SessionSealer } = await import('../dist/domains/agents/services/session/SessionSealer.js');
       const store = new SessionChainStore();
       // Create a sealer with a mock transcriptWriter that hangs
       const hangingWriter = {
@@ -174,8 +174,8 @@ describe('SessionSealer', () => {
     });
 
     test('force-seals even when final store.update throws', async () => {
-      const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-      const { SessionSealer } = await import('../dist/domains/cats/services/session/SessionSealer.js');
+      const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+      const { SessionSealer } = await import('../dist/domains/agents/services/session/SessionSealer.js');
       const store = new SessionChainStore();
       const sealer = new SessionSealer(store);
 
@@ -236,11 +236,11 @@ describe('SessionSealer', () => {
   });
 
   describe('reconcileAllStuck()', () => {
-    test('reaps stuck sealing sessions across multiple cats/threads', async () => {
+    test('reaps stuck sealing sessions across multiple agents/threads', async () => {
       const { store, sealer } = await createFixtures();
       const r1 = store.create(BASE_INPUT);
-      const r2 = store.create({ cliSessionId: 'cli-2', threadId: 'thread-2', catId: 'codex', userId: 'user-1' });
-      const r3 = store.create({ cliSessionId: 'cli-3', threadId: 'thread-3', catId: 'gemini', userId: 'user-1' });
+      const r2 = store.create({ cliSessionId: 'cli-2', threadId: 'thread-2', agentId: 'codex', userId: 'user-1' });
+      const r3 = store.create({ cliSessionId: 'cli-3', threadId: 'thread-3', agentId: 'gemini', userId: 'user-1' });
 
       store.update(r1.id, { status: 'sealing', updatedAt: Date.now() - 10 * 60_000 });
       store.update(r2.id, { status: 'sealing', updatedAt: Date.now() - 10 * 60_000 });
@@ -275,8 +275,8 @@ describe('SessionSealer', () => {
     test('returns only sessions in sealing status', async () => {
       const { store } = await createFixtures();
       const r1 = store.create(BASE_INPUT);
-      const r2 = store.create({ cliSessionId: 'cli-2', threadId: 'thread-2', catId: 'codex', userId: 'user-1' });
-      const r3 = store.create({ cliSessionId: 'cli-3', threadId: 'thread-3', catId: 'gemini', userId: 'user-1' });
+      const r2 = store.create({ cliSessionId: 'cli-2', threadId: 'thread-2', agentId: 'codex', userId: 'user-1' });
+      const r3 = store.create({ cliSessionId: 'cli-3', threadId: 'thread-3', agentId: 'gemini', userId: 'user-1' });
 
       store.update(r1.id, { status: 'sealing' });
       store.update(r3.id, { status: 'sealed', sealedAt: Date.now() });
@@ -313,7 +313,7 @@ describe('SessionSealer', () => {
       // Active pointer cleared → new session can be created
       assert.equal(store.getActive('opus', 'thread-1'), null);
 
-      // Create session 1 (like invoke-single-cat would on next invocation)
+      // Create session 1 (like invoke-single-agent would on next invocation)
       const s1 = store.create({ ...BASE_INPUT, cliSessionId: 'cli-sess-2' });
       assert.equal(s1.seq, 1);
       assert.equal(s1.status, 'active');

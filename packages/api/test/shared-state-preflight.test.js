@@ -84,13 +84,13 @@ describe('checkSharedStatePreflight (integration)', () => {
     const bare = addBareRemote(repo);
     tempDirs.push(repo, bare);
 
-    // Stage cat-template.json but don't commit — git diff --cached catches this
-    writeFileSync(join(repo, 'cat-template.json'), '{}');
-    execSync('git add cat-template.json', { cwd: repo, stdio: 'ignore' });
+    // Stage agent-template.json but don't commit — git diff --cached catches this
+    writeFileSync(join(repo, 'agent-template.json'), '{}');
+    execSync('git add agent-template.json', { cwd: repo, stdio: 'ignore' });
 
     const result = checkSharedStatePreflight(repo);
     assert.equal(result.ok, false, 'should detect staged shared-state');
-    assert.deepEqual(result.uncommittedFiles, ['cat-template.json']);
+    assert.deepEqual(result.uncommittedFiles, ['agent-template.json']);
     assert.equal(result.unpushedFiles, undefined);
   });
 
@@ -119,14 +119,14 @@ describe('checkSharedStatePreflight (integration)', () => {
     writeFileSync(join(repo, 'docs/ROADMAP.md'), '# Backlog');
     execSync('git add docs/ROADMAP.md && git commit -m "add backlog"', { cwd: repo, stdio: 'ignore' });
 
-    // Also have staged (uncommitted) cat-template.json
-    writeFileSync(join(repo, 'cat-template.json'), '{}');
-    execSync('git add cat-template.json', { cwd: repo, stdio: 'ignore' });
+    // Also have staged (uncommitted) agent-template.json
+    writeFileSync(join(repo, 'agent-template.json'), '{}');
+    execSync('git add agent-template.json', { cwd: repo, stdio: 'ignore' });
 
     const result = checkSharedStatePreflight(repo);
     assert.equal(result.ok, false);
     assert.deepEqual(result.unpushedFiles, ['docs/ROADMAP.md']);
-    assert.deepEqual(result.uncommittedFiles, ['cat-template.json']);
+    assert.deepEqual(result.uncommittedFiles, ['agent-template.json']);
   });
 
   it('returns ok:true when everything is clean', () => {
@@ -167,8 +167,8 @@ describe('checkSharedStatePreflight (integration)', () => {
 
     // Create a feature branch with committed shared-state — unpushed should be skipped
     execSync('git checkout -b feat/test-branch', { cwd: repo, stdio: 'ignore' });
-    writeFileSync(join(repo, 'cat-template.json'), '{}');
-    execSync('git add cat-template.json && git commit -m "add config"', { cwd: repo, stdio: 'ignore' });
+    writeFileSync(join(repo, 'agent-template.json'), '{}');
+    execSync('git add agent-template.json && git commit -m "add config"', { cwd: repo, stdio: 'ignore' });
 
     const result = checkSharedStatePreflight(repo);
     assert.deepEqual(result, { ok: true }, 'feature branch should skip unpushed check');
@@ -181,12 +181,12 @@ describe('checkSharedStatePreflight (integration)', () => {
 
     // Create a feature branch with staged (uncommitted) shared-state — should warn
     execSync('git checkout -b feat/dirty-worktree', { cwd: repo, stdio: 'ignore' });
-    writeFileSync(join(repo, 'cat-template.json'), '{}');
-    execSync('git add cat-template.json', { cwd: repo, stdio: 'ignore' });
+    writeFileSync(join(repo, 'agent-template.json'), '{}');
+    execSync('git add agent-template.json', { cwd: repo, stdio: 'ignore' });
 
     const result = checkSharedStatePreflight(repo);
     assert.equal(result.ok, false, 'uncommitted shared-state on feature branch should still be detected');
-    assert.deepEqual(result.uncommittedFiles, ['cat-template.json']);
+    assert.deepEqual(result.uncommittedFiles, ['agent-template.json']);
     assert.equal(result.unpushedFiles, undefined, 'unpushed should not be checked on feature branch');
   });
 
@@ -262,8 +262,8 @@ describe('checkSharedStatePreflight (integration)', () => {
     tempDirs.push(repo);
 
     // Stay on main — no remote means fail-open for the unpushed check
-    writeFileSync(join(repo, 'cat-template.json'), '{}');
-    execSync('git add cat-template.json && git commit -m "add config"', { cwd: repo, stdio: 'ignore' });
+    writeFileSync(join(repo, 'agent-template.json'), '{}');
+    execSync('git add agent-template.json && git commit -m "add config"', { cwd: repo, stdio: 'ignore' });
 
     const result = checkSharedStatePreflight(repo);
     // Fail-open: no remote to compare against

@@ -7,7 +7,7 @@ import {
   type ClaudeThinkingRescueTarget,
   findBrokenClaudeThinkingSessions as findBrokenClaudeThinkingSessionsDefault,
   rescueClaudeThinkingSessions as rescueClaudeThinkingSessionsDefault,
-} from '../domains/cats/services/session/ClaudeThinkingRescue.js';
+} from '../domains/agents/services/session/ClaudeThinkingRescue.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 const rescueBodySchema = z.object({
@@ -36,7 +36,7 @@ export const claudeRescueRoutes: FastifyPluginAsync<ClaudeRescueRoutesOptions> =
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const result = await findBrokenClaudeThinkingSessions();
@@ -47,7 +47,7 @@ export const claudeRescueRoutes: FastifyPluginAsync<ClaudeRescueRoutesOptions> =
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (session cookie or X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (session cookie or X-Agent-Studio-User header)' };
     }
 
     const parsed = rescueBodySchema.safeParse(request.body);

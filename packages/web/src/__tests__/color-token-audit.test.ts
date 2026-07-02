@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 const WEB_SRC = path.resolve(__dirname, '..');
 
 const REDUNDANT_PATTERNS = [
-  /border-cafe[\w-]* dark:border-gray-\d+/,
-  /text-cafe-(?:secondary|muted) dark:text-gray-\d+/,
-  /bg-cafe-surface(?:-elevated|-sunken)? dark:bg-gray-\d+/,
+  /border-studio[\w-]* dark:border-gray-\d+/,
+  /text-studio-(?:secondary|muted) dark:text-gray-\d+/,
+  /bg-studio-surface(?:-elevated|-sunken)? dark:bg-gray-\d+/,
 ];
 
 function collectSourceFiles(root: string): string[] {

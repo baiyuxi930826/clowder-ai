@@ -9,7 +9,7 @@
  */
 
 import { guideTransitions } from '../../infrastructure/telemetry/instruments.js';
-import type { GuideStateV1 } from '../cats/services/stores/ports/ThreadStore.js';
+import type { GuideStateV1 } from '../agents/services/stores/ports/ThreadStore.js';
 import type { GuideLifecycleDeps, LifecycleResult } from './GuideLifecycleService.js';
 import type { GuideStateBridge } from './GuideSessionRepository.js';
 import {

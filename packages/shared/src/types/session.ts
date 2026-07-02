@@ -1,15 +1,15 @@
 /**
  * Session Chain Types
- * F24: Thread → N Sessions per cat, with context health tracking.
+ * F24: Thread → N Sessions per agent, with context health tracking.
  *
  * Session lifecycle: active → sealing → sealed
- * - active: currently in use (one per cat per thread)
+ * - active: currently in use (one per agent per thread)
  * - sealing: writing transcript + generating digest (Phase B)
  * - sealed: immutable snapshot, readable by sub-agents (Phase C+)
  */
 
-import type { CatId } from './ids.js';
-import type { CatHandoffNote } from './session-handoff-proposal.js';
+import type { AgentId } from './ids.js';
+import type { AgentHandoffNote } from './session-handoff-proposal.js';
 
 export type SessionStatus = 'active' | 'sealing' | 'sealed';
 
@@ -18,7 +18,7 @@ export interface SessionRecord {
   /** CLI-reported session ID (from session_init event) */
   cliSessionId: string;
   readonly threadId: string;
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly userId: string;
   /** Chain sequence number (0-based) */
   readonly seq: number;
@@ -28,14 +28,14 @@ export interface SessionRecord {
   /** Latest token usage snapshot (persisted for frontend display after reload) */
   lastUsage?: SessionUsageSnapshot;
   messageCount: number;
-  /** Seal reason (Phase B). F225 adds 'cat_initiated_handoff' for 猫主动 handoff. */
-  sealReason?: 'threshold' | 'manual' | 'error' | 'cat_initiated_handoff' | (string & {});
+  /** Seal reason (Phase B). F225 adds 'agent_initiated_handoff' for 智能体主动 handoff. */
+  sealReason?: 'threshold' | 'manual' | 'error' | 'agent_initiated_handoff' | (string & {});
   /**
-   * F225: 猫亲手写的五件套交接留言（typed，KD-4，非 continuityCapsule:unknown）。
+   * F225: 智能体亲手写的五件套交接留言（typed，KD-4，非 continuityCapsule:unknown）。
    * approve 时 seal 前持久化；bootstrap always-keep 注入续接 session 第一眼（B2）。
    * 带 proposalId 让 commit point 可从 session 侧反推（KD-9 crash recovery）。
    */
-  catHandoffNote?: CatHandoffNote;
+  agentHandoffNote?: AgentHandoffNote;
   /** F33: Number of CLI compressions in this session (hybrid strategy) */
   compressionCount?: number;
   /** Structured collaboration control-flow state used across compact/seal/resume boundaries. */
@@ -44,7 +44,7 @@ export interface SessionRecord {
   consecutiveRestoreFailures?: number;
   /**
    * F198 Bug #3 chainKey: stable conversation-level anchor.
-   * For bg carrier: `bg:${threadId}:${catId}` — persists across daemon
+   * For bg carrier: `bg:${threadId}:${agentId}` — persists across daemon
    * rotation (the daemon forks a fresh sessionId UUID every `--bg --resume`
    * round, so cliSessionId is NOT a stable conversation identity).
    * For other providers (-p / codex / gemini): undefined (cliSessionId is
@@ -86,31 +86,31 @@ export interface ContextHealth {
 }
 
 /**
- * F225 软层: cat-facing DERIVED hint, emitted only when the session strategy
+ * F225 软层: agent-facing DERIVED hint, emitted only when the session strategy
  * enters the warn band (between warn and action thresholds). Distinct from the
- * raw {@link ContextHealth} telemetry — this nudges the cat to run the
+ * raw {@link ContextHealth} telemetry — this nudges the agent to run the
  * `context-self-management` 3-axis self-check (line vs tree / breakpoint? /
  * compressed how many times?). It does NOT say "handoff now": handoff-vs-compress
- * is the cat's judgment, not a binary trigger.
+ * is the agent's judgment, not a binary trigger.
  */
 export interface ContextManagementHint {
   /** Only 'warn' is emitted today (the band before auto-seal kicks in). */
   severity: 'warn';
   /**
-   * How much to trust the fill ratio, by CONFIDENCE TIER (not by cat family):
+   * How much to trust the fill ratio, by CONFIDENCE TIER (not by agent family):
    * - `exact_token`  — CLI-reported exact token usage → trust the %.
    * - `approx_token` — token-based but fallback window / aggregate → weak signal.
    * - `bytes_health` — trajectory bytes, not tokens (e.g. Antigravity) → weak signal.
    * - `unavailable`  — no reliable fill signal (e.g. Gemini cumulative-only) →
-   *   cat leans purely on the breakpoint + drift self-check axes.
+   *   agent leans purely on the breakpoint + drift self-check axes.
    * Current producers emit `exact_token`/`approx_token`; `bytes_health`/`unavailable`
    * are the documented homes for when per-runtime health computation feeds them.
    */
   fillConfidence: 'exact_token' | 'approx_token' | 'bytes_health' | 'unavailable';
   /**
-   * Times this (cat, thread) session was compressed. Maintained by Claude's
+   * Times this (agent, thread) session was compressed. Maintained by Claude's
    * PreCompact hook (`f24-pre-compact.sh`); stays 0 on runtimes without a
-   * compression hook (Codex/Antigravity) → the cat degrades to the breakpoint +
+   * compression hook (Codex/Antigravity) → the agent degrades to the breakpoint +
    * drift self-check. Objective drift anchor: `compressionCount > 0` ⇒ "you've
    * been running long enough to compress — suspect topic drift before deciding".
    */
@@ -142,7 +142,7 @@ export interface SealResult {
 /** Session lifecycle strategy type */
 export type SessionStrategy = 'handoff' | 'compress' | 'hybrid';
 
-/** Per-cat session lifecycle strategy configuration */
+/** Per-agent session lifecycle strategy configuration */
 export interface SessionStrategyConfig {
   /** Strategy type */
   strategy: SessionStrategy;

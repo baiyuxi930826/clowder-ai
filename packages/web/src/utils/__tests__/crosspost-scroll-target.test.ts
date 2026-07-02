@@ -8,10 +8,10 @@ import {
   setPendingCrossPostScroll,
 } from '../crosspost-scroll-target';
 
-type TestMsg = Pick<ChatMessage, 'id' | 'catId' | 'extra'>;
+type TestMsg = Pick<ChatMessage, 'id' | 'agentId' | 'extra'>;
 
-function mk(id: string, catId: string, stream?: { invocationId?: string; turnInvocationId?: string }): TestMsg {
-  return { id, catId, extra: stream ? { stream } : undefined } as TestMsg;
+function mk(id: string, agentId: string, stream?: { invocationId?: string; turnInvocationId?: string }): TestMsg {
+  return { id, agentId, extra: stream ? { stream } : undefined } as TestMsg;
 }
 
 describe('findCrossPostTargetMessageId', () => {
@@ -37,10 +37,10 @@ describe('findCrossPostTargetMessageId', () => {
     expect(findCrossPostTargetMessageId(messages, 't3', 'opus')).toBe('msg-turn3');
   });
 
-  it('when cross-post stored the parent invocationId (multi-turn same cat), lands on that cats first turn', () => {
+  it('when cross-post stored the parent invocationId (multi-turn same agent), lands on that agents first turn', () => {
     // Backend (callbacks.ts) currently stores sourceInvocationId = the function-level invocationId,
     // which in an A2A chain can be the parent id shared by multiple turns. Without a per-turn match,
-    // we fall through to the first bubble of that cat — still far better than scrolling to bottom.
+    // we fall through to the first bubble of that agent — still far better than scrolling to bottom.
     const messages = [
       mk('msg-turn1', 'opus', { invocationId: 'parent', turnInvocationId: 't1' }),
       mk('msg-turn3', 'opus', { invocationId: 'parent', turnInvocationId: 't3' }),
@@ -48,7 +48,7 @@ describe('findCrossPostTargetMessageId', () => {
     expect(findCrossPostTargetMessageId(messages, 'parent', 'opus')).toBe('msg-turn1');
   });
 
-  it('disambiguates by senderCatId when a parent invocationId is shared across an A2A chain', () => {
+  it('disambiguates by senderAgentId when a parent invocationId is shared across an A2A chain', () => {
     const messages = [
       mk('msg-opus', 'opus', { invocationId: 'parent' }),
       mk('msg-codex', 'codex', { invocationId: 'parent' }),
@@ -61,7 +61,7 @@ describe('findCrossPostTargetMessageId', () => {
     expect(findCrossPostTargetMessageId(messages, 'inv-missing', 'opus')).toBeUndefined();
   });
 
-  it('matches without catId filter when senderCatId is undefined', () => {
+  it('matches without agentId filter when senderAgentId is undefined', () => {
     const messages = [mk('msg-c', 'opus', { turnInvocationId: 'inv-z' })];
     expect(findCrossPostTargetMessageId(messages, 'inv-z', undefined)).toBe('msg-c');
   });
@@ -75,11 +75,11 @@ describe('pending cross-post scroll target', () => {
   beforeEach(() => __resetPendingCrossPostScrollForTest());
 
   it('consume returns the target set for the matching thread, then clears it (one-shot)', () => {
-    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'inv-1', senderCatId: 'opus' });
+    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'inv-1', senderAgentId: 'opus' });
     expect(consumePendingCrossPostScroll('thread_a')).toEqual({
       threadId: 'thread_a',
       sourceInvocationId: 'inv-1',
-      senderCatId: 'opus',
+      senderAgentId: 'opus',
     });
     // one-shot: a second consume for the same thread returns null
     expect(consumePendingCrossPostScroll('thread_a')).toBeNull();
@@ -116,7 +116,7 @@ describe('resolveCrossPostScrollTarget', () => {
   });
 
   it('consumes the pending target on a hit, regardless of authoritative flag', () => {
-    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'i1', senderCatId: 'opus' });
+    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'i1', senderAgentId: 'opus' });
     const messages = [mk('m1', 'opus', { turnInvocationId: 'i1' })];
     // a hit consumes even on a non-authoritative (IDB) pass
     expect(resolveCrossPostScrollTarget('thread_a', messages, { authoritative: false })).toBe('m1');
@@ -127,7 +127,7 @@ describe('resolveCrossPostScrollTarget', () => {
   it('tentative (non-authoritative) miss KEEPS pending so a later fresh load can still resolve', () => {
     // 砚砚 R1 P1: useChatHistory restores a stale IDB snapshot first, then replaces with a fresh
     // API page. A miss against the stale snapshot must NOT pre-consume the cross-post jump.
-    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'i1', senderCatId: 'opus' });
+    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'i1', senderAgentId: 'opus' });
     const idbStale = [mk('m-other', 'opus', { turnInvocationId: 'other' })];
     // IDB phase (non-authoritative) miss → null, but pending must survive
     expect(resolveCrossPostScrollTarget('thread_a', idbStale, { authoritative: false })).toBeNull();
@@ -140,17 +140,17 @@ describe('resolveCrossPostScrollTarget', () => {
   });
 
   it('authoritative miss consumes pending (real paged-out, no infinite retry)', () => {
-    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'missing', senderCatId: 'opus' });
+    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'missing', senderAgentId: 'opus' });
     const messages = [mk('m1', 'opus', { turnInvocationId: 'i1' })];
     // authoritative fresh page still misses → give up + consume
     expect(resolveCrossPostScrollTarget('thread_a', messages, { authoritative: true })).toBeNull();
     // proven consumed: re-setting a matching pending resolves again
-    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'i1', senderCatId: 'opus' });
+    setPendingCrossPostScroll({ threadId: 'thread_a', sourceInvocationId: 'i1', senderAgentId: 'opus' });
     expect(resolveCrossPostScrollTarget('thread_a', messages, { authoritative: true })).toBe('m1');
   });
 
   it('does not consume a pending target meant for a different thread', () => {
-    setPendingCrossPostScroll({ threadId: 'thread_other', sourceInvocationId: 'i1', senderCatId: 'opus' });
+    setPendingCrossPostScroll({ threadId: 'thread_other', sourceInvocationId: 'i1', senderAgentId: 'opus' });
     const messages = [mk('m1', 'opus', { turnInvocationId: 'i1' })];
     expect(resolveCrossPostScrollTarget('thread_a', messages, { authoritative: true })).toBeNull();
     // thread_other's pending must survive the mismatched resolve

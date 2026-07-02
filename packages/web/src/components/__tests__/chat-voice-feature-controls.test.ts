@@ -62,7 +62,7 @@ function render(props: Partial<React.ComponentProps<typeof ChatVoiceFeatureContr
     root.render(
       React.createElement(ChatVoiceFeatureControls, {
         threadId: 'thread-1',
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
         ...props,
       }),
     );
@@ -79,8 +79,8 @@ describe('ChatVoiceFeatureControls', () => {
   it('renders both header voice entries as inactive gray icon buttons', () => {
     render();
 
-    expect(button('语音陪伴').className).toContain('text-cafe-secondary');
-    expect(button('音频采集').className).toContain('text-cafe-secondary');
+    expect(button('语音陪伴').className).toContain('text-studio-secondary');
+    expect(button('音频采集').className).toContain('text-studio-secondary');
   });
 
   it('starts installed-but-disabled TTS service before enabling voice companion', async () => {
@@ -118,7 +118,7 @@ describe('ChatVoiceFeatureControls', () => {
       body: '{}',
     });
     expect(useVoiceSessionStore.getState().session?.boundThreadId).toBe('thread-1');
-    expect(useVoiceSessionStore.getState().session?.activeCatId).toBe('opus');
+    expect(useVoiceSessionStore.getState().session?.activeAgentId).toBe('opus');
   });
 
   it('waits for an enabled TTS service to become healthy before enabling voice companion', async () => {
@@ -180,7 +180,7 @@ describe('ChatVoiceFeatureControls', () => {
     });
 
     expect(useVoiceSessionStore.getState().session?.boundThreadId).toBe('thread-1');
-    expect(useVoiceSessionStore.getState().session?.activeCatId).toBe('opus');
+    expect(useVoiceSessionStore.getState().session?.activeAgentId).toBe('opus');
   });
 
   it('opens transcript mode directly for config-presence audio-capture without calling toggle', async () => {

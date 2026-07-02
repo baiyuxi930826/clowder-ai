@@ -1,0 +1,205 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { AgentOverviewTab, type ConfigData, SystemTab } from '@/components/config-viewer-tabs';
+import type { AgentData } from '@/hooks/useAgentData';
+
+const CONFIG: ConfigData & {
+  coCreator: {
+    name: string;
+    aliases: string[];
+    mentionPatterns: string[];
+  };
+} = {
+  coCreator: {
+    name: 'Co-worker',
+    aliases: ['共创伙伴'],
+    mentionPatterns: ['@co-worker', '@owner'],
+    avatar: '/avatars/owner-custom.png',
+    color: { primary: '#E29578', secondary: '#FFE4D6' },
+  },
+  agents: {
+    opus: { displayName: 'Lead Architect', clientId: 'anthropic', model: 'claude-opus-4-5-20250214', mcpSupport: true },
+    codex: { displayName: 'Code Reviewer', clientId: 'openai', model: 'codex-2025-03', mcpSupport: false },
+    antigravity: { displayName: 'Visual QA Agent', clientId: 'antigravity', model: 'gemini-bridge', mcpSupport: true },
+  },
+  perAgentBudgets: {
+    opus: { maxPromptTokens: 150000, maxContextTokens: 200000, maxMessages: 50, maxContentLengthPerMsg: 64000 },
+    codex: { maxPromptTokens: 100000, maxContextTokens: 128000, maxMessages: 30, maxContentLengthPerMsg: 32000 },
+  },
+  a2a: { enabled: true, maxDepth: 2 },
+  memory: { enabled: true, maxKeysPerThread: 50 },
+  governance: { degradationEnabled: true, doneTimeoutMs: 300000, heartbeatIntervalMs: 30000 },
+};
+
+const CATS: AgentData[] = [
+  {
+    id: 'opus',
+    displayName: 'Lead Architect Opus',
+    roleDisplayName: 'Lead Architect',
+    nickname: '宪宪',
+    clientId: 'anthropic',
+    accountRef: 'claude',
+    defaultModel: 'claude-opus-4-5',
+    color: { primary: '#6366f1', secondary: '#818cf8' },
+    mentionPatterns: ['@opus', '@Lead Architect'],
+    avatar: '',
+    roleDescription: '',
+    personality: '',
+    roster: {
+      family: 'lead-architect',
+      roles: ['architect', 'peer-reviewer'],
+      lead: true,
+      available: true,
+      evaluation: '主架构师',
+    },
+  },
+  {
+    id: 'codex',
+    displayName: 'Code Reviewer Codex',
+    roleDisplayName: 'Code Reviewer',
+    nickname: '砚砚',
+    clientId: 'openai',
+    accountRef: 'sponsor1',
+    defaultModel: 'codex',
+    color: { primary: '#22c55e', secondary: '#4ade80' },
+    mentionPatterns: ['@codex', '@Code Reviewer'],
+    avatar: '',
+    roleDescription: '',
+    personality: '',
+    roster: {
+      family: 'code-reviewer',
+      roles: ['peer-reviewer', 'security'],
+      lead: true,
+      available: true,
+      evaluation: '代码审查专家',
+    },
+  },
+  {
+    id: 'antigravity',
+    displayName: 'Visual QA Agent Antigravity',
+    roleDisplayName: 'Visual QA Agent',
+    nickname: '阿吉',
+    clientId: 'antigravity',
+    defaultModel: 'gemini-bridge',
+    commandArgs: ['npx', 'antigravity', '--bridge'],
+    color: { primary: '#f59e0b', secondary: '#fcd34d' },
+    mentionPatterns: ['@antigravity', '@Visual QA Agent'],
+    avatar: '',
+    roleDescription: '',
+    personality: '',
+    roster: {
+      family: 'visual-qa',
+      roles: ['creative', 'visual', 'browser-agent'],
+      lead: true,
+      available: false,
+      evaluation: '浏览器自动化',
+    },
+  },
+];
+
+describe('AgentOverviewTab', () => {
+  it('renders the screen-2 overview as owner-first summary cards without budget internals', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(AgentOverviewTab, {
+        config: CONFIG,
+        agents: CATS,
+        onAddMember: () => {},
+        onEditMember: () => {},
+        onToggleAvailability: () => {},
+      }),
+    );
+    expect(html).toContain('Co-worker');
+    expect(html).toContain('Owner');
+    expect(html).toContain('#E29578');
+    expect(html).toContain('/avatars/owner-custom.png');
+    expect(html.indexOf('Co-worker')).toBeLessThan(html.indexOf('Lead Architect · 宪宪'));
+    expect(html).toContain('全部');
+    expect(html).toContain('CLI（OAuth）');
+    expect(html).toContain('CLI（配置）');
+    expect(html).toContain('已停用');
+    expect(html.indexOf('+ 添加成员')).toBeLessThan(html.indexOf('Lead Architect · 宪宪'));
+    expect(html).toContain('Lead Architect · 宪宪');
+    expect(html).toContain('Code Reviewer · 砚砚');
+    expect(html).toContain('Visual QA Agent · 阿吉');
+    expect(html).toContain('CLI（OAuth）账号');
+    expect(html).toContain('CLI（配置） · sponsor1');
+    expect(html).toContain('已启用');
+    expect(html).toContain('停用成员');
+    expect(html).toContain('启用成员');
+    expect(html).toContain('@Lead Architect');
+    expect(html).toContain('只能编辑，不能新增或删除');
+    expect(html).toContain('点击卡片进入成员配置');
+    expect(html).toContain('gemini-bridge');
+    expect(html).toContain('添加成员');
+    expect(html).not.toContain('Owner 信息独立维护');
+    expect(html).not.toContain('Locked');
+    expect(html).not.toContain('border-dashed');
+    expect(html).not.toContain('md:grid-cols-2');
+    expect(html).not.toContain('Client');
+    expect(html).not.toContain('Account');
+    expect(html).not.toContain('Model');
+    expect(html).not.toContain('Prompt 上限');
+    expect(html).not.toContain('150k tokens');
+    expect(html).not.toContain('原生 (--mcp-config)');
+    expect(html).not.toContain('HTTP 回调注入');
+    expect(html).not.toContain('>编辑<');
+    expect(html).not.toContain('编辑成员');
+    expect(html).not.toContain('Lead');
+    expect(html).not.toContain('npx antigravity --bridge');
+  });
+
+  it('anchors the first-member guide target to the edit-only control, not the whole card', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(AgentOverviewTab, {
+        config: CONFIG,
+        agents: CATS,
+        onEditMember: () => {},
+      }),
+    );
+    const root = document.createElement('div');
+    root.innerHTML = html;
+
+    const guideTarget = root.querySelector('[data-guide-id="agents.first-member"]');
+
+    expect(guideTarget).toBeTruthy();
+    expect(guideTarget?.getAttribute('role')).toBe('button');
+    expect(guideTarget?.textContent).toContain('Lead Architect · 宪宪');
+  });
+});
+
+describe('SystemTab', () => {
+  it('renders A2A config', () => {
+    const html = renderToStaticMarkup(React.createElement(SystemTab, { config: CONFIG }));
+    expect(html).toContain('A2A');
+    expect(html).toContain('2');
+  });
+
+  it('renders memory config', () => {
+    const html = renderToStaticMarkup(React.createElement(SystemTab, { config: CONFIG }));
+    expect(html).toContain('记忆');
+    expect(html).toContain('50');
+  });
+
+  it('renders governance config', () => {
+    const html = renderToStaticMarkup(React.createElement(SystemTab, { config: CONFIG }));
+    expect(html).toContain('治理');
+    expect(html).toContain('300s');
+    expect(html).toContain('30s');
+  });
+
+  it('renders codex execution config', () => {
+    const nextConfig = {
+      ...CONFIG,
+      codexExecution: {
+        model: 'gpt-5.3-codex',
+        authMode: 'oauth',
+        passModelArg: true,
+      },
+    } as unknown as ConfigData;
+
+    const html = renderToStaticMarkup(React.createElement(SystemTab, { config: nextConfig }));
+    expect(html).toContain('gpt-5.3-codex');
+    expect(html).toContain('oauth');
+  });
+});

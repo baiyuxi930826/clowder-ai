@@ -227,7 +227,7 @@ describe('LimbRegistry invoke pipeline (Phase B)', () => {
       }),
     );
 
-    const result = await registry.invoke('iphone-1', 'location.get', {}, { catId: 'opus' });
+    const result = await registry.invoke('iphone-1', 'location.get', {}, { agentId: 'opus' });
     assert.equal(result.success, true);
     assert.equal(leaseManager.size, 0); // no lease acquired
   });
@@ -239,25 +239,25 @@ describe('LimbRegistry invoke pipeline (Phase B)', () => {
       }),
     );
 
-    const result = await registry.invoke('iphone-1', 'camera.snap', {}, { catId: 'opus' });
+    const result = await registry.invoke('iphone-1', 'camera.snap', {}, { agentId: 'opus' });
     assert.equal(result.success, true);
     // Lease auto-released after single invoke
     assert.equal(leaseManager.size, 0);
   });
 
-  it('leased capability allows sequential invokes from different cats (auto-release)', async () => {
+  it('leased capability allows sequential invokes from different agents (auto-release)', async () => {
     await registry.register(
       mockNode({
         capabilities: [{ cap: 'camera', commands: ['camera.snap'], authLevel: 'leased' }],
       }),
     );
 
-    // First cat invokes — lease acquired then released
-    const r1 = await registry.invoke('iphone-1', 'camera.snap', {}, { catId: 'opus' });
+    // First agent invokes — lease acquired then released
+    const r1 = await registry.invoke('iphone-1', 'camera.snap', {}, { agentId: 'opus' });
     assert.equal(r1.success, true);
 
-    // Second cat can invoke because lease was auto-released
-    const r2 = await registry.invoke('iphone-1', 'camera.snap', {}, { catId: 'codex' });
+    // Second agent can invoke because lease was auto-released
+    const r2 = await registry.invoke('iphone-1', 'camera.snap', {}, { agentId: 'codex' });
     assert.equal(r2.success, true);
   });
 
@@ -268,7 +268,7 @@ describe('LimbRegistry invoke pipeline (Phase B)', () => {
       }),
     );
 
-    const result = await registry.invoke('iphone-1', 'camera.unknown', {}, { catId: 'opus' });
+    const result = await registry.invoke('iphone-1', 'camera.unknown', {}, { agentId: 'opus' });
     assert.equal(result.success, false);
     assert.ok(result.error.includes('not in any capability whitelist'));
   });
@@ -280,7 +280,7 @@ describe('LimbRegistry invoke pipeline (Phase B)', () => {
       }),
     );
 
-    const result = await registry.invoke('iphone-1', 'sms.send', {}, { catId: 'opus' });
+    const result = await registry.invoke('iphone-1', 'sms.send', {}, { agentId: 'opus' });
     assert.equal(result.success, false);
     assert.ok(result.error.includes('gated'));
   });
@@ -292,9 +292,9 @@ describe('LimbRegistry invoke pipeline (Phase B)', () => {
       }),
     );
     // Override: make camera free for opus
-    policy.setPolicy({ catId: 'opus', nodeId: 'iphone-1', capability: 'camera', authLevel: 'free' });
+    policy.setPolicy({ agentId: 'opus', nodeId: 'iphone-1', capability: 'camera', authLevel: 'free' });
 
-    const result = await registry.invoke('iphone-1', 'camera.snap', {}, { catId: 'opus' });
+    const result = await registry.invoke('iphone-1', 'camera.snap', {}, { agentId: 'opus' });
     assert.equal(result.success, true);
     assert.equal(leaseManager.size, 0); // no lease needed because policy says free
   });
@@ -306,11 +306,11 @@ describe('LimbRegistry invoke pipeline (Phase B)', () => {
       }),
     );
 
-    await registry.invoke('iphone-1', 'camera.snap', {}, { catId: 'opus', invocationId: 'inv-123' });
-    const entries = actionLog.getByCat('opus');
+    await registry.invoke('iphone-1', 'camera.snap', {}, { agentId: 'opus', invocationId: 'inv-123' });
+    const entries = actionLog.getByAgent('opus');
     assert.equal(entries.length, 1);
     assert.equal(entries[0].status, 'completed');
-    assert.equal(entries[0].catId, 'opus');
+    assert.equal(entries[0].agentId, 'opus');
     assert.equal(entries[0].nodeId, 'iphone-1');
     assert.equal(entries[0].command, 'camera.snap');
     assert.equal(entries[0].invocationId, 'inv-123');
@@ -324,8 +324,8 @@ describe('LimbRegistry invoke pipeline (Phase B)', () => {
       }),
     );
 
-    await registry.invoke('iphone-1', 'camera.snap', {}, { catId: 'opus' });
-    const entries = actionLog.getByCat('opus');
+    await registry.invoke('iphone-1', 'camera.snap', {}, { agentId: 'opus' });
+    const entries = actionLog.getByAgent('opus');
     assert.equal(entries.length, 1);
     assert.equal(entries[0].status, 'failed');
   });

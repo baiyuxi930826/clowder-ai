@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import Fastify from 'fastify';
 import { writeCapabilitiesConfig } from '../dist/config/capabilities/capability-orchestrator.js';
-import { fillDefaultMountPaths, readCatCafeSkillMountPolicy, skillsDriftRoutes } from '../dist/routes/skills-drift.js';
+import { fillDefaultMountPaths, readAgentStudioSkillMountPolicy, skillsDriftRoutes } from '../dist/routes/skills-drift.js';
 
 const OWNER_ID = 'owner-user';
 const LOCAL_WRITE_HEADERS = {
@@ -39,7 +39,7 @@ async function exists(path) {
 }
 
 function resolveRepoSkillsDir() {
-  return resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'cat-cafe-skills');
+  return resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-studio-skills');
 }
 
 function expectedSymlinkTarget(linkPath, sourcePath) {
@@ -60,7 +60,7 @@ describe('Skills Drift Route (F228)', () => {
           id: skillName,
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           mountPaths: ['claude'],
         },
       ],
@@ -73,7 +73,7 @@ describe('Skills Drift Route (F228)', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/skills/drift-check',
-        headers: { 'x-cat-cafe-user': 'default-user' },
+        headers: { 'x-agent-studio-user': 'default-user' },
         payload: { projectPath: projectDir },
       });
 
@@ -95,7 +95,7 @@ describe('Skills Drift Route (F228)', () => {
     const projectDir = await mkdtemp(join(tmpdir(), 'skills-drift-route-global-disabled-'));
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     await writeCapabilitiesConfig(projectDir, { version: 2, capabilities: [] });
 
@@ -104,7 +104,7 @@ describe('Skills Drift Route (F228)', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/api/skills/drift-check',
-        headers: { 'x-cat-cafe-user': 'default-user' },
+        headers: { 'x-agent-studio-user': 'default-user' },
         payload: { projectPath: projectDir },
       });
 
@@ -129,7 +129,7 @@ describe('Skills Drift Route (F228)', () => {
     const projectDir = await mkdtemp(join(tmpdir(), 'skills-drift-route-global-disabled-sync-'));
     await writeCapabilitiesConfig(mainRoot, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
     await writeCapabilitiesConfig(projectDir, { version: 2, capabilities: [] });
 
@@ -219,7 +219,7 @@ describe('Skills Drift Route (F228)', () => {
         url: '/api/skills/drift-resolve',
         headers: {
           'x-test-session-user': OWNER_ID,
-          origin: 'https://cafe.example.com',
+          origin: 'https://studio.example.com',
           host: 'localhost:3003',
         },
         payload: { projectPath: projectDir, action: 'sync' },
@@ -239,12 +239,12 @@ describe('Skills Drift Route (F228)', () => {
 
 describe('fillDefaultMountPaths (P1-3 regression)', () => {
   it('adds default mount paths for configured+enabled skills without explicit mountPaths', () => {
-    const policy = readCatCafeSkillMountPolicy({
+    const policy = readAgentStudioSkillMountPolicy({
       version: 2,
       capabilities: [
-        { type: 'skill', source: 'cat-cafe', id: 'tdd', enabled: true },
-        { type: 'skill', source: 'cat-cafe', id: 'debugging', enabled: true, mountPaths: ['claude'] },
-        { type: 'skill', source: 'cat-cafe', id: 'disabled-skill', enabled: false },
+        { type: 'skill', source: 'agent-studio', id: 'tdd', enabled: true },
+        { type: 'skill', source: 'agent-studio', id: 'debugging', enabled: true, mountPaths: ['claude'] },
+        { type: 'skill', source: 'agent-studio', id: 'disabled-skill', enabled: false },
       ],
     });
 
@@ -265,9 +265,9 @@ describe('fillDefaultMountPaths (P1-3 regression)', () => {
   });
 
   it('does not overwrite existing mountPaths', () => {
-    const policy = readCatCafeSkillMountPolicy({
+    const policy = readAgentStudioSkillMountPolicy({
       version: 2,
-      capabilities: [{ type: 'skill', source: 'cat-cafe', id: 'tdd', enabled: true, mountPaths: ['gemini'] }],
+      capabilities: [{ type: 'skill', source: 'agent-studio', id: 'tdd', enabled: true, mountPaths: ['gemini'] }],
     });
 
     fillDefaultMountPaths(policy, DEFAULT_MOUNT_RULES);

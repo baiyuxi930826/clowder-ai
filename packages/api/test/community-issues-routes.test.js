@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
@@ -11,11 +11,11 @@ describe('Community Issues Routes', () => {
 
   beforeEach(async () => {
     const { createCommunityIssueStore } = await import(
-      '../dist/domains/cats/services/stores/factories/CommunityIssueStoreFactory.js'
+      '../dist/domains/agents/services/stores/factories/CommunityIssueStoreFactory.js'
     );
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
     const { InMemoryCommunityPrStore } = await import(
-      '../dist/domains/cats/services/stores/memory/InMemoryCommunityPrStore.js'
+      '../dist/domains/agents/services/stores/memory/InMemoryCommunityPrStore.js'
     );
     communityIssueStore = createCommunityIssueStore();
     taskStore = new TaskStore();
@@ -54,7 +54,7 @@ describe('Community Issues Routes', () => {
 
   const defaultRegistry = {
     async verify(invocationId, callbackToken) {
-      for (const [catId, creds] of Object.entries(catCredentials)) {
+      for (const [agentId, creds] of Object.entries(catCredentials)) {
         if (creds.invocationId === invocationId && creds.callbackToken === callbackToken) {
           return {
             ok: true,
@@ -62,7 +62,7 @@ describe('Community Issues Routes', () => {
               invocationId,
               callbackToken,
               userId: 'system',
-              catId,
+              agentId,
               threadId: 't1',
               clientMessageIds: new Set(),
               createdAt: Date.now(),
@@ -75,8 +75,8 @@ describe('Community Issues Routes', () => {
     },
   };
 
-  function authHeaders(catId) {
-    const creds = catCredentials[catId];
+  function authHeaders(agentId) {
+    const creds = catCredentials[agentId];
     return creds ? { 'x-invocation-id': creds.invocationId, 'x-callback-token': creds.callbackToken } : {};
   }
 
@@ -416,16 +416,16 @@ describe('Community Issues Routes', () => {
     return issue;
   }
 
-  test('POST triage-complete records first entry, returns await-second-cat', async () => {
+  test('POST triage-complete records first entry, returns await-second-agent', async () => {
     const app = await createApp();
     const issue = await createAndDispatch(app);
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     assert.equal(res.statusCode, 200);
-    assert.equal(res.json().action, 'await-second-cat');
+    assert.equal(res.json().action, 'await-second-agent');
   });
 
   test('POST triage-complete resolves bugfix immediately', async () => {
@@ -434,7 +434,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     assert.equal(res.statusCode, 200);
     assert.equal(res.json().action, 'resolved');
@@ -447,12 +447,12 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'codex', verdict: 'WELCOME', questions: fivePass },
     });
     assert.equal(res.statusCode, 200);
     const body = res.json();
@@ -472,7 +472,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     assert.equal(res.statusCode, 409);
   });
@@ -483,7 +483,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus' },
+      payload: { agentId: 'opus' },
     });
     assert.equal(res.statusCode, 400);
   });
@@ -494,12 +494,12 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
+      payload: { agentId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
     });
     const res = await app.inject({
       method: 'POST',
@@ -516,12 +516,12 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'NEEDS-DISCUSSION', questions: fivePass },
+      payload: { agentId: 'codex', verdict: 'NEEDS-DISCUSSION', questions: fivePass },
     });
     const res = await app.inject({
       method: 'POST',
@@ -538,17 +538,17 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'UNSURE' },
+      payload: { agentId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'UNSURE' },
     });
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: { decision: 'accepted', relatedFeature: 'F056', threadId: 'thread_f056' },
     });
     assert.equal(res.statusCode, 200);
@@ -583,12 +583,12 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'UNSURE' },
+      payload: { agentId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'UNSURE' },
     });
     return issue;
   }
@@ -599,7 +599,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         routeRecommendation: { kind: 'existing-thread', threadId: 'thread_community_ops' },
@@ -617,7 +617,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         routeRecommendation: { kind: 'new-thread' },
@@ -635,7 +635,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         routeRecommendation: { kind: 'existing-thread', threadId: 'thread_does_not_exist_xyz' },
@@ -666,7 +666,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         relatedFeature: 'F168',
@@ -685,7 +685,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         routeRecommendation: { kind: 'existing-thread', threadId: 'thread_soft_deleted' },
@@ -701,7 +701,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         threadId: 'thread_does_not_exist_legacy',
@@ -717,7 +717,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         threadId: 'thread_soft_deleted',
@@ -733,7 +733,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
         threadId: 'thread_anything',
@@ -767,7 +767,7 @@ describe('Community Issues Routes', () => {
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
       payload: {
-        catId: 'narrator-cat',
+        agentId: 'narrator-agent',
         verdict: 'WELCOME',
         questions: fivePass,
         authoredByRole: 'narrator',
@@ -779,10 +779,10 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
-        catId: 'opus',
+        agentId: 'opus',
         routeRecommendation: { kind: 'existing-thread', threadId: 'thread_community_ops' },
       },
     });
@@ -810,7 +810,7 @@ describe('Community Issues Routes', () => {
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
       payload: {
-        catId: 'narrator-cat',
+        agentId: 'narrator-agent',
         verdict: 'WELCOME',
         questions: fivePass,
         authoredByRole: 'narrator',
@@ -822,7 +822,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: { decision: 'declined' },
     });
     assert.equal(res.statusCode, 200);
@@ -842,7 +842,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: { decision: 'accepted' },
     });
     assert.equal(res.statusCode, 200);
@@ -858,12 +858,12 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'codex', verdict: 'WELCOME', questions: fivePass },
     });
     return issue;
   }
@@ -885,7 +885,7 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/guardian-signoff`,
-      payload: { catId: 'opus', signoffToken: 'x', checklist: [], approved: false },
+      payload: { agentId: 'opus', signoffToken: 'x', checklist: [], approved: false },
     });
     assert.equal(res.statusCode, 401);
   });
@@ -902,8 +902,8 @@ describe('Community Issues Routes', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.ok(body.guardianAssignment);
-    assert.notEqual(body.guardianAssignment.guardianCatId, 'opus');
-    assert.notEqual(body.guardianAssignment.guardianCatId, 'codex');
+    assert.notEqual(body.guardianAssignment.guardianAgentId, 'opus');
+    assert.notEqual(body.guardianAssignment.guardianAgentId, 'codex');
     assert.equal(body.guardianAssignment.signedOff, false);
     assert.equal(body.guardianAssignment.checklist.length, 5);
     assert.ok(body.signoffToken, 'signoffToken returned to authenticated caller');
@@ -950,7 +950,7 @@ describe('Community Issues Routes', () => {
         payload: { author: 'opus', reviewer: 'codex' },
       })
     ).json();
-    const guardianId = assigned.guardianAssignment.guardianCatId;
+    const guardianId = assigned.guardianAssignment.guardianAgentId;
     const { signoffToken } = assigned;
     assert.ok(signoffToken, 'signoffToken returned to authenticated caller');
     const filledChecklist = assigned.guardianAssignment.checklist.map((item) => ({
@@ -961,14 +961,14 @@ describe('Community Issues Routes', () => {
       method: 'POST',
       url: `/api/community-issues/${issue.id}/guardian-signoff`,
       headers: authHeaders(guardianId),
-      payload: { catId: guardianId, signoffToken, checklist: filledChecklist, approved: true },
+      payload: { agentId: guardianId, signoffToken, checklist: filledChecklist, approved: true },
     });
     assert.equal(res.statusCode, 200);
     assert.equal(res.json().guardianAssignment.signedOff, true);
     assert.equal(res.json().guardianAssignment.approved, true);
   });
 
-  test('POST guardian-signoff rejects wrong cat even with valid token', async () => {
+  test('POST guardian-signoff rejects wrong agent even with valid token', async () => {
     const app = await createApp();
     const issue = await createAcceptedIssue(app, 61);
     const assigned = (
@@ -985,7 +985,7 @@ describe('Community Issues Routes', () => {
       method: 'POST',
       url: `/api/community-issues/${issue.id}/guardian-signoff`,
       headers: authHeaders('opus'),
-      payload: { catId: 'opus', signoffToken, checklist: [], approved: true },
+      payload: { agentId: 'opus', signoffToken, checklist: [], approved: true },
     });
     assert.equal(res.statusCode, 403);
   });
@@ -1001,13 +1001,13 @@ describe('Community Issues Routes', () => {
         payload: { author: 'opus', reviewer: 'codex' },
       })
     ).json();
-    const guardianId = assigned.guardianAssignment.guardianCatId;
+    const guardianId = assigned.guardianAssignment.guardianAgentId;
     const { signoffToken } = assigned;
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/guardian-signoff`,
       headers: authHeaders(guardianId),
-      payload: { catId: guardianId, signoffToken, checklist: assigned.guardianAssignment.checklist, approved: true },
+      payload: { agentId: guardianId, signoffToken, checklist: assigned.guardianAssignment.checklist, approved: true },
     });
     assert.equal(res.statusCode, 400);
   });
@@ -1023,13 +1023,13 @@ describe('Community Issues Routes', () => {
         payload: { author: 'opus', reviewer: 'codex' },
       })
     ).json();
-    const guardianId = assigned.guardianAssignment.guardianCatId;
+    const guardianId = assigned.guardianAssignment.guardianAgentId;
     const { signoffToken } = assigned;
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/guardian-signoff`,
       headers: authHeaders(guardianId),
-      payload: { catId: guardianId, signoffToken, checklist: [], approved: false, reason: 'Tests are red' },
+      payload: { agentId: guardianId, signoffToken, checklist: [], approved: false, reason: 'Tests are red' },
     });
     assert.equal(res.statusCode, 200);
     assert.equal(res.json().guardianAssignment.signedOff, true);
@@ -1053,7 +1053,7 @@ describe('Community Issues Routes', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.hasGuardian, true);
-    assert.equal(body.guardianCatId, undefined, 'guardian-status must not expose guardianCatId');
+    assert.equal(body.guardianAgentId, undefined, 'guardian-status must not expose guardianAgentId');
     assert.equal(body.signedOff, false);
     assert.equal(body.checklistComplete, false);
     assert.equal(body.missingItems.length, 4);
@@ -1080,7 +1080,7 @@ describe('Community Issues Routes', () => {
       method: 'POST',
       url: `/api/community-issues/${issue.id}/request-guardian`,
       headers: authHeaders('opus'),
-      payload: { author: 'nonexistent-cat', reviewer: 'codex' },
+      payload: { author: 'nonexistent-agent', reviewer: 'codex' },
     });
     assert.equal(res.statusCode, 400);
     const body = res.json();
@@ -1112,12 +1112,12 @@ describe('Community Issues Routes', () => {
         payload: { author: 'opus', reviewer: 'codex' },
       })
     ).json();
-    const guardianId = assigned.guardianAssignment.guardianCatId;
+    const guardianId = assigned.guardianAssignment.guardianAgentId;
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/guardian-signoff`,
       headers: authHeaders(guardianId),
-      payload: { catId: guardianId, signoffToken: 'fabricated-token', checklist: [], approved: false },
+      payload: { agentId: guardianId, signoffToken: 'fabricated-token', checklist: [], approved: false },
     });
     assert.equal(res.statusCode, 403);
     assert.ok(res.json().error.includes('token'), 'error should mention token');
@@ -1512,27 +1512,27 @@ describe('Community Issues Routes', () => {
     assert.equal(tracked.group, 'closed', 'completed PR that is actually closed should show closed, not merged');
   });
 
-  test('GET /api/community-board tracked PR items include prNumber and ownerCatId', async () => {
+  test('GET /api/community-board tracked PR items include prNumber and ownerAgentId', async () => {
     const app = await createApp();
     taskStore.create({
       kind: 'pr_tracking',
       threadId: 'thread_test',
       title: 'feat: test fields PR',
       subjectKey: 'pr:org/repo#42',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
     const board = (await app.inject({ method: 'GET', url: '/api/community-board?repo=org/repo' })).json();
     const tracked = board.prItems.find((p) => p.title === 'feat: test fields PR');
     assert.ok(tracked, 'tracked PR should appear in board');
     assert.equal(tracked.prNumber, 42, 'tracked PR must include prNumber extracted from subjectKey');
-    assert.equal(tracked.ownerCatId, 'opus', 'tracked PR must include ownerCatId');
+    assert.equal(tracked.ownerAgentId, 'opus', 'tracked PR must include ownerAgentId');
   });
 
-  test('POST resolve accepted — case.routed event ownerRole must be catId not relatedFeature (Cloud R7 P2)', async () => {
-    // Cloud R7 P2: when /resolve is called with both catId and relatedFeature,
-    // the case.routed event payload must set ownerRole = catId (the assigned cat),
-    // NOT relatedFeature (the feature ID). The projector maps ownerRole → assignedCatId
-    // in the board view; storing the feature ID there silently loses the actual routed cat.
+  test('POST resolve accepted — case.routed event ownerRole must be agentId not relatedFeature (Cloud R7 P2)', async () => {
+    // Cloud R7 P2: when /resolve is called with both agentId and relatedFeature,
+    // the case.routed event payload must set ownerRole = agentId (the assigned agent),
+    // NOT relatedFeature (the feature ID). The projector maps ownerRole → assignedAgentId
+    // in the board view; storing the feature ID there silently loses the actual routed agent.
     const appendedEvents = [];
     const eventLog = {
       async append(event) {
@@ -1551,31 +1551,31 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
+      payload: { agentId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
     });
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
-        catId: 'opus',
+        agentId: 'opus',
         relatedFeature: 'F056',
         threadId: 'thread_f168_test',
       },
     });
     assert.equal(res.statusCode, 200);
     const routedEvent = appendedEvents.find((e) => e.kind === 'case.routed');
-    assert.ok(routedEvent, 'case.routed event must be appended when accepted with catId+threadId');
+    assert.ok(routedEvent, 'case.routed event must be appended when accepted with agentId+threadId');
     assert.equal(
       routedEvent.payload.ownerRole,
       'opus',
-      'case.routed ownerRole must be the catId ("opus"), not the relatedFeature ("F056") — Cloud R7 P2',
+      'case.routed ownerRole must be the agentId ("opus"), not the relatedFeature ("F056") — Cloud R7 P2',
     );
     assert.notEqual(
       routedEvent.payload.ownerRole,
@@ -1584,7 +1584,7 @@ describe('Community Issues Routes', () => {
     );
   });
 
-  test('POST resolve accepted with catId but no threadId — case.routed emitted with auto-created threadId (Cloud R11 P1)', async () => {
+  test('POST resolve accepted with agentId but no threadId — case.routed emitted with auto-created threadId (Cloud R11 P1)', async () => {
     // Cloud R11 P1: when /resolve is called without threadId in body, routeAccepted()
     // auto-creates a thread. The case.routed guard must use the resolved assignedThreadId
     // (not result.data.threadId which is undefined), otherwise case.routed is never emitted
@@ -1613,21 +1613,21 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
+      payload: { agentId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
     });
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         decision: 'accepted',
-        catId: 'opus',
+        agentId: 'opus',
         // NOTE: no threadId — routeAccepted() must auto-create one
       },
     });
@@ -1640,7 +1640,7 @@ describe('Community Issues Routes', () => {
       autoCreatedThreadId,
       'case.routed ownerThreadId must be the auto-created thread ID from routeAccepted()',
     );
-    assert.equal(routedEvent.payload.catId, 'opus', 'case.routed catId must be the assigned cat');
+    assert.equal(routedEvent.payload.agentId, 'opus', 'case.routed agentId must be the assigned agent');
   });
 
   test('POST resolve accepted — auto-registered tracking task carries userId from resolving request (Cloud R13 P1)', async () => {
@@ -1666,19 +1666,19 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
+      payload: { agentId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
     });
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
-      payload: { decision: 'accepted', catId: 'opus', threadId: 'thread_r13_test' },
+      headers: { 'x-agent-studio-user': 'you' },
+      payload: { decision: 'accepted', agentId: 'opus', threadId: 'thread_r13_test' },
     });
     assert.equal(res.statusCode, 200, 'resolve must succeed');
 
@@ -1721,19 +1721,19 @@ describe('Community Issues Routes', () => {
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
+      payload: { agentId: 'codex', verdict: 'POLITELY-DECLINE', questions: fivePass, reasonCode: 'NOT_NOW' },
     });
 
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/resolve`,
-      headers: { 'x-cat-cafe-user': 'you' },
-      payload: { decision: 'accepted', catId: 'opus', threadId: 'thread_r21_p1_test' },
+      headers: { 'x-agent-studio-user': 'you' },
+      payload: { decision: 'accepted', agentId: 'opus', threadId: 'thread_r21_p1_test' },
     });
     assert.equal(res.statusCode, 200, 'resolve must succeed even when projector throws');
 
@@ -1752,7 +1752,7 @@ describe('Community Issues Routes', () => {
     const app = await createApp();
     const issue = await createAndDispatch(app, { issueNumber: 2001 });
     const narratorPayload = {
-      catId: 'opus',
+      agentId: 'opus',
       verdict: 'WELCOME',
       questions: fivePass,
       // C2.1 narrator extension fields — must survive Zod validation, not be stripped
@@ -1772,7 +1772,7 @@ describe('Community Issues Routes', () => {
     // Verify the stored entry preserves narrator fields
     const detail = (await app.inject({ method: 'GET', url: `/api/community-issues/${issue.id}` })).json();
     const entries = detail.directionCard?.entries ?? [];
-    const entry = entries.find((e) => e.catId === 'opus');
+    const entry = entries.find((e) => e.agentId === 'opus');
     assert.ok(entry, 'entry must exist');
     assert.equal(entry.authoredByRole, 'narrator', 'authoredByRole must be preserved');
     assert.equal(entry.narrative, narratorPayload.narrative, 'narrative must be preserved');
@@ -1791,10 +1791,10 @@ describe('Community Issues Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/community-issues/${issue.id}/triage-complete`,
-      payload: { catId: 'opus', verdict: 'WELCOME', questions: fivePass },
+      payload: { agentId: 'opus', verdict: 'WELCOME', questions: fivePass },
     });
     assert.equal(res.statusCode, 200);
-    assert.equal(res.json().action, 'await-second-cat');
+    assert.equal(res.json().action, 'await-second-agent');
   });
 
   // F168 Phase C C2.2: narrator spawn via NarratorDriver integration

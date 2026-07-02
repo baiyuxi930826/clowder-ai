@@ -2,7 +2,7 @@
  * GameStore Tests (F101 Task A4)
  * Tests RedisGameStore with optimistic concurrency + single-game-per-thread (KD-15).
  *
- * Run: pnpm --filter @cat-cafe/api test:redis
+ * Run: pnpm --filter @agent-studio/api test:redis
  */
 
 import assert from 'node:assert/strict';
@@ -31,7 +31,7 @@ function createTestRuntime(overrides = {}) {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P2', actorType: 'human', actorId: 'owner', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'lobby',
@@ -57,9 +57,9 @@ describe('RedisGameStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () => 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisGameStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisGameStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisGameStore.js');
     RedisGameStore = storeModule.RedisGameStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });

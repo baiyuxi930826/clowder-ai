@@ -134,8 +134,8 @@ describe('library lifecycle routes', () => {
   });
 
   it('POST /api/library/:id/archive rejects built-in collections', async () => {
-    catalog.register(makeManifest('project:cat-cafe'));
-    const res = await app.inject({ method: 'POST', url: '/api/library/project:cat-cafe/archive' });
+    catalog.register(makeManifest('project:agent-studio'));
+    const res = await app.inject({ method: 'POST', url: '/api/library/project:agent-studio/archive' });
     assert.equal(res.statusCode, 400);
     const body = JSON.parse(res.body);
     assert.ok(body.error.includes('built-in'), 'error must mention built-in');

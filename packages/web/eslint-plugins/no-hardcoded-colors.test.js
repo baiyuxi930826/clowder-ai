@@ -1,5 +1,5 @@
 /**
- * Tests for cafe/no-hardcoded-colors ESLint rule
+ * Tests for studio/no-hardcoded-colors ESLint rule
  */
 const { RuleTester } = require('eslint');
 const rule = require('./no-hardcoded-colors');
@@ -14,17 +14,17 @@ const tester = new RuleTester({
 
 tester.run('no-hardcoded-colors', rule, {
   valid: [
-    // Semantic cat tokens are allowed
+    // Semantic agent tokens are allowed
     { code: '<div className="bg-opus-primary text-codex-dark" />' },
     { code: '<div className="border-gemini-light bg-dare-bg" />' },
-    // Cafe tokens are allowed
-    { code: '<div className="bg-cafe-white text-cafe-black" />' },
+    // Studio tokens are allowed
+    { code: '<div className="bg-studio-white text-studio-black" />' },
     // Werewolf tokens are allowed
     { code: '<div className="bg-ww-base text-ww-main border-ww-subtle" />' },
     // Non-color Tailwind classes are fine
     { code: '<div className="flex items-center gap-2 rounded-lg p-4" />' },
     // CSS variables in style props are fine
-    { code: '<div style={{ color: "var(--cafe-text)" }} />' },
+    { code: '<div style={{ color: "var(--studio-text)" }} />' },
     // F056 Phase E: OKLCH via CSS var is fine
     { code: '<div className="bg-neutral-50 text-accent-500 border-semantic-warning" />' },
     { code: '<div className="bg-chart-3 text-avatar-fallback-5" />' },

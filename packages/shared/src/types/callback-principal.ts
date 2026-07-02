@@ -1,4 +1,4 @@
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 export type CallbackPrincipal =
   | {
@@ -7,12 +7,12 @@ export type CallbackPrincipal =
       parentInvocationId?: string;
       threadId: string;
       userId: string;
-      catId: CatId;
+      agentId: AgentId;
     }
   | {
       kind: 'agent_key';
       agentKeyId: string;
       userId: string;
-      catId: CatId;
+      agentId: AgentId;
       scope: 'user-bound';
     };

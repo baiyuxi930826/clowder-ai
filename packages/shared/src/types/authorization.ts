@@ -1,13 +1,13 @@
 /**
- * Authorization Types (猫猫授权系统)
- * 猫猫向co-creator请求权限 — 动态审批 + 持久化规则
+ * Authorization Types (智能体授权系统)
+ * 智能体向co-creator请求权限 — 动态审批 + 持久化规则
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 // ---- 请求/响应契约 ----
 
-/** 猫猫发起的权限请求 (Callback POST body) */
+/** 智能体发起的权限请求 (Callback POST body) */
 export interface PermissionRequest {
   readonly invocationId: string;
   readonly callbackToken: string;
@@ -16,14 +16,14 @@ export interface PermissionRequest {
   readonly context?: string;
 }
 
-/** API 返回给猫猫的响应 */
+/** API 返回给智能体的响应 */
 export interface PermissionResponse {
   readonly status: 'granted' | 'denied' | 'pending';
   readonly requestId?: string;
   readonly reason?: string;
 }
 
-/** 猫猫查询 pending 结果时的响应 */
+/** 智能体查询 pending 结果时的响应 */
 export interface PermissionStatusResponse {
   readonly requestId: string;
   readonly status: 'waiting' | 'granted' | 'denied';
@@ -40,7 +40,7 @@ export interface PermissionStatusResponse {
 export interface PendingRequestRecord {
   readonly requestId: string;
   readonly invocationId: string;
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly threadId: string;
   readonly action: string;
   readonly reason: string;
@@ -61,7 +61,7 @@ export type RespondScope = 'once' | 'thread' | 'global';
  */
 export interface AuthorizationRule {
   readonly id: string;
-  readonly catId: CatId | '*';
+  readonly agentId: AgentId | '*';
   readonly action: string;
   readonly scope: 'thread' | 'global';
   readonly decision: 'allow' | 'deny';
@@ -76,7 +76,7 @@ export interface AuthorizationAuditEntry {
   readonly id: string;
   readonly requestId: string;
   readonly invocationId: string;
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly threadId: string;
   readonly action: string;
   readonly reason: string;
@@ -93,7 +93,7 @@ export interface AuthorizationAuditEntry {
 /** Server → Client: 授权请求推送 */
 export interface AuthorizationRequestEvent {
   readonly requestId: string;
-  readonly catId: CatId;
+  readonly agentId: AgentId;
   readonly threadId: string;
   readonly action: string;
   readonly reason: string;

@@ -7,8 +7,8 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { GameOrchestrator } from '../dist/domains/cats/services/game/GameOrchestrator.js';
-import './helpers/setup-cat-registry.js';
+import { GameOrchestrator } from '../dist/domains/agents/services/game/GameOrchestrator.js';
+import './helpers/setup-agent-registry.js';
 
 // GameAutoPlayer not needed for these orchestrator-level tests
 
@@ -119,20 +119,20 @@ function makeWerewolfDefinition() {
 
 function makeSeats() {
   return [
-    { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
-    { seatId: 'P2', actorType: 'cat', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
-    { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-    { seatId: 'P4', actorType: 'cat', actorId: 'gpt52', role: 'guard', alive: true, properties: {} },
-    { seatId: 'P5', actorType: 'cat', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
-    { seatId: 'P6', actorType: 'cat', actorId: 'dare', role: 'villager', alive: true, properties: {} },
-    { seatId: 'P7', actorType: 'cat', actorId: 'spark', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+    { seatId: 'P2', actorType: 'agent', actorId: 'codex', role: 'wolf', alive: true, properties: {} },
+    { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
+    { seatId: 'P4', actorType: 'agent', actorId: 'gpt52', role: 'guard', alive: true, properties: {} },
+    { seatId: 'P5', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P6', actorType: 'agent', actorId: 'dare', role: 'villager', alive: true, properties: {} },
+    { seatId: 'P7', actorType: 'agent', actorId: 'spark', role: 'villager', alive: true, properties: {} },
   ];
 }
 
 describe('Phase H P1 Fixes — definition-level regression guards', () => {
   it('P1-1 guard: WerewolfDefinition has day_last_words AFTER day_exile', async () => {
     const { createWerewolfDefinition } = await import(
-      '../dist/domains/cats/services/game/werewolf/WerewolfDefinition.js'
+      '../dist/domains/agents/services/game/werewolf/WerewolfDefinition.js'
     );
     const def = createWerewolfDefinition(7);
     const phaseNames = def.phases.map((p) => p.name);
@@ -148,7 +148,7 @@ describe('Phase H P1 Fixes — definition-level regression guards', () => {
 
   it('P1-2 guard: game announces persist as canonical system messages', async () => {
     // Behavioral test: start game in PLAYER mode, trigger dawn announce, verify system identity in messageStore
-    const { GameOrchestrator } = await import('../dist/domains/cats/services/game/GameOrchestrator.js');
+    const { GameOrchestrator } = await import('../dist/domains/agents/services/game/GameOrchestrator.js');
     const store = createStubGameStore();
     const socket = createStubSocket();
     const msgStore = createSpyMessageStore();
@@ -205,7 +205,7 @@ describe('Phase H P1 Fixes — definition-level regression guards', () => {
     if (rt.currentPhase === 'night_resolve') await forceTick();
     await new Promise((r) => setTimeout(r, 50));
 
-    const announceMessages = msgStore.messages.filter((msg) => msg.catId === 'system');
+    const announceMessages = msgStore.messages.filter((msg) => msg.agentId === 'system');
     assert.ok(announceMessages.length > 0, 'Should have at least one canonical system announce message');
     for (const msg of announceMessages) {
       assert.equal(msg.userId, 'system', 'game announce must use canonical system userId');
@@ -246,13 +246,13 @@ describe('Phase H P1 Fixes — definition-level regression guards', () => {
     const resp = await app.inject({
       method: 'POST',
       url: '/api/game/start',
-      headers: { 'x-cat-cafe-user': 'route-test-user' },
+      headers: { 'x-agent-studio-user': 'route-test-user' },
       payload: {
         gameType: 'werewolf',
         playerCount: 7,
         humanRole: 'player',
         voiceMode: false,
-        catIds: ['opus', 'codex', 'gemini', 'gpt52', 'sonnet', 'dare'],
+        agentIds: ['opus', 'codex', 'gemini', 'gpt52', 'sonnet', 'dare'],
       },
     });
 
@@ -289,13 +289,13 @@ describe('Phase H P1 Fixes — definition-level regression guards', () => {
       socketManager: { broadcastToRoom() {}, emitToUser() {}, broadcastAgentMessage() {} },
       router: {
         async resolveTargetsAndIntent() {
-          return { targetCats: ['opus'], intent: { intent: 'execute', explicit: false, promptTags: [] } };
+          return { targetAgents: ['opus'], intent: { intent: 'execute', explicit: false, promptTags: [] } };
         },
         async *routeExecution() {
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
         async *route() {
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
         async ackCollectedCursors() {},
       },
@@ -338,7 +338,7 @@ describe('Phase H P1 Fixes — definition-level regression guards', () => {
     const resp = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'msg-route-user' },
+      headers: { 'x-agent-studio-user': 'msg-route-user' },
       payload: { content: '/game werewolf god-view', threadId: 'thread-msg-test' },
     });
 
@@ -479,13 +479,13 @@ describe('Phase H P1 Fixes', () => {
       assert.ok(lw.payload.text.length > 0, 'last_words should have text content');
 
       // Verify messageStore got the speech
-      const speechMessages = msgStore.messages.filter((m) => m.catId === 'dare');
+      const speechMessages = msgStore.messages.filter((m) => m.agentId === 'dare');
       assert.ok(speechMessages.length > 0, 'messageStore should have speech message from exiled player (dare)');
     });
   });
 
   describe('P1-2: messageStore uses canonical system identity for game announces', () => {
-    it('player mode: announce messages use userId=system + catId=system', async () => {
+    it('player mode: announce messages use userId=system + agentId=system', async () => {
       const game = await orchestrator.startGame({
         threadId: 'thread-p1-2',
         definition: makeWerewolfDefinition(),
@@ -544,12 +544,12 @@ describe('Phase H P1 Fixes', () => {
       // Wait for fire-and-forget promises
       await new Promise((r) => setTimeout(r, 50));
 
-      const announceMessages = msgStore.messages.filter((m) => m.catId === 'system');
+      const announceMessages = msgStore.messages.filter((m) => m.agentId === 'system');
       assert.ok(announceMessages.length > 0, 'Should have canonical system announce messages in messageStore');
 
       for (const msg of announceMessages) {
         assert.equal(msg.userId, 'system', 'announce userId should be canonical system');
-        assert.equal(msg.catId, 'system', 'announce catId should be canonical system');
+        assert.equal(msg.agentId, 'system', 'announce agentId should be canonical system');
       }
     });
   });

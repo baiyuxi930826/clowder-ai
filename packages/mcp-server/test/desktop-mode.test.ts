@@ -21,35 +21,35 @@ const fakeTool = (name: string) => ({
 
 const ALL_FAKE_NAMES = [
   // collab
-  'cat_cafe_post_message',
-  'cat_cafe_cross_post_message',
-  'cat_cafe_create_rich_block',
-  'cat_cafe_get_thread_context',
-  'cat_cafe_list_threads',
-  'cat_cafe_get_message',
-  'cat_cafe_publish_verdict',
-  'cat_cafe_backfill_events',
-  'cat_cafe_workspace_navigate',
-  'cat_cafe_preview_open',
-  'cat_cafe_teleport',
-  'cat_cafe_list_events',
-  'cat_cafe_register_external_runtime_session',
-  'cat_cafe_shell_exec',
+  'agent_studio_post_message',
+  'agent_studio_cross_post_message',
+  'agent_studio_create_rich_block',
+  'agent_studio_get_thread_context',
+  'agent_studio_list_threads',
+  'agent_studio_get_message',
+  'agent_studio_publish_verdict',
+  'agent_studio_backfill_events',
+  'agent_studio_workspace_navigate',
+  'agent_studio_preview_open',
+  'agent_studio_teleport',
+  'agent_studio_list_events',
+  'agent_studio_register_external_runtime_session',
+  'agent_studio_shell_exec',
   // memory
-  'cat_cafe_search_evidence',
-  'cat_cafe_graph_resolve',
-  'cat_cafe_list_recent',
-  'cat_cafe_list_session_chain',
-  'cat_cafe_read_session_digest',
-  'cat_cafe_read_session_events',
-  'cat_cafe_read_invocation_detail',
-  'cat_cafe_read_file_slice',
-  'cat_cafe_run_perspective',
-  'cat_cafe_list_external_runtime_sessions',
-  'cat_cafe_read_external_runtime_session',
+  'agent_studio_search_evidence',
+  'agent_studio_graph_resolve',
+  'agent_studio_list_recent',
+  'agent_studio_list_session_chain',
+  'agent_studio_read_session_digest',
+  'agent_studio_read_session_events',
+  'agent_studio_read_invocation_detail',
+  'agent_studio_read_file_slice',
+  'agent_studio_run_perspective',
+  'agent_studio_list_external_runtime_sessions',
+  'agent_studio_read_external_runtime_session',
   // outside any whitelist
-  'cat_cafe_create_task',
-  'cat_cafe_hold_ball',
+  'agent_studio_create_task',
+  'agent_studio_hold_ball',
 ];
 
 const ALL_FAKE_TOOLS = ALL_FAKE_NAMES.map(fakeTool);
@@ -100,29 +100,29 @@ describe('applyReadonlyFilter — env modes', () => {
     };
     const out = applyReadonlyFilter(ALL_FAKE_TOOLS, env);
     const outNames = new Set(out.map((t) => t.name));
-    assert.equal(outNames.has('cat_cafe_shell_exec'), false, 'shell_exec must not leak via READONLY');
-    assert.equal(outNames.has('cat_cafe_read_file_slice'), false, 'read_file_slice must not leak via READONLY');
-    assert.equal(outNames.has('cat_cafe_publish_verdict'), false, 'publish_verdict must not leak via AGENT_KEY');
-    assert.equal(outNames.has('cat_cafe_backfill_events'), false, 'backfill must not leak via AGENT_KEY');
-    assert.equal(outNames.has('cat_cafe_workspace_navigate'), false, 'workspace_navigate must not leak via AGENT_KEY');
-    assert.equal(outNames.has('cat_cafe_teleport'), false, 'teleport must not leak via AGENT_KEY');
-    assert.equal(outNames.has('cat_cafe_create_rich_block'), false, 'create_rich_block must not leak via AGENT_KEY');
+    assert.equal(outNames.has('agent_studio_shell_exec'), false, 'shell_exec must not leak via READONLY');
+    assert.equal(outNames.has('agent_studio_read_file_slice'), false, 'read_file_slice must not leak via READONLY');
+    assert.equal(outNames.has('agent_studio_publish_verdict'), false, 'publish_verdict must not leak via AGENT_KEY');
+    assert.equal(outNames.has('agent_studio_backfill_events'), false, 'backfill must not leak via AGENT_KEY');
+    assert.equal(outNames.has('agent_studio_workspace_navigate'), false, 'workspace_navigate must not leak via AGENT_KEY');
+    assert.equal(outNames.has('agent_studio_teleport'), false, 'teleport must not leak via AGENT_KEY');
+    assert.equal(outNames.has('agent_studio_create_rich_block'), false, 'create_rich_block must not leak via AGENT_KEY');
     // 10 项白名单全在
-    assert.equal(outNames.has('cat_cafe_post_message'), true);
-    assert.equal(outNames.has('cat_cafe_search_evidence'), true);
+    assert.equal(outNames.has('agent_studio_post_message'), true);
+    assert.equal(outNames.has('agent_studio_search_evidence'), true);
     // V2→V3 adjustment §1: raw transcript/invocation detail 不在白名单
-    assert.equal(outNames.has('cat_cafe_read_session_events'), false, 'read_session_events excluded (V3 §1)');
-    assert.equal(outNames.has('cat_cafe_read_invocation_detail'), false, 'read_invocation_detail excluded (V3 §1)');
+    assert.equal(outNames.has('agent_studio_read_session_events'), false, 'read_session_events excluded (V3 §1)');
+    assert.equal(outNames.has('agent_studio_read_invocation_detail'), false, 'read_invocation_detail excluded (V3 §1)');
   });
 
   it('unknown desktopMode → fail-fast throw (codex adjustment §3)', () => {
     const env: ToolsetEnv = { desktopMode: 'unknown-profile' };
-    assert.throws(() => applyReadonlyFilter(ALL_FAKE_TOOLS, env), /Unknown CAT_CAFE_DESKTOP_MODE: "unknown-profile"/);
+    assert.throws(() => applyReadonlyFilter(ALL_FAKE_TOOLS, env), /Unknown AGENT_STUDIO_DESKTOP_MODE: "unknown-profile"/);
   });
 
   it('unknown desktopMode throws even with readonly/agent-key set', () => {
     const env: ToolsetEnv = { desktopMode: 'typo', readonly: true, hasAgentKey: true };
-    assert.throws(() => applyReadonlyFilter(ALL_FAKE_TOOLS, env), /Unknown CAT_CAFE_DESKTOP_MODE/);
+    assert.throws(() => applyReadonlyFilter(ALL_FAKE_TOOLS, env), /Unknown AGENT_STUDIO_DESKTOP_MODE/);
   });
 });
 
@@ -134,17 +134,17 @@ describe('DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS — V3 spec', () => {
   it('contains 5 collab message tools + 5 memory cold-start tools', () => {
     const expected = [
       // collab
-      'cat_cafe_post_message',
-      'cat_cafe_cross_post_message',
-      'cat_cafe_get_thread_context',
-      'cat_cafe_list_threads',
-      'cat_cafe_get_message',
+      'agent_studio_post_message',
+      'agent_studio_cross_post_message',
+      'agent_studio_get_thread_context',
+      'agent_studio_list_threads',
+      'agent_studio_get_message',
       // memory
-      'cat_cafe_search_evidence',
-      'cat_cafe_graph_resolve',
-      'cat_cafe_list_recent',
-      'cat_cafe_list_session_chain',
-      'cat_cafe_read_session_digest',
+      'agent_studio_search_evidence',
+      'agent_studio_graph_resolve',
+      'agent_studio_list_recent',
+      'agent_studio_list_session_chain',
+      'agent_studio_read_session_digest',
     ];
     for (const name of expected) {
       assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has(name), true, `expected ${name} in whitelist`);
@@ -152,28 +152,28 @@ describe('DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS — V3 spec', () => {
   });
 
   it('explicitly excludes V1 P0 blockers (shell_exec, read_file_slice)', () => {
-    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('cat_cafe_shell_exec'), false);
-    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('cat_cafe_read_file_slice'), false);
+    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('agent_studio_shell_exec'), false);
+    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('agent_studio_read_file_slice'), false);
   });
 
   it('explicitly excludes V2→V3 §1 adjustments (raw transcript)', () => {
-    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('cat_cafe_read_session_events'), false);
-    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('cat_cafe_read_invocation_detail'), false);
+    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('agent_studio_read_session_events'), false);
+    assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has('agent_studio_read_invocation_detail'), false);
   });
 
   it('explicitly excludes out-of-scope writes (publish_verdict, backfill, hub actions)', () => {
     const excluded = [
-      'cat_cafe_publish_verdict',
-      'cat_cafe_backfill_events',
-      'cat_cafe_workspace_navigate',
-      'cat_cafe_preview_open',
-      'cat_cafe_teleport',
-      'cat_cafe_register_external_runtime_session',
-      'cat_cafe_run_perspective',
-      'cat_cafe_create_rich_block',
-      'cat_cafe_list_events',
-      'cat_cafe_list_external_runtime_sessions',
-      'cat_cafe_read_external_runtime_session',
+      'agent_studio_publish_verdict',
+      'agent_studio_backfill_events',
+      'agent_studio_workspace_navigate',
+      'agent_studio_preview_open',
+      'agent_studio_teleport',
+      'agent_studio_register_external_runtime_session',
+      'agent_studio_run_perspective',
+      'agent_studio_create_rich_block',
+      'agent_studio_list_events',
+      'agent_studio_list_external_runtime_sessions',
+      'agent_studio_read_external_runtime_session',
     ];
     for (const name of excluded) {
       assert.equal(DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS.has(name), false, `${name} must be excluded from Phase 0`);
@@ -182,29 +182,29 @@ describe('DESKTOP_FABLE_PHASE0_ALLOWED_TOOLS — V3 spec', () => {
 });
 
 describe('parseToolsetEnv — env shape', () => {
-  it('detects CAT_CAFE_READONLY=true', () => {
-    const env = parseToolsetEnv({ CAT_CAFE_READONLY: 'true' } as NodeJS.ProcessEnv);
+  it('detects AGENT_STUDIO_READONLY=true', () => {
+    const env = parseToolsetEnv({ AGENT_STUDIO_READONLY: 'true' } as NodeJS.ProcessEnv);
     assert.equal(env.readonly, true);
     assert.equal(env.hasAgentKey, false);
     assert.equal(env.desktopMode, undefined);
   });
 
-  it('does NOT treat CAT_CAFE_READONLY=1 as true (strict string match)', () => {
-    const env = parseToolsetEnv({ CAT_CAFE_READONLY: '1' } as NodeJS.ProcessEnv);
+  it('does NOT treat AGENT_STUDIO_READONLY=1 as true (strict string match)', () => {
+    const env = parseToolsetEnv({ AGENT_STUDIO_READONLY: '1' } as NodeJS.ProcessEnv);
     assert.equal(env.readonly, false);
   });
 
   it('detects agent-key via any of the 3 env vars', () => {
-    assert.equal(parseToolsetEnv({ CAT_CAFE_AGENT_KEY_SECRET: 's' } as NodeJS.ProcessEnv).hasAgentKey, true);
-    assert.equal(parseToolsetEnv({ CAT_CAFE_AGENT_KEY_FILE: '/p' } as NodeJS.ProcessEnv).hasAgentKey, true);
-    assert.equal(parseToolsetEnv({ CAT_CAFE_AGENT_KEY_FILES: '{}' } as NodeJS.ProcessEnv).hasAgentKey, true);
+    assert.equal(parseToolsetEnv({ AGENT_STUDIO_AGENT_KEY_SECRET: 's' } as NodeJS.ProcessEnv).hasAgentKey, true);
+    assert.equal(parseToolsetEnv({ AGENT_STUDIO_AGENT_KEY_FILE: '/p' } as NodeJS.ProcessEnv).hasAgentKey, true);
+    assert.equal(parseToolsetEnv({ AGENT_STUDIO_AGENT_KEY_FILES: '{}' } as NodeJS.ProcessEnv).hasAgentKey, true);
   });
 
   it('trims desktopMode + treats empty/whitespace as undefined', () => {
     assert.equal(parseToolsetEnv({} as NodeJS.ProcessEnv).desktopMode, undefined);
-    assert.equal(parseToolsetEnv({ CAT_CAFE_DESKTOP_MODE: '   ' } as NodeJS.ProcessEnv).desktopMode, undefined);
+    assert.equal(parseToolsetEnv({ AGENT_STUDIO_DESKTOP_MODE: '   ' } as NodeJS.ProcessEnv).desktopMode, undefined);
     assert.equal(
-      parseToolsetEnv({ CAT_CAFE_DESKTOP_MODE: '  fable-phase0  ' } as NodeJS.ProcessEnv).desktopMode,
+      parseToolsetEnv({ AGENT_STUDIO_DESKTOP_MODE: '  fable-phase0  ' } as NodeJS.ProcessEnv).desktopMode,
       'fable-phase0',
     );
   });
@@ -238,13 +238,13 @@ describe('buildLimbTools — F178 Phase D cloud-review P1 (limb defense-in-depth
   it('unknown desktopMode → throw fail-fast (cloud-review round 3 P2)', () => {
     // Standalone limb.ts entry path must NOT silently register full limb
     // surface when DESKTOP_MODE is mistyped (e.g. env var set globally).
-    assert.throws(() => buildLimbTools({ desktopMode: 'fable-phaseO' }), /Unknown CAT_CAFE_DESKTOP_MODE/);
+    assert.throws(() => buildLimbTools({ desktopMode: 'fable-phaseO' }), /Unknown AGENT_STUDIO_DESKTOP_MODE/);
   });
 
   it('unknown desktopMode + readonly + agent-key → still throws', () => {
     assert.throws(
       () => buildLimbTools({ desktopMode: 'oopsie', readonly: true, hasAgentKey: true }),
-      /Unknown CAT_CAFE_DESKTOP_MODE/,
+      /Unknown AGENT_STUDIO_DESKTOP_MODE/,
     );
   });
 });
@@ -255,23 +255,23 @@ describe('buildCollabTools / buildMemoryTools — real toolset assertions (codex
     const out = buildCollabTools(env);
     const outNames = new Set(out.map((t) => t.name));
     const expectedCollab = [
-      'cat_cafe_post_message',
-      'cat_cafe_cross_post_message',
-      'cat_cafe_get_thread_context',
-      'cat_cafe_list_threads',
-      'cat_cafe_get_message',
+      'agent_studio_post_message',
+      'agent_studio_cross_post_message',
+      'agent_studio_get_thread_context',
+      'agent_studio_list_threads',
+      'agent_studio_get_message',
     ];
     for (const name of expectedCollab) {
       assert.equal(outNames.has(name), true, `${name} expected in Desktop collab`);
     }
     // Dangerous tools absent
-    assert.equal(outNames.has('cat_cafe_shell_exec'), false);
-    assert.equal(outNames.has('cat_cafe_publish_verdict'), false);
-    assert.equal(outNames.has('cat_cafe_backfill_events'), false);
-    assert.equal(outNames.has('cat_cafe_workspace_navigate'), false);
-    assert.equal(outNames.has('cat_cafe_teleport'), false);
+    assert.equal(outNames.has('agent_studio_shell_exec'), false);
+    assert.equal(outNames.has('agent_studio_publish_verdict'), false);
+    assert.equal(outNames.has('agent_studio_backfill_events'), false);
+    assert.equal(outNames.has('agent_studio_workspace_navigate'), false);
+    assert.equal(outNames.has('agent_studio_teleport'), false);
     // Memory tools should NOT bleed into collab build
-    assert.equal(outNames.has('cat_cafe_search_evidence'), false);
+    assert.equal(outNames.has('agent_studio_search_evidence'), false);
   });
 
   it('Desktop mode memory: only 5 memory tools registered', () => {
@@ -279,21 +279,21 @@ describe('buildCollabTools / buildMemoryTools — real toolset assertions (codex
     const out = buildMemoryTools(env);
     const outNames = new Set(out.map((t) => t.name));
     const expectedMemory = [
-      'cat_cafe_search_evidence',
-      'cat_cafe_graph_resolve',
-      'cat_cafe_list_recent',
-      'cat_cafe_list_session_chain',
-      'cat_cafe_read_session_digest',
+      'agent_studio_search_evidence',
+      'agent_studio_graph_resolve',
+      'agent_studio_list_recent',
+      'agent_studio_list_session_chain',
+      'agent_studio_read_session_digest',
     ];
     for (const name of expectedMemory) {
       assert.equal(outNames.has(name), true, `${name} expected in Desktop memory`);
     }
     // Dangerous tools absent
-    assert.equal(outNames.has('cat_cafe_read_file_slice'), false);
-    assert.equal(outNames.has('cat_cafe_read_session_events'), false);
-    assert.equal(outNames.has('cat_cafe_read_invocation_detail'), false);
+    assert.equal(outNames.has('agent_studio_read_file_slice'), false);
+    assert.equal(outNames.has('agent_studio_read_session_events'), false);
+    assert.equal(outNames.has('agent_studio_read_invocation_detail'), false);
     // Collab tools should NOT bleed into memory build
-    assert.equal(outNames.has('cat_cafe_post_message'), false);
+    assert.equal(outNames.has('agent_studio_post_message'), false);
   });
 
   it('legacy READONLY=true + AGENT_KEY: existing collab behavior unchanged (no regression)', () => {
@@ -301,10 +301,10 @@ describe('buildCollabTools / buildMemoryTools — real toolset assertions (codex
     const out = buildCollabTools(env);
     const outNames = new Set(out.map((t) => t.name));
     // AGENT_KEY tools allowed
-    assert.equal(outNames.has('cat_cafe_post_message'), true);
-    assert.equal(outNames.has('cat_cafe_publish_verdict'), true);
+    assert.equal(outNames.has('agent_studio_post_message'), true);
+    assert.equal(outNames.has('agent_studio_publish_verdict'), true);
     // READONLY tools allowed
-    assert.equal(outNames.has('cat_cafe_shell_exec'), true);
+    assert.equal(outNames.has('agent_studio_shell_exec'), true);
   });
 
   it('default (no env) collab/memory build pass-through full source', () => {
@@ -313,7 +313,7 @@ describe('buildCollabTools / buildMemoryTools — real toolset assertions (codex
     const collabNames = new Set(collab.map((t) => t.name));
     const memoryNames = new Set(memory.map((t) => t.name));
     // Sanity: real toolset includes these baseline tools
-    assert.equal(collabNames.has('cat_cafe_post_message'), true);
-    assert.equal(memoryNames.has('cat_cafe_search_evidence'), true);
+    assert.equal(collabNames.has('agent_studio_post_message'), true);
+    assert.equal(memoryNames.has('agent_studio_search_evidence'), true);
   });
 });

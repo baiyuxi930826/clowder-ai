@@ -1,20 +1,20 @@
 /**
  * clowder-ai#340 — Credential keychain
  *
- * Pure read/write layer for {projectRoot}/.cat-cafe/credentials.json.
- * Override: CAT_CAFE_GLOBAL_CONFIG_ROOT env → uses that root instead.
+ * Pure read/write layer for {projectRoot}/.agent-studio/credentials.json.
+ * Override: AGENT_STUDIO_GLOBAL_CONFIG_ROOT env → uses that root instead.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
-import type { CredentialEntry } from '@cat-cafe/shared';
+import type { CredentialEntry } from '@agent-studio/shared';
 import { assertSafeTestConfigRoot } from './test-config-write-guard.js';
 
-const CONFIG_SUBDIR = '.cat-cafe';
+const CONFIG_SUBDIR = '.agent-studio';
 const CREDENTIALS_FILENAME = 'credentials.json';
 
 function resolveGlobalRoot(projectRoot?: string): string {
-  const envRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+  const envRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
   if (envRoot) return resolve(envRoot);
   if (projectRoot) return resolve(projectRoot);
   return homedir();

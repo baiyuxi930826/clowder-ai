@@ -68,9 +68,9 @@ function findRestoredInvestigationJobId(
   return null;
 }
 
-function readTargetCatsSelection(payload?: Record<string, unknown>): string[] {
-  if (!Array.isArray(payload?.targetCats)) return [];
-  return payload.targetCats.filter((item): item is string => typeof item === 'string' && item.length > 0);
+function readTargetAgentsSelection(payload?: Record<string, unknown>): string[] {
+  if (!Array.isArray(payload?.targetAgents)) return [];
+  return payload.targetAgents.filter((item): item is string => typeof item === 'string' && item.length > 0);
 }
 
 export function CardBlock({
@@ -141,7 +141,7 @@ export function CardBlock({
         const res = await apiFetch('/api/tts/resynthesize', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: payload.text, catId: payload.catId }),
+          body: JSON.stringify({ text: payload.text, agentId: payload.agentId }),
         });
 
         if (!res.ok) {
@@ -224,12 +224,12 @@ export function CardBlock({
       // After first success, copiedAction is 'concierge_relay'; early-return blocks re-post.
       if (copiedAction === 'concierge_relay') return;
       const targetThreadId = typeof payload.targetThreadId === 'string' ? payload.targetThreadId : '';
-      const targetCats = Array.isArray(payload.targetCats) ? (payload.targetCats as string[]) : [];
+      const targetAgents = Array.isArray(payload.targetAgents) ? (payload.targetAgents as string[]) : [];
       const originalText = typeof payload.originalText === 'string' ? payload.originalText : '';
       const sourceMessageId = typeof payload.sourceMessageId === 'string' ? payload.sourceMessageId : '';
 
       // INV-E1: all required fields present
-      if (!targetThreadId || targetCats.length === 0 || !originalText || !sourceMessageId) {
+      if (!targetThreadId || targetAgents.length === 0 || !originalText || !sourceMessageId) {
         setError('传话参数不完整');
         return;
       }
@@ -250,7 +250,7 @@ export function CardBlock({
         const res = await apiFetch('/api/concierge/relay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ targetThreadId, targetCats, originalText, sourceMessageId, conciergeThreadId }),
+          body: JSON.stringify({ targetThreadId, targetAgents, originalText, sourceMessageId, conciergeThreadId }),
         });
 
         if (!res.ok) {
@@ -259,7 +259,7 @@ export function CardBlock({
         }
 
         // Relay dispatched successfully → exit handoff → idle (NOT found).
-        // Spec §0: found badge waits for target cat's actual cross_post reply
+        // Spec §0: found badge waits for target agent's actual cross_post reply
         // message arriving in concierge thread, not dispatch ACK.
         store.onRelayDispatched();
         // Mark this card as completed
@@ -289,7 +289,7 @@ export function CardBlock({
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const data = (await res.json()) as {
-          window: Array<{ id: string; content: string; catId: string | null; userId: string; isTarget: boolean }>;
+          window: Array<{ id: string; content: string; agentId: string | null; userId: string; isTarget: boolean }>;
         };
 
         // Update the card's bodyMarkdown to show the peeked content inline
@@ -297,7 +297,7 @@ export function CardBlock({
           const peekContent = data.window
             .map((m) => {
               const prefix = m.isTarget ? '**→ ' : '  ';
-              const sender = m.catId ? `🐱 ${m.catId}` : `👤 ${m.userId}`;
+              const sender = m.agentId ? `Agent ${m.agentId}` : `User ${m.userId}`;
               const suffix = m.isTarget ? ' ←**' : '';
               return `${prefix}${sender}: ${m.content?.slice(0, 200) ?? ''}${suffix}`;
             })
@@ -367,13 +367,13 @@ export function CardBlock({
       setLoading(true);
       setError(null);
       try {
-        const selectedTargetCats = readTargetCatsSelection(payload);
+        const selectedTargetAgents = readTargetAgentsSelection(payload);
         const requestInit =
-          selectedTargetCats.length > 0
+          selectedTargetAgents.length > 0
             ? {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ targetCats: selectedTargetCats }),
+                body: JSON.stringify({ targetAgents: selectedTargetAgents }),
               }
             : { method: 'POST' };
         const res = await apiFetch(`/api/concierge/triage/${planId}/confirm`, requestInit);
@@ -509,7 +509,7 @@ export function CardBlock({
     <div className={`border-l-4 rounded-r-lg p-3 ${toneStyle}`}>
       <div className="font-medium text-sm">{block.title}</div>
       {block.bodyMarkdown && (
-        <div className="mt-1 text-xs text-cafe-secondary [&_.markdown-content]:text-xs [&_p]:mb-1 [&_p:last-child]:mb-0">
+        <div className="mt-1 text-xs text-studio-secondary [&_.markdown-content]:text-xs [&_p]:mb-1 [&_p:last-child]:mb-0">
           <MarkdownContent content={block.bodyMarkdown} className="!text-xs" disableCommandPrefix />
         </div>
       )}
@@ -517,7 +517,7 @@ export function CardBlock({
         <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
           {block.fields.map((f, i) => (
             <div key={`${f.label}:${f.value}:${i}`} className="text-xs">
-              <span className="text-cafe-secondary">{f.label}:</span>{' '}
+              <span className="text-studio-secondary">{f.label}:</span>{' '}
               <span className="font-mono break-all">{f.value}</span>
             </div>
           ))}

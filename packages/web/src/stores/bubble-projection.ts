@@ -3,11 +3,11 @@
  *
  * Pure function: raw assistant records → canonical UI bubbles.
  * Same projection rule used by:
- *   - live reducer (each event → re-project the cat's raw record buffer)
+ *   - live reducer (each event → re-project the agent's raw record buffer)
  *   - hydrate (`mergeReplaceHydrationMessages` → project history records)
  *
  * Contract (KD-27, AC-Z20):
- *   - Stream/work-log records group by `(catId, getBubbleInvocationId(msg))` —
+ *   - Stream/work-log records group by `(agentId, getBubbleInvocationId(msg))` —
  *     same key as the legacy hydrate `streamKey`.
  *   - Callback-origin records with their own message id are MCP `post_message`
  *     speech, not CLI work logs; they group by their callback message id. This
@@ -16,12 +16,12 @@
  *   - Exact-key callback_final records whose id equals an existing stream record
  *     id are terminal updates for the stream bubble, not post_msg speech; they
  *     stay in the stream group to avoid duplicate bubble ids.
- *   - Records without catId or invocation key are passed through unchanged
+ *   - Records without agentId or invocation key are passed through unchanged
  *     (system / user / un-namespaced bubbles).
  *   - Within a group, records are sorted by `timestamp asc` then `id asc` for
  *     determinism. The *first* (earliest) record's id becomes the canonical
  *     bubble id, but a callback record (origin === 'callback') wins the id if
- *     present — callbacks are the cat's own finalize step and their ids are
+ *     present — callbacks are the agent's own finalize step and their ids are
  *     server-canonical.
  *   - Content: concat non-empty `content` fragments by ts asc, separated by
  *     '\n\n'. Empty fragments skipped to avoid leading separators.
@@ -31,7 +31,7 @@
  *   - thinking: concat non-empty `thinking` fragments by ts asc, separated by
  *     '\n\n'.
  *   - isStreaming: callback/terminal-aware (砚砚 R1 P1)。优先级：(1) 任一 record
- *     是 callback origin → false (callback 是 cat 自己 finalize，认 done); (2) 否则
+ *     是 callback origin → false (callback 是 agent 自己 finalize，认 done); (2) 否则
  *     按 ts asc 取最后一个 record 的显式 isStreaming 值；(3) 没有显式值 → false。
  *     **不能用 ANY=true** — 旧 stream record 残留 isStreaming=true + 后到 callback
  *     final 时，ANY 会把投影 bubble 当成仍 streaming，复活我们要杀的 live 残留。
@@ -60,7 +60,7 @@ interface ProjectionOutput {
 }
 
 interface GroupKey {
-  catId: string;
+  agentId: string;
   invocationId: string;
   originBucket: 'stream' | 'callback';
 }
@@ -70,10 +70,10 @@ type StreamSegmentsByBaseKey = Map<string, Map<string, number>>;
 
 function getBaseInvocationKey(msg: ChatMessage): string | null {
   if (msg.type !== 'assistant') return null;
-  if (!msg.catId) return null;
+  if (!msg.agentId) return null;
   const inv = getBubbleInvocationId(msg as ChatMessage);
   if (!inv) return null;
-  return `${msg.catId}::${inv}`;
+  return `${msg.agentId}::${inv}`;
 }
 
 function bubbleGroupKey(
@@ -82,21 +82,21 @@ function bubbleGroupKey(
   turnSegmentByRecord: TurnSegmentByRecord,
 ): GroupKey | null {
   if (msg.type !== 'assistant') return null;
-  if (!msg.catId) return null;
+  if (!msg.agentId) return null;
   const inv = getBubbleInvocationId(msg as ChatMessage);
   if (!inv) return null;
   const turnSegment = turnSegmentByRecord.get(msg) ?? 0;
   if (msg.origin === 'callback') {
-    const baseKey = `${msg.catId}::${inv}`;
+    const baseKey = `${msg.agentId}::${inv}`;
     if (msg.id) {
       const streamTurnSegment = streamSegmentsByBaseKey.get(baseKey)?.get(msg.id);
       if (streamTurnSegment !== undefined) {
-        return { catId: msg.catId, invocationId: `${inv}::turn:${streamTurnSegment}`, originBucket: 'stream' };
+        return { agentId: msg.agentId, invocationId: `${inv}::turn:${streamTurnSegment}`, originBucket: 'stream' };
       }
     }
-    return { catId: msg.catId, invocationId: msg.id ?? inv, originBucket: 'callback' };
+    return { agentId: msg.agentId, invocationId: msg.id ?? inv, originBucket: 'callback' };
   }
-  return { catId: msg.catId, invocationId: `${inv}::turn:${turnSegment}`, originBucket: 'stream' };
+  return { agentId: msg.agentId, invocationId: `${inv}::turn:${turnSegment}`, originBucket: 'stream' };
 }
 
 function compareRecords(a: ChatMessage, b: ChatMessage): number {
@@ -209,7 +209,7 @@ function projectGroup(records: ChatMessage[]): ChatMessage {
     ...base,
     id: canonicalId,
     type: 'assistant',
-    catId: first.catId,
+    agentId: first.agentId,
     content: contentParts.join('\n\n'),
     timestamp: first.timestamp ?? 0,
     isStreaming,
@@ -256,7 +256,7 @@ function projectGroup(records: ChatMessage[]): ChatMessage {
 /**
  * Apply Z8 unified canonical projection to raw records.
  *
- * Records without a (catId, invocationId) namespace pass through unchanged
+ * Records without a (agentId, invocationId) namespace pass through unchanged
  * and keep their original position (sorted by timestamp asc among themselves).
  * Records with a key are grouped and each group becomes one canonical bubble.
  */
@@ -272,7 +272,7 @@ export function projectCanonicalBubbles({ records }: ProjectionInput): Projectio
       passthrough.push(r);
       continue;
     }
-    const keyStr = `${k.originBucket}::${k.catId}::${k.invocationId}`;
+    const keyStr = `${k.originBucket}::${k.agentId}::${k.invocationId}`;
     const list = groupedKeys.get(keyStr);
     if (list) list.push(r);
     else groupedKeys.set(keyStr, [r]);

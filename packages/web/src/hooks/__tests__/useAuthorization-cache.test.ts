@@ -76,7 +76,7 @@ describe('useAuthorization per-thread cache', () => {
           [
             {
               requestId: 'req-a',
-              catId: 'opus',
+              agentId: 'opus',
               threadId: 'thread-a',
               action: 'file_write',
               reason: 'Need to write file A',
@@ -91,7 +91,7 @@ describe('useAuthorization per-thread cache', () => {
           [
             {
               requestId: 'req-b',
-              catId: 'codex',
+              agentId: 'codex',
               threadId: 'thread-b',
               action: 'file_write',
               reason: 'Need to write file B',
@@ -149,7 +149,7 @@ describe('useAuthorization per-thread cache', () => {
         pending: [
           {
             requestId: 'req-a2',
-            catId: 'opus',
+            agentId: 'opus',
             threadId: 'thread-a',
             action: 'file_write',
             reason: 'Need to write file A2',

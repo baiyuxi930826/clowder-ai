@@ -17,37 +17,37 @@
  * them with `useChatStore` + `useShallow` to control re-renders.
  */
 import { useShallow } from 'zustand/react/shallow';
-import type { CatInvocationInfo, CatStatusType, ChatMessage } from '@/stores/chat-types';
+import type { AgentInvocationInfo, AgentStatusType, ChatMessage } from '@/stores/chat-types';
 import { type ChatState, useChatStore } from '@/stores/chatStore';
 
 /** Inert defaults returned when threadId is null or has no entry. Frozen so
  *  callers can't accidentally mutate a shared singleton. */
 const EMPTY_MESSAGES: readonly ChatMessage[] = Object.freeze([]);
-const EMPTY_CAT_STATUSES: Readonly<Record<string, CatStatusType>> = Object.freeze({});
-const EMPTY_ACTIVE_INVOCATIONS: Readonly<Record<string, { catId: string; mode: string; startedAt?: number }>> =
+const EMPTY_AGENT_STATUSES: Readonly<Record<string, AgentStatusType>> = Object.freeze({});
+const EMPTY_ACTIVE_INVOCATIONS: Readonly<Record<string, { agentId: string; mode: string; startedAt?: number }>> =
   Object.freeze({});
 const EMPTY_TARGET_CATS: readonly string[] = Object.freeze([]);
-const EMPTY_CAT_INVOCATIONS: Readonly<Record<string, CatInvocationInfo>> = Object.freeze({});
+const EMPTY_AGENT_INVOCATIONS: Readonly<Record<string, AgentInvocationInfo>> = Object.freeze({});
 
 export interface ThreadLiveness {
   hasActive: boolean;
-  catStatuses: Record<string, CatStatusType>;
-  /** F210 H3: per-cat agy 进度文案（折叠单行 "AGY working · N steps · latest"），ThinkingIndicator 显示。 */
-  catStatusDetails: Record<string, string>;
-  activeInvocations: Record<string, { catId: string; mode: string; startedAt?: number }>;
-  catInvocations: Record<string, CatInvocationInfo>;
+  agentStatuses: Record<string, AgentStatusType>;
+  /** F210 H3: per-agent agy 进度文案（折叠单行 "AGY working · N steps · latest"），ThinkingIndicator 显示。 */
+  agentStatusDetails: Record<string, string>;
+  activeInvocations: Record<string, { agentId: string; mode: string; startedAt?: number }>;
+  agentInvocations: Record<string, AgentInvocationInfo>;
   intentMode: 'execute' | 'ideate' | null;
-  targetCats: string[];
+  targetAgents: string[];
 }
 
 const DEFAULT_LIVENESS: ThreadLiveness = {
   hasActive: false,
-  catStatuses: EMPTY_CAT_STATUSES as Record<string, CatStatusType>,
-  catStatusDetails: EMPTY_CAT_STATUSES as unknown as Record<string, string>,
-  activeInvocations: EMPTY_ACTIVE_INVOCATIONS as Record<string, { catId: string; mode: string; startedAt?: number }>,
-  catInvocations: EMPTY_CAT_INVOCATIONS as Record<string, CatInvocationInfo>,
+  agentStatuses: EMPTY_AGENT_STATUSES as Record<string, AgentStatusType>,
+  agentStatusDetails: EMPTY_AGENT_STATUSES as unknown as Record<string, string>,
+  activeInvocations: EMPTY_ACTIVE_INVOCATIONS as Record<string, { agentId: string; mode: string; startedAt?: number }>,
+  agentInvocations: EMPTY_AGENT_INVOCATIONS as Record<string, AgentInvocationInfo>,
   intentMode: null,
-  targetCats: EMPTY_TARGET_CATS as string[],
+  targetAgents: EMPTY_TARGET_CATS as string[],
 };
 
 /** Pure selector — returns the messages array for a thread, preferring the
@@ -78,24 +78,24 @@ export function selectThreadLiveness(state: ChatState, threadId: string | null):
   if (threadId === state.currentThreadId || !state.currentThreadId) {
     return {
       hasActive: state.hasActiveInvocation ?? false,
-      catStatuses: state.catStatuses ?? DEFAULT_LIVENESS.catStatuses,
-      catStatusDetails: state.catStatusDetails ?? DEFAULT_LIVENESS.catStatusDetails,
+      agentStatuses: state.agentStatuses ?? DEFAULT_LIVENESS.agentStatuses,
+      agentStatusDetails: state.agentStatusDetails ?? DEFAULT_LIVENESS.agentStatusDetails,
       activeInvocations: state.activeInvocations ?? DEFAULT_LIVENESS.activeInvocations,
-      catInvocations: state.catInvocations ?? DEFAULT_LIVENESS.catInvocations,
+      agentInvocations: state.agentInvocations ?? DEFAULT_LIVENESS.agentInvocations,
       intentMode: state.intentMode ?? null,
-      targetCats: state.targetCats ?? DEFAULT_LIVENESS.targetCats,
+      targetAgents: state.targetAgents ?? DEFAULT_LIVENESS.targetAgents,
     };
   }
   const ts = state.threadStates?.[threadId];
   if (!ts) return DEFAULT_LIVENESS;
   return {
     hasActive: ts.hasActiveInvocation ?? false,
-    catStatuses: ts.catStatuses ?? DEFAULT_LIVENESS.catStatuses,
-    catStatusDetails: ts.catStatusDetails ?? DEFAULT_LIVENESS.catStatusDetails,
+    agentStatuses: ts.agentStatuses ?? DEFAULT_LIVENESS.agentStatuses,
+    agentStatusDetails: ts.agentStatusDetails ?? DEFAULT_LIVENESS.agentStatusDetails,
     activeInvocations: ts.activeInvocations ?? DEFAULT_LIVENESS.activeInvocations,
-    catInvocations: ts.catInvocations ?? DEFAULT_LIVENESS.catInvocations,
+    agentInvocations: ts.agentInvocations ?? DEFAULT_LIVENESS.agentInvocations,
     intentMode: ts.intentMode ?? null,
-    targetCats: ts.targetCats ?? DEFAULT_LIVENESS.targetCats,
+    targetAgents: ts.targetAgents ?? DEFAULT_LIVENESS.targetAgents,
   };
 }
 

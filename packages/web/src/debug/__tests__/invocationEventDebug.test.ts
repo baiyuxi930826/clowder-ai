@@ -15,14 +15,14 @@ describe('invocationEventDebug', () => {
     vi.useFakeTimers();
     clearDebugEvents();
     configureDebug({ enabled: false });
-    delete (window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug;
+    delete (window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug;
   });
 
   afterEach(() => {
     vi.useRealTimers();
     clearDebugEvents();
     configureDebug({ enabled: false });
-    delete (window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug;
+    delete (window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug;
   });
 
   it('is fully disabled by default and does not mount window API', () => {
@@ -31,7 +31,7 @@ describe('invocationEventDebug', () => {
     recordDebugEvent({ event: 'queue_updated', threadId: 'thread-a', timestamp: 1 });
 
     expect(dumpDebugEvents()).toMatchObject({ meta: { count: 0 } });
-    expect((window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug).toBeUndefined();
+    expect((window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug).toBeUndefined();
   });
 
   it('enables recording and mounts window API explicitly', () => {
@@ -42,7 +42,7 @@ describe('invocationEventDebug', () => {
 
     const dump = dumpDebugEvents();
     expect(dump.meta.count).toBe(1);
-    expect((window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug).toBeTruthy();
+    expect((window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug).toBeTruthy();
   });
 
   it('exposes dumpBubbleTimeline() and returns only bubble lifecycle/invariant events', () => {
@@ -61,7 +61,7 @@ describe('invocationEventDebug', () => {
       timestamp: 2,
       action: 'create',
       reason: 'active-late-bind',
-      catId: 'opus',
+      agentId: 'opus',
       messageId: 'msg-stream-1',
       invocationId: 'inv-1',
       origin: 'stream',
@@ -86,9 +86,9 @@ describe('invocationEventDebug', () => {
 
     const debugApi = (
       window as typeof window & {
-        __catCafeDebug?: { dumpBubbleTimeline?: (options?: { rawThreadId?: boolean }) => string };
+        __agentStudioDebug?: { dumpBubbleTimeline?: (options?: { rawThreadId?: boolean }) => string };
       }
-    ).__catCafeDebug;
+    ).__agentStudioDebug;
 
     expect(debugApi?.dumpBubbleTimeline).toBeTypeOf('function');
     const dumpBubbleTimeline = debugApi?.dumpBubbleTimeline;
@@ -106,7 +106,7 @@ describe('invocationEventDebug', () => {
         threadId: 'thread-a',
         action: 'create',
         reason: 'active-late-bind',
-        catId: 'opus',
+        agentId: 'opus',
         messageId: 'msg-stream-1',
         invocationId: 'inv-1',
         origin: 'stream',
@@ -345,7 +345,7 @@ describe('invocationEventDebug', () => {
     try {
       bootstrapDebugFromStorage();
       expect(getDebugStatus().enabled).toBe(false);
-      expect((window as typeof window & { __catCafeDebug?: unknown }).__catCafeDebug).toBeUndefined();
+      expect((window as typeof window & { __agentStudioDebug?: unknown }).__agentStudioDebug).toBeUndefined();
     } finally {
       if (originalLocalDescriptor) Object.defineProperty(window, 'localStorage', originalLocalDescriptor);
       if (originalSessionDescriptor) Object.defineProperty(window, 'sessionStorage', originalSessionDescriptor);

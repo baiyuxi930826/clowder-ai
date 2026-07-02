@@ -1,8 +1,8 @@
 'use client';
 
-import type { TaskItem } from '@cat-cafe/shared';
+import type { TaskItem } from '@agent-studio/shared';
 import { useState } from 'react';
-import { CatAvatar } from './CatAvatar';
+import { AgentAvatar } from './AgentAvatar';
 
 type TaskStatus = 'todo' | 'doing' | 'blocked' | 'done';
 
@@ -22,19 +22,19 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
 
 const STATUS_STYLES: Record<TaskStatus, { text: string; border: string; pillBg: string }> = {
   doing: {
-    text: 'text-cafe-crosspost',
-    border: 'border-l-cafe-crosspost',
-    pillBg: 'bg-cafe-crosspost/10 text-cafe-crosspost',
+    text: 'text-studio-crosspost',
+    border: 'border-l-studio-crosspost',
+    pillBg: 'bg-studio-crosspost/10 text-studio-crosspost',
   },
   blocked: {
-    text: 'text-cafe-accent',
-    border: 'border-l-cafe-accent',
-    pillBg: 'bg-cafe-accent/10 text-cafe-accent',
+    text: 'text-studio-accent',
+    border: 'border-l-studio-accent',
+    pillBg: 'bg-studio-accent/10 text-studio-accent',
   },
   todo: {
-    text: 'text-cafe-muted',
-    border: 'border-l-cafe-muted',
-    pillBg: 'bg-cafe-surface-elevated text-cafe-muted',
+    text: 'text-studio-muted',
+    border: 'border-l-studio-muted',
+    pillBg: 'bg-studio-surface-elevated text-studio-muted',
   },
   done: {
     text: 'text-conn-green-text',
@@ -67,20 +67,20 @@ export function TaskCard({
 
   return (
     <div
-      className={`border-l-4 ${style.border} bg-cafe-surface-elevated border border-cafe rounded-xl p-3 mx-3 mb-1.5 hover:-translate-y-0.5 transition-transform ease-out`}
+      className={`border-l-4 ${style.border} bg-studio-surface-elevated border border-studio rounded-xl p-3 mx-3 mb-1.5 hover:-translate-y-0.5 transition-transform ease-out`}
     >
       <div className="flex items-center gap-2">
         {/* Title */}
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex-1 text-left text-sm font-medium text-cafe-secondary truncate"
+          className="flex-1 text-left text-sm font-medium text-studio-secondary truncate"
         >
           {task.title}
         </button>
 
         {/* Owner avatar */}
-        {task.ownerCatId && <CatAvatar catId={task.ownerCatId} size={14} />}
+        {task.ownerAgentId && <AgentAvatar agentId={task.ownerAgentId} size={14} />}
 
         {/* Status pill (clickable to cycle) */}
         <button
@@ -94,10 +94,10 @@ export function TaskCard({
 
       {/* Expanded details */}
       {expanded && (
-        <div className="mt-2 pt-2 border-t border-cafe">
-          {task.why && <p className="text-xs text-cafe-muted leading-relaxed">{task.why}</p>}
-          <p className="text-micro text-cafe-muted mt-1">
-            {formatRelativeTime(task.createdAt)} · {task.createdBy === 'user' ? 'co-creator' : task.createdBy}
+        <div className="mt-2 pt-2 border-t border-studio">
+          {task.why && <p className="text-xs text-studio-muted leading-relaxed">{task.why}</p>}
+          <p className="text-micro text-studio-muted mt-1">
+            {formatRelativeTime(task.createdAt)} · {task.createdBy === 'user' ? 'Baiyuxi' : task.createdBy}
           </p>
         </div>
       )}

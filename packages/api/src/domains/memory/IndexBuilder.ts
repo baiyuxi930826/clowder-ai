@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { CatCafeScanner, extractAnchor, extractFrontmatter } from './CatCafeScanner.js';
+import { AgentStudioScanner, extractAnchor, extractFrontmatter } from './AgentStudioScanner.js';
 import { GenericRepoScanner } from './GenericRepoScanner.js';
 import type {
   ConsistencyReport,
@@ -17,7 +17,7 @@ import type {
 } from './interfaces.js';
 
 // Re-export for backward compatibility — external code imports KIND_DIRS from IndexBuilder
-export { KIND_DIRS } from './CatCafeScanner.js';
+export { KIND_DIRS } from './AgentStudioScanner.js';
 
 import { extractDocLinkEdges, extractFeatureRefEdges, extractWikiLinkEdges } from './edge-extractors.js';
 import { embedIndexedItems, embedPassages, type PassageEmbeddingRow } from './embed-utils.js';
@@ -25,7 +25,7 @@ import { type PassageVectorStore, passageVectorKey } from './PassageVectorStore.
 import type { SqliteEvidenceStore } from './SqliteEvidenceStore.js';
 import { SIGNAL_FLAGS } from './summary-config.js';
 import type { VectorStore } from './VectorStore.js';
-import { decodeTranscriptPathSegment } from '../cats/services/session/transcript-paths.js';
+import { decodeTranscriptPathSegment } from '../agents/services/session/transcript-paths.js';
 
 /**
  * Bump when scanner extraction logic changes (e.g., new fields derived from
@@ -34,7 +34,7 @@ import { decodeTranscriptPathSegment } from '../cats/services/session/transcript
  *
  * History:
  *   1 — initial (implicit, pre-versioning)
- *   2 — CatCafeScanner: section headings → keywords (PR #1179)
+ *   2 — AgentStudioScanner: section headings → keywords (PR #1179)
  *   3 — Phase D: pathToAuthority backfill (authority derived from path)
  *   4 — F209 Phase B: entity mention extraction from docs/passages
  *   5 — visual artifact text indexing (SVG text + message block alt/caption)
@@ -137,7 +137,7 @@ export type ExcludeThreadIdsFn = () => Set<string> | Promise<Set<string>>;
 export interface StoredMessageSnapshot {
   id: string;
   content: string;
-  catId?: string;
+  agentId?: string;
   threadId: string;
   timestamp: number;
   contentBlocks?: readonly unknown[];
@@ -168,9 +168,9 @@ function hasProjectManifest(dir: string): boolean {
 
 /** AC-A3: auto-select scanner + resolve the correct scan root (P1-1 fix) */
 function detectScanner(docsRoot: string, exclude?: string[]): { scanner: RepoScanner; scanRoot: string } {
-  // Cat-café repos have features/ or decisions/ inside docsRoot
+  // Agent Studio repos have features/ or decisions/ inside docsRoot
   if (existsSync(join(docsRoot, 'features')) || existsSync(join(docsRoot, 'decisions'))) {
-    return { scanner: new CatCafeScanner(exclude), scanRoot: docsRoot };
+    return { scanner: new AgentStudioScanner(exclude), scanRoot: docsRoot };
   }
   // docsRoot itself might be a project root (has manifests directly)
   if (hasProjectManifest(docsRoot)) {
@@ -181,8 +181,8 @@ function detectScanner(docsRoot: string, exclude?: string[]): { scanner: RepoSca
   if (parentDir !== resolve(docsRoot) && hasProjectManifest(parentDir)) {
     return { scanner: new GenericRepoScanner(), scanRoot: parentDir };
   }
-  // Default: CatCafeScanner (backward compatible)
-  return { scanner: new CatCafeScanner(exclude), scanRoot: docsRoot };
+  // Default: AgentStudioScanner (backward compatible)
+  return { scanner: new AgentStudioScanner(exclude), scanRoot: docsRoot };
 }
 
 export class IndexBuilder implements IIndexBuilder {
@@ -191,7 +191,7 @@ export class IndexBuilder implements IIndexBuilder {
 
   private passageEmbeddingWarmupInFlight: Promise<void> | null = null;
 
-  /** F152 Phase A: pluggable scanner — defaults to CatCafeScanner */
+  /** F152 Phase A: pluggable scanner — defaults to AgentStudioScanner */
   private readonly scanner: RepoScanner & {
     parseSingle?(f: string, r: string): import('./interfaces.js').ScannedEvidence | null;
   };
@@ -234,7 +234,7 @@ export class IndexBuilder implements IIndexBuilder {
   }
 
   addExcludePatterns(patterns: string[]): void {
-    if (this.scanner instanceof CatCafeScanner) {
+    if (this.scanner instanceof AgentStudioScanner) {
       this.scanner.addExcludePatterns(patterns);
     }
   }
@@ -461,7 +461,7 @@ export class IndexBuilder implements IIndexBuilder {
               const turns = messages
                 .map((m) => {
                   const content = buildSearchableMessageContent(m);
-                  return content ? `[${m.catId ?? 'user'}] ${content}` : '';
+                  return content ? `[${m.agentId ?? 'user'}] ${content}` : '';
                 })
                 .filter(Boolean);
               // Truncate to ~3000 chars for FTS5 summary field
@@ -711,7 +711,7 @@ export class IndexBuilder implements IIndexBuilder {
 
   /**
    * D6: Discover sealed session digests from transcript data directory.
-   * Scans dataDir/threads/{threadId}/{catId}/sessions/{sessionId}/digest.extractive.json
+   * Scans dataDir/threads/{threadId}/{agentId}/sessions/{sessionId}/digest.extractive.json
    */
   private discoverSessionDigests(excludedThreadIds?: Set<string>): EvidenceItem[] {
     if (!this.transcriptDataDir) return [];
@@ -735,9 +735,9 @@ export class IndexBuilder implements IIndexBuilder {
       const threadId = decodeTranscriptPathSegment(threadDirName);
       if (excludedThreadIds?.has(threadId)) continue;
       const threadPath = join(threadsDir, threadDirName);
-      let catIds: string[];
+      let agentIds: string[];
       try {
-        catIds = readdirSync(threadPath).filter((e) => {
+        agentIds = readdirSync(threadPath).filter((e) => {
           try {
             return statSync(join(threadPath, e)).isDirectory();
           } catch {
@@ -748,9 +748,9 @@ export class IndexBuilder implements IIndexBuilder {
         continue;
       }
 
-      for (const catDirName of catIds) {
-        const catId = decodeTranscriptPathSegment(catDirName);
-        const sessionsPath = join(threadPath, catDirName, 'sessions');
+      for (const agentDirName of agentIds) {
+        const agentId = decodeTranscriptPathSegment(agentDirName);
+        const sessionsPath = join(threadPath, agentDirName, 'sessions');
         let sessionIds: string[];
         try {
           sessionIds = readdirSync(sessionsPath).filter((e) => {
@@ -772,7 +772,7 @@ export class IndexBuilder implements IIndexBuilder {
             const digest = JSON.parse(raw) as {
               sessionId: string;
               threadId: string;
-              catId: string;
+              agentId: string;
               seq: number;
               time: { createdAt: number; sealedAt: number };
               invocations?: Array<{ toolNames?: string[] }>;
@@ -784,7 +784,7 @@ export class IndexBuilder implements IIndexBuilder {
               .filter((v, i, a) => a.indexOf(v) === i);
             const files = (digest.filesTouched ?? []).map((f) => f.path);
             const summary = [
-              `Session ${digest.seq} by ${digest.catId}`,
+              `Session ${digest.seq} by ${digest.agentId}`,
               toolNames.length > 0 ? `Tools: ${toolNames.join(', ')}` : '',
               files.length > 0
                 ? `Files: ${files.slice(0, 5).join(', ')}${files.length > 5 ? ` (+${files.length - 5})` : ''}`
@@ -800,10 +800,10 @@ export class IndexBuilder implements IIndexBuilder {
               anchor,
               kind: 'session',
               status: 'active',
-              title: `Session ${digest.seq} — ${digest.catId} @ ${threadId.slice(0, 12)}`,
+              title: `Session ${digest.seq} — ${digest.agentId} @ ${threadId.slice(0, 12)}`,
               summary,
               keywords: toolNames,
-              sourcePath: `transcripts/threads/${threadId}/${catId}/sessions/${sessionId}`,
+              sourcePath: `transcripts/threads/${threadId}/${agentId}/sessions/${sessionId}`,
               sourceHash,
               updatedAt: new Date(digest.time.sealedAt).toISOString(),
             });
@@ -890,7 +890,7 @@ export class IndexBuilder implements IIndexBuilder {
             const turns = messages
               .map((m) => {
                 const content = buildSearchableMessageContent(m);
-                return content ? `[${m.catId ?? 'user'}] ${content}` : '';
+                return content ? `[${m.agentId ?? 'user'}] ${content}` : '';
               })
               .filter(Boolean);
             const joined = turns.join('\n');
@@ -1034,7 +1034,7 @@ export class IndexBuilder implements IIndexBuilder {
             docAnchor,
             passageId,
             content,
-            msg.catId ?? 'user',
+            msg.agentId ?? 'user',
             i,
             new Date(msg.timestamp).toISOString(),
           );
@@ -1059,9 +1059,9 @@ export class IndexBuilder implements IIndexBuilder {
     const db = this.store.getDb();
     const threadDir = join(this.transcriptDataDir, 'threads', threadId);
 
-    let catDirs: string[];
+    let agentDirs: string[];
     try {
-      catDirs = readdirSync(threadDir).filter((e) => !e.startsWith('.'));
+      agentDirs = readdirSync(threadDir).filter((e) => !e.startsWith('.'));
     } catch {
       return 0;
     }
@@ -1075,8 +1075,8 @@ export class IndexBuilder implements IIndexBuilder {
     let added = 0;
     let position = 10000; // offset to avoid collision with Redis-sourced positions (0-based)
 
-    for (const catId of catDirs) {
-      const sessionsDir = join(threadDir, catId, 'sessions');
+    for (const agentId of agentDirs) {
+      const sessionsDir = join(threadDir, agentId, 'sessions');
       let sessionDirs: string[];
       try {
         sessionDirs = readdirSync(sessionsDir).filter((e) => !e.startsWith('.'));
@@ -1094,7 +1094,7 @@ export class IndexBuilder implements IIndexBuilder {
         }
 
         // Accumulate text chunks by invocationId
-        const invocationTexts = new Map<string, { text: string; t: number; catId: string }>();
+        const invocationTexts = new Map<string, { text: string; t: number; agentId: string }>();
 
         for (const line of content.split('\n')) {
           if (!line.trim()) continue;
@@ -1108,7 +1108,7 @@ export class IndexBuilder implements IIndexBuilder {
               } else {
                 invocationTexts.set(invId, {
                   text: evt.event.content,
-                  catId: evt.catId ?? catId,
+                  agentId: evt.agentId ?? agentId,
                   t: evt.t,
                 });
               }
@@ -1129,7 +1129,7 @@ export class IndexBuilder implements IIndexBuilder {
               `thread-${threadId}`,
               `transcript-${invId}`,
               data.text,
-              data.catId,
+              data.agentId,
               position++,
               ts.toISOString(),
             );
@@ -1144,4 +1144,4 @@ export class IndexBuilder implements IIndexBuilder {
   }
 }
 
-// Helper functions moved to CatCafeScanner.ts (F152 Phase A, KD-5)
+// Helper functions moved to AgentStudioScanner.ts (F152 Phase A, KD-5)

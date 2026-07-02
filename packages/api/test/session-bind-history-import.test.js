@@ -1,4 +1,4 @@
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -14,14 +14,14 @@ afterEach(async () => {
 
 describe('Session bind history import', () => {
   async function buildApp() {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
-    const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
+    const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
+    const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
     const { sessionChainRoutes } = await import('../dist/routes/session-chain.js');
     const { messagesRoutes } = await import('../dist/routes/messages.js');
 
@@ -61,21 +61,21 @@ describe('Session bind history import', () => {
     transcriptWriter,
     threadId,
     userId,
-    catId,
+    agentId,
     cliSessionId,
     events,
   }) {
     const record = sessionChainStore.create({
       cliSessionId,
       threadId,
-      catId,
+      agentId,
       userId,
     });
 
     const session = {
       sessionId: record.id,
       threadId,
-      catId,
+      agentId,
       cliSessionId,
       seq: record.seq,
     };
@@ -104,14 +104,14 @@ describe('Session bind history import', () => {
         transcriptWriter,
         threadId: thread.id,
         userId: 'user-1',
-        catId: 'opus',
+        agentId: 'opus',
         cliSessionId: 'cli-old',
         events: [
           {
             invocationId: 'inv-1',
             event: {
               type: 'assistant',
-              content: [{ type: 'text', text: '历史里的布偶猫回答' }],
+              content: [{ type: 'text', text: '历史里的Lead Architect回答' }],
             },
           },
         ],
@@ -120,7 +120,7 @@ describe('Session bind history import', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${thread.id}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
         payload: { cliSessionId: 'cli-rebound' },
       });
 
@@ -133,8 +133,8 @@ describe('Session bind history import', () => {
 
       const stored = await messageStore.getByThread(thread.id, 20, 'user-1');
       assert.equal(stored.length, 1);
-      assert.equal(stored[0]?.catId, 'opus');
-      assert.equal(stored[0]?.content, '历史里的布偶猫回答');
+      assert.equal(stored[0]?.agentId, 'opus');
+      assert.equal(stored[0]?.content, '历史里的Lead Architect回答');
       // F194 Phase Z9 AC-Z25 (KD-28): history import now stamps turnInvocationId
       // explicitly (= invocationId for history records — they have only one identity).
       assert.deepEqual(stored[0]?.extra?.stream, { invocationId: 'inv-1', turnInvocationId: 'inv-1' });
@@ -142,12 +142,12 @@ describe('Session bind history import', () => {
       const historyRes = await app.inject({
         method: 'GET',
         url: `/api/messages?threadId=${thread.id}`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
       });
       assert.equal(historyRes.statusCode, 200);
       const historyBody = JSON.parse(historyRes.body);
       assert.equal(historyBody.messages.length, 1);
-      assert.equal(historyBody.messages[0].content, '历史里的布偶猫回答');
+      assert.equal(historyBody.messages[0].content, '历史里的Lead Architect回答');
     } finally {
       await app.close();
     }
@@ -161,7 +161,7 @@ describe('Session bind history import', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${thread.id}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
         payload: { cliSessionId: 'cli-no-history' },
       });
 
@@ -187,7 +187,7 @@ describe('Session bind history import', () => {
         transcriptWriter,
         threadId: thread.id,
         userId: 'user-1',
-        catId: 'opus',
+        agentId: 'opus',
         cliSessionId: 'cli-old',
         events: [
           {
@@ -204,7 +204,7 @@ describe('Session bind history import', () => {
         const res = await app.inject({
           method: 'PATCH',
           url: `/api/threads/${thread.id}/sessions/opus/bind`,
-          headers: { 'x-cat-cafe-user': 'user-1' },
+          headers: { 'x-agent-studio-user': 'user-1' },
           payload: { cliSessionId },
         });
         assert.equal(res.statusCode, 200);

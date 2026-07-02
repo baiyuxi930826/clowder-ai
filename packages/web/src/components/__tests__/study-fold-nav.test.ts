@@ -1,4 +1,4 @@
-import type { StudyMeta } from '@cat-cafe/shared';
+import type { StudyMeta } from '@agent-studio/shared';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -140,7 +140,7 @@ describe('StudyFoldArea navigation', () => {
       noteToggle.click();
     });
 
-    // Verify apiFetch was called (not bare fetch) — ensures X-Cat-Cafe-User header is sent
+    // Verify apiFetch was called (not bare fetch) — ensures X-Agent-Studio-User header is sent
     expect(mockApiFetch).toHaveBeenCalledWith('/api/signals/articles/article_fetch/notes/note_fetch');
     // Content should be rendered
     expect(container.textContent).toContain('Study insight here');

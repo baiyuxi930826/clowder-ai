@@ -2,12 +2,12 @@
  * Shared State Preflight Check
  *
  * Vendor-agnostic check: are there unpushed shared-state file commits?
- * Called from invoke-single-cat.ts before dispatching ANY cat (Claude/Codex/Gemini).
+ * Called from invoke-single-agent.ts before dispatching ANY agent (Claude/Codex/Gemini).
  *
  * Shared state files (must match .githooks/pre-commit + shared-rules.md §14):
  *   - docs/ROADMAP.md
  *   - docs/ROADMAP.md
- *   - cat-template.json
+ *   - agent-template.json
  *
  * On non-main branches (worktrees / feature branches), the **unpushed** check
  * is skipped because the branch inherits committed diffs from main that aren't
@@ -20,7 +20,7 @@ import { createModuleLogger } from '../infrastructure/logger.js';
 
 const log = createModuleLogger('shared-state-preflight');
 
-const SHARED_STATE_PATTERN = /^(docs\/ROADMAP\.md|docs\/ROADMAP\.md|cat-template\.json|cat-config\.json)$/;
+const SHARED_STATE_PATTERN = /^(docs\/ROADMAP\.md|docs\/ROADMAP\.md|agent-template\.json|agent-config\.json)$/;
 
 const MAIN_BRANCHES = new Set(['main', 'master']);
 

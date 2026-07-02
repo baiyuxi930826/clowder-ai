@@ -4,7 +4,7 @@ import { beforeEach, describe, it } from 'node:test';
 function insertEvent(db, overrides) {
   const defaults = {
     recall_id: `r-${Math.random()}`,
-    cat_id: 'opus',
+    agent_id: 'opus',
     invocation_id: 'inv-1',
     tool_name: 'search_evidence',
     query: 'test',
@@ -21,12 +21,12 @@ function insertEvent(db, overrides) {
   };
   const e = { ...defaults, ...overrides };
   db.prepare(`INSERT INTO recall_events
-    (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+    (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
      candidates_json, consumed_json, reformulated, fell_back_to_grep,
      abandoned, next_graph_resolve_after_read, token_cost, timestamp)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     e.recall_id,
-    e.cat_id,
+    e.agent_id,
     e.invocation_id,
     e.tool_name,
     e.query,
@@ -113,23 +113,23 @@ describe('RecallMetricsComputer', () => {
     assert.ok(Math.abs(report.core.searchAbandonRate - 1 / 3) < 0.001);
   });
 
-  it('AC-B3: tokenCostPerHit aggregated by catId', () => {
+  it('AC-B3: tokenCostPerHit aggregated by agentId', () => {
     insertEvent(db, {
       recall_id: 'r1',
-      cat_id: 'opus',
+      agent_id: 'opus',
       token_cost: 500,
       consumed_json: JSON.stringify([{ anchor: 'A', rank: 0, method: 'Read' }]),
     });
     insertEvent(db, {
       recall_id: 'r2',
-      cat_id: 'opus',
+      agent_id: 'opus',
       token_cost: 300,
       consumed_json: JSON.stringify([{ anchor: 'B', rank: 0, method: 'Read' }]),
     });
-    insertEvent(db, { recall_id: 'r3', cat_id: 'codex', token_cost: 200, consumed_json: '[]', abandoned: 1 });
+    insertEvent(db, { recall_id: 'r3', agent_id: 'codex', token_cost: 200, consumed_json: '[]', abandoned: 1 });
 
     const computer = new RecallMetricsComputer(db);
-    const opusReport = computer.computeMetrics({ days: 1, catId: 'opus' });
+    const opusReport = computer.computeMetrics({ days: 1, agentId: 'opus' });
     assert.equal(opusReport.extended.tokenCostPerHit, 400);
   });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { AntigravityBridge } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityBridge.js';
+import { AntigravityBridge } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityBridge.js';
 
 function createBridge() {
   return new AntigravityBridge({ port: 1234, csrfToken: 'test', useTls: false });
@@ -1069,6 +1069,6 @@ describe('thinking is stripped from delta replay steps', () => {
     assert.equal(yielded.length, 2, 'should emit initial + rewrite replay batch');
     const replayStep = yielded[1].steps[0];
     assert.equal(replayStep.plannerResponse.modifiedResponse, '第一段。插入一句。第二段。');
-    assert.equal(replayStep.catCafeTextMode, 'replace');
+    assert.equal(replayStep.agentStudioTextMode, 'replace');
   });
 });

@@ -4,12 +4,12 @@
  * TDD: RED first, GREEN after implementing carrier-health.ts
  *
  * D1: Failure classification — quota (sticky 4h) / structural (sticky 30min) / transient (retry, 3x→structural)
- * D2: Health state per-carrier, not per-cat (quota = account-level, binary = machine-level)
+ * D2: Health state per-carrier, not per-agent (quota = account-level, binary = machine-level)
  * D3: Degradation chain: bg_daemon → interactive_pty → print_sdk → api_key
  * D4: carrier_fallback event is user-visible system_info
  * D5: Rollout config in Redis (PR-2)
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
@@ -19,7 +19,7 @@ import {
   classifyCarrierFailure,
   DEGRADATION_CHAIN,
   selectFirstHealthyTier,
-} from '../dist/domains/cats/services/agents/providers/carrier-health.js';
+} from '../dist/domains/agents/services/agents/providers/carrier-health.js';
 
 // ─── Step 1: Classifier table-driven tests (D1, ≥9 real error samples) ───
 
@@ -95,7 +95,7 @@ describe('classifyCarrierFailure — transient class', () => {
 // ─── Step 2: State machine transition tests (D2) ───
 
 describe('CarrierHealthStore — state machine transitions', () => {
-  /** @type {import('../dist/domains/cats/services/agents/providers/carrier-health.js').CarrierHealthStore} */
+  /** @type {import('../dist/domains/agents/services/agents/providers/carrier-health.js').CarrierHealthStore} */
   let store;
 
   beforeEach(() => {
@@ -187,7 +187,7 @@ describe('CarrierHealthStore — state machine transitions', () => {
 // ─── Step 3: Tier selection algorithm (D3) ───
 
 describe('selectFirstHealthyTier — degradation chain walking', () => {
-  /** @type {import('../dist/domains/cats/services/agents/providers/carrier-health.js').CarrierHealthStore} */
+  /** @type {import('../dist/domains/agents/services/agents/providers/carrier-health.js').CarrierHealthStore} */
   let store;
 
   beforeEach(() => {

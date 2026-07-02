@@ -5,12 +5,12 @@ import { test } from 'node:test';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 const indexSource = readFileSync(resolve(repoRoot, 'src/index.ts'), 'utf8');
-const collectSourcePath = resolve(repoRoot, 'src/domains/cats/services/duty-briefing/collectDutyBriefingInput.ts');
+const collectSourcePath = resolve(repoRoot, 'src/domains/agents/services/duty-briefing/collectDutyBriefingInput.ts');
 
 test('F233 index wiring uses configured owner for duty briefing collectDeps', () => {
   assert.match(
     indexSource,
-    /const \{ getOwnerUserId: getDutyBriefingOwnerUserId \} = await import\('\.\/config\/cat-config-loader\.js'\)/,
+    /const \{ getOwnerUserId: getDutyBriefingOwnerUserId \} = await import\('\.\/config\/agent-config-loader\.js'\)/,
   );
   assert.match(indexSource, /userId:\s*getDutyBriefingOwnerUserId\(\)/);
 });

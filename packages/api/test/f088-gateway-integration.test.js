@@ -3,7 +3,7 @@
  * Tests the full flow with mocked platform SDKs:
  *   Inbound message → ConnectorRouter → agent mock → outbound delivery
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { FeishuAdapter } from '../dist/infrastructure/connectors/adapters/FeishuAdapter.js';
@@ -57,8 +57,8 @@ function buildTestHarness() {
   };
   const triggerCalls = [];
   const invokeTrigger = {
-    trigger(threadId, catId, userId, message, messageId) {
-      triggerCalls.push({ threadId, catId, userId, message, messageId });
+    trigger(threadId, agentId, userId, message, messageId) {
+      triggerCalls.push({ threadId, agentId, userId, message, messageId });
     },
   };
   const broadcasts = [];
@@ -100,7 +100,7 @@ function buildTestHarness() {
     invokeTrigger,
     socketManager,
     defaultUserId: 'owner-1',
-    defaultCatId: 'opus',
+    defaultAgentId: 'opus',
     log,
   });
 
@@ -145,15 +145,15 @@ describe('F088 Gateway Integration', () => {
       assert.equal(h.messageStore.messages[0].source.connector, 'telegram');
       assert.equal(h.messageStore.messages[0].content, 'Hello from Telegram!');
 
-      // 4. Verify cat invocation triggered
+      // 4. Verify agent invocation triggered
       assert.equal(h.triggerCalls.length, 1);
       assert.equal(h.triggerCalls[0].threadId, result.threadId);
 
       // 5. Simulate outbound delivery (agent reply completed)
-      await h.outboundHook.deliver(result.threadId, 'Reply from cat!');
+      await h.outboundHook.deliver(result.threadId, 'Reply from agent!');
       assert.equal(h.telegramSent.length, 1);
       assert.equal(h.telegramSent[0].chatId, parsed.chatId);
-      assert.equal(h.telegramSent[0].text, 'Reply from cat!');
+      assert.equal(h.telegramSent[0].text, 'Reply from agent!');
     });
   });
 
@@ -177,7 +177,7 @@ describe('F088 Gateway Integration', () => {
             message_id: 'om_msg_1',
             chat_id: 'oc_chat_1',
             chat_type: 'p2p',
-            content: JSON.stringify({ text: '你好猫猫！' }),
+            content: JSON.stringify({ text: '你好智能体！' }),
             message_type: 'text',
           },
         },
@@ -193,10 +193,10 @@ describe('F088 Gateway Integration', () => {
       assert.equal(h.messageStore.messages[0].source.label, '飞书');
 
       // 4. Outbound delivery
-      await h.outboundHook.deliver(result.threadId, '猫猫回复！');
+      await h.outboundHook.deliver(result.threadId, '智能体回复！');
       assert.equal(h.feishuSent.length, 1);
       assert.equal(h.feishuSent[0].chatId, 'oc_chat_1');
-      assertFeishuCardContains(h.feishuSent[0].content, '🐱 Cat', '猫猫回复！');
+      assertFeishuCardContains(h.feishuSent[0].content, '▶ Agent', '智能体回复！');
     });
   });
 
@@ -257,17 +257,17 @@ describe('F088 Gateway Integration', () => {
       assert.equal(h.telegramSent.length, 1);
       assert.equal(h.feishuSent.length, 1);
       assert.equal(h.telegramSent[0].text, 'Reply to both!');
-      assertFeishuCardContains(h.feishuSent[0].content, '🐱 Cat', 'Reply to both!');
+      assertFeishuCardContains(h.feishuSent[0].content, '▶ Agent', 'Reply to both!');
     });
 
-    it('prefixes reply with cat identity when catId provided', async () => {
+    it('prefixes reply with agent identity when agentId provided', async () => {
       const h = buildTestHarness();
       const r = await h.router.route('telegram', 'tg-chat', 'hello', 'tg-1');
 
       await h.outboundHook.deliver(r.threadId, 'Hello!', 'opus');
 
       assert.equal(h.telegramSent.length, 1);
-      assert.match(h.telegramSent[0].text, /^【布偶猫🐱】\nHello!$/);
+      assert.match(h.telegramSent[0].text, /^【Lead Architect▶】\nHello!$/);
     });
   });
 
@@ -279,9 +279,9 @@ describe('F088 Gateway Integration', () => {
       const r = await h.router.route('telegram', 'tg-chat', '@codex please review this PR', 'tg-mention-1');
       assert.equal(r.kind, 'routed');
 
-      // 2. Verify cat invocation targeted codex (not default opus)
+      // 2. Verify agent invocation targeted codex (not default opus)
       assert.equal(h.triggerCalls.length, 1);
-      assert.equal(h.triggerCalls[0].catId, 'codex');
+      assert.equal(h.triggerCalls[0].agentId, 'codex');
 
       // 3. Verify mentions stored in message
       assert.deepEqual(h.messageStore.messages[0].mentions, ['codex']);
@@ -289,26 +289,26 @@ describe('F088 Gateway Integration', () => {
       // 4. Simulate outbound with codex identity
       await h.outboundHook.deliver(r.threadId, 'LGTM!', 'codex');
       assert.equal(h.telegramSent.length, 1);
-      assert.match(h.telegramSent[0].text, /^【缅因猫🐱】\nLGTM!$/);
+      assert.match(h.telegramSent[0].text, /^【Code Reviewer▶】\nLGTM!$/);
     });
 
-    it('@布偶猫 in Feishu → triggers opus + prefixed reply', async () => {
+    it('@Lead Architect in Feishu → triggers opus + prefixed reply', async () => {
       const h = buildTestHarness();
 
-      const r = await h.router.route('feishu', 'fs-chat', '@布偶猫 帮我看看这个', 'fs-mention-1');
+      const r = await h.router.route('feishu', 'fs-chat', '@Lead Architect 帮我看看这个', 'fs-mention-1');
       assert.equal(r.kind, 'routed');
-      assert.equal(h.triggerCalls[0].catId, 'opus');
+      assert.equal(h.triggerCalls[0].agentId, 'opus');
       assert.deepEqual(h.messageStore.messages[0].mentions, ['opus']);
 
       await h.outboundHook.deliver(r.threadId, '好的！', 'opus');
-      assertFeishuCardContains(h.feishuSent[0].content, '🐱 布偶猫', '好的！');
+      assertFeishuCardContains(h.feishuSent[0].content, '▶ Lead Architect', '好的！');
     });
 
-    it('no mention → default cat (opus) invoked', async () => {
+    it('no mention → default agent (opus) invoked', async () => {
       const h = buildTestHarness();
 
-      await h.router.route('telegram', 'tg-chat', 'hello cats!', 'tg-no-mention');
-      assert.equal(h.triggerCalls[0].catId, 'opus');
+      await h.router.route('telegram', 'tg-chat', 'hello agents!', 'tg-no-mention');
+      assert.equal(h.triggerCalls[0].agentId, 'opus');
     });
   });
 });

@@ -3,7 +3,7 @@
  *
  * 卡片式手风琴布局，Pencil MCP 定制 icon
  * - 折叠态：名字 + 描述 + 状态灯 + 全局开关
- * - 展开态：MCP → tools, Skill → triggers, 底部 per-cat 开关（按猫族折叠）
+ * - 展开态：MCP → tools, Skill → triggers, 底部 per-agent 开关（按角色族折叠）
  */
 
 'use client';
@@ -17,10 +17,10 @@ import { EcosystemBadge } from './marketplace/marketplace-badges';
 export interface CapabilityBoardItem {
   id: string;
   type: 'mcp' | 'skill';
-  source: 'cat-cafe' | 'external';
+  source: 'agent-studio' | 'external';
   enabled: boolean;
   globalEnabled?: boolean;
-  cats: Record<string, boolean>;
+  agents: Record<string, boolean>;
   description?: string;
   triggers?: string[];
   category?: string;
@@ -44,10 +44,10 @@ export interface CapabilityBoardItem {
   mountPaths?: string[];
 }
 
-export interface CatFamily {
+export interface AgentFamily {
   id: string;
   name: string;
-  catIds: string[];
+  agentIds: string[];
 }
 
 export interface SkillHealthSummary {
@@ -59,7 +59,7 @@ export interface SkillHealthSummary {
 
 export interface CapabilityBoardResponse {
   items: CapabilityBoardItem[];
-  catFamilies: CatFamily[];
+  agentFamilies: AgentFamily[];
   projectPath: string;
   /** All known project paths for multi-project selector */
   knownProjectPaths?: string[];
@@ -70,8 +70,8 @@ export type ToggleHandler = (
   id: string,
   type: 'mcp' | 'skill',
   enabled: boolean,
-  scope?: 'global' | 'cat',
-  catId?: string,
+  scope?: 'global' | 'agent',
+  agentId?: string,
 ) => void;
 
 // ────────── SVG Icons (Pencil MCP design: plug / book-open / puzzle) ──────────
@@ -135,7 +135,7 @@ export function CapabilitySection({
   title,
   subtitle,
   items,
-  catFamilies,
+  agentFamilies,
   toggling,
   onToggle,
   onDeleteMcp,
@@ -145,7 +145,7 @@ export function CapabilitySection({
   title: string;
   subtitle: string;
   items: CapabilityBoardItem[];
-  catFamilies: CatFamily[];
+  agentFamilies: AgentFamily[];
   toggling: string | null;
   onToggle: ToggleHandler;
   onDeleteMcp?: (id: string, hard: boolean) => void;
@@ -157,8 +157,8 @@ export function CapabilitySection({
       <div className="flex items-center gap-3 mb-3 pl-1">
         {icon}
         <div>
-          <h3 className="text-base font-bold text-cafe tracking-wide">{title}</h3>
-          <p className="text-xs font-medium text-cafe-muted mt-0.5">
+          <h3 className="text-base font-bold text-studio tracking-wide">{title}</h3>
+          <p className="text-xs font-medium text-studio-muted mt-0.5">
             {subtitle} · {items.length}
           </p>
         </div>
@@ -168,7 +168,7 @@ export function CapabilitySection({
           <CapabilityCard
             key={`${item.type}:${item.id}`}
             item={item}
-            catFamilies={catFamilies}
+            agentFamilies={agentFamilies}
             toggling={toggling}
             onToggle={onToggle}
             onDelete={onDeleteMcp && item.type === 'mcp' && item.source === 'external' ? onDeleteMcp : undefined}
@@ -184,14 +184,14 @@ export function CapabilitySection({
 
 function CapabilityCard({
   item,
-  catFamilies,
+  agentFamilies,
   toggling,
   onToggle,
   onDelete,
   isDeleting,
 }: {
   item: CapabilityBoardItem;
-  catFamilies: CatFamily[];
+  agentFamilies: AgentFamily[];
   toggling: string | null;
   onToggle: ToggleHandler;
   onDelete?: (id: string, hard: boolean) => void;
@@ -203,14 +203,14 @@ function CapabilityCard({
     (item.triggers && item.triggers.length > 0) ||
     (item.tools && item.tools.length > 0) ||
     item.type === 'mcp' ||
-    catFamilies.length > 0;
+    agentFamilies.length > 0;
 
   return (
     <div
       className={`rounded-xl border transition-all duration-300 overflow-hidden ${
         expanded
-          ? 'border-conn-indigo-ring shadow-md ring-1 ring-conn-indigo-bg bg-cafe-surface/60 backdrop-blur-sm'
-          : 'border-cafe hover:border-conn-indigo-ring hover:shadow shadow-sm bg-cafe-surface/40'
+          ? 'border-conn-indigo-ring shadow-md ring-1 ring-conn-indigo-bg bg-studio-surface/60 backdrop-blur-sm'
+          : 'border-studio hover:border-conn-indigo-ring hover:shadow shadow-sm bg-studio-surface/40'
       }`}
     >
       {/* Header */}
@@ -225,7 +225,7 @@ function CapabilityCard({
               className={`shrink-0 flex items-center justify-center w-6 h-6 rounded-full transition-colors ${
                 expanded
                   ? 'bg-conn-indigo-bg text-conn-indigo-text'
-                  : 'bg-cafe-surface-elevated text-cafe-muted group-hover:bg-conn-indigo-bg group-hover:text-conn-indigo-text'
+                  : 'bg-studio-surface-elevated text-studio-muted group-hover:bg-conn-indigo-bg group-hover:text-conn-indigo-text'
               }`}
             >
               <svg
@@ -246,7 +246,7 @@ function CapabilityCard({
           <div className="flex-1 min-w-0 py-0.5">
             <div className="flex items-center gap-2">
               <span
-                className={`text-sm font-semibold truncate transition-colors ${expanded ? 'text-cafe' : 'text-cafe'}`}
+                className={`text-sm font-semibold truncate transition-colors ${expanded ? 'text-studio' : 'text-studio'}`}
               >
                 {item.id}
               </span>
@@ -255,7 +255,7 @@ function CapabilityCard({
               {item.connectionStatus && <StatusDot status={item.connectionStatus} />}
             </div>
             {item.description && (
-              <p className="text-xs text-cafe-secondary mt-1 truncate max-w-[90%] font-medium">{item.description}</p>
+              <p className="text-xs text-studio-secondary mt-1 truncate max-w-[90%] font-medium">{item.description}</p>
             )}
           </div>
         </button>
@@ -273,7 +273,7 @@ function CapabilityCard({
               onClick={() => onDelete(item.id, true)}
               disabled={isDeleting}
               title="卸载此 MCP"
-              className="p-1 rounded text-cafe-muted hover:text-conn-red-text hover:bg-conn-red-bg
+              className="p-1 rounded text-studio-muted hover:text-conn-red-text hover:bg-conn-red-bg
                          transition-colors disabled:opacity-40"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
@@ -296,25 +296,25 @@ function CapabilityCard({
       >
         <div className="overflow-hidden">
           {expanded && (
-            <div className="border-t border-conn-indigo-bg/50 px-5 py-3.5 bg-gradient-to-br from-conn-indigo-bg/50 to-cafe-surface/50 text-xs text-cafe-secondary space-y-3">
+            <div className="border-t border-conn-indigo-bg/50 px-5 py-3.5 bg-gradient-to-br from-conn-indigo-bg/50 to-studio-surface/50 text-xs text-studio-secondary space-y-3">
               {/* Full description */}
               {item.description && (
                 <div>
-                  <span className="font-medium text-cafe-secondary">描述:</span>
-                  <p className="mt-1 text-cafe-secondary leading-relaxed break-words">{item.description}</p>
+                  <span className="font-medium text-studio-secondary">描述:</span>
+                  <p className="mt-1 text-studio-secondary leading-relaxed break-words">{item.description}</p>
                 </div>
               )}
 
               {/* MCP tools */}
               {item.type === 'mcp' && item.tools && item.tools.length > 0 && (
                 <div>
-                  <span className="font-medium text-cafe-secondary">Tools ({item.tools.length}):</span>
+                  <span className="font-medium text-studio-secondary">Tools ({item.tools.length}):</span>
                   <ul className="mt-1 space-y-0.5 ml-3">
                     {item.tools.map((tool) => (
                       <li key={tool.name} className="flex gap-2">
                         <code className="text-conn-purple-text">{tool.name}</code>
                         {tool.description && (
-                          <span className="text-cafe-muted leading-relaxed break-words">{tool.description}</span>
+                          <span className="text-studio-muted leading-relaxed break-words">{tool.description}</span>
                         )}
                       </li>
                     ))}
@@ -322,24 +322,24 @@ function CapabilityCard({
                 </div>
               )}
               {item.type === 'mcp' && (!item.tools || item.tools.length === 0) && (
-                <p className="text-cafe-muted italic py-1">
+                <p className="text-studio-muted italic py-1">
                   {item.connectionStatus === 'disconnected'
                     ? '探活失败或服务不可达，请检查 MCP 配置'
                     : item.connectionStatus === 'connected'
                       ? '已连接，但该 MCP 服务没有返回 tools'
-                      : '当前未探活（或未对任一猫启用）'}
+                      : '当前未探活（或未对任一角色启用）'}
                 </p>
               )}
 
               {/* Skill triggers */}
               {item.type === 'skill' && item.triggers && item.triggers.length > 0 && (
                 <div>
-                  <span className="font-medium text-cafe-secondary mb-2 block">触发词:</span>
+                  <span className="font-medium text-studio-secondary mb-2 block">触发词:</span>
                   <div className="flex flex-wrap gap-1.5 mt-1">
                     {item.triggers.map((t) => (
                       <span
                         key={t}
-                        className="px-2 py-1 bg-cafe-surface border border-conn-indigo-bg/50 text-conn-indigo-text rounded-md text-xs font-medium shadow-sm"
+                        className="px-2 py-1 bg-studio-surface border border-conn-indigo-bg/50 text-conn-indigo-text rounded-md text-xs font-medium shadow-sm"
                       >
                         &quot;{t}&quot;
                       </span>
@@ -348,17 +348,17 @@ function CapabilityCard({
                 </div>
               )}
               {item.type === 'skill' && (!item.triggers || item.triggers.length === 0) && (
-                <p className="text-cafe-muted italic py-1">无特定触发词，由上下文自动匹配</p>
+                <p className="text-studio-muted italic py-1">无特定触发词，由上下文自动匹配</p>
               )}
 
               {/* Skill mount status */}
-              {item.type === 'skill' && item.source === 'cat-cafe' && item.mounts && (
+              {item.type === 'skill' && item.source === 'agent-studio' && item.mounts && (
                 <MountStatusBadges mounts={item.mounts} />
               )}
 
-              {/* Per-cat toggles (grouped by family) */}
-              {catFamilies.length > 0 && (
-                <CatFamilyToggles item={item} catFamilies={catFamilies} toggling={toggling} onToggle={onToggle} />
+              {/* Per-agent toggles (grouped by family) */}
+              {agentFamilies.length > 0 && (
+                <AgentFamilyToggles item={item} agentFamilies={agentFamilies} toggling={toggling} onToggle={onToggle} />
               )}
             </div>
           )}
@@ -368,16 +368,16 @@ function CapabilityCard({
   );
 }
 
-// ────────── Per-cat toggles grouped by family ──────────
+// ────────── Per-agent toggles grouped by family ──────────
 
-function CatFamilyToggles({
+function AgentFamilyToggles({
   item,
-  catFamilies,
+  agentFamilies,
   toggling,
   onToggle,
 }: {
   item: CapabilityBoardItem;
-  catFamilies: CatFamily[];
+  agentFamilies: AgentFamily[];
   toggling: string | null;
   onToggle: ToggleHandler;
 }) {
@@ -385,24 +385,24 @@ function CatFamilyToggles({
 
   return (
     <div className="pt-2 border-t border-conn-indigo-bg/30">
-      <span className="text-xs font-medium text-cafe-muted uppercase tracking-wider">启用状态（按猫）</span>
+      <span className="text-xs font-medium text-studio-muted uppercase tracking-wider">启用状态（按角色）</span>
       <div className="mt-1.5 space-y-1">
-        {catFamilies.map((family) => {
+        {agentFamilies.map((family) => {
           const isOpen = openFamily === family.id;
-          const relevantCatIds = family.catIds.filter((c) => c in item.cats);
-          // For skills: hide families that have no relevant cats to avoid noisy grids.
-          if (item.type === 'skill' && relevantCatIds.length === 0) return null;
-          const enabledCount = relevantCatIds.filter((c) => item.cats[c]).length;
+          const relevantAgentIds = family.agentIds.filter((c) => c in item.agents);
+          // For skills: hide families that have no relevant agents to avoid noisy grids.
+          if (item.type === 'skill' && relevantAgentIds.length === 0) return null;
+          const enabledCount = relevantAgentIds.filter((c) => item.agents[c]).length;
           return (
-            <div key={family.id} className="rounded-lg border border-cafe-subtle bg-cafe-surface/50">
+            <div key={family.id} className="rounded-lg border border-studio-subtle bg-studio-surface/50">
               <button
                 type="button"
                 onClick={() => setOpenFamily(isOpen ? null : family.id)}
                 className="w-full flex items-center justify-between px-3 py-1.5 text-left"
               >
-                <span className="text-xs font-medium text-cafe-secondary">{family.name}</span>
-                <span className="text-xs text-cafe-muted">
-                  {enabledCount}/{relevantCatIds.length}
+                <span className="text-xs font-medium text-studio-secondary">{family.name}</span>
+                <span className="text-xs text-studio-muted">
+                  {enabledCount}/{relevantAgentIds.length}
                   <svg
                     className={`inline-block w-3 h-3 ml-1 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
                     viewBox="0 0 20 20"
@@ -418,29 +418,29 @@ function CatFamilyToggles({
               </button>
               {isOpen && (
                 <div className="px-3 pb-2 space-y-1">
-                  {family.catIds.map((catId) => {
-                    // Sparse cats: if a skill is not relevant for a cat (mount point mismatch),
+                  {family.agentIds.map((agentId) => {
+                    // Sparse agents: if a skill is not relevant for a agent (mount point mismatch),
                     // the backend omits the key entirely. Render a dash instead of a toggle.
-                    if (!(catId in item.cats)) {
+                    if (!(agentId in item.agents)) {
                       return (
-                        <div key={catId} className="flex items-center justify-between py-0.5">
-                          <span className="text-xs text-cafe-secondary font-mono">{catId}</span>
-                          <span className="text-xs text-cafe-muted select-none" title="该 Skill 对此猫不适用">
+                        <div key={agentId} className="flex items-center justify-between py-0.5">
+                          <span className="text-xs text-studio-secondary font-mono">{agentId}</span>
+                          <span className="text-xs text-studio-muted select-none" title="该 Skill 对此角色不适用">
                             –
                           </span>
                         </div>
                       );
                     }
-                    const catEnabled = item.cats[catId] ?? false;
-                    const isCatToggling = toggling === `${item.type}:${item.id}:${catId}`;
+                    const agentEnabled = item.agents[agentId] ?? false;
+                    const isAgentToggling = toggling === `${item.type}:${item.id}:${agentId}`;
                     return (
-                      <div key={catId} className="flex items-center justify-between py-0.5">
-                        <span className="text-xs text-cafe-secondary font-mono">{catId}</span>
+                      <div key={agentId} className="flex items-center justify-between py-0.5">
+                        <span className="text-xs text-studio-secondary font-mono">{agentId}</span>
                         <ToggleSwitch
-                          enabled={catEnabled}
-                          disabled={isCatToggling}
+                          enabled={agentEnabled}
+                          disabled={isAgentToggling}
                           size="sm"
-                          onChange={(v) => onToggle(item.id, item.type, v, 'cat', catId)}
+                          onChange={(v) => onToggle(item.id, item.type, v, 'agent', agentId)}
                         />
                       </div>
                     );
@@ -504,10 +504,10 @@ function ToggleSwitch({
       disabled={disabled}
       className={`rounded-full relative transition-[background-color,opacity] duration-300 ease-in-out shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-conn-indigo-text box-content border-[3px] border-transparent ${
         disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:opacity-90'
-      } ${enabled ? 'bg-conn-indigo-text' : 'bg-cafe-surface-elevated'} ${isSm ? 'w-7 h-3.5' : 'w-10 h-5'}`}
+      } ${enabled ? 'bg-conn-indigo-text' : 'bg-studio-surface-elevated'} ${isSm ? 'w-7 h-3.5' : 'w-10 h-5'}`}
     >
       <span
-        className={`absolute top-0 rounded-full bg-cafe-surface shadow-sm ring-1 ring-[var(--console-border-soft)] transition-transform duration-300 ease-in-out flex items-center justify-center ${isSm ? 'w-3.5 h-3.5' : 'w-5 h-5'} ${
+        className={`absolute top-0 rounded-full bg-studio-surface shadow-sm ring-1 ring-[var(--console-border-soft)] transition-transform duration-300 ease-in-out flex items-center justify-center ${isSm ? 'w-3.5 h-3.5' : 'w-5 h-5'} ${
           enabled ? (isSm ? 'translate-x-[14px]' : 'translate-x-[20px]') : 'translate-x-0'
         }`}
       >
@@ -527,7 +527,7 @@ function ToggleSwitch({
   );
 }
 
-/** Mount status badges for cat-cafe skills (mount point list is explicit for stable ordering). */
+/** Mount status badges for agent-studio skills (mount point list is explicit for stable ordering). */
 function MountStatusBadges({ mounts }: { mounts: Record<string, boolean> }) {
   const mountPoints = [
     { key: 'claude', label: 'Claude' },
@@ -537,7 +537,7 @@ function MountStatusBadges({ mounts }: { mounts: Record<string, boolean> }) {
   ];
   return (
     <div>
-      <span className="font-medium text-cafe-secondary mb-1.5 block">挂载状态:</span>
+      <span className="font-medium text-studio-secondary mb-1.5 block">挂载状态:</span>
       <div className="flex flex-wrap gap-1.5">
         {mountPoints.map(({ key, label }) => {
           const ok = mounts[key] ?? false;
@@ -580,7 +580,7 @@ export function SkillHealthBanner({ health, items }: { health: SkillHealthSummar
 
   // Find skills with mount failures for detail display
   const mountFailures = (items ?? [])
-    .filter((i) => i.type === 'skill' && i.source === 'cat-cafe' && i.mounts)
+    .filter((i) => i.type === 'skill' && i.source === 'agent-studio' && i.mounts)
     .filter((i) => !Object.values(i.mounts!).every(Boolean))
     .map((i) => ({
       id: i.id,
@@ -603,7 +603,7 @@ export function SkillHealthBanner({ health, items }: { health: SkillHealthSummar
           <span className={health.allMounted ? 'text-conn-emerald-text' : 'text-conn-amber-text'}>
             {health.allMounted ? '全部正确挂载' : '部分挂载异常'}
           </span>
-          <span className="text-cafe-muted">·</span>
+          <span className="text-studio-muted">·</span>
           <span className={health.registrationConsistent ? 'text-conn-emerald-text' : 'text-conn-amber-text'}>
             {health.registrationConsistent ? '注册一致' : '注册不一致'}
           </span>
@@ -640,7 +640,7 @@ export function FilterChips({
 }) {
   return (
     <div className="flex items-center gap-1">
-      <span className="text-xs text-cafe-secondary">{label}:</span>
+      <span className="text-xs text-studio-secondary">{label}:</span>
       {options.map((opt) => (
         <button
           key={opt.value}
@@ -649,7 +649,7 @@ export function FilterChips({
           className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
             value === opt.value
               ? 'bg-conn-blue-bg border-conn-blue-ring text-conn-blue-text'
-              : 'border-cafe text-cafe-secondary hover:border-cafe'
+              : 'border-studio text-studio-secondary hover:border-studio'
           }`}
         >
           {opt.label}

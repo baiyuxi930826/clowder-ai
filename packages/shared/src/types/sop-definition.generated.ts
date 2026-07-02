@@ -12,7 +12,7 @@ export const DEVELOPMENT_SOP_DEFINITION = {
   id: 'development',
   domain: 'engineering',
   label: 'Development SOP',
-  description: 'Clowder AI coding feature lifecycle. This is the runtime SOP definition used by WorkflowSop.',
+  description: 'Baiyuxi Agent Studio coding feature lifecycle. This is the runtime SOP definition used by WorkflowSop.',
   stages: [
     {
       id: 'kickoff',
@@ -59,7 +59,7 @@ export const DEVELOPMENT_SOP_DEFINITION = {
           owner: { type: 'stage_suggested_skill', skill: 'writing-plans' },
           predicate: {
             type: 'git_state_predicate',
-            repository: 'cat-cafe',
+            repository: 'agent-studio',
             branch: 'main',
             checks: ['ahead_zero', 'behind_zero'],
             beforeCommand: 'git worktree add',
@@ -215,7 +215,7 @@ export const DEVELOPMENT_SOP_DEFINITION = {
           predicate: {
             type: 'command_sequence',
             antiPattern: ['git pull', 'pnpm start|runtime:start|restart'],
-            cwdContains: 'cat-cafe-runtime',
+            cwdContains: 'agent-studio-runtime',
           },
         },
       ],
@@ -228,7 +228,7 @@ export const DEVELOPMENT_SOP_DEFINITION = {
         {
           id: 'completion-vision-guardian',
           kind: 'hard_rule',
-          text: 'feat close 前必须跨猫愿景守护',
+          text: 'feat close 前必须跨智能体愿景守护',
           severity: 'blocker',
           owner: { type: 'stage_suggested_skill', skill: 'feat-lifecycle' },
           predicate: {
@@ -250,7 +250,7 @@ export const DEVELOPMENT_SOP_DEFINITION = {
         {
           id: 'completion-missing-guardian-handoff',
           kind: 'pitfall',
-          text: '没有 @ 其他猫做愿景守护就直接 close',
+          text: '没有 @ 其他智能体做愿景守护就直接 close',
           severity: 'blocker',
           owner: { type: 'stage_suggested_skill', skill: 'feat-lifecycle' },
           predicate: { type: 'handle_check', constraint: 'guardian_handoff_present' },

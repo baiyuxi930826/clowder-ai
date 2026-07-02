@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-describe('cat_cafe_get_github_permission MCP tool', () => {
+describe('agent_studio_get_github_permission MCP tool', () => {
   let originalEnv;
   let originalFetch;
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3003';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-invocation';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-token';
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3003';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-invocation';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-token';
     originalFetch = globalThis.fetch;
   });
 
@@ -59,9 +59,9 @@ describe('cat_cafe_get_github_permission MCP tool', () => {
 
   test('tool is registered in callbackTools with schema + handler', async () => {
     const { callbackTools } = await import('../dist/tools/callback-tools.js');
-    const tool = callbackTools.find((entry) => entry.name === 'cat_cafe_get_github_permission');
+    const tool = callbackTools.find((entry) => entry.name === 'agent_studio_get_github_permission');
 
-    assert.ok(tool, 'cat_cafe_get_github_permission must be registered in callbackTools');
+    assert.ok(tool, 'agent_studio_get_github_permission must be registered in callbackTools');
     assert.ok(tool.inputSchema, 'tool must expose an inputSchema');
     assert.equal(typeof tool.handler, 'function', 'tool must wire a handler');
     assert.ok('repoFullName' in tool.inputSchema, 'tool schema must require repoFullName');

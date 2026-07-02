@@ -19,7 +19,7 @@ import {
 } from '../schemas/world.js';
 
 const NOW = '2026-04-30T12:00:00Z';
-const actor = { kind: 'cat' as const, id: 'opus', displayName: '宪宪' };
+const actor = { kind: 'agent' as const, id: 'opus', displayName: '宪宪' };
 
 describe('F093 World Contracts — Schemas', () => {
   describe('enum schemas', () => {
@@ -52,7 +52,7 @@ describe('F093 World Contracts — Schemas', () => {
       assert.equal(ref.kind, 'user');
     });
 
-    it('accepts cat actor with displayName', () => {
+    it('accepts agent actor with displayName', () => {
       const ref = WorldActorRefSchema.parse(actor);
       assert.equal(ref.displayName, '宪宪');
     });
@@ -157,9 +157,9 @@ describe('F093 World Contracts — Schemas', () => {
       assert.equal(c.maskOverlay?.sceneDisplayName, '暗影行者');
     });
 
-    it('accepts character linked to a cat', () => {
-      const c = CharacterRecordSchema.parse({ ...char, baseCatId: 'opus' });
-      assert.equal(c.baseCatId, 'opus');
+    it('accepts character linked to a agent', () => {
+      const c = CharacterRecordSchema.parse({ ...char, baseAgentId: 'opus' });
+      assert.equal(c.baseAgentId, 'opus');
     });
 
     it('rejects character without coreIdentity', () => {
@@ -190,7 +190,7 @@ describe('F093 World Contracts — Schemas', () => {
     const base = {
       worldId: 'w1',
       sceneId: 's1',
-      actorCatId: 'opus',
+      actorAgentId: 'opus',
       mode: 'perform' as const,
       idempotencyKey: 'idem-1',
     };

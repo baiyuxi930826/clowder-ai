@@ -12,20 +12,20 @@ describe('F186 Phase F: extended edge schema', () => {
 
   it('stores and retrieves edge with collection/sensitivity/provenance', async () => {
     const edge = {
-      fromAnchor: 'project:cat-cafe:doc/f186',
+      fromAnchor: 'project:agent-studio:doc/f186',
       toAnchor: 'world:lexander:doc/lore-a',
       relation: 'related_to',
-      fromCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
       toCollectionId: 'world:lexander',
       edgeSensitivity: 'private',
       provenance: 'frontmatter',
     };
     await store.addEdge(edge);
-    const related = await store.getRelated('project:cat-cafe:doc/f186');
+    const related = await store.getRelated('project:agent-studio:doc/f186');
     assert.equal(related.length, 1);
     assert.equal(related[0].anchor, 'world:lexander:doc/lore-a');
     assert.equal(related[0].relation, 'related_to');
-    assert.equal(related[0].fromCollectionId, 'project:cat-cafe');
+    assert.equal(related[0].fromCollectionId, 'project:agent-studio');
     assert.equal(related[0].toCollectionId, 'world:lexander');
     assert.equal(related[0].edgeSensitivity, 'private');
     assert.equal(related[0].provenance, 'frontmatter');
@@ -44,8 +44,8 @@ describe('F186 Phase F: extended edge schema', () => {
       fromAnchor: 'doc-a',
       toAnchor: 'doc-b',
       relation: 'evolved_from',
-      fromCollectionId: 'project:cat-cafe',
-      toCollectionId: 'project:cat-cafe',
+      fromCollectionId: 'project:agent-studio',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'wikilink',
     });
@@ -82,10 +82,10 @@ describe('F186 Phase F: extended edge schema', () => {
   it('promoted_from edge type is accepted', async () => {
     await store.addEdge({
       fromAnchor: 'global:lesson-1',
-      toAnchor: 'project:cat-cafe:doc/lesson-orig',
+      toAnchor: 'project:agent-studio:doc/lesson-orig',
       relation: 'promoted_from',
       fromCollectionId: 'global:lessons',
-      toCollectionId: 'project:cat-cafe',
+      toCollectionId: 'project:agent-studio',
       edgeSensitivity: 'internal',
       provenance: 'promote',
     });

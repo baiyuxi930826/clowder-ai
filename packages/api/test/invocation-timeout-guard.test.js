@@ -5,7 +5,7 @@
  * hanging forever when the service generator neither yields done nor throws.
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ async function withKeepAlive(promise, ms = 1_000) {
   }
 }
 
-let invokeSingleCat;
+let invokeSingleAgent;
 let savedAuditLogDir;
 let savedCliTimeoutMs;
 
@@ -35,13 +35,13 @@ describe('invocation-level hard timeout (F089)', () => {
   before(async () => {
     savedAuditLogDir = process.env.AUDIT_LOG_DIR;
     savedCliTimeoutMs = process.env.CLI_TIMEOUT_MS;
-    const tempDir = await mkdtemp(join(tmpdir(), 'cat-inv-timeout-'));
+    const tempDir = await mkdtemp(join(tmpdir(), 'agent-inv-timeout-'));
     process.env.AUDIT_LOG_DIR = tempDir;
     // Override CLI_TIMEOUT_MS to make invocation timeout short for testing.
     // Invocation timeout = CLI_TIMEOUT_MS * 2 = 400ms
     process.env.CLI_TIMEOUT_MS = '200';
-    const mod = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
-    invokeSingleCat = mod.invokeSingleCat;
+    const mod = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
+    invokeSingleAgent = mod.invokeSingleAgent;
   });
 
   after(() => {
@@ -75,7 +75,7 @@ describe('invocation-level hard timeout (F089)', () => {
     // Without the invocation timeout, this would block forever.
     const hangingService = {
       async *invoke() {
-        yield { type: 'text', catId: 'codex', content: 'thinking...', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'thinking...', timestamp: Date.now() };
         // Hang indefinitely — simulates a stuck CLI/provider
         await new Promise(() => {});
       },
@@ -84,13 +84,13 @@ describe('invocation-level hard timeout (F089)', () => {
     const start = Date.now();
     const msgs = await withKeepAlive(
       collect(
-        invokeSingleCat(makeDeps(), {
-          catId: 'codex',
+        invokeSingleAgent(makeDeps(), {
+          agentId: 'codex',
           service: hangingService,
           prompt: 'test',
           userId: 'user1',
           threadId: 'thread-hang',
-          isLastCat: true,
+          isLastAgent: true,
         }),
       ),
     );
@@ -106,7 +106,7 @@ describe('invocation-level hard timeout (F089)', () => {
     assert.ok(hasDone, 'timeout should always produce a done event');
   });
 
-  it('timeout yields done with isFinal=true for last cat', async () => {
+  it('timeout yields done with isFinal=true for last agent', async () => {
     const hangingService = {
       async *invoke() {
         await new Promise(() => {});
@@ -115,20 +115,20 @@ describe('invocation-level hard timeout (F089)', () => {
 
     const msgs = await withKeepAlive(
       collect(
-        invokeSingleCat(makeDeps(), {
-          catId: 'codex',
+        invokeSingleAgent(makeDeps(), {
+          agentId: 'codex',
           service: hangingService,
           prompt: 'test',
           userId: 'user1',
           threadId: 'thread-final',
-          isLastCat: true,
+          isLastAgent: true,
         }),
       ),
     );
 
     const doneMsg = msgs.find((m) => m.type === 'done');
     assert.ok(doneMsg, 'must have done event');
-    assert.equal(doneMsg.isFinal, true, 'done should have isFinal=true for last cat');
+    assert.equal(doneMsg.isFinal, true, 'done should have isFinal=true for last agent');
   });
 
   it('CLI_TIMEOUT_MS=0 does not produce instant invocation timeout', async () => {
@@ -139,28 +139,28 @@ describe('invocation-level hard timeout (F089)', () => {
     try {
       // Re-import to pick up new env value
       const freshMod = await import(
-        `../dist/domains/cats/services/agents/invocation/invoke-single-cat.js?t=${Date.now()}`
+        `../dist/domains/agents/services/agents/invocation/invoke-single-agent.js?t=${Date.now()}`
       );
-      const freshInvoke = freshMod.invokeSingleCat;
+      const freshInvoke = freshMod.invokeSingleAgent;
 
       // A service that yields one event then completes quickly (50ms).
       // If invocation timeout is 0ms, this would be killed before it finishes.
       const quickService = {
         async *invoke() {
-          yield { type: 'text', catId: 'codex', content: 'hello', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'codex', content: 'hello', timestamp: Date.now() };
           await new Promise((r) => setTimeout(r, 50));
-          yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+          yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
         },
       };
 
       const msgs = await collect(
         freshInvoke(makeDeps(), {
-          catId: 'codex',
+          agentId: 'codex',
           service: quickService,
           prompt: 'test',
           userId: 'user1',
           threadId: 'thread-zero-timeout',
-          isLastCat: true,
+          isLastAgent: true,
         }),
       );
 
@@ -180,7 +180,7 @@ describe('invocation-level hard timeout (F089)', () => {
     const ac = new AbortController();
     const hangingService = {
       async *invoke() {
-        yield { type: 'text', catId: 'codex', content: 'hi', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'hi', timestamp: Date.now() };
         await new Promise(() => {});
       },
     };
@@ -189,13 +189,13 @@ describe('invocation-level hard timeout (F089)', () => {
     setTimeout(() => ac.abort(), 100);
 
     const msgs = await collect(
-      invokeSingleCat(makeDeps(), {
-        catId: 'codex',
+      invokeSingleAgent(makeDeps(), {
+        agentId: 'codex',
         service: hangingService,
         prompt: 'test',
         userId: 'user1',
         threadId: 'thread-cancel',
-        isLastCat: true,
+        isLastAgent: true,
         signal: ac.signal,
       }),
     );
@@ -214,25 +214,25 @@ describe('invocation-level hard timeout (F089)', () => {
   it('active invocations with steady progress should not hit invocation_timeout', async () => {
     const progressiveService = {
       async *invoke() {
-        yield { type: 'text', catId: 'codex', content: 'tick-1', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'tick-1', timestamp: Date.now() };
         await new Promise((r) => setTimeout(r, 150));
-        yield { type: 'text', catId: 'codex', content: 'tick-2', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'tick-2', timestamp: Date.now() };
         await new Promise((r) => setTimeout(r, 150));
-        yield { type: 'text', catId: 'codex', content: 'tick-3', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'codex', content: 'tick-3', timestamp: Date.now() };
         await new Promise((r) => setTimeout(r, 150));
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
     const msgs = await withKeepAlive(
       collect(
-        invokeSingleCat(makeDeps(), {
-          catId: 'codex',
+        invokeSingleAgent(makeDeps(), {
+          agentId: 'codex',
           service: progressiveService,
           prompt: 'test',
           userId: 'user1',
           threadId: 'thread-progress',
-          isLastCat: true,
+          isLastAgent: true,
         }),
       ),
       2_000,

@@ -20,9 +20,9 @@ describe('chatStore multi-thread state', () => {
       hasActiveInvocation: false,
       hasDraft: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -66,21 +66,21 @@ describe('chatStore multi-thread state', () => {
     expect(msgs[1].id).toBe('a2');
   });
 
-  it('preserves catStatuses when switching threads', () => {
-    // Set cat status on thread A
-    useChatStore.getState().setTargetCats(['opus', 'codex']);
-    useChatStore.getState().setCatStatus('opus', 'streaming');
-    expect(useChatStore.getState().catStatuses.opus).toBe('streaming');
+  it('preserves agentStatuses when switching threads', () => {
+    // Set agent status on thread A
+    useChatStore.getState().setTargetAgents(['opus', 'codex']);
+    useChatStore.getState().setAgentStatus('opus', 'streaming');
+    expect(useChatStore.getState().agentStatuses.opus).toBe('streaming');
 
     // Switch to thread B
     useChatStore.getState().setCurrentThread('thread-b');
-    expect(useChatStore.getState().targetCats).toHaveLength(0);
-    expect(useChatStore.getState().catStatuses).toEqual({});
+    expect(useChatStore.getState().targetAgents).toHaveLength(0);
+    expect(useChatStore.getState().agentStatuses).toEqual({});
 
     // Switch back to thread A — statuses restored
     useChatStore.getState().setCurrentThread('thread-a');
-    expect(useChatStore.getState().targetCats).toEqual(['opus', 'codex']);
-    expect(useChatStore.getState().catStatuses.opus).toBe('streaming');
+    expect(useChatStore.getState().targetAgents).toEqual(['opus', 'codex']);
+    expect(useChatStore.getState().agentStatuses.opus).toBe('streaming');
   });
 
   it('preserves intentMode when switching threads', () => {
@@ -187,7 +187,7 @@ describe('chatStore multi-thread state', () => {
       useChatStore.getState().addMessage({
         id: 'temp-stream-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'hello',
         origin: 'stream',
         extra: { stream: { invocationId: 'inv-1' } },
@@ -196,7 +196,7 @@ describe('chatStore multi-thread state', () => {
       useChatStore.getState().addMessage({
         id: 'msg-server-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'hello',
         origin: 'callback',
         extra: { stream: { invocationId: 'inv-1' } },
@@ -215,7 +215,7 @@ describe('chatStore multi-thread state', () => {
           threadId: 'thread-a',
           action: 'merge',
           reason: 'td112_store_dedup',
-          catId: 'opus',
+          agentId: 'opus',
         }),
       ]);
     });
@@ -224,7 +224,7 @@ describe('chatStore multi-thread state', () => {
       useChatStore.getState().addMessage({
         id: 'msg-inv-live-codex',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'live partial',
         origin: 'stream',
         isStreaming: true,
@@ -234,7 +234,7 @@ describe('chatStore multi-thread state', () => {
       useChatStore.getState().addMessage({
         id: 'draft-inv-live',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'server draft partial',
         origin: 'stream',
         extra: { stream: { invocationId: 'inv-live' } },
@@ -246,7 +246,7 @@ describe('chatStore multi-thread state', () => {
       expect(messages[0]).toEqual(
         expect.objectContaining({
           id: 'msg-inv-live-codex',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'server draft partial',
           extra: { stream: { invocationId: 'inv-live' } },
         }),
@@ -279,7 +279,7 @@ describe('chatStore multi-thread state', () => {
       useChatStore.getState().addMessage({
         id: 'msg-stream-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'thinking...',
         origin: 'stream',
         isStreaming: true,
@@ -399,54 +399,54 @@ describe('chatStore multi-thread state', () => {
     expect(useChatStore.getState().isLoading).toBe(true); // restored
   });
 
-  describe('updateThreadCatStatus', () => {
-    it('updates active thread cat status via flat state', () => {
-      useChatStore.getState().updateThreadCatStatus('thread-a', 'opus', 'streaming');
-      expect(useChatStore.getState().catStatuses.opus).toBe('streaming');
+  describe('updateThreadAgentStatus', () => {
+    it('updates active thread agent status via flat state', () => {
+      useChatStore.getState().updateThreadAgentStatus('thread-a', 'opus', 'streaming');
+      expect(useChatStore.getState().agentStatuses.opus).toBe('streaming');
     });
 
-    it('updates background thread cat status in map', () => {
-      useChatStore.getState().updateThreadCatStatus('thread-b', 'codex', 'error');
+    it('updates background thread agent status in map', () => {
+      useChatStore.getState().updateThreadAgentStatus('thread-b', 'codex', 'error');
       const ts = useChatStore.getState().threadStates['thread-b'];
       expect(ts).toBeDefined();
-      expect(ts?.catStatuses.codex).toBe('error');
+      expect(ts?.agentStatuses.codex).toBe('error');
     });
 
-    it('preserves existing cat statuses when updating one cat', () => {
-      useChatStore.getState().updateThreadCatStatus('thread-b', 'opus', 'streaming');
-      useChatStore.getState().updateThreadCatStatus('thread-b', 'codex', 'done');
+    it('preserves existing agent statuses when updating one agent', () => {
+      useChatStore.getState().updateThreadAgentStatus('thread-b', 'opus', 'streaming');
+      useChatStore.getState().updateThreadAgentStatus('thread-b', 'codex', 'done');
       const ts = useChatStore.getState().threadStates['thread-b']!;
-      expect(ts.catStatuses.opus).toBe('streaming');
-      expect(ts.catStatuses.codex).toBe('done');
+      expect(ts.agentStatuses.opus).toBe('streaming');
+      expect(ts.agentStatuses.codex).toBe('done');
     });
 
     it('updates lastActivity when updating background thread', () => {
       const before = Date.now();
-      useChatStore.getState().updateThreadCatStatus('thread-b', 'opus', 'done');
+      useChatStore.getState().updateThreadAgentStatus('thread-b', 'opus', 'done');
       const ts = useChatStore.getState().threadStates['thread-b']!;
       expect(ts.lastActivity).toBeGreaterThanOrEqual(before);
     });
   });
 
-  describe('setThreadTargetCats pre-seeds catStatuses (yellow cat fix)', () => {
-    it('background thread gets pending catStatuses when targetCats are set', () => {
+  describe('setThreadTargetAgents pre-seeds agentStatuses (yellow agent fix)', () => {
+    it('background thread gets pending agentStatuses when targetAgents are set', () => {
       // Simulate the background intent_mode sequence from useSocket.ts:
-      // 1. setThreadIntentMode clears catStatuses to {}
+      // 1. setThreadIntentMode clears agentStatuses to {}
       useChatStore.getState().setThreadIntentMode('thread-b', 'execute');
-      expect(useChatStore.getState().threadStates['thread-b']?.catStatuses).toEqual({});
+      expect(useChatStore.getState().threadStates['thread-b']?.agentStatuses).toEqual({});
 
-      // 2. setThreadTargetCats should pre-seed with 'pending' (like active path)
-      useChatStore.getState().setThreadTargetCats('thread-b', ['opus', 'codex']);
+      // 2. setThreadTargetAgents should pre-seed with 'pending' (like active path)
+      useChatStore.getState().setThreadTargetAgents('thread-b', ['opus', 'codex']);
       const ts = useChatStore.getState().threadStates['thread-b']!;
-      expect(ts.targetCats).toEqual(['opus', 'codex']);
-      expect(ts.catStatuses).toEqual({ opus: 'pending', codex: 'pending' });
+      expect(ts.targetAgents).toEqual(['opus', 'codex']);
+      expect(ts.agentStatuses).toEqual({ opus: 'pending', codex: 'pending' });
     });
 
-    it('active thread also gets pending catStatuses from setThreadTargetCats', () => {
+    it('active thread also gets pending agentStatuses from setThreadTargetAgents', () => {
       // Active thread path should mirror background behavior
-      useChatStore.getState().setThreadTargetCats('thread-a', ['gemini']);
-      expect(useChatStore.getState().targetCats).toEqual(['gemini']);
-      expect(useChatStore.getState().catStatuses).toEqual({ gemini: 'pending' });
+      useChatStore.getState().setThreadTargetAgents('thread-a', ['gemini']);
+      expect(useChatStore.getState().targetAgents).toEqual(['gemini']);
+      expect(useChatStore.getState().agentStatuses).toEqual({ gemini: 'pending' });
     });
   });
 
@@ -510,7 +510,7 @@ describe('chatStore multi-thread state', () => {
     });
 
     it('preserves Date.now()-level lastActivity when switching away from streaming thread', () => {
-      // Simulate an active invocation (cat is streaming)
+      // Simulate an active invocation (agent is streaming)
       useChatStore.setState({ hasActiveInvocation: true });
       useChatStore.getState().addMessage(makeMsg('stream-msg'));
 

@@ -5,8 +5,8 @@
  *   ballcustody:projections:index       → SET
  */
 
-import type { BallCustodyProjection } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { BallCustodyProjection } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { BallCustodyKeys } from './ball-custody-keys.js';
 
 export interface IBallCustodyProjectionStore {

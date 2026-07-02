@@ -42,7 +42,7 @@ describe('Capability Revoke', () => {
     assert.strictEqual(result.entry.source, 'external');
   });
 
-  test('revoke cat-cafe source throws', () => {
-    assert.throws(() => revokeCapability(makeEntry({ source: 'cat-cafe' }), 'opus'), /cannot revoke.*cat-cafe/i);
+  test('revoke agent-studio source throws', () => {
+    assert.throws(() => revokeCapability(makeEntry({ source: 'agent-studio' }), 'opus'), /cannot revoke.*agent-studio/i);
   });
 });

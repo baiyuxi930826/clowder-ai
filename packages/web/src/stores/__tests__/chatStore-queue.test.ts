@@ -11,7 +11,7 @@ function makeEntry(id: string, status: 'queued' | 'processing' = 'queued'): Queu
     messageId: null,
     mergedMessageIds: [],
     source: 'user',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     status,
     createdAt: Date.now(),

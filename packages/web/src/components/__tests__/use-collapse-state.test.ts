@@ -24,7 +24,7 @@ function createMockStorage(): StorageLike & { store: Map<string, string> } {
   };
 }
 
-const ALL_KEYS = ['pinned', '/proj/cat-cafe', '/proj/dare', 'favorites'];
+const ALL_KEYS = ['pinned', '/proj/agent-studio', '/proj/dare', 'favorites'];
 
 // ── initCollapsedSet ──────────────────────────────────
 
@@ -45,7 +45,7 @@ describe('initCollapsedSet', () => {
     storage.setItem(STORAGE_KEY, JSON.stringify(['pinned']));
     const set = initCollapsedSet(ALL_KEYS, storage);
     expect(set.has('pinned')).toBe(true);
-    expect(set.has('/proj/cat-cafe')).toBe(false);
+    expect(set.has('/proj/agent-studio')).toBe(false);
     expect(set.has('/proj/dare')).toBe(false);
   });
 
@@ -76,7 +76,7 @@ describe('initCollapsedSet', () => {
 
 describe('persistence round-trip', () => {
   // AC-A4: storage key has namespace prefix
-  it('uses namespaced key cat-cafe:sidebar:collapsed-groups', () => {
+  it('uses namespaced key agent-studio:sidebar:collapsed-groups', () => {
     const storage = createMockStorage();
     writeCollapsedGroups(['pinned', '/proj/dare'], storage);
     const raw = storage.store.get(STORAGE_KEY);
@@ -86,9 +86,9 @@ describe('persistence round-trip', () => {
 
   it('readCollapsedGroups returns what writeCollapsedGroups stored', () => {
     const storage = createMockStorage();
-    writeCollapsedGroups(['/proj/cat-cafe'], storage);
+    writeCollapsedGroups(['/proj/agent-studio'], storage);
     const result = readCollapsedGroups(storage);
-    expect(result).toEqual(['/proj/cat-cafe']);
+    expect(result).toEqual(['/proj/agent-studio']);
   });
 
   it('readCollapsedGroups returns null when nothing stored', () => {
@@ -111,7 +111,7 @@ describe('shouldCollapse', () => {
     const collapsed = new Set(['pinned', '/proj/dare']);
     expect(shouldCollapse('pinned', collapsed)).toBe(true);
     expect(shouldCollapse('/proj/dare', collapsed)).toBe(true);
-    expect(shouldCollapse('/proj/cat-cafe', collapsed)).toBe(false);
+    expect(shouldCollapse('/proj/agent-studio', collapsed)).toBe(false);
   });
 
   it('returns false for groups not in collapsed set', () => {
@@ -125,14 +125,14 @@ describe('shouldCollapse', () => {
 describe('findGroupKeyForThread', () => {
   const groups = [
     { groupKey: 'pinned', threadIds: ['p1'] },
-    { groupKey: '/proj/cat-cafe', threadIds: ['t1', 't2'] },
+    { groupKey: '/proj/agent-studio', threadIds: ['t1', 't2'] },
     { groupKey: '/proj/dare', threadIds: ['t3'] },
     { groupKey: 'favorites', threadIds: ['f1'] },
   ];
 
   // AC-A6: Find group containing active thread
   it('finds the group containing the given thread', () => {
-    expect(findGroupKeyForThread('t1', groups)).toBe('/proj/cat-cafe');
+    expect(findGroupKeyForThread('t1', groups)).toBe('/proj/agent-studio');
     expect(findGroupKeyForThread('p1', groups)).toBe('pinned');
     expect(findGroupKeyForThread('f1', groups)).toBe('favorites');
   });
@@ -146,11 +146,11 @@ describe('findGroupKeyForThread', () => {
     const groupsWithRecent = [
       { groupKey: 'pinned', threadIds: ['p1'], type: 'pinned' as const },
       { groupKey: 'recent', threadIds: ['t1', 't3'], type: 'recent' as const },
-      { groupKey: '/proj/cat-cafe', threadIds: ['t1', 't2'], type: 'project' as const },
+      { groupKey: '/proj/agent-studio', threadIds: ['t1', 't2'], type: 'project' as const },
       { groupKey: '/proj/dare', threadIds: ['t3'], type: 'project' as const },
     ];
-    // t1 is in both recent and /proj/cat-cafe → should return project
-    expect(findGroupKeyForThread('t1', groupsWithRecent)).toBe('/proj/cat-cafe');
+    // t1 is in both recent and /proj/agent-studio → should return project
+    expect(findGroupKeyForThread('t1', groupsWithRecent)).toBe('/proj/agent-studio');
     // t3 is in both recent and /proj/dare → should return project
     expect(findGroupKeyForThread('t3', groupsWithRecent)).toBe('/proj/dare');
   });
@@ -158,7 +158,7 @@ describe('findGroupKeyForThread', () => {
   it('falls back to recent if thread is only in recent', () => {
     const groupsWithRecent = [
       { groupKey: 'recent', threadIds: ['r1'], type: 'recent' as const },
-      { groupKey: '/proj/cat-cafe', threadIds: ['t1'], type: 'project' as const },
+      { groupKey: '/proj/agent-studio', threadIds: ['t1'], type: 'project' as const },
     ];
     expect(findGroupKeyForThread('r1', groupsWithRecent)).toBe('recent');
   });
@@ -172,8 +172,8 @@ describe('expandAllGroups / collapseAllGroups', () => {
   });
 
   it('collapseAllGroups collapses ALL known keys, not just filtered subset', () => {
-    const allKnown = ['pinned', '/proj/cat-cafe', '/proj/dare', 'favorites'];
-    const filteredVisible = ['pinned', '/proj/cat-cafe']; // simulates search filter
+    const allKnown = ['pinned', '/proj/agent-studio', '/proj/dare', 'favorites'];
+    const filteredVisible = ['pinned', '/proj/agent-studio']; // simulates search filter
 
     // The bug: using filteredVisible would miss /proj/dare and favorites
     const result = collapseAllGroups(allKnown);
@@ -194,7 +194,7 @@ describe('shouldCollapseBeforeInit', () => {
   it('returns true (collapsed) for any group before storage is read', () => {
     // Before init, everything should appear collapsed to prevent flicker
     expect(shouldCollapseBeforeInit('pinned')).toBe(true);
-    expect(shouldCollapseBeforeInit('/proj/cat-cafe')).toBe(true);
+    expect(shouldCollapseBeforeInit('/proj/agent-studio')).toBe(true);
     expect(shouldCollapseBeforeInit('unknown-group')).toBe(true);
   });
 });
@@ -217,24 +217,24 @@ describe('resolveCollapse (hook-equivalent logic)', () => {
   it('delegates to shouldCollapse after init', () => {
     const collapsed = new Set(['pinned']);
     expect(resolveCollapse('pinned', collapsed, true)).toBe(true);
-    expect(resolveCollapse('/proj/cat-cafe', collapsed, true)).toBe(false);
+    expect(resolveCollapse('/proj/agent-studio', collapsed, true)).toBe(false);
   });
 });
 
 describe('expandGroupsForSearch', () => {
   it('expands visible search result groups once without clearing hidden groups', () => {
     const collapsed = new Set(ALL_KEYS);
-    const result = expandGroupsForSearch(collapsed, ['pinned', '/proj/cat-cafe']);
+    const result = expandGroupsForSearch(collapsed, ['pinned', '/proj/agent-studio']);
 
     expect(result.has('pinned')).toBe(false);
-    expect(result.has('/proj/cat-cafe')).toBe(false);
+    expect(result.has('/proj/agent-studio')).toBe(false);
     expect(result.has('/proj/dare')).toBe(true);
     expect(result.has('favorites')).toBe(true);
   });
 
   it('returns the same set when no visible groups are collapsed', () => {
     const collapsed = new Set(['/proj/dare']);
-    const result = expandGroupsForSearch(collapsed, ['pinned', '/proj/cat-cafe']);
+    const result = expandGroupsForSearch(collapsed, ['pinned', '/proj/agent-studio']);
 
     expect(result).toBe(collapsed);
   });
@@ -246,15 +246,15 @@ describe('independent group collapse', () => {
   it('toggle one group does not affect others (via Set operations)', () => {
     const storage = createMockStorage();
     const collapsed = initCollapsedSet(ALL_KEYS, storage);
-    // Simulate expanding cat-cafe
-    collapsed.delete('/proj/cat-cafe');
-    expect(collapsed.has('/proj/cat-cafe')).toBe(false);
+    // Simulate expanding agent-studio
+    collapsed.delete('/proj/agent-studio');
+    expect(collapsed.has('/proj/agent-studio')).toBe(false);
     expect(collapsed.has('pinned')).toBe(true);
     expect(collapsed.has('/proj/dare')).toBe(true);
     expect(collapsed.has('favorites')).toBe(true);
 
-    // Simulate re-collapsing cat-cafe
-    collapsed.add('/proj/cat-cafe');
-    expect(collapsed.has('/proj/cat-cafe')).toBe(true);
+    // Simulate re-collapsing agent-studio
+    collapsed.add('/proj/agent-studio');
+    expect(collapsed.has('/proj/agent-studio')).toBe(true);
   });
 });

@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
 // These imports will fail until we implement the shared module
-import { ManifestSlashCommandSchema, ManifestSlashCommandsSchema, parseCommand } from '@cat-cafe/shared';
+import { ManifestSlashCommandSchema, ManifestSlashCommandsSchema, parseCommand } from '@agent-studio/shared';
 
 // --- Parser Tests ---
 
@@ -64,11 +64,11 @@ describe('parseCommand', () => {
   });
 
   it('matches subcommand (longest match)', () => {
-    const result = parseCommand('/signals search cats', registry);
+    const result = parseCommand('/signals search agents', registry);
     assert.ok(result);
     assert.equal(result.name, '/signals');
     assert.equal(result.subcommand, 'search');
-    assert.equal(result.args, 'cats');
+    assert.equal(result.args, 'agents');
   });
 
   it('matches base command when no subcommand matches', () => {
@@ -179,10 +179,10 @@ describe('parseCommand', () => {
     assert.equal(r1.args, 'theme dark');
 
     // /signals search must match '/signals search', not '/signals' + args='search ...'
-    const r2 = parseCommand('/signals search cats', flat);
+    const r2 = parseCommand('/signals search agents', flat);
     assert.ok(r2);
     assert.equal(r2.name, '/signals search', '/signals search must match the full multi-word name');
-    assert.equal(r2.args, 'cats');
+    assert.equal(r2.args, 'agents');
 
     // /signals alone still matches '/signals'
     const r3 = parseCommand('/signals', flat);

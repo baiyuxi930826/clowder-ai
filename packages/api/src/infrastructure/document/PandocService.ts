@@ -5,7 +5,7 @@
  * Graceful degradation: if pandoc is not installed, falls back to saving raw .md files.
  *
  * Tech decision: Pandoc CLI over JS libraries (puppeteer/pdf-lib/docx).
- * Rationale: cats output Markdown natively, Pandoc's md→pdf/docx is first-class.
+ * Rationale: agents output Markdown natively, Pandoc's md→pdf/docx is first-class.
  * Confirmed by operator 2026-03-23.
  */
 
@@ -98,7 +98,7 @@ export class PandocService {
 
   private async saveMd(markdown: string, baseName: string, nonce: string): Promise<GeneratedDocument> {
     const fileName = `${baseName}.md`;
-    const absPath = join(tmpdir(), `cat-cafe-doc-${baseName}-${nonce}.md`);
+    const absPath = join(tmpdir(), `agent-studio-doc-${baseName}-${nonce}.md`);
     await writeFile(absPath, markdown, 'utf-8');
     this.log.info({ absPath, fileName }, '[PandocService] saved .md file');
     return { absPath, fileName, mimeType: MIME_TYPES.md, format: 'md' };
@@ -110,8 +110,8 @@ export class PandocService {
     nonce: string,
     format: 'pdf' | 'docx',
   ): Promise<GeneratedDocument | null> {
-    const inputPath = join(tmpdir(), `cat-cafe-doc-${baseName}-${nonce}.md`);
-    const outputPath = join(tmpdir(), `cat-cafe-doc-${baseName}-${nonce}.${format}`);
+    const inputPath = join(tmpdir(), `agent-studio-doc-${baseName}-${nonce}.md`);
+    const outputPath = join(tmpdir(), `agent-studio-doc-${baseName}-${nonce}.${format}`);
     const fileName = `${baseName}.${format}`;
 
     try {

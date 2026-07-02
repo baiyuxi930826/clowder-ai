@@ -1,13 +1,13 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { Redis } from 'ioredis';
-import { getRoster } from '../config/cat-config-loader.js';
+import { getRoster } from '../config/agent-config-loader.js';
 import {
   requireConnectorWriteNetworkGuard,
   requireConnectorWriteOwner,
 } from '../config/connector-secret-write-guards.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
-import { getEvalCatOverride, setEvalCatOverride } from '../infrastructure/harness-eval/domain/eval-domain-override.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
+import { getEvalAgentOverride, setEvalAgentOverride } from '../infrastructure/harness-eval/domain/eval-domain-override.js';
 import { loadDomains, loadEvalHubSummary } from '../infrastructure/harness-eval/hub/eval-hub-read-model.js';
 import { ensureEvalDomainThreads } from '../infrastructure/harness-eval/hub/eval-hub-thread-ensure.js';
 import {
@@ -64,12 +64,12 @@ export interface EvalHubRoutesOptions {
   eventMemoryDbPath?: string;
   /**
    * F192 Phase H AC-H4: CallbackAuthRegistry for MCP callback auth on
-   * publish-verdict route (cat-initiated, not session-initiated).
+   * publish-verdict route (agent-initiated, not session-initiated).
    */
   callbackRegistry?: CallbackAuthRegistry;
   /**
    * 砚砚 R9 P1: AgentKeyAuthRegistry for shared-MCP (Antigravity) publish path.
-   * Without this, agent-key-auth'd cats (persistent MCP) hit 401 on
+   * Without this, agent-key-auth'd agents (persistent MCP) hit 401 on
    * publish-verdict — same gap as F178/F223 (post_message, workspace_navigate).
    */
   agentKeyRegistry?: AgentKeyAuthRegistry;
@@ -86,11 +86,11 @@ function requireSession(request: FastifyRequest, reply: FastifyReply): string | 
 
 export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (app, opts) => {
   // F192 Phase H AC-H4 (砚砚 R4 P1 + cloud R4 P1): publish-verdict is called
-  // from MCP cat_cafe_publish_verdict via callbackPost — needs callback auth
+  // from MCP agent_studio_publish_verdict via callbackPost — needs callback auth
   // (invocationId + callbackToken), NOT session cookie. Register hook so
   // request.callbackPrincipal is populated on routes that need it.
   if (opts.callbackRegistry) {
-    // 砚砚 R9 P1: pass agentKeyRegistry so shared-MCP (agent-key) cats can publish.
+    // 砚砚 R9 P1: pass agentKeyRegistry so shared-MCP (agent-key) agents can publish.
     registerCallbackAuthHook(app, opts.callbackRegistry, { agentKeyRegistry: opts.agentKeyRegistry });
   }
 
@@ -101,13 +101,13 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
     try {
       const summary = loadEvalHubSummary({ harnessFeedbackRoot: opts.harnessFeedbackRoot });
 
-      // OQ-20: Apply Redis evalCat overrides to domain summaries
+      // OQ-20: Apply Redis evalAgent overrides to domain summaries
       if (opts.redis) {
         for (const domain of summary.domains) {
-          const override = await getEvalCatOverride(opts.redis, domain.domainId);
+          const override = await getEvalAgentOverride(opts.redis, domain.domainId);
           if (override) {
-            domain.evalCatId = override.catId;
-            domain.evalCatHandle = override.handle;
+            domain.evalAgentId = override.agentId;
+            domain.evalAgentHandle = override.handle;
           }
         }
       }
@@ -135,20 +135,20 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
     }
   });
 
-  // OQ-20: List available cats for the eval cat selector
-  app.get('/api/eval-hub/available-cats', async (request, reply) => {
+  // OQ-20: List available agents for the eval agent selector
+  app.get('/api/eval-hub/available-agents', async (request, reply) => {
     const userId = requireSession(request, reply);
     if (!userId) return;
 
     const roster = getRoster();
-    const cats = Object.entries(roster)
+    const agents = Object.entries(roster)
       .filter(([, entry]) => entry.available !== false)
-      .map(([catId, entry]) => ({ catId, handle: `@${catId}`, family: entry.family }));
-    return { cats };
+      .map(([agentId, entry]) => ({ agentId, handle: `@${agentId}`, family: entry.family }));
+    return { agents };
   });
 
-  // OQ-20: Edit eval cat assignment per domain
-  app.patch('/api/eval-domains/:domainId/eval-cat', async (request, reply) => {
+  // OQ-20: Edit eval agent assignment per domain
+  app.patch('/api/eval-domains/:domainId/eval-agent', async (request, reply) => {
     const userId = requireSession(request, reply);
     if (!userId) return;
 
@@ -157,9 +157,9 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
     }
 
     const { domainId } = request.params as { domainId: string };
-    const body = request.body as { catId?: string } | null;
-    if (!body?.catId) {
-      return reply.status(400).send({ error: 'catId is required' });
+    const body = request.body as { agentId?: string } | null;
+    if (!body?.agentId) {
+      return reply.status(400).send({ error: 'agentId is required' });
     }
 
     const registeredDomains = loadDomains(opts.harnessFeedbackRoot);
@@ -170,27 +170,27 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
     }
 
     const roster = getRoster();
-    const rosterEntry = roster[body.catId];
+    const rosterEntry = roster[body.agentId];
     if (!rosterEntry) {
       const available = Object.keys(roster).join(', ');
       return reply.status(400).send({
-        error: `Cat '${body.catId}' not found in roster. Available: ${available}`,
+        error: `Agent '${body.agentId}' not found in roster. Available: ${available}`,
       });
     }
 
     if (rosterEntry.available === false) {
       return reply.status(400).send({
-        error: `Cat '${body.catId}' is not available (available=false in roster)`,
+        error: `Agent '${body.agentId}' is not available (available=false in roster)`,
       });
     }
 
-    const override = await setEvalCatOverride(opts.redis, domainId, {
-      catId: body.catId,
-      handle: `@${body.catId}`,
+    const override = await setEvalAgentOverride(opts.redis, domainId, {
+      agentId: body.agentId,
+      handle: `@${body.agentId}`,
       model: rosterEntry.family,
     });
 
-    return { ok: true, domainId, evalCat: override };
+    return { ok: true, domainId, evalAgent: override };
   });
 
   // F192 OQ-21: Manual eval trigger (true wake via late-bound invokeTrigger).
@@ -199,9 +199,9 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
     const userId = requireSession(request, reply);
     if (!userId) return;
 
-    // Cloud codex R9 P1: trigger-now wakes eval cats — LLM cost + thread state
+    // Cloud codex R9 P1: trigger-now wakes eval agents — LLM cost + thread state
     // mutation. Without these guards, an exposed instance lets any remote
-    // client spam cat invocations (DoS + cost attack). Mirror generate-now's
+    // client spam agent invocations (DoS + cost attack). Mirror generate-now's
     // network + owner gate chain so both manual surfaces have symmetric
     // privilege requirements.
     const networkError = requireConnectorWriteNetworkGuard(request);
@@ -223,7 +223,7 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
         threadStore: opts.threadStore,
         redis: opts.redis,
         // cloud R5 P2 (PR-2): pass wired publish-verdict domain set so
-        // buildEvalCatInvocation omits publish instructions for unwired domains.
+        // buildEvalAgentInvocation omits publish instructions for unwired domains.
         wiredPublishDomains: new Set(Object.keys(opts.verdictGenerators ?? {})),
       },
       { domainId, userId },
@@ -292,15 +292,15 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
     return result;
   });
 
-  // F192 Phase H AC-H4: eval cat publishes verdict via MCP cat_cafe_publish_verdict.
+  // F192 Phase H AC-H4: eval agent publishes verdict via MCP agent_studio_publish_verdict.
   // 砚砚 R4 P1 + cloud R4 P1: route uses CALLBACK auth (invocationId + callbackToken),
-  // NOT browser session — MCP tools don't send session cookies. catId is derived
+  // NOT browser session — MCP tools don't send session cookies. agentId is derived
   // from the server-trusted callback principal, NOT body (which is spoofable).
   // Generator + GitPublisher injected at bootstrap (real impls), tests pass mocks.
   app.post('/api/eval-domains/:domainId/publish-verdict', async (request, reply) => {
     // 砚砚 R4 P1 #1 + R9 P1: requireCallbackPrincipal (NOT requireSession).
     // Accept both invocation principals (per-call MCP) AND agent_key principals
-    // (shared persistent MCP — Antigravity). Both have server-trusted catId.
+    // (shared persistent MCP — Antigravity). Both have server-trusted agentId.
     const principal = requireCallbackPrincipal(request, reply);
     if (!principal) return;
     if (principal.kind !== 'invocation' && principal.kind !== 'agent_key') {
@@ -310,7 +310,7 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
     const { domainId } = request.params as { domainId: string };
     const body = (request.body ?? {}) as Record<string, unknown>;
 
-    // Type validation: catId comes from server-trusted principal, not body.
+    // Type validation: agentId comes from server-trusted principal, not body.
     if (body.sourceRefs !== undefined && (typeof body.sourceRefs !== 'object' || body.sourceRefs === null)) {
       return reply.status(400).send({ error: 'sourceRefs must be an object if provided' });
     }
@@ -324,7 +324,7 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
         gitPublisher: opts.gitPublisher,
         generator,
         // 砚砚 R6 P1: pass redis so handler reads OQ-20 override (same instance
-        // as handleTriggerNow uses — symmetric wake/publish for override cats).
+        // as handleTriggerNow uses — symmetric wake/publish for override agents).
         redis: opts.redis,
         taskOutcomeDbPath: opts.taskOutcomeDbPath,
         eventMemoryDbPath: opts.eventMemoryDbPath,
@@ -332,7 +332,7 @@ export const evalHubRoutes: FastifyPluginAsync<EvalHubRoutesOptions> = async (ap
       {
         packet: body.packet,
         domain: domainId,
-        catId: principal.catId,
+        agentId: principal.agentId,
         ownerUserId: principal.userId,
         // PR-2 (砚砚 R1 Q3): sourceRefs is a discriminated union (a2a vs capability-wakeup-trial-window);
         // adapter discriminates by `kind` field. Cast through unknown — handler/adapter validate shape.

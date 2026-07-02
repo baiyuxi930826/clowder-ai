@@ -39,7 +39,7 @@ describe('getContextWindowFallback', () => {
   });
 
   // clowder#915 R2 cloud P1: opencode (and any provider routed through
-  // CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE in the account routing path) propagates
+  // AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE in the account routing path) propagates
   // a `safeProvider/model` form as `metadata.model`. Before this fix, those
   // strings missed the table entirely and F24 context_health was silently
   // skipped → handoff bypassed for the production opencode invocation path.

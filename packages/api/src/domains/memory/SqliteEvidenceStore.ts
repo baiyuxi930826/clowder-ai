@@ -1006,7 +1006,7 @@ export class SqliteEvidenceStore implements IEvidenceStore {
 
   /**
    * G-4: Enrich search results with drill-down hints for thread/session items.
-   * Tells the cat what MCP tool to use to see full details.
+   * Tells the agent what MCP tool to use to see full details.
    */
   private enrichWithDrillDown(
     results: EvidenceItem[],
@@ -1025,7 +1025,7 @@ export class SqliteEvidenceStore implements IEvidenceStore {
       const primaryPassage = item.passages?.find((p) => p.threadId && p.messageId);
       if (primaryPassage?.threadId && primaryPassage.messageId) {
         item.drillDown = {
-          tool: 'cat_cafe_get_thread_context',
+          tool: 'agent_studio_get_thread_context',
           params: {
             threadId: primaryPassage.threadId,
             messageId: primaryPassage.messageId,
@@ -1037,14 +1037,14 @@ export class SqliteEvidenceStore implements IEvidenceStore {
       } else if (item.kind === 'thread' && item.anchor.startsWith('thread-')) {
         const threadId = item.anchor.replace('thread-', '');
         item.drillDown = {
-          tool: 'cat_cafe_get_thread_context',
+          tool: 'agent_studio_get_thread_context',
           params: { threadId },
           hint: `查看完整对话：get_thread_context(threadId="${threadId}")`,
         };
       } else if (item.kind === 'session' && item.anchor.startsWith('session-')) {
         const sessionId = item.anchor.replace('session-', '');
         item.drillDown = {
-          tool: 'cat_cafe_read_session_digest',
+          tool: 'agent_studio_read_session_digest',
           params: { sessionId },
           hint: `查看 session 摘要：read_session_digest(sessionId="${sessionId}")`,
         };
@@ -1052,7 +1052,7 @@ export class SqliteEvidenceStore implements IEvidenceStore {
         const filePath = this.resolveSourcePathForDrillDown(item.sourcePath);
         if (filePath) {
           item.drillDown = {
-            tool: 'cat_cafe_read_file_slice',
+            tool: 'agent_studio_read_file_slice',
             params: { path: filePath, startLine: '1', endLine: '120' },
             hint: `打开文件切片：read_file_slice(path="${filePath}", startLine=1, endLine=120)`,
           };
@@ -1075,7 +1075,7 @@ export class SqliteEvidenceStore implements IEvidenceStore {
       return basename(this.sourceRoot) === 'docs' && !publicRel.startsWith('docs/') ? `docs/${publicRel}` : publicRel;
     }
     const encodedPath = publicRel.split('/').map(encodeURIComponent).join('/');
-    return `cat-cafe://collection/${encodeURIComponent(this.sourceRef)}/${encodedPath}`;
+    return `agent-studio://collection/${encodeURIComponent(this.sourceRef)}/${encodedPath}`;
   }
 
   /**

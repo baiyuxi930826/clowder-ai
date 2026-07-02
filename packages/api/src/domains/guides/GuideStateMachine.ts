@@ -6,7 +6,7 @@
  * in GuideLifecycleService.
  */
 
-import type { GuideStateV1, GuideStatus } from '../cats/services/stores/ports/ThreadStore.js';
+import type { GuideStateV1, GuideStatus } from '../agents/services/stores/ports/ThreadStore.js';
 
 const VALID_TRANSITIONS: Record<GuideStatus, readonly GuideStatus[]> = {
   offered: ['awaiting_choice', 'active', 'cancelled'],

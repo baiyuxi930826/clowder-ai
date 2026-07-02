@@ -13,8 +13,8 @@
  * INV T3: failed 可手动重试（→ confirmed）
  */
 
-import type { TriagePlan, TriagePlanResult, TriagePlanStatus } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { TriagePlan, TriagePlanResult, TriagePlanStatus } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { ConciergeKeys } from './concierge-keys.js';
 
 // ---------------------------------------------------------------------------
@@ -40,8 +40,8 @@ export interface IConciergeTriagePlanStore {
   claimTransition(planId: string, expectedStatus: TriagePlanStatus, newStatus: TriagePlanStatus): Promise<boolean>;
   /** Set dispatch result on plan */
   setResult(planId: string, result: TriagePlanResult): Promise<void>;
-  /** Persist user-selected relay target cats before dispatching an ambiguous plan */
-  setTargetCats(planId: string, targetCats: string[]): Promise<void>;
+  /** Persist user-selected relay target agents before dispatching an ambiguous plan */
+  setTargetAgents(planId: string, targetAgents: string[]): Promise<void>;
   /** Link the plan to the assistant message that rendered its confirmation card */
   setConfirmationMessageId(planId: string, messageId: string): Promise<void>;
   /** List plans for a user (most recent first) */
@@ -133,11 +133,11 @@ export class RedisConciergeTriagePlanStore implements IConciergeTriagePlanStore 
     await this.redis.set(ConciergeKeys.triagePlan(planId), JSON.stringify(plan));
   }
 
-  async setTargetCats(planId: string, targetCats: string[]): Promise<void> {
+  async setTargetAgents(planId: string, targetAgents: string[]): Promise<void> {
     const raw = await this.redis.get(ConciergeKeys.triagePlan(planId));
     if (!raw) return;
     const plan = JSON.parse(raw) as TriagePlan;
-    plan.target = { ...plan.target, targetCats };
+    plan.target = { ...plan.target, targetAgents };
     plan.updatedAt = Date.now();
     await this.redis.set(ConciergeKeys.triagePlan(planId), JSON.stringify(plan));
   }
@@ -212,10 +212,10 @@ export class MemoryConciergeTriagePlanStore implements IConciergeTriagePlanStore
     this.store.set(planId, { ...entry, target: { ...entry.target } });
   }
 
-  async setTargetCats(planId: string, targetCats: string[]): Promise<void> {
+  async setTargetAgents(planId: string, targetAgents: string[]): Promise<void> {
     const entry = this.store.get(planId);
     if (!entry) return;
-    entry.target = { ...entry.target, targetCats };
+    entry.target = { ...entry.target, targetAgents };
     entry.updatedAt = Date.now();
     this.store.set(planId, { ...entry, target: { ...entry.target } });
   }

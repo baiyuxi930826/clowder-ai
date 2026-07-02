@@ -6,7 +6,7 @@
  *
  * Usage:
  *   import { logger } from '../infrastructure/logger.js';
- *   logger.info({ threadId, catId }, 'Cat invoked');
+ *   logger.info({ threadId, agentId }, 'Agent invoked');
  */
 
 import { existsSync, mkdirSync } from 'node:fs';
@@ -42,8 +42,8 @@ const REDACT_PATHS = [
   'credential',
   'credentials',
   'callbackToken',
-  'CAT_CAFE_CALLBACK_TOKEN',
-  'CAT_CAFE_ANTHROPIC_API_KEY',
+  'AGENT_STUDIO_CALLBACK_TOKEN',
+  'AGENT_STUDIO_ANTHROPIC_API_KEY',
 ];
 
 if (!existsSync(LOG_DIR)) {

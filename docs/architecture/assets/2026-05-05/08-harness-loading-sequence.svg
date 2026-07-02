@@ -41,7 +41,7 @@
     <rect x="70" y="170" width="1860" height="68" rx="24" fill="#dbeafe" stroke="#2563eb" stroke-width="3" stroke-dasharray="" opacity="1" filter=""/>
 
 
-  <text x="1000" y="214" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#2563eb" font-weight="900" font-size="27">Cat Cafe Orchestrator / route-serial.ts：先构建 prompt，再交给 provider CLI</tspan></text>
+  <text x="1000" y="214" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#2563eb" font-weight="900" font-size="27">Agent Studio Orchestrator / route-serial.ts：先构建 prompt，再交给 provider CLI</tspan></text>
 
   <line x1="130" y1="275" x2="130" y2="2915" stroke="#344054" stroke-width="6" stroke-linecap="round" opacity="0.46"/>
 
@@ -156,7 +156,7 @@
     <rect x="70" y="1825" width="1860" height="68" rx="24" fill="#ffedd5" stroke="#f97316" stroke-width="3" stroke-dasharray="" opacity="1" filter=""/>
 
 
-  <text x="1000" y="1869" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#f97316" font-weight="900" font-size="26">Provider CLI Layer / invoke-single-cat.ts：解析 CLI session，决定是否把静态身份 prepend 到 prompt</tspan></text>
+  <text x="1000" y="1869" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#f97316" font-weight="900" font-size="26">Provider CLI Layer / invoke-single-agent.ts：解析 CLI session，决定是否把静态身份 prepend 到 prompt</tspan></text>
 
 
 
@@ -197,7 +197,7 @@
     <text x="347" y="2748" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">Post-execution：把最终输出转回共享状态和下一次 invocation</tspan></text>
     <rect x="1680" y="2684" width="220" height="44" rx="22" fill="#0f766e22" stroke="#0f766e" stroke-width="2"/>
   <text x="1790" y="2713.14" text-anchor="middle" font-size="21" font-weight="700" fill="#0f766e">回到图 3</text>
-    <text x="287" y="2800" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">A2A mention / targetCats 检测；Rich Block 提取；F172 图片扫描发布</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">Audit + telemetry；Continuation Capsule 封存；Ack Cursors CAS</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">有 targetCats → 回到 A；有 continuation capsule → 限流后入队；无 → 等用户或外部事件</tspan></text>
+    <text x="287" y="2800" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">A2A mention / targetAgents 检测；Rich Block 提取；F172 图片扫描发布</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">Audit + telemetry；Continuation Capsule 封存；Ack Cursors CAS</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">有 targetAgents → 回到 A；有 continuation capsule → 限流后入队；无 → 等用户或外部事件</tspan></text>
 
       <rect x="269" y="2890" width="1632" height="46" rx="18" fill="white" stroke="#0f766e" stroke-width="2" opacity="0.86"/>
       <text x="1085" y="2920" text-anchor="middle" opacity="1" class=""><tspan x="1085" dy="0" fill="#0f766e" font-weight="820" font-size="20">图 8 = 单 invocation 内部；图 3 = 多 invocation 之间的球权协议</tspan></text>

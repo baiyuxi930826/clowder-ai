@@ -1,6 +1,6 @@
 'use client';
 
-import type { InstallPlan, MarketplaceSearchResult } from '@cat-cafe/shared';
+import type { InstallPlan, MarketplaceSearchResult } from '@agent-studio/shared';
 import { useCallback, useState } from 'react';
 import { HubIcon } from '../hub-icons';
 import { EcosystemBadge, InstallModeBadge, TrustBadge } from './marketplace-badges';
@@ -15,8 +15,8 @@ const MODE_ACTION: Record<string, { label: string; icon: string; hint: string }>
 function ConfigRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-3 border-b border-[var(--console-border-soft)]/50 py-1.5 last:border-0">
-      <span className="w-20 shrink-0 text-xs text-cafe-muted">{label}</span>
-      <span className="text-xs font-mono text-cafe">{value}</span>
+      <span className="w-20 shrink-0 text-xs text-studio-muted">{label}</span>
+      <span className="text-xs font-mono text-studio">{value}</span>
     </div>
   );
 }
@@ -71,21 +71,21 @@ export function InstallPlanDetail({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <button onClick={onBack} className="flex items-center gap-1 text-xs text-cafe-muted hover:text-cafe-secondary">
+        <button onClick={onBack} className="flex items-center gap-1 text-xs text-studio-muted hover:text-studio-secondary">
           <HubIcon name="arrow-left" className="h-3.5 w-3.5" />
           返回
         </button>
-        <span className="text-xs text-cafe-muted">·</span>
-        <span className="text-xs font-medium text-cafe">安装详情</span>
+        <span className="text-xs text-studio-muted">·</span>
+        <span className="text-xs font-medium text-studio">安装详情</span>
       </div>
 
       <div className="flex items-start gap-3">
         <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[var(--console-active-bg)]">
-          <HubIcon name="settings" className="h-6 w-6 text-cafe-accent" />
+          <HubIcon name="settings" className="h-6 w-6 text-studio-accent" />
         </div>
         <div className="flex-1">
-          <h3 className="text-sm font-semibold text-cafe">{result.displayName}</h3>
-          {result.publisherIdentity && <p className="text-xs text-cafe-muted">{result.publisherIdentity}</p>}
+          <h3 className="text-sm font-semibold text-studio">{result.displayName}</h3>
+          {result.publisherIdentity && <p className="text-xs text-studio-muted">{result.publisherIdentity}</p>}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <EcosystemBadge ecosystem={result.ecosystem} />
             <TrustBadge level={result.trustLevel} />
@@ -94,10 +94,10 @@ export function InstallPlanDetail({
         </div>
       </div>
 
-      <p className="text-xs leading-relaxed text-cafe-secondary">{result.componentSummary}</p>
+      <p className="text-xs leading-relaxed text-studio-secondary">{result.componentSummary}</p>
 
       <div className="rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-cafe">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-studio">
           <HubIcon name="settings" className="h-3.5 w-3.5" /> 安装配置
         </p>
         {plan.mcpEntry && (
@@ -119,7 +119,7 @@ export function InstallPlanDetail({
 
       {plan.mcpEntry?.env && Object.keys(plan.mcpEntry.env).length > 0 && (
         <div className="rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-cafe">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-studio">
             <HubIcon name="key" className="h-3.5 w-3.5" /> 环境变量 (可选)
           </p>
           {Object.entries(plan.mcpEntry.env).map(([key, val]) => (
@@ -130,8 +130,8 @@ export function InstallPlanDetail({
 
       {plan.manualSteps && plan.manualSteps.length > 0 && (
         <div className="rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
-          <p className="mb-2 text-xs font-medium text-cafe">手动步骤</p>
-          <ol className="list-inside list-decimal space-y-1 text-xs text-cafe-secondary">
+          <p className="mb-2 text-xs font-medium text-studio">手动步骤</p>
+          <ol className="list-inside list-decimal space-y-1 text-xs text-studio-secondary">
             {plan.manualSteps.map((step, i) => (
               <li key={i}>{step}</li>
             ))}
@@ -157,14 +157,14 @@ export function InstallPlanDetail({
           disabled={!canAct}
           className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2 text-xs font-medium transition-colors ${
             canAct
-              ? 'bg-cafe-accent text-[var(--cafe-surface)] hover:bg-cafe-interactive'
-              : 'bg-[var(--console-card-bg)] text-cafe-muted shadow-[0_1px_3px_rgba(43,33,26,0.06)] cursor-not-allowed'
+              ? 'bg-studio-accent text-[var(--studio-surface)] hover:bg-studio-interactive'
+              : 'bg-[var(--console-card-bg)] text-studio-muted shadow-[0_1px_3px_rgba(43,33,26,0.06)] cursor-not-allowed'
           }`}
         >
           <HubIcon name={action.icon} className="h-4 w-4" />
           {copied ? '已复制!' : action.label}
         </button>
-        <p className="mt-1.5 text-center text-micro text-cafe-muted">{action.hint}</p>
+        <p className="mt-1.5 text-center text-micro text-studio-muted">{action.hint}</p>
       </div>
     </div>
   );

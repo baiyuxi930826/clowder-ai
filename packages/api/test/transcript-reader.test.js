@@ -23,15 +23,15 @@ describe('TranscriptReader', () => {
   });
 
   async function loadModules() {
-    const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
-    const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
+    const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
+    const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
     return { TranscriptWriter, TranscriptReader };
   }
 
   const SESSION_INFO = {
     sessionId: 'sess-abc',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     cliSessionId: 'cli-123',
     seq: 0,
   };
@@ -121,7 +121,7 @@ describe('TranscriptReader', () => {
       assert.ok(digest);
       assert.equal(digest.v, 1);
       assert.equal(digest.sessionId, 'sess-abc');
-      assert.equal(digest.catId, 'opus');
+      assert.equal(digest.agentId, 'opus');
     });
 
     test('returns null for nonexistent digest', async () => {
@@ -177,12 +177,12 @@ describe('TranscriptReader', () => {
       assert.equal(hits.length, 0);
     });
 
-    test('filters by catId', async () => {
+    test('filters by agentId', async () => {
       const modules = await loadModules();
       const { reader } = await createFixtureSession(modules);
 
       // Search for codex sessions (none exist)
-      const hits = await reader.search('thread-1', 'opus', { cats: ['codex'] });
+      const hits = await reader.search('thread-1', 'opus', { agents: ['codex'] });
       assert.equal(hits.length, 0);
     });
   });

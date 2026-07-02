@@ -11,18 +11,18 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat as fsStat, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { TtsStreamEvent, TtsSynthesizeRequest } from '@cat-cafe/shared';
+import type { TtsStreamEvent, TtsSynthesizeRequest } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { z } from 'zod';
-import { getCatVoice } from '../config/cat-voices.js';
-import { chunkText } from '../domains/cats/services/tts/TtsChunker.js';
-import type { TtsRegistry } from '../domains/cats/services/tts/TtsRegistry.js';
-import { getVoiceBlockSynthesizer } from '../domains/cats/services/tts/VoiceBlockSynthesizer.js';
+import { getAgentVoice } from '../config/agent-voices.js';
+import { chunkText } from '../domains/agents/services/tts/TtsChunker.js';
+import type { TtsRegistry } from '../domains/agents/services/tts/TtsRegistry.js';
+import { getVoiceBlockSynthesizer } from '../domains/agents/services/tts/VoiceBlockSynthesizer.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 const synthesizeSchema = z.object({
   text: z.string().min(1).max(20000),
-  catId: z.string().optional(),
+  agentId: z.string().optional(),
   voice: z.string().optional(),
   langCode: z.string().optional(),
   speed: z.number().min(0.5).max(2.0).optional(),
@@ -44,7 +44,7 @@ export async function ttsRoutes(app: FastifyInstance, opts: TtsRouteOptions): Pr
 
   /**
    * POST /api/tts/synthesize
-   * Synthesize text to speech for a cat.
+   * Synthesize text to speech for a agent.
    */
   app.post<{ Body: unknown }>('/api/tts/synthesize', async (request, reply) => {
     // Auth gate
@@ -60,19 +60,19 @@ export async function ttsRoutes(app: FastifyInstance, opts: TtsRouteOptions): Pr
       reply.status(400);
       return { error: 'Invalid request', details: parsed.error.issues };
     }
-    const { text, catId, voice: voiceOverride, langCode: langCodeOverride, speed: speedOverride } = parsed.data;
+    const { text, agentId, voice: voiceOverride, langCode: langCodeOverride, speed: speedOverride } = parsed.data;
 
-    // Resolve voice config: explicit params > per-cat defaults
-    const catVoice = catId ? getCatVoice(catId) : getCatVoice('opus');
-    const voice = voiceOverride ?? catVoice.voice;
-    const langCode = langCodeOverride ?? catVoice.langCode;
-    const speed = speedOverride ?? catVoice.speed ?? 1.0;
+    // Resolve voice config: explicit params > per-agent defaults
+    const agentVoice = agentId ? getAgentVoice(agentId) : getAgentVoice('opus');
+    const voice = voiceOverride ?? agentVoice.voice;
+    const langCode = langCodeOverride ?? agentVoice.langCode;
+    const speed = speedOverride ?? agentVoice.speed ?? 1.0;
     const requestedFormat = 'wav';
-    // F066: Clone params from per-cat voice config
-    const refAudio = catVoice.refAudio;
-    const refText = catVoice.refText;
-    const instruct = catVoice.instruct;
-    const temperature = catVoice.temperature;
+    // F066: Clone params from per-agent voice config
+    const refAudio = agentVoice.refAudio;
+    const refText = agentVoice.refText;
+    const instruct = agentVoice.instruct;
+    const temperature = agentVoice.temperature;
 
     // Get provider
     let provider;
@@ -146,7 +146,7 @@ export async function ttsRoutes(app: FastifyInstance, opts: TtsRouteOptions): Pr
 
   const resynthesizeSchema = z.object({
     text: z.string().min(1).max(20000),
-    catId: z.string().min(1),
+    agentId: z.string().min(1),
   });
 
   /**
@@ -174,7 +174,7 @@ export async function ttsRoutes(app: FastifyInstance, opts: TtsRouteOptions): Pr
     }
 
     try {
-      const result = await synthesizer.resynthesize(parsed.data.text, parsed.data.catId);
+      const result = await synthesizer.resynthesize(parsed.data.text, parsed.data.agentId);
       return { audioUrl: result.audioUrl, durationSec: result.durationSec };
     } catch (err) {
       request.log.error({ err }, 'TTS resynthesize failed');
@@ -187,7 +187,7 @@ export async function ttsRoutes(app: FastifyInstance, opts: TtsRouteOptions): Pr
 
   const streamSchema = z.object({
     text: z.string().min(1).max(50000),
-    catId: z.string().optional(),
+    agentId: z.string().optional(),
     voice: z.string().optional(),
     langCode: z.string().optional(),
     speed: z.number().min(0.5).max(2.0).optional(),
@@ -206,7 +206,7 @@ export async function ttsRoutes(app: FastifyInstance, opts: TtsRouteOptions): Pr
       return { error: 'Invalid request', details: parsed.error.issues };
     }
 
-    const { text, catId, voice: voiceOverride, langCode: langCodeOverride, speed: speedOverride } = parsed.data;
+    const { text, agentId, voice: voiceOverride, langCode: langCodeOverride, speed: speedOverride } = parsed.data;
 
     let provider;
     try {
@@ -216,14 +216,14 @@ export async function ttsRoutes(app: FastifyInstance, opts: TtsRouteOptions): Pr
       return { error: 'No TTS provider available' };
     }
 
-    const catVoice = getCatVoice(catId ?? 'opus');
-    const voice = voiceOverride ?? catVoice.voice;
-    const langCode = langCodeOverride ?? catVoice.langCode;
-    const speed = speedOverride ?? catVoice.speed ?? 1.0;
-    const refAudio = catVoice.refAudio;
-    const refText = catVoice.refText;
-    const instruct = catVoice.instruct;
-    const temperature = catVoice.temperature;
+    const agentVoice = getAgentVoice(agentId ?? 'opus');
+    const voice = voiceOverride ?? agentVoice.voice;
+    const langCode = langCodeOverride ?? agentVoice.langCode;
+    const speed = speedOverride ?? agentVoice.speed ?? 1.0;
+    const refAudio = agentVoice.refAudio;
+    const refText = agentVoice.refText;
+    const instruct = agentVoice.instruct;
+    const temperature = agentVoice.temperature;
 
     const chunks = chunkText(text);
     if (chunks.length === 0) {

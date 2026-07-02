@@ -35,9 +35,9 @@ related: [F050, ADR-017]
 | 层 | 位置 | 生效范围 | 内容 |
 |---|---|---|---|
 | 用户级 | `~/.claude/hooks/` | 所有项目（出征也带着走） | SessionStart/Stop 通用纪律 |
-| 项目级 | `.claude/hooks/` | 只在 cat-cafe | evidence guard、runtime sanctuary 等项目特有守卫 |
+| 项目级 | `.claude/hooks/` | 只在 agent-studio | evidence guard、runtime sanctuary 等项目特有守卫 |
 
-**出征场景**：猫猫去 tutorials/clowder-ai 等项目时，用户级 hooks 跟着走（检查脏文件、提醒搜上下文），项目级 hooks 不误触发。
+**出征场景**：智能体去 tutorials/clowder-ai 等项目时，用户级 hooks 跟着走（检查脏文件、提醒搜上下文），项目级 hooks 不误触发。
 
 ### 4. Hook 脚本纳入 sync 管道
 
@@ -51,11 +51,11 @@ related: [F050, ADR-017]
 |---|---|---|
 | 提示词 | shared-rules / governance-l0 / 各猫原生 prompt | ✅ 所有 CLI |
 | Git hooks | commit 前 biome check | ✅ 所有猫都走 git |
-| MCP | F102 search_evidence / cat_cafe_post_message | ✅ 所有猫都接入 |
+| MCP | F102 search_evidence / agent_studio_post_message | ✅ 所有猫都接入 |
 
 ## 否决的方案
 
-- **统一抽象层 `cat-cafe-hooks/`**：过早抽象，Codex CLI 工具级 hook 还没有，三缺一
+- **统一抽象层 `agent-studio-hooks/`**：过早抽象，Codex CLI 工具级 hook 还没有，三缺一
 - **PostToolUse auto-format hook**：行为不一致风险 > 自动化收益
 - **PreCompact 保存状态**：我们已有 CLAUDE.md "压缩后自检"清单，自动化收益有限
 - **Runtime 启动时动态改 home prompt**：ADR-017 已否决

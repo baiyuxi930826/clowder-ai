@@ -11,16 +11,16 @@ created: 2026-04-01
 
 > **Status**: done | **Owner**: Ragdoll | **Priority**: P1
 >
-> 在小艺开放平台创建 OpenClaw 模式智能体，由 Cat Cafe 通过 WebSocket 对接华为 HAG，
-> 用户在华为手机上通过小艺 APP 即可与猫猫对话。
+> 在小艺开放平台创建 OpenClaw 模式智能体，由 Agent Studio 通过 WebSocket 对接华为 HAG，
+> 用户在华为手机上通过小艺 APP 即可与智能体对话。
 >
-> Cat Cafe 不是 OpenClaw 实例 — 它是对接小艺 OpenClaw 模式协议的 connector adapter。
+> Agent Studio 不是 OpenClaw 实例 — 它是对接小艺 OpenClaw 模式协议的 connector adapter。
 
 ## Why
 
-Cat Cafe 已通过 F088/F132/F137 接入飞书、Telegram、DingTalk、WeCom、WeChat 五个渠道。
+Agent Studio 已通过 F088/F132/F137 接入飞书、Telegram、DingTalk、WeCom、WeChat 五个渠道。
 华为小艺是 HarmonyOS 设备的原生 AI 助手，覆盖手机/平板/手表/车机。
-接入小艺渠道意味着 Cat Cafe 的猫猫可以在**所有华为设备上**被用户直接使用。
+接入小艺渠道意味着 Agent Studio 的智能体可以在**所有华为设备上**被用户直接使用。
 
 小艺开放平台提供两种第三方智能体接入模式：
 - **多Agents模式**（原 A2A 模式）：必须绑定华为 LLM（DeepSeek/盘古）作为编排中间层
@@ -29,7 +29,7 @@ Cat Cafe 已通过 F088/F132/F137 接入飞书、Telegram、DingTalk、WeCom、W
 选择对接 OpenClaw 模式的理由：
 1. 直连华为 HAG，无 LLM 中间层 → 低延迟、完全可控
 2. 协议已知 — 华为开发者文档 + `@ynhcj/xiaoyi` npm 参考实现
-3. Cat Cafe 直接作为 WebSocket 客户端连接 HAG，用户无需额外部署
+3. Agent Studio 直接作为 WebSocket 客户端连接 HAG，用户无需额外部署
 
 **trade-off**：OpenClaw 模式不支持快捷指令、端侧插件、账号绑定、卡片等平台侧高级功能。
 MVP 聚焦文本对话链路，这些高级功能不在本 feature 范围内。
@@ -39,22 +39,22 @@ MVP 聚焦文本对话链路，这些高级功能不在本 feature 范围内。
 ### 架构
 
 ```
-用户 → 小艺 APP → 华为 HAG Server ←──WebSocket──→ XiaoYiAdapter (Cat Cafe)
+用户 → 小艺 APP → 华为 HAG Server ←──WebSocket──→ XiaoYiAdapter (Agent Studio)
                   (wss://hag.cloud.huawei.com        │
                    /openclaw/v1/ws/link)              ├→ Connector Gateway
                                                       │   ├→ Principal Link
                                                       │   ├→ Session Binding
                                                       │   └→ Command Layer
-                                                      └→ Agent Router → Cat Agents
+                                                      └→ Agent Router → Agent Agents
 ```
 
-连接方向：**Cat Cafe 主动连接华为 HAG**（类似 DingTalk Stream 模式）。
+连接方向：**Agent Studio 主动连接华为 HAG**（类似 DingTalk Stream 模式）。
 
 ### 核心 ID
 
 | ID | 来源 | 生命周期 | 用途 |
 |----|------|---------|------|
-| `params.sessionId` | 华为 HAG 下发 | 跨 app 重启稳定 | 对话标识 → 映射到 Cat Cafe thread |
+| `params.sessionId` | 华为 HAG 下发 | 跨 app 重启稳定 | 对话标识 → 映射到 Agent Studio thread |
 | `msg.sessionId`（顶层） | 华为 HAG 下发 | **每次开 app 刷新** | **不用！** 不稳定，已知坑（office-claw P1-1） |
 | `params.id`（taskId） | 华为 HAG 下发 | 每条消息一个 | 回复路由 — 出站消息必须带对应 taskId |
 | `agentId` | 用户在小艺平台配置 | 永久 | 标识智能体 + 用于认证 + externalChatId 命名空间 |
@@ -66,7 +66,7 @@ MVP 聚焦文本对话链路，这些高级功能不在本 feature 范围内。
 | 传输 | WebSocket (wss)：主 `wss://hag.cloud.huawei.com/openclaw/v1/ws/link`，备 `wss://116.63.174.231/openclaw/v1/ws/link` |
 | 认证 | HMAC-SHA256: `signature = Base64(HMAC-SHA256(SK, timestamp_string))` — 注意：输入只有 timestamp，无 ak 前缀 |
 | 消息 | A2A JSON-RPC 2.0，出站需两层信封（见下文） |
-| 投递 | 非流式 — 每只猫完成后 `artifact-update(text, lastChunk=true)` 一次性推送，首只 `append=false`，后续 `append=true` 累积。首次触发前发 `reasoningText` 思考气泡。close frame `status-update(completed, final=true)` 关闭 task |
+| 投递 | 非流式 — 每个智能体完成后 `artifact-update(text, lastChunk=true)` 一次性推送，首只 `append=false`，后续 `append=true` 累积。首次触发前发 `reasoningText` 思考气泡。close frame `status-update(completed, final=true)` 关闭 task |
 | 保活 | 双机制：应用层 `{ msgType: "heartbeat", agentId }` 每 20s + WebSocket ping 每 30s（pong 超时 90s） |
 | HA | 双服务器 active-active + 入站去重 (key: `sessionId+taskId`)，出站 session affinity（记录入站来源服务器，回包走同一通道） |
 | 备链路 TLS | 备 IP `116.63.174.231` — IP 直连无域名 SNI，使用 `rejectUnauthorized: false`（与 `@ynhcj/xiaoyi` 参考实现一致） |
@@ -115,7 +115,7 @@ Layer 2（msgDetail 内，序列化为字符串）— artifact-update 示例：
     "lastChunk": true,
     "final": false,
     "artifact": {
-      "artifactId": "cat-ragdoll-1714600000000",
+      "artifactId": "agent-ragdoll-1714600000000",
       "parts": [{ "kind": "text", "text": "你好！" }]
     }
   }
@@ -151,7 +151,7 @@ Layer 2 — status-update 示例：
 **非流式投递模型**（2026-04-06 真机验证确认）：
 
 HAG app 对 artifact 的 `append` 和同一 artifactId 多次更新的处理存在多个问题（详见 D13-D15），
-**放弃 per-artifact 流式推送**，改为每只猫完成后一次性投递完整文本。
+**放弃 per-artifact 流式推送**，改为每个智能体完成后一次性投递完整文本。
 
 **投递序列**：
 1. `status-update(working)` — 设 task 状态（不带 message！D8）
@@ -166,7 +166,7 @@ HAG app 对 artifact 的 `append` 和同一 artifactId 多次更新的处理存�
 **多猫投递**（append 累积模型）：
 ```
 用户发消息 → HAG 下发 message/stream (taskId=T1)
-Cat Cafe 路由给猫 A + 猫 B:
+Agent Studio 路由给猫 A + 猫 B:
 
 立即响应:
   → status-update(working)
@@ -206,7 +206,7 @@ onDeliveryBatchDone(chainDone=true):
 
 ### Phase A: P0 MVP
 
-**目标**：跑通小艺↔Cat Cafe 文本对话链路。
+**目标**：跑通小艺↔Agent Studio 文本对话链路。
 
 1. **XiaoYiAdapter** — 新增 connector adapter
    - 实现 `IStreamableOutboundAdapter`（`sendPlaceholder`/`editMessage`/`deleteMessage` 为 no-op，仅 `sendReply` 投递内容）
@@ -247,8 +247,8 @@ onDeliveryBatchDone(chainDone=true):
 - [ ] AC-A1: XiaoYiAdapter 通过 WebSocket 连接华为 HAG 并完成 HMAC-SHA256 认证
 - [ ] AC-A2: 双服务器 HA — active-active 双连接 + 入站去重 (`sessionId+taskId`)，出站 session affinity
 - [ ] AC-A3: 双机制心跳保活（应用层 20s + WS ping 30s）+ 断线指数退避重连（max 10 次）
-- [ ] AC-A4: 用户在小艺 APP 发送文本，猫猫收到并回复，小艺端展示回复
-- [ ] AC-A5: 非流式投递 — `reasoningText` 思考气泡即时反馈 + 每只猫完成后 `artifact-update(text)` 一次性投递（首只 `append=false`，后续 `append=true` 分隔线累积）
+- [ ] AC-A4: 用户在小艺 APP 发送文本，智能体收到并回复，小艺端展示回复
+- [ ] AC-A5: 非流式投递 — `reasoningText` 思考气泡即时反馈 + 每个智能体完成后 `artifact-update(text)` 一次性投递（首只 `append=false`，后续 `append=true` 分隔线累积）
 - [ ] AC-A6: Principal Link 正确建立 — `externalChatId=${agentId}:${params.sessionId}`, `externalSenderId=owner:{agentId}`
 - [ ] AC-A7: Session Binding — `params.sessionId` 映射 thread；`/new` `/threads` `/use` `/thread` 正常工作
 - [ ] AC-A8: 热加载 — `XIAOYI_AK/SK/AGENT_ID` 写入 .env 后自动连接；含 allowlist + hub + bootstrap + 状态页全链路
@@ -277,14 +277,14 @@ onDeliveryBatchDone(chainDone=true):
 | # | Decision | Rationale | Date |
 |---|----------|-----------|------|
 | 1 | 选择 OpenClaw 模式而非多Agents模式 | 无 LLM 中间层，直连低延迟 | 2026-04-01 |
-| 2 | Cat Cafe 内置适配而非部署 OpenClaw 实例 | 减少用户运维负担，一跳直连 | 2026-04-01 |
+| 2 | Agent Studio 内置适配而非部署 OpenClaw 实例 | 减少用户运维负担，一跳直连 | 2026-04-01 |
 | 3 | `externalSenderId` 绑定 `owner:{agentId}` | OpenClaw 无用户级标识，所有对话归属 connector 配置者 | 2026-04-01 |
 | 4 | 使用 `params.sessionId` 而非顶层 `msg.sessionId` | 顶层 sessionId 每次打开 app 刷新；params 内的跨会话稳定（office-claw P1-1 实测验证） | 2026-04-01 |
 | 5 | 不做多小艺 agent 接入 | 单账号单 agent，scope 聚焦 | 2026-04-01 |
 | 6 | adapter 内置 task 生命周期管理 | 流式出站必须带 taskId 回包；现有 `IStreamableOutboundAdapter` 接口不携带此上下文，由 adapter 内部 FIFO 队列 + invocation 级绑定管理（Maine Coon review R4/R5） | 2026-04-01 |
 | 7 | `externalChatId` 带 `agentId:` 前缀 | 隔离命名空间，确保 binding key 全局唯一（Maine Coon review） | 2026-04-01 |
 | 8 | status-update 不带 message 文字 | HAG 把 status-update 的 message 渲染为持久条目（真机验证 2026-04-03），因此占位文字用 artifact-update。status-update 仅用于状态信号：`working`（保活）、`completed/failed`（close frame，见 D12）。所有 status-update 均不带 message 字段 | 2026-04-03 |
-| 9 | ~~多猫 replyParts 聚合~~ → per-delivery artifact | **D9-v1 已废弃**。原以为"一个 task 只能有一个 artifact"，但华为官方文档明确："一次会话请求(final为True结束)，允许若干流式输出"。每次 `sendReply` / streaming 会话用独立 `artifactId`（adapter 不感知 catId），无需合并。删除 `replyParts` / `claimedTasks` / `activeTask` | 2026-04-05 |
+| 9 | ~~多猫 replyParts 聚合~~ → per-delivery artifact | **D9-v1 已废弃**。原以为"一个 task 只能有一个 artifact"，但华为官方文档明确："一次会话请求(final为True结束)，允许若干流式输出"。每次 `sendReply` / streaming 会话用独立 `artifactId`（adapter 不感知 agentId），无需合并。删除 `replyParts` / `claimedTasks` / `activeTask` | 2026-04-05 |
 | 10 | ~~invocation 级 task 绑定 (claimTask)~~ → 删除 | D9 改为 per-delivery artifact 后，不再需要 invocation 级绑定。每次 `sendReply` 调用生成新 artifactId | 2026-04-05 |
 | 11 | 信号驱动 task 关闭 (onDeliveryBatchDone) | `chainDone=true` → 发 close frame `status-update(completed, final=true)` 关闭 task。三条 delivery 管线覆盖（messages.ts / ConnectorInvokeTrigger / QueueProcessor）。`TASK_TIMEOUT_MS=120s` 作为僵尸任务兜底。删除 `DEFERRED_FINAL_MS` 定时器 | 2026-04-05 |
 | 12 | close frame = `status-update(completed, final=true)` 不带 message | 华为文档 "不用 completed 返回" 指不要把响应内容放在 status-update 的 message 字段里返回（内容应在 artifact 中）。`status-update(completed, final=true)` 作为纯状态信号关闭 task 通道是合规的。artifact-update 永不携带 `final=true` — 避免 adapter 需要区分 "哪个 artifact 是最后一个" | 2026-04-05 |

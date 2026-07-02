@@ -2,7 +2,7 @@
 .SYNOPSIS
   Install dependencies for LLM post-processing service on Windows.
 .DESCRIPTION
-  Creates ~/.cat-cafe/llm-venv, installs transformers + torch.
+  Creates ~/.agent-studio/llm-venv, installs transformers + torch.
   Detects NVIDIA GPU for CUDA acceleration.
 
   Env vars:
@@ -20,7 +20,7 @@ Assert-Python310 -Bootstrap $BootstrapPython
 Assert-DiskSpace -RequiredGB 8
 Assert-Network
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "llm-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "llm-venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 
 if (-not (Test-Path $VenvPython)) {
@@ -34,7 +34,7 @@ if ($LASTEXITCODE -ne 0) { throw "Failed to upgrade pip in llm-venv" }
 
 # Arch check: gate on the *interpreter's* architecture (resolved by
 # python-resolve.ps1), not the host OS. On ARM64 Windows the resolver
-# downloads an AMD64 Python to ~/.cat-cafe/python/, so $BootstrapPython
+# downloads an AMD64 Python to ~/.agent-studio/python/, so $BootstrapPython
 # can be AMD64 even when the host OS is ARM64 -- in that case transformers
 # / tokenizers install fine. Reject only when the interpreter itself is
 # native ARM64 (where no upstream wheels exist).
@@ -47,7 +47,7 @@ Reason: the transformers library depends on tokenizers/safetensors (compiled fro
         Unlike Embedding, LLM text generation has no lightweight pure-ONNX alternative.
 
 Solutions:
-  1. Let cat-cafe's python-resolve auto-install AMD64 Python to ~/.cat-cafe/python/, then retry
+  1. Let agent-studio's python-resolve auto-install AMD64 Python to ~/.agent-studio/python/, then retry
      (this is the standard path on ARM64 Windows, relying on Prism emulation to run AMD64 wheels).
   2. Or manually download "Windows installer (64-bit)" from https://www.python.org/downloads/.
   3. Skip this service - LLM post-processing is used only for secondary ASR correction; it does not affect speech recognition itself.

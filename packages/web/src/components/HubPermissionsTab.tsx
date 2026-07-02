@@ -29,7 +29,7 @@ const EMPTY_CONFIG: PermissionConfig = {
 const CARD_SHADOW = 'shadow-[0_8px_22px_rgba(43,33,26,0.04)]';
 
 function SaveFeedback({ result, saving }: { result: 'ok' | 'error' | null; saving: boolean }) {
-  if (saving) return <div className="text-xs text-cafe-muted">保存中...</div>;
+  if (saving) return <div className="text-xs text-studio-muted">保存中...</div>;
   if (result === 'ok') return <div className="text-xs text-conn-emerald-text">已保存</div>;
   if (result === 'error') return <div className="text-xs text-conn-red-text">保存失败</div>;
   return null;
@@ -120,7 +120,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
     saveConfig({ adminOpenIds: updated });
   };
 
-  if (loading) return <div className="p-6 text-cafe-muted text-sm">加载权限配置...</div>;
+  if (loading) return <div className="p-6 text-studio-muted text-sm">加载权限配置...</div>;
 
   return (
     <div className="space-y-4">
@@ -144,8 +144,8 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
             </svg>
           </div>
           <div>
-            <div className="font-semibold text-sm text-cafe">群聊权限管理</div>
-            <div className="text-xs text-cafe-muted">控制谁能用 bot、谁能用管理命令</div>
+            <div className="font-semibold text-sm text-studio">群聊权限管理</div>
+            <div className="text-xs text-studio-muted">控制谁能用 bot、谁能用管理命令</div>
           </div>
         </div>
 
@@ -155,7 +155,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <StepBadge num={1} />
-                <span className="font-semibold text-sm text-cafe">群白名单</span>
+                <span className="font-semibold text-sm text-studio">群白名单</span>
               </div>
               <SettingsResourceToggleSwitch
                 enabled={config.whitelistEnabled}
@@ -164,7 +164,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
                 title={config.whitelistEnabled ? '关闭白名单' : '开启白名单'}
               />
             </div>
-            <p className="text-xs text-cafe-muted">开启后，仅白名单内的群可使用 bot</p>
+            <p className="text-xs text-studio-muted">开启后，仅白名单内的群可使用 bot</p>
 
             {config.whitelistEnabled && (
               <div className="space-y-2">
@@ -174,7 +174,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
                     className="flex items-center gap-2 px-3 py-2 bg-[var(--console-field-bg)] rounded-lg text-xs"
                   >
                     <svg
-                      className="w-3.5 h-3.5 text-cafe-interactive shrink-0"
+                      className="w-3.5 h-3.5 text-studio-interactive shrink-0"
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -187,9 +187,9 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
                         d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"
                       />
                     </svg>
-                    <span className="flex-1 truncate text-cafe-secondary">
+                    <span className="flex-1 truncate text-studio-secondary">
                       {g.label || g.externalChatId}{' '}
-                      {g.label ? <span className="text-cafe-muted">{g.externalChatId.slice(-8)}</span> : null}
+                      {g.label ? <span className="text-studio-muted">{g.externalChatId.slice(-8)}</span> : null}
                     </span>
                     <button
                       type="button"
@@ -217,7 +217,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
                     type="button"
                     onClick={addGroup}
                     disabled={!newGroupId.trim()}
-                    className="px-3 py-1.5 text-xs font-medium bg-cafe-interactive text-[var(--cafe-surface)] rounded-lg disabled:opacity-40 transition-opacity"
+                    className="px-3 py-1.5 text-xs font-medium bg-studio-interactive text-[var(--studio-surface)] rounded-lg disabled:opacity-40 transition-opacity"
                   >
                     添加
                   </button>
@@ -230,9 +230,9 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
           <div className="pt-5 space-y-3">
             <div className="flex items-center gap-2.5">
               <StepBadge num={2} />
-              <span className="font-semibold text-sm text-cafe">管理员</span>
+              <span className="font-semibold text-sm text-studio">管理员</span>
             </div>
-            <p className="text-xs text-cafe-muted">管理员可使用 /allow-group、/deny-group、/new、/use 等管理命令</p>
+            <p className="text-xs text-studio-muted">管理员可使用 /allow-group、/deny-group、/new、/use 等管理命令</p>
 
             <div className="space-y-2">
               {config.adminOpenIds.map((id, i) => (
@@ -252,7 +252,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
                       clipRule="evenodd"
                     />
                   </svg>
-                  <span className="flex-1 truncate text-cafe-secondary">{id}</span>
+                  <span className="flex-1 truncate text-studio-secondary">{id}</span>
                   {i === 0 && (
                     <span className="px-1.5 py-0.5 bg-conn-amber-bg text-conn-amber-text rounded text-micro font-semibold">
                       Owner
@@ -281,7 +281,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
                   type="button"
                   onClick={addAdmin}
                   disabled={!newAdminId.trim()}
-                  className="px-3 py-1.5 text-xs font-medium bg-cafe-interactive text-[var(--cafe-surface)] rounded-lg disabled:opacity-40 transition-opacity"
+                  className="px-3 py-1.5 text-xs font-medium bg-studio-interactive text-[var(--studio-surface)] rounded-lg disabled:opacity-40 transition-opacity"
                 >
                   添加
                 </button>
@@ -294,7 +294,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <StepBadge num={3} />
-                <span className="font-semibold text-sm text-cafe">群聊命令仅管理员</span>
+                <span className="font-semibold text-sm text-studio">群聊命令仅管理员</span>
               </div>
               <SettingsResourceToggleSwitch
                 enabled={config.commandAdminOnly}
@@ -303,7 +303,7 @@ export default function HubPermissionsTab({ connectorId }: HubPermissionsTabProp
                 title={config.commandAdminOnly ? '允许所有人使用命令' : '限制命令仅管理员'}
               />
             </div>
-            <p className="text-xs text-cafe-muted">开启后，非管理员在群聊发 /threads /new /use 会收到提示</p>
+            <p className="text-xs text-studio-muted">开启后，非管理员在群聊发 /threads /new /use 会收到提示</p>
             {config.commandAdminOnly && (
               <div className="flex items-center gap-2 px-3 py-2 bg-conn-red-bg rounded-lg text-xs text-conn-red-text">
                 <svg

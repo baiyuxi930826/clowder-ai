@@ -22,9 +22,9 @@ assert_contains() {
 test_usage_includes_alpha_commands() {
   local output
   output="$(usage)"
-  assert_contains "$output" "Clowder AI Alpha Worktree Manager" "usage should describe alpha manager"
+  assert_contains "$output" "Baiyuxi Agent Studio Alpha Worktree Manager" "usage should describe alpha manager"
   assert_contains "$output" "./scripts/alpha-worktree.sh start" "usage should include start command"
-  assert_contains "$output" "../cat-cafe-alpha" "usage should mention default alpha dir"
+  assert_contains "$output" "../agent-studio-alpha" "usage should mention default alpha dir"
   assert_contains "$output" "alpha/main-sync" "usage should mention default alpha branch"
   echo "PASS: usage documents alpha commands"
 }
@@ -51,7 +51,7 @@ test_init_and_sync_alpha_worktree_ff_only() {
 
   origin_dir="$tmp_root/origin.git"
   src_dir="$tmp_root/src"
-  alpha_dir="$tmp_root/cat-cafe-alpha"
+  alpha_dir="$tmp_root/agent-studio-alpha"
 
   git init --bare "$origin_dir" >/dev/null
   git clone "$origin_dir" "$src_dir" >/dev/null 2>&1
@@ -66,7 +66,7 @@ test_init_and_sync_alpha_worktree_ff_only() {
 
   PROJECT_DIR="$src_dir"
   ALPHA_DIR="$(abs_path "$alpha_dir")"
-  LEGACY_ALPHA_DIR="$(abs_path "$tmp_root/cat-cafe-alpha")"
+  LEGACY_ALPHA_DIR="$(abs_path "$tmp_root/agent-studio-alpha")"
   ALPHA_BRANCH="alpha/main-sync"
   LEGACY_ALPHA_BRANCH="alpha/main-sync"
   REMOTE_NAME="origin"
@@ -121,7 +121,7 @@ test_ensure_alpha_branch_repairs_detached_worktree() {
 
   PROJECT_DIR="$src_dir"
   ALPHA_DIR="$(abs_path "$detached_dir")"
-  LEGACY_ALPHA_DIR="$(abs_path "$tmp_root/cat-cafe-main-test")"
+  LEGACY_ALPHA_DIR="$(abs_path "$tmp_root/agent-studio-main-test")"
   ALPHA_BRANCH="alpha/main-sync"
   LEGACY_ALPHA_BRANCH="main-test/main-sync"
   REMOTE_NAME="origin"
@@ -144,7 +144,7 @@ test_migrate_legacy_main_test_worktree_to_alpha_location() {
 
   origin_dir="$tmp_root/origin.git"
   src_dir="$tmp_root/src"
-  legacy_dir="$tmp_root/cat-cafe-main-test"
+  legacy_dir="$tmp_root/agent-studio-main-test"
 
   git init --bare "$origin_dir" >/dev/null
   git clone "$origin_dir" "$src_dir" >/dev/null 2>&1
@@ -159,7 +159,7 @@ test_migrate_legacy_main_test_worktree_to_alpha_location() {
   git -C "$src_dir" worktree add -b main-test/main-sync "$(abs_path "$legacy_dir")" origin/main >/dev/null 2>&1
 
   PROJECT_DIR="$src_dir"
-  ALPHA_DIR="$(abs_path "$tmp_root/cat-cafe-alpha")"
+  ALPHA_DIR="$(abs_path "$tmp_root/agent-studio-alpha")"
   LEGACY_ALPHA_DIR="$(abs_path "$legacy_dir")"
   ALPHA_BRANCH="alpha/main-sync"
   LEGACY_ALPHA_BRANCH="main-test/main-sync"
@@ -186,13 +186,13 @@ test_migrate_legacy_main_test_worktree_to_alpha_location() {
   echo "PASS: legacy main-test worktree migrates to alpha location"
 }
 
-test_resolve_env_source_file_falls_back_to_sibling_cat_cafe() {
+test_resolve_env_source_file_falls_back_to_sibling_agent_studio() {
   local tmp_root launcher_dir main_dir resolved
   tmp_root="$(mktemp -d)"
   trap 'rm -rf "$tmp_root"' RETURN
 
-  launcher_dir="$(abs_path "$tmp_root/cat-cafe-alpha-launcher")"
-  main_dir="$(abs_path "$tmp_root/cat-cafe")"
+  launcher_dir="$(abs_path "$tmp_root/agent-studio-alpha-launcher")"
+  main_dir="$(abs_path "$tmp_root/agent-studio")"
 
   mkdir -p "$launcher_dir" "$main_dir"
   echo "OPENAI_API_KEY=test" > "$main_dir/.env"
@@ -202,11 +202,11 @@ test_resolve_env_source_file_falls_back_to_sibling_cat_cafe() {
 
   resolved="$(resolve_env_source_file)"
   [ "$resolved" = "$main_dir/.env" ] || {
-    echo "FAIL: resolve_env_source_file should fall back to sibling cat-cafe/.env"
+    echo "FAIL: resolve_env_source_file should fall back to sibling agent-studio/.env"
     exit 1
   }
 
-  echo "PASS: resolve_env_source_file falls back to sibling cat-cafe/.env"
+  echo "PASS: resolve_env_source_file falls back to sibling agent-studio/.env"
 }
 
 test_is_api_running_checks_alpha_api_port() {
@@ -228,5 +228,5 @@ test_print_alpha_env_exports
 test_init_and_sync_alpha_worktree_ff_only
 test_ensure_alpha_branch_repairs_detached_worktree
 test_migrate_legacy_main_test_worktree_to_alpha_location
-test_resolve_env_source_file_falls_back_to_sibling_cat_cafe
+test_resolve_env_source_file_falls_back_to_sibling_agent_studio
 test_is_api_running_checks_alpha_api_port

@@ -67,7 +67,7 @@ export function registerCallbackLimbRoutes(
     const { nodeId, command, params } = parsed.data;
 
     const result = await limbRegistry.invoke(nodeId, command, params ?? {}, {
-      catId: record.catId,
+      agentId: record.agentId,
       invocationId: record.invocationId,
     });
     return reply.send(result);

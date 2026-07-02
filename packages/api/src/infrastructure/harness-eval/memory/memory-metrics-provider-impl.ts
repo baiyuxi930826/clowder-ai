@@ -34,7 +34,7 @@ export class MemoryMetricsProviderImpl implements MemoryMetricsProvider {
   async resolve(selector: MemoryRecallSourceSelector): Promise<MemoryMetricsResolution> {
     const recallMetrics = this.computer.computeMetrics({
       days: selector.windowDays,
-      catId: selector.catId,
+      agentId: selector.agentId,
       toolName: selector.toolName,
     });
     const markers = await this.deps.markersProvider.list();

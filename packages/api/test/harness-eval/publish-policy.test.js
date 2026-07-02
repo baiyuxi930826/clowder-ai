@@ -11,7 +11,7 @@ import { computePublishPolicy } from '../../dist/infrastructure/harness-eval/pub
  *
  * Routing:
  *   fix / build / delete_sunset                 → regular_pr (owner action)
- *   keep_observe + findings.length > 0           → regular_pr + evidence-only (cat-owned)
+ *   keep_observe + findings.length > 0           → regular_pr + evidence-only (agent-owned)
  *   keep_observe + attribution.noFindingRecord   → evidence_only_interim_pr
  *                                                  (labels + body footer; futureMode rollup_deferred)
  *   missing/unknown attribution shape            → regular_pr (FAIL-OPEN — never misclassify as no-action)
@@ -27,7 +27,7 @@ function packetWith(verdict) {
     dailyTrend: { window: '7d', current: {}, baseline: {}, threshold: {}, direction: 'flat' },
     rootCauseHypothesis: { summary: 's', confidence: 'low', alternatives: ['a'] },
     verdict,
-    ownerAsk: { targetFeatureId: 'F1', targetOwnerCatId: 'opus', requestedAction: 'r' },
+    ownerAsk: { targetFeatureId: 'F1', targetOwnerAgentId: 'opus', requestedAction: 'r' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-13T00:00:00.000Z', closureCondition: 'c' },
     counterarguments: ['c'],
   };

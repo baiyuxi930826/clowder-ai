@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
-import { getRichBlockBuffer } from '../dist/domains/cats/services/agents/invocation/RichBlockBuffer.js';
+import { getRichBlockBuffer } from '../dist/domains/agents/services/agents/invocation/RichBlockBuffer.js';
 
 describe('RichBlockBuffer', () => {
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe('RichBlockBuffer', () => {
     assert.equal(result.length, 2);
   });
 
-  it('isolates different thread/cat keys', () => {
+  it('isolates different thread/agent keys', () => {
     const buf = getRichBlockBuffer();
     buf.add('t1', 'opus', { id: 'b1', kind: 'card', v: 1, title: 'A' });
     buf.add('t1', 'codex', { id: 'b2', kind: 'card', v: 1, title: 'B' });

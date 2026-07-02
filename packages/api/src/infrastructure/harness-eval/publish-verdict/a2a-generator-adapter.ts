@@ -14,7 +14,7 @@ import { isA2aSourceRefs, resolveSourceRefsInRoot, validateSourceRefsFormat } fr
  *      gitignored — exist only where harness wrote them, 砚砚 R17 P1 cloud)
  *   3. Copy raw evidence into ISOLATED worktree so generateA2aLiveVerdict's
  *      in-repo path invariant holds (provenance.relative() rejects outside-repo)
- *   4. Call generateA2aLiveVerdict with submittedPacket (砚砚 R8 P1: cat owns verdict)
+ *   4. Call generateA2aLiveVerdict with submittedPacket (砚砚 R8 P1: agent owns verdict)
  *
  * Encapsulating resolution here keeps publish-verdict.ts handler domain-agnostic.
  */
@@ -57,7 +57,7 @@ export function createA2aGeneratorAdapter(): VerdictGenerator {
     const domain = domains.get(packet.domainId);
     if (!domain) throw new Error(`unknown_domain: ${packet.domainId} not in registry`);
 
-    // 砚砚 R8 P1: pass submittedPacket so generator publishes CAT'S verdict
+    // R8 P1: pass submittedPacket so generator publishes the agent's verdict.
     // (not regenerated from evidence).
     const artifact = generateA2aLiveVerdict({
       verdictId: packet.id,

@@ -29,9 +29,9 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisThreadStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisThreadStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisThreadStore.js');
     RedisThreadStore = storeModule.RedisThreadStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -255,13 +255,13 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
     await store.setMentionRoutingFeedback(thread.id, 'codex', {
       sourceMessageId: 'msg-1',
       sourceTimestamp: 1700000000000,
-      items: [{ targetCatId: 'opus', reason: 'cross_paragraph' }],
+      items: [{ targetAgentId: 'opus', reason: 'cross_paragraph' }],
     });
 
     const first = await store.consumeMentionRoutingFeedback(thread.id, 'codex');
     assert.ok(first);
     assert.equal(first?.sourceMessageId, 'msg-1');
-    assert.deepEqual(first?.items, [{ targetCatId: 'opus', reason: 'cross_paragraph' }]);
+    assert.deepEqual(first?.items, [{ targetAgentId: 'opus', reason: 'cross_paragraph' }]);
 
     const second = await store.consumeMentionRoutingFeedback(thread.id, 'codex');
     assert.equal(second, null, 'feedback should be consumed once');
@@ -269,7 +269,7 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
 
   it('updateRoutingPolicy() stores and hydrates routingPolicy', async () => {
     const thread = await store.create('user1', 'Routing Policy');
-    const policy = { v: 1, scopes: { review: { avoidCats: ['opus'], reason: 'budget' } } };
+    const policy = { v: 1, scopes: { review: { avoidAgents: ['opus'], reason: 'budget' } } };
     await store.updateRoutingPolicy(thread.id, policy);
     const updated = await store.get(thread.id);
     assert.deepEqual(updated.routingPolicy, policy);
@@ -358,7 +358,7 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
       id: firstMessageId,
       threadId,
       userId: 'user1',
-      catId: '',
+      agentId: '',
       content: recoveredTitleSource,
       mentions: '[]',
       timestamp: String(createdAt),
@@ -367,7 +367,7 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
       id: lastMessageId,
       threadId,
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Final reply',
       mentions: '[]',
       timestamp: String(lastActiveAt),
@@ -410,7 +410,7 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
       id: msgId,
       threadId,
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Hello',
       mentions: '[]',
       timestamp: String(Date.now()),
@@ -445,7 +445,7 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
       id: msgId,
       threadId: phantomId,
       userId: 'user1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'Post-phantom message',
       mentions: '[]',
       timestamp: String(Date.now()),
@@ -499,8 +499,8 @@ describe('RedisThreadStore', { skip: redisIsolationSkipReason(REDIS_URL) }, () =
 
 describe('ThreadStoreFactory', () => {
   it('returns ThreadStore when no redis', async () => {
-    const { createThreadStore } = await import('../dist/domains/cats/services/stores/factories/ThreadStoreFactory.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { createThreadStore } = await import('../dist/domains/agents/services/stores/factories/ThreadStoreFactory.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const store = createThreadStore();
     assert.ok(store instanceof ThreadStore);
   });
@@ -514,10 +514,10 @@ describe('ThreadStoreFactory', () => {
       assertRedisIsolationOrThrow(REDIS_URL, 'ThreadStoreFactory');
 
       const { createThreadStore } = await import(
-        '../dist/domains/cats/services/stores/factories/ThreadStoreFactory.js'
+        '../dist/domains/agents/services/stores/factories/ThreadStoreFactory.js'
       );
-      const { RedisThreadStore } = await import('../dist/domains/cats/services/stores/redis/RedisThreadStore.js');
-      const { createRedisClient } = await import('@cat-cafe/shared/utils');
+      const { RedisThreadStore } = await import('../dist/domains/agents/services/stores/redis/RedisThreadStore.js');
+      const { createRedisClient } = await import('@agent-studio/shared/utils');
       const redis = createRedisClient({ url: REDIS_URL });
       try {
         const store = createThreadStore(redis);

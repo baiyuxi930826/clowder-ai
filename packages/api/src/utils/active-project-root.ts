@@ -6,12 +6,12 @@ import { findMonorepoRoot } from './monorepo-root.js';
  * Resolve the runtime project root used by Hub routes and provider/profile lookups.
  *
  * Resolution order:
- * 1. CAT_CAFE_CONFIG_ROOT — explicit platform config root (decoupled from cwd).
- * 2. CAT_TEMPLATE_PATH   — worktree-aware template directory.
+ * 1. AGENT_STUDIO_CONFIG_ROOT — explicit platform config root (decoupled from cwd).
+ * 2. AGENT_TEMPLATE_PATH   — worktree-aware template directory.
  * 3. findMonorepoRoot()  — walk up from `start` looking for pnpm-workspace.yaml.
  */
 export function resolveActiveProjectRoot(start = process.cwd()): string {
-  const configRoot = process.env.CAT_CAFE_CONFIG_ROOT?.trim();
+  const configRoot = process.env.AGENT_STUDIO_CONFIG_ROOT?.trim();
   if (configRoot) {
     const resolved = resolve(configRoot);
     try {
@@ -23,7 +23,7 @@ export function resolveActiveProjectRoot(start = process.cwd()): string {
     }
   }
 
-  const templatePath = process.env.CAT_TEMPLATE_PATH?.trim();
+  const templatePath = process.env.AGENT_TEMPLATE_PATH?.trim();
   if (templatePath) {
     const resolvedTemplatePath = resolve(templatePath);
     try {

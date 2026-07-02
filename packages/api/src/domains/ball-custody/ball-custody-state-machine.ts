@@ -12,7 +12,7 @@
  *   - invocation.heartbeat from dead：迟到心跳 grace（died.at < hb.at ≤ died.at+GRACE，died.at=lastStateChangeAt）
  */
 
-import type { BallCustodyEvent, BallCustodyProjection, BallIntent, BallState } from '@cat-cafe/shared';
+import type { BallCustodyEvent, BallCustodyProjection, BallIntent, BallState } from '@agent-studio/shared';
 
 /** 死球迟到心跳 grace（复用 F194/Phase A DEAD_BALL_ZOMBIE_GRACE_MS=600s）。 */
 export const DEAD_BALL_ZOMBIE_GRACE_MS = 600_000;

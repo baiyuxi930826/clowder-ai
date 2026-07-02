@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 import type { AccountsResponse, ProfileItem } from '../hub-accounts.types';
-import { builtinAccountIdForClient, type ClientValue, filterAccounts } from '../hub-cat-editor.model';
+import { builtinAccountIdForClient, type ClientValue, filterAccounts } from '../hub-agent-editor.model';
 import { type UnifiedAuthEditData, UnifiedAuthModal } from '../UnifiedAuthModal';
 import { ProfileCard } from './ProfileCard';
 
@@ -151,17 +151,17 @@ export function ConfigStep({ client, clientId, onComplete }: ConfigStepProps) {
   }, [fetchProfiles, invalidateCacheForProfile, selectedProfileId, selectedModel]);
 
   if (loading) {
-    return <p className="py-8 text-center text-sm text-cafe-muted">加载认证配置...</p>;
+    return <p className="py-8 text-center text-sm text-studio-muted">加载认证配置...</p>;
   }
 
   const canProceed = selectedProfileId && selectedModel && testResult?.ok;
 
   return (
     <div>
-      <h4 className="mb-1 text-sm font-semibold text-cafe-secondary">认证和模型配置</h4>
-      <p className="mb-3 text-xs text-cafe-muted">选择账号，配置模型，验证连通性</p>
+      <h4 className="mb-1 text-sm font-semibold text-studio-secondary">认证和模型配置</h4>
+      <p className="mb-3 text-xs text-studio-muted">选择账号，配置模型，验证连通性</p>
 
-      <div className="scrollbar-cafe mb-3 max-h-80 space-y-1.5 overflow-y-auto">
+      <div className="scrollbar-studio mb-3 max-h-80 space-y-1.5 overflow-y-auto">
         {available.length === 0 && (
           <div className="rounded-lg border border-conn-amber-ring bg-conn-amber-bg p-4 text-center text-sm text-conn-amber-text">
             未找到可用账号，请点击下方新建一个账号认证
@@ -213,11 +213,11 @@ export function ConfigStep({ client, clientId, onComplete }: ConfigStepProps) {
         onClick={() => onComplete({ accountRef: selectedProfileId, model: selectedModel })}
         className={`w-full rounded-lg py-2.5 text-sm font-semibold transition ${
           canProceed
-            ? 'bg-[var(--semantic-warning)] text-[var(--cafe-surface)] hover:opacity-90'
-            : 'cursor-not-allowed bg-cafe-surface text-cafe-muted'
+            ? 'bg-[var(--semantic-warning)] text-[var(--studio-surface)] hover:opacity-90'
+            : 'cursor-not-allowed bg-studio-surface text-studio-muted'
         }`}
       >
-        {canProceed ? '创建猫猫' : '请先完成连接测试'}
+        {canProceed ? '创建开发角色' : '请先完成连接测试'}
       </button>
 
       <UnifiedAuthModal

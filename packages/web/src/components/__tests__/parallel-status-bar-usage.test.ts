@@ -1,6 +1,6 @@
 /**
  * F8: ParallelStatusBar aggregateUsage tests.
- * Verifies cross-cat token usage aggregation.
+ * Verifies cross-agent token usage aggregation.
  */
 import { describe, expect, it } from 'vitest';
 import { aggregateUsage } from '../ParallelStatusBar';
@@ -11,7 +11,7 @@ describe('F8: aggregateUsage', () => {
     expect(aggregateUsage({ opus: { sessionId: 'x' } })).toBeNull();
   });
 
-  it('aggregates input/output/cost across multiple cats', () => {
+  it('aggregates input/output/cost across multiple agents', () => {
     const result = aggregateUsage({
       opus: { usage: { inputTokens: 30000, outputTokens: 8000, costUsd: 0.15 } },
       codex: { usage: { inputTokens: 5000, outputTokens: 2000 } },
@@ -27,7 +27,7 @@ describe('F8: aggregateUsage', () => {
     expect(result?.costUsd).toBe(0.15);
   });
 
-  it('handles single cat with detailed usage', () => {
+  it('handles single agent with detailed usage', () => {
     const result = aggregateUsage({
       opus: { usage: { inputTokens: 10000, outputTokens: 3000, costUsd: 0.05 } },
     });
@@ -49,8 +49,8 @@ describe('F8: aggregateUsage', () => {
     expect(result?.costUsd).toBeUndefined();
   });
 
-  // P2-1 regression: stale cats should be excluded when filterCatIds is provided
-  it('filters to only targetCats when filterCatIds is provided', () => {
+  // P2-1 regression: stale agents should be excluded when filterAgentIds is provided
+  it('filters to only targetAgents when filterAgentIds is provided', () => {
     const result = aggregateUsage(
       {
         opus: { usage: { inputTokens: 30000, outputTokens: 8000, costUsd: 0.15 } },
@@ -67,7 +67,7 @@ describe('F8: aggregateUsage', () => {
     expect(result?.costUsd).toBe(0.15);
   });
 
-  it('returns null when filterCatIds has no matching usage', () => {
+  it('returns null when filterAgentIds has no matching usage', () => {
     const result = aggregateUsage(
       {
         opus: { usage: { inputTokens: 30000 } },

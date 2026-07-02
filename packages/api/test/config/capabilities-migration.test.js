@@ -24,7 +24,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'cap-migration-'));
     // Create a minimal skills source directory with 2 skills
-    skillsSource = join(tempDir, 'cat-cafe-skills');
+    skillsSource = join(tempDir, 'agent-studio-skills');
     await mkdir(join(skillsSource, 'tech-writing'), { recursive: true });
     await writeFile(join(skillsSource, 'tech-writing', 'SKILL.md'), '---\ncategory: writing\n---');
     await mkdir(join(skillsSource, 'tdd'), { recursive: true });
@@ -38,18 +38,18 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   // --- readCapabilitiesConfig accepts v2 ---
 
   test('readCapabilitiesConfig accepts version 2 config', async () => {
-    const catCafe = join(tempDir, '.cat-cafe');
-    await mkdir(catCafe, { recursive: true });
+    const agentStudio = join(tempDir, '.agent-studio');
+    await mkdir(agentStudio, { recursive: true });
     const config = {
       version: 2,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
       skillsSync: {
-        sourceRoot: 'cat-cafe-skills',
+        sourceRoot: 'agent-studio-skills',
         sourceManifestHash: 'sha256:abc123',
         lastSyncedAt: '2026-05-29T12:00:00.000Z',
       },
     };
-    await writeFile(join(catCafe, 'capabilities.json'), JSON.stringify(config));
+    await writeFile(join(agentStudio, 'capabilities.json'), JSON.stringify(config));
     const result = await readCapabilitiesConfig(tempDir);
     assert.notEqual(result, null, 'v2 config should not be rejected');
     assert.equal(result.version, 2);
@@ -57,13 +57,13 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   });
 
   test('readCapabilitiesConfig returns v2 in memory without writing back (pure read)', async () => {
-    const catCafe = join(tempDir, '.cat-cafe');
-    await mkdir(catCafe, { recursive: true });
+    const agentStudio = join(tempDir, '.agent-studio');
+    await mkdir(agentStudio, { recursive: true });
     await writeFile(
-      join(catCafe, 'capabilities.json'),
+      join(agentStudio, 'capabilities.json'),
       JSON.stringify({
         version: 1,
-        capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe' }],
+        capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio' }],
       }),
     );
 
@@ -74,18 +74,18 @@ describe('capabilities-migration (F228 Task 0B)', () => {
     assert.deepEqual(cap?.mountPaths, [], 'skill mountPaths should be populated during in-memory migration');
 
     // Pure read must NOT write back — file on disk should still be v1
-    const persisted = JSON.parse(await readFile(join(catCafe, 'capabilities.json'), 'utf-8'));
+    const persisted = JSON.parse(await readFile(join(agentStudio, 'capabilities.json'), 'utf-8'));
     assert.equal(persisted.version, 1, 'pure read must not write back v2 to disk');
   });
 
   test('migrateAndPersistCapabilities migrates v1 and writes back v2', async () => {
-    const catCafe = join(tempDir, '.cat-cafe');
-    await mkdir(catCafe, { recursive: true });
+    const agentStudio = join(tempDir, '.agent-studio');
+    await mkdir(agentStudio, { recursive: true });
     await writeFile(
-      join(catCafe, 'capabilities.json'),
+      join(agentStudio, 'capabilities.json'),
       JSON.stringify({
         version: 1,
-        capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe' }],
+        capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio' }],
       }),
     );
 
@@ -96,7 +96,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
     assert.deepEqual(cap?.mountPaths, [], 'skill mountPaths should be populated during migration');
 
     // Explicit migration must persist v2 to disk
-    const persisted = JSON.parse(await readFile(join(catCafe, 'capabilities.json'), 'utf-8'));
+    const persisted = JSON.parse(await readFile(join(agentStudio, 'capabilities.json'), 'utf-8'));
     assert.equal(persisted.version, 2, 'explicit migration should persist v2');
     assert.deepEqual(persisted.capabilities[0].mountPaths, []);
   });
@@ -106,7 +106,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   test('v1 config → version bumped to 2', async () => {
     const v1 = {
       version: 1,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio' }],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
     assert.equal(result.version, 2);
@@ -115,9 +115,9 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   test('already v2 → no-op (returned as-is)', async () => {
     const v2 = {
       version: 2,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
       skillsSync: {
-        sourceRoot: 'cat-cafe-skills',
+        sourceRoot: 'agent-studio-skills',
         sourceManifestHash: 'sha256:abc',
         lastSyncedAt: '2026-01-01T00:00:00Z',
       },
@@ -157,8 +157,8 @@ describe('capabilities-migration (F228 Task 0B)', () => {
     const v1 = {
       version: 1,
       capabilities: [
-        { id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe' },
-        { id: 'tdd', type: 'skill', enabled: true, source: 'cat-cafe' },
+        { id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio' },
+        { id: 'tdd', type: 'skill', enabled: true, source: 'agent-studio' },
       ],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
@@ -181,7 +181,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
           id: 'tech-writing',
           type: 'skill',
           enabled: true,
-          source: 'cat-cafe',
+          source: 'agent-studio',
           pluginId: 'legacy-plugin',
         },
       ],
@@ -205,8 +205,8 @@ describe('capabilities-migration (F228 Task 0B)', () => {
     const v1 = {
       version: 1,
       capabilities: [
-        { id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe' },
-        { id: 'tdd', type: 'skill', enabled: true, source: 'cat-cafe' },
+        { id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio' },
+        { id: 'tdd', type: 'skill', enabled: true, source: 'agent-studio' },
       ],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
@@ -219,7 +219,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
 
   test('skill symlink outside skills source with matching prefix → not treated as managed', async () => {
     const claudeSkills = join(tempDir, '.claude', 'skills');
-    const backupSkill = join(tempDir, 'cat-cafe-skills-backup', 'tech-writing');
+    const backupSkill = join(tempDir, 'agent-studio-skills-backup', 'tech-writing');
     await mkdir(claudeSkills, { recursive: true });
     await mkdir(backupSkill, { recursive: true });
     await writeFile(join(backupSkill, 'SKILL.md'), '---\ncategory: backup\n---');
@@ -227,7 +227,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
 
     const v1 = {
       version: 1,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio' }],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
 
@@ -238,7 +238,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   test('skill with mountPaths already set → not overwritten', async () => {
     const v1 = {
       version: 1,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['gemini'] }],
+      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['gemini'] }],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
     const tw = result.capabilities.find((c) => c.id === 'tech-writing');
@@ -253,7 +253,7 @@ describe('capabilities-migration (F228 Task 0B)', () => {
 
     const v1 = {
       version: 1,
-      capabilities: [{ id: 'tdd', type: 'skill', enabled: false, source: 'cat-cafe' }],
+      capabilities: [{ id: 'tdd', type: 'skill', enabled: false, source: 'agent-studio' }],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
     const tdd = result.capabilities.find((c) => c.id === 'tdd');
@@ -262,14 +262,14 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   });
 
   test('wrong-skill symlink under same source → not accepted as valid mount (maintainer P1)', async () => {
-    // Scenario: .claude/skills/tech-writing -> cat-cafe-skills/tdd (wrong skill)
+    // Scenario: .claude/skills/tech-writing -> agent-studio-skills/tdd (wrong skill)
     const claudeSkills = join(tempDir, '.claude', 'skills');
     await mkdir(claudeSkills, { recursive: true });
     await symlink(relative(claudeSkills, join(skillsSource, 'tdd')), join(claudeSkills, 'tech-writing'));
 
     const v1 = {
       version: 1,
-      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'tech-writing', type: 'skill', enabled: true, source: 'agent-studio' }],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
     const tw = result.capabilities.find((c) => c.id === 'tech-writing');
@@ -279,10 +279,10 @@ describe('capabilities-migration (F228 Task 0B)', () => {
   test('MCP entries not given mountPaths', async () => {
     const v1 = {
       version: 1,
-      capabilities: [{ id: 'cat-cafe-collab', type: 'mcp', enabled: true, source: 'cat-cafe' }],
+      capabilities: [{ id: 'agent-studio-collab', type: 'mcp', enabled: true, source: 'agent-studio' }],
     };
     const result = await migrateCapabilitiesV1ToV2(tempDir, v1, skillsSource);
-    const mcp = result.capabilities.find((c) => c.id === 'cat-cafe-collab');
+    const mcp = result.capabilities.find((c) => c.id === 'agent-studio-collab');
     assert.equal(mcp.mountPaths, undefined, 'MCP entries should not get mountPaths');
   });
 });

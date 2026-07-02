@@ -135,7 +135,7 @@ describe('ScrollToBottomButton', () => {
     // Local expansion (e.g. ThinkingContent) grows scrollHeight without scroll/resize events.
     defineNumberProp(scrollEl, 'scrollHeight', 500);
     act(() => {
-      window.dispatchEvent(new Event('catcafe:chat-layout-changed'));
+      window.dispatchEvent(new Event('agentstudio:chat-layout-changed'));
     });
 
     expect(container.querySelector('button[aria-label="到最新"]')).toBeTruthy();

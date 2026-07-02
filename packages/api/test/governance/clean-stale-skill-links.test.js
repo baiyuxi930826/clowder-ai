@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
  *
  * Verification strategy:
  * - Build tmp HOME with mixed entries under .{provider}/skills/:
- *   (a) stale: symlink → tmp cat-cafe-skills/ (target is "managed")
+ *   (a) stale: symlink → tmp agent-studio-skills/ (target is "managed")
  *   (b) user-owned: symlink → /some/other/path (not managed)
  *   (c) non-symlink: real file/dir
  * - Run script in --dry-run (default) → no entries removed; output lists (a) only.
@@ -46,7 +46,7 @@ function runScript(args, env = {}) {
 
 function setupFixture(tmpRoot) {
   // Tmp HOME-like layout: tmpRoot/.{provider}/skills/{stale,user-owned,real-file}
-  const skillsSrc = join(tmpRoot, 'cat-cafe-skills-src');
+  const skillsSrc = join(tmpRoot, 'agent-studio-skills-src');
   mkdirSync(skillsSrc, { recursive: true });
   // Create 2 fake skill source dirs that "managed" links can point to.
   mkdirSync(join(skillsSrc, 'fake-skill-a'), { recursive: true });
@@ -85,7 +85,7 @@ function countSymlinks(dir) {
       continue;
     }
     const target = readlinkSync(p);
-    if (target.includes('cat-cafe-skills-src')) stale += 1;
+    if (target.includes('agent-studio-skills-src')) stale += 1;
     else userOwned += 1;
   }
   return { stale, userOwned, realFile };
@@ -229,7 +229,7 @@ describe('clean-stale-skill-links.sh (F239 Phase B, ADR-025 第 8 条)', () => {
   /**
    * Cloud P2 round 2 regression (PR #2328 thread PRRT_kwDORM_spM6KFSAt):
    * cleanup script must scan worktree-local source too. setup.sh hint can
-   * report stale links targeting worktree-local cat-cafe-skills/ from a
+   * report stale links targeting worktree-local agent-studio-skills/ from a
    * linked worktree, but pre-fix cleanup only matched against main-repo
    * source → "found N, --apply removes 0" mismatch.
    */
@@ -284,7 +284,7 @@ describe('clean-stale-skill-links.sh (F239 Phase B, ADR-025 第 8 条)', () => {
     // Cloud P2 round 2 regression (PR #2328 thread PRRT_kwDORM_spM6KFO_I):
     // setup.sh must detect main-repo source (via `git worktree list`) — legacy
     // HOME symlinks were created by sync-skills.sh using MAIN_REPO, so when
-    // setup runs from a linked worktree, scanning only `pwd/cat-cafe-skills`
+    // setup runs from a linked worktree, scanning only `pwd/agent-studio-skills`
     // misses them and the hint is silent even though stale links exist.
     it('setup.sh detects main-repo source via git worktree list (not only pwd)', async () => {
       const content = await readFile(join(PROJECT_ROOT, 'scripts', 'setup.sh'), 'utf-8');

@@ -98,7 +98,7 @@ describe('F139 Phase 4 E2E', () => {
     assert.equal(runs[0].subject_key, 'thread-thread-user-123');
   });
 
-  test('Phase 4b: reminder with invokeTrigger stores trigger message then wakes cat', async () => {
+  test('Phase 4b: reminder with invokeTrigger stores trigger message then wakes agent', async () => {
     const triggerCalls = [];
     const mockInvokeTrigger = {
       trigger: (...args) => triggerCalls.push(args),
@@ -117,7 +117,7 @@ describe('F139 Phase 4 E2E', () => {
     });
 
     store.insert({
-      id: 'remind-cat-wake',
+      id: 'remind-agent-wake',
       templateId: 'reminder',
       trigger: { type: 'cron', expression: '0 9 * * *' },
       params: { message: '搜三天内 Anthropic 新闻' },
@@ -129,7 +129,7 @@ describe('F139 Phase 4 E2E', () => {
     });
     runnerWithTrigger.hydrateDynamic(store, templateRegistry);
 
-    await runnerWithTrigger.triggerNow('remind-cat-wake', { manual: true });
+    await runnerWithTrigger.triggerNow('remind-agent-wake', { manual: true });
 
     // 1. deliver was called FIRST to store the trigger message (real messageId for retry)
     assert.equal(deliverCalls.length, 1);
@@ -141,13 +141,13 @@ describe('F139 Phase 4 E2E', () => {
     // 2. invokeTrigger was called with the REAL messageId from deliver
     assert.equal(triggerCalls.length, 1);
     assert.equal(triggerCalls[0][0], 'thread-news-123'); // threadId
-    assert.equal(triggerCalls[0][1], 'opus'); // catId (default, no actor resolver)
+    assert.equal(triggerCalls[0][1], 'opus'); // agentId (default, no actor resolver)
     assert.equal(triggerCalls[0][2], 'default-user'); // userId (from triggerUserId param, not hardcoded 'scheduler')
     assert.ok(triggerCalls[0][3].includes('搜三天内 Anthropic 新闻')); // message contains reminder
     assert.ok(triggerCalls[0][4].startsWith('msg-'), 'messageId should be real stored ID');
 
     // Ledger still records RUN_DELIVERED
-    const runs = ledger.query('remind-cat-wake', 1);
+    const runs = ledger.query('remind-agent-wake', 1);
     assert.equal(runs[0].outcome, 'RUN_DELIVERED');
   });
 
@@ -262,7 +262,7 @@ describe('F139 Phase 4 E2E', () => {
     assert.equal(deliverCalls[0].threadId, 'thread-news');
   });
 
-  test('AC-H2b: web-digest browser path stores trigger message then wakes target cat', async () => {
+  test('AC-H2b: web-digest browser path stores trigger message then wakes target agent', async () => {
     const fetchMock = mock.fn(async () => ({
       text: '',
       title: '',
@@ -290,7 +290,7 @@ describe('F139 Phase 4 E2E', () => {
       id: 'digest-browser',
       templateId: 'web-digest',
       trigger: { type: 'cron', expression: '0 9 * * *' },
-      params: { url: 'https://x.com/anthropic', topic: '今天 AI 新闻', targetCatId: 'gpt52' },
+      params: { url: 'https://x.com/anthropic', topic: '今天 AI 新闻', targetAgentId: 'gpt52' },
       display: { label: 'AI 新闻巡查', category: 'external', description: 'JS-heavy digest' },
       deliveryThreadId: 'thread-browser',
       enabled: true,

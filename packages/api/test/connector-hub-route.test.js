@@ -8,8 +8,8 @@ import Fastify from 'fastify';
 const { connectorHubRoutes } = await import('../dist/routes/connector-hub.js');
 
 const OWNER_ID = 'owner-1';
-const AUTH_HEADERS = { 'x-cat-cafe-user': OWNER_ID, 'x-test-session-user': OWNER_ID };
-const HEADER_ONLY_AUTH = { 'x-cat-cafe-user': OWNER_ID };
+const AUTH_HEADERS = { 'x-agent-studio-user': OWNER_ID, 'x-test-session-user': OWNER_ID };
+const HEADER_ONLY_AUTH = { 'x-agent-studio-user': OWNER_ID };
 const ORIGINAL_OWNER_ID = process.env.DEFAULT_OWNER_USER_ID;
 
 async function registerConnectorHub(app, opts) {

@@ -15,7 +15,7 @@ import { unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import type { RichBlock } from '@cat-cafe/shared';
+import type { RichBlock } from '@agent-studio/shared';
 
 const execFileAsync = promisify(execFile);
 
@@ -64,7 +64,7 @@ export interface FeishuMediaPayload {
   type: 'image' | 'file' | 'audio';
   imageKey?: string;
   fileKey?: string;
-  /** Fallback URL when platform key is not available (outbound from Clowder AI) */
+  /** Fallback URL when platform key is not available (outbound from Agent Studio) */
   url?: string;
   /** Absolute filesystem path for upload (from mediaPathResolver) */
   absPath?: string;
@@ -499,7 +499,7 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
    */
   private async convertToOpus(absPath: string): Promise<string | null> {
     const baseName = basenameForUpload(absPath, 'audio').replace(/\.\w+$/, '');
-    const opusPath = join(tmpdir(), `cat-cafe-feishu-${baseName}-${Date.now()}.opus`);
+    const opusPath = join(tmpdir(), `agent-studio-feishu-${baseName}-${Date.now()}.opus`);
     try {
       await execFileAsync('ffmpeg', ['-i', absPath, '-acodec', 'libopus', '-ac', '1', '-ar', '16000', '-y', opusPath], {
         timeout: 30_000,
@@ -550,7 +550,7 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
       const ext = contentType.includes('png') ? 'png' : contentType.includes('gif') ? 'gif' : 'jpg';
       const buffer = Buffer.from(await res.arrayBuffer());
       if (buffer.length === 0) return null;
-      const filePath = join(tmpdir(), `cat-cafe-feishu-dl-${Date.now()}.${ext}`);
+      const filePath = join(tmpdir(), `agent-studio-feishu-dl-${Date.now()}.${ext}`);
       await writeFile(filePath, buffer);
       this.log.info({ url, filePath, bytes: buffer.length }, '[FeishuAdapter] downloadToTempFile: success');
       return filePath;
@@ -653,12 +653,12 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
     externalChatId: string,
     textContent: string,
     blocks: RichBlock[],
-    catDisplayName: string,
+    agentDisplayName: string,
     metadata?: Record<string, unknown>,
   ): Promise<void> {
     const sender = (metadata as { replyToSender?: { id: string; name?: string } } | undefined)?.replyToSender;
     const text = this.prependAtMention(textContent, sender);
-    const card = formatFeishuCard(blocks, catDisplayName, text);
+    const card = formatFeishuCard(blocks, agentDisplayName, text);
     await this.sendLarkMessage(externalChatId, 'interactive', JSON.stringify(card));
   }
 
@@ -736,7 +736,7 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
 
     const card = {
       config: { update_multi: true },
-      header: { title: { tag: 'plain_text' as const, content: '🐱 回复中...' }, template: 'blue' as const },
+      header: { title: { tag: 'plain_text' as const, content: 'Agent 回复中...' }, template: 'blue' as const },
       elements: [{ tag: 'markdown', content: text }],
     };
     await this.client.im.message.patch({
@@ -785,11 +785,11 @@ export class FeishuAdapter implements IStreamableOutboundAdapter {
    * F157: Edit a streaming card to a minimal "✅ 已回复" completion state.
    * Preferred over deleteMessage to avoid Feishu's "recalled" notification.
    */
-  async finalizeStreamCard(_externalChatId: string, platformMessageId: string, catDisplayName: string): Promise<void> {
+  async finalizeStreamCard(_externalChatId: string, platformMessageId: string, agentDisplayName: string): Promise<void> {
     const card = {
       config: { update_multi: true },
       header: {
-        title: { tag: 'plain_text' as const, content: `✅ ${catDisplayName || '猫猫'}已回复` },
+        title: { tag: 'plain_text' as const, content: `✅ ${agentDisplayName || 'Agent'}已回复` },
         template: 'green' as const,
       },
       elements: [] as unknown[],

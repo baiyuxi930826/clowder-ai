@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, mock, test } from 'node:test';
-import { AuditLogger } from '../dist/domains/cats/services/agents/providers/antigravity/executors/AuditLogger.js';
+import { AuditLogger } from '../dist/domains/agents/services/agents/providers/antigravity/executors/AuditLogger.js';
 import {
   isReadOnlyRunCommand,
   RunCommandExecutor,
   runCommandTimeoutMs,
-} from '../dist/domains/cats/services/agents/providers/antigravity/executors/RunCommandExecutor.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/executors/RunCommandExecutor.js';
 
 describe('RunCommandExecutor', () => {
   let logDir;
@@ -142,7 +142,7 @@ describe('RunCommandExecutor', () => {
   test('does not refuse non-root recursive deletes', async () => {
     const rpc = mock.fn(async () => ({ stdout: '', stderr: '', exitCode: 0 }));
     const exec = new RunCommandExecutor({ rpc });
-    const allowed = ['rm -rf /tmp/cat-cafe-smoke', 'rm -rf ./dist'];
+    const allowed = ['rm -rf /tmp/agent-studio-smoke', 'rm -rf ./dist'];
 
     for (const commandLine of allowed) {
       const result = await exec.execute({ commandLine, cwd: '/tmp' }, ctx());
@@ -254,7 +254,7 @@ describe('RunCommandExecutor', () => {
     assert.equal(isReadOnlyRunCommand('pwd'), true);
     assert.equal(isReadOnlyRunCommand('ls -la'), true);
     assert.equal(isReadOnlyRunCommand('git log --oneline -5'), true);
-    assert.equal(isReadOnlyRunCommand('cat README.md'), true);
+    assert.equal(isReadOnlyRunCommand('agent README.md'), true);
     assert.equal(isReadOnlyRunCommand('git diff HEAD~1..HEAD'), true);
     assert.equal(isReadOnlyRunCommand('git show HEAD~1'), true);
 
@@ -276,6 +276,6 @@ describe('RunCommandExecutor', () => {
     assert.equal(isReadOnlyRunCommand('mkdir -p /tmp/x && date > /tmp/x/run.txt'), false);
     assert.equal(isReadOnlyRunCommand('curl -fsS https://example.com'), false);
     assert.equal(isReadOnlyRunCommand('git commit -m nope'), false);
-    assert.equal(isReadOnlyRunCommand('cat README.md | head'), false);
+    assert.equal(isReadOnlyRunCommand('agent README.md | head'), false);
   });
 });

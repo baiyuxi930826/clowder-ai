@@ -24,7 +24,7 @@ describe('OKLCH tuner defaults', () => {
         '  H: crit=35 suc=135 warn=45 info=210  L=0.55 C=0.120 surfL=0.96 surfC=0.030',
         'queue: H=300 C=0.12 L=0.5',
         'neutral: H=30 C=0.005  txt=0.2 sec=0.45 mut=0.56 int=0.36 bdr=0.84 sub=0.915 codeBg=0.9 codeTx=0.19',
-        'catText: H=5 C=0.025 L=0.15',
+        'agentText: H=5 C=0.025 L=0.15',
       ].join('\n'),
     );
   });
@@ -50,7 +50,7 @@ describe('OKLCH tuner defaults', () => {
         '  H: crit=25 suc=145 warn=70 info=230  L=0.70 C=0.170 surfL=0.25 surfC=0.050',
         'queue: H=290 C=0.15 L=0.6',
         'neutral: H=30 C=0.005  txt=0.95 sec=0.75 mut=0.66 int=0.84 bdr=0.35 sub=0.4 codeBg=0.25 codeTx=0.9',
-        'catText: H=25 C=0.1 L=0.95',
+        'agentText: H=25 C=0.1 L=0.95',
       ].join('\n'),
     );
   });

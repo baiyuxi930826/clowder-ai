@@ -8,7 +8,7 @@ import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // Static import for tests that don't need a custom timeout
-import { PREFLIGHT_TIMEOUT_MS, preflightRace } from '../dist/domains/cats/services/agents/invocation/invoke-helpers.js';
+import { PREFLIGHT_TIMEOUT_MS, preflightRace } from '../dist/domains/agents/services/agents/invocation/invoke-helpers.js';
 
 describe('preflightRace', () => {
   it('resolves when promise completes before timeout', async () => {
@@ -52,16 +52,16 @@ describe('preflightRace timeout (short env override)', () => {
   let originalEnv;
 
   before(async () => {
-    originalEnv = process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS;
-    process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS = '100';
+    originalEnv = process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS;
+    process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS = '100';
     // Dynamic import with cache-bust to pick up the env override
-    const mod = await import(`../dist/domains/cats/services/agents/invocation/invoke-helpers.js?t=${Date.now()}`);
+    const mod = await import(`../dist/domains/agents/services/agents/invocation/invoke-helpers.js?t=${Date.now()}`);
     shortPreflightRace = mod.preflightRace;
   });
 
   after(() => {
-    if (originalEnv === undefined) delete process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS;
-    else process.env.CAT_CAFE_PREFLIGHT_TIMEOUT_MS = originalEnv;
+    if (originalEnv === undefined) delete process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS;
+    else process.env.AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS = originalEnv;
   });
 
   it('rejects with preflight_timeout when promise hangs past timeout', async () => {
@@ -71,7 +71,7 @@ describe('preflightRace timeout (short env override)', () => {
 
   it('keeps an otherwise idle process alive until preflight timeout fires', () => {
     const invokeHelpersUrl = new URL(
-      '../dist/domains/cats/services/agents/invocation/invoke-helpers.js',
+      '../dist/domains/agents/services/agents/invocation/invoke-helpers.js',
       import.meta.url,
     ).href;
     const apiDir = fileURLToPath(new URL('..', import.meta.url));
@@ -88,7 +88,7 @@ try {
 `;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
       cwd: apiDir,
-      env: { ...process.env, CAT_CAFE_PREFLIGHT_TIMEOUT_MS: '100' },
+      env: { ...process.env, AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS: '100' },
       encoding: 'utf8',
       timeout: 2_000,
     });

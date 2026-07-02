@@ -15,22 +15,22 @@ import { describe, it } from 'node:test';
 // Minimal mock service: tool-only stream (no text at all)
 // This isolates the tool-event flush path — if text were present, the text
 // branch could mask a regression where tool_use alone doesn't trigger upsert.
-function createToolFirstService(catId) {
+function createToolFirstService(agentId) {
   return {
     async *invoke() {
-      yield { type: 'tool_use', catId, toolName: 'read_file', toolInput: '{}', timestamp: Date.now() };
-      yield { type: 'tool_result', catId, content: 'file content', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'tool_use', agentId, toolName: 'read_file', toolInput: '{}', timestamp: Date.now() };
+      yield { type: 'tool_result', agentId, content: 'file content', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
-function createSmallTextService(catId) {
+function createSmallTextService(agentId) {
   return {
     async *invoke() {
       // Single small text chunk (< 2000 chars, < 2s from start)
-      yield { type: 'text', catId, content: 'Hi', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: 'Hi', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -52,7 +52,7 @@ function createMockDeps(services) {
       apiUrl: 'http://127.0.0.1:3004',
     },
     messageStore: {
-      append: async () => ({ id: `msg-${counter}`, userId: '', catId: null, content: '', mentions: [], timestamp: 0 }),
+      append: async () => ({ id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 }),
       getById: () => null,
       getRecent: () => [],
       getMentionsFor: () => [],
@@ -86,24 +86,24 @@ function createSpyDraftStore() {
 }
 
 // Thinking → tool_use stream: verifies thinking is included in draft upsert
-function createThinkingThenToolService(catId) {
+function createThinkingThenToolService(agentId) {
   return {
     async *invoke() {
       yield {
         type: 'system_info',
-        catId,
-        content: JSON.stringify({ type: 'invocation_created', invocationId: `inv-${catId}` }),
+        agentId,
+        content: JSON.stringify({ type: 'invocation_created', invocationId: `inv-${agentId}` }),
         timestamp: Date.now(),
       };
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'thinking', text: 'Let me reason about this...' }),
         timestamp: Date.now(),
       };
-      yield { type: 'tool_use', catId, toolName: 'read_file', toolInput: '{}', timestamp: Date.now() };
-      yield { type: 'tool_result', catId, content: 'file content', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'tool_use', agentId, toolName: 'read_file', toolInput: '{}', timestamp: Date.now() };
+      yield { type: 'tool_result', agentId, content: 'file content', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -111,7 +111,7 @@ function createThinkingThenToolService(catId) {
 describe('#80 draft flush timing — first event bypass (cloud R7 P1)', () => {
   describe('routeSerial', () => {
     it('first tool_use creates draft immediately (no 2s wait)', async () => {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const deps = createMockDeps({ opus: createToolFirstService('opus') });
       const spy = createSpyDraftStore();
       deps.draftStore = spy;
@@ -141,7 +141,7 @@ describe('#80 draft flush timing — first event bypass (cloud R7 P1)', () => {
     });
 
     it('first small text creates draft immediately (no 2s wait)', async () => {
-      const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+      const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
       const deps = createMockDeps({ opus: createSmallTextService('opus') });
       const spy = createSpyDraftStore();
       deps.draftStore = spy;
@@ -170,8 +170,8 @@ describe('#80 draft flush timing — first event bypass (cloud R7 P1)', () => {
   });
 
   describe('routeParallel', () => {
-    it('first tool_use per cat creates draft immediately (no 2s wait)', async () => {
-      const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    it('first tool_use per agent creates draft immediately (no 2s wait)', async () => {
+      const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
       const deps = createMockDeps({ opus: createToolFirstService('opus') });
       const spy = createSpyDraftStore();
       deps.draftStore = spy;
@@ -199,7 +199,7 @@ describe('#80 draft flush timing — first event bypass (cloud R7 P1)', () => {
     });
 
     it('thinking before tool_use is included in first draft upsert (Bug A parallel regression)', async () => {
-      const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+      const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
       const deps = createMockDeps({ opus: createThinkingThenToolService('opus') });
       const spy = createSpyDraftStore();
       deps.draftStore = spy;

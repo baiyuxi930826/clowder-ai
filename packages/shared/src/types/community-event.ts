@@ -1,6 +1,6 @@
 /**
  * Community Ops Event Types (F168 Phase A)
- * Engine-agnostic: zero cat names, zero brand constants, zero repo hardcodes.
+ * Engine-agnostic: zero agent names, zero brand constants, zero repo hardcodes.
  *
  * True-up: Event Log is the single internal-canonical truth source for
  * community case state. CommunityObjectProjection is a rebuildable view.
@@ -102,7 +102,7 @@ export type CommunityObjectState =
 
 /**
  * Who holds the next-action token.
- * Engine stores a role label; binding to an actual cat/team is deployment config.
+ * Engine stores a role label; binding to an actual agent/team is deployment config.
  */
 export type CommunityNextOwner = 'role' | 'external_author' | 'ci' | 'cvo' | 'none';
 

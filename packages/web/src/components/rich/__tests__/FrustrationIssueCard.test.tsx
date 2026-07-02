@@ -84,7 +84,7 @@ describe('FrustrationIssueCard', () => {
     expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/api/frustration-issues/fi_test_status/status');
   });
 
-  // F225 猫猫化: header icon 按 signalType 选 megaphone/search SVG（替代 🔍/📢 emoji）+ 剥离 title 前缀
+  // F225 Agent化: header icon 按 signalType 选 megaphone/search SVG（替代 🔍/📢 emoji）+ 剥离 title 前缀
   it('user_report card renders megaphone SVG and strips 📢', async () => {
     vi.mocked(apiFetch).mockResolvedValue(okJson({ issue: { issueId: 'fi_ur', status: 'draft' } }));
     const block = {

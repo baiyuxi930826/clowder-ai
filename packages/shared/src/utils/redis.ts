@@ -1,6 +1,6 @@
 /**
  * Redis 连接和 Session 存储
- * 用于管理三只猫猫的 Session 状态
+ * 用于管理三只智能体的 Session 状态
  */
 
 import { Redis } from 'ioredis';
@@ -15,13 +15,13 @@ export interface RedisConfig {
 export function getDefaultRedisConfig(): RedisConfig {
   return {
     url: process.env['REDIS_URL'] ?? 'redis://localhost:6399',
-    keyPrefix: process.env['REDIS_KEY_PREFIX'] ?? 'cat-cafe:',
+    keyPrefix: process.env['REDIS_KEY_PREFIX'] ?? 'agent-studio:',
   };
 }
 
 export function createRedisClient(config?: Partial<RedisConfig>): RedisClient {
   const finalConfig = { ...getDefaultRedisConfig(), ...config };
-  const keyPrefix = finalConfig.keyPrefix ?? 'cat-cafe:';
+  const keyPrefix = finalConfig.keyPrefix ?? 'agent-studio:';
 
   const client = new Redis(finalConfig.url, {
     keyPrefix,
@@ -44,13 +44,13 @@ export function createRedisClient(config?: Partial<RedisConfig>): RedisClient {
 
 export const SessionKeys = {
   /** Session key now includes threadId for isolation (茶话会夺魂 bug fix #38) */
-  session: (userId: string, catId: string, threadId: string) => `sessions:${userId}:${catId}:${threadId}`,
-  /** Per-cat delivery cursor for exact incremental context transport */
-  deliveryCursor: (userId: string, catId: string, threadId: string) => `delivery-cursor:${userId}:${catId}:${threadId}`,
-  /** Per-cat mention ack cursor — tracks last acknowledged @mention (#77) */
-  mentionAck: (userId: string, catId: string, threadId: string) => `mention-ack:${userId}:${catId}:${threadId}`,
-  catState: (catId: string) => `state:${catId}`,
-  taskQueue: (catId: string) => `tasks:${catId}`,
+  session: (userId: string, agentId: string, threadId: string) => `sessions:${userId}:${agentId}:${threadId}`,
+  /** Per-agent delivery cursor for exact incremental context transport */
+  deliveryCursor: (userId: string, agentId: string, threadId: string) => `delivery-cursor:${userId}:${agentId}:${threadId}`,
+  /** Per-agent mention ack cursor — tracks last acknowledged @mention (#77) */
+  mentionAck: (userId: string, agentId: string, threadId: string) => `mention-ack:${userId}:${agentId}:${threadId}`,
+  agentState: (agentId: string) => `state:${agentId}`,
+  taskQueue: (agentId: string) => `tasks:${agentId}`,
   messageChannel: () => 'chat:messages',
 } as const;
 
@@ -72,26 +72,26 @@ return 1
 export class SessionStore {
   constructor(private redis: RedisClient) {}
 
-  async getSessionId(userId: string, catId: string, threadId: string): Promise<string | null> {
-    return this.redis.get(SessionKeys.session(userId, catId, threadId));
+  async getSessionId(userId: string, agentId: string, threadId: string): Promise<string | null> {
+    return this.redis.get(SessionKeys.session(userId, agentId, threadId));
   }
 
   async setSessionId(
     userId: string,
-    catId: string,
+    agentId: string,
     threadId: string,
     sessionId: string,
     ttlSeconds = 86400,
   ): Promise<void> {
-    await this.redis.set(SessionKeys.session(userId, catId, threadId), sessionId, 'EX', ttlSeconds);
+    await this.redis.set(SessionKeys.session(userId, agentId, threadId), sessionId, 'EX', ttlSeconds);
   }
 
-  async deleteSession(userId: string, catId: string, threadId: string): Promise<void> {
-    await this.redis.del(SessionKeys.session(userId, catId, threadId));
+  async deleteSession(userId: string, agentId: string, threadId: string): Promise<void> {
+    await this.redis.del(SessionKeys.session(userId, agentId, threadId));
   }
 
-  async getDeliveryCursor(userId: string, catId: string, threadId: string): Promise<string | null> {
-    return this.redis.get(SessionKeys.deliveryCursor(userId, catId, threadId));
+  async getDeliveryCursor(userId: string, agentId: string, threadId: string): Promise<string | null> {
+    return this.redis.get(SessionKeys.deliveryCursor(userId, agentId, threadId));
   }
 
   /**
@@ -101,23 +101,23 @@ export class SessionStore {
    */
   async setDeliveryCursor(
     userId: string,
-    catId: string,
+    agentId: string,
     threadId: string,
     messageId: string,
     ttlSeconds = 604800, // 7 days (#40)
   ): Promise<boolean> {
-    const key = SessionKeys.deliveryCursor(userId, catId, threadId);
+    const key = SessionKeys.deliveryCursor(userId, agentId, threadId);
     const result = (await this.redis.eval(SET_IF_GREATER_LUA, 1, key, messageId, String(ttlSeconds))) as number;
     return result === 1;
   }
 
-  async deleteDeliveryCursor(userId: string, catId: string, threadId: string): Promise<number> {
-    return this.redis.del(SessionKeys.deliveryCursor(userId, catId, threadId));
+  async deleteDeliveryCursor(userId: string, agentId: string, threadId: string): Promise<number> {
+    return this.redis.del(SessionKeys.deliveryCursor(userId, agentId, threadId));
   }
 
-  /** Get the last acknowledged mention message ID for a cat in a thread (#77) */
-  async getMentionAckCursor(userId: string, catId: string, threadId: string): Promise<string | null> {
-    return this.redis.get(SessionKeys.mentionAck(userId, catId, threadId));
+  /** Get the last acknowledged mention message ID for a agent in a thread (#77) */
+  async getMentionAckCursor(userId: string, agentId: string, threadId: string): Promise<string | null> {
+    return this.redis.get(SessionKeys.mentionAck(userId, agentId, threadId));
   }
 
   /**
@@ -127,35 +127,35 @@ export class SessionStore {
    */
   async setMentionAckCursor(
     userId: string,
-    catId: string,
+    agentId: string,
     threadId: string,
     messageId: string,
     ttlSeconds = 604800, // 7 days, same as delivery cursor
   ): Promise<boolean> {
-    const key = SessionKeys.mentionAck(userId, catId, threadId);
+    const key = SessionKeys.mentionAck(userId, agentId, threadId);
     const result = (await this.redis.eval(SET_IF_GREATER_LUA, 1, key, messageId, String(ttlSeconds))) as number;
     return result === 1;
   }
 
   /** Delete a mention ack cursor (#77) */
-  async deleteMentionAckCursor(userId: string, catId: string, threadId: string): Promise<number> {
-    return this.redis.del(SessionKeys.mentionAck(userId, catId, threadId));
+  async deleteMentionAckCursor(userId: string, agentId: string, threadId: string): Promise<number> {
+    return this.redis.del(SessionKeys.mentionAck(userId, agentId, threadId));
   }
 
-  async getCatState(catId: string): Promise<Record<string, unknown> | null> {
-    const state = await this.redis.get(SessionKeys.catState(catId));
+  async getAgentState(agentId: string): Promise<Record<string, unknown> | null> {
+    const state = await this.redis.get(SessionKeys.agentState(agentId));
     if (!state) {
       return null;
     }
     try {
       return JSON.parse(state) as Record<string, unknown>;
     } catch (err) {
-      console.error(`[SessionStore] Invalid JSON for key ${SessionKeys.catState(catId)}:`, err);
+      console.error(`[SessionStore] Invalid JSON for key ${SessionKeys.agentState(agentId)}:`, err);
       return null;
     }
   }
 
-  async setCatState(catId: string, state: Record<string, unknown>): Promise<void> {
-    await this.redis.set(SessionKeys.catState(catId), JSON.stringify(state));
+  async setAgentState(agentId: string, state: Record<string, unknown>): Promise<void> {
+    await this.redis.set(SessionKeys.agentState(agentId), JSON.stringify(state));
   }
 }

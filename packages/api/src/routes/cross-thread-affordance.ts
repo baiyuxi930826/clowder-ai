@@ -1,4 +1,4 @@
-import type { SuggestedCrossPostAction, SuggestedCrossPostActionSource } from '@cat-cafe/shared';
+import type { SuggestedCrossPostAction, SuggestedCrossPostActionSource } from '@agent-studio/shared';
 import type { EvidenceDrillDown } from '../domains/memory/interfaces.js';
 
 export function buildThreadCrossPostSuggestion(

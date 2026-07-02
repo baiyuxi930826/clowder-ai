@@ -14,7 +14,7 @@ describe('MCP Library Lifecycle Tools (AC-I4)', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
     originalFetch = globalThis.fetch;
   });
 
@@ -93,7 +93,7 @@ describe('MCP Library Lifecycle Tools (AC-I4)', () => {
       json: async () => ({
         collections: [
           {
-            manifest: { id: 'project:cat-cafe', displayName: 'Clowder AI', sensitivity: 'private', kind: 'project' },
+            manifest: { id: 'project:agent-studio', displayName: 'Baiyuxi Agent Studio', sensitivity: 'private', kind: 'project' },
             overview: { docCount: 50 },
           },
           {
@@ -112,7 +112,7 @@ describe('MCP Library Lifecycle Tools (AC-I4)', () => {
 
     const result = await handleLibraryList({ status: 'active' });
     const text = result.content[0].text;
-    assert.ok(text.includes('project:cat-cafe'), 'collection without status field should match active filter');
+    assert.ok(text.includes('project:agent-studio'), 'collection without status field should match active filter');
     assert.ok(!text.includes('domain:archived'), 'archived should not match active filter');
   });
 
@@ -271,12 +271,12 @@ describe('MCP Library Lifecycle Tools (AC-I4)', () => {
     assert.equal(libraryLifecycleTools.length, 6);
     const names = libraryLifecycleTools.map((t) => t.name).sort();
     assert.deepEqual(names, [
-      'cat_cafe_library_archive',
-      'cat_cafe_library_create',
-      'cat_cafe_library_dry_run',
-      'cat_cafe_library_list',
-      'cat_cafe_library_rebuild',
-      'cat_cafe_library_verify',
+      'agent_studio_library_archive',
+      'agent_studio_library_create',
+      'agent_studio_library_dry_run',
+      'agent_studio_library_list',
+      'agent_studio_library_rebuild',
+      'agent_studio_library_verify',
     ]);
   });
 

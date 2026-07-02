@@ -19,7 +19,7 @@
 #
 #   SERVICE_LABEL          (required) -- human label for log lines.
 #   VENV_NAME              (required) -- venv dir name under
-#                                       $CAT_CAFE_HOME (e.g.
+#                                       $AGENT_STUDIO_HOME (e.g.
 #                                       "whisper-venv").
 #   DISK_REQUIRED_GB       (required) -- int.
 #   MODEL_ENV_VAR          (required) -- name of the env var that
@@ -113,7 +113,7 @@ install_service_main() {
   fi
 
   # 5. Venv create (idempotent).
-  local venv_dir="${CAT_CAFE_HOME}/${VENV_NAME}"
+  local venv_dir="${AGENT_STUDIO_HOME}/${VENV_NAME}"
   if [ ! -d "$venv_dir" ]; then
     echo "  Creating venv: $venv_dir ..."
     "$PYTHON3" -m venv "$venv_dir" || { echo "ERROR: venv creation failed" >&2; exit 1; }
@@ -176,7 +176,7 @@ _install_template_load_model() {
   #
   # Proxy: prereq-check.sh already decided whether HuggingFace needs
   # the system proxy (HF probe via candidate -> exports
-  # _CATCAFE_HF_PROXY_FOR_DOWNLOAD). We just consume that decision
+  # _AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD). We just consume that decision
   # here, per-call, so pip install (earlier step) goes direct via the
   # NO_PROXY classification and only HF model download gets the
   # proxy. No second detection inside Python -- single source of
@@ -186,9 +186,9 @@ _install_template_load_model() {
   local model_id="$3"
 
   local hf_proxy_env=()
-  if [ -n "${_CATCAFE_HF_PROXY_FOR_DOWNLOAD:-}" ]; then
-    hf_proxy_env=(env "HTTP_PROXY=${_CATCAFE_HF_PROXY_FOR_DOWNLOAD}" "HTTPS_PROXY=${_CATCAFE_HF_PROXY_FOR_DOWNLOAD}")
-    echo "  Using HF proxy: ${_CATCAFE_HF_PROXY_FOR_DOWNLOAD} (only for this model-download subprocess)"
+  if [ -n "${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD:-}" ]; then
+    hf_proxy_env=(env "HTTP_PROXY=${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD}" "HTTPS_PROXY=${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD}")
+    echo "  Using HF proxy: ${_AGENTSTUDIO_HF_PROXY_FOR_DOWNLOAD} (only for this model-download subprocess)"
   fi
 
   case "$loader" in

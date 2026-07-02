@@ -17,14 +17,14 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 SYNC_SCRIPT="$SCRIPT_DIR/thread-exports-sync.sh"
 EXPORT_SCRIPT="$SCRIPT_DIR/export-threads-from-redis.mjs"
-EXPORT_OUT_DIR="${THREAD_EXPORT_REPO_DIR:-$PROJECT_DIR/.cat-cafe/thread-exports/repo}"
+EXPORT_OUT_DIR="${THREAD_EXPORT_REPO_DIR:-$PROJECT_DIR/.agent-studio/thread-exports/repo}"
 
 INTERVAL_MINUTES="${THREAD_EXPORT_SYNC_INTERVAL_MINUTES:-120}"
-LABEL="${THREAD_EXPORT_AUTOSAVE_LABEL:-com.catcafe.thread.exports.sync}"
+LABEL="${THREAD_EXPORT_AUTOSAVE_LABEL:-com.agentstudio.thread.exports.sync}"
 EXPORT_REDIS_URL="${THREAD_EXPORT_REDIS_URL:-${REDIS_URL:-redis://127.0.0.1:6399}}"
 LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"
 PLIST_PATH="$LAUNCH_AGENTS_DIR/$LABEL.plist"
-LOG_DIR="$HOME/.cat-cafe/logs"
+LOG_DIR="$HOME/.agent-studio/logs"
 OUT_LOG="$LOG_DIR/$LABEL.out.log"
 ERR_LOG="$LOG_DIR/$LABEL.err.log"
 
@@ -70,7 +70,7 @@ write_plist() {
     exit 2
   fi
 
-  cat > "$PLIST_PATH" <<EOF
+  agent > "$PLIST_PATH" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">

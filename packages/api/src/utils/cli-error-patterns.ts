@@ -7,15 +7,15 @@
  *
  * Aligned with F153 TelemetryRedactor Class A (credential) intent — kept independent to
  * avoid circular dependency. If both ship, future work can extract this further into
- * a shared `@cat-cafe/secret-patterns` package (spec OQ-1 accept).
+ * a shared `@agent-studio/secret-patterns` package (spec OQ-1 accept).
  */
 
 // =============================================================================
-// Reason codes (F212 Phase B: hoisted to @cat-cafe/shared; re-exported here so existing
+// Reason codes (F212 Phase B: hoisted to @agent-studio/shared; re-exported here so existing
 // regex/sanitizer call sites keep their import path stable.)
 // =============================================================================
 
-import type { CliErrorReasonCode } from '@cat-cafe/shared';
+import type { CliErrorReasonCode } from '@agent-studio/shared';
 
 export type { CliErrorReasonCode };
 

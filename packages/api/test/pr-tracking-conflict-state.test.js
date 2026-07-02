@@ -8,7 +8,7 @@ describe('F140 patchConflictState (MemoryPrTrackingStore)', () => {
 
   function seedStore() {
     const store = new MemoryPrTrackingStore();
-    store.register({ repoFullName: repo, prNumber, catId: 'cat1', threadId: 'th1', userId: 'u1' });
+    store.register({ repoFullName: repo, prNumber, agentId: 'cat1', threadId: 'th1', userId: 'u1' });
     return store;
   }
 

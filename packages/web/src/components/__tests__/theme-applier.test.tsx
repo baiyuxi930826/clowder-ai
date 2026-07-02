@@ -11,8 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockSetTheme = vi.fn();
 let mockTheme: 'light' | 'dark' | 'system' = 'light';
 
-vi.mock('@/hooks/useCafeTheme', () => ({
-  useCafeTheme: () => ({
+vi.mock('@/hooks/useStudioTheme', () => ({
+  useStudioTheme: () => ({
     theme: mockTheme,
     resolvedTheme: mockTheme === 'dark' ? 'dark' : 'light',
     setTheme: mockSetTheme,
@@ -33,7 +33,7 @@ describe('ThemeApplier', () => {
   beforeEach(() => {
     mockTheme = 'light';
     mockSetTheme.mockClear();
-    localStorage.setItem('cat-cafe:themes', JSON.stringify({ version: 'test', activeId: 'light', custom: [] }));
+    localStorage.setItem('agent-studio:themes', JSON.stringify({ version: 'test', activeId: 'light', custom: [] }));
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);

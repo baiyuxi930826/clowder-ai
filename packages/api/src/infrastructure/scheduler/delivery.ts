@@ -23,7 +23,7 @@ export function createDeliverFn(deps: DeliveryDeps): (opts: DeliverOpts) => Prom
   return async (opts: DeliverOpts): Promise<string> => {
     const stored = await deps.messageStore.append({
       userId: opts.userId,
-      catId: null,
+      agentId: null,
       content: opts.content,
       mentions: [],
       origin: 'callback',

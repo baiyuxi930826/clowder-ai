@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Whisper ASR server for Cat Cafe voice input.
+Whisper ASR server for Agent Studio voice input.
 Backends: mlx-whisper (macOS GPU) -> faster-whisper (CPU/CUDA).
 OpenAI-compatible endpoint: POST /v1/audio/transcriptions
 """
@@ -23,7 +23,7 @@ MAX_FILE_BYTES = 25 * 1024 * 1024  # 25 MB (matches OpenAI limit)
 
 log = logging.getLogger("whisper-api")
 
-app = FastAPI(title="Cat Cafe Whisper Server")
+app = FastAPI(title="Agent Studio Whisper Server")
 
 
 @app.on_event("startup")
@@ -186,7 +186,7 @@ def _try_faster_whisper() -> bool:
 def main():
     global model_path
 
-    parser = argparse.ArgumentParser(description="Cat Cafe Whisper Server")
+    parser = argparse.ArgumentParser(description="Agent Studio Whisper Server")
     parser.add_argument(
         "--model",
         required=True,
@@ -203,7 +203,7 @@ def main():
     signal.signal(signal.SIGTERM, handle_sigterm)
 
     model_path = args.model
-    log.info("=== Cat Cafe Whisper Server ===")
+    log.info("=== Agent Studio Whisper Server ===")
     log.info("Model: %s | Port: %d", model_path, args.port)
 
     if not _try_mlx():

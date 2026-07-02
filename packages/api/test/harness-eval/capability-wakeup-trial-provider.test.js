@@ -8,7 +8,7 @@ import { validateCapabilityWakeupSelector } from '../../dist/infrastructure/harn
  * 砚砚 R0: trial-ids selector defined but no durable store yet → not wired into handler.
  */
 describe('CapabilityWakeupSourceSelector validation', () => {
-  describe('window selector (砚砚 R0 — only honest cat-facing source ref today)', () => {
+  describe('window selector (砚砚 R0 — only honest agent-facing source ref today)', () => {
     it('accepts valid window selector', () => {
       const result = validateCapabilityWakeupSelector({
         kind: 'capability-wakeup-trial-window',

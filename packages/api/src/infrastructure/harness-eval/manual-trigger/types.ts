@@ -1,6 +1,6 @@
 import type { Redis } from 'ioredis';
-import type { IMessageStore } from '../../../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../../../domains/cats/services/stores/ports/ThreadStore.js';
+import type { IMessageStore } from '../../../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../../../domains/agents/services/stores/ports/ThreadStore.js';
 
 /**
  * F192 OQ-21 — Shared types for manual eval trigger handlers.
@@ -12,7 +12,7 @@ import type { IThreadStore } from '../../../domains/cats/services/stores/ports/T
 
 /**
  * Matches the `TriggerOutcome` return type of `ConnectorInvokeTrigger.trigger()`:
- *  - `'dispatched'` — cat invocation started in background immediately
+ *  - `'dispatched'` — agent invocation started in background immediately
  *  - `'enqueued'`  — thread busy, queued; processor will pick up when slot frees
  *  - `'full'`      — thread queue at capacity, **invocation dropped, not retried**
  */
@@ -21,7 +21,7 @@ export type InvokeTriggerOutcome = 'dispatched' | 'enqueued' | 'full';
 export interface InvokeTriggerLike {
   trigger(
     threadId: string,
-    catId: string,
+    agentId: string,
     userId: string,
     reason: string,
     messageId: string,
@@ -44,8 +44,8 @@ export interface ManualTriggerDeps {
   redis?: Redis;
   /**
    * cloud R5 P2 (PR-2): runtime-wired publish-verdict domain set. When provided,
-   * `buildEvalCatInvocation` omits publish instructions for unwired domains so
-   * cats don't waste a run producing a packet they can't publish (e.g. cw when
+   * `buildEvalAgentInvocation` omits publish instructions for unwired domains so
+   * agents don't waste a run producing a packet they can't publish (e.g. cw when
    * Redis-backed ports unavailable → handler returns 501). Omit/undefined →
    * legacy default (all known-wireable domains get publish instructions).
    */

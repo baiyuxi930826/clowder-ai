@@ -3,7 +3,7 @@
  * Part of F3-lite feature for Phase 4.0.
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 /**
  * A single memory entry stored per-thread.
@@ -12,7 +12,7 @@ export interface MemoryEntry {
   readonly key: string;
   readonly value: string;
   readonly threadId: string;
-  readonly updatedBy: CatId | 'user';
+  readonly updatedBy: AgentId | 'user';
   readonly updatedAt: number;
 }
 
@@ -23,5 +23,5 @@ export interface MemoryInput {
   readonly threadId: string;
   readonly key: string;
   readonly value: string;
-  readonly updatedBy: CatId | 'user';
+  readonly updatedBy: AgentId | 'user';
 }

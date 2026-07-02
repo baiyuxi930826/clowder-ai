@@ -1,4 +1,4 @@
-import type { GameView } from '@cat-cafe/shared';
+import type { GameView } from '@agent-studio/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../stores/gameStore';
 
@@ -15,7 +15,7 @@ const mockView: GameView = {
   status: 'playing',
   currentPhase: 'day_discuss',
   round: 1,
-  seats: [{ seatId: 'P1', actorType: 'cat', actorId: 'opus', displayName: '宪宪', alive: true }],
+  seats: [{ seatId: 'P1', actorType: 'agent', actorId: 'opus', displayName: '宪宪', alive: true }],
   visibleEvents: [],
   config: { timeoutMs: 120000, voiceMode: false, humanRole: 'player' as const },
 };

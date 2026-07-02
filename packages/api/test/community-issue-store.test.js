@@ -6,7 +6,7 @@ describe('CommunityIssueStore (in-memory)', () => {
 
   before(async () => {
     const { createCommunityIssueStore } = await import(
-      '../dist/domains/cats/services/stores/factories/CommunityIssueStoreFactory.js'
+      '../dist/domains/agents/services/stores/factories/CommunityIssueStoreFactory.js'
     );
     store = createCommunityIssueStore();
   });
@@ -26,7 +26,7 @@ describe('CommunityIssueStore (in-memory)', () => {
     assert.ok(item.createdAt > 0);
     assert.ok(item.updatedAt > 0);
     assert.equal(item.assignedThreadId, null);
-    assert.equal(item.assignedCatId, null);
+    assert.equal(item.assignedAgentId, null);
     assert.deepEqual(item.linkedPrNumbers, []);
     assert.equal(item.directionCard, null);
     assert.equal(item.ownerDecision, null);

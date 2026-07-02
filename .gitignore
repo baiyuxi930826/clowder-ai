@@ -50,16 +50,20 @@ packages/web/public/vendor/
 *.swp
 *.swo
 
+# Local harness control-plane state.
+.harness/
+
 # MCP config (personal, contains local URLs)
 .mcp.json
 
-# Runtime state (bootstrapped per-machine from cat-template.json)
+# Runtime state (bootstrapped per-machine from agent-template.json)
+agent-config.json
+.agent-studio/
 cat-config.json
 .cat-cafe/
 
-# Claude Code skills — cat-cafe symlinks are tracked; plugin-generated ones are not
-.claude/skills/pencil-renderer
-.claude/skills/pencil-to-code
+# Claude Code skill symlinks are generated per local checkout.
+.claude/skills/
 
 # Claude local project memory / backup files
 .claude/projects/

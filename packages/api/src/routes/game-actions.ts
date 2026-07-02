@@ -1,10 +1,10 @@
-import type { GameAction, SeatId } from '@cat-cafe/shared';
+import type { GameAction, SeatId } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { ActionNotifier } from '../domains/cats/services/game/GameNarratorDriver.js';
-import type { GameOrchestrator } from '../domains/cats/services/game/GameOrchestrator.js';
-import type { IGameStore } from '../domains/cats/services/stores/ports/GameStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { ActionNotifier } from '../domains/agents/services/game/GameNarratorDriver.js';
+import type { GameOrchestrator } from '../domains/agents/services/game/GameOrchestrator.js';
+import type { IGameStore } from '../domains/agents/services/stores/ports/GameStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
 const submitActionSchema = z.object({
@@ -65,31 +65,31 @@ export const gameActionRoutes: FastifyPluginAsync<GameActionRoutesOptions> = asy
 
     const { round, phase, seat, action, target, text, nonce } = parseResult.data;
 
-    const callerCatId = request.headers['x-cat-id'] as string | undefined;
-    if (!callerCatId) {
+    const callerAgentId = request.headers['x-agent-id'] as string | undefined;
+    if (!callerAgentId) {
       request.log.warn(
         { gameId, callbackInvocationId, round, phase, seat, action, target, nonce },
-        '[F101] game action rejected: missing x-cat-id',
+        '[F101] game action rejected: missing x-agent-id',
       );
       reply.status(401);
-      return { error: 'x-cat-id header is required' };
+      return { error: 'x-agent-id header is required' };
     }
 
-    // P0: Verify caller identity via x-cat-cafe-user header (system-authenticated)
+    // P0: Verify caller identity via x-agent-studio-user header (system-authenticated)
     const userId = resolveUserId(request);
     if (!userId) {
       request.log.warn(
-        { gameId, callbackInvocationId, callerCatId, round, phase, seat, action, target, nonce },
-        '[F101] game action rejected: missing x-cat-cafe-user',
+        { gameId, callbackInvocationId, callerAgentId, round, phase, seat, action, target, nonce },
+        '[F101] game action rejected: missing x-agent-studio-user',
       );
       reply.status(401);
-      return { error: 'x-cat-cafe-user header is required' };
+      return { error: 'x-agent-studio-user header is required' };
     }
 
     const logCtx = {
       gameId,
       callbackInvocationId,
-      callerCatId,
+      callerAgentId,
       userId,
       round,
       phase,
@@ -159,13 +159,13 @@ export const gameActionRoutes: FastifyPluginAsync<GameActionRoutesOptions> = asy
       return { error: `Seat ${seat} does not exist in this game` };
     }
 
-    if (seatObj.actorId !== callerCatId) {
+    if (seatObj.actorId !== callerAgentId) {
       request.log.warn(
         { ...logCtx, seatId, expectedActorId: seatObj.actorId },
         '[F101] game action rejected: actor mismatch',
       );
       reply.status(403);
-      return { error: `You (${callerCatId}) are not the actor for seat ${seat} (${seatObj.actorId})` };
+      return { error: `You (${callerAgentId}) are not the actor for seat ${seat} (${seatObj.actorId})` };
     }
 
     if (!seatObj.alive) {

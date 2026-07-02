@@ -1,9 +1,9 @@
 /**
  * Seal Threshold Config + shouldSeal() Tests
- * F24 Phase B: Per-cat seal threshold configuration.
+ * F24 Phase B: Per-agent seal threshold configuration.
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 

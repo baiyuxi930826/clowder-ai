@@ -2,7 +2,7 @@
  * Account Binding Subscriber — F136 Phase 4c
  *
  * Subscribes to configEventBus for accounts changes and triggers
- * provider rebinding for affected cats. Follows CatCatalogSubscriber pattern:
+ * provider rebinding for affected agents. Follows AgentCatalogSubscriber pattern:
  * - Returns Promise from listener so emitChangeAsync can await it
  * - Serializes concurrent rebinds via promise chain
  */

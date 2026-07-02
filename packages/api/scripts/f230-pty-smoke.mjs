@@ -13,7 +13,7 @@
  *   node packages/api/scripts/f230-pty-smoke.mjs
  *
  * Env:
- *   CAT_OPUS_MODEL=claude-opus-4-8   (or set via cat-catalog.json)
+ *   CAT_OPUS_MODEL=claude-opus-4-8   (or set via agent-catalog.json)
  *   ANTHROPIC_PROFILE_MODE=subscription (default)
  *
  * Takes ~30-60s: TUI startup 10-15s + claude response + cleanup.
@@ -32,13 +32,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const distRoot = resolve(__dirname, '../dist');
 
-// Set model so getCatModel('opus') resolves without full cat-catalog bootstrap
+// Set model so getAgentModel('opus') resolves without full agent-catalog bootstrap
 process.env.CAT_OPUS_MODEL ??= 'claude-opus-4-8';
 
 // ─── imports (after env setup) ────────────────────────────────────────────────
 
 const { ClaudeInteractivePtyCarrierService } = await import(
-  `${distRoot}/domains/cats/services/agents/providers/ClaudeInteractivePtyCarrierService.js`
+  `${distRoot}/domains/agents/services/agents/providers/ClaudeInteractivePtyCarrierService.js`
 );
 
 // ─── helpers ──────────────────────────────────────────────────────────────────

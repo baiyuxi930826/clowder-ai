@@ -1,4 +1,4 @@
-import type { GameView, SeatView } from '@cat-cafe/shared';
+import type { GameView, SeatView } from '@agent-studio/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '../gameStore';
 
@@ -12,7 +12,7 @@ const seerSeat: SeatView = {
 };
 const wolfSeat: SeatView = {
   seatId: 'P1',
-  actorType: 'cat',
+  actorType: 'agent',
   actorId: 'opus',
   displayName: '宪宪',
   role: 'wolf',
@@ -20,7 +20,7 @@ const wolfSeat: SeatView = {
 };
 const guardSeat: SeatView = {
   seatId: 'P3',
-  actorType: 'cat',
+  actorType: 'agent',
   actorId: 'codex',
   displayName: '砚砚',
   role: 'guard',
@@ -28,7 +28,7 @@ const guardSeat: SeatView = {
 };
 const witchSeat: SeatView = {
   seatId: 'P4',
-  actorType: 'cat',
+  actorType: 'agent',
   actorId: 'gemini',
   displayName: '烁烁',
   role: 'witch',

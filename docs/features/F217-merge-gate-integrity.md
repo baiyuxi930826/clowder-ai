@@ -20,7 +20,7 @@ operator cost-benefit 一刀：**猫违规概率 < 1%**（全自己猫，本地�
 
 | | 强制力 | 为什么 |
 |---|---|---|
-| **私有仓 cat-cafe** | main-green 纪律 + 本地 gate/hook + **跨猫 review 家规**（KD-9）| 全自己猫 < 1% 违规；"不是一只猫说了算"靠家规文化（review 必须跨个体）而非 Rulesets——require-PR 会撞 shared-state 家规死锁（KD-10）|
+| **私有仓 agent-studio** | main-green 纪律 + 本地 gate/hook + **跨猫 review 家规**（KD-9）| 全自己猫 < 1% 违规；"不是一只猫说了算"靠家规文化（review 必须跨个体）而非 Rulesets——require-PR 会撞 shared-state 家规死锁（KD-10）|
 | **开源仓 clowder-ai** | GitHub-hosted CI（已有 ubuntu-latest）| public 免费无限 + 外部贡献者本地 hook 不可信——**这才真需要 CI** |
 
 **保留 / 砍掉**：
@@ -36,7 +36,7 @@ operator cost-benefit 一刀：**猫违规概率 < 1%**（全自己猫，本地�
 
 > 2026-06-02 operator要求"诚实保留"——它不是 F217 尾巴（F217 已闭环），是留个钩子：家大了 / 猫多了 / 信任度变了想重新权衡时，有这笔账在，不用从头想。
 
-**shared-state（共享状态）指啥**：几个**全家公用的"公告板"文件**——`docs/ROADMAP.md`（功能路线图：现在有哪些 feature 在做）+ `cat-config.json`（猫花名册：谁是谁、什么句柄）。每只猫靠它们知道"现在在忙啥、家里有哪些猫"，不是某只猫的私货。
+**shared-state（共享状态）指啥**：几个**全家公用的"公告板"文件**——`docs/ROADMAP.md`（功能路线图：现在有哪些 feature 在做）+ `agent-config.json`（猫花名册：谁是谁、什么句柄）。每个智能体靠它们知道"现在在忙啥、家里有哪些猫"，不是某只猫的私货。
 
 **shared-state 工作流 = 改公告板的规矩**：家规规定这些公告板**只能 main 直接改 + 立刻 push**（不走 PR）——因为是**实时公告板**，改了要全家秒看到最新版。走 PR（等 review + 合并）→ 别的猫看到的是过期公告板，信息对不上。`shared-state-guard`（L3 CI，见 `shared-rules.md §14`）守这条，拦 PR 改它们。
 
@@ -50,7 +50,7 @@ operator cost-benefit 一刀：**猫违规概率 < 1%**（全自己猫，本地�
 
 ## Why
 
-2026-05-30 全量同步（cat-cafe → clowder-ai）一路撞 **6 类 pre-existing 红灯/sync-coupling**（biome 格式 / index.json stale / shared-rules 硬编码猫名 / F180 emoji status / F214 sync-coupling / dir-size 超限），全是「cat-cafe `pnpm gate` 绿、clowder-ai CI 拦」——带病代码进了 main，sync 时集中爆发。
+2026-05-30 全量同步（agent-studio → clowder-ai）一路撞 **6 类 pre-existing 红灯/sync-coupling**（biome 格式 / index.json stale / shared-rules 硬编码猫名 / F180 emoji status / F214 sync-coupling / dir-size 超限），全是「agent-studio `pnpm gate` 绿、clowder-ai CI 拦」——带病代码进了 main，sync 时集中爆发。
 
 operator experience："固定基线治标（main 在动），gate 治理治本（main 为什么脏）= 真正避免反复。"
 
@@ -60,10 +60,10 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 |----|------|------|
 | **A. gate 红了也拦不住 merge** | biome/index/Maine Coon（3 类）| **双子根因**：**A1（机制）** 没设 required status check——CI/gate 红也能 merge，没人拦；**A2（归因）** main 本身有已知红时（一只猫改系统提示词让测试挂），猫和operator**区分不了"已知红"vs"自己的新红"**，operator误豁免已知红 → 新红搭便车进 main。**最大的洞** |
 | B. 检查 robustness bug | F180 emoji status | isDoneStatus 不认 `✅` 前缀（已止血 PR #1968）|
-| C. sync-specific 检查不在 cat-cafe gate | F214 sync-coupling | root-package-script-surface 在 sync temp gate（已止血 PR #1970）|
+| C. sync-specific 检查不在 agent-studio gate | F214 sync-coupling | root-package-script-surface 在 sync temp gate（已止血 PR #1970）|
 | D. 检查缺失 | dir-size | check:dir-size 不在 pnpm gate（已接入 PR #1972）|
 
-> **A 类根因修正（2026-05-31 operator澄清，推翻 Phase A "纸墙没跑 gate" 假设）**：实际是猫们**跑了** `pnpm gate`、看到红了 → 但那个红是"另一只猫改系统提示词让 main 上测试挂"的**已知红** → operator一看"是提示词超了、等优化完就绿"批准合入 → **但每只猫自己的改动也红了，被已知红遮住，谁都没注意**。失效模式不是"没跑 gate"，是 **A1（gate 红没机制拦 merge）+ A2（main 带已知红时，已知红遮住新红，误豁免一起放行）**。
+> **A 类根因修正（2026-05-31 operator澄清，推翻 Phase A "纸墙没跑 gate" 假设）**：实际是猫们**跑了** `pnpm gate`、看到红了 → 但那个红是"另一只猫改系统提示词让 main 上测试挂"的**已知红** → operator一看"是提示词超了、等优化完就绿"批准合入 → **但每个智能体自己的改动也红了，被已知红遮住，谁都没注意**。失效模式不是"没跑 gate"，是 **A1（gate 红没机制拦 merge）+ A2（main 带已知红时，已知红遮住新红，误豁免一起放行）**。
 
 止血已做。本 feat 根治系统性问题——核心是 A 类双子根因：
 - **A1（强制力）** → Self-hosted runner + Rulesets required check（KD-2）：gate 红机制上拦住 merge，不可绕、不可伪造、不耗 CI 额度
@@ -76,10 +76,10 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 
 ### Phase B: Gate 强制力 — Self-hosted Runner + GitHub Rulesets（@co-creator 配置，不可逆）
 
-> **2026-05-31 推翻"GitHub-hosted CI required check"**：cat-cafe 是私有仓，GitHub Actions 额度 ~5 天/月（operator实测）。若 require GitHub-hosted CI status，则 25 天/月所有猫 merge 不了 → **方案本身不可行**。强制力必须挪到不耗额度、且不可伪造的地方。
+> **2026-05-31 推翻"GitHub-hosted CI required check"**：agent-studio 是私有仓，GitHub Actions 额度 ~5 天/月（operator实测）。若 require GitHub-hosted CI status，则 25 天/月所有猫 merge 不了 → **方案本身不可行**。强制力必须挪到不耗额度、且不可伪造的地方。
 
 **机制 = Self-hosted runner（不耗额度）+ Rulesets require 其 status（不可伪造）**：
-- **Self-hosted runner**：在operator常开机器（cat-cafe-runtime 所在机器）挂 GitHub Actions self-hosted runner → CI 跑在自己机器，**不耗 GitHub 额度**（self-hosted 免费无限），但结果是 **GitHub 服务端记录的 status，猫伪造不了**（不是本地 `gh api` 打的）
+- **Self-hosted runner**：在operator常开机器（agent-studio-runtime 所在机器）挂 GitHub Actions self-hosted runner → CI 跑在自己机器，**不耗 GitHub 额度**（self-hosted 免费无限），但结果是 **GitHub 服务端记录的 status，猫伪造不了**（不是本地 `gh api` 打的）
 - **Rulesets require** runner 跑出的 4 job status（Lint/Build/Test/Dir-size）+ **require reviews**（跨猫 review 铁律，也不耗额度，作 backstop）
 - **Admin bypass DISABLED**（Rulesets 特性，从根堵 `--admin` 逃逸）
 - paths-ignore 处理：skip-if-no-change（docs-only PR 不被卡死）
@@ -108,7 +108,7 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 
 ### Phase C（检查覆盖）✅（PR #2057）
 - [x] AC-C1: tsc --noEmit CI job（Typecheck）补入 ci.yml（PR #2057）；"设 required" 待 Phase B Rulesets
-- [ ] AC-C2: 审计 sync-only 检查未接 cat-cafe gate（独立项未做；F214 已接 root-debris 作模式）
+- [ ] AC-C2: 审计 sync-only 检查未接 agent-studio gate（独立项未做；F214 已接 root-debris 作模式）
 
 ### Phase D（元守护）✅（PR #2057）
 - [x] AC-D1: check:gate-ci-parity 脚本（CI ⊆ gate assert + 自举，声明式契约）
@@ -132,7 +132,7 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | 立 feat（非 issue）| A 类设计选型需 Design Gate；系统性 + 多 Phase + 元守护新机制（operator signoff）| 2026-05-30 |
-| KD-2 *(被 KD-9 取代)* | Gate 强制 = **Self-hosted runner + GitHub Rulesets**（非 Branch Protection），**admin bypass 关闭** | ① 私有仓 CI 额度 ~5 天/月，GitHub-hosted required check 不可行 → self-hosted runner 跑 CI（不耗额度 + status GitHub 服务端记录、不可伪造）；② Branch Protection 的 admin 可 bypass（`--admin` 穿墙），Rulesets 可配 admin 也不可绕；③ cat-cafe 12 猫不缺 review，无 clowder-ai 单 maintainer 约束 | 2026-05-30 立、2026-05-31 改（CI 额度 → self-hosted runner，opus-48 ⊗ antig-opus 三轮对锤）|
+| KD-2 *(被 KD-9 取代)* | Gate 强制 = **Self-hosted runner + GitHub Rulesets**（非 Branch Protection），**admin bypass 关闭** | ① 私有仓 CI 额度 ~5 天/月，GitHub-hosted required check 不可行 → self-hosted runner 跑 CI（不耗额度 + status GitHub 服务端记录、不可伪造）；② Branch Protection 的 admin 可 bypass（`--admin` 穿墙），Rulesets 可配 admin 也不可绕；③ agent-studio 12 猫不缺 review，无 clowder-ai 单 maintainer 约束 | 2026-05-30 立、2026-05-31 改（CI 额度 → self-hosted runner，opus-48 ⊗ antig-opus 三轮对锤）|
 | KD-3 *(被 KD-9 取代)* | Required jobs = ci.yml 现有 4（Lint/Build/Test/Dir-size），Phase C 补 tsc；**self-hosted runner 跑同一份 ci.yml** | 现有 4 job 已覆盖 6 类问题大部分；不让完美成为好的敌人，先立基本墙；runner 上的 build/test/lint == 猫本地 `pnpm gate` 同一份活，无额外维护 | 2026-05-30 |
 | KD-4 | paths-ignore → skip-if-no-change | docs-only PR 不触发 CI 时 required check 永不绿会卡死 | 2026-05-30 |
 | KD-5 | Escape hatch = SOP（operator临时改 Ruleset + 本地 gate 证据 + 30min 恢复），**不留代码后门** | 代码后门会演化成默认（clowder-ai `--admin` 教训）；GitHub audit log 原生记录改 Ruleset | 2026-05-30 |
@@ -140,7 +140,7 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 | KD-7 | **main-green invariant**（公理，治 A2 归因根因）：main 不准带红进，谁让 main 红谁**同 PR 修绿**（系统提示词那种"半成品先合让 main 红、回头再修"被禁止）；main 意外红 = P0，修绿前暂停其他 merge | main 永绿 → `gate 红 == 你引入了新红`，"已知红遮新红 + 误豁免"从根消失。比 baseline-diff（缓存 main red set 区分老红新红）干净——后者是「第一性原理」警告的"堆复杂度代偿无知"，main 持续移动使缓存必失效。**精确边界**：invariant ≠ "self-hosted runner 机制保证 main 永绿"——required check 只挡**单 PR 自身**的红；**并发语义冲突**（PR-A/B 各自绿、文本可合、merge 后 logical conflict 红）机制挡不住，靠"main 红 P0 修绿 + 下个 PR rebase 后 gate catch"纪律兜底（**软 invariant**，非机制铁保证）。低并发下不配 require-up-to-date（friction > 收益）| 2026-05-31（opus-48 ⊗ antig-opus 二轮对锤 + opus-48 攻击面 A 精确化）|
 | KD-8 | **方案 C（本地 gate → `gh api` 打 commit status）砍掉，不留 fallback** | status 猫本地打 = 一行 `gh api` 可伪造 = 塑料锁；两条强制路径必有一条沦为默认逃逸口（clowder-ai `--admin` 教训）。runner 挂了走 escape hatch SOP（KD-5），不靠方案 C 当中间层。Self-hosted runner 是唯一强制力路径 | 2026-05-31（opus-48 攻击面：方案 C 可伪造 → antig-opus 接受砍掉）|
 | **KD-9** ⭐ | **最终决策（取代 KD-2/KD-3）：私有仓砍 self-hosted CI，强制力 = `main-green 纪律 + 本地 gate/hook + 跨猫 review 家规`；开源仓才用 GitHub-hosted CI** | operator cost-benefit 一刀：猫违规 **< 1%**（全自己猫，本地都跑 `pnpm gate`），self-hosted CI 防这 < 1% 的代价（每 PR 慢 ~19min + 烤 M4 Max 12 P-core 满载发热 + 重复跑本地已过的 gate）**不值**；且 self-hosted CI required **根本没治 A2**（main 红→卡全 PR→误豁免→回老路），治 A2 的是 main-green 纪律，与 CI 无关。"不是一只猫说了算"靠家规文化（review 必须跨个体），不靠服务端 Rulesets（见 KD-10）| 2026-06-02（operator拍板砍 self-hosted）|
-| **KD-10** ⭐ | **不配 Rulesets require reviews**（推翻 KD-9 初版"配 require reviews"）：私有仓强制力止于 `main-green + 本地 gate + 跨猫 review 家规` | 三猫（opus-48 ⊗ antig-opus ⊗ Maine Coon GPT-5.5）收敛：Rulesets `Require a pull request before merging` 拦直接 push main → 撞 shared-state 家规死锁（`ROADMAP.md`/`cat-config.json` 只能 main 直接 push、shared-state-guard 又拦 PR 改它们 → 既不能 PR 也不能 push）+ 破坏 docs 零延迟。bypass 不干净（`always` bypass 绕 review = 掏空强制力；`pull_request` bypass 救不了 direct push）。为 < 1% self-merge 破坏每天用的工作流，不符合砍 self-hosted CI 的同 cost-benefit 尺子。**价值 OQ**：未来若"服务端强制 review" > "main 直接共享状态" = 新 operator 取舍（要改 shared-state 工作流），非 F217 尾巴 | 2026-06-02（Maine Coon Decision Packet，"想不清楚喊Maine Coon"触发）|
+| **KD-10** ⭐ | **不配 Rulesets require reviews**（推翻 KD-9 初版"配 require reviews"）：私有仓强制力止于 `main-green + 本地 gate + 跨猫 review 家规` | 三猫（opus-48 ⊗ antig-opus ⊗ Maine Coon GPT-5.5）收敛：Rulesets `Require a pull request before merging` 拦直接 push main → 撞 shared-state 家规死锁（`ROADMAP.md`/`agent-config.json` 只能 main 直接 push、shared-state-guard 又拦 PR 改它们 → 既不能 PR 也不能 push）+ 破坏 docs 零延迟。bypass 不干净（`always` bypass 绕 review = 掏空强制力；`pull_request` bypass 救不了 direct push）。为 < 1% self-merge 破坏每天用的工作流，不符合砍 self-hosted CI 的同 cost-benefit 尺子。**价值 OQ**：未来若"服务端强制 review" > "main 直接共享状态" = 新 operator 取舍（要改 shared-state 工作流），非 F217 尾巴 | 2026-06-02（Maine Coon Decision Packet，"想不清楚喊Maine Coon"触发）|
 
 ## Rejected Alternatives
 

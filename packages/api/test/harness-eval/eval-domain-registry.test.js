@@ -11,8 +11,8 @@ const validEntry = {
   domainId: 'eval:a2a',
   displayName: 'A2A Harness Eval',
   systemThreadId: 'thread_eval_a2a',
-  evalCat: {
-    catId: 'codex',
+  evalAgent: {
+    agentId: 'codex',
     handle: '@codex',
     model: 'gpt-5.5',
   },
@@ -26,7 +26,7 @@ const validEntry = {
   legacyScheduledTaskIds: ['harness-fit-digest'],
   handoffTargetResolver: {
     featureId: 'F167',
-    ownerCatId: 'opus47',
+    ownerAgentId: 'opus47',
     threadLookup: 'feature-thread',
   },
   sla: {
@@ -95,7 +95,7 @@ describe('Eval Domain Registry v0', () => {
       domainId: 'eval:memory',
       displayName: 'Memory Recall & Library Health Eval',
       systemThreadId: 'thread_eval_memory',
-      evalCat: { catId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
+      evalAgent: { agentId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
       frequency: 'daily',
       sourceAdapter: 'f200-f188-memory-eval',
       threadPolicy: {
@@ -104,7 +104,7 @@ describe('Eval Domain Registry v0', () => {
         allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
       },
       legacyScheduledTaskIds: ['memory-recall-digest'],
-      handoffTargetResolver: { featureId: 'F200', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+      handoffTargetResolver: { featureId: 'F200', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
       sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
     };
     const entry = parseEvalDomainRegistryEntry(memoryEntry);
@@ -159,7 +159,7 @@ describe('Eval Domain Registry v0', () => {
       domainId: 'eval:sop',
       displayName: 'SOP Compliance Eval',
       systemThreadId: 'thread_eval_sop',
-      evalCat: { catId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
+      evalAgent: { agentId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
       frequency: 'weekly',
       sourceAdapter: 'sop-trace-eval',
       threadPolicy: {
@@ -168,7 +168,7 @@ describe('Eval Domain Registry v0', () => {
         allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
       },
       legacyScheduledTaskIds: [],
-      handoffTargetResolver: { featureId: 'F192', ownerCatId: 'opus', threadLookup: 'feature-thread' },
+      handoffTargetResolver: { featureId: 'F192', ownerAgentId: 'opus', threadLookup: 'feature-thread' },
       sla: { acknowledgeHours: 48, reevalWithinHours: 336 },
     };
     const entry = parseEvalDomainRegistryEntry(sopEntry);
@@ -233,7 +233,7 @@ describe('Eval Domain Registry v0', () => {
       domainId: 'eval:capability-wakeup',
       displayName: 'Capability Wakeup Eval',
       systemThreadId: 'thread_eval_capability_wakeup',
-      evalCat: { catId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
+      evalAgent: { agentId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
       frequency: 'weekly',
       sourceAdapter: 'capability-wakeup-eval',
       threadPolicy: {
@@ -242,7 +242,7 @@ describe('Eval Domain Registry v0', () => {
         allowedContent: ['longitudinal-analysis', 'verdict-discussion', 'handoff-drafts'],
       },
       legacyScheduledTaskIds: [],
-      handoffTargetResolver: { featureId: 'F203', ownerCatId: 'opus47', threadLookup: 'feature-thread' },
+      handoffTargetResolver: { featureId: 'F203', ownerAgentId: 'opus47', threadLookup: 'feature-thread' },
       sla: { acknowledgeHours: 48, reevalWithinHours: 168 },
     };
     const entry = parseEvalDomainRegistryEntry(capabilityEntry);

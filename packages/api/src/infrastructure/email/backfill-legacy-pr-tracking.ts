@@ -1,7 +1,7 @@
-import type { AutomationState, CatId, CreateTaskInput } from '@cat-cafe/shared';
-import { prSubjectKey } from '@cat-cafe/shared';
+import type { AutomationState, AgentId, CreateTaskInput } from '@agent-studio/shared';
+import { prSubjectKey } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
-import type { ITaskStore } from '../../domains/cats/services/stores/ports/TaskStore.js';
+import type { ITaskStore } from '../../domains/agents/services/stores/ports/TaskStore.js';
 import type { IPrTrackingStore, PrTrackingEntry } from './PrTrackingStore.js';
 
 export interface LegacyPrTrackingBackfillOptions {
@@ -47,9 +47,9 @@ function toTaskInput(entry: PrTrackingEntry): CreateTaskInput {
     subjectKey: prSubjectKey(entry.repoFullName, entry.prNumber),
     threadId: entry.threadId,
     title: `PR tracking: ${entry.repoFullName}#${entry.prNumber}`,
-    ownerCatId: entry.catId as CatId,
+    ownerAgentId: entry.agentId as AgentId,
     why: `Tracking PR ${entry.repoFullName}#${entry.prNumber}`,
-    createdBy: entry.catId as CatId,
+    createdBy: entry.agentId as AgentId,
     userId: entry.userId,
     ...(automationState ? { automationState } : {}),
   };

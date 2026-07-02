@@ -16,7 +16,7 @@ export function hasLivePreviewForOpportunity(
     return matchesScope(
       {
         threadId: trace.threadId,
-        catId: trace.catId,
+        agentId: trace.agentId,
         worktreeId: entry.worktreeId,
         timestamp: entry.observedAt ?? scope.windowEndMs,
       },
@@ -44,7 +44,7 @@ export function buildEvidenceScope(
 ): EvidenceScope {
   return {
     threadId: trace.threadId,
-    catId: trace.catId,
+    agentId: trace.agentId,
     sessionIds: [trace.sessionId, current.invocationId, ...(next ? [next.invocationId] : [])],
     ...(trace.worktreeId ? { worktreeId: trace.worktreeId } : {}),
     windowStartMs: current.startTime,
@@ -55,7 +55,7 @@ export function buildEvidenceScope(
 export function matchesScope(
   candidate: {
     threadId?: string;
-    catId?: string;
+    agentId?: string;
     worktreeId?: string;
     sessionId?: string;
     timestamp: number;
@@ -64,7 +64,7 @@ export function matchesScope(
   options?: { requireWorktree?: boolean },
 ): boolean {
   if (!candidate.threadId || candidate.threadId !== scope.threadId) return false;
-  if (!candidate.catId || candidate.catId !== scope.catId) return false;
+  if (!candidate.agentId || candidate.agentId !== scope.agentId) return false;
   if (candidate.timestamp < scope.windowStartMs || candidate.timestamp > scope.windowEndMs) return false;
   if (candidate.sessionId && !scope.sessionIds.includes(candidate.sessionId)) return false;
   const requireWorktree = options?.requireWorktree ?? true;

@@ -31,7 +31,7 @@ const populatedSummary = {
       displayName: 'A2A Harness Eval',
       systemThreadId: 'thread_eval_a2a',
       frequency: 'daily',
-      evalCatHandle: '@codex',
+      evalAgentHandle: '@codex',
       hasVerdict: true,
       latestVerdictId: '2026-05-23-eval-a2a-live-verdict',
       latestVerdict: 'keep_observe',
@@ -41,7 +41,7 @@ const populatedSummary = {
       displayName: 'Memory Recall & Library Health Eval',
       systemThreadId: 'thread_eval_memory',
       frequency: 'daily',
-      evalCatHandle: '@opus47',
+      evalAgentHandle: '@opus47',
       hasVerdict: false,
     },
   ],
@@ -228,7 +228,7 @@ describe('HubEvalTab', () => {
     expect(container.textContent).toContain('待首次评估');
     // eval:a2a should show with its verdict label
     expect(container.textContent).toContain('A2A Harness Eval');
-    // Both domains show their eval cats
+    // Both domains show their eval agents
     expect(container.textContent).toContain('@codex');
     expect(container.textContent).toContain('@opus47');
 

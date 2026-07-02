@@ -2,14 +2,14 @@
  * Callback Game Action Tests
  * POST /api/callbacks/submit-game-action
  *
- * Verifies non-Claude cats (OpenCode/Codex/Gemini) can submit game actions
+ * Verifies non-Claude agents (OpenCode/Codex/Gemini) can submit game actions
  * via HTTP callback auth, proxied to the existing game action route.
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('Callback Game Action', () => {
   let registry;
@@ -21,10 +21,10 @@ describe('Callback Game Action', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
 
     registry = new InvocationRegistry();
     threadStore = new ThreadStore();
@@ -74,7 +74,7 @@ describe('Callback Game Action', () => {
     return app;
   }
 
-  function makeRuntime(gameId, threadId, userId, catId) {
+  function makeRuntime(gameId, threadId, userId, agentId) {
     return {
       gameId,
       threadId,
@@ -82,7 +82,7 @@ describe('Callback Game Action', () => {
       currentPhase: 'night_wolf',
       status: 'playing',
       seats: [
-        { seatId: 'P1', actorId: catId, role: 'wolf', alive: true },
+        { seatId: 'P1', actorId: agentId, role: 'wolf', alive: true },
         { seatId: 'P2', actorId: 'npc-2', role: 'villager', alive: true },
       ],
       eventLog: [],
@@ -209,7 +209,7 @@ describe('Callback Game Action', () => {
     // Invocation bound to threadA
     const { invocationId, callbackToken } = await registry.create('user-1', 'codex', threadA.id);
 
-    // Game belongs to threadB (same user, same cat, different thread)
+    // Game belongs to threadB (same user, same agent, different thread)
     const runtime = makeRuntime('game-B', threadB.id, 'user-1', 'codex');
     gameStore._set('game-B', runtime);
 

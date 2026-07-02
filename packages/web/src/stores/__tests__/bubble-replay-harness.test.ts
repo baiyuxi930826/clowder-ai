@@ -6,7 +6,7 @@ function messageFromEvent(event: BubbleEventFixture): ChatMessage {
   return {
     id: event.messageId ?? `${event.type}-${event.seq ?? 0}`,
     type: event.bubbleKind === 'system_status' ? 'system' : 'assistant',
-    catId: event.actorId === 'system' ? undefined : event.actorId,
+    agentId: event.actorId === 'system' ? undefined : event.actorId,
     content: String(event.payload?.content ?? event.type),
     timestamp: event.timestamp ?? 1,
     origin:
@@ -20,7 +20,7 @@ describe('F183 bubble replay harness', () => {
     const initial: ChatMessage = {
       id: 'initial-message',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'steady state',
       timestamp: 100,
       extra: { stream: { invocationId: 'inv-initial' } },
@@ -177,13 +177,13 @@ describe('F183 bubble replay harness', () => {
 
   // F183 Phase E AC-E3 — Phase B+C harness-level smoke. The fixture's
   // reducer adapter mirrors the in-place upgrade contract (stream → callback
-  // share `msg-{inv}-{cat}` id) but does NOT exercise production
+  // share `msg-{inv}-{agent}` id) but does NOT exercise production
   // BubbleReducer (that's covered by `bubble-reducer.test.ts` directly).
   // 砚砚 R1 P3: this is a harness smoke for the AC-E3 framework, not a
   // production-coverage replacement. Keep narrow.
   it('AC-E3 phase B+C harness smoke: stream → callback upgrade leaves no duplicate identity', () => {
     // Reducer: stream_chunk creates/updates a single bubble keyed by
-    // (catId, invocationId, bubbleKind). callback_final upgrades the same
+    // (agentId, invocationId, bubbleKind). callback_final upgrades the same
     // bubble in place via stream-key match (no new bubble).
     const result = replayBubbleEvents(
       [
@@ -245,7 +245,7 @@ describe('F183 bubble replay harness', () => {
     const idbMsg: ChatMessage = {
       id: 'msg-cached-deleted',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'stale cache',
       timestamp: 100,
       cachedFrom: 'idb',

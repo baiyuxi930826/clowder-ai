@@ -7,7 +7,7 @@ describe('ProfileUpdateProposalStore (in-memory)', () => {
 
   beforeEach(async () => {
     const { InMemoryProfileUpdateProposalStore } = await import(
-      '../dist/domains/cats/services/stores/ports/ProfileUpdateProposalStore.js'
+      '../dist/domains/agents/services/stores/ports/ProfileUpdateProposalStore.js'
     );
     store = new InMemoryProfileUpdateProposalStore();
   });
@@ -15,14 +15,14 @@ describe('ProfileUpdateProposalStore (in-memory)', () => {
   const baseInput = (over = {}) => ({
     sourceThreadId: 'thread_1',
     sourceInvocationId: 'inv_1',
-    sourceCatId: 'codex',
+    sourceAgentId: 'codex',
     targetLayer: 'primer',
     targetPath: 'relationship/codex-primer.md',
     beforeContent: 'old primer',
     baseContentHash: 'hash_old',
     afterContent: 'new primer',
     rationale: 'landy said he prefers X',
-    signalProvenance: { kind: 'cat-declared', sourceThreadId: 'thread_1' },
+    signalProvenance: { kind: 'agent-declared', sourceThreadId: 'thread_1' },
     createdBy: 'user_landy',
     ...over,
   });
@@ -33,7 +33,7 @@ describe('ProfileUpdateProposalStore (in-memory)', () => {
     assert.ok(p.proposalId);
     assert.equal(p.targetLayer, 'primer');
     assert.equal(p.baseContentHash, 'hash_old');
-    assert.equal(p.signalProvenance.kind, 'cat-declared');
+    assert.equal(p.signalProvenance.kind, 'agent-declared');
     assert.deepEqual(store.get(p.proposalId), p);
   });
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-TTS server for Cat Cafe voice output.
+TTS server for Agent Studio voice output.
 OpenAI-compatible endpoint: POST /v1/audio/speech
 
 Supports multiple backends via TtsAdapter:
-  - qwen3-clone (default): Qwen3-TTS Base + ref_audio voice cloning (三猫声线)
+  - qwen3-clone (default): Qwen3-TTS Base + ref_audio voice cloning (开发团队声线)
   - mlx-audio: Apple Silicon native, Kokoro-82M (legacy)
   - edge-tts: Microsoft cloud TTS (fallback, no GPU needed)
 
 Usage:
-  source ~/.cat-cafe/tts-venv/bin/activate
+  source ~/.agent-studio/tts-venv/bin/activate
   python scripts/tts-api.py                                     # default: qwen3-clone (Qwen3-TTS Base)
   TTS_PROVIDER=mlx-audio python scripts/tts-api.py              # Kokoro-82M (legacy)
   TTS_PROVIDER=edge-tts python scripts/tts-api.py               # edge-tts fallback
@@ -46,7 +46,7 @@ MAX_INPUT_CHARS = 5000
 
 log = logging.getLogger("tts-api")
 
-app = FastAPI(title="Cat Cafe TTS Server")
+app = FastAPI(title="Agent Studio TTS Server")
 
 
 @app.on_event("startup")
@@ -129,7 +129,7 @@ class MlxAudioAdapter(TtsAdapter):
                 "mlx_audio.tts not available — pip install mlx-audio 'misaki[zh]'"
             ) from exc
 
-        output_dir = Path(tempfile.mkdtemp(prefix="cat-cafe-tts-"))
+        output_dir = Path(tempfile.mkdtemp(prefix="agent-studio-tts-"))
         try:
             async with self._lock:
                 await asyncio.to_thread(
@@ -154,7 +154,7 @@ class MlxAudioAdapter(TtsAdapter):
     def warmup(self) -> None:
         from mlx_audio.tts.generate import generate_audio as tts_generate
 
-        warmup_dir = Path(tempfile.mkdtemp(prefix="cat-cafe-tts-warmup-"))
+        warmup_dir = Path(tempfile.mkdtemp(prefix="agent-studio-tts-warmup-"))
         try:
             tts_generate(
                 text="你好",
@@ -269,11 +269,11 @@ class PiperAdapter(TtsAdapter):
     """Piper neural TTS via piper-tts (offline, cross-platform).
 
     Models are downloaded by tts-install.sh / tts-install.ps1 into
-    ~/.cat-cafe/piper-models/<voice>.onnx + .onnx.json
+    ~/.agent-studio/piper-models/<voice>.onnx + .onnx.json
     """
 
     DEFAULT_MODEL = "zh_CN-huayan-medium"
-    MODELS_DIR = Path.home() / ".cat-cafe" / "piper-models"
+    MODELS_DIR = Path.home() / ".agent-studio" / "piper-models"
 
     def __init__(self, model: str | None = None):
         self._model = model or self.DEFAULT_MODEL
@@ -385,7 +385,7 @@ class Qwen3CloneAdapter(TtsAdapter):
             ref_text = None
             instruct = None
 
-        output_dir = Path(tempfile.mkdtemp(prefix="cat-cafe-tts-clone-"))
+        output_dir = Path(tempfile.mkdtemp(prefix="agent-studio-tts-clone-"))
         try:
             kwargs: dict = {
                 "text": text,
@@ -421,7 +421,7 @@ class Qwen3CloneAdapter(TtsAdapter):
     def warmup(self) -> None:
         from mlx_audio.tts.generate import generate_audio as tts_generate
 
-        warmup_dir = Path(tempfile.mkdtemp(prefix="cat-cafe-tts-clone-warmup-"))
+        warmup_dir = Path(tempfile.mkdtemp(prefix="agent-studio-tts-clone-warmup-"))
         try:
             tts_generate(
                 text="你好",
@@ -574,7 +574,7 @@ async def health_deep():
 def main():
     global adapter, adapter_ready
 
-    parser = argparse.ArgumentParser(description="Cat Cafe TTS Server")
+    parser = argparse.ArgumentParser(description="Agent Studio TTS Server")
     parser.add_argument(
         "--model",
         required=True,
@@ -598,7 +598,7 @@ def main():
 
     provider = os.environ.get("TTS_PROVIDER", "qwen3-clone").strip().lower()
 
-    log.info("=== Cat Cafe TTS Server ===")
+    log.info("=== Agent Studio TTS Server ===")
     log.info("Provider: %s | Port: %d", provider, args.port)
 
     try:

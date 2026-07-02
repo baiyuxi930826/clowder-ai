@@ -4,7 +4,7 @@
  * (AbortController + apiFetch + refetch) for drop-in scope switching.
  */
 
-import type { GlobalArtifactDTO } from '@cat-cafe/shared';
+import type { GlobalArtifactDTO } from '@agent-studio/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../utils/api-client';
 

@@ -141,7 +141,7 @@ export function CommunityIssuePreviewCard({ block, inlineDraftId, onDraftCancell
   if (state === 'loading') {
     return (
       <div className="rounded-lg border border-sky-300/30 bg-sky-50/10 p-3 text-sm">
-        <div className="flex items-center gap-2 text-cafe-muted">
+        <div className="flex items-center gap-2 text-studio-muted">
           <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
           Loading preview...
         </div>
@@ -155,7 +155,7 @@ export function CommunityIssuePreviewCard({ block, inlineDraftId, onDraftCancell
       <div className="rounded-lg border border-green-300/40 bg-green-50/10 p-3 text-sm">
         <div className="flex items-center gap-2">
           <span className="text-green-600">✓</span>
-          <span className="font-medium text-cafe-text">Published to Community</span>
+          <span className="font-medium text-studio-text">Published to Community</span>
           <span className="rounded bg-green-100 px-2 py-0.5 text-xs text-green-700">published</span>
         </div>
         {draft.githubIssueUrl && (
@@ -175,11 +175,11 @@ export function CommunityIssuePreviewCard({ block, inlineDraftId, onDraftCancell
   // ── Cancelled ───────────────────────────────────────────────
   if (state === 'cancelled') {
     return (
-      <div className="rounded-lg border border-cafe/20 bg-cafe-surface/30 p-3 text-sm">
+      <div className="rounded-lg border border-studio/20 bg-studio-surface/30 p-3 text-sm">
         <div className="flex items-center gap-2">
-          <span className="text-cafe-muted">✕</span>
-          <span className="text-cafe-muted">Publish cancelled</span>
-          <span className="rounded bg-cafe-muted/20 px-2 py-0.5 text-xs text-cafe-muted">cancelled</span>
+          <span className="text-studio-muted">✕</span>
+          <span className="text-studio-muted">Publish cancelled</span>
+          <span className="rounded bg-studio-muted/20 px-2 py-0.5 text-xs text-studio-muted">cancelled</span>
         </div>
       </div>
     );
@@ -192,43 +192,43 @@ export function CommunityIssuePreviewCard({ block, inlineDraftId, onDraftCancell
     <div className="rounded-lg border border-sky-300/40 bg-sky-50/10 p-3 text-sm">
       {/* Header */}
       <div className="mb-2 flex items-center gap-2">
-        <span className="font-medium text-cafe-text">Publish to Community</span>
+        <span className="font-medium text-studio-text">Publish to Community</span>
         <span className="rounded bg-sky-100 px-2 py-0.5 text-xs text-sky-700">preview</span>
       </div>
 
       {/* Editable title */}
       <div className="mb-2">
-        <label className="mb-1 block text-xs text-cafe-muted">Title</label>
+        <label className="mb-1 block text-xs text-studio-muted">Title</label>
         <input
           type="text"
           value={editTitle}
           onChange={(e) => setEditTitle(e.target.value)}
           disabled={isActionInProgress}
-          className="w-full rounded border border-cafe/30 bg-cafe-surface px-2 py-1.5 text-xs text-cafe-text focus:border-sky-400 focus:outline-none disabled:opacity-50"
+          className="w-full rounded border border-studio/30 bg-studio-surface px-2 py-1.5 text-xs text-studio-text focus:border-sky-400 focus:outline-none disabled:opacity-50"
         />
       </div>
 
       {/* Editable body */}
       <div className="mb-2">
-        <label className="mb-1 block text-xs text-cafe-muted">Description (Markdown)</label>
+        <label className="mb-1 block text-xs text-studio-muted">Description (Markdown)</label>
         <textarea
           value={editBody}
           onChange={(e) => setEditBody(e.target.value)}
           disabled={isActionInProgress}
           rows={6}
-          className="w-full rounded border border-cafe/30 bg-cafe-surface px-2 py-1.5 text-xs text-cafe-text focus:border-sky-400 focus:outline-none disabled:opacity-50"
+          className="w-full rounded border border-studio/30 bg-studio-surface px-2 py-1.5 text-xs text-studio-text focus:border-sky-400 focus:outline-none disabled:opacity-50"
         />
       </div>
 
       {/* Info fields */}
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         <span>
-          <span className="text-cafe-muted">Repository:</span>{' '}
-          <span className="text-cafe-text">{draft?.targetRepo ?? block?.fields?.[0]?.value}</span>
+          <span className="text-studio-muted">Repository:</span>{' '}
+          <span className="text-studio-text">{draft?.targetRepo ?? block?.fields?.[0]?.value}</span>
         </span>
         <span>
-          <span className="text-cafe-muted">Labels:</span>{' '}
-          <span className="text-cafe-text">{draft?.labels?.join(', ') ?? block?.fields?.[1]?.value}</span>
+          <span className="text-studio-muted">Labels:</span>{' '}
+          <span className="text-studio-text">{draft?.labels?.join(', ') ?? block?.fields?.[1]?.value}</span>
         </span>
       </div>
 
@@ -253,7 +253,7 @@ export function CommunityIssuePreviewCard({ block, inlineDraftId, onDraftCancell
           type="button"
           onClick={handleCancel}
           disabled={isActionInProgress}
-          className="rounded border border-cafe/30 px-3 py-1.5 text-xs text-cafe-muted transition hover:bg-cafe-surface disabled:opacity-50"
+          className="rounded border border-studio/30 px-3 py-1.5 text-xs text-studio-muted transition hover:bg-studio-surface disabled:opacity-50"
         >
           {state === 'cancelling' ? 'Cancelling...' : 'Cancel'}
         </button>

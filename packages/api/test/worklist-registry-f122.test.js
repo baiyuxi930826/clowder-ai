@@ -8,7 +8,7 @@ import { describe, test } from 'node:test';
 
 describe('WorklistRegistry: PushResult structured reason (F122)', () => {
   test('not_found reason when no worklist registered', async () => {
-    const { pushToWorklist } = await import('../dist/domains/cats/services/agents/routing/WorklistRegistry.js');
+    const { pushToWorklist } = await import('../dist/domains/agents/services/agents/routing/WorklistRegistry.js');
     const result = pushToWorklist('nonexistent-thread-f122', ['opus']);
     assert.deepEqual(result.added, []);
     assert.equal(result.reason, 'not_found');
@@ -16,7 +16,7 @@ describe('WorklistRegistry: PushResult structured reason (F122)', () => {
 
   test('depth_limit reason when maxDepth exceeded', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
     const threadId = 'test-f122-depth';
     const entry = registerWorklist(threadId, ['opus'], 0); // maxDepth=0
@@ -29,9 +29,9 @@ describe('WorklistRegistry: PushResult structured reason (F122)', () => {
     }
   });
 
-  test('caller_mismatch reason when caller is not current cat', async () => {
+  test('caller_mismatch reason when caller is not current agent', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
     const threadId = 'test-f122-caller';
     const entry = registerWorklist(threadId, ['opus'], 10);
@@ -44,9 +44,9 @@ describe('WorklistRegistry: PushResult structured reason (F122)', () => {
     }
   });
 
-  test('all_duplicate reason when all cats already pending', async () => {
+  test('all_duplicate reason when all agents already pending', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
     const threadId = 'test-f122-dup';
     const entry = registerWorklist(threadId, ['opus'], 10);
@@ -61,7 +61,7 @@ describe('WorklistRegistry: PushResult structured reason (F122)', () => {
 
   test('success has no reason', async () => {
     const { registerWorklist, unregisterWorklist, pushToWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
     const threadId = 'test-f122-success';
     const entry = registerWorklist(threadId, ['opus'], 10);

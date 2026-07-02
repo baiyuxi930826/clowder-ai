@@ -2,9 +2,9 @@
  * F070 Phase 2: Dispatch Mission Pack
  *
  * Builds structured mission context from thread metadata and formats
- * it for system prompt injection when dispatching cats to external projects.
+ * it for system prompt injection when dispatching agents to external projects.
  */
-import type { DispatchMissionPack } from '@cat-cafe/shared';
+import type { DispatchMissionPack } from '@agent-studio/shared';
 
 export interface ThreadContext {
   title?: string | undefined;

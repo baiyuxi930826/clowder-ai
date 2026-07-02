@@ -14,8 +14,8 @@ import { test } from 'node:test';
 import {
   CarrierError,
   ClaudeBgCarrierService,
-} from '../dist/domains/cats/services/agents/providers/ClaudeBgCarrierService.js';
-import { JobEventConsumer } from '../dist/domains/cats/services/agents/providers/JobEventConsumer.js';
+} from '../dist/domains/agents/services/agents/providers/ClaudeBgCarrierService.js';
+import { JobEventConsumer } from '../dist/domains/agents/services/agents/providers/JobEventConsumer.js';
 import { fakeL0Compiler } from './helpers/fake-l0-compiler.js';
 
 /**
@@ -151,7 +151,7 @@ test('砚砚 P1.1: callbackEnv CANNOT re-poison CLAUDE_CODE_ENTRYPOINT', async (
 });
 
 test('砚砚 guard #3: JobEventConsumer.readTimeline skips malformed jsonl lines', async () => {
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-bg-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-bg-test-'));
   seedJobState(tmpJobsDir, 'beef1234', {
     state: 'done',
     output: { result: 'ok' },
@@ -175,7 +175,7 @@ test('砚砚 guard #1 + codex P1.1: invoke() state===error yields error → done
   // codex round 2 P1.1: must STILL emit terminal done after error
   // (route-serial.ts / route-parallel.ts key completion off `done`).
   // Pattern: yield error → yield done(terminalState:error) → return.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-bg-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-bg-test-'));
   seedJobState(tmpJobsDir, 'dead1234', {
     state: 'error',
     output: { result: null },
@@ -210,7 +210,7 @@ test('codex round-3 P2: readState skips malformed/partial JSON without throwing'
   // codex review (PR #1666 round 3) P2: daemon writes state.json async,
   // polling can hit partial writes. JSON.parse must not abort waitForTerminal.
   // Pattern matches readTimeline / readTranscriptEntrypoints per-line guard.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-bg-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-bg-test-'));
   const jobDir = join(tmpJobsDir, 'partial1234');
   mkdirSync(jobDir, { recursive: true });
   // Simulate partial write (truncated JSON)
@@ -223,7 +223,7 @@ test('codex round-3 P2: readState skips malformed/partial JSON without throwing'
 test('codex round-3 P1: waitForTerminal default timeout accommodates long jobs (≥ 30 min)', async () => {
   // codex review (PR #1666 round 3) P1: 45s default was too short for LLM
   // jobs with thinking + tool calls. Default raised to 30 min.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-bg-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-bg-test-'));
   seedJobState(tmpJobsDir, 'long1234', {
     state: 'done',
     output: { result: 'ok' },
@@ -272,7 +272,7 @@ test('codex round-5 P1.2: aborted invoke() best-effort claude stop <shortId>', a
   // invoke() must issue a best-effort `claude stop <shortId>` so the detached
   // --bg session doesn't leak. Spike script's explicit stop in step 5 confirms
   // this cleanup is required.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-bg-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-bg-test-'));
   // Seed state.json so it stays in 'working' (never reaches terminal)
   seedJobState(tmpJobsDir, '1eaf1234', {
     state: 'working',
@@ -328,10 +328,10 @@ test('codex round-5 P1.2: aborted invoke() best-effort claude stop <shortId>', a
 });
 
 test('codex round-4 P1: waitForTerminal honors AbortSignal', async () => {
-  // codex review (PR #1666 round 4): cancellation/timeout from invoke-single-cat
+  // codex review (PR #1666 round 4): cancellation/timeout from invoke-single-agent
   // must stop our internal polling promptly — otherwise default 30-min wait
   // leaves daemon jobs running after caller cancels.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-bg-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-bg-test-'));
   // state.json never reaches terminal — relies on signal to abort
   seedJobState(tmpJobsDir, 'abrt1234', {
     state: 'working',
@@ -414,7 +414,7 @@ test('#883: explicit api_key callbackEnv allows accountEnv Anthropic keys', asyn
     model: 'claude-test',
   });
   await service.startJob('hi', {
-    callbackEnv: { CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'api_key' },
+    callbackEnv: { AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'api_key' },
     accountEnv: {
       ANTHROPIC_API_KEY: 'sk-ant-account',
       ANTHROPIC_BASE_URL: 'https://acct.example',
@@ -435,7 +435,7 @@ test('#883: explicit subscription callbackEnv denies accountEnv tokens', async (
     model: 'claude-test',
   });
   await service.startJob('hi', {
-    callbackEnv: { CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'subscription' },
+    callbackEnv: { AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'subscription' },
     accountEnv: {
       ANTHROPIC_AUTH_TOKEN: 'leaked-proxy-token',
       ANTHROPIC_API_KEY: 'leaked-api-key',
@@ -473,9 +473,9 @@ test('codex round-6 P1.3: spawn passes options.signal so startup abort kills chi
   assert.strictEqual(capturedOpts.signal, controller.signal, 'signal must be the caller-provided one');
 });
 
-test('codex P1.2: spawn args include --model flag from configured cat model (subscription mode)', async () => {
+test('codex P1.2: spawn args include --model flag from configured agent model (subscription mode)', async () => {
   // codex review round 2 P1.2: spawn must pass --model so the run uses the
-  // cat's configured Anthropic model in subscription mode.
+  // agent's configured Anthropic model in subscription mode.
   let capturedArgs = null;
   const fakeSpawn = (_cmd, args) => {
     capturedArgs = args;
@@ -501,7 +501,7 @@ test('codex P1.2: spawn args include --model flag from configured cat model (sub
 
 test('codex round-7 B-prime: MODEL_OVERRIDE_KEY in callbackEnv used as effective model', async () => {
   // codex review (PR #1666 round 7) P1.4: callbackEnv MODEL_OVERRIDE_KEY
-  // (set by invoke-single-cat.ts for api_key Anthropic accounts) must take
+  // (set by invoke-single-agent.ts for api_key Anthropic accounts) must take
   // precedence over constructor model. Single source of truth via
   // resolveClaudeModelSelection shared helper.
   let capturedArgs = null;
@@ -522,7 +522,7 @@ test('codex round-7 B-prime: MODEL_OVERRIDE_KEY in callbackEnv used as effective
     model: 'claude-opus-4-7',
   });
   await service.startJob('hi', {
-    callbackEnv: { CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE: 'claude-sonnet-4-7' },
+    callbackEnv: { AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE: 'claude-sonnet-4-7' },
   });
   const modelIdx = capturedArgs.indexOf('--model');
   assert.ok(modelIdx >= 0, '--model still passed for Anthropic override');
@@ -535,8 +535,8 @@ test('codex round-7 B-prime: MODEL_OVERRIDE_KEY in callbackEnv used as effective
 
 test('砚砚 Step-3 P1: --mcp-config injected when callbackEnv present and mcpServerPath resolved (AC-B4)', async () => {
   // 砚砚 Step-3 review: ClaudeBgCarrierService missed mcp-config injection,
-  // mirroring ClaudeAgentService behavior. Without this, canary布偶猫 sessions
-  // lose Clowder AI MCP tools (cat_cafe_*) → AC-B4 / R5 break.
+  // mirroring ClaudeAgentService behavior. Without this, canaryLead Architect sessions
+  // lose Baiyuxi Agent Studio MCP tools (agent_studio_*) → AC-B4 / R5 break.
   let capturedArgs = null;
   const fakeSpawn = (_cmd, args) => {
     capturedArgs = args;
@@ -556,7 +556,7 @@ test('砚砚 Step-3 P1: --mcp-config injected when callbackEnv present and mcpSe
     mcpServerPath: '/tmp/fake-mcp-server/dist/index.js',
   });
   await service.startJob('hi', {
-    callbackEnv: { CAT_CAFE_INVOCATION_ID: 'inv-xyz' },
+    callbackEnv: { AGENT_STUDIO_INVOCATION_ID: 'inv-xyz' },
   });
 
   const mcpIdx = capturedArgs.indexOf('--mcp-config');
@@ -566,14 +566,14 @@ test('砚砚 Step-3 P1: --mcp-config injected when callbackEnv present and mcpSe
   // Step-4 alpha finding (defensive code, not approval bypass):
   // daemon --bg discovers cwd `.mcp.json` walking up tree. WITHOUT
   // --strict-mcp-config, claude would LOAD discovered servers IN ADDITION
-  // to our injected cat-cafe MCP → unpredictable tool surface in canary
+  // to our injected agent-studio MCP → unpredictable tool surface in canary
   // sessions. WITH --strict-mcp-config, only our explicit --mcp-config is
   // used at runtime. The .mcp.json approval UX gate is SEPARATE — that's
   // one-time-per-project operator setup (claude attach + approve once).
   // This flag is about predictable loading, not approval bypass.
   assert.ok(
     capturedArgs.includes('--strict-mcp-config'),
-    'must include --strict-mcp-config for predictable MCP loading (only inject our cat-cafe MCP)',
+    'must include --strict-mcp-config for predictable MCP loading (only inject our agent-studio MCP)',
   );
 });
 
@@ -627,8 +627,8 @@ test('codex round-7 B-prime: api_key mode + non-Anthropic model omits --model (e
   });
   await service.startJob('hi', {
     callbackEnv: {
-      CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'api_key',
-      CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE: 'glm-5', // non-Anthropic
+      AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'api_key',
+      AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE: 'glm-5', // non-Anthropic
     },
   });
   assert.ok(
@@ -644,7 +644,7 @@ test('codex round-9 P2: success-path done metadata reports effectiveModel, not c
   // the error-path done). Otherwise downstream metrics/routing see the wrong
   // model on the happy path. Symmetry with line-237/282; this closes the
   // last `this.model` leak at line 307.
-  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'cat-cafe-bg-test-'));
+  const tmpJobsDir = mkdtempSync(join(tmpdir(), 'agent-studio-bg-test-'));
   seedJobState(tmpJobsDir, 'aced1234', {
     state: 'done',
     output: { result: 'ok' },
@@ -660,7 +660,7 @@ test('codex round-9 P2: success-path done metadata reports effectiveModel, not c
 
   const events = [];
   for await (const msg of service.invoke('hi', {
-    callbackEnv: { CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE: 'claude-sonnet-4-7' },
+    callbackEnv: { AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE: 'claude-sonnet-4-7' },
   })) {
     events.push(msg);
   }
@@ -762,6 +762,6 @@ test('F198 Bug #3: invoke done metadata carries resumeSessionId from state.json'
   assert.equal(
     done.metadata?.resumeSessionId,
     RESUME_UUID,
-    'done metadata must carry resumeSessionId so invoke-single-cat can chain the next turn',
+    'done metadata must carry resumeSessionId so invoke-single-agent can chain the next turn',
   );
 });

@@ -87,15 +87,15 @@ function createStubRouter() {
     },
     async resolveTargetsAndIntent() {
       routeCalled = true;
-      return { targetCats: ['opus'], intent: { intent: 'execute', explicit: false, promptTags: [] } };
+      return { targetAgents: ['opus'], intent: { intent: 'execute', explicit: false, promptTags: [] } };
     },
     async *routeExecution() {
       routeCalled = true;
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     },
     async *route() {
       routeCalled = true;
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     },
     async ackCollectedCursors() {},
   };
@@ -193,7 +193,7 @@ describe('/game command bridge in POST /api/messages', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         content: '/game werewolf god-view voice',
         threadId: 'thread-test-1',
@@ -234,7 +234,7 @@ describe('/game command bridge in POST /api/messages', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         content: 'hello world',
         threadId: 'thread-test-2',
@@ -252,7 +252,7 @@ describe('/game command bridge in POST /api/messages', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         content: '/game werewolf player voice',
         threadId: 'thread-test-3',
@@ -286,7 +286,7 @@ describe('/game command bridge in POST /api/messages', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         content: '/game werewolf player',
         threadId: 'thread-test-4',
@@ -312,7 +312,7 @@ describe('/game command bridge in POST /api/messages', () => {
     const res1 = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         content: '/game werewolf player',
         threadId: 'thread-test-multi',
@@ -325,7 +325,7 @@ describe('/game command bridge in POST /api/messages', () => {
     const res2 = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         content: '/game werewolf god-view',
         threadId: 'thread-test-multi',
@@ -368,7 +368,7 @@ describe('/game command bridge in POST /api/messages', () => {
     const res = await localApp.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'you' },
+      headers: { 'x-agent-studio-user': 'you' },
       payload: {
         content: '/game werewolf player',
         threadId: 'thread-test-close',

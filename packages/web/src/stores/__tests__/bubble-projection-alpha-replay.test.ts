@@ -45,7 +45,7 @@ describe('F194 Phase Z8 AC-Z23 — alpha replay regression (R12 root case)', () 
     const streamRecord: ChatMessage = {
       id: 'msg-stream-z8r2',
       type: 'assistant',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'streaming progress that must not be lost',
       timestamp: 1000,
       isStreaming: true,
@@ -87,7 +87,7 @@ describe('F194 Phase Z8 AC-Z23 — alpha replay regression (R12 root case)', () 
         {
           id: 'msg-stream-z8r2',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final callback message',
           timestamp: 2000,
           origin: 'callback',

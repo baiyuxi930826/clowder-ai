@@ -28,7 +28,7 @@ async function buildApp(options = {}) {
       request.sessionUserId = sessionUser.trim();
     }
   });
-  const testEnv = options.env === undefined ? { ...process.env, CAT_CAFE_PROFILE: 'test' } : options.env;
+  const testEnv = options.env === undefined ? { ...process.env, AGENT_STUDIO_PROFILE: 'test' } : options.env;
   await app.register(servicesRoutes, {
     ...options,
     env: testEnv,
@@ -1638,7 +1638,7 @@ describe('service lifecycle write routes', () => {
     const configs = new Map();
     const app = await buildApp({
       env: {
-        CAT_CAFE_SERVICE_ASR_ENABLED: '1',
+        AGENT_STUDIO_SERVICE_ASR_ENABLED: '1',
         WHISPER_MODEL: 'base',
         WHISPER_PORT: '19976',
       },
@@ -1685,7 +1685,7 @@ describe('service lifecycle write routes', () => {
     let runCount = 0;
     const app = await buildApp({
       env: {
-        CAT_CAFE_PROFILE: 'dev',
+        AGENT_STUDIO_PROFILE: 'dev',
         ASR_ENABLED: '1',
         WHISPER_MODEL: 'base',
       },
@@ -1708,7 +1708,7 @@ describe('service lifecycle write routes', () => {
       assert.equal(
         runCount,
         0,
-        'profile default ASR_ENABLED=1 must not auto-start without CAT_CAFE_SERVICE_ASR_ENABLED',
+        'profile default ASR_ENABLED=1 must not auto-start without AGENT_STUDIO_SERVICE_ASR_ENABLED',
       );
     } finally {
       await app.close();
@@ -2354,7 +2354,7 @@ describe('service lifecycle write routes', () => {
       portablePath(resolveServiceScriptPath('scripts/services/whisper-install.sh', 'linux')),
       /scripts\/services\/whisper-install\.sh$/,
     );
-    assert.throws(() => resolveServiceScriptPath('../cat-cafe-runtime/.env'), /outside/i);
+    assert.throws(() => resolveServiceScriptPath('../agent-studio-runtime/.env'), /outside/i);
   });
 
   it('uses native PowerShell service scripts on Windows', () => {
@@ -2470,7 +2470,7 @@ describe('service lifecycle write routes', () => {
     const apiScript = resolveServiceApiScript('scripts/services/tts-server.sh', 'tts-api.py');
 
     assert.equal(isServiceProcessCommand(`python3 ${apiScript} --model edge-tts --port 9879`, manifest), true);
-    assert.equal(isServiceProcessCommand(`/opt/cat/venv/bin/python "${apiScript}" --port 9879`, manifest), true);
+    assert.equal(isServiceProcessCommand(`/opt/agent/venv/bin/python "${apiScript}" --port 9879`, manifest), true);
     assert.equal(isServiceProcessCommand(`python worker.py --payload "${apiScript}"`, manifest), false);
     assert.equal(isServiceProcessCommand('python /tmp/scripts/services/tts-api.py --port 9879', manifest), false);
   });
@@ -2573,7 +2573,7 @@ describe('service lifecycle write routes', () => {
   });
 
   it('marks timed-out scripts even when they emitted output before termination', async () => {
-    const scriptDir = mkdtempSync(join(tmpdir(), 'cat-cafe-service-timeout-'));
+    const scriptDir = mkdtempSync(join(tmpdir(), 'agent-studio-service-timeout-'));
     const scriptPath = join(scriptDir, 'slow.sh');
     writeFileSync(scriptPath, 'printf "started\\n"; sleep 2\n');
 

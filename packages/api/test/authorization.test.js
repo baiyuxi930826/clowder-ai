@@ -1,17 +1,17 @@
 /**
  * Authorization System Tests
- * 猫猫授权系统 — RuleStore + PendingRequestStore + AuditStore + Manager
+ * 智能体授权系统 — RuleStore + PendingRequestStore + AuditStore + Manager
  */
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-const { AuthorizationRuleStore } = await import('../dist/domains/cats/services/stores/ports/AuthorizationRuleStore.js');
-const { PendingRequestStore } = await import('../dist/domains/cats/services/stores/ports/PendingRequestStore.js');
+const { AuthorizationRuleStore } = await import('../dist/domains/agents/services/stores/ports/AuthorizationRuleStore.js');
+const { PendingRequestStore } = await import('../dist/domains/agents/services/stores/ports/PendingRequestStore.js');
 const { AuthorizationAuditStore } = await import(
-  '../dist/domains/cats/services/stores/ports/AuthorizationAuditStore.js'
+  '../dist/domains/agents/services/stores/ports/AuthorizationAuditStore.js'
 );
-const { AuthorizationManager } = await import('../dist/domains/cats/services/auth/AuthorizationManager.js');
+const { AuthorizationManager } = await import('../dist/domains/agents/services/auth/AuthorizationManager.js');
 
 // ---- RuleStore Tests ----
 
@@ -19,7 +19,7 @@ describe('AuthorizationRuleStore', () => {
   test('add and match exact rule', () => {
     const store = new AuthorizationRuleStore();
     store.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_commit',
       scope: 'global',
       decision: 'allow',
@@ -29,13 +29,13 @@ describe('AuthorizationRuleStore', () => {
     const rule = store.match('codex', 'git_commit', 'thread-1');
     assert.ok(rule);
     assert.equal(rule.decision, 'allow');
-    assert.equal(rule.catId, 'codex');
+    assert.equal(rule.agentId, 'codex');
   });
 
-  test('wildcard catId matches any cat', () => {
+  test('wildcard agentId matches any agent', () => {
     const store = new AuthorizationRuleStore();
     store.add({
-      catId: '*',
+      agentId: '*',
       action: 'git_commit',
       scope: 'global',
       decision: 'allow',
@@ -50,7 +50,7 @@ describe('AuthorizationRuleStore', () => {
   test('wildcard action pattern matches prefix', () => {
     const store = new AuthorizationRuleStore();
     store.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_*',
       scope: 'global',
       decision: 'allow',
@@ -65,14 +65,14 @@ describe('AuthorizationRuleStore', () => {
   test('thread-scoped rule takes priority over global', () => {
     const store = new AuthorizationRuleStore();
     store.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_commit',
       scope: 'global',
       decision: 'deny',
       createdBy: 'user-1',
     });
     store.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_commit',
       scope: 'thread',
       threadId: 'thread-special',
@@ -95,7 +95,7 @@ describe('AuthorizationRuleStore', () => {
   test('remove rule', () => {
     const store = new AuthorizationRuleStore();
     const rule = store.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_commit',
       scope: 'global',
       decision: 'allow',
@@ -109,19 +109,19 @@ describe('AuthorizationRuleStore', () => {
 
   test('list with filter', () => {
     const store = new AuthorizationRuleStore();
-    store.add({ catId: 'codex', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u1' });
-    store.add({ catId: 'opus', action: 'file_delete', scope: 'global', decision: 'deny', createdBy: 'u1' });
+    store.add({ agentId: 'codex', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u1' });
+    store.add({ agentId: 'opus', action: 'file_delete', scope: 'global', decision: 'deny', createdBy: 'u1' });
 
     assert.equal(store.list().length, 2);
-    assert.equal(store.list({ catId: 'codex' }).length, 1);
-    assert.equal(store.list({ catId: 'gemini' }).length, 0);
+    assert.equal(store.list({ agentId: 'codex' }).length, 1);
+    assert.equal(store.list({ agentId: 'gemini' }).length, 0);
   });
 
   test('evicts oldest when at capacity', () => {
     const store = new AuthorizationRuleStore({ maxRules: 2 });
-    store.add({ catId: 'codex', action: 'a1', scope: 'global', decision: 'allow', createdBy: 'u1' });
-    store.add({ catId: 'codex', action: 'a2', scope: 'global', decision: 'allow', createdBy: 'u1' });
-    store.add({ catId: 'codex', action: 'a3', scope: 'global', decision: 'allow', createdBy: 'u1' });
+    store.add({ agentId: 'codex', action: 'a1', scope: 'global', decision: 'allow', createdBy: 'u1' });
+    store.add({ agentId: 'codex', action: 'a2', scope: 'global', decision: 'allow', createdBy: 'u1' });
+    store.add({ agentId: 'codex', action: 'a3', scope: 'global', decision: 'allow', createdBy: 'u1' });
 
     assert.equal(store.size, 2);
     assert.equal(store.match('codex', 'a1', 't1'), null);
@@ -136,14 +136,14 @@ describe('PendingRequestStore', () => {
     const store = new PendingRequestStore();
     const record = store.create({
       invocationId: 'inv-1',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       action: 'git_commit',
       reason: 'commit bug fix',
     });
 
     assert.equal(record.status, 'waiting');
-    assert.equal(record.catId, 'codex');
+    assert.equal(record.agentId, 'codex');
     assert.ok(record.requestId);
 
     const fetched = store.get(record.requestId);
@@ -154,7 +154,7 @@ describe('PendingRequestStore', () => {
     const store = new PendingRequestStore();
     const record = store.create({
       invocationId: 'inv-1',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       action: 'git_commit',
       reason: 'commit fix',
@@ -172,7 +172,7 @@ describe('PendingRequestStore', () => {
     const store = new PendingRequestStore();
     const record = store.create({
       invocationId: 'inv-1',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-1',
       action: 'git_commit',
       reason: 'fix',
@@ -185,9 +185,9 @@ describe('PendingRequestStore', () => {
 
   test('listWaiting filters by status and thread', () => {
     const store = new PendingRequestStore();
-    store.create({ invocationId: 'i1', catId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
-    store.create({ invocationId: 'i2', catId: 'codex', threadId: 't2', action: 'a2', reason: 'r2' });
-    const r3 = store.create({ invocationId: 'i3', catId: 'opus', threadId: 't1', action: 'a3', reason: 'r3' });
+    store.create({ invocationId: 'i1', agentId: 'codex', threadId: 't1', action: 'a1', reason: 'r1' });
+    store.create({ invocationId: 'i2', agentId: 'codex', threadId: 't2', action: 'a2', reason: 'r2' });
+    const r3 = store.create({ invocationId: 'i3', agentId: 'opus', threadId: 't1', action: 'a3', reason: 'r3' });
     store.respond(r3.requestId, 'granted', 'once');
 
     assert.equal(store.listWaiting().length, 2);
@@ -204,7 +204,7 @@ describe('AuthorizationAuditStore', () => {
     store.append({
       requestId: 'req-1',
       invocationId: 'inv-1',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't1',
       action: 'git_commit',
       reason: 'fix',
@@ -215,15 +215,15 @@ describe('AuthorizationAuditStore', () => {
     const entries = store.list();
     assert.equal(entries.length, 1);
     assert.equal(entries[0].decision, 'allow');
-    assert.equal(entries[0].catId, 'codex');
+    assert.equal(entries[0].agentId, 'codex');
   });
 
-  test('list filters by catId and threadId', () => {
+  test('list filters by agentId and threadId', () => {
     const store = new AuthorizationAuditStore();
     store.append({
       requestId: 'r1',
       invocationId: 'i1',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 't1',
       action: 'a',
       reason: 'r',
@@ -232,14 +232,14 @@ describe('AuthorizationAuditStore', () => {
     store.append({
       requestId: 'r2',
       invocationId: 'i2',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 't2',
       action: 'a',
       reason: 'r',
       decision: 'deny',
     });
 
-    assert.equal(store.list({ catId: 'codex' }).length, 1);
+    assert.equal(store.list({ agentId: 'codex' }).length, 1);
     assert.equal(store.list({ threadId: 't2' }).length, 1);
   });
 
@@ -249,7 +249,7 @@ describe('AuthorizationAuditStore', () => {
       store.append({
         requestId: `r${i}`,
         invocationId: `i${i}`,
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 't1',
         action: 'a',
         reason: 'r',
@@ -279,7 +279,7 @@ describe('AuthorizationManager', () => {
   test('auto-grants when rule matches', async () => {
     const { manager, ruleStore } = createManager();
     ruleStore.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'git_commit',
       scope: 'global',
       decision: 'allow',
@@ -299,7 +299,7 @@ describe('AuthorizationManager', () => {
   test('auto-denies when deny rule matches', async () => {
     const { manager, ruleStore } = createManager();
     ruleStore.add({
-      catId: 'codex',
+      agentId: 'codex',
       action: 'file_delete',
       scope: 'global',
       decision: 'deny',
@@ -429,7 +429,7 @@ describe('AuthorizationManager', () => {
     const { manager, ruleStore } = createManager();
     assert.equal(await manager.checkRule('codex', 'git_commit', 't1'), null);
 
-    ruleStore.add({ catId: 'codex', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u1' });
+    ruleStore.add({ agentId: 'codex', action: 'git_commit', scope: 'global', decision: 'allow', createdBy: 'u1' });
     assert.equal(await manager.checkRule('codex', 'git_commit', 't1'), 'allow');
   });
 });

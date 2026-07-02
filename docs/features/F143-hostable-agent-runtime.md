@@ -90,7 +90,7 @@ playground 分支的 ACP 实现验证了"配置接入"的可行性（填表 → 
 - **Evolved from**: F050（External Agent Onboarding——L1/L2 接入经验是本 feature 的输入）
 - **Related**: F002（A2A 内部协作——F143 下的一种 remote runtime contract）
 - **Related**: F126（Limb Control Plane——类似的抽象模式：ILimbNode / Registry / Capability / Lease）
-- **Related**: F127（Cat Instance Management——动态创建猫 + provider profile 是 F143 的配置底座）
+- **Related**: F127（Agent Instance Management——动态创建猫 + provider profile 是 F143 的配置底座）
 
 ## Risk
 
@@ -116,5 +116,5 @@ playground 分支的 ACP 实现验证了"配置接入"的可行性（填表 → 
 
 ## Review Gate
 
-- Phase A: 架构级——猫猫讨论 → operator拍板（ADR-023 审批）
+- Phase A: 架构级——智能体讨论 → operator拍板（ADR-023 审批）
 - Phase B-D: 跨 family review

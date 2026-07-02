@@ -25,7 +25,7 @@ export interface ModelPricing {
  * Add new models here as they become available.
  *
  * Long-context variants: OpenAI charges higher rates for models running
- * in long-context mode. Our Codex cats currently cap at 240K prompt tokens
+ * in long-context mode. Our Codex agents currently cap at 240K prompt tokens
  * (standard tier), but we include long-context entries defensively in case
  * the CLI or overrides route to a long-context variant.
  */

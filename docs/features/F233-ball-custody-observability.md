@@ -117,7 +117,7 @@ operator experience（2026-06-12，球权流转图 thread）：
 ## Eval / Tracking Contract
 
 ### 1. Primary Users + Activation Signal
-- **Users**：operator（每日消费简报、下钻轨迹）；Cats（被探针唤醒 / 被死球点名时的弹回接收方）；Runtime（事件流写入与聚合）
+- **Users**：operator（每日消费简报、下钻轨迹）；Agents（被探针唤醒 / 被死球点名时的弹回接收方）；Runtime（事件流写入与聚合）
 - **Activation**：简报每日生成次数 + operator 打开/下钻动作 + 探针唤醒投递数
 
 ### 2. Friction Metric

@@ -1,9 +1,9 @@
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CapabilityAuditEntry } from '@cat-cafe/shared';
+import type { CapabilityAuditEntry } from '@agent-studio/shared';
 import { sanitizeCapabilityAuditEntry } from './capability-redaction.js';
 
-const AUDIT_DIR = '.cat-cafe';
+const AUDIT_DIR = '.agent-studio';
 const AUDIT_FILE = 'audit.jsonl';
 
 export async function appendAuditEntry(projectRoot: string, entry: CapabilityAuditEntry): Promise<void> {

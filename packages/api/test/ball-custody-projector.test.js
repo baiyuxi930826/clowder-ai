@@ -51,7 +51,7 @@ function setup() {
 describe('BallCustodyProjector — apply 字段 effect', () => {
   it('ball.handed → active + holder', async () => {
     const { store, proj } = setup();
-    await proj.apply(ev('ball.handed', { payload: { toCatId: 'opus' } }));
+    await proj.apply(ev('ball.handed', { payload: { toAgentId: 'opus' } }));
     const p = await store.get('ball:task:t1');
     assert.strictEqual(p.state, 'active');
     assert.strictEqual(p.holder, 'opus');
@@ -68,7 +68,7 @@ describe('BallCustodyProjector — apply 字段 effect', () => {
 
   it('ball.held → active + heldUntil + holder', async () => {
     const { store, proj } = setup();
-    await proj.apply(ev('ball.held', { payload: { catId: 'opus', fireAt: 99_999 } }));
+    await proj.apply(ev('ball.held', { payload: { agentId: 'opus', fireAt: 99_999 } }));
     const p = await store.get('ball:task:t1');
     assert.strictEqual(p.state, 'active');
     assert.strictEqual(p.heldUntil, 99_999);
@@ -86,7 +86,7 @@ describe('BallCustodyProjector — apply 字段 effect', () => {
 
   it('invocation.died → dead + lastScanAt（从 payload）', async () => {
     const { proj, store } = setup();
-    await proj.apply(ev('ball.handed', { payload: { toCatId: 'x' }, at: 100 }));
+    await proj.apply(ev('ball.handed', { payload: { toAgentId: 'x' }, at: 100 }));
     await proj.apply(ev('invocation.died', { payload: { reason: 'spend_limit', lastScanAt: 888 }, at: 200 }));
     const p = await store.get('ball:task:t1');
     assert.strictEqual(p.state, 'dead');
@@ -109,10 +109,10 @@ describe('BallCustodyProjector — apply 字段 effect', () => {
   it('ball.handed 转球清 stale heldUntil（cloud review P2）', async () => {
     const { proj, store } = setup();
     // catX hold（fireAt=99999）
-    await proj.apply(ev('ball.held', { payload: { catId: 'catX', fireAt: 99_999 }, at: 100 }));
+    await proj.apply(ev('ball.held', { payload: { agentId: 'catX', fireAt: 99_999 }, at: 100 }));
     assert.strictEqual((await store.get('ball:task:t1')).heldUntil, 99_999);
     // fireAt 前转给 catY → 旧 hold stale，必须清（否则后续 hold_expired 误把 catY 的球判 dead）
-    await proj.apply(ev('ball.handed', { payload: { toCatId: 'catY' }, at: 200 }));
+    await proj.apply(ev('ball.handed', { payload: { toAgentId: 'catY' }, at: 200 }));
     const p = await store.get('ball:task:t1');
     assert.strictEqual(p.holder, 'catY');
     assert.strictEqual(p.heldUntil, null);
@@ -125,7 +125,7 @@ describe('BallCustodyProjector — apply 字段 effect', () => {
       ev('ball.void_pass', { at: 200 }),
     ]) {
       const s = setup();
-      await s.proj.apply(ev('ball.held', { payload: { catId: 'catX', fireAt: 99_999 }, at: 100 }));
+      await s.proj.apply(ev('ball.held', { payload: { agentId: 'catX', fireAt: 99_999 }, at: 100 }));
       await s.proj.apply(leave);
       assert.strictEqual((await s.store.get('ball:task:t1')).heldUntil, null, `${leave.kind} should clear heldUntil`);
     }
@@ -135,7 +135,7 @@ describe('BallCustodyProjector — apply 字段 effect', () => {
     for (const exit of [
       ev('task.done', { at: 300 }), // → resolved
       ev('invocation.died', { at: 300 }), // → dead
-      ev('ball.handed', { payload: { toCatId: 'y' }, at: 300 }), // → active
+      ev('ball.handed', { payload: { toAgentId: 'y' }, at: 300 }), // → active
       ev('task.idle_long', { at: 300 }), // → zombie
     ]) {
       const s = setup();
@@ -148,11 +148,11 @@ describe('BallCustodyProjector — apply 字段 effect', () => {
     }
   });
 
-  it('离开 parked 的转移清 intent（failure-mode：球转回猫不残留 operator intent）', async () => {
+  it('离开 parked 的转移清 intent（failure-mode：球转回智能体不残留 operator intent）', async () => {
     const { proj, store } = setup();
     await proj.apply(ev('ball.handed_cvo', { payload: { intent: 'handoff' }, at: 100 })); // → parked + intent
     assert.strictEqual((await store.get('ball:task:t1')).intent, 'handoff');
-    await proj.apply(ev('ball.handed', { payload: { toCatId: 'y' }, at: 200 })); // 转回猫 → active
+    await proj.apply(ev('ball.handed', { payload: { toAgentId: 'y' }, at: 200 })); // 转回智能体 → active
     assert.strictEqual((await store.get('ball:task:t1')).intent, null);
   });
 });
@@ -170,7 +170,7 @@ describe('BallCustodyProjector — reject 处理（INV-5）', () => {
 
   it('informational reject（wake_sent 非 blocked）→ 不记 lastRejectedEvent（不污染）', async () => {
     const { proj, store } = setup();
-    await proj.apply(ev('ball.handed', { payload: { toCatId: 'x' }, at: 100 })); // active
+    await proj.apply(ev('ball.handed', { payload: { toAgentId: 'x' }, at: 100 })); // active
     await proj.apply(ev('ball.wake_sent', { at: 200 })); // active 不接受 wake_sent → informational reject
     const p = await store.get('ball:task:t1');
     assert.strictEqual(p.state, 'active');
@@ -182,7 +182,7 @@ describe('BallCustodyProjector — rebuild 幂等（INV-2 无漂移）', () => {
   it('apply 序列 → rebuild(replay) 得逐字段相同 projection', async () => {
     const { log, store, proj } = setup();
     const events = [
-      ev('ball.handed', { payload: { toCatId: 'opus' }, at: 100 }),
+      ev('ball.handed', { payload: { toAgentId: 'opus' }, at: 100 }),
       ev('task.blocked', { at: 200 }),
       ev('ball.wake_sent', { at: 300 }),
       ev('task.unblocked', { at: 400 }),

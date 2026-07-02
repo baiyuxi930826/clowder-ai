@@ -1,10 +1,10 @@
 /**
- * @cat-cafe/shared
+ * @agent-studio/shared
  * 共享类型和 schemas
  *
  * Note: Redis utils are NOT exported from root to avoid pulling
  * Node-only dependencies into frontend bundles.
- * Import from '@cat-cafe/shared/utils' instead.
+ * Import from '@agent-studio/shared/utils' instead.
  */
 
 // Export avatar size limits (shared between API route bodyLimit and frontend size gate)
@@ -17,7 +17,7 @@ export type { CodexPetState, PetStateProjection } from './concierge/pet-skin-pro
 // Export PetSkinContract projection (F229 Phase E0)
 export { PET_STATE_PROJECTION_V0, projectToPetState } from './concierge/pet-skin-projection.js';
 export { CORE_COMMANDS } from './core-commands.js';
-// Export registry (CatRegistry, catIdSchema, assertKnownCatId)
+// Export registry (AgentRegistry, agentIdSchema, assertKnownAgentId)
 export * from './registry/index.js';
 // Export all schemas
 export * from './schemas/index.js';

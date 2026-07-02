@@ -1,7 +1,7 @@
 /**
  * F167 Phase I AC-I1~I3 — void hold detection (声明-动作一致性).
  *
- * 场景：猫文本里声明"持球"但本轮 tool_calls 不含 cat_cafe_hold_ball →
+ * 场景：智能体文本里声明"持球"但本轮 tool_calls 不含 agent_studio_hold_ball →
  * 虚空持球（文字声明无机械效果）。
  *
  * 只测纯检测函数；系统消息广播走 route-serial 集成路径。
@@ -15,7 +15,7 @@ import {
   HOLD_PATTERN_IDS,
   hasHoldTextClaim,
   shouldWarnVoidHold,
-} from '../dist/domains/cats/services/agents/routing/void-hold-detect.js';
+} from '../dist/domains/agents/services/agents/routing/void-hold-detect.js';
 
 describe('F167 Phase I AC-I1: hasHoldTextClaim', () => {
   test('detects 持球 in plain text', () => {
@@ -29,8 +29,8 @@ describe('F167 Phase I AC-I1: hasHoldTextClaim', () => {
     assert.equal(hasHoldTextClaim('Hold Ball for cloud review'), true);
   });
 
-  test('detects cat_cafe_hold_ball reference in text', () => {
-    assert.equal(hasHoldTextClaim('调用 cat_cafe_hold_ball 持球'), true);
+  test('detects agent_studio_hold_ball reference in text', () => {
+    assert.equal(hasHoldTextClaim('调用 agent_studio_hold_ball 持球'), true);
   });
 
   test('does not trigger on empty or unrelated text', () => {
@@ -64,7 +64,7 @@ describe('F167 Phase I AC-I1: hasHoldTextClaim', () => {
 const base = {
   toolNames: [],
   lineStartMentions: [],
-  structuredTargetCats: [],
+  structuredTargetAgents: [],
   hasCoCreatorLineStartMention: false,
 };
 
@@ -74,7 +74,7 @@ describe('F167 Phase I AC-I1: shouldWarnVoidHold', () => {
       shouldWarnVoidHold({
         ...base,
         text: '我持球等云端 codex review',
-        toolNames: ['mcp__cat-cafe__cat_cafe_post_message'],
+        toolNames: ['mcp__agent-studio__agent_studio_post_message'],
       }),
       true,
     );
@@ -85,7 +85,7 @@ describe('F167 Phase I AC-I1: shouldWarnVoidHold', () => {
       shouldWarnVoidHold({
         ...base,
         text: '我持球等云端 codex review',
-        toolNames: ['mcp__cat-cafe__cat_cafe_hold_ball'],
+        toolNames: ['mcp__agent-studio__agent_studio_hold_ball'],
       }),
       false,
     );
@@ -101,7 +101,7 @@ describe('F167 Phase I AC-I1: shouldWarnVoidHold', () => {
 
   test('accepts provider-wrapped hold_ball tool name', () => {
     assert.equal(
-      shouldWarnVoidHold({ ...base, text: '我持球中', toolNames: ['mcp__cat-cafe-collab__cat_cafe_hold_ball'] }),
+      shouldWarnVoidHold({ ...base, text: '我持球中', toolNames: ['mcp__agent-studio-collab__agent_studio_hold_ball'] }),
       false,
     );
   });
@@ -114,9 +114,9 @@ describe('F167 Phase I AC-I1: shouldWarnVoidHold', () => {
     );
   });
 
-  test('does not warn when structured targetCats exist', () => {
+  test('does not warn when structured targetAgents exist', () => {
     assert.equal(
-      shouldWarnVoidHold({ ...base, text: '这不是持球，是把球传给 reviewer', structuredTargetCats: ['codex'] }),
+      shouldWarnVoidHold({ ...base, text: '这不是持球，是把球传给 reviewer', structuredTargetAgents: ['codex'] }),
       false,
     );
   });
@@ -134,7 +134,7 @@ describe('F167 Phase I AC-I1: shouldWarnVoidHold', () => {
 
   test('still warns when hold text present but exits are all empty', () => {
     assert.equal(
-      shouldWarnVoidHold({ ...base, text: '我持球等一下', lineStartMentions: [], structuredTargetCats: [] }),
+      shouldWarnVoidHold({ ...base, text: '我持球等一下', lineStartMentions: [], structuredTargetAgents: [] }),
       true,
     );
   });
@@ -198,23 +198,23 @@ describe('F167 Phase I + F192 D: evaluateVoidHold (trigger capture)', () => {
     assert.equal(r.matchedPattern, 'en_holding_the_ball');
   });
 
-  test('mcp_tool_name trigger: cat_cafe_hold_ball mention WITHOUT actual tool call', () => {
+  test('mcp_tool_name trigger: agent_studio_hold_ball mention WITHOUT actual tool call', () => {
     // Narrative reference to the function name without invoking the tool —
     // exactly the kind of 虚空持球 surface we want classified separately.
-    const r = evaluateVoidHold({ ...base, text: '准备调用 cat_cafe_hold_ball 但还没动' });
+    const r = evaluateVoidHold({ ...base, text: '准备调用 agent_studio_hold_ball 但还没动' });
     assert.equal(r.shouldEmit, true);
     assert.equal(r.matchedPattern, 'mcp_tool_name');
   });
 
   test('returns shouldEmit=false but matchedPattern PRESERVED when hold_ball tool was actually called', () => {
     // The trigger still labels which surface phrase appeared (useful for telemetry —
-    // shows what the cat wrote), even though emission is suppressed. The reverse
+    // shows what the agent wrote), even though emission is suppressed. The reverse
     // (suppression dropping the trigger) would lose information needed for
     // sample-coverage diagnostics.
     const r = evaluateVoidHold({
       ...base,
       text: '我持球等云端 codex review',
-      toolNames: ['mcp__cat-cafe__cat_cafe_hold_ball'],
+      toolNames: ['mcp__agent-studio__agent_studio_hold_ball'],
     });
     assert.equal(r.shouldEmit, false);
     assert.notEqual(r.matchedPattern, null);

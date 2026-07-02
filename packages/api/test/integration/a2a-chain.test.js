@@ -10,12 +10,12 @@ import { describe, mock, test } from 'node:test';
 import { migrateRouterOpts } from '../helpers/agent-registry-helpers.js';
 
 // Mock service that yields specific text
-function createMockService(catId, text) {
+function createMockService(agentId, text) {
   return {
     invoke: mock.fn(async function* (_prompt) {
-      yield { type: 'session_init', catId, sessionId: `${catId}-session`, timestamp: Date.now() };
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'session_init', agentId, sessionId: `${agentId}-session`, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     }),
   };
 }
@@ -47,11 +47,11 @@ function createMockMessageStore() {
 }
 
 describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
-  test('complete A2A chain: opus → @缅因猫 → codex invoked with previous context', async () => {
-    const { AgentRouter } = await import('../../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  test('complete A2A chain: opus → @Code Reviewer → codex invoked with previous context', async () => {
+    const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    // opus responds with line-start @缅因猫 mention
-    const mockOpus = createMockService('opus', '代码写好了\n@缅因猫 请 review 这段代码');
+    // opus responds with line-start @Code Reviewer mention
+    const mockOpus = createMockService('opus', '代码写好了\n@Code Reviewer 请 review 这段代码');
     const mockCodex = createMockService('codex', 'LGTM，代码没问题');
     const mockGemini = createMockService('gemini', 'unused');
     const messageStore = createMockMessageStore();
@@ -76,12 +76,12 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
     assert.equal(mockCodex.invoke.mock.callCount(), 1, 'codex should be called via A2A');
     assert.equal(mockGemini.invoke.mock.callCount(), 0, 'gemini should not be called');
 
-    // Prompt should include direct-message reply target hint for the A2A-invoked cat.
+    // Prompt should include direct-message reply target hint for the A2A-invoked agent.
     const codexPrompt = mockCodex.invoke.mock.calls[0]?.arguments?.[0];
     assert.equal(typeof codexPrompt, 'string', 'codex invocation should receive a prompt string');
     assert.ok(
-      codexPrompt.includes('Direct message from 布偶猫(opus)'),
-      'codex prompt should instruct replying to 布偶猫(opus) (not the user)',
+      codexPrompt.includes('Direct message from Lead Architect(opus)'),
+      'codex prompt should instruct replying to Lead Architect(opus) (not the user)',
     );
 
     // Should have a2a_handoff event
@@ -89,40 +89,40 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
     assert.equal(handoffs.length, 1, 'should yield exactly one a2a_handoff');
     assert.ok(handoffs[0].content.includes('→'), 'handoff shows arrow transition');
 
-    // Messages from both cats present
-    const opusText = messages.filter((m) => m.type === 'text' && m.catId === 'opus');
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    // Messages from both agents present
+    const opusText = messages.filter((m) => m.type === 'text' && m.agentId === 'opus');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.ok(opusText.length > 0, 'should have opus text');
     assert.ok(codexText.length > 0, 'should have codex text');
 
     // isFinal should be true only on the last done (codex)
     const dones = messages.filter((m) => m.type === 'done');
-    const opusDone = dones.find((m) => m.catId === 'opus');
-    const codexDone = dones.find((m) => m.catId === 'codex');
+    const opusDone = dones.find((m) => m.agentId === 'opus');
+    const codexDone = dones.find((m) => m.agentId === 'codex');
     assert.ok(!opusDone.isFinal, 'opus done should NOT be isFinal');
     assert.ok(codexDone.isFinal, 'codex done (chain end) SHOULD be isFinal');
 
     // messageStore should have opus mentions = ['codex']
-    const opusStored = messageStore._stored.find((m) => m.catId === 'opus');
+    const opusStored = messageStore._stored.find((m) => m.agentId === 'opus');
     assert.ok(opusStored, 'opus message should be stored');
     assert.deepEqual(opusStored.mentions, ['codex'], 'opus should have codex mention stored');
   });
 
   test('A2A depth limit prevents excessive chaining', async () => {
-    const { AgentRouter } = await import('../../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // Chain: opus → @codex → @gemini → (blocked by depth=2)
     let _opusCalls = 0;
     const mockOpus = {
       invoke: mock.fn(async function* () {
         _opusCalls++;
-        yield { type: 'session_init', catId: 'opus', sessionId: 'opus-s', timestamp: Date.now() };
-        yield { type: 'text', catId: 'opus', content: '开始\n@缅因猫 帮忙review', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'session_init', agentId: 'opus', sessionId: 'opus-s', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: '开始\n@Code Reviewer 帮忙review', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     };
-    const mockCodex = createMockService('codex', '需要设计配合\n@暹罗猫 帮忙设计 UI');
-    const mockGemini = createMockService('gemini', '还需要调整\n@布偶猫 请修复');
+    const mockCodex = createMockService('codex', '需要设计配合\n@Frontend Designer 帮忙设计 UI');
+    const mockGemini = createMockService('gemini', '还需要调整\n@Lead Architect 请修复');
     const messageStore = createMockMessageStore();
 
     // Set MAX_A2A_DEPTH=2 via env (will be read by route-strategies)
@@ -163,9 +163,9 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
   });
 
   test('P1: original pending target keeps replying to user (no direct-message override)', async () => {
-    const { AgentRouter } = await import('../../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
-    const mockOpus = createMockService('opus', '我先看一下\n@缅因猫 你也看看');
+    const mockOpus = createMockService('opus', '我先看一下\n@Code Reviewer 你也看看');
     const mockCodex = createMockService('codex', '我来补充结论');
     const mockGemini = createMockService('gemini', 'unused');
 
@@ -191,8 +191,8 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
     const codexPrompt = mockCodex.invoke.mock.calls[0]?.arguments?.[0];
     assert.equal(typeof codexPrompt, 'string', 'codex invocation should receive a prompt string');
     assert.ok(
-      !codexPrompt.includes('Direct message from 布偶猫(opus)'),
-      'original target must not be forced to reply to another cat',
+      !codexPrompt.includes('Direct message from Lead Architect(opus)'),
+      'original target must not be forced to reply to another agent',
     );
 
     const handoffs = messages.filter((m) => m.type === 'a2a_handoff');
@@ -200,10 +200,10 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
   });
 
   test('self-mention and non-line-start mention do not trigger A2A', async () => {
-    const { AgentRouter } = await import('../../dist/domains/cats/services/agents/routing/AgentRouter.js');
+    const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     // opus mentions itself and mentions codex mid-line (not at line start)
-    const mockOpus = createMockService('opus', '我是布偶猫 @布偶猫\n之前缅因猫说的 @缅因猫 方案不错');
+    const mockOpus = createMockService('opus', '我是Lead Architect @Lead Architect\n之前Code Reviewer说的 @Code Reviewer 方案不错');
     const mockCodex = createMockService('codex', 'should not be called');
     const mockGemini = createMockService('gemini', 'should not be called');
 
@@ -240,12 +240,12 @@ describe('A2A Chain Integration (AgentRouter end-to-end)', () => {
 
 describe('F122 regression: queue behavior during active invocations (AC-A5, AC-A6)', () => {
   test('AC-A5: user message during A2A must be queued (cross-ref: queue-gate-thread-level)', async () => {
-    // Core test: queue-gate-thread-level.test.js → "cat B active → message to cat A queued"
+    // Core test: queue-gate-thread-level.test.js → "agent B active → message to agent A queued"
     // This test verifies the same invariant via WorklistRegistry: when a worklist
     // is active (A2A chain running), the thread-level tracker check returns true,
     // so messages go through the queue path.
     const { registerWorklist, unregisterWorklist, hasWorklist } = await import(
-      '../../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     const threadId = 'f122-regression-a5';
@@ -263,7 +263,7 @@ describe('F122 regression: queue behavior during active invocations (AC-A5, AC-A
     // Core test: worklist-registry.test.js → F122 PushResult structured reason tests
     // This test verifies that pushToWorklist returns actionable reasons that allow
     // enqueueA2ATargets (callback-a2a-trigger.ts) to make correct fallback decisions.
-    const { pushToWorklist } = await import('../../dist/domains/cats/services/agents/routing/WorklistRegistry.js');
+    const { pushToWorklist } = await import('../../dist/domains/agents/services/agents/routing/WorklistRegistry.js');
 
     const result = pushToWorklist('nonexistent-f122', ['opus']);
     assert.deepEqual(result.added, [], 'no targets added when worklist missing');

@@ -60,7 +60,7 @@ interface FloatingTranscriptWindowProps {
   onAdvisoryDnd?: () => void;
 }
 
-const STORAGE_KEY = 'cat-cafe-floating-transcript';
+const STORAGE_KEY = 'agent-studio-floating-transcript';
 
 interface PersistedLayout {
   x: number;
@@ -162,21 +162,21 @@ export function FloatingTranscriptWindow({
       >
         <div
           tabIndex={-1}
-          className="flex h-9 items-center gap-2 rounded-lg border-2 border-cafe-accent-primary/50 bg-cafe-surface-primary px-3 shadow-lg ring-1 ring-[var(--console-border-soft)]"
+          className="flex h-9 items-center gap-2 rounded-lg border-2 border-studio-accent-primary/50 bg-studio-surface-primary px-3 shadow-lg ring-1 ring-[var(--console-border-soft)]"
         >
           <span
-            className={`inline-block h-2 w-2 rounded-full ${recording ? 'bg-conn-green-text animate-pulse' : 'bg-cafe-text-muted'}`}
+            className={`inline-block h-2 w-2 rounded-full ${recording ? 'bg-conn-green-text animate-pulse' : 'bg-studio-text-muted'}`}
           />
-          <span className="flex-1 truncate text-xs text-cafe-text-primary">
+          <span className="flex-1 truncate text-xs text-studio-text-primary">
             {recording ? (sourceLabel ?? 'Recording') : 'Transcript'}
           </span>
           {recording && (
-            <span className="font-mono text-micro text-cafe-text-secondary">{formatDuration(elapsed)}</span>
+            <span className="font-mono text-micro text-studio-text-secondary">{formatDuration(elapsed)}</span>
           )}
           <button
             type="button"
             onClick={handleMinimize}
-            className="text-xs text-cafe-text-muted hover:text-cafe-text-primary"
+            className="text-xs text-studio-text-muted hover:text-studio-text-primary"
             title="Restore"
           >
             &#9723;
@@ -184,7 +184,7 @@ export function FloatingTranscriptWindow({
           <button
             type="button"
             onClick={onClose}
-            className="text-xs text-cafe-text-muted hover:text-cafe-text-primary"
+            className="text-xs text-studio-text-muted hover:text-studio-text-primary"
             title="Close"
           >
             &times;
@@ -215,19 +215,19 @@ export function FloatingTranscriptWindow({
     >
       <div
         tabIndex={-1}
-        className="flex h-full flex-col rounded-lg border-2 border-cafe-accent-primary/50 bg-cafe-surface-primary shadow-2xl ring-1 ring-[var(--console-border-soft)] backdrop-blur-md"
+        className="flex h-full flex-col rounded-lg border-2 border-studio-accent-primary/50 bg-studio-surface-primary shadow-2xl ring-1 ring-[var(--console-border-soft)] backdrop-blur-md"
       >
         {/* Header — drag handle */}
-        <div className="flex items-center gap-2 border-b border-cafe-border px-3 py-2 cursor-move select-none">
+        <div className="flex items-center gap-2 border-b border-studio-border px-3 py-2 cursor-move select-none">
           <span
-            className={`inline-block h-2 w-2 rounded-full ${recording ? (paused ? 'bg-[var(--semantic-warning)]' : 'bg-conn-green-text animate-pulse') : 'bg-cafe-text-muted'}`}
+            className={`inline-block h-2 w-2 rounded-full ${recording ? (paused ? 'bg-[var(--semantic-warning)]' : 'bg-conn-green-text animate-pulse') : 'bg-studio-text-muted'}`}
           />
-          <span className="flex-1 truncate text-sm font-medium text-cafe-text-primary">
+          <span className="flex-1 truncate text-sm font-medium text-studio-text-primary">
             {recording ? (paused ? 'Paused' : (sourceLabel ?? 'Recording')) : 'Transcript'}
           </span>
           {recording && (
             <>
-              <span className="font-mono text-xs text-cafe-text-secondary">{formatDuration(elapsed)}</span>
+              <span className="font-mono text-xs text-studio-text-secondary">{formatDuration(elapsed)}</span>
               {paused && onResume ? (
                 <button
                   type="button"
@@ -260,7 +260,7 @@ export function FloatingTranscriptWindow({
             <button
               type="button"
               onClick={onToggleAdvisory}
-              className={`rounded px-1.5 py-0.5 text-xs ${advisoryMode === 'active' ? 'bg-[var(--semantic-warning-surface)] text-conn-amber-text' : 'text-cafe-text-muted hover:text-cafe-text-primary'}`}
+              className={`rounded px-1.5 py-0.5 text-xs ${advisoryMode === 'active' ? 'bg-[var(--semantic-warning-surface)] text-conn-amber-text' : 'text-studio-text-muted hover:text-studio-text-primary'}`}
               title={advisoryMode === 'active' ? 'Advisory: ON (click to disable)' : 'Advisory: OFF (click to enable)'}
             >
               {advisoryMode === 'active' ? 'Advisory' : 'Passive'}
@@ -269,7 +269,7 @@ export function FloatingTranscriptWindow({
           <button
             type="button"
             onClick={handleMinimize}
-            className="rounded px-1 py-0.5 text-xs text-cafe-text-muted hover:text-cafe-text-primary"
+            className="rounded px-1 py-0.5 text-xs text-studio-text-muted hover:text-studio-text-primary"
             title="Minimize"
           >
             Minimize
@@ -277,7 +277,7 @@ export function FloatingTranscriptWindow({
           <button
             type="button"
             onClick={onClose}
-            className="rounded px-1 py-0.5 text-xs text-cafe-text-muted hover:text-cafe-text-primary"
+            className="rounded px-1 py-0.5 text-xs text-studio-text-muted hover:text-studio-text-primary"
             title="Close"
           >
             &times;
@@ -323,7 +323,7 @@ export function FloatingTranscriptWindow({
 
         {/* Saved paths */}
         {!recording && (savedPath || savedRecordingPath) && (
-          <div className="border-b border-cafe-border bg-cafe-surface-secondary px-3 py-1.5 text-xs text-cafe-text-secondary space-y-0.5">
+          <div className="border-b border-studio-border bg-studio-surface-secondary px-3 py-1.5 text-xs text-studio-text-secondary space-y-0.5">
             {savedPath && <div>Transcript: {savedPath}</div>}
             {savedRecordingPath && <div>Recording: {savedRecordingPath}</div>}
           </div>
@@ -331,11 +331,11 @@ export function FloatingTranscriptWindow({
 
         {/* Source selector — shown when not recording */}
         {!recording && sources && onStart && (
-          <div className="border-b border-cafe-border bg-cafe-surface-secondary px-3 py-2 space-y-2">
+          <div className="border-b border-studio-border bg-studio-surface-secondary px-3 py-2 space-y-2">
             <select
               value={selectedSource}
               onChange={(e) => setSelectedSource(e.target.value)}
-              className="w-full rounded border border-cafe-border bg-cafe-surface-primary px-2 py-1 text-xs text-cafe-text-primary"
+              className="w-full rounded border border-studio-border bg-studio-surface-primary px-2 py-1 text-xs text-studio-text-primary"
             >
               <option value="">Select source...</option>
               {sources.apps.map((app) => (
@@ -361,7 +361,7 @@ export function FloatingTranscriptWindow({
                 if (type === 'app') onStart('app', value);
                 else onStart('mic', undefined, Number(value));
               }}
-              className="w-full rounded bg-[var(--semantic-success)] px-2 py-1 text-xs font-medium text-[var(--cafe-surface)] hover:bg-conn-green-text disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full rounded bg-[var(--semantic-success)] px-2 py-1 text-xs font-medium text-[var(--studio-surface)] hover:bg-conn-green-text disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Start
             </button>
@@ -371,18 +371,18 @@ export function FloatingTranscriptWindow({
         {/* Transcript body */}
         <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto px-3 py-2 font-mono text-xs">
           {lines.length === 0 && (
-            <p className="mt-8 text-center text-cafe-text-muted">
+            <p className="mt-8 text-center text-studio-text-muted">
               {recording ? 'Waiting for first transcript chunk...' : 'No transcript data.'}
             </p>
           )}
           {lines.map((l, i) => (
             <div key={l.chunk_num ?? i} className="mb-1 flex gap-2">
-              <span className="shrink-0 text-cafe-text-muted">[{formatTime(l.ts)}]</span>
+              <span className="shrink-0 text-studio-text-muted">[{formatTime(l.ts)}]</span>
               {l.speaker_label && (
                 <span className="relative shrink-0">
                   <button
                     type="button"
-                    className="font-medium text-cafe-accent-primary hover:underline"
+                    className="font-medium text-studio-accent-primary hover:underline"
                     onClick={() =>
                       participants?.length && onCorrect
                         ? setCorrectingChunk(correctingChunk === l.chunk_num ? null : l.chunk_num)
@@ -393,12 +393,12 @@ export function FloatingTranscriptWindow({
                     {l.speaker_label}:
                   </button>
                   {correctingChunk === l.chunk_num && participants && onCorrect && (
-                    <div className="absolute left-0 top-full z-10 mt-1 rounded border border-cafe-border bg-cafe-surface-primary py-1 shadow-lg">
+                    <div className="absolute left-0 top-full z-10 mt-1 rounded border border-studio-border bg-studio-surface-primary py-1 shadow-lg">
                       {participants.map((p) => (
                         <button
                           key={p.id}
                           type="button"
-                          className="block w-full whitespace-nowrap px-3 py-1 text-left text-xs text-cafe-text-primary hover:bg-cafe-surface-secondary"
+                          className="block w-full whitespace-nowrap px-3 py-1 text-left text-xs text-studio-text-primary hover:bg-studio-surface-secondary"
                           onClick={() => {
                             onCorrect(l.chunk_num, p.id, p.name);
                             setCorrectingChunk(null);
@@ -411,13 +411,13 @@ export function FloatingTranscriptWindow({
                   )}
                 </span>
               )}
-              <span className="text-cafe-text-primary">{l.text}</span>
+              <span className="text-studio-text-primary">{l.text}</span>
             </div>
           ))}
         </div>
 
         {/* Footer */}
-        <div className="flex items-center gap-3 border-t border-cafe-border px-3 py-1.5 text-micro text-cafe-text-muted">
+        <div className="flex items-center gap-3 border-t border-studio-border px-3 py-1.5 text-micro text-studio-text-muted">
           <span>{lines.length} chunks</span>
           <span>avg {avgLatency}s</span>
           <span className={connected ? 'text-conn-emerald-text' : 'text-conn-red-text'}>

@@ -77,7 +77,7 @@ export function CommunityPublishFlow({ issueId, status, restoredDraftId, onStatu
   // ── Creating draft spinner ─────────────────────────────────────
   if (status === 'creating_draft') {
     return (
-      <div className="mt-2 flex items-center gap-2 text-xs text-cafe-muted">
+      <div className="mt-2 flex items-center gap-2 text-xs text-studio-muted">
         <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
         Generating preview...
       </div>

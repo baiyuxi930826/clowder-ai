@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { GameOrchestrator } from '../dist/domains/cats/services/game/GameOrchestrator.js';
-import { WerewolfLobby } from '../dist/domains/cats/services/game/werewolf/WerewolfLobby.js';
+import { GameOrchestrator } from '../dist/domains/agents/services/game/GameOrchestrator.js';
+import { WerewolfLobby } from '../dist/domains/agents/services/game/werewolf/WerewolfLobby.js';
 import { clearGameNonces, gameActionRoutes } from '../dist/routes/game-actions.js';
 
 function createStubGameStore() {
@@ -54,8 +54,8 @@ function createStubSocket() {
 }
 
 function makePlayers(count) {
-  const catIds = ['opus', 'codex', 'gemini', 'gpt52', 'sonnet', 'dare', 'opencode', 'spark', 'antigravity'];
-  return catIds.slice(0, count).map((id) => ({ actorType: 'cat', actorId: id }));
+  const agentIds = ['opus', 'codex', 'gemini', 'gpt52', 'sonnet', 'dare', 'opencode', 'spark', 'antigravity'];
+  return agentIds.slice(0, count).map((id) => ({ actorType: 'agent', actorId: id }));
 }
 
 async function setupGameForTest(gameStore, socket) {
@@ -81,7 +81,7 @@ async function setupGameForTest(gameStore, socket) {
 
 const THREAD_OWNER = 'test-user-123';
 
-describe('POST /api/game/:gameId/action — catId enforcement', () => {
+describe('POST /api/game/:gameId/action — agentId enforcement', () => {
   let app;
   let gameStore;
   let runtime;
@@ -103,7 +103,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     await app.close();
   });
 
-  it('rejects request without x-cat-id header (401)', async () => {
+  it('rejects request without x-agent-id header (401)', async () => {
     const seat = runtime.seats[0];
     const res = await app.inject({
       method: 'POST',
@@ -118,15 +118,15 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
       },
     });
     assert.equal(res.statusCode, 401);
-    assert.match(res.json().error, /x-cat-id/);
+    assert.match(res.json().error, /x-agent-id/);
   });
 
-  it('rejects when catId does not match seat actor (403)', async () => {
+  it('rejects when agentId does not match seat actor (403)', async () => {
     const seat = runtime.seats[0];
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': 'wrong-cat', 'x-cat-cafe-user': THREAD_OWNER },
+      headers: { 'x-agent-id': 'wrong-agent', 'x-agent-studio-user': THREAD_OWNER },
       payload: {
         round: runtime.round,
         phase: runtime.currentPhase,
@@ -140,7 +140,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     assert.match(res.json().error, /not the actor/);
   });
 
-  it('accepts valid action with matching catId', async () => {
+  it('accepts valid action with matching agentId', async () => {
     const phase = runtime.currentPhase;
     const phaseToRole = { night_guard: 'guard', night_wolf: 'wolf', night_seer: 'seer', night_witch: 'witch' };
     const phaseToAction = { night_guard: 'guard', night_wolf: 'kill', night_seer: 'divine', night_witch: 'heal' };
@@ -156,7 +156,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': seat.actorId, 'x-cat-cafe-user': THREAD_OWNER },
+      headers: { 'x-agent-id': seat.actorId, 'x-agent-studio-user': THREAD_OWNER },
       payload: {
         round: runtime.round,
         phase,
@@ -182,7 +182,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': seat.actorId, 'x-cat-cafe-user': THREAD_OWNER },
+      headers: { 'x-agent-id': seat.actorId, 'x-agent-studio-user': THREAD_OWNER },
       payload: {
         round: runtime.round,
         phase,
@@ -200,7 +200,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/game/non-existent/action',
-      headers: { 'x-cat-id': 'opus', 'x-cat-cafe-user': THREAD_OWNER },
+      headers: { 'x-agent-id': 'opus', 'x-agent-studio-user': THREAD_OWNER },
       payload: {
         round: 1,
         phase: 'night_wolf',
@@ -218,7 +218,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': seat.actorId, 'x-cat-cafe-user': THREAD_OWNER },
+      headers: { 'x-agent-id': seat.actorId, 'x-agent-studio-user': THREAD_OWNER },
       payload: {
         round: 99,
         phase: runtime.currentPhase,
@@ -232,12 +232,12 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     assert.match(res.json().error, /Round mismatch/);
   });
 
-  it('rejects request without x-cat-cafe-user header (401)', async () => {
+  it('rejects request without x-agent-studio-user header (401)', async () => {
     const seat = runtime.seats[0];
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': seat.actorId },
+      headers: { 'x-agent-id': seat.actorId },
       payload: {
         round: runtime.round,
         phase: runtime.currentPhase,
@@ -248,7 +248,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
       },
     });
     assert.equal(res.statusCode, 401);
-    assert.match(res.json().error, /x-cat-cafe-user/);
+    assert.match(res.json().error, /x-agent-studio-user/);
   });
 
   it('rejects when userId does not own the game thread (403)', async () => {
@@ -256,7 +256,7 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': seat.actorId, 'x-cat-cafe-user': 'intruder-user' },
+      headers: { 'x-agent-id': seat.actorId, 'x-agent-studio-user': 'intruder-user' },
       payload: {
         round: runtime.round,
         phase: runtime.currentPhase,
@@ -284,8 +284,8 @@ describe('POST /api/game/:gameId/action — catId enforcement', () => {
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
       headers: {
-        'x-cat-id': seat.actorId,
-        'x-cat-cafe-user': THREAD_OWNER,
+        'x-agent-id': seat.actorId,
+        'x-agent-studio-user': THREAD_OWNER,
         'x-callback-invocation-id': 'inv-game-123',
       },
       payload: {
@@ -357,7 +357,7 @@ describe('POST /api/game/:gameId/action — actionNotifier integration', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': seat.actorId, 'x-cat-cafe-user': THREAD_OWNER },
+      headers: { 'x-agent-id': seat.actorId, 'x-agent-studio-user': THREAD_OWNER },
       payload: {
         round: runtime.round,
         phase,
@@ -379,7 +379,7 @@ describe('POST /api/game/:gameId/action — actionNotifier integration', () => {
     const res = await app.inject({
       method: 'POST',
       url: `/api/game/${runtime.gameId}/action`,
-      headers: { 'x-cat-id': 'wrong-cat', 'x-cat-cafe-user': THREAD_OWNER },
+      headers: { 'x-agent-id': 'wrong-agent', 'x-agent-studio-user': THREAD_OWNER },
       payload: {
         round: runtime.round,
         phase: runtime.currentPhase,

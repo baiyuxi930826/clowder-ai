@@ -7,42 +7,42 @@ import { describe, it } from 'node:test';
  * identically on reload as during streaming.
  *
  * Root cause: errors were appended to textContent as `[错误] ...` and
- * persisted as regular cat messages (catId set). On reload, these render
+ * persisted as regular agent messages (agentId set). On reload, these render
  * as normal assistant bubbles, not as red error badges. The frontend's
  * isLegacyError detection requires `type: 'system'` + `Error:` prefix.
  */
 
-function createErrorService(catId, errorMsg) {
+function createErrorService(agentId, errorMsg) {
   return {
     async *invoke() {
-      yield { type: 'error', catId, error: errorMsg, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'error', agentId, error: errorMsg, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
 /** F212 Phase B (云端 codex P2-8): emit error with structured cliDiagnostics on metadata. */
-function createCliErrorWithDiagnosticsService(catId, errorMsg, cliDiagnostics) {
+function createCliErrorWithDiagnosticsService(agentId, errorMsg, cliDiagnostics) {
   return {
     async *invoke() {
       yield {
         type: 'error',
-        catId,
+        agentId,
         error: errorMsg,
         metadata: { provider: 'test', model: 'test-model', cliDiagnostics },
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
-function createTextThenErrorService(catId, text, errorMsg) {
+function createTextThenErrorService(agentId, text, errorMsg) {
   return {
     async *invoke() {
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'error', catId, error: errorMsg, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'error', agentId, error: errorMsg, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -70,7 +70,7 @@ function createMockDeps(services, appendCalls) {
         const stored = {
           id: `msg-${++messageSeq}`,
           userId: msg.userId,
-          catId: msg.catId,
+          agentId: msg.agentId,
           content: msg.content,
           mentions: msg.mentions,
           timestamp: msg.timestamp,
@@ -91,7 +91,7 @@ function createMockDeps(services, appendCalls) {
 
 describe('route-serial error persistence (F5 reload)', () => {
   it('persists error-only response as system message with Error: prefix', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       { gemini: createErrorService('gemini', 'stream_idle_stall: Gemini stopped responding') },
@@ -104,7 +104,7 @@ describe('route-serial error persistence (F5 reload)', () => {
     }
 
     // Should have one append: the system error message
-    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.catId === null);
+    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.agentId === null);
     assert.ok(errorAppend, 'should persist a system error message');
     assert.ok(
       errorAppend.content.startsWith('Error:'),
@@ -112,13 +112,13 @@ describe('route-serial error persistence (F5 reload)', () => {
     );
     assert.ok(errorAppend.content.includes('stream_idle_stall'), 'system error should contain the original error text');
 
-    // No cat message with [错误] prefix should exist
-    const catAppend = appendCalls.find((m) => m.catId === 'gemini');
-    assert.equal(catAppend, undefined, 'error-only should NOT persist as cat message');
+    // No agent message with [错误] prefix should exist
+    const catAppend = appendCalls.find((m) => m.agentId === 'gemini');
+    assert.equal(catAppend, undefined, 'error-only should NOT persist as agent message');
   });
 
-  it('persists text+error as separate cat message + system error', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('persists text+error as separate agent message + system error', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -136,21 +136,21 @@ describe('route-serial error persistence (F5 reload)', () => {
       yielded.push(msg);
     }
 
-    // Cat message should have the text content WITHOUT [错误] contamination
-    const catAppend = appendCalls.find((m) => m.catId === 'gemini');
-    assert.ok(catAppend, 'should persist cat text message');
-    assert.ok(!catAppend.content.includes('[错误]'), 'cat message should NOT contain [错误] prefix');
-    assert.ok(catAppend.content.includes('partial response'), 'cat message should contain the actual response text');
+    // Agent message should have the text content WITHOUT [错误] contamination
+    const catAppend = appendCalls.find((m) => m.agentId === 'gemini');
+    assert.ok(catAppend, 'should persist agent text message');
+    assert.ok(!catAppend.content.includes('[错误]'), 'agent message should NOT contain [错误] prefix');
+    assert.ok(catAppend.content.includes('partial response'), 'agent message should contain the actual response text');
 
     // System error message should also be persisted
-    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.catId === null);
+    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.agentId === null);
     assert.ok(errorAppend, 'should persist a separate system error message');
     assert.ok(errorAppend.content.startsWith('Error:'), 'system error should start with Error: prefix');
     assert.ok(errorAppend.content.includes('model_capacity'), 'system error should contain the error code');
   });
 
   it('streams error event to frontend regardless of persistence', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps({ gemini: createErrorService('gemini', 'init_failure: CLI crashed') }, appendCalls);
 
@@ -168,7 +168,7 @@ describe('route-serial error persistence (F5 reload)', () => {
   // F212 Phase B (云端 codex P2-8 2026-05-27): error message's metadata.cliDiagnostics must be
   // carried through to messageStore.append so F5 / cold hydration can re-render the folded panel.
   it('P2-8: persists metadata.cliDiagnostics on error system message for F5 hydration', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const cliDiagnostics = {
       reasonCode: 'auth_failed',
@@ -186,7 +186,7 @@ describe('route-serial error persistence (F5 reload)', () => {
       void _;
     }
 
-    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.catId === null);
+    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.agentId === null);
     assert.ok(errorAppend, 'should persist a system error message');
     assert.ok(errorAppend.metadata, 'append must include metadata for hydration');
     assert.deepEqual(
@@ -199,7 +199,7 @@ describe('route-serial error persistence (F5 reload)', () => {
   // F212 Phase B (云端 codex P2-8): regression — error without cliDiagnostics must NOT
   // introduce a phantom metadata field (keeps persisted rows minimal when no diagnostics).
   it('P2-8: error without cliDiagnostics does not add metadata to persisted row', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps({ gemini: createErrorService('gemini', 'plain error, no diag') }, appendCalls);
 
@@ -207,7 +207,7 @@ describe('route-serial error persistence (F5 reload)', () => {
       void _;
     }
 
-    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.catId === null);
+    const errorAppend = appendCalls.find((m) => m.userId === 'system' && m.agentId === null);
     assert.ok(errorAppend, 'should persist a system error message');
     assert.equal(errorAppend.metadata, undefined, 'metadata must be absent when no cliDiagnostics');
   });

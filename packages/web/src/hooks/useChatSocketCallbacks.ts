@@ -1,4 +1,4 @@
-import type { GameView } from '@cat-cafe/shared';
+import type { GameView } from '@agent-studio/shared';
 import { useMemo } from 'react';
 import type { SocketCallbacks } from '@/hooks/useSocket';
 import { type Thread, useChatStore } from '@/stores/chatStore';
@@ -39,7 +39,7 @@ export function useChatSocketCallbacks({
     setLoading,
     setHasActiveInvocation,
     setIntentMode,
-    setTargetCats,
+    setTargetAgents,
     removeThreadMessage,
     requestStreamCatchUp,
   } = useChatStore();
@@ -69,14 +69,14 @@ export function useChatSocketCallbacks({
         setLoading(true);
         setHasActiveInvocation(true);
         setIntentMode(data.mode as 'ideate' | 'execute');
-        setTargetCats((data as { targetCats?: string[] }).targetCats ?? []);
+        setTargetAgents((data as { targetAgents?: string[] }).targetAgents ?? []);
       },
       onSpawnStarted: (data) => {
         // F118 D2: Earliest signal — fires before intent_mode.
-        // Per-cat setCatStatus('spawning') is handled by the socket layer.
+        // Per-agent setAgentStatus('spawning') is handled by the socket layer.
         setLoading(true);
         setHasActiveInvocation(true);
-        setTargetCats(data.targetCats ?? []);
+        setTargetAgents(data.targetAgents ?? []);
       },
       onTaskCreated: (task) => {
         const t = task as Record<string, unknown>;
@@ -130,7 +130,7 @@ export function useChatSocketCallbacks({
       setLoading,
       setHasActiveInvocation,
       setIntentMode,
-      setTargetCats,
+      setTargetAgents,
       addTask,
       updateTask,
       removeThreadMessage,

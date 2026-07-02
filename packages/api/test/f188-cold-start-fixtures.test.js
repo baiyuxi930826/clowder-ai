@@ -6,7 +6,7 @@
  * 3 scenarios + baton event definition + N≥10 sample size guard.
  *
  * Actual eval run is a manual post-merge operation (instrumented dogfood
- * or mock cats). This test only validates the gold-set IS defined and
+ * or mock agents). This test only validates the gold-set IS defined and
  * structured correctly so eval runner can consume it.
  */
 
@@ -60,7 +60,7 @@ describe('F188 Phase F — cold-start eval fixtures (AC-F8)', () => {
     content = readFileSync(join(ROOT, FIXTURE_PATH), 'utf-8');
     assert.ok(content.includes('Baton 事件定义') || content.includes('Baton event'));
     assert.ok(content.includes('worklist registry'));
-    assert.ok(content.includes('hold_ball') || content.includes('cat_cafe_hold_ball'));
+    assert.ok(content.includes('hold_ball') || content.includes('agent_studio_hold_ball'));
     assert.ok(content.includes('git commit') || content.includes('PR action'));
   });
 

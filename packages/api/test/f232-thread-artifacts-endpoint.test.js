@@ -25,7 +25,7 @@ describe('GET /api/threads/:threadId/artifacts (F232)', () => {
     return a;
   }
 
-  const AUTH = { 'x-cat-cafe-user': 'alice' };
+  const AUTH = { 'x-agent-studio-user': 'alice' };
 
   it('401 when no identity', async () => {
     app = await makeApp();
@@ -51,7 +51,7 @@ describe('GET /api/threads/:threadId/artifacts (F232)', () => {
       messages: [
         {
           id: 'm1',
-          catId: 'opus-48',
+          agentId: 'opus-48',
           timestamp: 100,
           extra: { rich: { blocks: [{ kind: 'file', v: 1, id: 'b1', url: '/uploads/r.pdf', fileName: 'r.pdf' }] } },
         },
@@ -61,12 +61,12 @@ describe('GET /api/threads/:threadId/artifacts (F232)', () => {
           kind: 'pr_tracking',
           subjectKey: 'pr:o/r#9',
           title: 'fix',
-          ownerCatId: 'opus-47',
+          ownerAgentId: 'opus-47',
           status: 'open',
           updatedAt: 200,
           userId: 'alice',
         },
-        { kind: 'work', subjectKey: 'w', title: 'work', ownerCatId: 'c', status: 'open', updatedAt: 999 }, // filtered (not pr_tracking)
+        { kind: 'work', subjectKey: 'w', title: 'work', ownerAgentId: 'c', status: 'open', updatedAt: 999 }, // filtered (not pr_tracking)
       ],
       memory: {
         recentArtifacts: [
@@ -97,7 +97,7 @@ describe('GET /api/threads/:threadId/artifacts (F232)', () => {
           kind: 'pr_tracking',
           subjectKey: 'pr:o/r#1',
           title: 'alice-pr',
-          ownerCatId: 'c',
+          ownerAgentId: 'c',
           status: 'open',
           updatedAt: 100,
           userId: 'alice',
@@ -106,7 +106,7 @@ describe('GET /api/threads/:threadId/artifacts (F232)', () => {
           kind: 'pr_tracking',
           subjectKey: 'pr:o/r#2',
           title: 'bob-pr',
-          ownerCatId: 'c',
+          ownerAgentId: 'c',
           status: 'open',
           updatedAt: 200,
           userId: 'bob',
@@ -125,13 +125,13 @@ describe('GET /api/threads/:threadId/artifacts (F232)', () => {
   });
 
   it('P1 (砚砚): aggregates artifacts beyond the default 50-message window (no truncation)', async () => {
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
     const messageStore = new MessageStore();
     const base = Date.now();
     // earliest message carries the file artifact, then push 59 newer plain messages past the default-50 window
     messageStore.append({
       userId: 'alice',
-      catId: 'opus-48',
+      agentId: 'opus-48',
       content: '',
       mentions: [],
       timestamp: base,
@@ -143,7 +143,7 @@ describe('GET /api/threads/:threadId/artifacts (F232)', () => {
     for (let i = 1; i <= 59; i++) {
       messageStore.append({
         userId: 'alice',
-        catId: 'opus-48',
+        agentId: 'opus-48',
         content: `m${i}`,
         mentions: [],
         timestamp: base + i,

@@ -4,8 +4,8 @@ import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
 import { ChatVoiceFeatureControls } from './ChatVoiceFeatureControls';
 import { ExportButton } from './ExportButton';
-import { CatCafeLogo } from './icons/CatCafeLogo';
-import { ThreadCatPill } from './ThreadCatPill';
+import { AgentStudioLogo } from './icons/AgentStudioLogo';
+import { ThreadAgentPill } from './ThreadAgentPill';
 
 interface ChatContainerHeaderProps {
   sidebarOpen: boolean;
@@ -17,8 +17,8 @@ interface ChatContainerHeaderProps {
   onOpenMobileStatus: () => void;
   statusPanelOpen: boolean;
   onToggleStatusPanel: () => void;
-  /** F092: Default cat for voice companion */
-  defaultCatId: string;
+  /** F092: Default agent for voice companion */
+  defaultAgentId: string;
 }
 
 export function ChatContainerHeader({
@@ -34,7 +34,7 @@ export function ChatContainerHeader({
   onOpenMobileStatus,
   statusPanelOpen,
   onToggleStatusPanel,
-  defaultCatId,
+  defaultAgentId,
 }: ChatContainerHeaderProps) {
   return (
     <header className="safe-area-top">
@@ -45,7 +45,7 @@ export function ChatContainerHeader({
           title={sidebarOpen ? '收起侧栏' : '展开侧栏'}
           aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         >
-          <svg className="w-5 h-5 text-cafe-secondary" viewBox="0 0 20 20" fill="currentColor">
+          <svg className="w-5 h-5 text-studio-secondary" viewBox="0 0 20 20" fill="currentColor">
             <path
               fillRule="evenodd"
               d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
@@ -53,21 +53,21 @@ export function ChatContainerHeader({
             />
           </svg>
         </button>
-        <CatCafeLogo className="h-16 w-auto -my-3" />
+        <AgentStudioLogo className="h-10 w-10" />
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-cafe-black">Clowder AI</h1>
+          <h1 className="text-lg font-bold text-studio-black">Baiyuxi Agent Studio</h1>
           <div className="flex items-center gap-2 min-w-0">
             <ThreadIndicator threadId={threadId} />
             {/* F198 Phase C AC-C5: Daemon active indicator */}
             <DaemonActiveIndicator threadId={threadId} />
-            {/* F154 Phase B: Preferred cat pill — desktop only (KD-10) */}
+            {/* F154 Phase B: Preferred agent pill — desktop only (KD-10) */}
             <div className="hidden lg:block flex-shrink-0">
-              <ThreadCatPill threadId={threadId} />
+              <ThreadAgentPill threadId={threadId} />
             </div>
           </div>
         </div>
         <ExportButton threadId={threadId} />
-        <ChatVoiceFeatureControls threadId={threadId} defaultCatId={defaultCatId} />
+        <ChatVoiceFeatureControls threadId={threadId} defaultAgentId={defaultAgentId} />
         {authPendingCount > 0 && (
           <span
             className="inline-flex items-center justify-center h-5 min-w-[20px] px-1 rounded-full bg-conn-amber-bg text-conn-amber-text text-micro font-bold animate-pulse-subtle"
@@ -83,7 +83,7 @@ export function ChatContainerHeader({
           title="打开状态面板"
           aria-label="打开状态面板"
         >
-          <svg className="w-5 h-5 text-cafe-secondary" viewBox="0 0 20 20" fill="currentColor">
+          <svg className="w-5 h-5 text-studio-secondary" viewBox="0 0 20 20" fill="currentColor">
             <path
               fillRule="evenodd"
               d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
@@ -177,13 +177,13 @@ export function ThreadIndicator({ threadId }: { threadId: string }) {
   }, []);
 
   if (threadId === 'default') {
-    return <p className="text-xs text-cafe-secondary">大厅 · Your AI team collaboration space</p>;
+    return <p className="text-xs text-studio-secondary">大厅 · 个人开发团队工作台</p>;
   }
 
   // 'default' is a sentinel for threads without a real projectPath — match exact value, not basename
   const rawBasename = rawPath === 'default' ? '' : (rawPath.split(/[/\\]/).pop() ?? '');
   // Map known internal repo basenames to brand name; preserve real project paths for multi-workspace
-  const INTERNAL_BASENAMES = ['cat-cafe', 'cat-cafe-runtime', 'clowder-ai'];
+  const INTERNAL_BASENAMES = ['agent-studio', 'agent-studio-runtime', 'clowder-ai'];
   const brandName = process.env.NEXT_PUBLIC_BRAND_NAME ?? '';
   const projectName = INTERNAL_BASENAMES.includes(rawBasename) && brandName ? brandName : rawBasename;
   const displayName = tailTruncate(projectName);
@@ -211,13 +211,13 @@ export function ThreadIndicator({ threadId }: { threadId: string }) {
   };
 
   return (
-    <div className="flex min-w-0 items-baseline text-xs text-cafe-secondary">
-      <span className="truncate min-w-0 font-medium text-cafe-secondary" title={title}>
+    <div className="flex min-w-0 items-baseline text-xs text-studio-secondary">
+      <span className="truncate min-w-0 font-medium text-studio-secondary" title={title}>
         {title}
       </span>
       {projectName && (
         <span
-          className="flex-shrink-0 max-w-[40%] sm:max-w-[200px] overflow-hidden whitespace-nowrap text-cafe-muted cursor-pointer hover:text-cafe-secondary transition-colors"
+          className="flex-shrink-0 max-w-[40%] sm:max-w-[200px] overflow-hidden whitespace-nowrap text-studio-muted cursor-pointer hover:text-studio-secondary transition-colors"
           title={copied ? '已复制!' : `点击复制: ${copyPath}`}
           aria-label={copied ? '已复制项目路径' : `点击复制项目路径: ${copyPath}`}
           onClick={handleCopyPath}
@@ -254,7 +254,7 @@ function PanelToggle({
       type="button"
       onClick={onToggleStatusPanel}
       className={`p-1 rounded-lg transition-colors ml-1 hidden lg:block ${
-        statusPanelOpen ? 'text-cafe-accent' : 'text-cafe-secondary hover:text-cafe-accent'
+        statusPanelOpen ? 'text-studio-accent' : 'text-studio-secondary hover:text-studio-accent'
       }`}
       aria-label={statusPanelOpen ? '收起面板' : '打开面板'}
       title={statusPanelOpen ? '收起面板' : '打开面板'}

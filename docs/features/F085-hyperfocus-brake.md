@@ -9,7 +9,7 @@ completed: 2026-03-11
 reflection: project-reflections/2026-03-09-f085-hyperfocus-brake-capsule.md
 ---
 
-# F085 Hyperfocus Brake — 猫猫健康小刹车
+# F085 Hyperfocus Brake — 智能体健康小刹车
 
 > **Status**: done | **Completed**: 2026-03-11 | **Owner**: Ragdoll
 
@@ -18,7 +18,7 @@ reflection: project-reflections/2026-03-09-f085-hyperfocus-brake-capsule.md
 operator有 ADHD + ASD，hyperfocus 特质让他能进入超级深度的心流状态，但**没有自动刹车**。他不会像普通人一样"累了就不想干了"——会一直干到身体物理罢工。
 
 普通闹钟对 hyperfocus 状态无效（会被冷酷无情按掉）。需要：
-1. **情感羁绊** — 三只猫猫撒娇，不是机械提醒
+1. **情感羁绊** — 三只智能体撒娇，不是机械提醒
 2. **上下文感知** — 知道operator在干嘛，提到具体内容
 3. **互动门槛** — 不能一键 dismiss，要强制互动
 
@@ -41,7 +41,7 @@ operator有 ADHD + ASD，hyperfocus 特质让他能进入超级深度的心流�
 | **2 - 增强** | 富文本 card + 触发次数升级语气 | 更丰富的视觉 ✅ |
 | **3 - 声控** | F066 声线集成 + 语音撒娇 | 三猫语音轮流撒娇 ✅ |
 | **4 - 平台化** | 从 agent hook 迁移到后端 API + 前端 UI | 三猫全覆盖、无 agent 依赖 ✅ |
-| **5 - UX 增强** | Hub 开关 + TTS 自动播放 + 猫猫图片 | 完整感官体验 |
+| **5 - UX 增强** | Hub 开关 + TTS 自动播放 + 智能体图片 | 完整感官体验 |
 
 ## Acceptance Criteria
 
@@ -82,7 +82,7 @@ operator有 ADHD + ASD，hyperfocus 特质让他能进入超级深度的心流�
 
 - [x] **AC21**: 后端 API 活跃时长追踪 — 每次 API 请求更新 `lastActivityTs`，5min 间隔检测
 - [x] **AC22**: 后端触发判定 — 到阈值推 WebSocket event `brake:trigger` 给前端
-- [x] **AC23**: 前端 UI 通知 — 订阅 brake event，弹猫猫提醒卡片（含头像 + 撒娇文案）
+- [x] **AC23**: 前端 UI 通知 — 订阅 brake event，弹智能体提醒卡片（含头像 + 撒娇文案）
 - [x] **AC24**: 前端 check-in 交互 — 三选一（休息/收尾/继续）直接在前端完成
 - ~~AC25~~: 前端 TTS 播放 → 裁出为 TD108（依赖 F066 前端播放基建，非核心体验，不阻塞 F085 close）
 - [x] **AC26**: 三猫全覆盖 — 无论operator在跟哪只猫聊天，都能触发提醒
@@ -90,11 +90,11 @@ operator有 ADHD + ASD，hyperfocus 特质让他能进入超级深度的心流�
 
 ### Phase 5 (Brake UX 增强)
 
-**Gap**: Phase 4 把提醒迁到了前端，但 UX 仍是朴素的：没有语音（之前裁出的 TD108）、没有猫猫图片、没有开关。operator想要：(1) Hub 里能开关 brake，(2) 弹窗时猫猫语音自动播放，(3) 弹窗里有猫猫图片增加情感。
+**Gap**: Phase 4 把提醒迁到了前端，但 UX 仍是朴素的：没有语音（之前裁出的 TD108）、没有智能体图片、没有开关。operator想要：(1) Hub 里能开关 brake，(2) 弹窗时智能体语音自动播放，(3) 弹窗里有智能体图片增加情感。
 
 - [x] **AC28**: Hub 开关 — Hub Settings 新增 Brake 面板，含 enable/disable toggle + 阈值调节（默认 90min）
 - [x] **AC29**: 前端 TTS 自动播放 — brake 弹窗弹出时，用 `useTts.synthesize()` 自动播放当前猫的撒娇语音（回收 TD108）
-- [x] **AC30**: 猫猫图片增强 — brake 弹窗内三猫头像从 36px 放大 + 增加猫猫表情/动作图片（撒娇、睡觉、叉腰），提升情感冲击力
+- [x] **AC30**: 智能体图片增强 — brake 弹窗内三猫头像从 36px 放大 + 增加智能体表情/动作图片（撒娇、睡觉、叉腰），提升情感冲击力
 - ~~AC31~~: 配置持久化 → 裁出为 TD110（当前 in-memory Map 满足浏览器刷新场景，真持久化需 Redis/DB，不阻塞 F085 close）
 
 ## Key Decisions
@@ -109,7 +109,7 @@ operator有 ADHD + ASD，hyperfocus 特质让他能进入超级深度的心流�
 | 声线顺序 | Ragdoll → Maine Coon → Siamese | 按家族顺序 |
 | Phase 4 平台化 | hook → API + 前端 | Phase 1-3 只覆盖 Claude，Maine CoonSiamese无保护 |
 | Phase 5 TTS | 复用 `useTts` + `AudioBlock` | F066 前端播放基建已就绪，TD108 可直接回收 |
-| Phase 5 图片 | 放大头像 + 新增表情动作图 | operator明确要求"猫猫发图片" |
+| Phase 5 图片 | 放大头像 + 新增表情动作图 | operator明确要求"智能体发图片" |
 
 ## Dependencies
 
@@ -149,7 +149,7 @@ Phase 1 需求点追踪：
 
 ## 分工
 
-| 猫猫 | 任务 | 状态 |
+| 智能体 | 任务 | 状态 |
 |------|------|------|
 | **Opus 4.5** | skill 骨架 + hook 触发逻辑 + renderer 抽象 | 初版完成，Opus 4.6 接力修复 ✅ |
 | **Codex** | hook 安全审查 + emergency bypass 逻辑 + 上下文白名单 | R1-R4 review 完成 ✅ |

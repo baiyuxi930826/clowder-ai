@@ -78,26 +78,26 @@ async function probePublicEndpoint(path: string): Promise<ConnectionLevel> {
 }
 
 /**
- * Upstream probe: if roster is fetchable and at least one cat is routable, treat as online.
+ * Upstream probe: if roster is fetchable and at least one agent is routable, treat as online.
  * We use this as a low-cost proxy signal for "model side reachable enough to serve".
  */
-async function probeCatsAvailability(): Promise<ConnectionLevel> {
+async function probeAgentsAvailability(): Promise<ConnectionLevel> {
   try {
-    const res = await apiFetch('/api/cats');
+    const res = await apiFetch('/api/agents');
     if (!res.ok) return 'degraded';
-    const data = (await res.json().catch(() => null)) as { cats?: Array<{ roster?: { available?: boolean } }> } | null;
-    const cats = Array.isArray(data?.cats) ? data.cats : [];
-    if (cats.length === 0) return 'degraded';
-    const hasRoutableCat = cats.some((cat) => cat?.roster?.available !== false);
-    return hasRoutableCat ? 'online' : 'degraded';
+    const data = (await res.json().catch(() => null)) as { agents?: Array<{ roster?: { available?: boolean } }> } | null;
+    const agents = Array.isArray(data?.agents) ? data.agents : [];
+    if (agents.length === 0) return 'degraded';
+    const hasRoutableAgent = agents.some((agent) => agent?.roster?.available !== false);
+    return hasRoutableAgent ? 'online' : 'degraded';
   } catch {
     return 'offline';
   }
 }
 
-function mergeUpstreamSignal(ready: ConnectionLevel, cats: ConnectionLevel): ConnectionLevel {
-  if (ready === 'offline' || cats === 'offline') return 'offline';
-  if (ready === 'degraded' || cats === 'degraded') return 'degraded';
+function mergeUpstreamSignal(ready: ConnectionLevel, agents: ConnectionLevel): ConnectionLevel {
+  if (ready === 'offline' || agents === 'offline') return 'offline';
+  if (ready === 'degraded' || agents === 'degraded') return 'degraded';
   return 'online';
 }
 
@@ -143,7 +143,7 @@ export function useConnectionStatus(socketConnected?: boolean | null): Connectio
     const [apiLevel, readyLevel, catsLevel] = await Promise.all([
       probePublicEndpoint('/api/health'),
       probePublicEndpoint('/api/ready'),
-      probeCatsAvailability(),
+      probeAgentsAvailability(),
     ]);
     if (!mountedRef.current) return;
 

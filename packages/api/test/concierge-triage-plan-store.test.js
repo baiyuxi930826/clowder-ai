@@ -28,7 +28,7 @@ function makePlan(overrides = {}) {
     target: {
       threadId: 'thread-abc',
       threadTitle: '砚砚的 thread',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
     },
     status: 'proposed',
     createdAt: now,

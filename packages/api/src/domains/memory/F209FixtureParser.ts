@@ -4,7 +4,7 @@
  * Each fixture file has YAML frontmatter (phase, feature_ids) and
  * markdown sections `## Fixture N: Name` containing a table of fields.
  *
- * [宪宪/Opus-46🐾]
+ * [宪宪/Opus-46◆]
  */
 
 import { readFileSync } from 'node:fs';

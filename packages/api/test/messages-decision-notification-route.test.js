@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import Fastify from 'fastify';
 import webpush from 'web-push';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
-const { InvocationRegistry } = await import('../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
-const { initPushNotificationService } = await import('../dist/domains/cats/services/push/PushNotificationService.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
+const { InvocationRegistry } = await import('../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { initPushNotificationService } = await import('../dist/domains/agents/services/push/PushNotificationService.js');
 
 function buildDeps() {
   const invocationQueue = new InvocationQueue();
@@ -23,21 +23,21 @@ function buildDeps() {
     },
     router: {
       resolveTargetsAndIntent: mock.fn(async () => ({
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: { intent: 'execute' },
       })),
       routeExecution: mock.fn(async function* () {
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: '请你拍板是否合入',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
       ackCollectedCursors: mock.fn(async () => {}),
       route: mock.fn(async function* () {
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       }),
     },
     invocationTracker: {
@@ -48,7 +48,7 @@ function buildDeps() {
       complete: mock.fn(),
       completeAll: mock.fn(),
       has: mock.fn(() => false),
-      cancel: mock.fn(() => ({ cancelled: true, catIds: ['opus'] })),
+      cancel: mock.fn(() => ({ cancelled: true, agentIds: ['opus'] })),
       isDeleting: mock.fn(() => false),
     },
     invocationRecordStore: {
@@ -104,11 +104,11 @@ describe('POST /api/messages decision notification route policy', () => {
     if (app) await app.close();
   });
 
-  it('marks push as decision-required when cat reply asks for decision', async () => {
+  it('marks push as decision-required when agent reply asks for decision', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '继续', threadId: 'thread-1' },
     });
 
@@ -117,7 +117,7 @@ describe('POST /api/messages decision notification route policy', () => {
 
     assert.equal(notifyUserMock.mock.calls.length, 1);
     const payload = notifyUserMock.mock.calls[0].arguments[1];
-    assert.ok(payload.tag.startsWith('cat-decision-'), `expected decision tag, got ${payload.tag}`);
+    assert.ok(payload.tag.startsWith('agent-decision-'), `expected decision tag, got ${payload.tag}`);
     assert.equal(payload.data?.requiresDecision, true);
     assert.match(payload.body, /请你拍板|合入/);
   });
@@ -126,18 +126,18 @@ describe('POST /api/messages decision notification route policy', () => {
     deps.router.routeExecution.mock.mockImplementation(async function* () {
       yield {
         type: 'tool_use',
-        catId: 'opus',
+        agentId: 'opus',
         toolName: 'read_file',
         toolInput: { path: 'README.md' },
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     });
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'user-1', 'content-type': 'application/json' },
+      headers: { 'x-agent-studio-user': 'user-1', 'content-type': 'application/json' },
       payload: { content: '请你决定这个 PR 是否合入', threadId: 'thread-1' },
     });
 
@@ -147,7 +147,7 @@ describe('POST /api/messages decision notification route policy', () => {
     assert.equal(notifyUserMock.mock.calls.length, 1);
     const payload = notifyUserMock.mock.calls[0].arguments[1];
     assert.ok(
-      payload.tag.startsWith('cat-reply-'),
+      payload.tag.startsWith('agent-reply-'),
       `expected reply tag when assistant has no text, got ${payload.tag}`,
     );
     assert.equal(payload.data?.requiresDecision, undefined);

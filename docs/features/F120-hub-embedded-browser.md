@@ -12,13 +12,13 @@ created: 2026-03-14
 
 ## Why
 
-operator截图展示了 Claude Code 的 embedded browser panel：猫猫跑 `pnpm dev` 后，旁边直接嵌一个浏览器看 `localhost:3847` 的完整应用，改代码 → HMR 热更新 → 浏览器实时刷新。
+operator截图展示了 Claude Code 的 embedded browser panel：智能体跑 `pnpm dev` 后，旁边直接嵌一个浏览器看 `localhost:3847` 的完整应用，改代码 → HMR 热更新 → 浏览器实时刷新。
 
-Cat Café 目前的差距：
+Agent Studio 目前的差距：
 
 1. **F063 AC-5 只做了静态渲染**：单文件 HTML/JSX 通过 esbuild-wasm + iframe sandbox 渲染，不是运行中的应用
-2. **看前端效果要切浏览器**：猫猫在 worktree 写前端代码，operator想看效果必须切到 Chrome 打开 localhost——这和 F063 愿景（"不用打开 IDE 也能协作"）同源，但 scope 是全新的
-3. **F089 Terminal 已有**：猫猫可以在 Hub 里跑 `pnpm dev`，但跑起来后看不到效果，体验断裂
+2. **看前端效果要切浏览器**：智能体在 worktree 写前端代码，operator想看效果必须切到 Chrome 打开 localhost——这和 F063 愿景（"不用打开 IDE 也能协作"）同源，但 scope 是全新的
+3. **F089 Terminal 已有**：智能体可以在 Hub 里跑 `pnpm dev`，但跑起来后看不到效果，体验断裂
 
 operator experience（2026-03-14）：
 > "我想要的其实是这个能力"（指 Claude Code 截图中的 embedded browser）
@@ -45,19 +45,19 @@ operator experience（2026-03-14，Phase C 讨论）：
    - 响应式：panel 宽度变化时页面自适应（或可切换 viewport 尺寸模拟移动端）
 
 2. **端口自动发现**
-   - 猫猫在 F089 Terminal 里跑 `pnpm dev` / `npm start` / `vite` 等 → 检测到新的 listening port
+   - 智能体在 F089 Terminal 里跑 `pnpm dev` / `npm start` / `vite` 等 → 检测到新的 listening port
    - Hub 弹出提示："检测到 localhost:3847 启动，是否预览？"
    - 点击确认 → 自动打开 browser panel 并加载该地址
    - 多端口场景：前端 3001 + 后端 3000 → 列表选择
 
 3. **HMR/Live Reload 支持**
    - WebSocket 穿透：dev server 的 HMR WebSocket 连接必须正常工作
-   - 猫猫改代码 → dev server 热更新 → browser panel 内页面实时刷新
+   - 智能体改代码 → dev server 热更新 → browser panel 内页面实时刷新
    - 不需要手动刷新（但也提供手动刷新按钮兜底）
 
 4. **与 Workspace 联动**
    - browser panel 和 file explorer 可同时打开（三栏：聊天 | 文件 | 浏览器，或 tab 切换）
-   - 猫猫说"看看首页效果"→ 自动切到 browser panel
+   - 智能体说"看看首页效果"→ 自动切到 browser panel
 
 ### Phase B: 安全与隔离（P0 — 与 Phase A 并行）
 
@@ -119,7 +119,7 @@ operator experience（2026-03-14，Phase C 讨论）：
 
 ### Phase A（Embedded Browser Panel） ✅
 - [x] AC-A1: Hub 内可打开一个 browser panel，输入 `localhost:xxxx` 后显示运行中的页面
-- [x] AC-A2: 猫猫在 Terminal（F089）启动 dev server 后，Hub 自动检测端口并提示预览
+- [x] AC-A2: 智能体在 Terminal（F089）启动 dev server 后，Hub 自动检测端口并提示预览
 - [x] AC-A3: dev server HMR 热更新在 browser panel 内正常工作（改代码 → 页面自动刷新）
 - [x] AC-A4: browser panel 有 URL 栏、刷新、前进/后退基础导航控件
 - [x] AC-A5: browser panel 和 workspace file explorer 可同时可见或 tab 切换
@@ -127,7 +127,7 @@ operator experience（2026-03-14，Phase C 讨论）：
 ### Phase B（安全与隔离） ✅
 - [x] AC-B1: browser panel 只能访问 localhost，尝试访问外部 URL 被拦截
 - [x] AC-B2: iframe 内页面无法访问 Hub 的 Cookie/Storage/DOM
-- [x] AC-B3: 禁止访问 Cat Café 自身 API 端口（可配置排除列表）
+- [x] AC-B3: 禁止访问 Agent Studio 自身 API 端口（可配置排除列表）
 
 ### Phase C（增强体验） ✅
 - [x] AC-C1: 猫可通过 API 触发 `preview:auto-open`，前端自动打开 browser panel（无需用户点击 toast）

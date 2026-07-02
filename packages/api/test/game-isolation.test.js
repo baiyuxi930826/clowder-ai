@@ -7,8 +7,8 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GameEngine } from '../dist/domains/cats/services/game/GameEngine.js';
-import { GameViewBuilder } from '../dist/domains/cats/services/game/GameViewBuilder.js';
+import { GameEngine } from '../dist/domains/agents/services/game/GameEngine.js';
+import { GameViewBuilder } from '../dist/domains/agents/services/game/GameViewBuilder.js';
 
 function createRuntime(seats) {
   return {
@@ -41,10 +41,10 @@ function createRuntime(seats) {
       winConditions: [],
     },
     seats: seats ?? [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P2', actorType: 'human', actorId: 'alice', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'codex', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'witch', alive: true, properties: {} },
     ],
     currentPhase: 'night_wolf',
     round: 1,
@@ -264,10 +264,10 @@ describe('Information Isolation Red-Line Tests', () => {
 
   it('RED-LINE 9: dead players can only see public events (no night spy)', () => {
     const seats = [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: true, properties: {} },
       { seatId: 'P2', actorType: 'human', actorId: 'alice', role: 'villager', alive: false, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'codex', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'seer', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'witch', alive: true, properties: {} },
     ];
     const runtime = createRuntime(seats);
     const engine = new GameEngine(runtime);
@@ -296,10 +296,10 @@ describe('Information Isolation Red-Line Tests', () => {
 
   it('RED-LINE 10: dead WOLF must NOT see faction:wolf events (P1-3)', () => {
     const seats = [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
       { seatId: 'P2', actorType: 'human', actorId: 'alice', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'gemini', role: 'wolf', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'codex', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'gemini', role: 'wolf', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'codex', role: 'villager', alive: true, properties: {} },
     ];
     const runtime = createRuntime(seats);
     const engine = new GameEngine(runtime);

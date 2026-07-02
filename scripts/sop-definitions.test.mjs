@@ -22,9 +22,9 @@ const EXPECTED_PORTED_RULE_TEXTS = [
   '云端 review 同一 SHA 不重复触发',
   '本地 squash + push + gh pr close（PR 显示 closed 不是 merged）',
   '合入后擅自更新 runtime',
-  'feat close 前必须跨猫愿景守护',
+  'feat close 前必须跨智能体愿景守护',
   'PR merged + check:features 通过',
-  '没有 @ 其他猫做愿景守护就直接 close',
+  '没有 @ 其他智能体做愿景守护就直接 close',
 ];
 
 const EXPECTED_PREDICATE_TYPES = new Set([

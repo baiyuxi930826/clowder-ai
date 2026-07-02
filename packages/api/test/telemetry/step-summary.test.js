@@ -5,7 +5,7 @@
  *   live/restored, missing marker, dual-track tool counts, width derivation,
  *   and the descriptive-only contract (no normative fields synthesized).
  * - Source-level: counter wiring (instruments + dispatch-span + route-serial),
- *   recordAgentLoop wiring (span-helpers + invoke-single-cat), Claude parser
+ *   recordAgentLoop wiring (span-helpers + invoke-single-agent), Claude parser
  *   emits agent_loop on message_stop, AgentMessageType extension.
  */
 
@@ -21,16 +21,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // ── Source-level wiring (AC-I3, AC-I2, AC-I7) ──────────────────────
 
-test('F153 Phase I: instruments.ts registers cat_cafe.a2a.dispatch.count counter', () => {
+test('F153 Phase I: instruments.ts registers agent_studio.a2a.dispatch.count counter', () => {
   const src = readFileSync(resolve(__dirname, '../../src/infrastructure/telemetry/instruments.ts'), 'utf8');
   assert.ok(src.includes('a2aDispatchCount'), 'Should export a2aDispatchCount');
-  assert.ok(src.includes('cat_cafe.a2a.dispatch.count'), 'Should register cat_cafe.a2a.dispatch.count instrument name');
+  assert.ok(src.includes('agent_studio.a2a.dispatch.count'), 'Should register agent_studio.a2a.dispatch.count instrument name');
 });
 
-test('F153 Phase I: dispatch-span.ts increments counter and accepts optional sourceCatId', () => {
+test('F153 Phase I: dispatch-span.ts increments counter and accepts optional sourceAgentId', () => {
   const src = readFileSync(resolve(__dirname, '../../src/infrastructure/telemetry/dispatch-span.ts'), 'utf8');
   assert.ok(src.includes('a2aDispatchCount.add(1'), 'Should increment a2aDispatchCount');
-  assert.ok(src.includes('sourceCatId'), 'wrapWithDispatchSpan should accept optional sourceCatId');
+  assert.ok(src.includes('sourceAgentId'), 'wrapWithDispatchSpan should accept optional sourceAgentId');
   assert.ok(
     !src.includes('invocationId'),
     'dispatch-span counter must NOT carry invocationId (metric-allowlist.ts forbids high-cardinality)',
@@ -39,7 +39,7 @@ test('F153 Phase I: dispatch-span.ts increments counter and accepts optional sou
 
 test('F153 Phase I: route-serial.ts increments a2aDispatchCount on in-process dispatch', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-serial.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-serial.ts'),
     'utf8',
   );
   assert.ok(src.includes('a2aDispatchCount'), 'Should import a2aDispatchCount');
@@ -55,7 +55,7 @@ test('F153 Phase I: span-helpers.ts exports recordAgentLoop, sets agent_loop.cou
 
 test('F153 Phase I: Claude parser emits agent_loop AgentMessage at message_stop', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/providers/claude-ndjson-parser.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/providers/claude-ndjson-parser.ts'),
     'utf8',
   );
   assert.ok(src.includes("s.type === 'message_stop'"), 'Should detect message_stop event');
@@ -66,13 +66,13 @@ test('F153 Phase I: Claude parser emits agent_loop AgentMessage at message_stop'
 });
 
 test('F153 Phase I: AgentMessageType union extends with agent_loop', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/cats/services/types.ts'), 'utf8');
+  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/types.ts'), 'utf8');
   assert.ok(src.includes("'agent_loop'"), 'AgentMessageType should include agent_loop variant');
 });
 
-test('F153 Phase I: invoke-single-cat handles agent_loop telemetry-only (continue, no outputs)', () => {
+test('F153 Phase I: invoke-single-agent handles agent_loop telemetry-only (continue, no outputs)', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(src.includes('recordAgentLoop'), 'Should import recordAgentLoop');
@@ -142,7 +142,7 @@ test('AC-I1 (P1-2 regression): computeStepSummary aggregates correctly across > 
   // Synthesize a long trace: 1 route + many invocations with agent_loop.count, plus tool spans.
   const spans = [
     span({
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       spanId: 'r',
       durationMs: 50000,
       attributes: { 'route.total_tokens': 12345 },
@@ -152,7 +152,7 @@ test('AC-I1 (P1-2 regression): computeStepSummary aggregates correctly across > 
   for (let i = 0; i < 600; i++) {
     spans.push(
       span({
-        name: 'cat_cafe.invocation',
+        name: 'agent_studio.invocation',
         spanId: `i${i}`,
         parentSpanId: 'r',
         attributes: { 'agent_loop.count': 1, 'tool.basic_call_count': 0 },
@@ -183,7 +183,7 @@ function span(overrides) {
     traceId: 't',
     spanId: 's',
     parentSpanId: undefined,
-    name: 'cat_cafe.unknown',
+    name: 'agent_studio.unknown',
     kind: 0,
     startTimeMs: 0,
     endTimeMs: 100,
@@ -206,26 +206,26 @@ test('AC-I1+I6: computeStepSummary aggregates 6 metrics + Length × Width from l
   const summary = computeStepSummary(
     [
       span({
-        name: 'cat_cafe.route',
+        name: 'agent_studio.route',
         spanId: 'r',
         durationMs: 1234,
         attributes: { 'route.total_tokens': 5678 },
       }),
       span({
-        name: 'cat_cafe.invocation',
+        name: 'agent_studio.invocation',
         spanId: 'i1',
         parentSpanId: 'r',
         attributes: { 'agent_loop.count': 3, 'tool.basic_call_count': 2 },
       }),
       span({
-        name: 'cat_cafe.invocation',
+        name: 'agent_studio.invocation',
         spanId: 'i2',
         parentSpanId: 'r',
         attributes: { 'agent_loop.count': 4, 'tool.basic_call_count': 1 },
       }),
-      span({ name: 'cat_cafe.tool_use Read', spanId: 't1', parentSpanId: 'i1' }),
-      span({ name: 'cat_cafe.tool_use Edit', spanId: 't2', parentSpanId: 'i1' }),
-      span({ name: 'cat_cafe.mention_dispatch', spanId: 'd1', parentSpanId: 'i1' }),
+      span({ name: 'agent_studio.tool_use Read', spanId: 't1', parentSpanId: 'i1' }),
+      span({ name: 'agent_studio.tool_use Edit', spanId: 't2', parentSpanId: 'i1' }),
+      span({ name: 'agent_studio.mention_dispatch', spanId: 'd1', parentSpanId: 'i1' }),
     ],
     'trace-x',
   );
@@ -246,8 +246,8 @@ test('AC-I4: restored-only trace returns null sub-counts (UI shows —, never 0)
 
   const summary = computeStepSummary(
     [
-      span({ name: 'cat_cafe.invocation.restored', durationMs: 500 }),
-      span({ name: 'cat_cafe.invocation.restored', durationMs: 700 }),
+      span({ name: 'agent_studio.invocation.restored', durationMs: 500 }),
+      span({ name: 'agent_studio.invocation.restored', durationMs: 700 }),
     ],
     'trace-restored',
   );
@@ -264,8 +264,8 @@ test('AC-I2/I7 non-degradation: live invocations without agent_loop.count attr �
 
   const summary = computeStepSummary(
     [
-      span({ name: 'cat_cafe.route', spanId: 'r', durationMs: 200 }),
-      span({ name: 'cat_cafe.invocation', spanId: 'i', parentSpanId: 'r', attributes: {} }),
+      span({ name: 'agent_studio.route', spanId: 'r', durationMs: 200 }),
+      span({ name: 'agent_studio.invocation', spanId: 'i', parentSpanId: 'r', attributes: {} }),
     ],
     'trace-no-marker',
   );
@@ -280,7 +280,7 @@ test('AC-I5: StepSummary never includes efficiency/quality/score fields (descrip
   const computeStepSummary = await importComputeStepSummary();
   if (!computeStepSummary) return;
 
-  const summary = computeStepSummary([span({ name: 'cat_cafe.route', durationMs: 1 })], 't');
+  const summary = computeStepSummary([span({ name: 'agent_studio.route', durationMs: 1 })], 't');
   const keys = Object.keys(summary).map((k) => k.toLowerCase());
   for (const forbidden of ['efficiency', 'quality', 'score', 'rating', 'grade', 'goodness']) {
     assert.ok(!keys.some((k) => k.includes(forbidden)), `StepSummary must not include ${forbidden} field`);
@@ -293,10 +293,10 @@ test('AC-I1: error_count counts only spans with ERROR status code', async () => 
 
   const summary = computeStepSummary(
     [
-      span({ name: 'cat_cafe.route', spanId: 'r', durationMs: 1 }),
-      span({ name: 'cat_cafe.invocation', spanId: 'i', parentSpanId: 'r', status: { code: 2 } }),
-      span({ name: 'cat_cafe.llm_call', spanId: 'l1', parentSpanId: 'i', status: { code: 2 } }),
-      span({ name: 'cat_cafe.llm_call', spanId: 'l2', parentSpanId: 'i', status: { code: 0 } }),
+      span({ name: 'agent_studio.route', spanId: 'r', durationMs: 1 }),
+      span({ name: 'agent_studio.invocation', spanId: 'i', parentSpanId: 'r', status: { code: 2 } }),
+      span({ name: 'agent_studio.llm_call', spanId: 'l1', parentSpanId: 'i', status: { code: 2 } }),
+      span({ name: 'agent_studio.llm_call', spanId: 'l2', parentSpanId: 'i', status: { code: 0 } }),
     ],
     't',
   );
@@ -320,7 +320,7 @@ test('Route scope: multi-route trace (real A2A shape) only counts spans within t
   // route2.parentSpanId = dispatch span (NOT route1) — mirrors actual OTel propagation.
   const spans = [
     span({
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       spanId: 'route1',
       startTimeMs: 0,
       endTimeMs: 5000,
@@ -328,15 +328,15 @@ test('Route scope: multi-route trace (real A2A shape) only counts spans within t
       attributes: { 'route.total_tokens': 1000 },
     }),
     span({
-      name: 'cat_cafe.invocation',
+      name: 'agent_studio.invocation',
       spanId: 'inv1',
       parentSpanId: 'route1',
       attributes: { 'agent_loop.count': 3, 'tool.basic_call_count': 1 },
     }),
-    span({ name: 'cat_cafe.tool_use Read', spanId: 't1', parentSpanId: 'inv1' }),
-    span({ name: 'cat_cafe.mention_dispatch', spanId: 'd1', parentSpanId: 'inv1' }),
+    span({ name: 'agent_studio.tool_use Read', spanId: 't1', parentSpanId: 'inv1' }),
+    span({ name: 'agent_studio.mention_dispatch', spanId: 'd1', parentSpanId: 'inv1' }),
     span({
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       spanId: 'route2',
       parentSpanId: 'd1',
       startTimeMs: 1000,
@@ -345,12 +345,12 @@ test('Route scope: multi-route trace (real A2A shape) only counts spans within t
       attributes: { 'route.total_tokens': 500 },
     }),
     span({
-      name: 'cat_cafe.invocation',
+      name: 'agent_studio.invocation',
       spanId: 'inv2',
       parentSpanId: 'route2',
       attributes: { 'agent_loop.count': 2, 'tool.basic_call_count': 0 },
     }),
-    span({ name: 'cat_cafe.tool_use Edit', spanId: 't2', parentSpanId: 'inv2' }),
+    span({ name: 'agent_studio.tool_use Edit', spanId: 't2', parentSpanId: 'inv2' }),
   ];
 
   // Scope to route1: includes everything (route2 is a descendant via dispatch)
@@ -385,7 +385,7 @@ test('Route scope: auto-detect picks root even when spans arrive newest-first', 
   // Simulate LocalTraceStore newest-first order: child route appears before root.
   const spans = [
     span({
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       spanId: 'child-route',
       parentSpanId: 'dispatch1',
       startTimeMs: 2000,
@@ -393,15 +393,15 @@ test('Route scope: auto-detect picks root even when spans arrive newest-first', 
       durationMs: 1000,
       attributes: { 'route.total_tokens': 200 },
     }),
-    span({ name: 'cat_cafe.mention_dispatch', spanId: 'dispatch1', parentSpanId: 'inv' }),
+    span({ name: 'agent_studio.mention_dispatch', spanId: 'dispatch1', parentSpanId: 'inv' }),
     span({
-      name: 'cat_cafe.invocation',
+      name: 'agent_studio.invocation',
       spanId: 'inv',
       parentSpanId: 'root-route',
       attributes: { 'agent_loop.count': 2 },
     }),
     span({
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       spanId: 'root-route',
       startTimeMs: 0,
       endTimeMs: 3000,
@@ -422,21 +422,21 @@ test('Mixed-provider: partial agent_loop.count coverage sets agent_loop_partial=
 
   const spans = [
     span({
-      name: 'cat_cafe.route',
+      name: 'agent_studio.route',
       spanId: 'r',
       durationMs: 4000,
       attributes: { 'route.total_tokens': 600 },
     }),
     // Claude invocation — has agent_loop.count
     span({
-      name: 'cat_cafe.invocation',
+      name: 'agent_studio.invocation',
       spanId: 'claude-inv',
       parentSpanId: 'r',
       attributes: { 'agent_loop.count': 5, 'tool.basic_call_count': 2 },
     }),
     // Gemini invocation — no agent_loop.count (provider does not emit marker)
     span({
-      name: 'cat_cafe.invocation',
+      name: 'agent_studio.invocation',
       spanId: 'gemini-inv',
       parentSpanId: 'r',
       attributes: { 'tool.basic_call_count': 3 },
@@ -459,15 +459,15 @@ test('Full coverage: agent_loop_partial is false when all invocations have the a
   if (!computeStepSummary) return;
 
   const spans = [
-    span({ name: 'cat_cafe.route', spanId: 'r', durationMs: 100 }),
+    span({ name: 'agent_studio.route', spanId: 'r', durationMs: 100 }),
     span({
-      name: 'cat_cafe.invocation',
+      name: 'agent_studio.invocation',
       spanId: 'i1',
       parentSpanId: 'r',
       attributes: { 'agent_loop.count': 3 },
     }),
     span({
-      name: 'cat_cafe.invocation',
+      name: 'agent_studio.invocation',
       spanId: 'i2',
       parentSpanId: 'r',
       attributes: { 'agent_loop.count': 2 },
@@ -493,8 +493,8 @@ test('F153 Phase I: HubTraceTree renders StepSummaryPanel with route scope', () 
     'Should pass the selected route span id into StepSummaryPanel, not only define the prop',
   );
   assert.ok(
-    src.includes("selectedSpanData?.name === 'cat_cafe.route'"),
-    'Only selected cat_cafe.route spans should scope the Step Summary panel',
+    src.includes("selectedSpanData?.name === 'agent_studio.route'"),
+    'Only selected agent_studio.route spans should scope the Step Summary panel',
   );
   assert.ok(src.includes('setLoading(true);'), 'Route/trace changes should reset loading before refetching');
   assert.ok(src.includes('setData(null);'), 'Route/trace changes should clear stale summary data before refetching');

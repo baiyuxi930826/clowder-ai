@@ -3,11 +3,11 @@
  * GET /api/export/thread/:threadId?format=md|txt - 导出对话记录
  */
 
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
-import { formatMessage } from '../domains/cats/services/context/ContextAssembler.js';
-import type { IMessageStore, StoredMessage } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore, Thread } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { formatMessage } from '../domains/agents/services/context/ContextAssembler.js';
+import type { IMessageStore, StoredMessage } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore, Thread } from '../domains/agents/services/stores/ports/ThreadStore.js';
 
 const pad = (n: number) => n.toString().padStart(2, '0');
 
@@ -55,7 +55,7 @@ export function formatThreadAsMarkdown(thread: Thread, messages: StoredMessage[]
   }
   if (thread.participants.length > 0) {
     const names = thread.participants.map((id) => {
-      const entry = catRegistry.tryGet(id);
+      const entry = agentRegistry.tryGet(id);
       return entry?.config.displayName ?? id;
     });
     lines.push(`- **参与者**: ${names.join(', ')}`);
@@ -66,7 +66,7 @@ export function formatThreadAsMarkdown(thread: Thread, messages: StoredMessage[]
   for (const msg of messages) {
     const line = formatMessage(msg, { formatTime: formatLocalTime });
     lines.push(line);
-    // Append metadata tag for cat messages
+    // Append metadata tag for agent messages
     if (msg.metadata) {
       const parts: string[] = [];
       if (msg.metadata.provider) parts.push(msg.metadata.provider);
@@ -99,7 +99,7 @@ export function formatThreadAsText(thread: Thread, messages: StoredMessage[]): s
   }
   if (thread.participants.length > 0) {
     const names = thread.participants.map((id) => {
-      const entry = catRegistry.tryGet(id);
+      const entry = agentRegistry.tryGet(id);
       return entry?.config.displayName ?? id;
     });
     lines.push(`参与者: ${names.join(', ')}`);

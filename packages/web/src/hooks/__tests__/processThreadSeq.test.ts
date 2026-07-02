@@ -18,7 +18,7 @@ import { processThreadSeq } from '../useAgentMessages';
 interface MockStore {
   lastSeqByThread: Record<string, number>;
   lastSeqEpochByThread: Record<string, string>;
-  pendingCatchUpTargetSeqByThread: Record<string, number>;
+  pendingAgentchUpTargetSeqByThread: Record<string, number>;
   setLastSeq: (threadId: string, seq: number) => void;
   setLastSeqEpoch: (threadId: string, epoch: string) => void;
   setPendingCatchUpTargetSeq: (threadId: string, seq: number) => void;
@@ -37,7 +37,7 @@ function makeStore(
 } {
   const lastSeqByThread = { ...initial };
   const lastSeqEpochByThread = { ...initialEpoch };
-  const pendingCatchUpTargetSeqByThread = { ...initialPending };
+  const pendingAgentchUpTargetSeqByThread = { ...initialPending };
   const setLastSeqMock = vi.fn((threadId: string, seq: number) => {
     lastSeqByThread[threadId] = seq;
   });
@@ -45,13 +45,13 @@ function makeStore(
     lastSeqEpochByThread[threadId] = epoch;
   });
   const setPendingCatchUpTargetSeqMock = vi.fn((threadId: string, seq: number) => {
-    pendingCatchUpTargetSeqByThread[threadId] = seq;
+    pendingAgentchUpTargetSeqByThread[threadId] = seq;
   });
   const catchupMock = vi.fn();
   return {
     lastSeqByThread,
     lastSeqEpochByThread,
-    pendingCatchUpTargetSeqByThread,
+    pendingAgentchUpTargetSeqByThread,
     setLastSeq: setLastSeqMock,
     setLastSeqEpoch: setLastSeqEpochMock,
     setPendingCatchUpTargetSeq: setPendingCatchUpTargetSeqMock,
@@ -352,7 +352,7 @@ describe('processThreadSeq (F183 Phase C — gap detection)', () => {
       store.lastSeqEpochByThread['thread-A'] = 'epoch-NEW';
       // pending was cleared by ack — simulate post-ack state
       store.lastSeqByThread['thread-A'] = 1; // ack advanced to pending target
-      // Pending CLEARED (not in pendingCatchUpTargetSeqByThread)
+      // Pending CLEARED (not in pendingAgentchUpTargetSeqByThread)
       const a2 = processThreadSeq({ threadId: 'thread-A', seq: 2, seqEpoch: 'epoch-NEW' }, store);
       const a3 = processThreadSeq({ threadId: 'thread-A', seq: 3, seqEpoch: 'epoch-NEW' }, store);
       expect(a2).toBe('advance');
@@ -365,7 +365,7 @@ describe('processThreadSeq (F183 Phase C — gap detection)', () => {
       // Setup: post-epoch-change state with pending=5
       store.lastSeqByThread['thread-A'] = 0;
       store.lastSeqEpochByThread['thread-A'] = 'epoch-NEW';
-      store.pendingCatchUpTargetSeqByThread['thread-A'] = 5;
+      store.pendingAgentchUpTargetSeqByThread['thread-A'] = 5;
 
       // New event seq=10 arrives: should refresh pending to 10
       const action = processThreadSeq({ threadId: 'thread-A', seq: 10, seqEpoch: 'epoch-NEW' }, store);
@@ -377,7 +377,7 @@ describe('processThreadSeq (F183 Phase C — gap detection)', () => {
       // Pending=10, new event seq=7 arrives (out-of-order or dup)
       store.lastSeqByThread['thread-A'] = 0;
       store.lastSeqEpochByThread['thread-A'] = 'epoch-NEW';
-      store.pendingCatchUpTargetSeqByThread['thread-A'] = 10;
+      store.pendingAgentchUpTargetSeqByThread['thread-A'] = 10;
 
       const action = processThreadSeq({ threadId: 'thread-A', seq: 7, seqEpoch: 'epoch-NEW' }, store);
       expect(action).toBe('gap');

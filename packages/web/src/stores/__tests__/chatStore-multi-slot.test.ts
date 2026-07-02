@@ -16,9 +16,9 @@ describe('chatStore multi-slot activeInvocations (F108)', () => {
       hasActiveInvocation: false,
       activeInvocations: {},
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -36,7 +36,7 @@ describe('chatStore multi-slot activeInvocations (F108)', () => {
     useChatStore.getState().addActiveInvocation('inv-1', 'opus', 'execute');
     expect(useChatStore.getState().hasActiveInvocation).toBe(true);
     expect(useChatStore.getState().activeInvocations).toEqual({
-      'inv-1': expect.objectContaining({ catId: 'opus', mode: 'execute' }),
+      'inv-1': expect.objectContaining({ agentId: 'opus', mode: 'execute' }),
     });
   });
 
@@ -77,14 +77,14 @@ describe('chatStore multi-slot activeInvocations (F108)', () => {
     useChatStore.getState().setCurrentThread('thread-a');
     expect(useChatStore.getState().hasActiveInvocation).toBe(true);
     expect(useChatStore.getState().activeInvocations).toEqual({
-      'inv-1': expect.objectContaining({ catId: 'opus', mode: 'execute' }),
+      'inv-1': expect.objectContaining({ agentId: 'opus', mode: 'execute' }),
     });
   });
 
-  it('#963: side-dispatch intent_mode must replace parent slot for same cat (no orphans)', () => {
+  it('#963: side-dispatch intent_mode must replace parent slot for same agent (no orphans)', () => {
     const store = useChatStore.getState();
 
-    // Step 1: Parent intent_mode registers all cats
+    // Step 1: Parent intent_mode registers all agents
     store.addActiveInvocation('inv-A', 'opus', 'execute');
     store.addActiveInvocation('inv-A-gemini', 'gemini', 'execute');
     store.addActiveInvocation('inv-A-gpt52', 'gpt52', 'execute');
@@ -94,7 +94,7 @@ describe('chatStore multi-slot activeInvocations (F108)', () => {
     // Preempt stale slot first (mirrors useSocket.ts registration-time fix).
     const cur = useChatStore.getState().activeInvocations;
     for (const [key, info] of Object.entries(cur)) {
-      if (info.catId === 'gemini' && key !== 'inv-B') {
+      if (info.agentId === 'gemini' && key !== 'inv-B') {
         useChatStore.getState().removeActiveInvocation(key);
       }
     }
@@ -112,7 +112,7 @@ describe('chatStore multi-slot activeInvocations (F108)', () => {
     useChatStore.getState().removeActiveInvocation('inv-B');
     const after = useChatStore.getState();
     expect(Object.keys(after.activeInvocations)).toHaveLength(2);
-    expect(Object.values(after.activeInvocations).some((i) => i.catId === 'gemini')).toBe(false);
+    expect(Object.values(after.activeInvocations).some((i) => i.agentId === 'gemini')).toBe(false);
   });
 
   it('setThreadHasActiveInvocation works for background threads with slot tracking', () => {
@@ -128,7 +128,7 @@ describe('chatStore multi-slot activeInvocations (F108)', () => {
     const bgState = useChatStore.getState().threadStates['thread-b'];
     expect(bgState?.hasActiveInvocation).toBe(true);
     expect(bgState?.activeInvocations).toEqual({
-      'inv-bg': expect.objectContaining({ catId: 'codex', mode: 'execute' }),
+      'inv-bg': expect.objectContaining({ agentId: 'codex', mode: 'execute' }),
     });
   });
 });

@@ -10,7 +10,7 @@ const sopDomain = {
   domainId: 'eval:sop',
   displayName: 'SOP Compliance Eval',
   systemThreadId: 'thread_eval_sop',
-  evalCat: { catId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
+  evalAgent: { agentId: 'opus47', handle: '@opus47', model: 'claude-opus-4-7' },
   frequency: 'weekly',
   sourceAdapter: 'sop-trace-eval',
   threadPolicy: {
@@ -21,7 +21,7 @@ const sopDomain = {
   legacyScheduledTaskIds: [],
   handoffTargetResolver: {
     featureId: 'F192',
-    ownerCatId: 'opus',
+    ownerAgentId: 'opus',
     threadLookup: 'feature-thread',
   },
   sla: { acknowledgeHours: 48, reevalWithinHours: 336 },
@@ -202,7 +202,7 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
   it('routes ownerAsk to resolved rule owner when resolver provided', () => {
     const resolver = (owner) => {
       if (owner.skill === 'request-review') {
-        return { featureId: 'F200', ownerCatId: 'gpt52' };
+        return { featureId: 'F200', ownerAgentId: 'gpt52' };
       }
       return undefined;
     };
@@ -216,7 +216,7 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
     });
 
     assert.equal(packet.ownerAsk.targetFeatureId, 'F200');
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'gpt52');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'gpt52');
   });
 
   it('falls back to domain-level when no resolver provided', () => {
@@ -229,7 +229,7 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
     });
 
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus');
   });
 
   it('falls back to domain-level when resolver returns undefined', () => {
@@ -243,16 +243,16 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
     });
 
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus');
   });
 
   it('resolves primary owner from worst-severity violation', () => {
     const resolver = (owner) => {
       if (owner.skill === 'request-review') {
-        return { featureId: 'F200', ownerCatId: 'gpt52' };
+        return { featureId: 'F200', ownerAgentId: 'gpt52' };
       }
       if (owner.skill === 'writing-plans') {
-        return { featureId: 'F201', ownerCatId: 'sonnet' };
+        return { featureId: 'F201', ownerAgentId: 'sonnet' };
       }
       return undefined;
     };
@@ -268,11 +268,11 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
 
     // blocker severity (request-review) is primary → routes to gpt52/F200
     assert.equal(packet.ownerAsk.targetFeatureId, 'F200');
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'gpt52');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'gpt52');
   });
 
   it('falls back to domain when violations lack owners', () => {
-    const resolver = () => ({ featureId: 'F999', ownerCatId: 'should-not-appear' });
+    const resolver = () => ({ featureId: 'F999', ownerAgentId: 'should-not-appear' });
     // violationResult (from top-level) has no owner field
     const packet = buildSopVerdictHandoff({
       domain: sopDomain,
@@ -283,7 +283,7 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
     });
 
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus');
   });
 
   // ---- sessionContext tier (tier 2) ----
@@ -294,11 +294,11 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
       sopDefinitionId: 'development',
       sessionId: 'session-ctx-basic',
       evalResults: [violationWithOwner, passResult],
-      sessionContext: { authorCatId: 'sonnet', featureId: 'F210' },
+      sessionContext: { authorAgentId: 'sonnet', featureId: 'F210' },
     });
 
     // Tier 2: session context routes to session author
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'sonnet');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'sonnet');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F210');
   });
 
@@ -308,18 +308,18 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
       sopDefinitionId: 'development',
       sessionId: 'session-ctx-no-fid',
       evalResults: [violationWithOwner, passResult],
-      sessionContext: { authorCatId: 'opus47' },
+      sessionContext: { authorAgentId: 'opus47' },
       // no featureId in sessionContext → domain's F192 used
     });
 
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus47');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus47');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
   });
 
   it('explicit resolver takes precedence over session context', () => {
     const resolver = (owner) => {
       if (owner.skill === 'request-review') {
-        return { featureId: 'F200', ownerCatId: 'gpt52' };
+        return { featureId: 'F200', ownerAgentId: 'gpt52' };
       }
       return undefined;
     };
@@ -330,11 +330,11 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
       sessionId: 'session-ctx-resolver-wins',
       evalResults: [violationWithOwner, passResult],
       resolveRuleHandoffTarget: resolver,
-      sessionContext: { authorCatId: 'sonnet', featureId: 'F210' },
+      sessionContext: { authorAgentId: 'sonnet', featureId: 'F210' },
     });
 
     // Tier 1 (resolver) wins over tier 2 (sessionContext)
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'gpt52');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'gpt52');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F200');
   });
 
@@ -345,11 +345,11 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
       sopDefinitionId: 'development',
       sessionId: 'session-ctx-no-owner',
       evalResults: [violationResult, passResult],
-      sessionContext: { authorCatId: 'sonnet', featureId: 'F210' },
+      sessionContext: { authorAgentId: 'sonnet', featureId: 'F210' },
     });
 
     // No primary owner → skip tier 2 → domain fallback
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
   });
 
@@ -363,11 +363,11 @@ describe('AC-E21: rule-owner handoff target resolution', () => {
       evalResults: [violationWithOwner, passResult],
       resolveRuleHandoffTarget: resolver,
       // resolver returns undefined → tier 2 should kick in
-      sessionContext: { authorCatId: 'opus47', featureId: 'F215' },
+      sessionContext: { authorAgentId: 'opus47', featureId: 'F215' },
     });
 
     // Tier 1 resolver returned undefined → tier 2 sessionContext wins
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus47');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus47');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F215');
   });
 });
@@ -519,7 +519,7 @@ describe('AC-E21: runSopEval production orchestrator', () => {
     shaContext: {},
   };
 
-  // Trace where different cats → no violation
+  // Trace where different agents → no violation
   const crossReviewTrace = {
     ...selfReviewTrace,
     sessionId: 'session-prod-002',
@@ -535,7 +535,7 @@ describe('AC-E21: runSopEval production orchestrator', () => {
 
     assert.equal(packet.verdict, 'fix');
     // AC-E21: ownerAsk routes to the session author, NOT domain infra maintainer
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus');
     // Without sessionContext featureId, falls back to domain's F192
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
     // requestedAction groups by owner skill
@@ -551,14 +551,14 @@ describe('AC-E21: runSopEval production orchestrator', () => {
 
     assert.equal(packet.verdict, 'keep_observe');
     // No violations → domain fallback (no sessionContext routing needed)
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
   });
 
   it('explicit resolver overrides trace-derived sessionContext', () => {
     const resolver = (owner) => {
       if (owner.skill === 'request-review') {
-        return { featureId: 'F300', ownerCatId: 'sonnet' };
+        return { featureId: 'F300', ownerAgentId: 'sonnet' };
       }
       return undefined;
     };
@@ -572,7 +572,7 @@ describe('AC-E21: runSopEval production orchestrator', () => {
 
     assert.equal(packet.verdict, 'fix');
     // Tier 1 (resolver) wins over tier 2 (trace-derived sessionContext)
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'sonnet');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'sonnet');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F300');
   });
 
@@ -591,7 +591,7 @@ describe('AC-E21: runSopEval production orchestrator', () => {
     });
 
     // Without author, sessionContext is not created → domain fallback
-    assert.equal(packet.ownerAsk.targetOwnerCatId, 'opus');
+    assert.equal(packet.ownerAsk.targetOwnerAgentId, 'opus');
     assert.equal(packet.ownerAsk.targetFeatureId, 'F192');
   });
 });

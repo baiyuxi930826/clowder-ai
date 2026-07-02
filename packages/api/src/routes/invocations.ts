@@ -8,19 +8,19 @@
  */
 
 import type { FastifyPluginAsync } from 'fastify';
-import { getDefaultCatId } from '../config/cat-config-loader.js';
+import { getDefaultAgentId } from '../config/agent-config-loader.js';
 import { createModuleLogger } from '../infrastructure/logger.js';
 
 const log = createModuleLogger('routes/invocations');
 
-import type { InvocationTracker } from '../domains/cats/services/agents/invocation/InvocationTracker.js';
-import type { QueueProcessor } from '../domains/cats/services/agents/invocation/QueueProcessor.js';
-import { stampVisibleTurn } from '../domains/cats/services/agents/invocation/visible-turn.js';
-import type { AgentRouter } from '../domains/cats/services/agents/routing/AgentRouter.js';
-import type { PersistenceContext } from '../domains/cats/services/agents/routing/route-helpers.js';
-import { parseIntent } from '../domains/cats/services/context/IntentParser.js';
-import type { IInvocationRecordStore } from '../domains/cats/services/stores/ports/InvocationRecordStore.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
+import type { InvocationTracker } from '../domains/agents/services/agents/invocation/InvocationTracker.js';
+import type { QueueProcessor } from '../domains/agents/services/agents/invocation/QueueProcessor.js';
+import { stampVisibleTurn } from '../domains/agents/services/agents/invocation/visible-turn.js';
+import type { AgentRouter } from '../domains/agents/services/agents/routing/AgentRouter.js';
+import type { PersistenceContext } from '../domains/agents/services/agents/routing/route-helpers.js';
+import { parseIntent } from '../domains/agents/services/context/IntentParser.js';
+import type { IInvocationRecordStore } from '../domains/agents/services/stores/ports/InvocationRecordStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { getDefaultUploadDir } from '../utils/upload-paths.js';
 
@@ -53,7 +53,7 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
       threadId: record.threadId,
       userId: record.userId,
       userMessageId: record.userMessageId,
-      targetCats: record.targetCats,
+      targetAgents: record.targetAgents,
       intent: record.intent,
       status: record.status,
       ...(record.error ? { error: record.error } : {}),
@@ -104,8 +104,8 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
       };
     }
 
-    // ④ Rebuild intent from stored content + targetCats
-    const intent = parseIntent(storedMessage.content, record.targetCats.length);
+    // ④ Rebuild intent from stored content + targetAgents
+    const intent = parseIntent(storedMessage.content, record.targetAgents.length);
 
     // ⑤ Delete guard check
     if (opts.invocationTracker.isDeleting(record.threadId)) {
@@ -117,9 +117,9 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
       };
     }
 
-    // ⑥ Start invocation tracking for ALL target cats (multi-cat F5 recovery)
-    const primaryCat = record.targetCats[0] ?? 'unknown';
-    const controller = opts.invocationTracker.startAll(record.threadId, record.targetCats, record.userId);
+    // ⑥ Start invocation tracking for ALL target agents (multi-agent F5 recovery)
+    const primaryAgent = record.targetAgents[0] ?? 'unknown';
+    const controller = opts.invocationTracker.startAll(record.threadId, record.targetAgents, record.userId);
     if (controller.signal.aborted) {
       await opts.invocationRecordStore.update(id, { status: 'canceled' });
       reply.status(409);
@@ -139,7 +139,7 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
       expectedStatus: snapshotStatus,
     });
     if (!claimed) {
-      opts.invocationTracker.completeAll(record.threadId, record.targetCats, controller);
+      opts.invocationTracker.completeAll(record.threadId, record.targetAgents, controller);
       reply.status(409);
       return {
         error: `Cannot retry invocation with status '${snapshotStatus}'`,
@@ -172,7 +172,7 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
         opts.socketManager.broadcastToRoom(`thread:${record.threadId}`, 'intent_mode', {
           threadId: record.threadId,
           mode: intent.intent,
-          targetCats: record.targetCats,
+          targetAgents: record.targetAgents,
         });
 
         // ADR-008 S3: collect cursor boundaries; ack only after succeeded
@@ -187,25 +187,25 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
           storedMessage.content,
           record.threadId,
           storedMessage.id,
-          record.targetCats,
+          record.targetAgents,
           intent,
           {
             ...(storedMessage.contentBlocks ? { contentBlocks: storedMessage.contentBlocks } : {}),
             uploadDir,
             signal: controller.signal,
             // F-parallel-cancel (cloud #7): the retry endpoint is a startAll caller too. After the
-            // batchController split, controller.signal is the INDEPENDENT batch gate — a single-cat
-            // cancel aborts only that cat's slot controller, not the batch gate. Pass signalForCat so
-            // the route observes the per-cat signal and a Stop on one cat of a retried multi-cat
+            // batchController split, controller.signal is the INDEPENDENT batch gate — a single-agent
+            // cancel aborts only that agent's slot controller, not the batch gate. Pass signalForAgent so
+            // the route observes the per-agent signal and a Stop on one agent of a retried multi-agent
             // invocation is honored immediately (not ignored until cancel-all). Mirrors messages.ts /
             // QueueProcessor.
-            signalForCat: (catId: string) => opts.invocationTracker.getController?.(record.threadId, catId)?.signal,
+            signalForAgent: (agentId: string) => opts.invocationTracker.getController?.(record.threadId, agentId)?.signal,
             ...(opts.queueProcessor
               ? {
                   queueHasQueuedMessages: (tid: string) =>
                     opts.queueProcessor?.hasQueuedNonAgentForThread(tid) ?? false,
-                  hasQueuedOrActiveAgentForCat: (tid: string, catId: string) =>
-                    opts.queueProcessor?.hasActiveOrQueuedAgentForCat(tid, catId) ?? false,
+                  hasQueuedOrActiveAgentForAgent: (tid: string, agentId: string) =>
+                    opts.queueProcessor?.hasActiveOrQueuedAgentForAgent(tid, agentId) ?? false,
                   deferA2AEnqueue: (e: any) => opts.queueProcessor?.enqueueRaw(e),
                 }
               : {}),
@@ -219,8 +219,8 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
           if (msg.type === 'done' && msg.errorCode) {
             governanceErrorCode = msg.errorCode;
           }
-          if ((msg.type === 'done' || msg.type === 'error') && msg.catId) {
-            opts.invocationTracker.completeSlot(record.threadId, msg.catId, controller);
+          if ((msg.type === 'done' || msg.type === 'error') && msg.agentId) {
+            opts.invocationTracker.completeSlot(record.threadId, msg.agentId, controller);
           }
           // F194 Phase Z9 (砚砚 R1 P1-2): use stampVisibleTurn helper. After route-serial /
           // route-parallel stamp ownInvocationId on yielded events (R1 P1-1), msg.invocationId
@@ -234,7 +234,7 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
 
         // P1-2: mark failed if any message persistence failed
         if (persistenceContext.failed) {
-          const errorDetail = persistenceContext.errors.map((e) => `${e.catId}: ${e.error}`).join('; ');
+          const errorDetail = persistenceContext.errors.map((e) => `${e.agentId}: ${e.error}`).join('; ');
           await opts.invocationRecordStore.update(id, {
             status: 'failed',
             error: `Message delivered but persistence failed: ${errorDetail}`,
@@ -242,7 +242,7 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
           opts.socketManager.broadcastAgentMessage(
             {
               type: 'error',
-              catId: getDefaultCatId(),
+              agentId: getDefaultAgentId(),
               error: '消息已发送但未能保存，刷新后可能丢失。可点击重试。',
               timestamp: Date.now(),
             },
@@ -254,13 +254,13 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
             error: governanceErrorCode,
           });
         } else {
-          // F-parallel-cancel (cloud #7): AGGREGATE finalStatus — a single-cat cancel no longer
+          // F-parallel-cancel (cloud #7): AGGREGATE finalStatus — a single-agent cancel no longer
           // aborts the batch gate, so raw controller.signal.aborted only covers whole-invocation
-          // abort. Resolve canceled-by-user from per-cat slot tombstones (completeAll runs in the
+          // abort. Resolve canceled-by-user from per-agent slot tombstones (completeAll runs in the
           // finally below, AFTER this, so tombstones are still visible). Mirrors QueueProcessor.
           const batchReason = controller.signal.reason;
           const aggStatus = opts.invocationTracker.resolveFinalStatus
-            ? opts.invocationTracker.resolveFinalStatus(record.threadId, record.targetCats, {
+            ? opts.invocationTracker.resolveFinalStatus(record.threadId, record.targetAgents, {
                 aborted: controller.signal.aborted,
                 reason: batchReason as string | undefined,
               })
@@ -288,7 +288,7 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
         opts.socketManager.broadcastAgentMessage(
           {
             type: 'error',
-            catId: getDefaultCatId(),
+            agentId: getDefaultAgentId(),
             error: errorMsg,
             isFinal: true,
             timestamp: Date.now(),
@@ -297,9 +297,9 @@ export const invocationsRoutes: FastifyPluginAsync<InvocationsRoutesOptions> = a
         );
       } finally {
         clearInterval(heartbeatInterval);
-        opts.invocationTracker.completeAll(record.threadId, record.targetCats, controller);
+        opts.invocationTracker.completeAll(record.threadId, record.targetAgents, controller);
         // F39: Notify queue processor for auto-dequeue chain
-        opts.queueProcessor?.onInvocationComplete(record.threadId, primaryCat, finalStatus).catch(() => {
+        opts.queueProcessor?.onInvocationComplete(record.threadId, primaryAgent, finalStatus).catch(() => {
           /* best-effort */
         });
       }

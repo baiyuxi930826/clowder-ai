@@ -3,8 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAgentMessages } from '@/hooks/useAgentMessages';
 
-const mockSetCatStatus = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockAddMessage = vi.fn();
 const mockAppendToMessage = vi.fn();
 const mockAppendToolEvent = vi.fn();
@@ -13,7 +13,7 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockClearCatStatuses = vi.fn();
+const mockClearAgentStatuses = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -29,7 +29,7 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -42,9 +42,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -102,7 +102,7 @@ describe('F118 useAgentMessages liveness warning', () => {
     container.remove();
   });
 
-  it('sets catStatus to alive_but_silent on liveness_warning system_info', () => {
+  it('sets agentStatus to alive_but_silent on liveness_warning system_info', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
@@ -110,7 +110,7 @@ describe('F118 useAgentMessages liveness warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({
           type: 'liveness_warning',
           __livenessWarning: true,
@@ -123,8 +123,8 @@ describe('F118 useAgentMessages liveness warning', () => {
       });
     });
 
-    expect(mockSetCatStatus).toHaveBeenCalledWith('codex', 'alive_but_silent');
-    expect(mockSetCatInvocation).toHaveBeenCalledWith(
+    expect(mockSetAgentStatus).toHaveBeenCalledWith('codex', 'alive_but_silent');
+    expect(mockSetAgentInvocation).toHaveBeenCalledWith(
       'codex',
       expect.objectContaining({
         livenessWarning: expect.objectContaining({
@@ -136,7 +136,7 @@ describe('F118 useAgentMessages liveness warning', () => {
     );
   });
 
-  it('sets catStatus to suspected_stall on stall warning', () => {
+  it('sets agentStatus to suspected_stall on stall warning', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
@@ -144,7 +144,7 @@ describe('F118 useAgentMessages liveness warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({
           type: 'liveness_warning',
           __livenessWarning: true,
@@ -156,7 +156,7 @@ describe('F118 useAgentMessages liveness warning', () => {
       });
     });
 
-    expect(mockSetCatStatus).toHaveBeenCalledWith('codex', 'suspected_stall');
+    expect(mockSetAgentStatus).toHaveBeenCalledWith('codex', 'suspected_stall');
   });
 
   it('does not render liveness_warning as a system message bubble', () => {
@@ -167,7 +167,7 @@ describe('F118 useAgentMessages liveness warning', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({
           type: 'liveness_warning',
           __livenessWarning: true,

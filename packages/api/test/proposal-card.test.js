@@ -3,7 +3,7 @@
  * F128 Phase Y P1-2 — proposal card MUST surface reportingMode.
  *
  * reportingMode is part of the approval contract. The proposal card MUST show
- * which contract the cat proposed, and the frontend lets the user override it
+ * which contract the agent proposed, and the frontend lets the user override it
  * before creation (post-creation dynamic switching is still unsupported).
  */
 
@@ -18,11 +18,11 @@ function baseProposal(overrides = {}) {
     status: 'pending',
     sourceThreadId: 'thread_src',
     sourceInvocationId: 'inv',
-    sourceCatId: 'opus',
+    sourceAgentId: 'opus',
     title: 'Test',
     reason: 'why',
     parentThreadId: 'thread_src',
-    preferredCats: ['codex'],
+    preferredAgents: ['codex'],
     projectPath: '/tmp',
     createdBy: 'alice',
     createdAt: 1700000000000,
@@ -58,12 +58,12 @@ describe('F128 proposal card — reportingMode visibility (Phase Y P1-2)', () =>
     }
   });
 
-  // F225 猫猫化: title no longer embeds a raw 📥 emoji — the frontend renders an inbox SVG icon.
+  // F225 智能体化: title no longer embeds a raw 📥 emoji — the frontend renders an inbox SVG icon.
   it('title carries no raw 📥 emoji prefix but keeps the readable label', () => {
-    const card = buildProposalCardBlock(/** @type {any} */ (baseProposal({ title: '通知卡片猫猫化' })));
+    const card = buildProposalCardBlock(/** @type {any} */ (baseProposal({ title: '通知卡片智能体化' })));
     assert.ok(!card.title.includes('📥'), `title must not embed 📥; got ${card.title}`);
     assert.ok(
-      card.title.includes('提议新建 thread：通知卡片猫猫化'),
+      card.title.includes('提议新建 thread：通知卡片智能体化'),
       `title keeps the readable label; got ${card.title}`,
     );
   });

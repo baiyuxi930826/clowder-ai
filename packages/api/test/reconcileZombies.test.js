@@ -11,13 +11,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-const { reconcileZombies } = await import('../dist/domains/cats/services/agents/invocation/reconcileZombies.js');
-const { InvocationRecordStore } = await import('../dist/domains/cats/services/stores/ports/InvocationRecordStore.js');
+const { reconcileZombies } = await import('../dist/domains/agents/services/agents/invocation/reconcileZombies.js');
+const { InvocationRecordStore } = await import('../dist/domains/agents/services/stores/ports/InvocationRecordStore.js');
 
-function makeZombie({ invocationId, catId = 'opus', recordUpdatedAt = Date.now() - 700_000 }) {
+function makeZombie({ invocationId, agentId = 'opus', recordUpdatedAt = Date.now() - 700_000 }) {
   return {
     invocationId,
-    catId,
+    agentId,
     recordStatus: 'running',
     recordUpdatedAt,
     reason: 'no_tracker_no_fresh_draft_age_exceeded',
@@ -28,8 +28,8 @@ function makeTaskProgressStore() {
   const cleared = [];
   return {
     cleared,
-    deleteSnapshot: async (threadId, catId) => {
-      cleared.push({ threadId, catId });
+    deleteSnapshot: async (threadId, agentId) => {
+      cleared.push({ threadId, agentId });
     },
   };
 }
@@ -49,7 +49,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
     const created = store.create({
       threadId: 't1',
       userId: 'u1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k1',
     });
@@ -75,7 +75,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
     assert.equal(updated.error, 'zombie_record_detected');
 
     // TaskProgress snapshot cleared
-    assert.deepEqual(taskProgressStore.cleared, [{ threadId: 't1', catId: 'opus' }]);
+    assert.deepEqual(taskProgressStore.cleared, [{ threadId: 't1', agentId: 'opus' }]);
 
     // Audit log emitted
     const auditLine = logger.records.info.find((args) => args[1]?.includes?.('marked failed'));
@@ -94,7 +94,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
     const created = store.create({
       threadId: 't1',
       userId: 'u1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k-idem',
     });
@@ -132,7 +132,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
     const created = store.create({
       threadId: 't1',
       userId: 'u1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'r15-p1-key',
     });
@@ -155,7 +155,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
     assert.equal(result.alreadyTerminal, 1, 'counted as already-terminal');
     // Fix: deleteSnapshot still attempted for terminal records → cleanup happens
     assert.equal(result.taskProgressCleared, 1, 'TaskProgress cleared even when CAS fails on terminal record');
-    assert.deepEqual(taskProgressStore.cleared, [{ threadId: 't1', catId: 'opus' }]);
+    assert.deepEqual(taskProgressStore.cleared, [{ threadId: 't1', agentId: 'opus' }]);
   });
 
   it('cloud R17 P2: CAS update returns null but record still running → counted as transient error, not alreadyTerminal', async () => {
@@ -172,7 +172,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
       threadId: 't1',
       userId: 'u1',
       userMessageId: null,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       status: 'running',
       idempotencyKey: 'k-phantom',
@@ -203,7 +203,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
 
   it('cloud R15 P1: missing record → no deleteSnapshot attempt (avoid spurious cleanup)', async () => {
     // Edge case: update() returns null because record never existed (deleted).
-    // Don't attempt deleteSnapshot — there's no canonical (threadId, catId) to clean.
+    // Don't attempt deleteSnapshot — there's no canonical (threadId, agentId) to clean.
     const store = new InvocationRecordStore();
     const taskProgressStore = makeTaskProgressStore();
     const logger = makeRecordingLogger();
@@ -244,14 +244,14 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
     const r1 = store.create({
       threadId: 't1',
       userId: 'u1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'a',
     });
     const r2 = store.create({
       threadId: 't1',
       userId: 'u1',
-      targetCats: ['gpt52'],
+      targetAgents: ['gpt52'],
       intent: 'execute',
       idempotencyKey: 'b',
     });
@@ -261,7 +261,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
 
     const zombies = [
       makeZombie({ invocationId: r1.invocationId }),
-      makeZombie({ invocationId: r2.invocationId, catId: 'gpt52' }),
+      makeZombie({ invocationId: r2.invocationId, agentId: 'gpt52' }),
     ];
     const taskProgressStore = makeTaskProgressStore();
     const result = await reconcileZombies(zombies, {
@@ -284,7 +284,7 @@ describe('F194 reconcileZombies — cleanup pathway', () => {
     const created = store.create({
       threadId: 't1',
       userId: 'u1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'k',
     });

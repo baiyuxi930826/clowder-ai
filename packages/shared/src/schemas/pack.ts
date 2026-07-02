@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 export const PackTypeSchema = z.enum(['domain', 'scenario', 'style', 'bridge', 'capability']);
 export const ConstraintSeveritySchema = z.enum(['block', 'warn']);
-export const PackScopeSchema = z.enum(['all-cats', 'specific-breeds']);
+export const PackScopeSchema = z.enum(['all-agents', 'specific-roles']);
 export const MaskActivationSchema = z.enum(['always', 'on-demand']);
 export const ResolverTypeSchema = z.enum(['code', 'agent', 'hybrid']);
 export const WorkflowActionSchema = z.enum([
@@ -34,7 +34,7 @@ const packNameRegex = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 
 export const PackCompatibilitySchema = z
   .object({
-    catCafeVersion: z.string().max(50).optional(),
+    agentStudioVersion: z.string().max(50).optional(),
   })
   .strict();
 
@@ -56,7 +56,7 @@ export const PackConstraintSchema = z
   .object({
     id: boundedString(100),
     scope: PackScopeSchema,
-    breeds: z.array(boundedString(50)).max(20).optional(),
+    roles: z.array(boundedString(50)).max(20).optional(),
     rule: boundedString(500),
     severity: ConstraintSeveritySchema,
   })
@@ -74,7 +74,7 @@ export const PackBehaviorSchema = z
   .object({
     id: boundedString(100),
     scope: PackScopeSchema,
-    breeds: z.array(boundedString(50)).max(20).optional(),
+    roles: z.array(boundedString(50)).max(20).optional(),
     behavior: boundedString(500),
     overridable: z.literal(true),
   })

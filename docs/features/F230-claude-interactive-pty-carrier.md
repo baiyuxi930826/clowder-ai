@@ -32,9 +32,9 @@ F230 的价值 = **风险对冲的第四档 carrier**：PTY 驱动真交互式 `
 
 ## Current State / 现状基线
 
-- **生产路径**：`-p`（default）；`bg_daemon` canary 可用（`CAT_CAFE_CLAUDE_CARRIER=bg_daemon`），Bug #3 chainKey 已 merge（PR #2085 → `46625cf61`），alpha 7 步剧本待operator验收。
+- **生产路径**：`-p`（default）；`bg_daemon` canary 可用（`AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon`），Bug #3 chainKey 已 merge（PR #2085 → `46625cf61`），alpha 7 步剧本待operator验收。
 - **输出消费层资产（实证零耦合，2026-06-10 grep 验证）**：
-  - `TranscriptTailer`（`packages/api/src/domains/cats/services/agents/providers/TranscriptTailer.ts`）——构造函数只吃 `transcriptPath`，partial-line guard / final-drain 模式齐全（Maine Coon 6 轮黑盒 hardening 资产）
+  - `TranscriptTailer`（`packages/api/src/domains/agents/services/agents/providers/TranscriptTailer.ts`）——构造函数只吃 `transcriptPath`，partial-line guard / final-drain 模式齐全（Maine Coon 6 轮黑盒 hardening 资产）
   - `BgTranscriptEventConsumer.ts`——纯函数（transcript entries → AgentMessage + UsageAccumulator），名字带 Bg 实际对 `--bg` 零依赖
   - `transformClaudeEvent` / `extractClaudeUsage`——`-p` / bg / 本 feat 三方共享的单一真相源
 - **PTY/tmux 基建**：F089 agent pane（`AgentPaneRegistry`，Phase C 接过 invocation 联动）+ tmux read-only/read-write 接管能力。
@@ -89,7 +89,7 @@ F230 的价值 = **风险对冲的第四档 carrier**：PTY 驱动真交互式 `
 
 | 维度 | `--bg` daemon | PTY interactive |
 |------|--------------|-----------------|
-| 进程模型 | per-invocation job，每轮新 daemon | **可常驻**：long-lived session per (thread, cat) |
+| 进程模型 | per-invocation job，每轮新 daemon | **可常驻**：long-lived session per (thread, agent) |
 | 多轮记忆 | 每轮 fork 新 id → 需要 chainKey 会员卡接力（Bug #3 整套工程） | 常驻形态下**结构性消失**：同一进程内多轮天然连续，无 resume 一说 |
 | 冷启动 | 每轮 spawn（有 --bg-spare 暖池） | 常驻 = 只有首轮冷启动 |
 | 生命周期 | daemon supervisor 托管 | 需自管（idle TTL / crash 重启 / 内存）——借 F149 lease 模式 |
@@ -114,7 +114,7 @@ Owner: Fable-5。Worktree 隔离，1-2 天硬退出（F198 Phase A "5+ 轮摆动
 
 **B-min skeleton 范围**（= "可切换状态"，KD-6 提前实施）：AC-B1 + AC-B3 + AC-B4 + AC-B5——factory 注册 + 端到端真实 smoke（含 MCP 注入 + permission bypass + cancel 干净退出）。**B-full 范围**（gated）：AC-B2 golden parity 全量 + AC-B6 alpha 多轮剧本。分界逻辑：skeleton 保证"判罚日有备胎可切"，full 保证"切了以后质量等价"——前者封死断粮尾部风险，后者才允许上量。
 
-- `ClaudeInteractivePtyCarrierService` 实现 AgentService 接口；`claude-carrier-factory.ts` 注册第四档 `CAT_CAFE_CLAUDE_CARRIER=interactive_pty`。
+- `ClaudeInteractivePtyCarrierService` 实现 AgentService 接口；`claude-carrier-factory.ts` 注册第四档 `AGENT_STUDIO_CLAUDE_CARRIER=interactive_pty`。
 - per-invocation 形态：spawn PTY → 注入 prompt（Phase A 选定机制）→ TranscriptTailer tail → AgentMessage parity → 终态退出。
 - 复用清单（sonnet 实施时照抄，不重写）：`TranscriptTailer` / `BgTranscriptEventConsumer` / `transformClaudeEvent` / `extractClaudeUsage` / `buildClaudeEnvOverrides` / `resolveClaudeModelSelection`。
 - F198 血泪前置（不重蹈）：`--permission-mode bypassPermissions` parity（Phase D P1 #1）、cancel 语义一等公民（OQ-12）、`--mcp-config --strict-mcp-config` parity（Step 4）、golden parity tests 先行（Maine Coon Step 2 卡口模式）。
@@ -131,7 +131,7 @@ Owner: Fable-5。Worktree 隔离，1-2 天硬退出（F198 Phase A "5+ 轮摆动
 - 生命周期：idle TTL 回收 / crash 检测 + 重启 / 内存上限（F149 lease/TTL 模式直接借鉴）——operator 2026-06-12 点名"gemini cli acp 那样的管理"= 本项目标。
 - **Observability parity（operator试驾 #3 观察）**：interactive 气泡 footer 缺 model·cached·cost·invocationId（bg/-p 都有）。代码定位：carrier done.metadata 已带 `{model, usage(复用 finalizeTranscriptUsage 同 bg 字段), provider}`，**但缺 invocationId**；断点在 carrier→UI footer 渲染链。"invocationId 注入 done.metadata + footer 认 `claude_interactive_pty` provider"疑小改可提前补（sonnet 定位中），其余对齐随 Phase C oversight（对标 bg AC-C2/C3/C6）。
 - **Streaming 缺失（OQ-5 确认）**：transcript message_stop 才落盘 → 无逐 token 流（结构性）。Phase C 评估 F089 pane ANSI 流补"打字感"，非真逐字流。
-- 并发：同 (thread,cat) 串行 mutex（沿 F118 invariant）+ 跨 thread 隔离。
+- 并发：同 (thread,agent) 串行 mutex（沿 F118 invariant）+ 跨 thread 隔离。
 
 ### Phase D: Oversight Parity + Fallback 链注册（gated）
 
@@ -169,7 +169,7 @@ Owner: Fable-5。Worktree 隔离，1-2 天硬退出（F198 Phase A "5+ 轮摆动
 ### Phase B（最小 Carrier — gated）
 - [x] AC-B1: `ClaudeInteractivePtyCarrierService` 过 factory 注册，端到端真实 smoke（守护双验：PR head 22.8s + **merged main final-SHA 20.7s** 全绿，entrypoint=cli 实采，2026-06-11）
 - [ ] AC-B2: AgentMessage parity golden tests ≥8 条（session_init / per-message text / tool_use / system_info / done+usage / error），复用而非复制 `transformClaudeEvent`
-- [x] AC-B3 (B-min 部分): flags + config JSON 形状 parity ✅（unit test + factory args）；**真实 `cat_cafe_*` 调用 smoke 移入 B-full AC-B6 alpha 剧本**（守护注记 2026-06-11：bg AC-B4 同款先例路径，不在 B-min 过报）
+- [x] AC-B3 (B-min 部分): flags + config JSON 形状 parity ✅（unit test + factory args）；**真实 `agent_studio_*` 调用 smoke 移入 B-full AC-B6 alpha 剧本**（守护注记 2026-06-11：bg AC-B4 同款先例路径，不在 B-min 过报）
 - [x] AC-B4: `--permission-mode bypassPermissions` parity + regression test（capsule 实采 permissionMode=bypassPermissions，守护双验 2026-06-11）
 - [x] AC-B5: cancel 语义实现 + 测试：mid-stream cancel → 进程干净退出 + UI 正确收尾（F198 OQ-12 教训前置）
 - [ ] AC-B6: alpha 多轮真实剧本 PASS：≥6 轮 + mid-stream cancel + 跨轮记忆连续（沿 F198 §9 剧本标准，杜绝 happy-path blindspot）
@@ -179,7 +179,7 @@ Owner: Fable-5。Worktree 隔离，1-2 天硬退出（F198 Phase A "5+ 轮摆动
 - [ ] AC-C1: 常驻 vs per-invocation 形态 KD 落档（实测数据支撑：冷启动时延 / 内存 / 多轮时延对比）
 - [ ] AC-C2: sessionChain 接入：6 轮真实对话 = 1 record（接法按 AC-A4 结论），recall/digest pipeline 可读
 - [ ] AC-C3: 生命周期数字可测：idle TTL 回收触发实测 + crash 注入 → 自动重启 + 下轮记忆恢复
-- [ ] AC-C4: 并发安全：同 (thread,cat) 并发 invocation 串行化测试 + 跨 thread 隔离测试
+- [ ] AC-C4: 并发安全：同 (thread,agent) 并发 invocation 串行化测试 + 跨 thread 隔离测试
 
 ### Phase D（Oversight + Fallback — gated）
 - [ ] AC-D1: oversight 信息密度 ≥ bg，跨猫愿景守护认证（沿 F198 AC-C6 标准）
@@ -205,7 +205,7 @@ Owner: Fable-5。Worktree 隔离，1-2 天硬退出（F198 Phase A "5+ 轮摆动
 
 ```yaml
 in_context_observability:
-  primary_surface: "thread 内 AgentMessage 流（transcript tail，与 bg/-p parity）+ cat avatar status dot"
+  primary_surface: "thread 内 AgentMessage 流（transcript tail，与 bg/-p parity）+ agent avatar status dot"
   why_not_dashboard_only: "同 F198 KD-1/KD-5：operator硬约束 in-context oversight，不能消失在外部终端"
   deep_dive_surface: "F089 tmux pane——interactive 形态下 pane 即真终端本体，read-write 接管为原生能力"
   noise_dedup_policy: "沿 F198 Phase C：tool call 流全见；status dot 不重复发系统消息；error 5min 内 dedup 同 reason+tool"
@@ -221,7 +221,7 @@ in_context_observability:
 2. **Friction Metric**：
    - PTY prompt 注入失败率 / session id 捕获丢失率 / 冷启动时长 p95 / cancel 后状态卡死次数（对标 F198 Phase D 三 gap）
 3. **Regression Fixture**（≥3）：
-   - 短问答；长 review（tool 链 + 大文件读）；MCP `cat_cafe_*` ≥5 次调用；mid-stream cancel → resume 记忆连续；200KB 级长 prompt 注入
+   - 短问答；长 review（tool 链 + 大文件读）；MCP `agent_studio_*` ≥5 次调用；mid-stream cancel → resume 记忆连续；200KB 级长 prompt 注入
 4. **Sunset Signal**：
    - Anthropic 给 interactive 程序化驱动出官方接口（直接换官方）；或 TOS 明文禁自动化驱动 interactive（立即 sunset，回 F198 三档）；或 bg 永久安全（6/15 判进订阅）且常驻形态无增量价值 → Phase B+ 永久 standby，3 个月后归档图纸
 
@@ -252,12 +252,12 @@ in_context_observability:
 
 ## 6/15 判罚日 Runbook（B-min 版）
 
-**前置**：① pin binary 用**防清理路径** `~/.cat-cafe/pinned-claude-2.1.170/node_modules/.bin/claude`（npm 安装，claude 自动更新管辖外），alpha/runtime 启动带 `CAT_CAFE_CLAUDE_PTY_BINARY=$HOME/.cat-cafe/pinned-claude-2.1.170/node_modules/.bin/claude`；② **proxy 客户端开着**（`nc -z 127.0.0.1 7897`）——试驾 #2 实证（2026-06-11 14:09）：proxy 没开 → claude 在 pane 里 ECONNRESET 重试 ~3min 才透传错误，UI 表现为"执行中"长卡。此为机器级依赖（-p/bg 同样会挂），非 F230 特有，但 interactive 错误形态是慢卡不是秒错，列入前置自查。
+**前置**：① pin binary 用**防清理路径** `~/.agent-studio/pinned-claude-2.1.170/node_modules/.bin/claude`（npm 安装，claude 自动更新管辖外），alpha/runtime 启动带 `AGENT_STUDIO_CLAUDE_PTY_BINARY=$HOME/.agent-studio/pinned-claude-2.1.170/node_modules/.bin/claude`；② **proxy 客户端开着**（`nc -z 127.0.0.1 7897`）——试驾 #2 实证（2026-06-11 14:09）：proxy 没开 → claude 在 pane 里 ECONNRESET 重试 ~3min 才透传错误，UI 表现为"执行中"长卡。此为机器级依赖（-p/bg 同样会挂），非 F230 特有，但 interactive 错误形态是慢卡不是秒错，列入前置自查。
 
 1. **判罚观察**（6/15，47 + operator）：Anthropic dashboard usage 页看 `--bg` invocations 计入订阅桶还是 SDK credit 桶（F198 AC-E4 / OQ-13 唯一 conclusive 证据）。
 2. **bg 安全（判进订阅桶）** → 什么都不做。B-full/C/D 维持 standby；interactive_pty 留在 factory 后零流量。
 3. **bg 翻车（判进 SDK 桶）** → 应急切换（runway 小时级，动作要快）：
-   - operator在 runtime 设 `CAT_CAFE_CLAUDE_CARRIER=interactive_pty` + 重启 API（runtime 操作归 operator，猫不碰）
+   - operator在 runtime 设 `AGENT_STUDIO_CLAUDE_CARRIER=interactive_pty` + 重启 API（runtime 操作归 operator，猫不碰）
    - 验证：发一条消息确认回复正常 + `grep entrypoint` 最新 transcript = `cli`
    - 同时 F198 AC-D1 fallback 链兜底 print_sdk/operational cost 缓冲争取时间
    - **operator 下令激活 B-full/C/D fast-track**（golden parity + 多轮剧本 + 并发处理）

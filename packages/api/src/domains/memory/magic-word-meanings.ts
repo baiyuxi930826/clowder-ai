@@ -1,7 +1,7 @@
 /**
  * F227 PR-2 Task 8 (AC-A5) — magic-word meanings sourced from L0, not redefined.
  *
- * The compiled governance L0 (from cat-cafe-skills/refs/shared-rules.md, via
+ * The compiled governance L0 (from agent-studio-skills/refs/shared-rules.md, via
  * loadCompiledGovernanceL0Sync) projects each magic word as a line:
  *   -「脚手架」= 你在偷懒写临时方案 → 停，审视产物是否终态…
  * We parse those lines into structured {word, meaning, action} so the timeline's

@@ -23,11 +23,11 @@ describe('POST /api/workspace/search', () => {
   let previousLinkedRoots;
 
   before(async () => {
-    testDir = mkdtempSync(join(tmpdir(), 'cat-cafe-workspace-search-'));
+    testDir = mkdtempSync(join(tmpdir(), 'agent-studio-workspace-search-'));
     mkdirSync(join(testDir, 'docs'), { recursive: true });
     writeFileSync(join(testDir, 'docs', 'exact-match.md'), '# README-A2A-SEARCH\n', 'utf8');
-    writeFileSync(join(testDir, 'docs', 'notes.txt'), '猫在 txt 文档里\n', 'utf8');
-    writeFileSync(join(testDir, 'docs', 'huge.md'), '猫 命中\n'.repeat(700000), 'utf8');
+    writeFileSync(join(testDir, 'docs', 'notes.txt'), '智能体在 txt 文档里\n', 'utf8');
+    writeFileSync(join(testDir, 'docs', 'huge.md'), '智能体 命中\n'.repeat(700000), 'utf8');
 
     previousLinkedRoots = process.env.WORKSPACE_LINKED_ROOTS;
     process.env.WORKSPACE_LINKED_ROOTS = `${LINKED_NAME}:${testDir}`;
@@ -45,7 +45,7 @@ describe('POST /api/workspace/search', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/workspace/search',
-      payload: { worktreeId: WORKTREE_ID, query: '猫', type: 'content', limit: 10 },
+      payload: { worktreeId: WORKTREE_ID, query: '智能体', type: 'content', limit: 10 },
     });
 
     assert.equal(res.statusCode, 200);

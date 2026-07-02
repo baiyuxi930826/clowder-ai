@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
 const FIXTURES = join(import.meta.dirname, '__fixtures__');
-const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-cats');
+const VALID_PACK = join(FIXTURES, 'valid-packs', 'quant-agents');
 const MALICIOUS_INJECTION = join(FIXTURES, 'malicious-packs', 'prompt-injection');
 const MALICIOUS_IDENTITY = join(FIXTURES, 'malicious-packs', 'identity-override');
 const MALICIOUS_CAPS = join(FIXTURES, 'malicious-packs', 'capabilities-present');
@@ -56,10 +56,10 @@ describe('PackStore', () => {
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
 
-    await store.install('quant-cats', VALID_PACK);
-    const pack = await store.get('quant-cats');
+    await store.install('quant-agents', VALID_PACK);
+    const pack = await store.get('quant-agents');
     assert.ok(pack, 'Pack should be found after install');
-    assert.equal(pack.manifest.name, 'quant-cats');
+    assert.equal(pack.manifest.name, 'quant-agents');
     assert.equal(pack.manifest.packType, 'domain');
   });
 
@@ -68,10 +68,10 @@ describe('PackStore', () => {
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
 
-    await store.install('quant-cats', VALID_PACK);
+    await store.install('quant-agents', VALID_PACK);
     const packs = await store.list();
     assert.equal(packs.length, 1);
-    assert.equal(packs[0].name, 'quant-cats');
+    assert.equal(packs[0].name, 'quant-agents');
   });
 
   test('remove deletes a pack', async () => {
@@ -79,10 +79,10 @@ describe('PackStore', () => {
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
 
-    await store.install('quant-cats', VALID_PACK);
-    const removed = await store.remove('quant-cats');
+    await store.install('quant-agents', VALID_PACK);
+    const removed = await store.remove('quant-agents');
     assert.ok(removed);
-    assert.ok(!(await store.has('quant-cats')));
+    assert.ok(!(await store.has('quant-agents')));
   });
 
   test('get returns null for non-installed pack', async () => {
@@ -99,9 +99,9 @@ describe('PackStore', () => {
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
 
-    await store.install('quant-cats', VALID_PACK);
-    await store.install('quant-cats', VALID_PACK); // re-install
-    const pack = await store.get('quant-cats');
+    await store.install('quant-agents', VALID_PACK);
+    await store.install('quant-agents', VALID_PACK); // re-install
+    const pack = await store.get('quant-agents');
     assert.ok(pack, 'Pack should still exist after re-install');
   });
 
@@ -208,14 +208,14 @@ describe('PackCompiler', () => {
     const { PackCompiler, PackStore } = await loadModules();
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
-    await store.install('quant-cats', VALID_PACK);
-    const pack = await store.get('quant-cats');
+    await store.install('quant-agents', VALID_PACK);
+    const pack = await store.get('quant-agents');
     assert.ok(pack);
 
     const compiler = new PackCompiler();
     const blocks = await compiler.compile(pack);
 
-    assert.equal(blocks.packName, 'quant-cats');
+    assert.equal(blocks.packName, 'quant-agents');
 
     // Guardrails block
     assert.ok(blocks.guardrailBlock, 'Should have guardrail block');
@@ -246,23 +246,23 @@ describe('PackCompiler', () => {
     const { PackCompiler, PackStore } = await loadModules();
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
-    await store.install('quant-cats', VALID_PACK);
-    const pack = await store.get('quant-cats');
+    await store.install('quant-agents', VALID_PACK);
+    const pack = await store.get('quant-agents');
 
     const compiler = new PackCompiler();
     const blocks = await compiler.compile(pack);
 
     // Should be compiled markdown, not raw YAML
     assert.ok(!blocks.guardrailBlock.includes('constraints:'), 'Should not contain raw YAML keys');
-    assert.ok(!blocks.guardrailBlock.includes('scope: all-cats'), 'Should not contain raw YAML');
+    assert.ok(!blocks.guardrailBlock.includes('scope: all-agents'), 'Should not contain raw YAML');
   });
 
   test('knowledge/ produces no prompt block', async () => {
     const { PackCompiler, PackStore } = await loadModules();
     const storeDir = await createTmpDir();
     const store = new PackStore(storeDir);
-    await store.install('quant-cats', VALID_PACK);
-    const pack = await store.get('quant-cats');
+    await store.install('quant-agents', VALID_PACK);
+    const pack = await store.get('quant-agents');
 
     const compiler = new PackCompiler();
     const blocks = await compiler.compile(pack);
@@ -294,8 +294,8 @@ describe('PackLoader', () => {
     const loader = new PackLoader(store, guard);
 
     const manifest = await loader.add(VALID_PACK);
-    assert.equal(manifest.name, 'quant-cats');
-    assert.ok(await store.has('quant-cats'));
+    assert.equal(manifest.name, 'quant-agents');
+    assert.ok(await store.has('quant-agents'));
   });
 
   test('rejects malicious pack at install (AC-A7)', async () => {
@@ -326,7 +326,7 @@ describe('PackLoader', () => {
     const list = await loader.list();
     assert.equal(list.length, 1);
 
-    const removed = await loader.remove('quant-cats');
+    const removed = await loader.remove('quant-agents');
     assert.ok(removed);
     assert.equal((await loader.list()).length, 0);
   });

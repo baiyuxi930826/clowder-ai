@@ -5,7 +5,7 @@ import { describe, mock, test } from 'node:test';
 import {
   OpenCodeAgentService,
   summarizeOpenCodeEnvForDebug,
-} from '../dist/domains/cats/services/agents/providers/OpenCodeAgentService.js';
+} from '../dist/domains/agents/services/agents/providers/OpenCodeAgentService.js';
 import { ensureFakeCliOnPath } from './helpers/fake-cli-path.js';
 
 ensureFakeCliOnPath('opencode');
@@ -121,19 +121,19 @@ const _ERROR_EVENT = {
 describe('OpenCodeAgentService', () => {
   test('summarizeOpenCodeEnvForDebug reports runtime-config mode and masks secrets', () => {
     const summary = summarizeOpenCodeEnvForDebug({
-      OPENCODE_CONFIG: '/tmp/.cat-cafe/oc-config-opencode-inv1/opencode.json',
-      CAT_CAFE_OC_API_KEY: 'sk-oc-secret',
-      CAT_CAFE_OC_BASE_URL: 'https://maas.example.com/v1',
+      OPENCODE_CONFIG: '/tmp/.agent-studio/oc-config-opencode-inv1/opencode.json',
+      AGENT_STUDIO_OC_API_KEY: 'sk-oc-secret',
+      AGENT_STUDIO_OC_BASE_URL: 'https://maas.example.com/v1',
       ANTHROPIC_API_KEY: null,
       ANTHROPIC_BASE_URL: null,
-      CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'api_key',
-      CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE: 'anthropic/minimax-m2.7',
+      AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'api_key',
+      AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE: 'anthropic/minimax-m2.7',
     });
 
     assert.equal(summary.mode, 'runtime-config');
-    assert.equal(summary.opencodeConfig, '/tmp/.cat-cafe/oc-config-opencode-inv1/opencode.json');
-    assert.equal(summary.catCafeOcApiKey, 'sk-oc-***');
-    assert.equal(summary.catCafeOcBaseUrl, 'https://maas.example.com/v1');
+    assert.equal(summary.opencodeConfig, '/tmp/.agent-studio/oc-config-opencode-inv1/opencode.json');
+    assert.equal(summary.agentStudioOcApiKey, 'sk-oc-***');
+    assert.equal(summary.agentStudioOcBaseUrl, 'https://maas.example.com/v1');
     assert.equal(summary.anthropicApiKey, '(cleared)');
     assert.equal(summary.anthropicBaseUrl, '(cleared)');
     assert.equal(summary.profileMode, 'api_key');
@@ -142,7 +142,7 @@ describe('OpenCodeAgentService', () => {
 
   test('summarizeOpenCodeEnvForDebug reports direct-env mode without leaking raw keys', () => {
     const summary = summarizeOpenCodeEnvForDebug({
-      CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'api_key',
+      AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'api_key',
       ANTHROPIC_API_KEY: 'sk-direct-secret',
       ANTHROPIC_BASE_URL: 'https://api.minimaxi.com/anthropic/v1',
     });
@@ -151,14 +151,14 @@ describe('OpenCodeAgentService', () => {
     assert.equal(summary.opencodeConfig, '(unset)');
     assert.equal(summary.anthropicApiKey, 'sk-dir***');
     assert.equal(summary.anthropicBaseUrl, 'https://api.minimaxi.com/anthropic/v1');
-    assert.equal(summary.catCafeOcApiKey, '(unset)');
-    assert.equal(summary.catCafeOcBaseUrl, '(unset)');
+    assert.equal(summary.agentStudioOcApiKey, '(unset)');
+    assert.equal(summary.agentStudioOcBaseUrl, '(unset)');
   });
 
   test('yields session_init, text, done from opencode events', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Say hello'));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     const messages = await promise;
@@ -170,13 +170,13 @@ describe('OpenCodeAgentService', () => {
 
     const textMsg = messages.find((m) => m.type === 'text');
     assert.strictEqual(textMsg.content, 'Hello from opencode!');
-    assert.strictEqual(textMsg.catId, 'opencode');
+    assert.strictEqual(textMsg.agentId, 'opencode');
   });
 
   test('yields tool_use for tool events', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Use tools'));
     emitOpenCodeEvents(proc, [STEP_START, TOOL_USE, TEXT_RESPONSE, STEP_FINISH]);
     const messages = await promise;
@@ -189,7 +189,7 @@ describe('OpenCodeAgentService', () => {
   test('drops empty text chunks (prevents blank assistant bubbles)', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Say hello'));
     emitOpenCodeEvents(proc, [STEP_START, EMPTY_TEXT_RESPONSE, STEP_FINISH]);
     const messages = await promise;
@@ -205,7 +205,7 @@ describe('OpenCodeAgentService', () => {
   test('passes --format json and -m model in CLI args', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
     const promise = collect(service.invoke('Test prompt'));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     await promise;
@@ -223,7 +223,7 @@ describe('OpenCodeAgentService', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
       apiKey: 'sk-test-secret',
@@ -252,7 +252,7 @@ describe('OpenCodeAgentService', () => {
     process.env.OPENCODE_BASE_URL = 'https://parent.opencode.example';
 
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
       apiKey: 'sk-should-not-leak',
@@ -262,7 +262,7 @@ describe('OpenCodeAgentService', () => {
       const promise = collect(
         service.invoke('Test', {
           callbackEnv: {
-            CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'subscription',
+            AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'subscription',
           },
         }),
       );
@@ -291,7 +291,7 @@ describe('OpenCodeAgentService', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
       apiKey: 'sk-native-key',
@@ -300,8 +300,8 @@ describe('OpenCodeAgentService', () => {
       service.invoke('Test', {
         callbackEnv: {
           OPENCODE_CONFIG: '/tmp/instructions-only.json',
-          CAT_CAFE_OC_INSTRUCTIONS_ONLY: '1',
-          CAT_CAFE_ANTHROPIC_API_KEY: 'sk-native-key',
+          AGENT_STUDIO_OC_INSTRUCTIONS_ONLY: '1',
+          AGENT_STUDIO_ANTHROPIC_API_KEY: 'sk-native-key',
         },
       }),
     );
@@ -331,7 +331,7 @@ describe('OpenCodeAgentService', () => {
     process.env.ANTHROPIC_API_KEY = 'sk-parent-should-clear';
 
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -364,7 +364,7 @@ describe('OpenCodeAgentService', () => {
     process.env.ANTHROPIC_API_KEY = 'sk-inherited-should-clear';
 
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
     });
@@ -373,8 +373,8 @@ describe('OpenCodeAgentService', () => {
         service.invoke('Test', {
           callbackEnv: {
             OPENCODE_CONFIG: '/tmp/instructions-only.json',
-            CAT_CAFE_OC_INSTRUCTIONS_ONLY: '1',
-            CAT_CAFE_ANTHROPIC_PROFILE_MODE: 'subscription',
+            AGENT_STUDIO_OC_INSTRUCTIONS_ONLY: '1',
+            AGENT_STUDIO_ANTHROPIC_PROFILE_MODE: 'subscription',
           },
         }),
       );
@@ -400,7 +400,7 @@ describe('OpenCodeAgentService', () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'claude-haiku-4-5',
       baseUrl: 'https://proxy.example/v1',
@@ -416,7 +416,7 @@ describe('OpenCodeAgentService', () => {
   test('cwd is workingDirectory (unlike DARE which uses darePath)', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Test', { workingDirectory: '/tmp/project' }));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     await promise;
@@ -428,7 +428,7 @@ describe('OpenCodeAgentService', () => {
   test('yields error + done on CLI exit failure', async () => {
     const proc = createMockProcess(1);
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Test'));
     proc.stdout.end();
     emitProcessExit(proc, 1, null);
@@ -442,7 +442,7 @@ describe('OpenCodeAgentService', () => {
   test('metadata includes provider=opencode and model', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
     const promise = collect(service.invoke('Test'));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     const messages = await promise;
@@ -457,7 +457,7 @@ describe('OpenCodeAgentService', () => {
     // 砚砚 R1 P1 (#2271): transformer carries metadata.usage but pre-fix the
     // service layer's `metadata: yieldMetadata` clobbered the transformer's
     // metadata via spread-with-override. Without this merge, usage never
-    // reached invoke-single-cat → F24 contextHealth never fired → handoff
+    // reached invoke-single-agent → F24 contextHealth never fired → handoff
     // never triggered → opencode hung at context limit (the clowder#915 bug).
     //
     // This test asserts the END-TO-END contract: step_finish → service yield →
@@ -465,7 +465,7 @@ describe('OpenCodeAgentService', () => {
     // transformer AND (b) the effective model from the service layer (not '').
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
     const promise = collect(service.invoke('Test'));
     emitOpenCodeEvents(proc, [
       STEP_START,
@@ -488,14 +488,14 @@ describe('OpenCodeAgentService', () => {
     assert.ok(loopMsg, 'service must emit agent_loop for step_finish events');
     assert.ok(loopMsg.metadata, 'agent_loop must carry metadata');
     // usage from transformer must survive the service layer's metadata override
-    assert.ok(loopMsg.metadata.usage, 'usage must reach invoke-single-cat for F8/F24 to fire');
+    assert.ok(loopMsg.metadata.usage, 'usage must reach invoke-single-agent for F8/F24 to fire');
     assert.strictEqual(loopMsg.metadata.usage.inputTokens, 36928);
     assert.strictEqual(loopMsg.metadata.usage.lastTurnInputTokens, 36928);
     assert.strictEqual(loopMsg.metadata.usage.outputTokens, 9);
     assert.strictEqual(loopMsg.metadata.usage.totalTokens, 36937);
     assert.strictEqual(loopMsg.metadata.usage.costUsd, 0.036973);
     // model comes from the service layer (effectiveModel), NOT transformer's ''
-    // (砚砚 R1 P2: empty model would break getContextWindowFallback in invoke-single-cat).
+    // (砚砚 R1 P2: empty model would break getContextWindowFallback in invoke-single-agent).
     assert.strictEqual(loopMsg.metadata.model, 'claude-sonnet-4-6');
     assert.strictEqual(loopMsg.metadata.provider, 'opencode');
   });
@@ -503,7 +503,7 @@ describe('OpenCodeAgentService', () => {
   test('metadata.sessionId set after session_init', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Test'));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     const messages = await promise;
@@ -515,7 +515,7 @@ describe('OpenCodeAgentService', () => {
   test('session resume passes --session and --continue', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Continue', { sessionId: 'ses_prev' }));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     await promise;
@@ -529,7 +529,7 @@ describe('OpenCodeAgentService', () => {
   test('always yields exactly one final done', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Test'));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     const messages = await promise;
@@ -538,15 +538,15 @@ describe('OpenCodeAgentService', () => {
     assert.strictEqual(doneMessages.length, 1, `expected exactly 1 done, got ${doneMessages.length}`);
   });
 
-  // ── P1-2: CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE via callbackEnv ──
+  // ── P1-2: AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE via callbackEnv ──
 
   test('callbackEnv MODEL_OVERRIDE overrides constructor model in -m arg', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-sonnet-4-6' });
     const promise = collect(
       service.invoke('Test', {
-        callbackEnv: { CAT_CAFE_ANTHROPIC_MODEL_OVERRIDE: 'claude-haiku-4-5' },
+        callbackEnv: { AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE: 'claude-haiku-4-5' },
       }),
     );
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
@@ -563,13 +563,13 @@ describe('OpenCodeAgentService', () => {
 
   // ── Base URL passthrough: no /v1 auto-append ──
 
-  test('callbackEnv CAT_CAFE_ANTHROPIC_BASE_URL is passed through as-is', async () => {
+  test('callbackEnv AGENT_STUDIO_ANTHROPIC_BASE_URL is passed through as-is', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(
       service.invoke('Test', {
-        callbackEnv: { CAT_CAFE_ANTHROPIC_BASE_URL: 'http://127.0.0.1:9877/a247a834' },
+        callbackEnv: { AGENT_STUDIO_ANTHROPIC_BASE_URL: 'http://127.0.0.1:9877/a247a834' },
       }),
     );
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
@@ -586,10 +586,10 @@ describe('OpenCodeAgentService', () => {
   test('callbackEnv BASE_URL with trailing /v1 is preserved as-is', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(
       service.invoke('Test', {
-        callbackEnv: { CAT_CAFE_ANTHROPIC_BASE_URL: 'http://127.0.0.1:9877/slug/v1' },
+        callbackEnv: { AGENT_STUDIO_ANTHROPIC_BASE_URL: 'http://127.0.0.1:9877/slug/v1' },
       }),
     );
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
@@ -608,7 +608,7 @@ describe('OpenCodeAgentService', () => {
   test('multiple step_start events yield only one session_init', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const STEP_START_2 = { ...STEP_START, timestamp: STEP_START.timestamp + 5000 };
     const promise = collect(service.invoke('Multi-step'));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH, STEP_START_2, TEXT_RESPONSE, STEP_FINISH]);
@@ -627,15 +627,15 @@ describe('OpenCodeAgentService', () => {
   test('OPENCODE_CONFIG in callbackEnv clears ANTHROPIC env vars', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'maas/glm-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'maas/glm-5' });
     const promise = collect(
       service.invoke('Test', {
         callbackEnv: {
-          OPENCODE_CONFIG: '/tmp/.cat-cafe/oc-config-test-inv1/opencode.json',
-          CAT_CAFE_OC_API_KEY: 'sk-custom-key',
-          CAT_CAFE_OC_BASE_URL: 'https://maas.example.com/v1',
-          CAT_CAFE_ANTHROPIC_API_KEY: 'sk-should-be-cleared',
-          CAT_CAFE_ANTHROPIC_BASE_URL: 'https://should-be-cleared.example.com',
+          OPENCODE_CONFIG: '/tmp/.agent-studio/oc-config-test-inv1/opencode.json',
+          AGENT_STUDIO_OC_API_KEY: 'sk-custom-key',
+          AGENT_STUDIO_OC_BASE_URL: 'https://maas.example.com/v1',
+          AGENT_STUDIO_ANTHROPIC_API_KEY: 'sk-should-be-cleared',
+          AGENT_STUDIO_ANTHROPIC_BASE_URL: 'https://should-be-cleared.example.com',
         },
       }),
     );
@@ -644,9 +644,9 @@ describe('OpenCodeAgentService', () => {
 
     const opts = spawnFn.mock.calls[0].arguments[2];
     // OPENCODE_CONFIG and OC credentials must be present
-    assert.strictEqual(opts.env.OPENCODE_CONFIG, '/tmp/.cat-cafe/oc-config-test-inv1/opencode.json');
-    assert.strictEqual(opts.env.CAT_CAFE_OC_API_KEY, 'sk-custom-key');
-    assert.strictEqual(opts.env.CAT_CAFE_OC_BASE_URL, 'https://maas.example.com/v1');
+    assert.strictEqual(opts.env.OPENCODE_CONFIG, '/tmp/.agent-studio/oc-config-test-inv1/opencode.json');
+    assert.strictEqual(opts.env.AGENT_STUDIO_OC_API_KEY, 'sk-custom-key');
+    assert.strictEqual(opts.env.AGENT_STUDIO_OC_BASE_URL, 'https://maas.example.com/v1');
     // Anthropic env vars must be cleared to prevent builtin provider conflict
     assert.strictEqual(opts.env.ANTHROPIC_API_KEY, undefined);
     assert.strictEqual(opts.env.ANTHROPIC_BASE_URL, undefined);
@@ -657,12 +657,12 @@ describe('OpenCodeAgentService', () => {
   test('without OPENCODE_CONFIG, anthropic env vars are still set normally', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(
       service.invoke('Test', {
         callbackEnv: {
-          CAT_CAFE_ANTHROPIC_API_KEY: 'sk-normal-key',
-          CAT_CAFE_ANTHROPIC_BASE_URL: 'https://proxy.example.com/v1',
+          AGENT_STUDIO_ANTHROPIC_API_KEY: 'sk-normal-key',
+          AGENT_STUDIO_ANTHROPIC_BASE_URL: 'https://proxy.example.com/v1',
         },
       }),
     );
@@ -680,7 +680,7 @@ describe('OpenCodeAgentService', () => {
   test('F212: forwards cliDiagnostics on metadata when CLI errors (issue #777 reproducer)', async () => {
     const proc = createMockProcess(1);
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'deepseek-v-4' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'deepseek-v-4' });
 
     const promise = collect(service.invoke('Test'));
     // Real-world issue #777 case: opencode emits a NDJSON error event for DeepSeek 400 model_not_found
@@ -728,13 +728,13 @@ describe('OpenCodeAgentService', () => {
 
   // F212 Phase G (AC-G3, clowder-ai#875): silent-stdout case where OpenCode produces
   // only step_start events and no text. Reporter's direct OpenCode CLI checks proved
-  // this is upstream behavior (fresh CLI reproduces), so Clowder AI responsibility is
+  // this is upstream behavior (fresh CLI reproduces), so Baiyuxi Agent Studio responsibility is
   // surfacing the diagnostic instead of swallowing it into generic message.
   test('AC-G3: step_start-only NDJSON → yields system_info notice with silent_completion cliDiagnostics', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
     const service = new OpenCodeAgentService({
-      catId: 'opencode',
+      agentId: 'opencode',
       spawnFn,
       model: 'deepseek-chat',
     });
@@ -795,7 +795,7 @@ describe('OpenCodeAgentService', () => {
   test('AC-G3: text event present → does NOT yield silent_completion (no false positive)', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Say hello'));
     emitOpenCodeEvents(proc, [STEP_START, TEXT_RESPONSE, STEP_FINISH]);
     const messages = await promise;
@@ -816,7 +816,7 @@ describe('OpenCodeAgentService', () => {
   test('AC-G3 R1 P1: tool_use event without text → does NOT yield silent_completion', async () => {
     const proc = createMockProcess();
     const spawnFn = mock.fn(() => proc);
-    const service = new OpenCodeAgentService({ catId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
+    const service = new OpenCodeAgentService({ agentId: 'opencode', spawnFn, model: 'claude-haiku-4-5' });
     const promise = collect(service.invoke('Use tools'));
     // step_start + tool_use only — no TEXT_RESPONSE. Per F215 AC-B3 this is a valid
     // tool-only completion path. silent_completion would mislabel it as a provider error.

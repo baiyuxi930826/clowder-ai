@@ -1,7 +1,7 @@
-import type { RedisClient } from '@cat-cafe/shared/utils';
-import type { IThreadStore } from '../../domains/cats/services/stores/ports/ThreadStore.js';
-import { RedisInvocationRecordStore } from '../../domains/cats/services/stores/redis/RedisInvocationRecordStore.js';
-import { RedisMessageStore } from '../../domains/cats/services/stores/redis/RedisMessageStore.js';
+import type { RedisClient } from '@agent-studio/shared/utils';
+import type { IThreadStore } from '../../domains/agents/services/stores/ports/ThreadStore.js';
+import { RedisInvocationRecordStore } from '../../domains/agents/services/stores/redis/RedisInvocationRecordStore.js';
+import { RedisMessageStore } from '../../domains/agents/services/stores/redis/RedisMessageStore.js';
 
 const MARKER_KEY = 'migration:f139:scheduler-reply-userid-backfill:v2';
 const REPAIRABLE_REPLY_ORIGINS = new Set(['callback', 'stream']);
@@ -49,7 +49,7 @@ export async function runSchedulerReplyUserIdBackfill(
   const allMessages = await deps.messageStore.scanAll();
   for (const msg of allMessages) {
     if (msg.userId !== 'scheduler') continue;
-    if (!msg.catId || msg.catId === 'system') continue;
+    if (!msg.agentId || msg.agentId === 'system') continue;
     if (typeof msg.origin !== 'string') continue;
     if (!REPAIRABLE_REPLY_ORIGINS.has(msg.origin)) continue;
     const owner = await resolveThreadOwner(msg.threadId);
@@ -68,7 +68,7 @@ export async function runSchedulerReplyUserIdBackfill(
     const triggerMessage = await deps.messageStore.getById(record.userMessageId);
     if (!triggerMessage) continue;
     if (triggerMessage.threadId !== record.threadId) continue;
-    if (triggerMessage.userId !== 'scheduler' || triggerMessage.catId !== 'system') continue;
+    if (triggerMessage.userId !== 'scheduler' || triggerMessage.agentId !== 'system') continue;
     await deps.invocationRecordStore.reassignUserId(record.id, owner);
     repairedInvocations++;
   }

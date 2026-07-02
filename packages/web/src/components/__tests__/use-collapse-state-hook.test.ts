@@ -37,14 +37,14 @@ function makeGroups(): ThreadGroup[] {
     },
     {
       type: 'project',
-      label: 'cat-cafe',
-      projectPath: '/proj/cat-cafe',
+      label: 'agent-studio',
+      projectPath: '/proj/agent-studio',
       threads: [
         {
           id: 'thread-project',
           title: 'Project thread',
           participants: [],
-          projectPath: '/proj/cat-cafe',
+          projectPath: '/proj/agent-studio',
           createdBy: 'test-user',
           lastActiveAt: Date.now() - 1000,
           pinned: false,
@@ -186,14 +186,14 @@ describe('useCollapseState', () => {
     });
 
     expect(captured?.isCollapsed('pinned')).toBe(false);
-    expect(captured?.isCollapsed('/proj/cat-cafe')).toBe(false);
+    expect(captured?.isCollapsed('/proj/agent-studio')).toBe(false);
 
     act(() => {
       captured?.collapseAll();
     });
 
     expect(captured?.isCollapsed('pinned')).toBe(true);
-    expect(captured?.isCollapsed('/proj/cat-cafe')).toBe(true);
+    expect(captured?.isCollapsed('/proj/agent-studio')).toBe(true);
 
     const updatedGroups = makeGroups();
     updatedGroups[1]!.threads = [
@@ -214,11 +214,11 @@ describe('useCollapseState', () => {
     });
 
     expect(captured?.isCollapsed('pinned')).toBe(true);
-    expect(captured?.isCollapsed('/proj/cat-cafe')).toBe(true);
+    expect(captured?.isCollapsed('/proj/agent-studio')).toBe(true);
   });
 
   it('does not persist search auto-expansion as manual collapse state', async () => {
-    storage.setItem(STORAGE_KEY, JSON.stringify(['pinned', '/proj/cat-cafe']));
+    storage.setItem(STORAGE_KEY, JSON.stringify(['pinned', '/proj/agent-studio']));
 
     await act(async () => {
       root.render(
@@ -231,8 +231,8 @@ describe('useCollapseState', () => {
     });
 
     expect(captured?.isCollapsed('pinned')).toBe(false);
-    expect(captured?.isCollapsed('/proj/cat-cafe')).toBe(false);
-    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '[]')).toEqual(['pinned', '/proj/cat-cafe']);
+    expect(captured?.isCollapsed('/proj/agent-studio')).toBe(false);
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '[]')).toEqual(['pinned', '/proj/agent-studio']);
   });
 
   it('auto-expands archived subgroups while search is active', async () => {

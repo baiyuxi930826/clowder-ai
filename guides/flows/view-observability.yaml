@@ -25,7 +25,7 @@ steps:
 
   - id: open-traces
     target: observability.traces
-    tips: 切到 Traces，查看最近调用链；搜索框可输入 traceId 或 catId
+    tips: 切到 Traces，查看最近调用链；搜索框可输入 traceId 或 agentId
     advance: click
 
   - id: inspect-traces

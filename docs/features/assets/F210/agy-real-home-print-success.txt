@@ -1,14 +1,14 @@
 Command:
-/tmp/cat-cafe-f210-agy-recon/bin/agy \
-  --log-file /tmp/cat-cafe-f210-agy-headless-spike-real-home.log \
+/tmp/agent-studio-f210-agy-recon/bin/agy \
+  --log-file /tmp/agent-studio-f210-agy-headless-spike-real-home.log \
   --print-timeout 20s \
-  --print "Reply exactly: CAT_CAFE_AGY_HEADLESS_OK"
+  --print "Reply exactly: AGENT_STUDIO_AGY_HEADLESS_OK"
 
 Captured: 2026-05-22
 Exit: 0
 
 stdout:
-CAT_CAFE_AGY_HEADLESS_OK
+AGENT_STUDIO_AGY_HEADLESS_OK
 
 stderr:
 (empty)

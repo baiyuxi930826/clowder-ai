@@ -49,18 +49,18 @@ describe('applyTermDictionary', () => {
     expect(applyTermDictionary('re base')).toBe('rebase');
   });
 
-  it('corrects cat names (proven misrecognitions)', () => {
-    expect(applyTermDictionary('免因猫帮我review')).toBe('缅因猫帮我review');
-    expect(applyTermDictionary('面因猫说')).toBe('缅因猫说');
-    expect(applyTermDictionary('棉因猫')).toBe('缅因猫');
-    expect(applyTermDictionary('绵因猫')).toBe('缅因猫');
-    expect(applyTermDictionary('免疫猫')).toBe('缅因猫');
-    expect(applyTermDictionary('先罗猫')).toBe('暹罗猫');
-    expect(applyTermDictionary('仙罗猫')).toBe('暹罗猫');
+  it('corrects agent names (proven misrecognitions)', () => {
+    expect(applyTermDictionary('免因智能体帮我review')).toBe('Code Reviewer帮我review');
+    expect(applyTermDictionary('面因智能体说')).toBe('Code Reviewer说');
+    expect(applyTermDictionary('棉因智能体')).toBe('Code Reviewer');
+    expect(applyTermDictionary('绵因智能体')).toBe('Code Reviewer');
+    expect(applyTermDictionary('免疫智能体')).toBe('Code Reviewer');
+    expect(applyTermDictionary('先罗智能体')).toBe('Frontend Designer');
+    expect(applyTermDictionary('仙罗智能体')).toBe('Frontend Designer');
     expect(applyTermDictionary('产屎官')).toBe('co-creator');
     expect(applyTermDictionary('铲史官')).toBe('co-creator');
     expect(applyTermDictionary('铲是官')).toBe('co-creator');
-    expect(applyTermDictionary('不偶猫很可爱')).toBe('布偶猫很可爱');
+    expect(applyTermDictionary('不偶智能体很可爱')).toBe('Lead Architect很可爱');
   });
 
   it('corrects nickname homophones (砚砚 yàn variants)', () => {
@@ -187,13 +187,13 @@ describe('correctTranscription', () => {
     expect(correctTranscription(input)).toBe(expected);
   });
 
-  it('handles realistic voice input with cat names', () => {
-    const input = '嗯让免因猫帮我 review 一下那个克劳德的 web socket 代码';
-    const expected = '让缅因猫帮我 review 一下 Claude的 WebSocket 代码';
+  it('handles realistic voice input with agent names', () => {
+    const input = '嗯让免因智能体帮我 review 一下那个克劳德的 web socket 代码';
+    const expected = '让Code Reviewer帮我 review 一下 Claude的 WebSocket 代码';
     expect(correctTranscription(input)).toBe(expected);
   });
 
-  it('normalizes speech-style at-mentions for cat nicknames', () => {
+  it('normalizes speech-style at-mentions for agent nicknames', () => {
     const input = 'at咱的砚砚 和 at 宪宪 你们出来了';
     const expected = '@砚砚 和 @宪宪 你们出来了';
     expect(correctTranscription(input)).toBe(expected);

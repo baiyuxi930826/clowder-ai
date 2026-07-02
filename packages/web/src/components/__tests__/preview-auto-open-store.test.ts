@@ -51,7 +51,7 @@ describe('shouldAcceptAutoOpen (room scope filter)', () => {
     expect(shouldAcceptAutoOpen('wt-123', 'wt-456', 'thread-a', 'thread-a')).toBe(false);
   });
 
-  it('accepts global event when session has worktreeId (cat may omit worktreeId)', () => {
+  it('accepts global event when session has worktreeId (agent may omit worktreeId)', () => {
     expect(shouldAcceptAutoOpen('wt-123', undefined, 'thread-a', 'thread-a')).toBe(true);
   });
 

@@ -19,14 +19,14 @@ function makeMetricsText({ errorRate = 0, p95 = null, activeInvocations = null }
   const ok = errorRate < 1 ? Math.round((1 - errorRate) * 100) : 0;
   const error = Math.round(errorRate * 100);
   const lines = [
-    `cat_cafe_invocation_completed{status="ok"} ${ok}`,
-    `cat_cafe_invocation_completed{status="error"} ${error}`,
+    `agent_studio_invocation_completed{status="ok"} ${ok}`,
+    `agent_studio_invocation_completed{status="error"} ${error}`,
   ];
   if (p95 !== null) {
-    lines.push(`cat_cafe_cat_response_duration{quantile="0.95"} ${p95}`);
+    lines.push(`agent_studio_cat_response_duration{quantile="0.95"} ${p95}`);
   }
   if (activeInvocations !== null) {
-    lines.push(`cat_cafe_active_invocations ${activeInvocations}`);
+    lines.push(`agent_studio_active_invocations ${activeInvocations}`);
   }
   return lines.join('\n');
 }

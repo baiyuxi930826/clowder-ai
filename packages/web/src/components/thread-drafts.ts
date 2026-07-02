@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'cat-cafe:thread-drafts';
+const STORAGE_KEY = 'agent-studio:thread-drafts';
 
 /**
  * Hydrate text drafts from sessionStorage on module init.

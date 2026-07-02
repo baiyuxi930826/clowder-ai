@@ -22,7 +22,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // ── AC-F7: safeParseExtra round-trip for tracing field ─────────────
 
 test('F153-F: safeParseExtra preserves tracing pointers (AC-F7)', async () => {
-  const { safeParseExtra } = await import('../../dist/domains/cats/services/stores/redis/redis-message-parsers.js');
+  const { safeParseExtra } = await import('../../dist/domains/agents/services/stores/redis/redis-message-parsers.js');
 
   const input = JSON.stringify({
     stream: { invocationId: 'inv-123' },
@@ -42,7 +42,7 @@ test('F153-F: safeParseExtra preserves tracing pointers (AC-F7)', async () => {
 });
 
 test('F153-F: safeParseExtra handles tracing without parentSpanId', async () => {
-  const { safeParseExtra } = await import('../../dist/domains/cats/services/stores/redis/redis-message-parsers.js');
+  const { safeParseExtra } = await import('../../dist/domains/agents/services/stores/redis/redis-message-parsers.js');
 
   const input = JSON.stringify({
     tracing: {
@@ -57,7 +57,7 @@ test('F153-F: safeParseExtra handles tracing without parentSpanId', async () => 
 });
 
 test('F153-F: safeParseExtra rejects invalid tracing shape', async () => {
-  const { safeParseExtra } = await import('../../dist/domains/cats/services/stores/redis/redis-message-parsers.js');
+  const { safeParseExtra } = await import('../../dist/domains/agents/services/stores/redis/redis-message-parsers.js');
 
   const input = JSON.stringify({
     tracing: { traceId: 123, spanId: null },
@@ -137,7 +137,7 @@ test('F153-F: hydrate() merges with existing buffer data', async () => {
 // ── AC-F6: pointer size ≤ 100 bytes ────────────────────────────────
 
 test('F153-F: tracing pointer serialized with compact keys ≤ 100 bytes (AC-F6)', async () => {
-  const { serializeExtra } = await import('../../dist/domains/cats/services/stores/redis/redis-message-parsers.js');
+  const { serializeExtra } = await import('../../dist/domains/agents/services/stores/redis/redis-message-parsers.js');
   const extra = {
     tracing: {
       traceId: 'aaaa1111bbbb2222cccc3333dddd4444',
@@ -157,9 +157,9 @@ test('F153-F: tracing pointer serialized with compact keys ≤ 100 bytes (AC-F6)
 
 // ── AC-F1: invocationId on all span types (source-level) ───────────
 
-test('F153-F: invoke-single-cat sets invocationId on invocationSpan (AC-F1)', () => {
+test('F153-F: invoke-single-agent sets invocationId on invocationSpan (AC-F1)', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(
@@ -170,9 +170,9 @@ test('F153-F: invoke-single-cat sets invocationId on invocationSpan (AC-F1)', ()
 
 // ── AC-F2: tracing pointer writing (source-level) ──────────────────
 
-test('F153-F: invoke-single-cat writes extra.tracing to message (AC-F2)', () => {
+test('F153-F: invoke-single-agent writes extra.tracing to message (AC-F2)', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(
@@ -185,7 +185,7 @@ test('F153-F: invoke-single-cat writes extra.tracing to message (AC-F2)', () => 
 
 test('F153-F: route-parallel writes extra.tracing to messages (AC-F2)', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/routing/route-parallel.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/routing/route-parallel.ts'),
     'utf8',
   );
   const tracingMatches = src.match(/msg\.tracing/g) || [];
@@ -198,9 +198,9 @@ test('F153-F: route-parallel writes extra.tracing to messages (AC-F2)', () => {
 // ── AC-F1: route span invocationId ────────────────────────────────
 
 test('F153-F: routeExecution sets invocationId on route span (AC-F1)', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/cats/services/agents/routing/AgentRouter.ts'), 'utf8');
+  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'), 'utf8');
   assert.ok(
-    src.includes("'cat_cafe.route'") && src.includes('invocationId') && src.includes('parentInvocationId'),
+    src.includes("'agent_studio.route'") && src.includes('invocationId') && src.includes('parentInvocationId'),
     'Route span should carry invocationId from parentInvocationId',
   );
 });
@@ -209,7 +209,7 @@ test('F153-F: routeExecution sets invocationId on route span (AC-F1)', () => {
 
 test('F153-F: done messages include parentSpanId from routeSpan (AC-F2)', () => {
   const src = readFileSync(
-    resolve(__dirname, '../../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    resolve(__dirname, '../../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   const parentSidMatches = src.match(/parentSid.*routeSpan.*spanContext/g) || [];
@@ -224,7 +224,7 @@ test('F153-F: done messages include parentSpanId from routeSpan (AC-F2)', () => 
 // ── KD-22: route tracing backfill to user message ─────────────────
 
 test('F153-F: routeExecution backfills route tracing to user message in finally (KD-22)', () => {
-  const src = readFileSync(resolve(__dirname, '../../src/domains/cats/services/agents/routing/AgentRouter.ts'), 'utf8');
+  const src = readFileSync(resolve(__dirname, '../../src/domains/agents/services/agents/routing/AgentRouter.ts'), 'utf8');
   assert.ok(
     src.includes('updateExtra') && src.includes('userMessageId') && src.includes('routeSpan.spanContext'),
     'Should call updateExtra with route span tracing on user message',
@@ -252,10 +252,10 @@ test('F153-F: hydrateTraceStoreFromRedis uses msg:timeline range query (AC-F4/F5
   assert.ok(src.includes('traceStore.hydrate'), 'Should call traceStore.hydrate with synthesized DTOs');
 });
 
-test('F153-F: hydrate reads catId/metadata for enriched stubs (AC-F3/KD-23)', () => {
+test('F153-F: hydrate reads agentId/metadata for enriched stubs (AC-F3/KD-23)', () => {
   const src = readFileSync(resolve(__dirname, '../../src/infrastructure/telemetry/hydrate-traces.ts'), 'utf8');
-  assert.ok(src.includes("'catId'") && src.includes("'metadata'"), 'Should read catId and metadata from hash');
-  assert.ok(src.includes('agent.id'), 'Should set agent.id attribute from catId');
+  assert.ok(src.includes("'agentId'") && src.includes("'metadata'"), 'Should read agentId and metadata from hash');
+  assert.ok(src.includes('agent.id'), 'Should set agent.id attribute from agentId');
   assert.ok(src.includes('durationMs'), 'Should compute duration from metadata');
   assert.ok(
     src.includes('ts - durationMs') || src.includes('ts -'),
@@ -275,12 +275,12 @@ test('F153-F: index.ts wires hydrate on cold start (AC-F4)', () => {
 
 test('F153-F: updateExtra merges tracing into existing extra fields (P1-1)', async () => {
   const { serializeExtra, safeParseExtra } = await import(
-    '../../dist/domains/cats/services/stores/redis/redis-message-parsers.js'
+    '../../dist/domains/agents/services/stores/redis/redis-message-parsers.js'
   );
 
   const original = {
     rich: { v: 1, blocks: [{ kind: 'text', id: 'b1', data: { text: 'hello' } }] },
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     stream: { invocationId: 'inv-001' },
   };
 
@@ -315,7 +315,7 @@ test('F153-F: hydrated DTOs are pointer-only restored stubs, not full hierarchy'
     makeDTO({
       traceId: 'trace-abc',
       spanId: 'span-1',
-      name: 'cat_cafe.invocation.restored',
+      name: 'agent_studio.invocation.restored',
       attributes: { 'agent.id': 'opus', invocationId: 'inv-001' },
       storedAt: now,
     }),
@@ -323,7 +323,7 @@ test('F153-F: hydrated DTOs are pointer-only restored stubs, not full hierarchy'
       traceId: 'trace-abc',
       spanId: 'span-2',
       parentSpanId: 'span-1',
-      name: 'cat_cafe.invocation.restored',
+      name: 'agent_studio.invocation.restored',
       attributes: { 'agent.id': 'sonnet' },
       storedAt: now - 1000,
     }),
@@ -333,7 +333,7 @@ test('F153-F: hydrated DTOs are pointer-only restored stubs, not full hierarchy'
   const results = store.query({ traceId: 'trace-abc' });
   assert.equal(results.length, 2, 'Both stubs should be queryable');
   assert.ok(
-    results.every((r) => r.name === 'cat_cafe.invocation.restored'),
+    results.every((r) => r.name === 'agent_studio.invocation.restored'),
     'All restored spans should be flat stubs (no route/cli_session/llm_call hierarchy)',
   );
 });

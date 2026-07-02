@@ -45,9 +45,9 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -81,7 +81,7 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
         messageId: 'm1',
         mergedMessageIds: [],
         source: 'user',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: 'execute',
         status: 'queued',
         createdAt: Date.now(),
@@ -123,7 +123,7 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
         messageId: null,
         mergedMessageIds: [],
         source: 'user',
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: 'execute',
         status: 'queued',
         createdAt: Date.now(),
@@ -163,7 +163,7 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
           messageId: null,
           mergedMessageIds: [],
           source: 'user' as const,
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           intent: 'execute',
           status: 'queued' as const,
           createdAt: Date.now(),
@@ -197,7 +197,7 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
       if (typeof url === 'string' && url.includes('/queue')) {
         return Promise.resolve(
           new Response(
-            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ catId: 'opus', startedAt: Date.now() }] }),
+            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }] }),
             { status: 200 },
           ),
         );
@@ -219,14 +219,14 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
     expect(entries.length).toBe(1);
     const [key, value] = entries[0];
     expect(key).toBe('hydrated-thread-q-opus');
-    expect(value).toMatchObject({ catId: 'opus', mode: 'execute' });
+    expect(value).toMatchObject({ agentId: 'opus', mode: 'execute' });
   });
 
-  it('F108B P1-2: replaces stale slots — no ghost cats in ThreadExecutionBar', async () => {
+  it('F108B P1-2: replaces stale slots — no ghost agents in ThreadExecutionBar', async () => {
     // Pre-populate with stale codex invocation (from snapshot restore)
     useChatStore.setState({
       activeInvocations: {
-        'stale-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+        'stale-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
       },
       hasActiveInvocation: true,
     });
@@ -236,7 +236,7 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
         // Server says only opus is active — codex should be gone
         return Promise.resolve(
           new Response(
-            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ catId: 'opus', startedAt: Date.now() }] }),
+            JSON.stringify({ queue: [], paused: false, activeInvocations: [{ agentId: 'opus', startedAt: Date.now() }] }),
             { status: 200 },
           ),
         );
@@ -254,18 +254,18 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
     const entries = Object.entries(state.activeInvocations);
     // Only opus — no ghost codex
     expect(entries.length).toBe(1);
-    expect(entries[0][1]).toMatchObject({ catId: 'opus' });
+    expect(entries[0][1]).toMatchObject({ agentId: 'opus' });
     // Verify codex is gone
-    const catIds = entries.map(([, v]) => v.catId);
-    expect(catIds).not.toContain('codex');
+    const agentIds = entries.map(([, v]) => v.agentId);
+    expect(agentIds).not.toContain('codex');
   });
 
-  it('F194: preserves full ideate targetCats when queue hydration reports only active subset', async () => {
+  it('F194: preserves full ideate targetAgents when queue hydration reports only active subset', async () => {
     useChatStore.setState({
       hasActiveInvocation: true,
       intentMode: 'ideate',
-      targetCats: ['opus', 'opus-47', 'codex'],
-      catStatuses: {
+      targetAgents: ['opus', 'opus-47', 'codex'],
+      agentStatuses: {
         opus: 'streaming',
         'opus-47': 'done',
         codex: 'streaming',
@@ -280,8 +280,8 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
               queue: [],
               paused: false,
               activeInvocations: [
-                { catId: 'opus', startedAt: Date.now() },
-                { catId: 'codex', startedAt: Date.now() },
+                { agentId: 'opus', startedAt: Date.now() },
+                { agentId: 'codex', startedAt: Date.now() },
               ],
             }),
             { status: 200 },
@@ -298,18 +298,18 @@ describe('useChatHistory queue hydration (F39 Bug 1)', () => {
     });
 
     const state = useChatStore.getState();
-    expect(state.targetCats).toEqual(['opus', 'opus-47', 'codex']);
-    expect(Object.values(state.activeInvocations).map((slot) => slot.catId)).toEqual(['opus', 'codex']);
-    expect(state.catStatuses.opus).toBe('streaming');
-    expect(state.catStatuses['opus-47']).toBe('done');
-    expect(state.catStatuses.codex).toBe('streaming');
+    expect(state.targetAgents).toEqual(['opus', 'opus-47', 'codex']);
+    expect(Object.values(state.activeInvocations).map((slot) => slot.agentId)).toEqual(['opus', 'codex']);
+    expect(state.agentStatuses.opus).toBe('streaming');
+    expect(state.agentStatuses['opus-47']).toBe('done');
+    expect(state.agentStatuses.codex).toBe('streaming');
   });
 
   it('F108B P1-2: clears activeInvocations record when server reports none', async () => {
     // Pre-populate with stale activeInvocations
     useChatStore.setState({
       activeInvocations: {
-        'stale-inv': { catId: 'opus', mode: 'execute', startedAt: Date.now() },
+        'stale-inv': { agentId: 'opus', mode: 'execute', startedAt: Date.now() },
       },
       hasActiveInvocation: true,
     });

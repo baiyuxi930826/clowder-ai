@@ -2,7 +2,7 @@
  * Environment variable registry — single source of truth for all user-configurable env vars.
  * Used by GET /api/config/env-summary to report current values to the frontend.
  *
- * ⚠️  ALL CATS: 新增 process.env.XXX → 必须在下方 ENV_VARS 数组注册！
+ * ALL AGENTS: 新增 process.env.XXX -> 必须在下方 ENV_VARS 数组注册！
  *    不注册 = 前端「环境 & 文件」页面看不到 = co-creator不知道 = 不存在。
  *    SOP.md「环境变量注册」章节有说明。
  *
@@ -63,13 +63,13 @@ export interface EnvDefinition {
 export const ENV_CATEGORIES: Record<EnvCategory, string> = {
   server: '服务器',
   storage: '存储',
-  budget: '猫猫预算',
+  budget: 'Agent 预算',
   cli: 'CLI',
   proxy: 'Anthropic 代理网关',
   connector: '平台接入 (Telegram/飞书)',
-  codex: '缅因猫 (Codex)',
-  dare: '狸花猫 (Dare)',
-  gemini: '暹罗猫 (Gemini)',
+  codex: 'Code Reviewer (Codex)',
+  dare: 'Runtime Engineer (Dare)',
+  gemini: 'Frontend Designer (Gemini)',
   kimi: 'Kimi',
   tts: '语音合成 (TTS)',
   stt: '语音识别 (STT)',
@@ -80,7 +80,7 @@ export const ENV_CATEGORIES: Record<EnvCategory, string> = {
   evidence: 'F102 记忆系统',
   quota: '额度监控',
   telemetry: '可观测性 (OTel)',
-  antigravity: '孟加拉猫 (Antigravity)',
+  antigravity: 'Visual QA Agent (Antigravity)',
   audio: '会中实时智囊 (F195)',
 };
 
@@ -165,7 +165,7 @@ export const ENV_VARS: EnvDefinition[] = [
     name: 'FRONTEND_URL',
     defaultValue: '(自动检测)',
     description:
-      '前端固定地址（有反向代理或固定域名时设置，如 https://cafe.example.com）。本机和局域网直连通常不需要改',
+      '前端固定地址（有反向代理或固定域名时设置，如 https://studio.example.com）。本机和局域网直连通常不需要改',
     category: 'server',
     sensitive: false,
   },
@@ -185,15 +185,15 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_USER_ID',
+    name: 'AGENT_STUDIO_USER_ID',
     defaultValue: 'default-user',
     description: '当前用户 ID',
     category: 'server',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_HOME',
-    defaultValue: '<repoRoot>/.cat-cafe',
+    name: 'AGENT_STUDIO_HOME',
+    defaultValue: '<repoRoot>/.agent-studio',
     description:
       'Service install data root (Python interpreter, per-service venvs, Piper voice models, etc.). Honored by scripts/services/* and the venv-probe path in service-registry — override to share install state across users / containers / mounts.',
     category: 'server',
@@ -201,7 +201,7 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_INVOCATION_REGISTRY',
+    name: 'AGENT_STUDIO_INVOCATION_REGISTRY',
     defaultValue: '(自动：有 Redis 用 redis，否则 memory)',
     description: 'F174-B InvocationRegistry 后端选择：redis（重启不丢 callback 鉴权）/ memory（fallback / 测试）',
     category: 'server',
@@ -209,7 +209,7 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_AGENT_KEY_SECRET',
+    name: 'AGENT_STUDIO_AGENT_KEY_SECRET',
     defaultValue: '(空)',
     description: 'F178 Persistent MCP Agent-Key Auth — 共享密钥（直接环境变量提供）',
     category: 'server',
@@ -217,41 +217,41 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_AGENT_KEY_FILE',
+    name: 'AGENT_STUDIO_AGENT_KEY_FILE',
     defaultValue: '(空)',
-    description: 'F178 Persistent MCP Agent-Key Auth — 密钥文件路径（CAT_CAFE_AGENT_KEY_SECRET 的备选）',
+    description: 'F178 Persistent MCP Agent-Key Auth — 密钥文件路径（AGENT_STUDIO_AGENT_KEY_SECRET 的备选）',
     category: 'server',
     sensitive: true,
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_AGENT_KEY_FILES',
+    name: 'AGENT_STUDIO_AGENT_KEY_FILES',
     defaultValue: '(空)',
-    description: 'F178 Persistent MCP Agent-Key Auth — catId 到密钥文件路径的 JSON 映射（Antigravity variants）',
+    description: 'F178 Persistent MCP Agent-Key Auth — agentId 到密钥文件路径的 JSON 映射（Antigravity variants）',
     category: 'server',
     sensitive: true,
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_PROVISION_GLOBAL_SIDECAR',
+    name: 'AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR',
     defaultValue: '0',
     description:
-      'F178 Persistent MCP Agent-Key Auth — 仅全局 sidecar owner（runtime 主实例）设为 1；alpha/dev 不得设置，避免覆盖 ~/.cat-cafe/agent-keys。',
+      'F178 Persistent MCP Agent-Key Auth — 仅全局 sidecar owner（runtime 主实例）设为 1；alpha/dev 不得设置，避免覆盖 ~/.agent-studio/agent-keys。',
     category: 'server',
     sensitive: false,
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_AGENT_KEY_ALLOW_MEMORY_SIDECAR',
+    name: 'AGENT_STUDIO_AGENT_KEY_ALLOW_MEMORY_SIDECAR',
     defaultValue: '0',
     description:
-      'F178 Persistent MCP Agent-Key Auth — 本地降级开发开关；仅在 CAT_CAFE_PROVISION_GLOBAL_SIDECAR=1 且无 Redis 时允许 memory backend 写 sidecar。',
+      'F178 Persistent MCP Agent-Key Auth — 本地降级开发开关；仅在 AGENT_STUDIO_PROVISION_GLOBAL_SIDECAR=1 且无 Redis 时允许 memory backend 写 sidecar。',
     category: 'server',
     sensitive: false,
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_AGENT_KEY_SIDECAR_DISABLED',
+    name: 'AGENT_STUDIO_AGENT_KEY_SIDECAR_DISABLED',
     defaultValue: '0',
     description: 'F178 Persistent MCP Agent-Key Auth — 强制关闭全局 sidecar provisioning，优先级高于 owner 标记。',
     category: 'server',
@@ -259,14 +259,14 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_HOOK_TOKEN',
+    name: 'AGENT_STUDIO_HOOK_TOKEN',
     defaultValue: '(空)',
     description: 'Hook 回调鉴权 token',
     category: 'server',
     sensitive: true,
   },
   {
-    name: 'CAT_CAFE_TEST_SANDBOX',
+    name: 'AGENT_STUDIO_TEST_SANDBOX',
     defaultValue: '(未设置)',
     description: '测试沙盒写保护开关（仅测试/门禁使用）',
     category: 'server',
@@ -275,7 +275,7 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_TEST_SANDBOX_ALLOW_UNSAFE_ROOT',
+    name: 'AGENT_STUDIO_TEST_SANDBOX_ALLOW_UNSAFE_ROOT',
     defaultValue: '(未设置)',
     description: '测试沙盒临时允许写入非隔离根目录（仅测试调试使用）',
     category: 'server',
@@ -284,7 +284,7 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_TEST_REAL_HOME',
+    name: 'AGENT_STUDIO_TEST_REAL_HOME',
     defaultValue: '(未设置)',
     description: '测试真实 HOME 路径快照（用于阻止测试写回宿主 HOME）',
     category: 'server',
@@ -293,8 +293,8 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_SERVICES_CONFIG',
-    defaultValue: '(自动：~/.cat-cafe/services.json)',
+    name: 'AGENT_STUDIO_SERVICES_CONFIG',
+    defaultValue: '(自动：~/.agent-studio/services.json)',
     description: '服务 lifecycle UI 的启用状态配置文件路径（测试/隔离环境可覆盖）',
     category: 'server',
     sensitive: false,
@@ -387,7 +387,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'COMMUNITY_PUBLISH_DEFAULT_REPO',
-    defaultValue: 'clowder-ai/cat-cafe',
+    defaultValue: 'clowder-ai/agent-studio',
     description: 'F235 社区发布默认 GitHub 仓库（owner/repo 格式）',
     category: 'server',
     sensitive: false,
@@ -395,7 +395,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'COMMUNITY_PUBLISH_REPO_ALLOWLIST',
-    defaultValue: 'clowder-ai/cat-cafe',
+    defaultValue: 'clowder-ai/agent-studio',
     description: 'F235 社区发布允许的 GitHub 仓库列表（逗号分隔 owner/repo）',
     category: 'server',
     sensitive: false,
@@ -417,7 +417,7 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_CONFIG_ROOT',
+    name: 'AGENT_STUDIO_CONFIG_ROOT',
     defaultValue: '(未设置 → 使用 cwd)',
     description: '平台配置根目录（与 cwd 解耦，平台启动脚本设置）',
     category: 'server',
@@ -425,15 +425,15 @@ export const ENV_VARS: EnvDefinition[] = [
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_GLOBAL_CONFIG_ROOT',
+    name: 'AGENT_STUDIO_GLOBAL_CONFIG_ROOT',
     defaultValue: '(未设置 → homedir())',
-    description: '全局配置根目录（accounts / credentials 查找路径的父目录，实际路径为 <ROOT>/.cat-cafe/）',
+    description: '全局配置根目录（accounts / credentials 查找路径的父目录，实际路径为 <ROOT>/.agent-studio/）',
     category: 'server',
     sensitive: false,
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_SKIP_HOMEDIR_MIGRATION',
+    name: 'AGENT_STUDIO_SKIP_HOMEDIR_MIGRATION',
     defaultValue: '0',
     description: '跳过 homedir credentials / legacy provider profiles 迁移（新安装或 opensource profile 可显式关闭）',
     category: 'server',
@@ -450,16 +450,16 @@ export const ENV_VARS: EnvDefinition[] = [
     exampleRecommended: true,
   },
   {
-    name: 'CAT_CAFE_RUNTIME_ROOT',
+    name: 'AGENT_STUDIO_RUNTIME_ROOT',
     defaultValue: '(未设置 → process.cwd())',
     description:
-      'F061: Clowder AI runtime 二进制根目录（runtime startup 自动 export 为 $RUNTIME_DIR），优先级高于 capability orchestrator 的 auto-detection，用于 Antigravity MCP config args 路径',
+      'F061: Agent Studio runtime 二进制根目录（runtime startup 自动 export 为 $RUNTIME_DIR），优先级高于 capability orchestrator 的 auto-detection，用于 Antigravity MCP config args 路径',
     category: 'server',
     sensitive: false,
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_WORKSPACE_ROOT',
+    name: 'AGENT_STUDIO_WORKSPACE_ROOT',
     defaultValue: '(未设置 → process.cwd())',
     description:
       'F061: Bengal MCP 工具的 workspace 根目录（runtime startup 自动 export 为 $PROJECT_DIR），用于 Antigravity MCP config 的 ALLOWED_WORKSPACE_DIRS env 注入',
@@ -481,7 +481,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'REDIS_KEY_PREFIX',
-    defaultValue: 'cat-cafe:',
+    defaultValue: 'agent-studio:',
     description: 'Redis key 命名空间前缀，用于多实例隔离',
     category: 'storage',
     sensitive: false,
@@ -555,32 +555,32 @@ export const ENV_VARS: EnvDefinition[] = [
   // --- budget ---
   {
     name: 'MAX_PROMPT_CHARS',
-    defaultValue: '(per-cat 默认)',
+    defaultValue: '(per-agent 默认)',
     description: '全局 prompt 字符上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
   },
   {
-    name: 'CAT_OPUS_MAX_PROMPT_CHARS',
+    name: 'AGENT_OPUS_MAX_PROMPT_CHARS',
     defaultValue: '150000',
-    description: '布偶猫 prompt 上限',
+    description: 'Lead Architect prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
   },
   {
-    name: 'CAT_CODEX_MAX_PROMPT_CHARS',
+    name: 'AGENT_CODEX_MAX_PROMPT_CHARS',
     defaultValue: '80000',
-    description: '缅因猫 prompt 上限',
+    description: 'Code Reviewer prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
   },
   {
-    name: 'CAT_GEMINI_MAX_PROMPT_CHARS',
+    name: 'AGENT_GEMINI_MAX_PROMPT_CHARS',
     defaultValue: '150000',
-    description: '暹罗猫 prompt 上限',
+    description: 'Frontend Designer prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
@@ -596,7 +596,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'MAX_A2A_DEPTH',
     defaultValue: '15',
-    description: 'A2A 猫猫互调最大深度',
+    description: 'A2A Agent 互调最大深度',
     category: 'budget',
     sensitive: false,
   },
@@ -625,7 +625,7 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_SUPERVISOR_PARENT_PID',
+    name: 'AGENT_STUDIO_SUPERVISOR_PARENT_PID',
     defaultValue: '(内部注入)',
     description: 'CLI supervisor 内部父进程 PID，不需要手动设置',
     category: 'cli',
@@ -634,7 +634,7 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_SUPERVISOR_POLL_MS',
+    name: 'AGENT_STUDIO_SUPERVISOR_POLL_MS',
     defaultValue: '1000',
     description: 'CLI supervisor 内部父进程存活检查间隔',
     category: 'cli',
@@ -643,7 +643,7 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_SUPERVISOR_KILL_GRACE_MS',
+    name: 'AGENT_STUDIO_SUPERVISOR_KILL_GRACE_MS',
     defaultValue: '3003',
     description: 'CLI supervisor 内部 SIGTERM 到 SIGKILL 的等待时间',
     category: 'cli',
@@ -652,23 +652,23 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_TEMPLATE_PATH',
-    defaultValue: '(repo 根 cat-template.json)',
-    description: '猫猫模板文件路径',
+    name: 'AGENT_TEMPLATE_PATH',
+    defaultValue: '(repo 根 agent-template.json)',
+    description: 'Agent 模板文件路径',
     category: 'cli',
     sensitive: false,
     runtimeEditable: false,
   },
   {
-    name: 'DEFAULT_CAT_ID',
-    defaultValue: '(cat-config 第一个 breed)',
-    description: '默认猫猫 ID（覆盖 cat-config 里的顺序）',
+    name: 'DEFAULT_AGENT_ID',
+    defaultValue: '(agent-config 第一个 role)',
+    description: '默认 Agent ID（覆盖 agent-config 里的顺序）',
     category: 'cli',
     sensitive: false,
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_MCP_SERVER_PATH',
+    name: 'AGENT_STUDIO_MCP_SERVER_PATH',
     defaultValue: '(自动检测)',
     description: 'MCP Server 路径',
     category: 'cli',
@@ -696,7 +696,7 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'CAT_BRANCH_ROLLBACK_RETRY_DELAYS_MS',
+    name: 'AGENT_BRANCH_ROLLBACK_RETRY_DELAYS_MS',
     defaultValue: '1000,2000,4000',
     description: 'Branch 回滚重试间隔',
     category: 'cli',
@@ -710,70 +710,70 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_TMUX_AGENT',
+    name: 'AGENT_STUDIO_TMUX_AGENT',
     defaultValue: '(未设置)',
     description: '设为 1 启用 tmux agent 模式',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_TMUX_PATH',
+    name: 'AGENT_STUDIO_TMUX_PATH',
     defaultValue: '(未设置)',
     description: 'Tmux 可执行文件路径',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_DATA_DIR',
+    name: 'AGENT_STUDIO_DATA_DIR',
     defaultValue: '(未设置)',
     description: '数据目录根路径',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_CALLBACK_TOKEN',
+    name: 'AGENT_STUDIO_CALLBACK_TOKEN',
     defaultValue: '(未设置)',
     description: 'Callback 鉴权 token',
     category: 'cli',
     sensitive: true,
   },
   {
-    name: 'CAT_CAFE_CALLBACK_OUTBOX_ENABLED',
+    name: 'AGENT_STUDIO_CALLBACK_OUTBOX_ENABLED',
     defaultValue: 'true',
     description: 'Callback outbox 是否启用',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_CALLBACK_OUTBOX_DIR',
+    name: 'AGENT_STUDIO_CALLBACK_OUTBOX_DIR',
     defaultValue: '(自动)',
     description: 'Callback outbox 目录',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_CALLBACK_OUTBOX_MAX_ATTEMPTS',
+    name: 'AGENT_STUDIO_CALLBACK_OUTBOX_MAX_ATTEMPTS',
     defaultValue: '(默认)',
     description: 'Outbox 最大重试次数',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_CALLBACK_OUTBOX_MAX_FLUSH_BATCH',
+    name: 'AGENT_STUDIO_CALLBACK_OUTBOX_MAX_FLUSH_BATCH',
     defaultValue: '(默认)',
     description: 'Outbox 单次 flush 批量',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_CALLBACK_RETRY_DELAYS_MS',
+    name: 'AGENT_STUDIO_CALLBACK_RETRY_DELAYS_MS',
     defaultValue: '(默认)',
     description: 'Callback 重试间隔（逗号分隔）',
     category: 'cli',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_CALLBACK_FETCH_TIMEOUT_MS',
+    name: 'AGENT_STUDIO_CALLBACK_FETCH_TIMEOUT_MS',
     defaultValue: '10000',
     description: 'Callback fetch 每次尝试超时（毫秒，防 hung socket 永久挂起，照 #1368）',
     category: 'cli',
@@ -801,7 +801,7 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_API_URL',
+    name: 'AGENT_STUDIO_API_URL',
     defaultValue: 'http://localhost:3004',
     description: 'API 服务地址（由 API 进程注入 MCP Server 子进程 env）',
     category: 'cli',
@@ -809,7 +809,7 @@ export const ENV_VARS: EnvDefinition[] = [
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_INVOCATION_ID',
+    name: 'AGENT_STUDIO_INVOCATION_ID',
     defaultValue: '(运行时注入)',
     description: '当前 invocation ID（由 API 进程注入 MCP Server 子进程 env）',
     category: 'cli',
@@ -817,7 +817,7 @@ export const ENV_VARS: EnvDefinition[] = [
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_THREAD_ID',
+    name: 'AGENT_STUDIO_THREAD_ID',
     defaultValue: '(运行时注入)',
     description: '当前 thread ID（由 API 进程注入 MCP Server 子进程 env，用于跨线程 affordance 抑制本 thread 提示）',
     category: 'cli',
@@ -825,15 +825,15 @@ export const ENV_VARS: EnvDefinition[] = [
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_CAT_ID',
+    name: 'AGENT_STUDIO_AGENT_ID',
     defaultValue: '(运行时注入)',
-    description: '当前猫 ID（由 API 进程注入 MCP Server 子进程 env）',
+    description: '当前智能体 ID（由 API 进程注入 MCP Server 子进程 env）',
     category: 'cli',
     sensitive: false,
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_DIAGNOSTICS',
+    name: 'AGENT_STUDIO_DIAGNOSTICS',
     defaultValue: '(未设置)',
     description: '设为 1 启用 /api/diagnostics/* 端点（调试用，默认关闭）',
     category: 'cli',
@@ -841,7 +841,7 @@ export const ENV_VARS: EnvDefinition[] = [
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_DISABLE_SHARED_STATE_PREFLIGHT',
+    name: 'AGENT_STUDIO_DISABLE_SHARED_STATE_PREFLIGHT',
     defaultValue: '(未设置)',
     description: '设为 1 跳过 shared state preflight 检查（CI / 调试用）',
     category: 'cli',
@@ -849,7 +849,7 @@ export const ENV_VARS: EnvDefinition[] = [
     hubVisible: false,
   },
   {
-    name: 'CAT_CAFE_PREFLIGHT_TIMEOUT_MS',
+    name: 'AGENT_STUDIO_PREFLIGHT_TIMEOUT_MS',
     defaultValue: '30000',
     description: 'Pre-flight 操作（Redis/store 读取）的超时毫秒数，超时后降级到无 session 模式',
     category: 'cli',
@@ -881,7 +881,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'ANTHROPIC_PROXY_UPSTREAMS_PATH',
-    defaultValue: '.cat-cafe/proxy-upstreams.json',
+    defaultValue: '.agent-studio/proxy-upstreams.json',
     description: 'upstream 配置文件路径（解决 runtime 与源码分离问题）',
     category: 'proxy',
     sensitive: false,
@@ -916,7 +916,7 @@ export const ENV_VARS: EnvDefinition[] = [
     name: 'CONNECTOR_GATEWAY_AUTOSTART',
     defaultValue: 'runtime-production-only',
     description:
-      '预配置 IM connector 自动接入开关：默认仅 runtime production（NODE_ENV=production + CAT_CAFE_RUNTIME_ROOT）启用；start:direct/alpha/dev 默认禁用。需在启动前通过 env/.env 设置，设 1 强制启用，0 强制禁用',
+      '预配置 IM connector 自动接入开关：默认仅 runtime production（NODE_ENV=production + AGENT_STUDIO_RUNTIME_ROOT）启用；start:direct/alpha/dev 默认禁用。需在启动前通过 env/.env 设置，设 1 强制启用，0 强制禁用',
     category: 'connector',
     sensitive: false,
     runtimeEditable: false,
@@ -1103,14 +1103,14 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'GITHUB_REPO_ALLOWLIST',
     defaultValue: '(未设置)',
-    description: '允许的仓库列表，逗号分隔（如 zts212653/clowder-ai）',
+    description: '允许的仓库列表，逗号分隔（如 baiyuxi930826/clowder-ai）',
     category: 'connector',
     sensitive: false,
   },
   {
-    name: 'GITHUB_REPO_INBOX_CAT_ID',
+    name: 'GITHUB_REPO_INBOX_AGENT_ID',
     defaultValue: '(未设置)',
-    description: '接收 Repo Inbox 事件的猫 ID',
+    description: '接收 Repo Inbox 事件的智能体 ID',
     category: 'connector',
     sensitive: false,
   },
@@ -1149,23 +1149,23 @@ export const ENV_VARS: EnvDefinition[] = [
 
   // --- codex ---
   {
-    name: 'CAT_CODEX_SANDBOX_MODE',
+    name: 'AGENT_CODEX_SANDBOX_MODE',
     defaultValue: 'danger-full-access',
-    description: '缅因猫沙箱模式',
+    description: 'Code Reviewer沙箱模式',
     category: 'codex',
     sensitive: false,
   },
   {
-    name: 'CAT_CODEX_APPROVAL_POLICY',
+    name: 'AGENT_CODEX_APPROVAL_POLICY',
     defaultValue: 'on-request',
-    description: '缅因猫审批策略',
+    description: 'Code Reviewer审批策略',
     category: 'codex',
     sensitive: false,
   },
   {
     name: 'CODEX_AUTH_MODE',
     defaultValue: 'oauth',
-    description: '缅因猫认证方式 (oauth/api_key)',
+    description: 'Code Reviewer认证方式 (oauth/api_key)',
     category: 'codex',
     sensitive: false,
   },
@@ -1178,7 +1178,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
 
   // --- dare ---
-  { name: 'DARE_ADAPTER', defaultValue: 'openrouter', description: '狸花猫适配器', category: 'dare', sensitive: false },
+  { name: 'DARE_ADAPTER', defaultValue: 'openrouter', description: 'Runtime Engineer适配器', category: 'dare', sensitive: false },
   { name: 'DARE_PATH', defaultValue: '(未设置)', description: 'Dare CLI 路径', category: 'dare', sensitive: false },
 
   // --- gemini ---
@@ -1193,23 +1193,23 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'GEMINI_ADAPTER',
     defaultValue: 'antigravity-cli',
-    description: '暹罗猫适配器 (antigravity-cli/gemini-cli/antigravity)',
+    description: 'Frontend Designer适配器 (antigravity-cli/gemini-cli/antigravity)',
     category: 'gemini',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_AGY_PROFILE_ROOT',
-    defaultValue: '~/.cat-cafe/agy-profiles',
-    description: 'F210 Phase G：隔离 AGY profile HOME 根目录；每只 AGY profile 猫会在此目录下创建独立 HOME。',
+    name: 'AGENT_STUDIO_AGY_PROFILE_ROOT',
+    defaultValue: '~/.agent-studio/agy-profiles',
+    description: 'F210 Phase G：隔离 AGY profile HOME 根目录；每只 AGY profile 智能体会在此目录下创建独立 HOME。',
     category: 'gemini',
     sensitive: false,
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_AGY_CWD_ROOT',
-    defaultValue: '~/.cat-cafe/agy-cwd',
+    name: 'AGENT_STUDIO_AGY_CWD_ROOT',
+    defaultValue: '~/.agent-studio/agy-cwd',
     description:
-      'F210 cache-leak fix：无 agyProfile 时 AGY spawn cwd sandbox 根目录（每只 AGY 猫在此创建 <catId> 子目录），让 agy cwd-relative cache（cache/projects.json）落 sandbox 而非 repo root。',
+      'F210 cache-leak fix：无 agyProfile 时 AGY spawn cwd sandbox 根目录（每只 AGY 智能体在此创建 <agentId> 子目录），让 agy cwd-relative cache（cache/projects.json）落 sandbox 而非 repo root。',
     category: 'gemini',
     sensitive: false,
     runtimeEditable: false,
@@ -1375,7 +1375,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'VAPID_SUBJECT',
-    defaultValue: 'mailto:cat-cafe@localhost',
+    defaultValue: 'mailto:agent-studio@localhost',
     description: 'VAPID 联系方式 (mailto: 或 URL)',
     category: 'push',
     sensitive: false,
@@ -1390,9 +1390,9 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_SIGNAL_USER',
+    name: 'AGENT_STUDIO_SIGNAL_USER',
     defaultValue: 'codex',
-    description: 'Signal 默认执行猫',
+    description: 'Signal 默认执行智能体',
     category: 'signal',
     sensitive: false,
   },
@@ -1571,7 +1571,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'GLOBAL_KNOWLEDGE_DB',
-    defaultValue: '~/.cat-cafe/global_knowledge.sqlite',
+    defaultValue: '~/.agent-studio/global_knowledge.sqlite',
     description: 'F-4: 全局知识 SQLite 路径（Skills + MEMORY.md 编译产物）',
     category: 'evidence',
     sensitive: false,
@@ -1600,7 +1600,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'F102_API_BASE',
     defaultValue: '(未设置 → 摘要调度器不启用)',
-    description: 'Phase G 摘要调度用的反代 API 地址（不是猫猫自己的 provider profile）',
+    description: 'Phase G 摘要调度用的反代 API 地址（不是 Agent 自己的 provider profile）',
     category: 'evidence',
     sensitive: false,
   },
@@ -1729,9 +1729,9 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'PROMPT_CAPTURE_CATS',
-    defaultValue: '(未设置 → 全部猫)',
-    description: 'Prompt X-Ray 白名单：逗号分隔 catId（空=全部）',
+    name: 'PROMPT_CAPTURE_AGENTS',
+    defaultValue: '(未设置 → 全部智能体)',
+    description: 'Prompt X-Ray 白名单：逗号分隔 agentId（空=全部）',
     category: 'telemetry',
     sensitive: false,
   },
@@ -1801,7 +1801,7 @@ export const ENV_VARS: EnvDefinition[] = [
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_RIPGREP_PATH',
+    name: 'AGENT_STUDIO_RIPGREP_PATH',
     defaultValue: '(未设置 → 使用内置 @vscode/ripgrep，失败时回落 PATH rg)',
     description: 'Antigravity grep_search native executor 的 ripgrep 二进制路径覆盖（异常部署/调试用）',
     category: 'antigravity',
@@ -1809,14 +1809,14 @@ export const ENV_VARS: EnvDefinition[] = [
     runtimeEditable: false,
   },
   {
-    name: 'CAT_CAFE_READONLY',
+    name: 'AGENT_STUDIO_READONLY',
     defaultValue: '(未设置 → 全量注册)',
     description: 'MCP Server 只读模式：跳过 post_message 等写操作工具注册（Antigravity 持久 MCP 用）',
     category: 'antigravity',
     sensitive: false,
   },
   {
-    name: 'CAT_CAFE_RUNTIME_SESSION_SEAL_REAPER_INTERVAL_MS',
+    name: 'AGENT_STUDIO_RUNTIME_SESSION_SEAL_REAPER_INTERVAL_MS',
     defaultValue: '30000',
     description: 'F211 runtime session pending seal reaper 轮询间隔（毫秒，启动时读取）',
     category: 'antigravity',

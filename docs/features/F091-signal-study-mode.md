@@ -14,10 +14,10 @@ created: 2026-03-10
 
 ## Why
 
-F021 Signal Hunter 完成了 RSS 抓取 + 打分 + 收件箱的基础版。但operator最初的愿景是一个**学习伴侣系统**——发现文章后能和猫猫讨论、归档学习笔记、转成播客巩固记忆。
+F021 Signal Hunter 完成了 RSS 抓取 + 打分 + 收件箱的基础版。但operator最初的愿景是一个**学习伴侣系统**——发现文章后能和智能体讨论、归档学习笔记、转成播客巩固记忆。
 
 现状断裂点：
-1. "在对话中讨论文章"是假的——猫猫不知道你在讨论哪篇，零上下文
+1. "在对话中讨论文章"是假的——智能体不知道你在讨论哪篇，零上下文
 2. 没有 Study 概念——只有文章，没有笔记/报告/播客
 3. 讨论精华沉没在聊天记录里，没有归档
 4. Signal Hunter 的 studies 被困在旧系统里
@@ -29,17 +29,17 @@ F021 Signal Hunter 完成了 RSS 抓取 + 打分 + 收件箱的基础版。但op
 - **Thread-Study 关联**：开始学习时默认跳转 thread 并注入上下文，支持手动关联已有 thread
 - 文章上下文自动注入猫的 system prompt
 - 深度学习笔记归档（用户确认后写入）
-- 播客生成（两种模式：2-3 分钟精华 + 10 分钟深度讨论，声线跟随参与猫猫）
+- 播客生成（两种模式：2-3 分钟精华 + 10 分钟深度讨论，声线跟随参与智能体）
 - 多猫研究集成（复用 F086 多猫编排）
 - Study 前端展示（文章详情页折叠区）
-- 记忆对接（用 cat-cafe-memory session search，不走 RAG）
+- 记忆对接（用 agent-studio-memory session search，不走 RAG）
 - "打开原文"保留外链跳转（operator确认：给人展示来源时跳浏览器是正确行为），详情页内嵌 markdown 渲染供日常阅读
 
 ## Evolved from
 
 - `F021` — Signal Hunter 基础版（RSS 抓取 + 收件箱，已 done）
 - `F066` — Voice Pipeline Upgrade（TTS 流式合成 + 播放队列）
-- `F086` — Cat Orchestration（多猫编排 + multi_mention）
+- `F086` — Agent Orchestration（多猫编排 + multi_mention）
 
 ## Related
 
@@ -51,16 +51,16 @@ F021 Signal Hunter 完成了 RSS 抓取 + 打分 + 收件箱的基础版。但op
 - [x] AC-A1: Study Mode 端到端主链路已完成（详细 AC 见下方条目）
 
 - [x] AC-1: Signal 文章详情页有"开始学习"按钮，默认跳转 thread 并自动注入文章上下文；手动关联 thread 支持手输 ID *(scope reduced: 完整 picker deferred，当前行为满足operator核心场景)*
-- [x] AC-2: 对话中贴 Signal 文章链接时，猫猫自动识别并获取文章上下文 *(thread-article 关联后 activeSignals 自动注入 contentSnippet+note)*
+- [x] AC-2: 对话中贴 Signal 文章链接时，智能体自动识别并获取文章上下文 *(thread-article 关联后 activeSignals 自动注入 contentSnippet+note)*
 - [x] AC-11: Study 折叠区展示关联的 thread 列表，点击可跳转到对应 thread 继续讨论
 - [x] AC-3: 讨论中说"归档"，猫生成深度笔记（含洞见/思考/开放问题），用户确认后写入 *(MCP signal_save_notes)*
 - [x] AC-4: 文章详情页 Study 折叠区展示笔记、播客、研究报告
-- [x] AC-5: 播客有两种模式——精华版（2-3 分钟）和深度版（10 分钟），声线跟随参与猫猫（可 2-3 只），前端可播放 *(PodcastPlayer + segment viewer + generate API)*
+- [x] AC-5: 播客有两种模式——精华版（2-3 分钟）和深度版（10 分钟），声线跟随参与智能体（可 2-3 只），前端可播放 *(PodcastPlayer + segment viewer + generate API)*
 - [x] AC-6: Study 模式可触发多猫研究，报告归档到 Study 目录 *(多猫研究按钮 + research=multi 上下文注入)*
 - [x] AC-7: 7 个新 MCP 工具可用（start_study / save_notes / list_studies / generate_podcast / signal_update_article / signal_delete_article / signal_link_thread）
 - [x] AC-8: Signal Hunter 旧 studies 迁移到新结构 *(migration.ts)*
 - [x] AC-9: 有 study 的文章在列表有视觉标记 *(studyCount badge + ✎ note icon)* ~~⚠️ REGRESSION~~ **Fixed PR #948: enrichWithStudyMeta 回填 studyCount/lastStudiedAt**
-- [x] AC-10: 记忆对接用 cat-cafe-memory session search（不走 RAG），猫猫讨论前能搜到相关历史 *(ActiveSignalArticle enrichment with relatedDiscussions)*
+- [x] AC-10: 记忆对接用 agent-studio-memory session search（不走 RAG），智能体讨论前能搜到相关历史 *(ActiveSignalArticle enrichment with relatedDiscussions)*
 - [x] AC-12: "打开原文"保留外链跳转（operator确认：需要给人展示来源时跳浏览器是正确行为），详情页已内嵌 markdown 渲染供日常阅读
 - [~] AC-13: Signal Inbox 列表视图 UX 设计语言归一化 *(转出为 TECH-DEBT.md TD107)*
 - [x] AC-14: 可删除文章（单篇 + 批量选择删除），软删除（`deletedAt` 时间戳），列表过滤隐藏
@@ -79,7 +79,7 @@ F021 Signal Hunter 完成了 RSS 抓取 + 打分 + 收件箱的基础版。但op
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
 |----|---------------------------|---------|----------|------|
-| R1 | "和猫猫们聊的多，聊天才能碰撞灵感"——对话入口优先，贴链接猫识别 | AC-1, AC-2, AC-11 | manual + test | [x] |
+| R1 | "和智能体们聊的多，聊天才能碰撞灵感"——对话入口优先，贴链接猫识别 | AC-1, AC-2, AC-11 | manual + test | [x] |
 | R11 | "可以让我选择新开 thread 或者关联哪个 thread？甚至挂载进来！聊天和 Study 相辅相成" | AC-1, AC-11 | manual + test | [x] |
 | R2 | 文章上下文自动注入 system prompt，猫读原文然后和operator讲 | AC-2 | test | [x] |
 | R3 | 深度学习笔记归档（用户确认后写入） | AC-3 | manual + test | [x] |
@@ -91,7 +91,7 @@ F021 Signal Hunter 完成了 RSS 抓取 + 打分 + 收件箱的基础版。但op
 | R9 | Signal Hunter 迁移 | AC-8 | manual | [x] |
 | R12 | "打开原文不要跳浏览器"→ operator确认保留外链（给人 show 来源） | AC-12 | operator确认 | [x] |
 | R13 | "hunter 列表 UX 设计语言归一化" | AC-13 | screenshot | [~] 转出 TECH-DEBT.md TD107 |
-| R10 | "记忆是 thread session 搜来的"——用 cat-cafe-memory，不走 RAG | AC-10 | test | [x] |
+| R10 | "记忆是 thread session 搜来的"——用 agent-studio-memory，不走 RAG | AC-10 | test | [x] |
 | R14 | "有的时候拉到了一堆垃圾就想干掉！"——删除文章（单篇+批量） | AC-14, AC-16 | manual | [x] |
 | R15 | "添加备注"——operator给文章加个人笔记/提醒 | AC-15 | manual | [x] |
 | R16 | 批量操作（多选 → 删除/标已读/归档/加标签） | AC-16 | manual | [x] |
@@ -111,9 +111,9 @@ F021 Signal Hunter 完成了 RSS 抓取 + 打分 + 收件箱的基础版。但op
 
 ## operator experience（2026-03-10 Design Gate）
 
-> "和猫猫们聊的多。只有聊天才能碰撞灵感。我们现在都是你们读原文然后和我讲，我只看关键原文然后我们一人三猫甚至更多猫开始讨论。"
+> "和智能体们聊的多。只有聊天才能碰撞灵感。我们现在都是你们读原文然后和我讲，我只看关键原文然后我们一人三猫甚至更多猫开始讨论。"
 >
-> "两种都要——精华 2-3 分钟和深度 10 分钟是面对不同的场景的。声线可以选择默认参加的猫猫，甚至可以三只猫猫。"
+> "两种都要——精华 2-3 分钟和深度 10 分钟是面对不同的场景的。声线可以选择默认参加的智能体，甚至可以三只智能体。"
 >
 > "记忆是 thread session 搜来的，可以用！但是我还是不建议走奇怪的 RAG 等，我实践了一年了没有好用的效果。"
 >
@@ -149,8 +149,8 @@ operator的日常使用场景推演：
 |---|------|---------|-----|
 | 1 | 主入口 | 对话中贴链接（operator日常场景） | "聊天才能碰撞灵感" |
 | 2 | 播客模式 | 两种：精华 2-3min + 深度 10min | 不同场景不同需求 |
-| 3 | 播客声线 | 跟随参与猫猫，可 2-3 只 | 自然 |
-| 4 | 记忆 | cat-cafe-memory session search | "实践了一年了没有好用的 RAG" |
+| 3 | 播客声线 | 跟随参与智能体，可 2-3 只 | 自然 |
+| 4 | 记忆 | agent-studio-memory session search | "实践了一年了没有好用的 RAG" |
 | 5 | 笔记归档 | 用户确认后写入 | 生成质量需人把关 |
 | 6 | 存储 | 文章同目录子文件夹 | 物理聚合，ls 可见 |
 | 7 | 多猫研究 | 复用 F086 + deep-research | 不造轮子 |
@@ -195,12 +195,12 @@ operator的日常使用场景推演：
 operator决策（2026-03-11 17:19）：
 - **脚本生成**：用 Opus 4.5 或 4.6（ClaudeAgentService），复用文章 study thread 上下文
 - **去重**：同 article+mode 新脚本覆盖旧 artifact
-- **TTS**：接现有猫猫声线（F066 VoiceBlockSynthesizer）
+- **TTS**：接现有智能体声线（F066 VoiceBlockSynthesizer）
 
 operator决策（2026-03-11 19:51）：
 - **Thread session reuse 开 Phase 6 做**：Phase 5 scope = LLM 生成 + 去重 + TTS 播放
 - Phase 5 当前用 context injection（读已有笔记+thread ID 注入 prompt）
-- Phase 6 实现真正的 session reuse：往已有 study thread 发消息，走现有消息管道（和 GitHub 通知一样），不需要深耦合 cat routing
+- Phase 6 实现真正的 session reuse：往已有 study thread 发消息，走现有消息管道（和 GitHub 通知一样），不需要深耦合 agent routing
 
 ### Phase 5 AC
 - [x] AC-P5-1: 播客脚本由 LLM 生成（精华版 5-8 段，深度版 15-25 段）
@@ -293,8 +293,8 @@ operator 21:54 报告：Phase 10 只修了列表页提取，19 篇 Anthropic Eng
 
 ### Screen B: 对话中贴链接 → 上下文注入
 - operator在 thread 中贴 signal:// 链接
-- 系统蓝色提示条："已识别 Signal 文章，自动注入文章上下文到猫猫 system prompt"
-- 猫猫回复直接体现对文章内容的理解（不是泛泛而谈）
+- 系统蓝色提示条："已识别 Signal 文章，自动注入文章上下文到智能体 system prompt"
+- 智能体回复直接体现对文章内容的理解（不是泛泛而谈）
 - 这是**主入口**——operator日常场景是聊天碰撞灵感
 
 ### Screen C: 播客播放器（双模式）
@@ -316,7 +316,7 @@ operator 21:54 报告：Phase 10 只修了列表页提取，19 篇 Anthropic Eng
 - 文章元信息条（Tier + 来源 + 日期）
 - **复用 MarkdownContent 组件**渲染完整 .md 正文
 - 支持标题、段落、blockquote（紫色竖线）、代码块（深色主题 + 复制按钮）
-- 猫猫标注：橙色提示条，猫猫在原文旁加批注/关联洞见
+- 智能体标注：橙色提示条，智能体在原文旁加批注/关联洞见
 
 ## Ragdoll×Maine Coon 头脑风暴纪要（2026-03-10）
 
@@ -331,7 +331,7 @@ operator 21:54 报告：Phase 10 只修了列表页提取，19 篇 Anthropic Eng
 ### Maine Coon补充的 5 个缺口场景（已转为 R20-R24）
 
 1. **删除语义**（R20）：软删除 `deletedAt`，有关联资产不硬删。当前 `article-query-service.ts` 静默跳过缺失文件会留幽灵数据。
-2. **备注 vs 笔记边界**（R21）：备注=operator scratch note（进搜索、不注入上下文、列表 hover 预览）；笔记=猫猫深度分析（重量、需确认）。
+2. **备注 vs 笔记边界**（R21）：备注=operator scratch note（进搜索、不注入上下文、列表 hover 预览）；笔记=智能体深度分析（重量、需确认）。
 3. **Thread 关联 many-to-many**（R22）：4 条 edge case——默认继续最近 thread / 重复贴去重 / 并列挂载 vs 切换 / thread 删后 stale 不级联。
 4. **批量操作范围**（AC-16 更新）：当前页可见项，不做全部命中项。
 5. **讨论前检索策略**（R23）：evidence pack = 文章全文 + note + linked threads (max 3) + study note。"先搜后聊"。

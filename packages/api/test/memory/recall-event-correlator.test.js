@@ -6,7 +6,7 @@ function makeEvent(overrides) {
     invocationId: 'inv-1',
     sessionId: 'sess-1',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     toolName: 'search_evidence',
     timestamp: 1000,
     turnIndex: 0,
@@ -59,7 +59,7 @@ describe('RecallEventCorrelator', () => {
         toolName: 'Read',
         timestamp: 2000,
         turnIndex: 3,
-        summary: { file_path: '/path/cat-cafe/docs/features/F200-memory-recall-eval.md' },
+        summary: { file_path: '/path/agent-studio/docs/features/F200-memory-recall-eval.md' },
       }),
     ];
 
@@ -561,7 +561,7 @@ describe('RecallEventCorrelator', () => {
     const results = correlator.correlateWindow(events);
     correlator.persistBatch(results);
 
-    const row = db.prepare('SELECT * FROM recall_events WHERE cat_id = ?').get('opus');
+    const row = db.prepare('SELECT * FROM recall_events WHERE agent_id = ?').get('opus');
     assert.ok(row, 'row exists');
     assert.equal(row.tool_name, 'search_evidence');
     assert.equal(row.query, 'persist test');
@@ -657,7 +657,7 @@ describe('RecallEventCorrelator', () => {
     }
     correlator.persistBatch(results);
 
-    const row = db.prepare('SELECT * FROM recall_events WHERE cat_id = ?').get('opus');
+    const row = db.prepare('SELECT * FROM recall_events WHERE agent_id = ?').get('opus');
     assert.ok(row, 'row exists');
     assert.equal(row.thread_id, 'thread-abc-123', 'thread_id persisted for RecallFeed history');
     assert.equal(row.query, 'thread persist test');

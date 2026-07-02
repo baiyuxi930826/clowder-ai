@@ -17,13 +17,13 @@ created: 2026-03-23
 
 ## Why
 
-当前安装 Clowder AI 后，狸花猫 (@dare) 需要 4 步手动配置才能使用：
+当前安装 Baiyuxi Agent Studio 后，狸花猫 (@dare) 需要 4 步手动配置才能使用：
 1. 单独 clone DARE 仓库
 2. 在 `.env` 配置 `DARE_PATH`
 3. 手动在 DARE venv 中安装 Python 依赖（openai、httpx[socks] 等）
 4. 手动修改 bootstrap binding 从 `skip` 改为 `enabled`
 
-operator experience："我想要安装猫猫就有狸花猫，安装完后，只需要配置 api_key 就能使用了"
+operator experience："我想要安装智能体就有狸花猫，安装完后，只需要配置 api_key 就能使用了"
 
 ## What
 

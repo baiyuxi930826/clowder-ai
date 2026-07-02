@@ -15,11 +15,11 @@ export interface EffectiveStrategy {
   handoff?: { preSealMemoryDump: boolean; bootstrapDepth: string };
 }
 
-export interface CatStrategyEntry {
-  catId: string;
+export interface AgentStrategyEntry {
+  agentId: string;
   displayName: string;
   clientId: string;
-  breedId?: string;
+  roleId?: string;
   effective: EffectiveStrategy;
   source: string;
   hasOverride: boolean;

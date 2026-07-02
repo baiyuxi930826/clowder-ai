@@ -23,7 +23,7 @@ export interface CommunityIssueItem {
   readonly replyState: ReplyState;
   readonly consensusState?: ConsensusState;
   readonly assignedThreadId: string | null;
-  readonly assignedCatId: string | null;
+  readonly assignedAgentId: string | null;
   readonly linkedPrNumbers: readonly number[];
   readonly directionCard: Record<string, unknown> | null;
   readonly ownerDecision: 'accepted' | 'declined' | null;
@@ -58,7 +58,7 @@ export type RouteRecommendation =
   | { readonly kind: 'decline' };
 
 export interface TriageEntry {
-  readonly catId: string;
+  readonly agentId: string;
   readonly verdict: Verdict;
   readonly questions: readonly QuestionResult[];
   readonly reasonCode?: string;
@@ -100,7 +100,7 @@ export interface IntakeChecklistItem {
 }
 
 export interface GuardianAssignment {
-  readonly guardianCatId: string;
+  readonly guardianAgentId: string;
   readonly signoffTokenHash: string;
   readonly requestedAt: number;
   readonly requestedBy: string;
@@ -140,7 +140,7 @@ export interface UpdateCommunityIssueInput {
   readonly issueType?: IssueType;
   readonly title?: string;
   readonly assignedThreadId?: string | null;
-  readonly assignedCatId?: string | null;
+  readonly assignedAgentId?: string | null;
   readonly linkedPrNumbers?: readonly number[];
   readonly directionCard?: Record<string, unknown> | null;
   readonly ownerDecision?: 'accepted' | 'declined' | null;

@@ -1,15 +1,15 @@
 /**
  * F153 Phase I: Step Summary aggregation — per-route scope.
  *
- * Computes step metrics scoped to a single `cat_cafe.route` span subtree.
+ * Computes step metrics scoped to a single `agent_studio.route` span subtree.
  * When `routeSpanId` is provided, only descendants of that route are counted.
  * When omitted, the root route span is auto-detected. Descriptive only (no
  * efficiency or quality scoring, per KD-16/KD-32).
  *
  * Null sub-counts (`agent_loop_count` / `tool_call_count` / `a2a_dispatch_count`)
  * are returned when the trace is restored (flattened to
- * `cat_cafe.invocation.restored`, hierarchy lost) OR when no provider emitted
- * the `cat_cafe.agent_loop` marker. UI must render `—` for null, not `0`
+ * `agent_studio.invocation.restored`, hierarchy lost) OR when no provider emitted
+ * the `agent_studio.agent_loop` marker. UI must render `—` for null, not `0`
  * (AC-I4 / AC-I7 non-degradation).
  */
 
@@ -27,11 +27,11 @@ export interface StepSummary {
   agent_loop_count: number | null;
   /** Total tool calls (MCP child spans + basic-tool counter). null when restored. */
   tool_call_count: number | null;
-  /** A2A dispatch count = number of cat_cafe.mention_dispatch spans. null when restored. */
+  /** A2A dispatch count = number of agent_studio.mention_dispatch spans. null when restored. */
   a2a_dispatch_count: number | null;
   /** Route duration in ms. Always available (route span or trace time-range fallback). */
   duration_ms: number;
-  /** Total tokens from cat_cafe.route span attribute route.total_tokens. */
+  /** Total tokens from agent_studio.route span attribute route.total_tokens. */
   token_total: number;
   /** Number of spans with ERROR status code. */
   error_count: number;
@@ -77,7 +77,7 @@ function collectSubtree(spans: TraceSpanDTO[], rootSpanId: string): TraceSpanDTO
  * Aggregate spans into a StepSummary scoped to a single route. Returns null when no spans.
  *
  * @param routeSpanId — scope to this route span's subtree. When omitted, auto-detects
- *   the root `cat_cafe.route` span (the one without a parent that is also a route).
+ *   the root `agent_studio.route` span (the one without a parent that is also a route).
  *
  * NOTE: descriptive only — never compute efficiency / quality / normative scores
  * here. The UI must not synthesize such fields either (per AC-I5, KD-32).
@@ -88,7 +88,7 @@ export function computeStepSummary(spans: TraceSpanDTO[], traceId: string, route
   // Determine the target route span and scope spans to its subtree.
   let targetRouteSpanId = routeSpanId;
   if (!targetRouteSpanId) {
-    const routeSpans = spans.filter((s) => s.name === 'cat_cafe.route');
+    const routeSpans = spans.filter((s) => s.name === 'agent_studio.route');
     const allSpanIds = new Set(spans.map((s) => s.spanId));
     // Root route = parent absent from this trace (not just absent from route spans).
     // In A2A chains, child routes parent to mention_dispatch, not to the parent route.
@@ -103,8 +103,8 @@ export function computeStepSummary(spans: TraceSpanDTO[], traceId: string, route
   if (scopedSpans.length === 0) return null;
 
   const routeSpan = scopedSpans.find((s) => s.spanId === targetRouteSpanId);
-  const liveInvocationSpans = scopedSpans.filter((s) => s.name === 'cat_cafe.invocation');
-  const restoredInvocationSpans = scopedSpans.filter((s) => s.name === 'cat_cafe.invocation.restored');
+  const liveInvocationSpans = scopedSpans.filter((s) => s.name === 'agent_studio.invocation');
+  const restoredInvocationSpans = scopedSpans.filter((s) => s.name === 'agent_studio.invocation.restored');
 
   const isRestored = liveInvocationSpans.length === 0 && restoredInvocationSpans.length > 0;
 
@@ -123,7 +123,7 @@ export function computeStepSummary(spans: TraceSpanDTO[], traceId: string, route
   // tool_call_count: MCP child spans + basic-tool counter (dual-track per KD-35).
   let toolCallCount: number | null = null;
   if (!isRestored) {
-    const mcpToolUseSpans = scopedSpans.filter((s) => s.name.startsWith('cat_cafe.tool_use ')).length;
+    const mcpToolUseSpans = scopedSpans.filter((s) => s.name.startsWith('agent_studio.tool_use ')).length;
     const basicCounts = liveInvocationSpans
       .map((s) => s.attributes['tool.basic_call_count'])
       .filter((v): v is number => typeof v === 'number')
@@ -134,7 +134,7 @@ export function computeStepSummary(spans: TraceSpanDTO[], traceId: string, route
   // a2a_dispatch_count: mention_dispatch spans within this route subtree only.
   let a2aDispatchCount: number | null = null;
   if (!isRestored) {
-    a2aDispatchCount = scopedSpans.filter((s) => s.name === 'cat_cafe.mention_dispatch').length;
+    a2aDispatchCount = scopedSpans.filter((s) => s.name === 'agent_studio.mention_dispatch').length;
   }
 
   const durationMs = routeSpan?.durationMs ?? computeTraceDuration(scopedSpans);

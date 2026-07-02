@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
 
 function createMockSocketManager() {
@@ -46,11 +46,11 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
 
     registry = new InvocationRegistry();
@@ -92,7 +92,7 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { content: 'hello', targetCats: ['antigravity'] },
+      payload: { content: 'hello', targetAgents: ['antigravity'] },
     });
 
     assert.equal(res.statusCode, 200, `expected 200, got ${res.statusCode}: ${res.body}`);
@@ -100,8 +100,8 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
     assert.ok(body.routing_warnings, 'should have routing_warnings field');
     assert.ok(Array.isArray(body.routing_warnings), 'routing_warnings should be array');
     assert.ok(body.routing_warnings.length > 0, 'should have at least one warning');
-    assert.equal(body.routing_warnings[0].kind, 'cat_disabled');
-    assert.equal(body.routing_warnings[0].catId, 'antigravity');
+    assert.equal(body.routing_warnings[0].kind, 'agent_disabled');
+    assert.equal(body.routing_warnings[0].agentId, 'antigravity');
     assert.ok(Array.isArray(body.routing_warnings[0].alternatives));
   });
 
@@ -113,7 +113,7 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { content: 'hello', targetCats: ['antigravity'] },
+      payload: { content: 'hello', targetAgents: ['antigravity'] },
     });
 
     const body = JSON.parse(res.body);
@@ -123,7 +123,7 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
     );
     assert.ok(
       body.message.includes('antigravity') || body.message.includes('停用'),
-      'message should mention the disabled cat',
+      'message should mention the disabled agent',
     );
   });
 
@@ -135,7 +135,7 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { content: 'hello', targetCats: ['antigravity'] },
+      payload: { content: 'hello', targetAgents: ['antigravity'] },
     });
 
     const body = JSON.parse(res.body);
@@ -151,14 +151,14 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { content: 'hello stored', targetCats: ['antigravity'] },
+      payload: { content: 'hello stored', targetAgents: ['antigravity'] },
     });
 
     const body = JSON.parse(res.body);
     assert.ok(body.messageId, 'messageId should be returned even when routing failed (message was stored)');
   });
 
-  test('C1-e: unknown catId still gets routing_warnings (cat_not_found)', async () => {
+  test('C1-e: unknown agentId still gets routing_warnings (agent_not_found)', async () => {
     const thread = threadStore.create('u1', 'test');
     const { invocationId, callbackToken } = await registry.create('u1', 'opus', thread.id);
 
@@ -166,12 +166,12 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { content: 'hello', targetCats: ['xyzunknown9999'] },
+      payload: { content: 'hello', targetAgents: ['xyzunknown9999'] },
     });
 
     const body = JSON.parse(res.body);
-    assert.ok(body.routing_warnings?.length > 0, 'should have routing_warnings for unknown cat');
-    assert.equal(body.routing_warnings[0].kind, 'cat_not_found');
+    assert.ok(body.routing_warnings?.length > 0, 'should have routing_warnings for unknown agent');
+    assert.equal(body.routing_warnings[0].kind, 'agent_not_found');
   });
 
   test('C1-f: valid target has no routing_warnings', async () => {
@@ -182,21 +182,21 @@ describe('F182 C1 - A class: post_message routing_warnings (soft degradation)', 
       method: 'POST',
       url: '/api/callbacks/post-message',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { content: 'hello', targetCats: ['codex'] },
+      payload: { content: 'hello', targetAgents: ['codex'] },
     });
 
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
-    assert.equal(body.routing_warnings?.length ?? 0, 0, 'no routing_warnings for available cat');
+    assert.equal(body.routing_warnings?.length ?? 0, 0, 'no routing_warnings for available agent');
     assert.ok(typeof body.message === 'string', 'message field always present');
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// B class: create_task ownerCatId validation
+// B class: create_task ownerAgentId validation
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('F182 C2 - B class: create_task disabled ownerCatId → 400', () => {
+describe('F182 C2 - B class: create_task disabled ownerAgentId → 400', () => {
   let registry;
   let messageStore;
   let threadStore;
@@ -206,11 +206,11 @@ describe('F182 C2 - B class: create_task disabled ownerCatId → 400', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
 
     registry = new InvocationRegistry();
@@ -244,36 +244,36 @@ describe('F182 C2 - B class: create_task disabled ownerCatId → 400', () => {
     await app.close();
   });
 
-  test('C2-a: disabled ownerCatId returns 400 cat_disabled', async () => {
+  test('C2-a: disabled ownerAgentId returns 400 agent_disabled', async () => {
     const { invocationId, callbackToken } = await registry.create('u1', 'opus');
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/create-task',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { title: 'Fix bug', ownerCatId: 'antigravity' },
+      payload: { title: 'Fix bug', ownerAgentId: 'antigravity' },
     });
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'cat_disabled', `expected cat_disabled, got: ${JSON.stringify(body)}`);
-    assert.equal(body.catId, 'antigravity');
+    assert.equal(body.kind, 'agent_disabled', `expected agent_disabled, got: ${JSON.stringify(body)}`);
+    assert.equal(body.agentId, 'antigravity');
     assert.ok(Array.isArray(body.alternatives));
   });
 
-  test('C2-b: available ownerCatId still creates task', async () => {
+  test('C2-b: available ownerAgentId still creates task', async () => {
     const { invocationId, callbackToken } = await registry.create('u1', 'opus');
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/create-task',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { title: 'Fix bug', ownerCatId: 'codex' },
+      payload: { title: 'Fix bug', ownerAgentId: 'codex' },
     });
 
     assert.equal(res.statusCode, 201, `expected 201, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.task.ownerCatId, 'codex');
+    assert.equal(body.task.ownerAgentId, 'codex');
   });
 });
 
@@ -290,10 +290,10 @@ describe('F182 C2 - B class: start_vote disabled voter → 400', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
 
     registry = new InvocationRegistry();
@@ -325,7 +325,7 @@ describe('F182 C2 - B class: start_vote disabled voter → 400', () => {
     await app.close();
   });
 
-  test('C2-c: disabled voter returns 400 cat_disabled', async () => {
+  test('C2-c: disabled voter returns 400 agent_disabled', async () => {
     const thread = threadStore.create('u1', 'test');
     const { invocationId, callbackToken } = await registry.create('u1', 'opus', thread.id);
 
@@ -342,11 +342,11 @@ describe('F182 C2 - B class: start_vote disabled voter → 400', () => {
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'cat_disabled', `expected cat_disabled, got: ${JSON.stringify(body)}`);
-    assert.equal(body.catId, 'antigravity');
+    assert.equal(body.kind, 'agent_disabled', `expected agent_disabled, got: ${JSON.stringify(body)}`);
+    assert.equal(body.agentId, 'antigravity');
   });
 
-  test('C2-d: unknown voter returns 400 cat_not_found', async () => {
+  test('C2-d: unknown voter returns 400 agent_not_found', async () => {
     const thread = threadStore.create('u1', 'test');
     const { invocationId, callbackToken } = await registry.create('u1', 'opus', thread.id);
 
@@ -363,7 +363,7 @@ describe('F182 C2 - B class: start_vote disabled voter → 400', () => {
 
     assert.equal(res.statusCode, 400);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'cat_not_found');
+    assert.equal(body.kind, 'agent_not_found');
   });
 });
 
@@ -387,10 +387,10 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
     // Simple mock registry (follows multi-mention-routes.test.js pattern)
     const records = new Map();
     mockRegistry = {
-      register(catId, threadId, userId) {
+      register(agentId, threadId, userId) {
         const id = `inv-${records.size}`;
         const token = `tok-${records.size}`;
-        records.set(id, { catId, threadId, userId, invocationId: id, callbackToken: token });
+        records.set(id, { agentId, threadId, userId, invocationId: id, callbackToken: token });
         return { invocationId: id, callbackToken: token };
       },
       async verify(invocationId, callbackToken) {
@@ -417,7 +417,7 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
     };
     mockRouter = {
       async *routeExecution() {
-        yield { type: 'done', catId: 'codex', isFinal: true, timestamp: Date.now() };
+        yield { type: 'done', agentId: 'codex', isFinal: true, timestamp: Date.now() };
       },
     };
 
@@ -441,7 +441,7 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
     await app.close();
   });
 
-  test('C2-e: disabled target returns 400 cat_disabled', async () => {
+  test('C2-e: disabled target returns 400 agent_disabled', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/multi-mention',
@@ -456,12 +456,12 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'cat_disabled', `expected cat_disabled, got: ${JSON.stringify(body)}`);
-    assert.equal(body.catId, 'antigravity');
+    assert.equal(body.kind, 'agent_disabled', `expected agent_disabled, got: ${JSON.stringify(body)}`);
+    assert.equal(body.agentId, 'antigravity');
     assert.ok(Array.isArray(body.alternatives));
   });
 
-  test('C2-f: disabled callbackTo returns 400 cat_disabled', async () => {
+  test('C2-f: disabled callbackTo returns 400 agent_disabled', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/multi-mention',
@@ -476,7 +476,7 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
 
     assert.equal(res.statusCode, 400, `expected 400, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.kind, 'cat_disabled');
+    assert.equal(body.kind, 'agent_disabled');
   });
 
   test('C2-g: available targets proceed normally', async () => {
@@ -497,10 +497,10 @@ describe("F182 C2 - A' class: multi_mention disabled target → 400", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// P2-1: Store resolved catId (not raw @mention) after resolver validation
+// P2-1: Store resolved agentId (not raw @mention) after resolver validation
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('F182 P2-1 — store resolved catId not raw @mention', () => {
+describe('F182 P2-1 — store resolved agentId not raw @mention', () => {
   let registry;
   let messageStore;
   let threadStore;
@@ -510,11 +510,11 @@ describe('F182 P2-1 — store resolved catId not raw @mention', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
 
     registry = new InvocationRegistry();
@@ -548,22 +548,22 @@ describe('F182 P2-1 — store resolved catId not raw @mention', () => {
     await app.close();
   });
 
-  test('P2-1a: create_task ownerCatId stores canonical catId when @mention format sent', async () => {
+  test('P2-1a: create_task ownerAgentId stores canonical agentId when @mention format sent', async () => {
     const { invocationId, callbackToken } = await registry.create('u1', 'opus');
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/create-task',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { title: 'Test task', ownerCatId: '@codex' },
+      payload: { title: 'Test task', ownerAgentId: '@codex' },
     });
 
     assert.equal(res.statusCode, 201, `expected 201, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.equal(body.task.ownerCatId, 'codex', 'ownerCatId must be canonical catId (no @-prefix)');
+    assert.equal(body.task.ownerAgentId, 'codex', 'ownerAgentId must be canonical agentId (no @-prefix)');
   });
 
-  test('P2-1b: start_vote voters stores canonical catIds when @mention format sent', async () => {
+  test('P2-1b: start_vote voters stores canonical agentIds when @mention format sent', async () => {
     const thread = threadStore.create('u1', 'test');
     const { invocationId, callbackToken } = await registry.create('u1', 'opus', thread.id);
 
@@ -576,7 +576,7 @@ describe('F182 P2-1 — store resolved catId not raw @mention', () => {
 
     assert.equal(res.statusCode, 200, `expected 200, got ${res.statusCode}: ${res.body}`);
     const body = JSON.parse(res.body);
-    assert.ok(body.votingState.voters.includes('codex'), 'voters must include canonical catId');
+    assert.ok(body.votingState.voters.includes('codex'), 'voters must include canonical agentId');
     assert.ok(!body.votingState.voters.some((v) => v.startsWith('@')), 'voters must NOT have @-prefix');
   });
 });

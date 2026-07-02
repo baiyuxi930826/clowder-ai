@@ -16,10 +16,10 @@ import { useAgentMessages } from '@/hooks/useAgentMessages';
 const mockSetStreaming = vi.fn((id: string, streaming: boolean) => {
   storeState.messages = storeState.messages.map((m) => (m.id === id ? { ...m, isStreaming: streaming } : m));
 });
-const mockSetCatInvocation = vi.fn((catId: string, info: Record<string, unknown>) => {
-  storeState.catInvocations = {
-    ...storeState.catInvocations,
-    [catId]: { ...storeState.catInvocations[catId], ...info },
+const mockSetAgentInvocation = vi.fn((agentId: string, info: Record<string, unknown>) => {
+  storeState.agentInvocations = {
+    ...storeState.agentInvocations,
+    [agentId]: { ...storeState.agentInvocations[agentId], ...info },
   };
 });
 const mockSetMessageStreamInvocation = vi.fn((messageId: string, invocationId: string, turnInvocationId?: string) => {
@@ -44,14 +44,14 @@ const mockReplaceMessages = vi.fn((msgs: unknown[]) => {
 const mockRemoveActiveInvocation = vi.fn((invocationId: string) => {
   delete storeState.activeInvocations[invocationId];
 });
-const mockAddActiveInvocation = vi.fn((invocationId: string, catId: string, mode: string) => {
-  storeState.activeInvocations[invocationId] = { catId, mode };
+const mockAddActiveInvocation = vi.fn((invocationId: string, agentId: string, mode: string) => {
+  storeState.activeInvocations[invocationId] = { agentId, mode };
 });
 
 interface TestMessage {
   id: string;
   type: string;
-  catId?: string;
+  agentId?: string;
   content: string;
   isStreaming?: boolean;
   origin?: string;
@@ -73,9 +73,9 @@ const storeState = {
   setLoading: vi.fn(),
   setHasActiveInvocation: vi.fn(),
   setIntentMode: vi.fn(),
-  setCatStatus: vi.fn(),
-  clearCatStatuses: vi.fn(),
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: vi.fn(),
+  clearAgentStatuses: vi.fn(),
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: vi.fn(),
   requestStreamCatchUp: vi.fn(),
   setMessageMetadata: vi.fn(),
@@ -92,11 +92,11 @@ const storeState = {
   setThreadMessageStreaming: vi.fn(),
   getThreadState: vi.fn(() => ({ messages: [] })),
   currentThreadId: 'thread-1',
-  catInvocations: {} as Record<string, { invocationId?: string; turnInvocationId?: string }>,
-  activeInvocations: {} as Record<string, { catId: string; mode: string }>,
+  agentInvocations: {} as Record<string, { invocationId?: string; turnInvocationId?: string }>,
+  activeInvocations: {} as Record<string, { agentId: string; mode: string }>,
   removeActiveInvocation: mockRemoveActiveInvocation,
   addActiveInvocation: mockAddActiveInvocation,
-  replaceThreadTargetCats: vi.fn(),
+  replaceThreadTargetAgents: vi.fn(),
 };
 
 let captured: ReturnType<typeof useAgentMessages> | undefined;
@@ -120,7 +120,7 @@ const TURN_INV = 'turn-inv-1';
 function streamWorkLogPrelude() {
   captured?.handleAgentMessage({
     type: 'thinking',
-    catId: 'sonnet',
+    agentId: 'sonnet',
     content: '正在思考探针计划',
     invocationId: PARENT_INV,
     turnInvocationId: TURN_INV,
@@ -130,7 +130,7 @@ function streamWorkLogPrelude() {
   });
   captured?.handleAgentMessage({
     type: 'tool_use',
-    catId: 'sonnet',
+    agentId: 'sonnet',
     toolName: 'Read',
     invocationId: PARENT_INV,
     turnInvocationId: TURN_INV,
@@ -143,7 +143,7 @@ function streamWorkLogPrelude() {
 function postMsg(content: string, messageId: string, timestamp: number) {
   captured?.handleAgentMessage({
     type: 'text',
-    catId: 'sonnet',
+    agentId: 'sonnet',
     content,
     messageId,
     invocationId: PARENT_INV,
@@ -156,7 +156,7 @@ function postMsg(content: string, messageId: string, timestamp: number) {
 }
 
 function assistantRows(): TestMessage[] {
-  return storeState.messages.filter((m) => m.type === 'assistant' && m.catId === 'sonnet');
+  return storeState.messages.filter((m) => m.type === 'assistant' && m.agentId === 'sonnet');
 }
 
 describe('F194 live A2A post_message no-swallow (Z11 contract on live path)', () => {
@@ -179,7 +179,7 @@ describe('F194 live A2A post_message no-swallow (Z11 contract on live path)', ()
     root = createRoot(container);
     captured = undefined;
     storeState.messages = [];
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.activeInvocations = {};
     resetThreadRuntimeSingleton();
     vi.clearAllMocks();
@@ -214,7 +214,7 @@ describe('F194 live A2A post_message no-swallow (Z11 contract on live path)', ()
 
   it('speech lands via the reducer write path, NEVER via store addMessage (gpt52 R1 P1-1)', () => {
     // The real store's addMessage runs the TD112 assistant dedup
-    // (findAssistantDuplicate Phase 1: same cat + same turn key → hard merge),
+    // (findAssistantDuplicate Phase 1: same agent + same turn key → hard merge),
     // which would silently fold a turn-stamped speech bubble back into the
     // same-turn stream bubble. The reducer path (replaceMessages, bare array
     // replace) is the only write path that preserves Z11 standalone speech.

@@ -49,7 +49,7 @@ const perspectivePlanSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   featureIds: z.array(z.string().min(1)).min(1),
-  ownerCatId: z.string().min(1),
+  ownerAgentId: z.string().min(1),
   intent: z.string().min(1),
   inputs: z.record(inputSpecSchema).optional(),
   defaults: z.record(scalarSchema).optional(),

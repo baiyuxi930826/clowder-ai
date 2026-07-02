@@ -2,7 +2,7 @@
 
 // biome-ignore lint/correctness/noUnusedImports: React needed for JSX in vitest environment
 import React, { useCallback, useEffect, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { apiFetch } from '@/utils/api-client';
 import {
   formatBindingLabel,
@@ -35,7 +35,7 @@ interface RawEvent {
   eventNo: number;
   v: number;
   t: number;
-  catId: string;
+  agentId: string;
   event: Record<string, unknown>;
 }
 
@@ -65,7 +65,7 @@ function isExternalRuntimeSessionListItem(value: unknown): value is ExternalRunt
     typeof value.threadId === 'string' &&
     typeof value.runtime === 'string' &&
     typeof value.runtimeSessionId === 'string' &&
-    typeof value.catId === 'string' &&
+    typeof value.agentId === 'string' &&
     typeof value.lastObservedAt === 'number' &&
     isObjectRecord(lifecycle) &&
     typeof lifecycle.state === 'string' &&
@@ -80,7 +80,7 @@ function isExternalRuntimeSessionListItem(value: unknown): value is ExternalRunt
 
 export interface SessionEventsViewerProps {
   sessionId: string;
-  catId?: string;
+  agentId?: string;
   onClose: () => void;
 }
 
@@ -94,12 +94,12 @@ function fmtDuration(ms: number): string {
 }
 
 const ROLE_STYLES: Record<string, string> = {
-  user: 'text-[var(--color-cafe-accent)]',
-  system: 'bg-cafe-surface-elevated text-cafe-secondary',
+  user: 'text-[var(--color-studio-accent)]',
+  system: 'bg-studio-surface-elevated text-studio-secondary',
 };
 /* Slash opacity on CSS-var colors silently fails; use color-mix() via inline style. */
 const ROLE_INLINE_STYLES: Record<string, React.CSSProperties> = {
-  user: { backgroundColor: 'color-mix(in oklch, var(--color-cafe-accent) 10%, transparent)' },
+  user: { backgroundColor: 'color-mix(in oklch, var(--color-studio-accent) 10%, transparent)' },
 };
 
 const ASSISTANT_STYLE_BY_CAT: Record<string, string> = {
@@ -113,13 +113,13 @@ const ASSISTANT_STYLE_BY_CAT: Record<string, string> = {
   sonnet: 'bg-conn-purple-bg text-[var(--color-opus-primary)]',
 };
 
-function assistantRoleStyle(catId?: string): string {
-  if (!catId) return 'bg-cafe-surface-elevated text-cafe-secondary';
-  return ASSISTANT_STYLE_BY_CAT[catId] ?? 'bg-cafe-surface-elevated text-cafe-secondary';
+function assistantRoleStyle(agentId?: string): string {
+  if (!agentId) return 'bg-studio-surface-elevated text-studio-secondary';
+  return ASSISTANT_STYLE_BY_CAT[agentId] ?? 'bg-studio-surface-elevated text-studio-secondary';
 }
 
-export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEventsViewerProps) {
-  const { getCatById } = useCatData();
+export function SessionEventsViewer({ sessionId, agentId, onClose }: SessionEventsViewerProps) {
+  const { getAgentById } = useAgentData();
   const [view, setView] = useState<ViewMode>('chat');
   const [data, setData] = useState<ChatMessage[] | HandoffSummary[] | RawEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -217,19 +217,19 @@ export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEvents
     fetchEvents(view, prev);
   };
 
-  const assistantStyle = assistantRoleStyle(catId);
-  const assistantLabel = catId ? (getCatById(catId)?.displayName ?? catId) : 'assistant';
+  const assistantStyle = assistantRoleStyle(agentId);
+  const assistantLabel = agentId ? (getAgentById(agentId)?.displayName ?? agentId) : 'assistant';
 
   return (
-    <div className="rounded-lg border border-[var(--console-border-soft)] bg-cafe-surface">
+    <div className="rounded-lg border border-[var(--console-border-soft)] bg-studio-surface">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--console-border-soft)]">
-        <span className="text-xs font-semibold text-cafe-secondary">Session 事件</span>
+        <span className="text-xs font-semibold text-studio-secondary">Session 事件</span>
         <button
           type="button"
           data-testid="session-viewer-close"
           onClick={onClose}
-          className="text-cafe-muted hover:text-cafe-secondary text-sm"
+          className="text-studio-muted hover:text-studio-secondary text-sm"
         >
           ✕
         </button>
@@ -245,7 +245,7 @@ export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEvents
             key={m}
             onClick={() => setView(m)}
             className={`flex-1 py-1.5 text-micro font-semibold uppercase tracking-wider transition-colors
-              ${view === m ? 'text-[var(--color-cafe-accent)] border-b-2 border-[var(--color-cafe-accent)]' : 'text-cafe-muted hover:text-cafe-secondary'}`}
+              ${view === m ? 'text-[var(--color-studio-accent)] border-b-2 border-[var(--color-studio-accent)]' : 'text-studio-muted hover:text-studio-secondary'}`}
           >
             {m === 'chat' ? 'Chat' : m === 'handoff' ? 'Handoff' : 'Raw'}
           </button>
@@ -255,9 +255,9 @@ export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEvents
       {/* Content — stale-while-revalidate: show old data with loading indicator */}
       <div className="max-h-72 overflow-y-auto p-2">
         {loading && data.length > 0 && (
-          <div className="text-micro text-cafe-muted text-center py-1 animate-pulse">Refreshing...</div>
+          <div className="text-micro text-studio-muted text-center py-1 animate-pulse">Refreshing...</div>
         )}
-        {loading && data.length === 0 && <div className="text-xs text-cafe-muted py-2">加载中...</div>}
+        {loading && data.length === 0 && <div className="text-xs text-studio-muted py-2">加载中...</div>}
         {error && <div className="text-xs text-conn-red-text py-2">加载失败</div>}
 
         {!error && view === 'chat' && (
@@ -268,7 +268,7 @@ export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEvents
                 className={`rounded px-2 py-1.5 text-xs ${
                   msg.role === 'assistant'
                     ? assistantStyle
-                    : (ROLE_STYLES[msg.role] ?? 'bg-cafe-surface-elevated text-cafe-secondary')
+                    : (ROLE_STYLES[msg.role] ?? 'bg-studio-surface-elevated text-studio-secondary')
                 }`}
                 style={ROLE_INLINE_STYLES[msg.role]}
               >
@@ -287,24 +287,24 @@ export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEvents
                 className="rounded border border-[var(--console-border-soft)] px-2 py-1.5 text-xs"
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="truncate min-w-0 font-mono text-cafe-secondary" title={inv.invocationId}>
+                  <span className="truncate min-w-0 font-mono text-studio-secondary" title={inv.invocationId}>
                     {inv.invocationId}
                   </span>
-                  <span className="shrink-0 text-cafe-muted">{fmtDuration(inv.durationMs)}</span>
+                  <span className="shrink-0 text-studio-muted">{fmtDuration(inv.durationMs)}</span>
                   {inv.errors > 0 && <span className="shrink-0 text-conn-red-text">{inv.errors} err</span>}
                 </div>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {(inv.toolCalls ?? []).map((t, index) => (
                     <span
                       key={`${t}-${index}`}
-                      className="bg-cafe-surface-elevated text-cafe-secondary px-1 py-0.5 rounded text-micro"
+                      className="bg-studio-surface-elevated text-studio-secondary px-1 py-0.5 rounded text-micro"
                     >
                       {t}
                     </span>
                   ))}
                 </div>
                 {(inv.keyMessages ?? []).length > 0 && (
-                  <p className="text-cafe-secondary mt-1 truncate">{(inv.keyMessages ?? [])[0]}</p>
+                  <p className="text-studio-secondary mt-1 truncate">{(inv.keyMessages ?? [])[0]}</p>
                 )}
               </div>
             ))}
@@ -316,11 +316,11 @@ export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEvents
             {(data as RawEvent[]).map((evt) => (
               <div
                 key={evt.eventNo}
-                className="text-micro font-mono bg-cafe-surface-elevated rounded px-1.5 py-1 truncate"
+                className="text-micro font-mono bg-studio-surface-elevated rounded px-1.5 py-1 truncate"
                 title={JSON.stringify(evt.event)}
               >
-                <span className="text-cafe-muted">#{evt.eventNo}</span>{' '}
-                <span className="text-cafe-secondary">{JSON.stringify(evt.event)}</span>
+                <span className="text-studio-muted">#{evt.eventNo}</span>{' '}
+                <span className="text-studio-secondary">{JSON.stringify(evt.event)}</span>
               </div>
             ))}
           </div>
@@ -328,16 +328,16 @@ export function SessionEventsViewer({ sessionId, catId, onClose }: SessionEvents
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between px-3 py-1.5 border-t border-[var(--console-border-soft)] text-micro text-cafe-muted">
+      <div className="flex items-center justify-between px-3 py-1.5 border-t border-[var(--console-border-soft)] text-micro text-studio-muted">
         <span>{total} 条事件</span>
         <div className="flex gap-2">
           {cursorHistory.length > 0 && (
-            <button type="button" onClick={goPrev} className="text-[var(--color-cafe-accent)] hover:opacity-80">
+            <button type="button" onClick={goPrev} className="text-[var(--color-studio-accent)] hover:opacity-80">
               上一页
             </button>
           )}
           {nextCursor != null && (
-            <button type="button" onClick={goNext} className="text-[var(--color-cafe-accent)] hover:opacity-80">
+            <button type="button" onClick={goNext} className="text-[var(--color-studio-accent)] hover:opacity-80">
               下一页
             </button>
           )}
@@ -357,18 +357,18 @@ function RuntimeMetadataHeader({
   const badge = formatLifecycleBadge(session.lifecycle);
   const latestIdentity = session.identityHistory?.at(-1);
   const model = latestIdentity?.model ?? session.model ?? 'model unknown';
-  const identityLabel = `${latestIdentity?.catId ?? session.catId} · ${model}`;
+  const identityLabel = `${latestIdentity?.agentId ?? session.agentId} · ${model}`;
 
   return (
     <div className="space-y-2 bg-[var(--console-shell-bg)] px-3 py-2 console-divider-b">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold text-cafe-secondary">{formatRuntimeLabel(session.runtime)}</span>
+        <span className="text-xs font-semibold text-studio-secondary">{formatRuntimeLabel(session.runtime)}</span>
         <span className={`rounded-md px-1.5 py-0.5 text-micro font-semibold ${badge.className}`}>{badge.label}</span>
         {session.lifecycle.sealReason && (
-          <span className="text-micro text-cafe-muted">{formatSealReason(session.lifecycle.sealReason)}</span>
+          <span className="text-micro text-studio-muted">{formatSealReason(session.lifecycle.sealReason)}</span>
         )}
       </div>
-      <div className="grid min-w-0 gap-x-3 gap-y-1 text-micro text-cafe-muted sm:grid-cols-2">
+      <div className="grid min-w-0 gap-x-3 gap-y-1 text-micro text-studio-muted sm:grid-cols-2">
         <span className="min-w-0 truncate font-mono">Cascade {shortRuntimeId(session.runtimeSessionId)}</span>
         {session.runtimeConversationId && (
           <span className="min-w-0 truncate font-mono">Conversation {session.runtimeConversationId}</span>
@@ -392,7 +392,7 @@ function RuntimeMetadataHeader({
           {noise.map((entry) => (
             <span
               key={`${entry.kind}-${entry.firstAt}-${entry.lastAt}`}
-              className="rounded-md bg-cafe-surface-elevated px-1.5 py-0.5 text-micro text-cafe-secondary"
+              className="rounded-md bg-studio-surface-elevated px-1.5 py-0.5 text-micro text-studio-secondary"
               title={entry.sample}
             >
               {entry.kind} × {entry.count} · {entry.outcome}

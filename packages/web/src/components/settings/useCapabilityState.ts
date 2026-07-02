@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
-import type { CapabilityBoardItem, CapabilityBoardResponse, CatFamily } from '../capability-board-ui';
+import type { CapabilityBoardItem, CapabilityBoardResponse, AgentFamily } from '../capability-board-ui';
 import { getProjectPaths, projectDisplayName } from '../ThreadSidebar/thread-utils';
 
 export { projectDisplayName };
@@ -17,7 +17,7 @@ async function readApiError(res: Response): Promise<string> {
 
 export function useCapabilityState(filterType: 'mcp' = 'mcp') {
   const [items, setItems] = useState<McpCapabilityBoardItem[]>([]);
-  const [catFamilies, setCatFamilies] = useState<CatFamily[]>([]);
+  const [agentFamilies, setAgentFamilies] = useState<AgentFamily[]>([]);
   const [loading, setLoading] = useState(true);
   const [projectPath, setProjectPath] = useState<string | null>(null);
   const [resolvedProjectPath, setResolvedProjectPath] = useState('');
@@ -52,7 +52,7 @@ export function useCapabilityState(filterType: 'mcp' = 'mcp') {
         const data = (await res.json()) as CapabilityBoardResponse;
         if (!isCurrent()) return;
         setItems(data.items.filter((item): item is McpCapabilityBoardItem => item.type === 'mcp'));
-        setCatFamilies(data.catFamilies);
+        setAgentFamilies(data.agentFamilies);
         setResolvedProjectPath(data.projectPath);
       } catch {
         if (!isCurrent()) return;
@@ -79,8 +79,8 @@ export function useCapabilityState(filterType: 'mcp' = 'mcp') {
   );
 
   const handleToggle = useCallback(
-    async (item: CapabilityBoardItem, enabled: boolean, catId?: string) => {
-      const key = catId ? `${item.id}:${catId}` : item.id;
+    async (item: CapabilityBoardItem, enabled: boolean, agentId?: string) => {
+      const key = agentId ? `${item.id}:${agentId}` : item.id;
       setError(null);
       setToggling(key);
       try {
@@ -89,11 +89,11 @@ export function useCapabilityState(filterType: 'mcp' = 'mcp') {
           capabilityType: 'mcp',
           source: item.source,
           pluginId: item.pluginId,
-          scope: catId ? 'cat' : 'global',
+          scope: agentId ? 'agent' : 'global',
           enabled,
           projectPath: projectPath ?? undefined,
         };
-        if (catId) body.catId = catId;
+        if (agentId) body.agentId = agentId;
         const res = await apiFetch('/api/capabilities', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -141,7 +141,7 @@ export function useCapabilityState(filterType: 'mcp' = 'mcp') {
 
   return {
     items,
-    catFamilies,
+    agentFamilies,
     loading,
     projectPath,
     resolvedProjectPath,

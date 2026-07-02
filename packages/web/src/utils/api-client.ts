@@ -1,5 +1,5 @@
 /**
- * Unified API client for Clowder AI frontend.
+ * Unified API client for Agent Studio frontend.
  *
  * - Auto-prepends NEXT_PUBLIC_API_URL
  * - Identity via HttpOnly session cookie (F156 D-1), not header self-reporting
@@ -19,7 +19,7 @@ export function resolveApiUrl(): string {
   const location = getBrowserLocation();
 
   // Cloudflare Tunnel: API 走 api.clowder-ai.com，Access cookie 在 .clowder-ai.com 上共享
-  if (location?.hostname === 'cafe.clowder-ai.com') {
+  if (location?.hostname === 'studio.clowder-ai.com') {
     return 'https://api.clowder-ai.com';
   }
   const envUrl = process.env.NEXT_PUBLIC_API_URL;

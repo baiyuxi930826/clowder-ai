@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 
-const ALICE = { 'x-cat-cafe-user': 'alice' };
-const BOB = { 'x-cat-cafe-user': 'bob' };
+const ALICE = { 'x-agent-studio-user': 'alice' };
+const BOB = { 'x-agent-studio-user': 'bob' };
 
 describe('usage route', () => {
   /** @type {typeof import('../dist/routes/usage.js').clearUsageCache} */
@@ -107,11 +107,11 @@ describe('usage route', () => {
         threadId: 't1',
         userId: 'alice',
         userMessageId: null,
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: 'execute',
         status: 'succeeded',
         idempotencyKey: 'k1',
-        usageByCat: { opus: { inputTokens: 1000, outputTokens: 100 } },
+        usageByAgent: { opus: { inputTokens: 1000, outputTokens: 100 } },
         usageRecordedAt: now,
         createdAt: now,
         updatedAt: now,
@@ -121,11 +121,11 @@ describe('usage route', () => {
         threadId: 't2',
         userId: 'bob',
         userMessageId: null,
-        targetCats: ['codex'],
+        targetAgents: ['codex'],
         intent: 'execute',
         status: 'succeeded',
         idempotencyKey: 'k2',
-        usageByCat: { codex: { inputTokens: 2000, outputTokens: 200 } },
+        usageByAgent: { codex: { inputTokens: 2000, outputTokens: 200 } },
         usageRecordedAt: now,
         createdAt: now,
         updatedAt: now,

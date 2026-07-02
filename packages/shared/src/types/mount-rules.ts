@@ -58,7 +58,7 @@ export interface MountRuleEntry {
 /**
  * F228: Sync tracking state — replaces skills-state.json.
  * Stored at capabilities.json#skillsSync per project.
- * managedSkillNames is no longer stored — derived from capabilities[].source === 'cat-cafe'.
+ * managedSkillNames is no longer stored — derived from capabilities[].source === 'agent-studio'.
  */
 export interface SkillsSyncState {
   /** Relative path from project root to skills source directory. */

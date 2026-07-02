@@ -88,7 +88,7 @@ describe('StreamingOutboundHook', () => {
     return { hook, adapter };
   }
 
-  it('F157: onStreamStart sends cat-personality receipt instead of generic thinking text', async () => {
+  it('F157: onStreamStart sends agent-personality receipt instead of generic thinking text', async () => {
     const { hook, adapter } = createHook();
     await hook.onStreamStart('thread-1', 'opus');
     assert.equal(adapter._calls.sendPlaceholder.length, 1);
@@ -96,7 +96,7 @@ describe('StreamingOutboundHook', () => {
     const text = adapter._calls.sendPlaceholder[0].text;
     // Should NOT contain the old "思考中" generic text
     assert.ok(!text.includes('思考中'), `Receipt should not contain "思考中", got: ${text}`);
-    // Should be a non-empty receipt line (catRegistry may not be loaded in test,
+    // Should be a non-empty receipt line (agentRegistry may not be loaded in test,
     // so we verify the text is a real receipt, not a blank/generic placeholder)
     assert.ok(text.length > 0, 'Receipt text must be non-empty');
     assert.ok(!text.includes('placeholder'), `Receipt should not be a raw placeholder, got: ${text}`);
@@ -137,15 +137,15 @@ describe('StreamingOutboundHook', () => {
     assert.ok(text.includes('思考中'), `Non-Feishu adapter should get generic text, got: ${text}`);
   });
 
-  it('F157 P2: sender hint adds sender name to Feishu receipt prefix with 🐱', async () => {
+  it('F157 P2: sender hint adds sender name to Feishu receipt prefix with ▶', async () => {
     const { hook, adapter } = createHook();
     await hook.onStreamStart('thread-1', 'opus', undefined, { id: 'ou_abc', name: '小明' });
     assert.equal(adapter._calls.sendPlaceholder.length, 1);
     const text = adapter._calls.sendPlaceholder[0].text;
     // Sender name should appear in the prefix for group chat context
     assert.ok(text.includes('小明'), `Receipt should contain sender name, got: ${text}`);
-    // AC-A2: 🐱 must always be present in prefix (R2 regression)
-    assert.ok(text.includes('🐱'), `Receipt must contain 🐱 emoji per AC-A2, got: ${text}`);
+    // AC-A2: ▶ must always be present in prefix (R2 regression)
+    assert.ok(text.includes('▶'), `Receipt must contain ▶ emoji per AC-A2, got: ${text}`);
   });
 
   it('onStreamStart is no-op when no bindings exist', async () => {

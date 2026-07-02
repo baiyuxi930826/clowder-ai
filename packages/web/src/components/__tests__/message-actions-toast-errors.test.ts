@@ -55,7 +55,7 @@ const { MessageActions } = await import('@/components/MessageActions');
 const userMessage = {
   id: 'msg-1',
   type: 'user' as const,
-  catId: undefined as string | undefined,
+  agentId: undefined as string | undefined,
   content: 'hello',
   timestamp: Date.now(),
 };

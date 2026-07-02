@@ -15,9 +15,9 @@ created: 2026-03-05
 
 ## Why
 
-我们当前在 Hub 能管理 MCP/Skills，但不能在 Cat Cafe 内统一管理“Ragdoll走订阅”与“Ragdoll走赞助 API”两种通道。operator要的是：
+我们当前在 Hub 能管理 MCP/Skills，但不能在 Agent Studio 内统一管理“Ragdoll走订阅”与“Ragdoll走赞助 API”两种通道。operator要的是：
 
-1. 在 Cat Cafe 里录入赞助方提供的 `BASE_URL + API Key`
+1. 在 Agent Studio 里录入赞助方提供的 `BASE_URL + API Key`
 2. 在配置中枢一键切换“自有订阅”或“赞助 API”
 3. 切换后马上对Ragdoll生效，不用手改外部脚本
 
@@ -49,7 +49,7 @@ created: 2026-03-05
 | R1 | “做一个Ragdoll的这个管理” | AC-1 | web test + manual | [x] |
 | R2 | “把他们赞助的 url 和 api key 放进去” | AC-3, AC-4 | api/provider test | [x] |
 | R3 | “config hub 里选择我们订阅还是他们赞助的 api key” | AC-2 | web test + manual | [x] |
-| R4 | “不要 mvp，直接做到我们的猫猫咖啡里这个能力” | AC-1~AC-6 | checklist + test suite | [x] |
+| R4 | “不要 mvp，直接做到我们的Agent Studio里这个能力” | AC-1~AC-6 | checklist + test suite | [x] |
 
 ### 覆盖检查
 - [x] 每个需求点都能映射到至少一个 AC
@@ -78,13 +78,13 @@ created: 2026-03-05
 
 ### Step 0 三问（2026-03-05）
 
-1. operator最初核心问题：Ragdoll额度不足时，能在 Cat Cafe 内直接切换“订阅 / 赞助 API”，且不用外部脚本手改配置。
+1. operator最初核心问题：Ragdoll额度不足时，能在 Agent Studio 内直接切换“订阅 / 赞助 API”，且不用外部脚本手改配置。
 2. 交付物是否命中：命中。Hub 已支持 profile 管理、切换、测试，runtime 已按 active profile 生效，secrets 已做本机分层落盘与脱敏回读。
 3. operator实际体验：已完成半小时连续验证，Ragdoll调用链稳定，未再出现此前的误封/误切换抖动。
 
 ### 跨猫交叉验证（强制）
 
-| 猫猫 | 读了哪些文档 | 三问结论 | 签收 |
+| 智能体 | 读了哪些文档 | 三问结论 | 签收 |
 |------|--------------|----------|------|
 | Maine Coon（gpt52） | 同上 + `20b694e2`/`57a01d62`/`83b6f8a5` review | 放行，P1/P2 无阻塞项 | ✅ |
 

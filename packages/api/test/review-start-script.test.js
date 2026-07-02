@@ -193,7 +193,7 @@ printf 'ok'`,
         FRONTEND_PORT: '',
         API_SERVER_PORT: '',
         PREVIEW_GATEWAY_PORT: '',
-        CAT_CAFE_ALLOW_NON_SANDBOX_REVIEW: '1',
+        AGENT_STUDIO_ALLOW_NON_SANDBOX_REVIEW: '1',
       },
     });
 
@@ -222,7 +222,7 @@ printf 'ok'`,
           FRONTEND_PORT: '',
           API_SERVER_PORT: '',
           PREVIEW_GATEWAY_PORT: '',
-          CAT_CAFE_ALLOW_NON_SANDBOX_REVIEW: '1',
+          AGENT_STUDIO_ALLOW_NON_SANDBOX_REVIEW: '1',
         },
       },
     );

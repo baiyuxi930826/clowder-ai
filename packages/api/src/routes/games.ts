@@ -5,21 +5,21 @@
  * Includes high-level POST /api/game/start for frontend-driven game creation.
  */
 
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { createGameDriver } from '../domains/cats/services/game/createGameDriver.js';
-import type { GameDriver } from '../domains/cats/services/game/GameDriver.js';
-import { GameOrchestrator } from '../domains/cats/services/game/GameOrchestrator.js';
-import { GameViewBuilder } from '../domains/cats/services/game/GameViewBuilder.js';
-import { appendGameSystemMessage } from '../domains/cats/services/game/gameSystemMessage.js';
-import { WerewolfLobby } from '../domains/cats/services/game/werewolf/WerewolfLobby.js';
-import type { IGameStore } from '../domains/cats/services/stores/ports/GameStore.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IThreadStore } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import { createGameDriver } from '../domains/agents/services/game/createGameDriver.js';
+import type { GameDriver } from '../domains/agents/services/game/GameDriver.js';
+import { GameOrchestrator } from '../domains/agents/services/game/GameOrchestrator.js';
+import { GameViewBuilder } from '../domains/agents/services/game/GameViewBuilder.js';
+import { appendGameSystemMessage } from '../domains/agents/services/game/gameSystemMessage.js';
+import { WerewolfLobby } from '../domains/agents/services/game/werewolf/WerewolfLobby.js';
+import type { IGameStore } from '../domains/agents/services/stores/ports/GameStore.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IThreadStore } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import { resolveUserId } from '../utils/request-identity.js';
 import { clearGameNonces } from './game-actions.js';
-import { buildGameSeats, sanitizeCatIds } from './game-command-interceptor.js';
+import { buildGameSeats, sanitizeAgentIds } from './game-command-interceptor.js';
 
 interface SocketLike {
   broadcastToRoom(room: string, event: string, data: unknown): void;
@@ -36,7 +36,7 @@ export interface GameRoutesOptions {
 
 const seatSchema = z.object({
   seatId: z.string().regex(/^P\d+$/),
-  actorType: z.enum(['human', 'cat', 'system']),
+  actorType: z.enum(['human', 'agent', 'system']),
   actorId: z.string().min(1),
   role: z.string().min(1),
   alive: z.boolean(),
@@ -119,9 +119,9 @@ const gameStartSchema = z.object({
   gameType: z.enum(['werewolf']),
   humanRole: z.enum(['player', 'god-view', 'detective']),
   playerCount: z.number().int().min(6).max(12).default(DEFAULT_PLAYER_COUNT),
-  catIds: z.array(z.string().min(1)).min(1),
+  agentIds: z.array(z.string().min(1)).min(1),
   voiceMode: z.boolean().default(false),
-  detectiveCatId: z.string().min(1).optional(),
+  detectiveAgentId: z.string().min(1).optional(),
 });
 
 export const gameRoutes: FastifyPluginAsync<GameRoutesOptions> = async (app, opts) => {
@@ -148,19 +148,19 @@ export const gameRoutes: FastifyPluginAsync<GameRoutesOptions> = async (app, opt
       return { error: 'Invalid request', details: parseResult.error.issues };
     }
 
-    const { gameType, humanRole, playerCount, catIds: rawCatIds, voiceMode, detectiveCatId } = parseResult.data;
+    const { gameType, humanRole, playerCount, agentIds: rawAgentIds, voiceMode, detectiveAgentId } = parseResult.data;
 
-    // Detective mode requires detectiveCatId
-    if (humanRole === 'detective' && !detectiveCatId) {
+    // Detective mode requires detectiveAgentId
+    if (humanRole === 'detective' && !detectiveAgentId) {
       reply.status(400);
-      return { error: 'detectiveCatId is required for detective mode' };
+      return { error: 'detectiveAgentId is required for detective mode' };
     }
 
-    // Sanitize catIds against runtime registry (catRegistry is the runtime truth,
-    // while getAllCatIdsFromConfig only reads static config and misses runtime-registered cats)
-    const allCatIds = catRegistry.getAllIds() as string[];
-    const sanitized = sanitizeCatIds(rawCatIds, allCatIds);
-    const catIds = sanitized.length > 0 ? sanitized : [...allCatIds];
+    // Sanitize agentIds against runtime registry (agentRegistry is the runtime truth,
+    // while getAllAgentIdsFromConfig only reads static config and misses runtime-registered agents)
+    const allAgentIds = agentRegistry.getAllIds() as string[];
+    const sanitized = sanitizeAgentIds(rawAgentIds, allAgentIds);
+    const agentIds = sanitized.length > 0 ? sanitized : [...allAgentIds];
 
     // Clamp to valid preset
     const clampedCount = VALID_PLAYER_COUNTS.reduce((best, preset) => (preset <= playerCount ? preset : best));
@@ -173,19 +173,19 @@ export const gameRoutes: FastifyPluginAsync<GameRoutesOptions> = async (app, opt
     }
 
     // Wrap seat-building through game creation in try/catch so descriptive errors
-    // (e.g. "Not enough cats") reach the frontend instead of generic 500.
+    // (e.g. "Not enough agents") reach the frontend instead of generic 500.
     let gameRuntime;
     let gameThreadId: string;
     try {
-      const seats = buildGameSeats({ humanRole, userId, catIds, playerCount: clampedCount });
+      const seats = buildGameSeats({ humanRole, userId, agentIds, playerCount: clampedCount });
 
-      // Validate detectiveCatId maps to an actual seat BEFORE creating any persistent resources
-      let resolvedDetectiveSeatId: import('@cat-cafe/shared').SeatId | undefined;
-      if (humanRole === 'detective' && detectiveCatId) {
-        const seat = seats.find((s) => s.actorId === detectiveCatId);
+      // Validate detectiveAgentId maps to an actual seat BEFORE creating any persistent resources
+      let resolvedDetectiveSeatId: import('@agent-studio/shared').SeatId | undefined;
+      if (humanRole === 'detective' && detectiveAgentId) {
+        const seat = seats.find((s) => s.actorId === detectiveAgentId);
         if (!seat) {
           reply.status(400);
-          return { error: 'detectiveCatId does not match any seat in this game' };
+          return { error: 'detectiveAgentId does not match any seat in this game' };
         }
         resolvedDetectiveSeatId = seat.seatId;
       }
@@ -329,7 +329,7 @@ export const gameRoutes: FastifyPluginAsync<GameRoutesOptions> = async (app, opt
 
       const view = GameViewBuilder.buildView(
         runtime,
-        viewer as import('@cat-cafe/shared').SeatId | 'god' | `detective:${string}`,
+        viewer as import('@agent-studio/shared').SeatId | 'god' | `detective:${string}`,
       );
       return view;
     },
@@ -365,7 +365,7 @@ export const gameRoutes: FastifyPluginAsync<GameRoutesOptions> = async (app, opt
     }
 
     try {
-      const action: import('@cat-cafe/shared').GameAction = {
+      const action: import('@agent-studio/shared').GameAction = {
         seatId: seatId as `P${number}`,
         actionName,
         submittedAt: Date.now(),

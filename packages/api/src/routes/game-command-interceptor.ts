@@ -6,7 +6,7 @@
  * game lifecycle API.
  */
 
-import type { Seat } from '@cat-cafe/shared';
+import type { Seat } from '@agent-studio/shared';
 
 /** Known game types that have engine implementations */
 const KNOWN_GAME_TYPES = new Set(['werewolf']);
@@ -34,13 +34,13 @@ function clampToPreset(n: number): number {
 }
 
 /**
- * Filter catIds to only include IDs present in the allowed whitelist.
- * Deduplicates to prevent same cat filling multiple seats.
+ * Filter agentIds to only include IDs present in the allowed whitelist.
+ * Deduplicates to prevent same agent filling multiple seats.
  */
-export function sanitizeCatIds(catIds: string[], allowedIds: readonly string[]): string[] {
+export function sanitizeAgentIds(agentIds: string[], allowedIds: readonly string[]): string[] {
   const allowed = new Set(allowedIds);
   const seen = new Set<string>();
-  return catIds.filter((id) => {
+  return agentIds.filter((id) => {
     if (!allowed.has(id) || seen.has(id)) return false;
     seen.add(id);
     return true;
@@ -53,15 +53,15 @@ export interface ParsedGameCommand {
   voiceMode: boolean;
   /** Player count from lobby config; undefined = use default */
   playerCount?: number;
-  /** Specific cat IDs from lobby config; undefined = use all cats */
-  catIds?: string[];
+  /** Specific agent IDs from lobby config; undefined = use all agents */
+  agentIds?: string[];
 }
 
 /**
  * Parse a `/game` command from a chat message.
  * Returns null if the message is not a valid `/game` start command.
  *
- * Format: /game <type> <role> [<playerCount>] [<catIds>] [voice]
+ * Format: /game <type> <role> [<playerCount>] [<agentIds>] [voice]
  * Examples:
  *   /game werewolf player
  *   /game werewolf player 9
@@ -87,9 +87,9 @@ export function parseGameCommand(content: string): ParsedGameCommand | null {
   const humanRole = parts[2]!.toLowerCase();
   if (!VALID_HUMAN_ROLES.has(humanRole)) return null;
 
-  // Parse remaining parts: [playerCount] [catIds] [voice]
+  // Parse remaining parts: [playerCount] [agentIds] [voice]
   let playerCount: number | undefined;
-  let catIds: string[] | undefined;
+  let agentIds: string[] | undefined;
   let voiceMode = false;
 
   for (let i = 3; i < parts.length; i++) {
@@ -98,9 +98,9 @@ export function parseGameCommand(content: string): ParsedGameCommand | null {
       voiceMode = true;
     } else if (/^\d+$/.test(part)) {
       playerCount = clampToPreset(parseInt(part, 10));
-    } else if (!catIds) {
-      // First non-voice, non-digit token = catIds (single or comma-separated)
-      catIds = part.split(',').filter(Boolean);
+    } else if (!agentIds) {
+      // First non-voice, non-digit token = agentIds (single or comma-separated)
+      agentIds = part.split(',').filter(Boolean);
     }
   }
 
@@ -109,31 +109,31 @@ export function parseGameCommand(content: string): ParsedGameCommand | null {
     humanRole: humanRole as 'player' | 'god-view',
     voiceMode,
     playerCount,
-    catIds,
+    agentIds,
   };
 }
 
 interface BuildSeatsInput {
   humanRole: 'player' | 'god-view' | 'detective';
   userId: string;
-  catIds: readonly string[];
+  agentIds: readonly string[];
   playerCount: number;
 }
 
 /**
  * Build seat assignments for a game.
  *
- * - player mode: P1 = human, P2..Pn = cats
- * - god-view / detective mode: all seats are cats (human observes)
+ * - player mode: P1 = human, P2..Pn = agents
+ * - god-view / detective mode: all seats are agents (human observes)
  */
 export function buildGameSeats(input: BuildSeatsInput): Seat[] {
-  const { humanRole, userId, catIds, playerCount } = input;
+  const { humanRole, userId, agentIds, playerCount } = input;
 
-  // Enforce minimum cat count — no seat duplication allowed
-  const catSlotsNeeded = humanRole === 'player' ? playerCount - 1 : playerCount;
-  if (catIds.length < catSlotsNeeded) {
+  // Enforce minimum agent count — no seat duplication allowed
+  const agentSlotsNeeded = humanRole === 'player' ? playerCount - 1 : playerCount;
+  if (agentIds.length < agentSlotsNeeded) {
     throw new Error(
-      `Not enough cats: need ${catSlotsNeeded} but got ${catIds.length}. Each seat must have a unique actor.`,
+      `Not enough agents: need ${agentSlotsNeeded} but got ${agentIds.length}. Each seat must have a unique actor.`,
     );
   }
 
@@ -149,26 +149,26 @@ export function buildGameSeats(input: BuildSeatsInput): Seat[] {
       alive: true,
       properties: {},
     });
-    // P2..Pn = AI cats (cycle if needed)
+    // P2..Pn = AI agents (cycle if needed)
     for (let i = 1; i < playerCount; i++) {
-      const catId = catIds[(i - 1) % catIds.length]!;
+      const agentId = agentIds[(i - 1) % agentIds.length]!;
       seats.push({
         seatId: `P${i + 1}` as `P${number}`,
-        actorType: 'cat',
-        actorId: catId,
+        actorType: 'agent',
+        actorId: agentId,
         role: '',
         alive: true,
         properties: {},
       });
     }
   } else {
-    // god-view: all seats are cats
+    // god-view: all seats are agents
     for (let i = 0; i < playerCount; i++) {
-      const catId = catIds[i % catIds.length]!;
+      const agentId = agentIds[i % agentIds.length]!;
       seats.push({
         seatId: `P${i + 1}` as `P${number}`,
-        actorType: 'cat',
-        actorId: catId,
+        actorType: 'agent',
+        actorId: agentId,
         role: '',
         alive: true,
         properties: {},

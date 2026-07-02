@@ -73,7 +73,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ id: 'vhp-h2-test', domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'snap.yaml', attributionName: 'attr.yaml' },
         },
       );
@@ -96,7 +96,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
       const stage = stageCalls[0].stageResult;
       assert.equal(stage.paths.length, 2); // verdictPath + bundleDir
       assert.match(stage.commitMessage, /verdict\(eval:a2a\): vhp-h2-test/);
-      assert.match(stage.commitMessage, /published via cat_cafe_publish_verdict MCP/);
+      assert.match(stage.commitMessage, /published via agent_studio_publish_verdict MCP/);
       assert.match(stage.prTitle, /verdict\(eval:a2a\)/);
     });
 
@@ -120,7 +120,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'x.yaml', attributionName: 'y.yaml' },
         },
       );
@@ -151,7 +151,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'x.yaml', attributionName: 'y.yaml' },
         },
       );
@@ -185,7 +185,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ id: 'dup', domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'x.yaml', attributionName: 'y.yaml' },
         },
       );
@@ -231,7 +231,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         {
           packet: buildPacket({ id: 'stale-test', domainId: 'eval:a2a' }),
           domain: 'eval:a2a',
-          catId: 'codex',
+          agentId: 'codex',
           sourceRefs: { snapshotName: 'snap.yaml', attributionName: 'attr.yaml' },
         },
       );

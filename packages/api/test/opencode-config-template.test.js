@@ -12,7 +12,7 @@ import {
   parseOpenCodeModel,
   summarizeOpenCodeRuntimeConfigForDebug,
   writeOpenCodeRuntimeConfig,
-} from '../dist/domains/cats/services/agents/providers/opencode-config-template.js';
+} from '../dist/domains/agents/services/agents/providers/opencode-config-template.js';
 
 describe('opencode Config Template (AC-9 + AC-10)', () => {
   test('generates valid opencode config with required fields', () => {
@@ -83,19 +83,19 @@ describe('opencode Config Template (AC-9 + AC-10)', () => {
     );
   });
 
-  test('does not include Clowder AI MCP tools in config', () => {
+  test('does not include Baiyuxi Agent Studio MCP tools in config', () => {
     const config = generateOpenCodeConfig({
       apiKey: 'sk-test',
       baseUrl: 'https://proxy.example/v1',
       model: 'claude-sonnet-4-6',
     });
 
-    // MCP config should not reference any cat_cafe tools
+    // MCP config should not reference any agent_studio tools
     if (config.mcp) {
       const mcpKeys = Object.keys(config.mcp);
       for (const key of mcpKeys) {
-        assert.ok(!key.startsWith('cat_cafe'), `MCP config must not include Clowder AI tools: ${key}`);
-        assert.ok(!key.startsWith('cat-cafe'), `MCP config must not include Clowder AI tools: ${key}`);
+        assert.ok(!key.startsWith('agent_studio'), `MCP config must not include Baiyuxi Agent Studio tools: ${key}`);
+        assert.ok(!key.startsWith('agent-studio'), `MCP config must not include Baiyuxi Agent Studio tools: ${key}`);
       }
     }
   });
@@ -292,7 +292,7 @@ describe('generateOpenCodeRuntimeConfig', () => {
     assert.equal(config.provider.test.npm, '@ai-sdk/openai-compatible');
   });
 
-  test('mcpServerPath injects mcp.cat-cafe section into config', () => {
+  test('mcpServerPath injects mcp.agent-studio section into config', () => {
     const config = generateOpenCodeRuntimeConfig({
       providerName: 'anthropic',
       models: ['anthropic/claude-opus-4-6'],
@@ -302,7 +302,7 @@ describe('generateOpenCodeRuntimeConfig', () => {
     });
 
     assert.ok(config.mcp, 'config must have mcp section when mcpServerPath is provided');
-    assert.deepStrictEqual(config.mcp['cat-cafe'], {
+    assert.deepStrictEqual(config.mcp['agent-studio'], {
       type: 'local',
       command: ['node', '/absolute/path/to/packages/mcp-server/dist/index.js'],
     });
@@ -324,14 +324,14 @@ describe('generateOpenCodeRuntimeConfig', () => {
     assert.equal(
       config.provider.anthropic.options.apiKey,
       undefined,
-      'OAuth/native-auth runtime config must not reference missing CAT_CAFE_OC_API_KEY',
+      'OAuth/native-auth runtime config must not reference missing AGENT_STUDIO_OC_API_KEY',
     );
     assert.equal(
       config.provider.anthropic.options.baseURL,
       undefined,
-      'OAuth/native-auth runtime config must not reference missing CAT_CAFE_OC_BASE_URL',
+      'OAuth/native-auth runtime config must not reference missing AGENT_STUDIO_OC_BASE_URL',
     );
-    assert.ok(config.mcp?.['cat-cafe'], 'MCP injection must still be present');
+    assert.ok(config.mcp?.['agent-studio'], 'MCP injection must still be present');
   });
 
   test('mcp section is absent when mcpServerPath is not provided', () => {
@@ -369,7 +369,7 @@ describe('generateOpenCodeRuntimeConfig', () => {
 });
 
 describe('writeOpenCodeRuntimeConfig', () => {
-  test('writes invocation-scoped runtime config file under .cat-cafe (OPENCODE_CONFIG)', () => {
+  test('writes invocation-scoped runtime config file under .agent-studio (OPENCODE_CONFIG)', () => {
     const tmpRoot = mkdtempSync(join(tmpdir(), 'oc-runtime-config-'));
     try {
       const configPath = writeOpenCodeRuntimeConfig(tmpRoot, 'opencode-maas', 'inv-123', {
@@ -382,7 +382,7 @@ describe('writeOpenCodeRuntimeConfig', () => {
 
       assert.match(
         configPath.replaceAll('\\', '/'),
-        /\.cat-cafe\/oc-config-opencode-maas-inv-123\/opencode\.json$/,
+        /\.agent-studio\/oc-config-opencode-maas-inv-123\/opencode\.json$/,
       );
       assert.ok(existsSync(configPath), 'opencode.json must exist at returned config path');
       const content = JSON.parse(readFileSync(configPath, 'utf-8'));
@@ -393,10 +393,10 @@ describe('writeOpenCodeRuntimeConfig', () => {
     }
   });
 
-  test('persists mcp.cat-cafe section to disk when mcpServerPath is provided', () => {
+  test('persists mcp.agent-studio section to disk when mcpServerPath is provided', () => {
     const tmpRoot = mkdtempSync(join(tmpdir(), 'oc-runtime-mcp-'));
     try {
-      const mcpPath = '/opt/cat-cafe/packages/mcp-server/dist/index.js';
+      const mcpPath = '/opt/agent-studio/packages/mcp-server/dist/index.js';
       const configPath = writeOpenCodeRuntimeConfig(tmpRoot, 'opencode', 'inv-game-001', {
         providerName: 'anthropic',
         models: ['anthropic/claude-opus-4-6'],
@@ -407,7 +407,7 @@ describe('writeOpenCodeRuntimeConfig', () => {
 
       const content = JSON.parse(readFileSync(configPath, 'utf-8'));
       assert.deepStrictEqual(content.mcp, {
-        'cat-cafe': { type: 'local', command: ['node', mcpPath] },
+        'agent-studio': { type: 'local', command: ['node', mcpPath] },
       });
     } finally {
       rmSync(tmpRoot, { recursive: true, force: true });

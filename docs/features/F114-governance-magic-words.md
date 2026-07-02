@@ -82,7 +82,7 @@ created: 2026-03-13
 - [x] AC-2: operator发送「星星罐子」时，猫停止新增副作用并等待指示
 - [x] AC-3: `feat-lifecycle` 愿景守护步骤包含 BLOCKED 条件（缺对照表 = 不放行）
 - [x] AC-4: 愿景守护输出包含"operator experience vs 实际状态"对照表格式
-- [x] AC-5: SystemPromptBuilder 测试通过（`pnpm --filter @cat-cafe/api test`）
+- [x] AC-5: SystemPromptBuilder 测试通过（`pnpm --filter @agent-studio/api test`）
 
 ## Dependencies
 
@@ -123,4 +123,4 @@ created: 2026-03-13
 
 **蚊帐机制**：magic word 表只放「下次一定」一个（operator好喊），但 F177 Phase A 的 quality-gate follow-up 字样扫描（`check-followup-tails.mjs`）同时覆盖语义同族关键词列表。
 
-**47 专属自检协议**：7 个发病时刻 + 对家猫盲审 quality-gate，详见 `cat-cafe-skills/refs/shared-rules.md`「47 自检协议」。
+**47 专属自检协议**：7 个发病时刻 + 对家猫盲审 quality-gate，详见 `agent-studio-skills/refs/shared-rules.md`「47 自检协议」。

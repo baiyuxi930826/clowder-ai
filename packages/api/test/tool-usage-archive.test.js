@@ -60,12 +60,12 @@ describe('ToolUsageArchiver', () => {
   });
 
   test('archiveEntries writes JSONL lines and loadArchive reads them back', async () => {
-    const { ToolUsageArchiver } = await import('../dist/domains/cats/services/tool-usage/ToolUsageArchiver.js');
+    const { ToolUsageArchiver } = await import('../dist/domains/agents/services/tool-usage/ToolUsageArchiver.js');
     const archiver = new ToolUsageArchiver(archivePath);
 
     const entries = [
-      { date: '2026-03-20', catId: 'opus', category: 'native', toolName: 'Read', count: 42 },
-      { date: '2026-03-20', catId: 'opus', category: 'mcp', toolName: 'mcp__cat-cafe__post', count: 5 },
+      { date: '2026-03-20', agentId: 'opus', category: 'native', toolName: 'Read', count: 42 },
+      { date: '2026-03-20', agentId: 'opus', category: 'mcp', toolName: 'mcp__agent-studio__post', count: 5 },
     ];
 
     const written = await archiver.archiveEntries(entries);
@@ -75,11 +75,11 @@ describe('ToolUsageArchiver', () => {
     assert.equal(loaded.length, 2);
     assert.equal(loaded[0].toolName, 'Read');
     assert.equal(loaded[0].count, 42);
-    assert.equal(loaded[1].toolName, 'mcp__cat-cafe__post');
+    assert.equal(loaded[1].toolName, 'mcp__agent-studio__post');
   });
 
   test('archiveEntries with empty array is no-op', async () => {
-    const { ToolUsageArchiver } = await import('../dist/domains/cats/services/tool-usage/ToolUsageArchiver.js');
+    const { ToolUsageArchiver } = await import('../dist/domains/agents/services/tool-usage/ToolUsageArchiver.js');
     const archiver = new ToolUsageArchiver(archivePath);
 
     const written = await archiver.archiveEntries([]);
@@ -88,7 +88,7 @@ describe('ToolUsageArchiver', () => {
   });
 
   test('loadArchive returns empty for non-existent file', async () => {
-    const { ToolUsageArchiver } = await import('../dist/domains/cats/services/tool-usage/ToolUsageArchiver.js');
+    const { ToolUsageArchiver } = await import('../dist/domains/agents/services/tool-usage/ToolUsageArchiver.js');
     const archiver = new ToolUsageArchiver(join(tempDir, 'does-not-exist.jsonl'));
 
     const loaded = await archiver.loadArchive();
@@ -96,15 +96,15 @@ describe('ToolUsageArchiver', () => {
   });
 
   test('loadArchive skips malformed lines', async () => {
-    const { ToolUsageArchiver } = await import('../dist/domains/cats/services/tool-usage/ToolUsageArchiver.js');
+    const { ToolUsageArchiver } = await import('../dist/domains/agents/services/tool-usage/ToolUsageArchiver.js');
     const archiver = new ToolUsageArchiver(archivePath);
 
     writeFileSync(
       archivePath,
       [
-        '{"date":"2026-03-20","catId":"opus","category":"native","toolName":"Read","count":10}',
+        '{"date":"2026-03-20","agentId":"opus","category":"native","toolName":"Read","count":10}',
         'NOT JSON',
-        '{"date":"2026-03-21","catId":"codex","category":"mcp","toolName":"post","count":3}',
+        '{"date":"2026-03-21","agentId":"codex","category":"mcp","toolName":"post","count":3}',
         '',
       ].join('\n'),
       'utf-8',
@@ -115,13 +115,13 @@ describe('ToolUsageArchiver', () => {
   });
 
   test('getArchivedDates returns unique dates', async () => {
-    const { ToolUsageArchiver } = await import('../dist/domains/cats/services/tool-usage/ToolUsageArchiver.js');
+    const { ToolUsageArchiver } = await import('../dist/domains/agents/services/tool-usage/ToolUsageArchiver.js');
     const archiver = new ToolUsageArchiver(archivePath);
 
     await archiver.archiveEntries([
-      { date: '2026-03-20', catId: 'opus', category: 'native', toolName: 'Read', count: 10 },
-      { date: '2026-03-20', catId: 'codex', category: 'mcp', toolName: 'post', count: 5 },
-      { date: '2026-03-21', catId: 'opus', category: 'skill', toolName: 'tdd', count: 2 },
+      { date: '2026-03-20', agentId: 'opus', category: 'native', toolName: 'Read', count: 10 },
+      { date: '2026-03-20', agentId: 'codex', category: 'mcp', toolName: 'post', count: 5 },
+      { date: '2026-03-21', agentId: 'opus', category: 'skill', toolName: 'tdd', count: 2 },
     ]);
 
     const dates = await archiver.getArchivedDates();
@@ -131,14 +131,14 @@ describe('ToolUsageArchiver', () => {
   });
 
   test('multiple archiveEntries calls append without overwriting', async () => {
-    const { ToolUsageArchiver } = await import('../dist/domains/cats/services/tool-usage/ToolUsageArchiver.js');
+    const { ToolUsageArchiver } = await import('../dist/domains/agents/services/tool-usage/ToolUsageArchiver.js');
     const archiver = new ToolUsageArchiver(archivePath);
 
     await archiver.archiveEntries([
-      { date: '2026-03-20', catId: 'opus', category: 'native', toolName: 'Read', count: 10 },
+      { date: '2026-03-20', agentId: 'opus', category: 'native', toolName: 'Read', count: 10 },
     ]);
     await archiver.archiveEntries([
-      { date: '2026-03-21', catId: 'codex', category: 'mcp', toolName: 'post', count: 7 },
+      { date: '2026-03-21', agentId: 'codex', category: 'mcp', toolName: 'post', count: 7 },
     ]);
 
     const loaded = await archiver.loadArchive();
@@ -158,11 +158,11 @@ describe('days=0 all-time merge (Redis + archive)', () => {
   });
 
   test('days=0 merges Redis and archive data', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
 
     const archiveEntries = [
-      { date: '2026-01-15', catId: 'opus', category: 'native', toolName: 'Read', count: 100 },
-      { date: '2026-01-15', catId: 'opus', category: 'mcp', toolName: 'post', count: 20 },
+      { date: '2026-01-15', agentId: 'opus', category: 'native', toolName: 'Read', count: 100 },
+      { date: '2026-01-15', agentId: 'opus', category: 'mcp', toolName: 'post', count: 20 },
     ];
 
     const fakeArchiver = {
@@ -185,8 +185,8 @@ describe('days=0 all-time merge (Redis + archive)', () => {
     assert.ok(report.period.from <= '2026-01-15', 'period.from should include archive dates');
   });
 
-  test('days=0 deduplicates at entry-level (date+catId+category+toolName)', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+  test('days=0 deduplicates at entry-level (date+agentId+category+toolName)', async () => {
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
 
     const today = new Date().toISOString().slice(0, 10);
 
@@ -194,9 +194,9 @@ describe('days=0 all-time merge (Redis + archive)', () => {
       async loadArchive() {
         // Stale archive entry for today's Read — Redis should win
         return [
-          { date: today, catId: 'opus', category: 'native', toolName: 'Read', count: 5 },
+          { date: today, agentId: 'opus', category: 'native', toolName: 'Read', count: 5 },
           // Archive entry for a different tool — should be kept
-          { date: '2026-01-10', catId: 'opus', category: 'skill', toolName: 'tdd', count: 3 },
+          { date: '2026-01-10', agentId: 'opus', category: 'skill', toolName: 'tdd', count: 3 },
         ];
       },
     };
@@ -212,12 +212,12 @@ describe('days=0 all-time merge (Redis + archive)', () => {
 
     // Redis: Read=2, Archive kept: tdd=3 (stale Read=5 deduped out)
     assert.equal(report.summary.totalCalls, 5);
-    assert.equal(report.summary.byCategory.native, 2, 'Redis Read should win over stale archive');
-    assert.equal(report.summary.byCategory.skill, 3, 'Non-overlapping archive entry kept');
+    assert.equal(report.summary.byAgentegory.native, 2, 'Redis Read should win over stale archive');
+    assert.equal(report.summary.byAgentegory.skill, 3, 'Non-overlapping archive entry kept');
   });
 
   test('days=0 without archiver works (Redis only)', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     counter.recordToolUse('opus', 'Read');
@@ -238,7 +238,7 @@ describe('Sweep path components', () => {
   });
 
   test('fetchAllEntries returns all Redis entries without date filter', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
     const counter = new ToolUsageCounter(fakeRedis);
 
     // Manually seed Redis with entries for multiple dates
@@ -254,8 +254,8 @@ describe('Sweep path components', () => {
   });
 
   test('sweep flow: fetchAllEntries → filter by date → archive → verify dedup', async () => {
-    const { ToolUsageCounter } = await import('../dist/domains/cats/services/tool-usage/ToolUsageCounter.js');
-    const { ToolUsageArchiver } = await import('../dist/domains/cats/services/tool-usage/ToolUsageArchiver.js');
+    const { ToolUsageCounter } = await import('../dist/domains/agents/services/tool-usage/ToolUsageCounter.js');
+    const { ToolUsageArchiver } = await import('../dist/domains/agents/services/tool-usage/ToolUsageArchiver.js');
 
     const tempDir = makeTempDir();
     const archivePath = join(tempDir, 'sweep-test.jsonl');

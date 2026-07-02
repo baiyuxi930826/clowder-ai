@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import type { CatData } from '@/hooks/useCatData';
-import { catColorVar } from '@/lib/cat-slug';
+import type { AgentData } from '@/hooks/useAgentData';
+import { agentColorVar } from '@/lib/agent-slug';
 
 /** Available board presets — mirrors WEREWOLF_PRESETS on backend */
 const BOARD_PRESETS = [
@@ -18,42 +18,42 @@ export interface GameStartPayload {
   gameType: 'werewolf';
   humanRole: 'player' | 'god-view' | 'detective';
   playerCount: number;
-  catIds: string[];
+  agentIds: string[];
   voiceMode: boolean;
-  detectiveCatId?: string;
+  detectiveAgentId?: string;
 }
 
 interface GameLobbyProps {
   mode: 'player' | 'god-view' | 'detective';
-  cats: CatData[];
+  agents: AgentData[];
   onConfirm: (payload: GameStartPayload) => void;
   onCancel: () => void;
 }
 
-export function GameLobby({ mode, cats, onConfirm, onCancel }: GameLobbyProps) {
+export function GameLobby({ mode, agents, onConfirm, onCancel }: GameLobbyProps) {
   const [selectedPreset, setSelectedPreset] = useState(7);
-  const [selectedCats, setSelectedCats] = useState<Set<string>>(() => new Set<string>());
+  const [selectedAgents, setSelectedAgents] = useState<Set<string>>(() => new Set<string>());
   const [voiceMode, setVoiceMode] = useState(false);
-  // Detective mode: which cat to bind to
-  const [detectiveCatId, setDetectiveCatId] = useState<string | null>(null);
+  // Detective mode: which agent to bind to
+  const [detectiveAgentId, setDetectiveAgentId] = useState<string | null>(null);
 
-  // How many cat seats needed (detective = same as god-view: all cats)
-  const catSeatsNeeded = mode === 'player' ? selectedPreset - 1 : selectedPreset;
-  const selectedCatList = useMemo(() => cats.filter((c) => selectedCats.has(c.id)), [cats, selectedCats]);
-  // Must select enough cats to fill all seats (no duplicate actors!)
+  // How many agent seats needed (detective = same as god-view: all agents)
+  const agentSeatsNeeded = mode === 'player' ? selectedPreset - 1 : selectedPreset;
+  const selectedAgentList = useMemo(() => agents.filter((c) => selectedAgents.has(c.id)), [agents, selectedAgents]);
+  // Must select enough agents to fill all seats (no duplicate actors!)
   const canStart =
-    selectedCatList.length >= catSeatsNeeded &&
-    (mode !== 'detective' || (detectiveCatId !== null && selectedCats.has(detectiveCatId)));
+    selectedAgentList.length >= agentSeatsNeeded &&
+    (mode !== 'detective' || (detectiveAgentId !== null && selectedAgents.has(detectiveAgentId)));
 
-  const toggleCat = useCallback((catId: string) => {
-    setSelectedCats((prev) => {
+  const toggleAgent = useCallback((agentId: string) => {
+    setSelectedAgents((prev) => {
       const next = new Set(prev);
-      if (next.has(catId)) {
-        next.delete(catId);
-        // Clear detective binding if the bound cat was deselected
-        setDetectiveCatId((prev) => (prev === catId ? null : prev));
+      if (next.has(agentId)) {
+        next.delete(agentId);
+        // Clear detective binding if the bound agent was deselected
+        setDetectiveAgentId((prev) => (prev === agentId ? null : prev));
       } else {
-        next.add(catId);
+        next.add(agentId);
       }
       return next;
     });
@@ -64,11 +64,11 @@ export function GameLobby({ mode, cats, onConfirm, onCancel }: GameLobbyProps) {
       gameType: 'werewolf',
       humanRole: mode,
       playerCount: selectedPreset,
-      catIds: selectedCatList.map((c) => c.id),
+      agentIds: selectedAgentList.map((c) => c.id),
       voiceMode,
-      ...(mode === 'detective' && detectiveCatId ? { detectiveCatId } : {}),
+      ...(mode === 'detective' && detectiveAgentId ? { detectiveAgentId } : {}),
     });
-  }, [mode, selectedPreset, selectedCatList, voiceMode, detectiveCatId, onConfirm]);
+  }, [mode, selectedPreset, selectedAgentList, voiceMode, detectiveAgentId, onConfirm]);
 
   return (
     <div
@@ -119,79 +119,79 @@ export function GameLobby({ mode, cats, onConfirm, onCancel }: GameLobbyProps) {
           </div>
         </div>
 
-        {/* Cat selection */}
+        {/* Agent selection */}
         <div className="px-6 py-4 border-t border-ww-subtle">
           <div className="text-sm text-ww-muted font-medium mb-3">
-            选择参赛猫猫（点击添加）
+            选择参赛Agent（点击添加）
             <span className="ml-2 text-xs">
-              ({selectedCatList.length}/{catSeatsNeeded} 席位
-              {selectedCatList.length < catSeatsNeeded && (
-                <span className="text-ww-danger ml-1">还需 {catSeatsNeeded - selectedCatList.length} 只</span>
+              ({selectedAgentList.length}/{agentSeatsNeeded} 席位
+              {selectedAgentList.length < agentSeatsNeeded && (
+                <span className="text-ww-danger ml-1">还需 {agentSeatsNeeded - selectedAgentList.length} 只</span>
               )}
               )
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {cats.map((cat) => (
+            {agents.map((agent) => (
               <button
-                key={cat.id}
-                data-testid={`cat-toggle-${cat.id}`}
-                onClick={() => toggleCat(cat.id)}
+                key={agent.id}
+                data-testid={`agent-toggle-${agent.id}`}
+                onClick={() => toggleAgent(agent.id)}
                 className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition-colors border ${
-                  selectedCats.has(cat.id)
-                    ? 'border-current bg-cafe-surface/5 font-medium'
+                  selectedAgents.has(agent.id)
+                    ? 'border-current bg-studio-surface/5 font-medium'
                     : 'border-ww-subtle text-ww-dim hover:border-ww-active'
                 }`}
-                style={selectedCats.has(cat.id) ? { color: catColorVar(cat.id, 'primary') } : undefined}
+                style={selectedAgents.has(agent.id) ? { color: agentColorVar(agent.id, 'primary') } : undefined}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={cat.avatar}
-                  alt={cat.displayName}
+                  src={agent.avatar}
+                  alt={agent.displayName}
                   className="w-5 h-5 rounded-full"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = 'none';
                   }}
                 />
-                {cat.displayName}
+                {agent.displayName}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Detective mode: pick ONE cat to bind */}
+        {/* Detective mode: pick ONE agent to bind */}
         {mode === 'detective' && (
           <div className="px-6 py-4 border-t border-ww-subtle">
             <div className="text-sm text-ww-muted font-medium mb-3">
-              选择绑定猫猫
-              <span className="ml-2 text-xs opacity-70">（只能看到这只猫的视角）</span>
+              选择绑定Agent
+              <span className="ml-2 text-xs opacity-70">（只能看到这个角色的视角）</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {selectedCatList.map((cat) => (
+              {selectedAgentList.map((agent) => (
                 <button
-                  key={cat.id}
-                  data-testid={`detective-bind-${cat.id}`}
-                  onClick={() => setDetectiveCatId(cat.id)}
+                  key={agent.id}
+                  data-testid={`detective-bind-${agent.id}`}
+                  onClick={() => setDetectiveAgentId(agent.id)}
                   className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition-colors border ${
-                    detectiveCatId === cat.id
+                    detectiveAgentId === agent.id
                       ? 'border-ww-cute bg-ww-cute-soft text-ww-cute font-medium'
                       : 'border-ww-subtle text-ww-dim hover:border-ww-active'
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={cat.avatar}
-                    alt={cat.displayName}
+                    src={agent.avatar}
+                    alt={agent.displayName}
                     className="w-5 h-5 rounded-full"
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = 'none';
                     }}
                   />
-                  {cat.displayName}
+                  {agent.displayName}
                 </button>
               ))}
             </div>
-            {!detectiveCatId && <div className="text-xs text-ww-danger mt-2">请选择一只猫猫绑定视角</div>}
+            {!detectiveAgentId && <div className="text-xs text-ww-danger mt-2">请选择一个角色绑定视角</div>}
           </div>
         )}
 

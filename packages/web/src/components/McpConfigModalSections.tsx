@@ -32,14 +32,14 @@ export function McpModalHeader({ title, subtitle, onClose }: { title: string; su
   return (
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1 space-y-2">
-        <h2 className="text-lg font-bold text-cafe">{title}</h2>
-        <p className="text-xs text-cafe-secondary">{subtitle}</p>
+        <h2 className="text-lg font-bold text-studio">{title}</h2>
+        <p className="text-xs text-studio-secondary">{subtitle}</p>
       </div>
       <button
         type="button"
         onClick={onClose}
         aria-label="关闭"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-cafe-muted transition hover:bg-[var(--console-modal-close-bg)] hover:text-[var(--console-modal-close-fg)]"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-studio-muted transition hover:bg-[var(--console-modal-close-bg)] hover:text-[var(--console-modal-close-fg)]"
       >
         <HubIcon name="x" className="h-4 w-4" />
       </button>
@@ -109,7 +109,7 @@ function TransportButton({ active, onClick, children }: { active: boolean; onCli
     <button
       type="button"
       className={`flex h-8 flex-1 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
-        active ? 'bg-[var(--cafe-accent)] text-[var(--cafe-surface)]' : 'text-cafe-secondary'
+        active ? 'bg-[var(--studio-accent)] text-[var(--studio-surface)]' : 'text-studio-secondary'
       }`}
       onClick={onClick}
     >
@@ -121,7 +121,7 @@ function TransportButton({ active, onClick, children }: { active: boolean; onCli
 function ReadonlyTransport({ transport }: { transport: McpTransport }) {
   return (
     <FormItem label="传输方式">
-      <div className="flex h-10 items-center rounded-xl bg-[var(--console-field-bg)] px-3 text-compact font-bold text-cafe-secondary">
+      <div className="flex h-10 items-center rounded-xl bg-[var(--console-field-bg)] px-3 text-compact font-bold text-studio-secondary">
         {transport === 'streamableHttp' ? '流式 HTTP' : 'STDIO'}
       </div>
     </FormItem>
@@ -133,7 +133,7 @@ export function McpResolverSection({ resolver }: { resolver?: string }) {
   return (
     <FormSection>
       <FormItem label="解析器">
-        <div className="console-pill px-3 py-1.5 text-xs text-cafe-secondary">{resolver}</div>
+        <div className="console-pill px-3 py-1.5 text-xs text-studio-secondary">{resolver}</div>
       </FormItem>
     </FormSection>
   );
@@ -253,7 +253,7 @@ function McpHttpFields({
 
 function CodeValue({ children }: { children: string }) {
   return (
-    <div className="rounded-lg bg-[var(--console-code-bg)] px-3 py-2 font-mono text-xs text-cafe-secondary">
+    <div className="rounded-lg bg-[var(--console-code-bg)] px-3 py-2 font-mono text-xs text-studio-secondary">
       {children}
     </div>
   );
@@ -262,7 +262,7 @@ function CodeValue({ children }: { children: string }) {
 export function MaskedSecretNote({ keys }: { keys: string[] }) {
   if (keys.length === 0) return null;
   return (
-    <p className="px-3 text-label text-cafe-muted">
+    <p className="px-3 text-label text-studio-muted">
       已遮罩字段 {keys.join(', ')} 保存时会省略；只会写入你本次填写的新值。
     </p>
   );

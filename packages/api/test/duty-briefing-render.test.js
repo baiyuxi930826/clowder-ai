@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { renderBriefingCard } = await import('../dist/domains/cats/services/duty-briefing/renderBriefingCard.js');
+const { renderBriefingCard } = await import('../dist/domains/agents/services/duty-briefing/renderBriefingCard.js');
 
 const NOW = 1_700_000_000_000;
 const DAY = 86_400_000;
@@ -154,14 +154,14 @@ test('collector degradedSources → 头部可见告警行（不能伪装全量�
   assert.ok(card.bodyMarkdown.includes('数据降级：invocation / f167_telemetry'));
 });
 
-test('entryLine 渲染 holder 猫名（有 holder → @catId 显示）', () => {
+test('entryLine 渲染 holder Agent 名称（有 holder → @agentId 显示）', () => {
   const card = renderBriefingCard(
     briefing({
       counts: { active: 0, needsUser: 1, dead: 0, voidPass: 0, staleBlocked: 0 },
       needsUser: [entry({ title: 'f233 球权流转图', anchor: { threadId: 'thr-t' }, ageMs: DAY, holder: 'fable-5' })],
     }),
   );
-  assert.ok(card.bodyMarkdown.includes('@fable-5'), 'holder 猫名在 entry 中显示');
+  assert.ok(card.bodyMarkdown.includes('@fable-5'), 'holder Agent 名称在 entry 中显示');
   assert.ok(card.bodyMarkdown.includes('f233 球权流转图'), '标题正确');
 });
 

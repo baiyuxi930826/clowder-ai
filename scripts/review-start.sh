@@ -15,7 +15,7 @@ DRY_RUN=0
 EXTRA_ARGS=()
 
 usage() {
-    cat <<'EOF'
+    sed -n '1,$p' <<'EOF'
 Usage:
   pnpm review:start [--web-port=<port>] [--api-port=<port>] [--dry-run] [-- <extra start-dev args>]
 
@@ -25,7 +25,7 @@ Defaults:
   storage=memory (--memory)
 
 Safety:
-  - Must run inside /tmp/cat-cafe-review/... (or /private/tmp/... on macOS) by default.
+  - Must run inside /tmp/agent-studio-review/... (or /private/tmp/... on macOS) by default.
   - Refuses runtime/alpha reserved ports (3003/3004/3011/3012/4111).
 EOF
 }
@@ -121,19 +121,19 @@ enforce_review_sandbox() {
     local pwd_real
     pwd_real="$(pwd -P)"
     case "$pwd_real" in
-        /tmp/cat-cafe-review/*|/private/tmp/cat-cafe-review/*) return 0 ;;
+        /tmp/agent-studio-review/*|/private/tmp/agent-studio-review/*) return 0 ;;
     esac
 
-    if [ "${CAT_CAFE_ALLOW_NON_SANDBOX_REVIEW:-0}" = "1" ]; then
-        echo "⚠ 非 review 沙盒路径运行，因 CAT_CAFE_ALLOW_NON_SANDBOX_REVIEW=1 放行: $pwd_real"
+    if [ "${AGENT_STUDIO_ALLOW_NON_SANDBOX_REVIEW:-0}" = "1" ]; then
+        echo "⚠ 非 review 沙盒路径运行，因 AGENT_STUDIO_ALLOW_NON_SANDBOX_REVIEW=1 放行: $pwd_real"
         return 0
     fi
 
     echo "✗ review:start 只允许在 review 沙盒运行：" >&2
-    echo "  /tmp/cat-cafe-review/{review-target-id}/{reviewer-handle}" >&2
-    echo "  /private/tmp/cat-cafe-review/{review-target-id}/{reviewer-handle} (macOS realpath)" >&2
+    echo "  /tmp/agent-studio-review/{review-target-id}/{reviewer-handle}" >&2
+    echo "  /private/tmp/agent-studio-review/{review-target-id}/{reviewer-handle} (macOS realpath)" >&2
     echo "  当前目录: $pwd_real" >&2
-    echo "  如需临时绕过: CAT_CAFE_ALLOW_NON_SANDBOX_REVIEW=1 pnpm review:start" >&2
+    echo "  如需临时绕过: AGENT_STUDIO_ALLOW_NON_SANDBOX_REVIEW=1 pnpm review:start" >&2
     exit 1
 }
 
@@ -219,7 +219,7 @@ if ! has_profile_arg; then
     fi
 fi
 
-echo "🐱 Review 沙盒启动"
+echo "▶ Review 沙盒启动"
 echo "  project:  $PROJECT_DIR"
 echo "  cwd:      $(pwd -P)"
 echo "  web port: $WEB_PORT"
@@ -239,7 +239,7 @@ FRONTEND_PORT="$WEB_PORT" \
 API_SERVER_PORT="$API_PORT" \
 NEXT_PUBLIC_API_URL="http://localhost:$API_PORT" \
 PREVIEW_GATEWAY_PORT=0 \
-CAT_CAFE_RESPECT_DOTENV_PORTS=0 \
+AGENT_STUDIO_RESPECT_DOTENV_PORTS=0 \
 ANTHROPIC_PROXY_ENABLED=0 \
 ASR_ENABLED=0 \
 TTS_ENABLED=0 \

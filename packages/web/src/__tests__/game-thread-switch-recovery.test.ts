@@ -27,9 +27,9 @@ vi.mock('@/stores/chatStore', () => {
       messages: [],
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       setCurrentThread: vi.fn(),
       viewMode: 'single',
       setViewMode: vi.fn(),
@@ -129,13 +129,13 @@ vi.mock('@/hooks/useAuthorization', () => ({
   }),
 }));
 vi.mock('@/hooks/useSplitPaneKeys', () => ({ useSplitPaneKeys: vi.fn() }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
     isLoading: false,
     hasFetched: true,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
     refresh: async () => [],
   }),
 }));
@@ -181,7 +181,7 @@ vi.mock('@/components/VoteActiveBar', () => ({ VoteActiveBar: () => null }));
 vi.mock('@/components/VoteConfigModal', () => ({ VoteConfigModal: () => null }));
 vi.mock('@/components/BootcampListModal', () => ({ BootcampListModal: () => null }));
 vi.mock('@/components/ThreadExecutionBar', () => ({ ThreadExecutionBar: () => null }));
-vi.mock('@/components/icons/PawIcon', () => ({ PawIcon: () => null }));
+vi.mock('@/components/icons/StatusDotIcon', () => ({ StatusDotIcon: () => null }));
 vi.mock('@/components/icons/BootcampIcon', () => ({ BootcampIcon: () => null }));
 vi.mock('@/components/workspace/ResizeHandle', () => ({ ResizeHandle: () => null }));
 vi.mock('@/components/game/GameOverlayConnector', () => ({ GameOverlayConnector: () => null }));

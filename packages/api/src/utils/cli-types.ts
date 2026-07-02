@@ -4,9 +4,9 @@
  */
 
 import type { Readable, Writable } from 'node:stream';
-import type { CatId } from '@cat-cafe/shared';
+import type { AgentId } from '@agent-studio/shared';
 import type { Span } from '@opentelemetry/api';
-import type { AgentMessage } from '../domains/cats/services/types.js';
+import type { AgentMessage } from '../domains/agents/services/types.js';
 
 /**
  * Options for spawning a CLI process
@@ -52,7 +52,7 @@ export interface CliSpawnOptions {
   /**
    * Incident 2026-05-29 (cross-thread-context-contamination): prompt 正文经 stdin
    * 传入子进程，而非 argv 位置参数。防止 `ps -o command=` / /proc/<pid>/cmdline
-   * 跨进程泄露完整对话历史（含跨 thread/猫/用户内容）。设置后 spawnCli 把
+   * 跨进程泄露完整对话历史（含跨 thread/智能体/用户内容）。设置后 spawnCli 把
    * stdio[0] 设为 'pipe' 并将此内容写入 child.stdin。
    */
   stdinInput?: string;
@@ -80,7 +80,7 @@ export interface CliSpawnOptions {
  *
  * Returns null to skip the event (e.g., system hooks, turn.started).
  */
-export type CliTransformer = (event: unknown, catId: CatId) => AgentMessage | AgentMessage[] | null;
+export type CliTransformer = (event: unknown, agentId: AgentId) => AgentMessage | AgentMessage[] | null;
 
 /**
  * Interface for child process (for dependency injection in tests)

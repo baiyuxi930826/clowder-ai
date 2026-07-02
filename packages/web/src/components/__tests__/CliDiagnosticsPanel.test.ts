@@ -1,4 +1,4 @@
-import type { CliDiagnostics, CliErrorReasonCode } from '@cat-cafe/shared';
+import type { CliDiagnostics, CliErrorReasonCode } from '@agent-studio/shared';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -176,7 +176,7 @@ describe('F212 CliDiagnosticsPanel (AC-B2/B3/B4)', () => {
       excerptSource: 'cc_structured',
       safeExcerpt: ccCause,
       publicSummary: `Claude Code 报告：${ccCause}`,
-      publicHint: '这是 Claude Code / 模型侧报告的错误，不是猫咖问题。',
+      publicHint: '这是 Claude Code / 模型侧报告的错误，不是Agent Studio问题。',
     });
 
     act(() => {

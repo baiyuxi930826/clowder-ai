@@ -116,20 +116,20 @@ export function WeixinQrPanel({ configured }: { configured: boolean }) {
             type="button"
             onClick={handleDisconnect}
             disabled={qrState === 'disconnecting'}
-            className="text-xs text-cafe-secondary hover:text-conn-red-text transition-colors disabled:opacity-50"
+            className="text-xs text-studio-secondary hover:text-conn-red-text transition-colors disabled:opacity-50"
             data-testid="weixin-disconnect"
           >
             {qrState === 'disconnecting' ? 'Disconnecting...' : 'Disconnect'}
           </button>
         </div>
-        <p className="text-xs text-cafe-tertiary leading-relaxed">
+        <p className="text-xs text-studio-tertiary leading-relaxed">
           To fully unbind this WeChat account: WeChat &rarr; Settings &rarr; Account &amp; Security &rarr; Login Device
           Management. You can also revoke authorization at{' '}
           <a
             href="https://liteapp.weixin.qq.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-cafe-accent hover:underline"
+            className="text-studio-accent hover:underline"
           >
             liteapp.weixin.qq.com
           </a>
@@ -150,7 +150,7 @@ export function WeixinQrPanel({ configured }: { configured: boolean }) {
           <button
             type="button"
             onClick={handleFetchQr}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[var(--cafe-surface)] rounded-lg transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-[var(--studio-surface)] rounded-lg transition-colors"
             style={{ backgroundColor: 'var(--conn-weixin-bg)' }}
             data-testid="weixin-generate-qr"
           >
@@ -161,18 +161,18 @@ export function WeixinQrPanel({ configured }: { configured: boolean }) {
       )}
 
       {qrState === 'fetching' && (
-        <div className="flex items-center gap-2 text-cafe-secondary text-sm">
+        <div className="flex items-center gap-2 text-studio-secondary text-sm">
           <SpinnerIcon />
           <span>Generating QR code...</span>
         </div>
       )}
 
       {(qrState === 'waiting' || qrState === 'scanned') && qrUrl && (
-        <div className="flex flex-col items-center gap-3 bg-cafe-surface-elevated border border-cafe rounded-xl p-4">
+        <div className="flex flex-col items-center gap-3 bg-studio-surface-elevated border border-studio rounded-xl p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qrUrl} alt="WeChat login QR code" className="w-48 h-48 rounded-lg" data-testid="weixin-qr-image" />
           {qrState === 'waiting' && (
-            <div className="flex items-center gap-2 text-cafe-secondary text-xs">
+            <div className="flex items-center gap-2 text-studio-secondary text-xs">
               <SpinnerIcon />
               <span>Scan the QR code with WeChat</span>
             </div>

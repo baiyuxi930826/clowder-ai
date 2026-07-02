@@ -7,7 +7,7 @@ created: 2026-03-11
 updated: 2026-03-16
 ---
 
-# F100: Self-Evolution — 猫猫自我进化机制
+# F100: Self-Evolution — 智能体自我进化机制
 
 > **Status**: in-progress | **Owner**: Ragdoll | **Priority**: P1
 > Phase 1 完成：行为层 skill（A/B/C 三模式触发规则）
@@ -17,11 +17,11 @@ updated: 2026-03-16
 ## Why
 
 三个缺口：
-1. operator有 ADHD，聊 feat 时 scope 无限发散，猫猫不主动提醒"要不要拆？"
-2. 猫猫被反复纠正同类错误，不主动提改 SOP/skills/家规
-3. **（operator追加）** 猫猫只从错误中学习，不从有价值的经验中成长——比如帮operator分析医学报告、法律探讨、deep research，这些知识/方法论没有沉淀机制
+1. operator有 ADHD，聊 feat 时 scope 无限发散，智能体不主动提醒"要不要拆？"
+2. 智能体被反复纠正同类错误，不主动提改 SOP/skills/家规
+3. **（operator追加）** 智能体只从错误中学习，不从有价值的经验中成长——比如帮operator分析医学报告、法律探讨、deep research，这些知识/方法论没有沉淀机制
 
-根因：P2 说猫猫是共创伙伴，但只落地了"被动执行"，没有"主动护栏 + 主动改进 + 主动成长"。
+根因：P2 说智能体是共创伙伴，但只落地了"被动执行"，没有"主动护栏 + 主动改进 + 主动成长"。
 
 ## What
 
@@ -57,8 +57,8 @@ updated: 2026-03-16
 ## Deliverables
 
 ### Phase 1
-- [x] `cat-cafe-skills/self-evolution/SKILL.md` (147 行，三模式)
-- [x] `cat-cafe-skills/manifest.yaml` 注册（11 triggers）
+- [x] `agent-studio-skills/self-evolution/SKILL.md` (147 行，三模式)
+- [x] `agent-studio-skills/manifest.yaml` 注册（11 triggers）
 - [x] `SystemPromptBuilder.ts` L0 digest 许可句（含三模式）
 - [x] 三猫 symlinks（claude/codex/gemini）
 
@@ -66,8 +66,8 @@ updated: 2026-03-16
 - [x] `docs/decisions/015-knowledge-object-contract.md` — ADR-015 Knowledge Object Contract
 - [x] `docs/scope-guard-log.md` — Mode A Scope Guard Log
 - [x] `evals/mode-c/TEMPLATE/` — Mode C Eval Ledger 结构（cases/judge/summary）
-- [x] `cat-cafe-skills/self-evolution/SKILL.md` 升级（228 行，含三机制闭环+五级阶梯+元认知）
-- [x] `cat-cafe-skills/manifest.yaml` 新增 6 triggers（共 17）
+- [x] `agent-studio-skills/self-evolution/SKILL.md` 升级（228 行，含三机制闭环+五级阶梯+元认知）
+- [x] `agent-studio-skills/manifest.yaml` 新增 6 triggers（共 17）
 - [x] `SystemPromptBuilder.ts` L0 digest 更新（Episode→蒸馏→Eval）
 
 ## AC

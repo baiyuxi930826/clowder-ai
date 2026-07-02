@@ -11,7 +11,7 @@ import {
 
 describe('push notification policy', () => {
   it('always shows when no focused client', () => {
-    const payload: PushNotificationPayload = { tag: 'cat-reply-thread-1' };
+    const payload: PushNotificationPayload = { tag: 'agent-reply-thread-1' };
     expect(shouldShowSystemNotification(payload, false)).toBe(true);
   });
 
@@ -27,14 +27,19 @@ describe('push notification policy', () => {
   });
 
   it('forces system notification for decision tag', () => {
-    const payload: PushNotificationPayload = { tag: 'cat-decision-thread-1' };
+    const payload: PushNotificationPayload = { tag: 'agent-decision-thread-1' };
+    expect(shouldForceSystemNotification(payload)).toBe(true);
+  });
+
+  it('keeps legacy decision tags compatible', () => {
+    const payload: PushNotificationPayload = { tag: 'agent-decision-thread-1' };
     expect(shouldForceSystemNotification(payload)).toBe(true);
   });
 
   it('forces system notification for decision-like content', () => {
     const payload: PushNotificationPayload = {
-      tag: 'cat-reply-thread-1',
-      title: '猫猫需要你决策',
+      tag: 'agent-reply-thread-1',
+      title: 'Agent 需要你决策',
       body: '请确认是否允许合入',
     };
     expect(shouldForceSystemNotification(payload)).toBe(true);
@@ -42,8 +47,8 @@ describe('push notification policy', () => {
 
   it('does not force generic reply when focused', () => {
     const payload: PushNotificationPayload = {
-      tag: 'cat-reply-thread-1',
-      title: '猫猫回复了',
+      tag: 'agent-reply-thread-1',
+      title: 'Agent 回复了',
       body: '这里是普通回复',
     };
     expect(shouldForceSystemNotification(payload)).toBe(false);
@@ -52,7 +57,7 @@ describe('push notification policy', () => {
 
   it('respects explicit force flag in payload data', () => {
     const payload: PushNotificationPayload = {
-      tag: 'cat-reply-thread-1',
+      tag: 'agent-reply-thread-1',
       data: { forceSystemNotification: true },
     };
     expect(shouldForceSystemNotification(payload)).toBe(true);
@@ -74,7 +79,7 @@ describe('push notification policy', () => {
       getNotifications: async () => [{ close: () => closed.push('n1') }],
     };
 
-    await resetPushTestNotification(registry, 'cat-reply-thread-1');
+    await resetPushTestNotification(registry, 'agent-reply-thread-1');
     expect(closed).toEqual([]);
   });
 
@@ -91,7 +96,7 @@ describe('push notification policy', () => {
   it('suppresses duplicate generic notifications in a short window', () => {
     const dedupeRegistry = new Map<string, number>();
     const payload: PushNotificationPayload = {
-      tag: 'cat-reply-thread-1',
+      tag: 'agent-reply-thread-1',
       data: { threadId: 'thread-1' },
     };
 
@@ -123,7 +128,7 @@ describe('push notification policy', () => {
     ).toBe(false);
     expect(
       shouldSuppressDuplicateNotification(
-        { tag: 'cat-reply-thread-2', data: { requiresDecision: true } },
+        { tag: 'agent-reply-thread-2', data: { requiresDecision: true } },
         dedupeRegistry,
         1002,
         DEFAULT_DEDUPE_WINDOW_MS,

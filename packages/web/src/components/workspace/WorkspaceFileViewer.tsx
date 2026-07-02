@@ -146,8 +146,8 @@ export function WorkspaceFileViewer({
               onClick={() => setOpenFile(tab)}
               className={`group flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border-r border-[var(--ws-editor-surface)] flex-shrink-0 transition-colors ${
                 tab === openFilePath
-                  ? 'bg-[var(--ws-editor-surface)] text-cafe-muted'
-                  : 'text-cafe-secondary hover:text-cafe-muted hover:bg-[var(--ws-editor-hover)]'
+                  ? 'bg-[var(--ws-editor-surface)] text-studio-muted'
+                  : 'text-studio-secondary hover:text-studio-muted hover:bg-[var(--ws-editor-hover)]'
               }`}
               title={tab}
             >
@@ -166,7 +166,7 @@ export function WorkspaceFileViewer({
                     closeTab(tab);
                   }
                 }}
-                className="ml-0.5 w-4 h-4 flex items-center justify-center rounded opacity-0 group-hover:opacity-100 hover:bg-cafe-surface/10 transition-opacity text-cafe-secondary hover:text-cafe-muted"
+                className="ml-0.5 w-4 h-4 flex items-center justify-center rounded opacity-0 group-hover:opacity-100 hover:bg-studio-surface/10 transition-opacity text-studio-secondary hover:text-studio-muted"
                 title="\u5173\u95ED"
               >
                 \u00D7
@@ -180,7 +180,7 @@ export function WorkspaceFileViewer({
       <div className="px-3 py-1 bg-[var(--ws-editor-bg)] flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
           {file.size > 0 && (
-            <span className="text-micro text-cafe-secondary font-mono flex-shrink-0">
+            <span className="text-micro text-studio-secondary font-mono flex-shrink-0">
               {file.size < 1024 ? `${file.size}B` : `${Math.round(file.size / 1024)}KB`}
             </span>
           )}
@@ -209,7 +209,7 @@ export function WorkspaceFileViewer({
               active={jsxPreview}
               onClick={onToggleJsxPreview}
               title={jsxPreview ? '\u5207\u6362\u5230\u6E90\u7801' : '\u9884\u89C8 JSX/TSX'}
-              activeClass="bg-blue-600/80 text-[var(--cafe-surface)] hover:bg-conn-blue-text"
+              activeClass="bg-blue-600/80 text-[var(--studio-surface)] hover:bg-conn-blue-text"
             >
               {jsxPreview ? 'Preview' : 'Code'}
             </ToolbarBtn>
@@ -247,7 +247,7 @@ export function WorkspaceFileViewer({
               active={editMode}
               onClick={onToggleEdit}
               title={editMode ? '\u9000\u51FA\u7F16\u8F91' : '\u7F16\u8F91\u6587\u4EF6'}
-              activeClass="bg-green-600/80 text-[var(--cafe-surface)] hover:bg-conn-green-text"
+              activeClass="bg-green-600/80 text-[var(--studio-surface)] hover:bg-conn-green-text"
             >
               {editMode ? '\u7F16\u8F91\u4E2D' : '\u7F16\u8F91'}
             </ToolbarBtn>
@@ -260,7 +260,7 @@ export function WorkspaceFileViewer({
           <button
             type="button"
             onClick={onCloseCurrentTab}
-            className="w-5 h-5 flex items-center justify-center rounded text-cafe-secondary hover:text-cafe-muted hover:bg-cafe-surface/10 transition-colors"
+            className="w-5 h-5 flex items-center justify-center rounded text-studio-secondary hover:text-studio-muted hover:bg-studio-surface/10 transition-colors"
             title="\u5173\u95ED\u6807\u7B7E\u9875"
           >
             <CloseIcon />
@@ -339,13 +339,13 @@ function ToolbarBtn({
   onClick: () => void;
   title: string;
 }) {
-  const ac = activeClass ?? 'bg-cafe-accent/80 text-[var(--cafe-surface)] hover:bg-cafe-accent';
+  const ac = activeClass ?? 'bg-studio-accent/80 text-[var(--studio-surface)] hover:bg-studio-accent';
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`px-2 py-0.5 rounded text-micro font-medium transition-colors ${active ? ac : 'text-cafe-secondary hover:text-cafe-muted hover:bg-cafe-surface/10'} ${disabled ? 'opacity-30 cursor-not-allowed' : ''}`}
+      className={`px-2 py-0.5 rounded text-micro font-medium transition-colors ${active ? ac : 'text-studio-secondary hover:text-studio-muted hover:bg-studio-surface/10'} ${disabled ? 'opacity-30 cursor-not-allowed' : ''}`}
       title={title}
     >
       {children}

@@ -12,7 +12,7 @@
  *  6. Works with reason payload and without
  *  7. Does not apply projector when not configured (eventLog-only mode)
  */
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
@@ -25,7 +25,7 @@ describe('F168 Phase B — Task 6: await-external endpoint', () => {
 
   const defaultRegistry = {
     async verify(invocationId, callbackToken) {
-      for (const [catId, creds] of Object.entries(catCredentials)) {
+      for (const [agentId, creds] of Object.entries(catCredentials)) {
         if (creds.invocationId === invocationId && creds.callbackToken === callbackToken) {
           return {
             ok: true,
@@ -33,7 +33,7 @@ describe('F168 Phase B — Task 6: await-external endpoint', () => {
               invocationId,
               callbackToken,
               userId: 'system',
-              catId,
+              agentId,
               threadId: 't1',
               clientMessageIds: new Set(),
               createdAt: Date.now(),
@@ -46,8 +46,8 @@ describe('F168 Phase B — Task 6: await-external endpoint', () => {
     },
   };
 
-  function authHeaders(catId = 'sonnet') {
-    const creds = catCredentials[catId];
+  function authHeaders(agentId = 'sonnet') {
+    const creds = catCredentials[agentId];
     return creds ? { 'x-invocation-id': creds.invocationId, 'x-callback-token': creds.callbackToken } : {};
   }
 
@@ -79,9 +79,9 @@ describe('F168 Phase B — Task 6: await-external endpoint', () => {
 
   beforeEach(async () => {
     const { createCommunityIssueStore } = await import(
-      '../dist/domains/cats/services/stores/factories/CommunityIssueStoreFactory.js'
+      '../dist/domains/agents/services/stores/factories/CommunityIssueStoreFactory.js'
     );
-    const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+    const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
     communityIssueStore = createCommunityIssueStore();
     taskStore = new TaskStore();
   });
@@ -455,7 +455,7 @@ describe('F168 Phase B — Task 6: await-external endpoint', () => {
 
   test('returns 200 when objectStore not configured (no state check possible)', async () => {
     // Without objectStore, endpoint cannot check state — falls back to allowing the append
-    // so cats using the MCP tool without objectStore wired don't get hard failures
+    // so agents using the MCP tool without objectStore wired don't get hard failures
     const mockEventLog = createMockEventLog();
     const app = await createApp({ eventLog: mockEventLog }); // no objectStore
 
@@ -512,7 +512,7 @@ describe('F168 Phase B — Task 6: await-external endpoint', () => {
           return {
             subjectKey: 'issue:owner/repo#501',
             state: 'in_progress',
-            ownerThreadId: 'thread-other-cat', // different from caller's 't1'
+            ownerThreadId: 'thread-other-agent', // different from caller's 't1'
             version: 1,
             updatedAt: Date.now(),
           };

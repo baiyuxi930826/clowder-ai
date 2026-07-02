@@ -33,7 +33,7 @@ describe('FeishuAdapter', () => {
             message_id: 'om_msg_456',
             chat_id: 'oc_chat_789',
             chat_type: 'p2p',
-            content: JSON.stringify({ text: 'Hello cat!' }),
+            content: JSON.stringify({ text: 'Hello agent!' }),
             message_type: 'text',
           },
         },
@@ -41,7 +41,7 @@ describe('FeishuAdapter', () => {
       const result = adapter.parseEvent(event);
       assert.ok(result);
       assert.equal(result.chatId, 'oc_chat_789');
-      assert.equal(result.text, 'Hello cat!');
+      assert.equal(result.text, 'Hello agent!');
       assert.equal(result.messageId, 'om_msg_456');
       assert.equal(result.senderId, 'ou_sender_123');
     });
@@ -141,7 +141,7 @@ describe('FeishuAdapter', () => {
     it('processes group message when @bot is mentioned', () => {
       const adapter = new FeishuAdapter('app-id', 'app-secret', noopLog());
       adapter.setBotOpenId('ou_bot_abc');
-      const event = makeGroupEvent('@_user_1 你好猫猫', [
+      const event = makeGroupEvent('@_user_1 你好智能体', [
         { key: '@_user_1', id: { open_id: 'ou_bot_abc' }, name: 'CatBot' },
       ]);
       const result = adapter.parseEvent(event);
@@ -149,7 +149,7 @@ describe('FeishuAdapter', () => {
       assert.equal(result.chatType, 'group');
       assert.equal(result.chatId, 'oc_group_chat_789');
       assert.equal(result.senderId, 'ou_sender_123');
-      assert.equal(result.text, '你好猫猫');
+      assert.equal(result.text, '你好智能体');
     });
 
     it('returns null for group message without @bot mention', () => {
@@ -596,10 +596,10 @@ describe('FeishuAdapter', () => {
         sendCalls.push(params);
       });
 
-      await adapter.sendReply('oc_chat_789', 'Hello from cat!');
+      await adapter.sendReply('oc_chat_789', 'Hello from agent!');
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].chatId, 'oc_chat_789');
-      assert.equal(sendCalls[0].content, JSON.stringify({ text: 'Hello from cat!' }));
+      assert.equal(sendCalls[0].content, JSON.stringify({ text: 'Hello from agent!' }));
       assert.equal(sendCalls[0].msgType, 'text');
     });
   });
@@ -620,13 +620,13 @@ describe('FeishuAdapter', () => {
       });
 
       const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Review', bodyMarkdown: 'LGTM' }];
-      await adapter.sendRichMessage('oc_chat_789', 'text', blocks, '布偶猫');
+      await adapter.sendRichMessage('oc_chat_789', 'text', blocks, 'Lead Architect');
 
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].msgType, 'interactive');
       assert.equal(sendCalls[0].chatId, 'oc_chat_789');
       const card = JSON.parse(sendCalls[0].content);
-      assert.ok(card.header.title.content.includes('布偶猫'));
+      assert.ok(card.header.title.content.includes('Lead Architect'));
       assert.ok(card.header.title.content.includes('Review'));
     });
 
@@ -641,7 +641,7 @@ describe('FeishuAdapter', () => {
         { id: 'b1', kind: 'card', v: 1, title: 'Summary', bodyMarkdown: 'Done' },
         { id: 'b2', kind: 'checklist', v: 1, items: [{ id: 'i1', text: 'Task A', checked: true }] },
       ];
-      await adapter.sendRichMessage('oc_chat', 'text', blocks, '缅因猫');
+      await adapter.sendRichMessage('oc_chat', 'text', blocks, 'Code Reviewer');
 
       const card = JSON.parse(sendCalls[0].content);
       assert.ok(card.elements.length >= 2);
@@ -691,10 +691,10 @@ describe('FeishuAdapter', () => {
       });
 
       await adapter.sendFormattedReply('oc_chat_123', {
-        header: '🐱 布偶猫/宪宪',
+        header: '▶ Lead Architect/宪宪',
         subtitle: 'T12 飞书登录bug排查 · F088',
         body: '看了一下回调逻辑，问题出在 OAuth token 过期。',
-        footer: '📎 https://cafe.clowder-ai.com/t/abc123 · 01:22',
+        footer: '📎 https://studio.clowder-ai.com/t/abc123 · 01:22',
       });
 
       assert.equal(sendCalls.length, 1);
@@ -702,13 +702,13 @@ describe('FeishuAdapter', () => {
       assert.equal(sendCalls[0].chatId, 'oc_chat_123');
 
       const card = JSON.parse(sendCalls[0].content);
-      assert.equal(card.header.title.content, '🐱 布偶猫/宪宪');
+      assert.equal(card.header.title.content, '▶ Lead Architect/宪宪');
       assert.equal(card.header.template, 'blue');
       // Should have subtitle, body, hr, footer as elements
       const allContent = JSON.stringify(card.elements);
       assert.ok(allContent.includes('T12 飞书登录bug排查'), 'subtitle should be in elements');
       assert.ok(allContent.includes('OAuth token'), 'body should be in elements');
-      assert.ok(allContent.includes('cafe.clowder-ai.com'), 'footer with deep link should be in elements');
+      assert.ok(allContent.includes('studio.clowder-ai.com'), 'footer with deep link should be in elements');
     });
 
     it('renders body with markdown support', async () => {
@@ -719,7 +719,7 @@ describe('FeishuAdapter', () => {
       });
 
       await adapter.sendFormattedReply('oc_chat', {
-        header: '🐱 Cat',
+        header: '▶ Agent',
         subtitle: 'T1',
         body: '**bold** and `code`',
         footer: '12:00',
@@ -738,7 +738,7 @@ describe('FeishuAdapter', () => {
       });
 
       await adapter.sendFormattedReply('oc_chat', {
-        header: '🐱 布偶猫/宪宪',
+        header: '▶ Lead Architect/宪宪',
         subtitle: 'T12',
         body: 'A callback message',
         footer: '01:22',
@@ -759,7 +759,7 @@ describe('FeishuAdapter', () => {
       });
 
       await adapter.sendFormattedReply('oc_chat', {
-        header: '🐱 布偶猫/宪宪',
+        header: '▶ Lead Architect/宪宪',
         subtitle: 'T12',
         body: 'An agent reply',
         footer: '01:22',
@@ -767,7 +767,7 @@ describe('FeishuAdapter', () => {
 
       const card = JSON.parse(sendCalls[0].content);
       assert.equal(card.header.template, 'blue', 'agent cards should use blue template');
-      assert.equal(card.header.title.content, '🐱 布偶猫/宪宪', 'agent header should be unchanged');
+      assert.equal(card.header.title.content, '▶ Lead Architect/宪宪', 'agent header should be unchanged');
     });
   });
 
@@ -779,17 +779,17 @@ describe('FeishuAdapter', () => {
     });
 
     await adapter.sendFormattedReply('oc_chat', {
-      header: '🐱 布偶猫',
+      header: '▶ Lead Architect',
       subtitle: '',
-      body: 'Hello from cat!',
+      body: 'Hello from agent!',
       footer: '',
     });
 
     const card = JSON.parse(sendCalls[0].content);
-    assert.equal(card.header.title.content, '🐱 布偶猫');
+    assert.equal(card.header.title.content, '▶ Lead Architect');
     // body + hr + select_static action (default quick actions always injected)
     assert.equal(card.elements.length, 3, 'minimal card should have body + hr + action');
-    assert.equal(card.elements[0].content, 'Hello from cat!');
+    assert.equal(card.elements[0].content, 'Hello from agent!');
     assert.equal(card.elements[1].tag, 'hr');
     assert.equal(card.elements[2].tag, 'action');
   });
@@ -804,11 +804,11 @@ describe('FeishuAdapter', () => {
       });
 
       const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Review', bodyMarkdown: 'LGTM' }];
-      await adapter.sendRichMessage('oc_chat', 'Cat reply text here', blocks, '布偶猫');
+      await adapter.sendRichMessage('oc_chat', 'Agent reply text here', blocks, 'Lead Architect');
 
       const card = JSON.parse(sendCalls[0].content);
       const allContent = JSON.stringify(card.elements);
-      assert.ok(allContent.includes('Cat reply text here'), 'textContent must appear in card elements');
+      assert.ok(allContent.includes('Agent reply text here'), 'textContent must appear in card elements');
       assert.ok(allContent.includes('LGTM'), 'block content must also appear');
     });
   });

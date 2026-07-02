@@ -12,19 +12,19 @@
  * proposalId, ④ B5）+ processNext kick（KD-6）。
  */
 
-import type { SealReason, SessionHandoffProposal } from '@cat-cafe/shared';
+import type { SealReason, SessionHandoffProposal } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { InvocationQueue } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { QueueProcessor } from '../domains/cats/services/agents/invocation/QueueProcessor.js';
-import type { SessionSealer } from '../domains/cats/services/session/SessionSealer.js';
+import type { InvocationQueue } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { QueueProcessor } from '../domains/agents/services/agents/invocation/QueueProcessor.js';
+import type { SessionSealer } from '../domains/agents/services/session/SessionSealer.js';
 import {
   approveSessionHandoff,
   recoverStaleHandoffProposal,
   type SessionHandoffApproveDeps,
-} from '../domains/cats/services/session/sessionHandoffApprove.js';
-import type { ISessionChainStore } from '../domains/cats/services/stores/ports/SessionChainStore.js';
-import type { ISessionHandoffProposalStore } from '../domains/cats/services/stores/ports/SessionHandoffProposalStore.js';
+} from '../domains/agents/services/session/sessionHandoffApprove.js';
+import type { ISessionChainStore } from '../domains/agents/services/stores/ports/SessionChainStore.js';
+import type { ISessionHandoffProposalStore } from '../domains/agents/services/stores/ports/SessionHandoffProposalStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
@@ -42,7 +42,7 @@ export interface SessionHandoffApproveRoutesOptions {
    */
   approveStaleMs?: number;
   /** F192: Record proposal rejection as task outcome A2 signal. */
-  onProposalReject?: (input: { proposalId: string; catId: string; threadId: string; rejectionReason?: string }) => void;
+  onProposalReject?: (input: { proposalId: string; agentId: string; threadId: string; rejectionReason?: string }) => void;
 }
 
 const paramsSchema = z.object({ proposalId: z.string().min(1).max(200) });
@@ -64,7 +64,7 @@ async function resolveOwnedProposal(
   if (!params.success) return { ok: false, status: 400, body: { error: 'Invalid proposalId' } };
   const userId = resolveUserId(request);
   if (!userId) {
-    return { ok: false, status: 401, body: { error: 'Identity required (X-Cat-Cafe-User header or userId query)' } };
+    return { ok: false, status: 401, body: { error: 'Identity required (X-Agent-Studio-User header or userId query)' } };
   }
   const proposal = await store.get(params.data.proposalId);
   if (!proposal) return { ok: false, status: 404, body: { error: 'Proposal not found' } };
@@ -107,7 +107,7 @@ export const sessionHandoffApproveRoutes: FastifyPluginAsync<SessionHandoffAppro
           content: HANDOFF_CONTINUATION_PROMPT,
           source: 'agent',
           sourceCategory: 'continuation',
-          targetCats: [input.catId],
+          targetAgents: [input.agentId],
           intent: 'session_handoff_continuation',
           idempotencyKey: input.proposalId, // ④ B5: replay → dedupe to the same continuation entry
           continuationKey: input.sourceSessionId,
@@ -146,7 +146,7 @@ export const sessionHandoffApproveRoutes: FastifyPluginAsync<SessionHandoffAppro
     }
     // Commit point crossed → finalize the sealed session. requestSeal only set active→sealing;
     // finalize writes transcript/digest + marks sealed. Without it the stuck reaper would later
-    // finalize and overwrite sealReason to global_reaper, destroying cat_initiated_handoff (砚砚 P1-1).
+    // finalize and overwrite sealReason to global_reaper, destroying agent_initiated_handoff (砚砚 P1-1).
     await finalizeSeal(sessionSealer, result.proposal.sealedSessionId);
     await kickQueue(queueProcessor, result.proposal.sourceThreadId, userId);
     socketManager.emitToUser(userId, 'proposal_updated', result.proposal);
@@ -172,7 +172,7 @@ export const sessionHandoffApproveRoutes: FastifyPluginAsync<SessionHandoffAppro
       return { error: 'Handoff expired during recovery (commit point never reached)', status: 'expired' };
     }
     // Recovery also crossed the commit point (sealedSessionId backfilled) → finalize the session
-    // to preserve cat_initiated_handoff before the reaper can claim it (砚砚 P1-1).
+    // to preserve agent_initiated_handoff before the reaper can claim it (砚砚 P1-1).
     await finalizeSeal(sessionSealer, settled?.sealedSessionId);
     await kickQueue(queueProcessor, settled?.sourceThreadId, userId);
     if (settled) socketManager.emitToUser(userId, 'proposal_updated', settled);
@@ -279,7 +279,7 @@ export const sessionHandoffApproveRoutes: FastifyPluginAsync<SessionHandoffAppro
       try {
         onProposalReject({
           proposalId: proposal.proposalId,
-          catId: proposal.sourceCatId,
+          agentId: proposal.sourceAgentId,
           threadId: proposal.sourceThreadId,
         });
       } catch {
@@ -308,8 +308,8 @@ async function kickQueue(
 async function finalizeSeal(sealer: Pick<SessionSealer, 'finalize'>, sessionId: string | undefined): Promise<void> {
   if (!sessionId) return;
   try {
-    // best-effort, mirrors invoke-single-cat's requestSeal+finalize pairing. Failure leaves the
-    // session 'sealing' for the reaper to backstop; we try here to keep the cat_initiated_handoff reason.
+    // best-effort, mirrors invoke-single-agent's requestSeal+finalize pairing. Failure leaves the
+    // session 'sealing' for the reaper to backstop; we try here to keep the agent_initiated_handoff reason.
     await sealer.finalize({ sessionId });
   } catch {
     // swallow — reaper is the backstop.

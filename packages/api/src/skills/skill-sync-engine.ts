@@ -4,7 +4,7 @@ import { lstat, mkdir, readdir, readlink, realpath, rm, symlink } from 'node:fs/
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
-import { type MountRules, STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { type MountRules, STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import {
   readCapabilitiesConfig,
   withCapabilityLock,
@@ -152,7 +152,7 @@ async function syncProjectUnlocked(
   }
   const config = existingConfig ?? { version: 2 as const, capabilities: [] as never[] };
   const managedCaps = config.capabilities.filter(
-    (cap) => cap.type === 'skill' && cap.source === 'cat-cafe' && !cap.pluginId && isValidSkillName(cap.id),
+    (cap) => cap.type === 'skill' && cap.source === 'agent-studio' && !cap.pluginId && isValidSkillName(cap.id),
   );
   const previousNames = managedCaps.map((cap) => cap.id);
   // F228: project state is mountPaths-first. An explicit empty mountPaths means

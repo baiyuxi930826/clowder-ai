@@ -16,16 +16,16 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 Write-Output "[start] wrapper entered: service=audio-capture script=$PSCommandPath"
 $env:PYTHONUNBUFFERED = "1"
 
-if (-not $env:CAT_CAFE_HOME) {
+if (-not $env:AGENT_STUDIO_HOME) {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    $env:CAT_CAFE_HOME = Join-Path $repoRoot '.cat-cafe'
+    $env:AGENT_STUDIO_HOME = Join-Path $repoRoot '.agent-studio'
 }
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "audio-capture-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "audio-capture-venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $AudioScript = Join-Path $repoRoot "scripts\meeting-copilot\audio-service.py"
-Write-Output "[start] resolved runtime: CAT_CAFE_HOME=$($env:CAT_CAFE_HOME); venv=$VenvDir; python=$VenvPython; api=$AudioScript; port=$Port"
+Write-Output "[start] resolved runtime: AGENT_STUDIO_HOME=$($env:AGENT_STUDIO_HOME); venv=$VenvDir; python=$VenvPython; api=$AudioScript; port=$Port"
 
 if (-not (Test-Path $VenvPython)) {
     throw "Venv not found: $VenvDir. Run audio-capture-install.ps1 first."

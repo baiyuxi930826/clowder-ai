@@ -188,7 +188,7 @@ describe('CardBlock investigate intent (AC-B2)', () => {
         {
           handle: 'R2',
           kind: 'doc' as const,
-          path: 'docs/features/F229-cat-ball-concierge.md',
+          path: 'docs/features/F229-agent-ball-concierge.md',
           title: 'F229 Feature Doc',
           relevance: '功能规格文档',
         },

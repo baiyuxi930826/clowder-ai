@@ -2,8 +2,8 @@
 
 // biome-ignore lint/correctness/noUnusedImports: React needed for JSX in vitest environment
 import React, { useEffect, useState } from 'react';
-import { formatCatName, useCatData } from '@/hooks/useCatData';
-import type { CatInvocationInfo, ContextHealthData } from '@/stores/chat-types';
+import { formatAgentName, useAgentData } from '@/hooks/useAgentData';
+import type { AgentInvocationInfo, ContextHealthData } from '@/stores/chat-types';
 import { apiFetch } from '@/utils/api-client';
 import { BindNewSessionSection } from './BindNewSessionSection';
 import { ContextHealthBar } from './ContextHealthBar';
@@ -15,7 +15,7 @@ import { deriveSessionColors, type SessionColors } from './session-chain-colors'
 interface SessionSummary {
   id: string;
   cliSessionId?: string;
-  catId: string;
+  agentId: string;
   seq: number;
   status: 'active' | 'sealing' | 'sealed';
   messageCount: number;
@@ -68,8 +68,8 @@ export function __resetSessionChainCacheForTest() {
 
 export interface SessionChainPanelProps {
   threadId: string;
-  catInvocations: Record<string, CatInvocationInfo>;
-  onViewSession?: (sessionId: string, catId?: string) => void;
+  agentInvocations: Record<string, AgentInvocationInfo>;
+  onViewSession?: (sessionId: string, agentId?: string) => void;
 }
 
 function timeAgo(ts: number): string {
@@ -110,8 +110,8 @@ function fmtTokens(n: number): string {
   return String(n);
 }
 
-export function SessionChainPanel({ threadId, catInvocations, onViewSession }: SessionChainPanelProps) {
-  const { getCatById } = useCatData();
+export function SessionChainPanel({ threadId, agentInvocations, onViewSession }: SessionChainPanelProps) {
+  const { getAgentById } = useAgentData();
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
@@ -121,22 +121,22 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
   const [chainCollapsed, setChainCollapsed] = useState(false);
   const [sealedCollapsed, setSealedCollapsed] = useState(true);
 
-  const colorsForCat = (catId: string): SessionColors => {
-    const cat = getCatById(catId);
-    return deriveSessionColors(cat?.color?.primary);
+  const colorsForAgent = (agentId: string): SessionColors => {
+    const agent = getAgentById(agentId);
+    return deriveSessionColors(agent?.color?.primary);
   };
 
-  // Badge 显示猫名（与主对话气泡一致）；未知 catId 回落到原始 id。
-  const labelForCat = (catId: string): string => {
-    const cat = getCatById(catId);
-    return cat ? formatCatName(cat) : catId;
+  // Badge 显示角色名（与主对话气泡一致）；未知 agentId 回落到原始 id。
+  const labelForAgent = (agentId: string): string => {
+    const agent = getAgentById(agentId);
+    return agent ? formatAgentName(agent) : agentId;
   };
 
   // Data is stale when it belongs to a different thread than the one we're viewing
   const isStale = loadedThreadId !== threadId;
 
-  // Re-fetch when any cat's sessionSealed changes
-  const sealSignal = Object.values(catInvocations)
+  // Re-fetch when any agent's sessionSealed changes
+  const sealSignal = Object.values(agentInvocations)
     .map((inv) => `${inv.sessionSeq ?? ''}:${inv.sessionSealed ?? ''}`)
     .join(',');
 
@@ -174,7 +174,7 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
   }, [threadId, sealSignal, refreshKey]);
 
   const activeSessions = sessions.filter((s) => s.status === 'active');
-  const activeCatIds = new Set(activeSessions.map((s) => s.catId));
+  const activeAgentIds = new Set(activeSessions.map((s) => s.agentId));
   const sealedSessions = sessions
     .filter((s) => s.status === 'sealed' || s.status === 'sealing')
     .sort((a, b) => (b.sealedAt ?? b.createdAt) - (a.sealedAt ?? a.createdAt));
@@ -211,8 +211,8 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
     ? `${retryCorpses.length} 次重试片段（已折叠 · 各 0 msgs）`
     : `${retryCorpses.length} 次 tool_conflict 重试残骸（已折叠 · 各 0 msgs）`;
 
-  // Check if any cat recently had a compact (from hooks)
-  const hasRecentCompact = Object.values(catInvocations).some((inv) => inv.sessionSealed);
+  // Check if any agent recently had a compact (from hooks)
+  const hasRecentCompact = Object.values(agentInvocations).some((inv) => inv.sessionSealed);
 
   const handleUnseal = async (sessionId: string) => {
     if (unsealingSessionId) return;
@@ -248,14 +248,14 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
       >
         <div className="flex items-center gap-1.5">
           <span
-            className="text-micro text-cafe-muted transition-transform duration-150"
+            className="text-micro text-studio-muted transition-transform duration-150"
             style={{ transform: chainCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)' }}
           >
             ▾
           </span>
-          <h3 className="text-xs font-bold text-cafe">Session Chain</h3>
+          <h3 className="text-xs font-bold text-studio">Session Chain</h3>
         </div>
-        <span className="text-micro font-bold text-cafe-muted">
+        <span className="text-micro font-bold text-studio-muted">
           {activeSessions.length} active · {sessions.length} total
         </span>
       </button>
@@ -281,7 +281,7 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
       {/* Active sessions */}
       {!chainCollapsed &&
         activeSessions.map((session) => {
-          const inv = catInvocations[session.catId];
+          const inv = agentInvocations[session.agentId];
           const health: ContextHealthData | undefined =
             inv?.contextHealth ??
             (session.contextHealth
@@ -294,7 +294,7 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
           const usage = inv?.usage ?? session.lastUsage;
           const cachePct = cachePercent(usage?.cacheReadTokens, usage?.inputTokens);
 
-          const colors = colorsForCat(session.catId);
+          const colors = colorsForAgent(session.agentId);
 
           return (
             <div key={session.id} className="mb-2">
@@ -304,26 +304,26 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
               </div>
               <div
                 data-testid="session-card-active"
-                data-cat-id={session.catId}
+                data-agent-id={session.agentId}
                 className="console-list-card session-corner-arcs rounded-xl p-2.5"
                 style={{ boxShadow: colors.cardShadow }}
               >
                 <div className="flex items-center justify-between gap-1 mb-1 min-w-0">
                   <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-                    <span className="shrink-0 text-xs font-semibold text-cafe">Session #{session.seq + 1}</span>
+                    <span className="shrink-0 text-xs font-semibold text-studio">Session #{session.seq + 1}</span>
                     <SessionIdTag id={session.cliSessionId ?? session.id} />
                   </div>
                   <span
                     data-testid="session-badge-active"
-                    data-cat-id={session.catId}
+                    data-agent-id={session.agentId}
                     className="shrink min-w-[5ch] truncate text-micro px-1.5 py-0.5 rounded-full font-medium"
                     style={{ backgroundColor: colors.badgeBg, color: colors.badgeText }}
-                    title={labelForCat(session.catId)}
+                    title={labelForAgent(session.agentId)}
                   >
-                    {labelForCat(session.catId)}
+                    {labelForAgent(session.agentId)}
                   </span>
                 </div>
-                <div className="text-micro text-cafe-muted mb-1.5">
+                <div className="text-micro text-studio-muted mb-1.5">
                   Started {timeAgo(session.createdAt)}
                   {session.messageCount > 0 ? ` · ${session.messageCount} msgs` : ''}
                   {(session.compressionCount ?? 0) > 0 && (
@@ -333,7 +333,7 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
                 {session.runtimeSession && (
                   <div
                     data-testid="runtime-session-summary"
-                    className="mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-micro text-cafe-muted"
+                    className="mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-micro text-studio-muted"
                   >
                     <span>runtime</span>
                     <SessionIdTag id={session.runtimeSession.runtimeSessionId} />
@@ -363,29 +363,29 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-micro font-mono mb-1">
                     {usage.inputTokens != null && (
                       <span
-                        className="text-cafe-secondary"
+                        className="text-studio-secondary"
                         title="Input tokens reported for this invocation; may include multiple model calls and can reset after CLI compression/session changes. Not necessarily context fill."
                       >
                         {fmtTokens(usage.inputTokens)}
-                        <span className="text-cafe-muted ml-0.5">↓</span>
+                        <span className="text-studio-muted ml-0.5">↓</span>
                       </span>
                     )}
                     {usage.outputTokens != null && (
-                      <span className="text-cafe-secondary">
+                      <span className="text-studio-secondary">
                         {fmtTokens(usage.outputTokens)}
-                        <span className="text-cafe-muted ml-0.5">↑</span>
+                        <span className="text-studio-muted ml-0.5">↑</span>
                       </span>
                     )}
                     {cachePct > 0 && <span className="text-conn-emerald-text">cached {cachePct}%</span>}
                   </div>
                 )}
                 {/* Context health bar (already shows % internally, no duplicate text) */}
-                {health && <ContextHealthBar catId={session.catId} health={health} />}
+                {health && <ContextHealthBar agentId={session.agentId} health={health} />}
                 {/* Bind CLI session ID (skip default thread — system-owned, bind returns 403) */}
                 {threadId !== 'default' && (
                   <BindSessionInput
                     threadId={threadId}
-                    catId={session.catId}
+                    agentId={session.agentId}
                     onBound={() => setRefreshKey((k) => k + 1)}
                     disabled={isStale}
                   />
@@ -405,34 +405,34 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
             className="flex w-full items-center gap-1.5 mb-1"
           >
             <span
-              className="text-micro text-cafe-muted transition-transform duration-150"
+              className="text-micro text-studio-muted transition-transform duration-150"
               style={{ transform: sealedCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)' }}
             >
               ▾
             </span>
-            <span className="text-micro font-bold text-cafe-muted uppercase tracking-wider">Sealed</span>
-            <span className="text-micro text-cafe-muted">{sealedSessions.length}</span>
+            <span className="text-micro font-bold text-studio-muted uppercase tracking-wider">Sealed</span>
+            <span className="text-micro text-studio-muted">{sealedSessions.length}</span>
           </button>
           {!sealedCollapsed && (
             <div className="space-y-1">
               {visibleSealedSessions.map((session) => {
-                const sealedColors = colorsForCat(session.catId);
+                const sealedColors = colorsForAgent(session.agentId);
                 return (
                   <div
                     key={session.id}
                     data-testid="session-card-sealed"
-                    data-cat-id={session.catId}
+                    data-agent-id={session.agentId}
                     className="console-list-card session-corner-arcs flex items-center gap-2 rounded-xl px-2.5 py-1.5"
                     style={{ boxShadow: sealedColors.cardShadow }}
                   >
                     <div
                       className={`flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${
-                        session.sealReason?.includes('compact') ? 'bg-conn-amber-bg' : 'bg-cafe-surface-elevated'
+                        session.sealReason?.includes('compact') ? 'bg-conn-amber-bg' : 'bg-studio-surface-elevated'
                       }`}
                     >
                       <span
                         className={`text-micro ${
-                          session.sealReason?.includes('compact') ? 'text-conn-amber-text' : 'text-cafe-muted'
+                          session.sealReason?.includes('compact') ? 'text-conn-amber-text' : 'text-studio-muted'
                         }`}
                       >
                         &#128274;
@@ -440,21 +440,21 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
-                        <span className="shrink-0 text-xs font-medium text-cafe-secondary">
+                        <span className="shrink-0 text-xs font-medium text-studio-secondary">
                           Session #{session.seq + 1}
                         </span>
                         <span
                           data-testid="session-badge-sealed"
-                          data-cat-id={session.catId}
+                          data-agent-id={session.agentId}
                           className="shrink min-w-[5ch] truncate text-micro px-1 py-0.5 rounded-full font-medium"
                           style={{ backgroundColor: sealedColors.badgeBg, color: sealedColors.badgeText }}
-                          title={labelForCat(session.catId)}
+                          title={labelForAgent(session.agentId)}
                         >
-                          {labelForCat(session.catId)}
+                          {labelForAgent(session.agentId)}
                         </span>
                         <SessionIdTag id={session.cliSessionId ?? session.id} />
                       </div>
-                      <div className="text-micro text-cafe-muted truncate">
+                      <div className="text-micro text-studio-muted truncate">
                         {session.sealedAt ? timeAgo(session.sealedAt) : 'sealing'}
                         {session.contextHealth ? ` · ${Math.round(session.contextHealth.fillRatio * 100)}%` : ''}
                         {' · '}
@@ -468,19 +468,19 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
                         {onViewSession && (
                           <button
                             type="button"
-                            className="text-micro px-2 py-0.5 rounded border border-[var(--console-border-soft)] text-cafe-secondary hover:bg-cafe-surface-elevated"
-                            onClick={() => onViewSession(session.id, session.catId)}
+                            className="text-micro px-2 py-0.5 rounded border border-[var(--console-border-soft)] text-studio-secondary hover:bg-studio-surface-elevated"
+                            onClick={() => onViewSession(session.id, session.agentId)}
                           >
                             查看
                           </button>
                         )}
                         <button
                           type="button"
-                          className="text-micro px-2 py-0.5 rounded border border-[var(--_accent-20)] text-[var(--color-cafe-accent)] hover:bg-[var(--_accent-5)] disabled:opacity-50"
+                          className="text-micro px-2 py-0.5 rounded border border-[var(--_accent-20)] text-[var(--color-studio-accent)] hover:bg-[var(--_accent-5)] disabled:opacity-50"
                           style={
                             {
-                              '--_accent-20': 'color-mix(in oklch, var(--color-cafe-accent) 20%, transparent)',
-                              '--_accent-5': 'color-mix(in oklch, var(--color-cafe-accent) 5%, transparent)',
+                              '--_accent-20': 'color-mix(in oklch, var(--color-studio-accent) 20%, transparent)',
+                              '--_accent-5': 'color-mix(in oklch, var(--color-studio-accent) 5%, transparent)',
                             } as React.CSSProperties
                           }
                           onClick={() => {
@@ -500,8 +500,8 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
                   data-testid="session-card-retry-collapsed"
                   className="console-list-card flex items-center gap-2 rounded-xl px-2.5 py-1.5 opacity-70"
                 >
-                  <span className="flex-shrink-0 text-micro text-cafe-muted">&#8635;</span>
-                  <span className="flex-1 min-w-0 truncate text-micro text-cafe-muted">{retryCollapseLabel}</span>
+                  <span className="flex-shrink-0 text-micro text-studio-muted">&#8635;</span>
+                  <span className="flex-1 min-w-0 truncate text-micro text-studio-muted">{retryCollapseLabel}</span>
                 </div>
               )}
             </div>
@@ -513,18 +513,18 @@ export function SessionChainPanel({ threadId, catInvocations, onViewSession }: S
       {threadId !== 'default' && (
         <BindNewSessionSection
           threadId={threadId}
-          activeCatIds={activeCatIds}
+          activeAgentIds={activeAgentIds}
           onBound={() => setRefreshKey((k) => k + 1)}
           disabled={isStale}
         />
       )}
 
       {isStale && sessions.length > 0 && (
-        <div className="text-micro text-cafe-muted text-center py-1 animate-pulse">Refreshing...</div>
+        <div className="text-micro text-studio-muted text-center py-1 animate-pulse">Refreshing...</div>
       )}
 
       {loading && sessions.length === 0 && (
-        <div className="text-micro text-cafe-muted text-center py-2">Loading sessions...</div>
+        <div className="text-micro text-studio-muted text-center py-2">Loading sessions...</div>
       )}
     </section>
   );

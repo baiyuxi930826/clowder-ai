@@ -1,9 +1,9 @@
 /**
  * Discussion Summary Types (拍立得照片墙)
- * 猫猫讨论纪要 — 记录讨论的结论和待解决问题
+ * 智能体讨论纪要 — 记录讨论的结论和待解决问题
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 export interface ThreadSummary {
   readonly id: string;
@@ -12,7 +12,7 @@ export interface ThreadSummary {
   readonly conclusions: readonly string[];
   readonly openQuestions: readonly string[];
   readonly createdAt: number;
-  readonly createdBy: CatId | 'user' | 'system';
+  readonly createdBy: AgentId | 'user' | 'system';
 }
 
 export type CreateSummaryInput = {
@@ -20,5 +20,5 @@ export type CreateSummaryInput = {
   topic: string;
   conclusions: readonly string[];
   openQuestions: readonly string[];
-  createdBy: CatId | 'user' | 'system';
+  createdBy: AgentId | 'user' | 'system';
 };

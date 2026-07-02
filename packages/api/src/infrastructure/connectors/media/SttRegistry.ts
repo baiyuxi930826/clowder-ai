@@ -1,4 +1,4 @@
-import type { ISttProvider } from '@cat-cafe/shared';
+import type { ISttProvider } from '@agent-studio/shared';
 
 export class SttRegistry {
   private readonly providers = new Map<string, ISttProvider>();

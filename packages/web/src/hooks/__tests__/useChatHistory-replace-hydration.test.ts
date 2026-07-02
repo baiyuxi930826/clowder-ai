@@ -28,7 +28,7 @@ function buildThreadBState(cachedAssistantTs: number) {
       {
         id: 'b1',
         type: 'assistant' as const,
-        catId: 'opus',
+        agentId: 'opus',
         content: 'cached assistant',
         timestamp: cachedAssistantTs,
       },
@@ -39,10 +39,10 @@ function buildThreadBState(cachedAssistantTs: number) {
     hasActiveInvocation: true,
     activeInvocations: {},
     intentMode: 'execute' as const,
-    targetCats: ['opus'],
-    catStatuses: { opus: 'streaming' as const },
-    catStatusDetails: {},
-    catInvocations: {},
+    targetAgents: ['opus'],
+    agentStatuses: { opus: 'streaming' as const },
+    agentStatusDetails: {},
+    agentInvocations: {},
     currentGame: null,
 
     unreadCount: 0,
@@ -95,9 +95,9 @@ describe('useChatHistory replace hydration', () => {
       hasMore: true,
       hasActiveInvocation: false,
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentInvocations: {},
       currentGame: null,
 
       threadStates: {},
@@ -170,7 +170,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'live-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'live bubble arrived after switch',
         timestamp: Date.now(),
         isStreaming: true,
@@ -185,7 +185,7 @@ describe('useChatHistory replace hydration', () => {
     history.expectPending();
 
     await history.resolve({
-      messages: [{ id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
+      messages: [{ id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
       hasMore: false,
     });
 
@@ -197,7 +197,7 @@ describe('useChatHistory replace hydration', () => {
     const cachedAssistantTs = Date.now() - 1000;
     mountReplaceHydrationThread(
       makeThreadBState(cachedAssistantTs, {
-        catInvocations: { opus: { invocationId: 'inv-1', startedAt: cachedAssistantTs } },
+        agentInvocations: { opus: { invocationId: 'inv-1', startedAt: cachedAssistantTs } },
       }),
     );
 
@@ -205,7 +205,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'live-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'local stream bubble is richer than stale draft',
         timestamp: Date.now(),
         isStreaming: true,
@@ -219,10 +219,10 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'draft-inv-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'stale draft',
           origin: 'stream',
           timestamp: Date.now(),
@@ -242,7 +242,7 @@ describe('useChatHistory replace hydration', () => {
     const liveTs = Date.now();
     mountReplaceHydrationThread(
       makeThreadBState(cachedAssistantTs, {
-        catInvocations: {},
+        agentInvocations: {},
       }),
     );
 
@@ -250,7 +250,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'local-stream-opus',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'server draft content plus local CLI output already visible',
         toolEvents: [{ id: 'tool-live-1', type: 'tool_use', label: 'Bash', timestamp: liveTs }],
         timestamp: liveTs,
@@ -264,10 +264,10 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'draft-inv-live',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'server draft content',
           origin: 'stream',
           timestamp: liveTs + 500,
@@ -279,7 +279,7 @@ describe('useChatHistory replace hydration', () => {
     });
 
     const messages = useChatStore.getState().messages;
-    const opusMessages = messages.filter((m) => m.type === 'assistant' && m.catId === 'opus');
+    const opusMessages = messages.filter((m) => m.type === 'assistant' && m.agentId === 'opus');
 
     expect(messages.map((m) => m.id)).toEqual(['b1', 'local-stream-opus']);
     expect(opusMessages).toHaveLength(2);
@@ -296,7 +296,7 @@ describe('useChatHistory replace hydration', () => {
     const cachedAssistantTs = now - 10_000;
     mountReplaceHydrationThread(
       makeThreadBState(cachedAssistantTs, {
-        catInvocations: {},
+        agentInvocations: {},
       }),
     );
 
@@ -304,7 +304,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'stale-local-stream-opus',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'previous run output',
         timestamp: now - 5_000,
         isStreaming: true,
@@ -317,10 +317,10 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'draft-inv-new-run',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'new run authoritative draft',
           origin: 'stream',
           timestamp: now,
@@ -346,7 +346,7 @@ describe('useChatHistory replace hydration', () => {
     const cachedAssistantTs = now - 10_000;
     mountReplaceHydrationThread(
       makeThreadBState(cachedAssistantTs, {
-        catInvocations: {},
+        agentInvocations: {},
       }),
     );
 
@@ -354,7 +354,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'tool-only-local-stream-opus',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: '',
         toolEvents: [{ id: 'old-tool-1', type: 'tool_use', label: 'Read file', timestamp: now - 1_000 }],
         timestamp: now - 1_000,
@@ -368,10 +368,10 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'draft-inv-new-run',
-          catId: 'opus',
+          agentId: 'opus',
           content: '',
           origin: 'stream',
           timestamp: now,
@@ -395,20 +395,20 @@ describe('useChatHistory replace hydration', () => {
     const cachedAssistantTs = Date.now() - 1000;
     // Cached state: contains a stale `draft-orphan-inv` from F164 IDB cache —
     // this draft was filtered by hotfix3 backend but the cache write happened
-    // before that fix shipped. catInvocations is empty (no live invocation
+    // before that fix shipped. agentInvocations is empty (no live invocation
     // claims the orphan — Phase C Task 9 should detect this and drop).
     const cachedMessages: ChatMessage[] = [
       {
         id: 'b1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'cached assistant',
         timestamp: cachedAssistantTs,
       },
       {
         id: 'draft-orphan-inv',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'stale orphan draft from IDB cache',
         timestamp: cachedAssistantTs + 100,
         origin: 'stream',
@@ -417,7 +417,7 @@ describe('useChatHistory replace hydration', () => {
     ];
     mountReplaceHydrationThread({
       ...makeThreadBState(cachedAssistantTs, {
-        catInvocations: {}, // 关键：没有 live invocation 关联 'orphan-inv'
+        agentInvocations: {}, // 关键：没有 live invocation 关联 'orphan-inv'
       }),
       messages: cachedMessages,
     });
@@ -427,7 +427,7 @@ describe('useChatHistory replace hydration', () => {
 
     // Server (post-hotfix3) returns clean — no orphan draft
     await history.resolve({
-      messages: [{ id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
+      messages: [{ id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
       hasMore: false,
     });
 
@@ -437,21 +437,21 @@ describe('useChatHistory replace hydration', () => {
     expect(useChatStore.getState().messages.find((m) => m.id === 'draft-orphan-inv')).toBeUndefined();
   });
 
-  it('Phase C Task 9 — preserves just-completed local bubble (msg-* id) when catInvocations cleared by done handler (cloud P1 regression)', async () => {
+  it('Phase C Task 9 — preserves just-completed local bubble (msg-* id) when agentInvocations cleared by done handler (cloud P1 regression)', async () => {
     // Cloud Codex P1: original guard dropped any local-only msg whose
-    // invocationId was not in catInvocations. But catInvocations is cleared
+    // invocationId was not in agentInvocations. But agentInvocations is cleared
     // by the done handler before server persists — a legitimate completed
-    // bubble (msg-{inv}-{cat}) on fast thread switch would disappear.
+    // bubble (msg-{inv}-{agent}) on fast thread switch would disappear.
     // Guard now narrowed to id startsWith 'draft-' only.
     const history = installDeferredHistoryResponse();
     const cachedAssistantTs = Date.now() - 1000;
     const cachedMessages: ChatMessage[] = [
-      { id: 'b1', type: 'assistant', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+      { id: 'b1', type: 'assistant', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
       {
         // msg-* shape (NOT draft-*) — live just-completed bubble
         id: 'msg-just-completed-inv-opus',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'just-completed answer not yet persisted to history',
         timestamp: cachedAssistantTs + 100,
         origin: 'stream',
@@ -461,7 +461,7 @@ describe('useChatHistory replace hydration', () => {
     ];
     mountReplaceHydrationThread({
       ...makeThreadBState(cachedAssistantTs, {
-        catInvocations: {}, // cleared by done handler — invocationId 'just-completed-inv' not tracked
+        agentInvocations: {}, // cleared by done handler — invocationId 'just-completed-inv' not tracked
       }),
       messages: cachedMessages,
     });
@@ -471,7 +471,7 @@ describe('useChatHistory replace hydration', () => {
 
     // Server hasn't persisted the just-completed bubble yet (lag)
     await history.resolve({
-      messages: [{ id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
+      messages: [{ id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
       hasMore: false,
     });
 
@@ -484,7 +484,7 @@ describe('useChatHistory replace hydration', () => {
     const cachedAssistantTs = Date.now() - 1000;
     mountReplaceHydrationThread(
       makeThreadBState(cachedAssistantTs, {
-        catInvocations: { opus: { invocationId: 'inv-1', startedAt: cachedAssistantTs } },
+        agentInvocations: { opus: { invocationId: 'inv-1', startedAt: cachedAssistantTs } },
       }),
     );
 
@@ -492,7 +492,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'live-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'partial local bubble',
         timestamp: Date.now(),
         isStreaming: true,
@@ -506,10 +506,10 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'server-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'server caught up with a richer persisted bubble',
           origin: 'stream',
           timestamp: Date.now(),
@@ -528,7 +528,7 @@ describe('useChatHistory replace hydration', () => {
     const cachedAssistantTs = Date.now() - 1000;
     mountReplaceHydrationThread(
       makeThreadBState(cachedAssistantTs, {
-        catInvocations: { opus: { invocationId: 'inv-1', startedAt: cachedAssistantTs } },
+        agentInvocations: { opus: { invocationId: 'inv-1', startedAt: cachedAssistantTs } },
       }),
     );
 
@@ -536,7 +536,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'live-stream-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'local stream bubble is richer than the final callback but should still lose during hydration',
         timestamp: Date.now(),
         isStreaming: true,
@@ -550,10 +550,10 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'server-callback-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final callback answer',
           origin: 'callback',
           timestamp: Date.now(),
@@ -582,7 +582,7 @@ describe('useChatHistory replace hydration', () => {
       {
         id: 'reply-1',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'first answer',
         origin: 'callback',
         timestamp: now - 4_000,
@@ -592,7 +592,7 @@ describe('useChatHistory replace hydration', () => {
     ];
     mountReplaceHydrationThread({
       ...makeThreadBState(now - 5_000, {
-        catInvocations: { opus: { invocationId: 'legacy-parent', startedAt: now - 2_500 } },
+        agentInvocations: { opus: { invocationId: 'legacy-parent', startedAt: now - 2_500 } },
       }),
       messages: cachedMessages,
     });
@@ -601,7 +601,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'reply-2-live',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'second answer still streaming locally',
         timestamp: now - 1_000,
         isStreaming: true,
@@ -618,7 +618,7 @@ describe('useChatHistory replace hydration', () => {
         { id: 'user-1', type: 'user', content: 'first prompt', timestamp: now - 5_000 },
         {
           id: 'reply-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'first answer',
           origin: 'callback',
           timestamp: now - 4_000,
@@ -649,7 +649,7 @@ describe('useChatHistory replace hydration', () => {
         {
           id: 'server-callback-tools-1',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final callback answer',
           origin: 'callback',
           timestamp: now - 2_000,
@@ -665,10 +665,10 @@ describe('useChatHistory replace hydration', () => {
       hasActiveInvocation: false,
       activeInvocations: {},
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catStatusDetails: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentStatusDetails: {},
+      agentInvocations: {},
       currentGame: null,
       unreadCount: 1,
       hasUserMention: false,
@@ -691,7 +691,7 @@ describe('useChatHistory replace hydration', () => {
       messages: [
         {
           id: 'server-callback-tools-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final callback answer',
           origin: 'callback',
           timestamp: now,
@@ -720,7 +720,7 @@ describe('useChatHistory replace hydration', () => {
         {
           id: 'stream-e-1',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'partial stream bubble',
           origin: 'stream',
           timestamp: now - 2_000,
@@ -729,7 +729,7 @@ describe('useChatHistory replace hydration', () => {
         {
           id: 'callback-e-1',
           type: 'assistant',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'stale callback bubble from cached snapshot',
           origin: 'callback',
           timestamp: now - 1_000,
@@ -742,10 +742,10 @@ describe('useChatHistory replace hydration', () => {
       hasActiveInvocation: false,
       activeInvocations: {},
       intentMode: null,
-      targetCats: [],
-      catStatuses: {},
-      catStatusDetails: {},
-      catInvocations: {},
+      targetAgents: [],
+      agentStatuses: {},
+      agentStatusDetails: {},
+      agentInvocations: {},
       currentGame: null,
       unreadCount: 0,
       hasUserMention: false,
@@ -768,7 +768,7 @@ describe('useChatHistory replace hydration', () => {
       messages: [
         {
           id: 'server-callback-e-1',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'authoritative callback bubble',
           origin: 'callback',
           timestamp: now,
@@ -791,7 +791,7 @@ describe('useChatHistory replace hydration', () => {
   it('reconciles a completed draft bubble with its formal message (Bug B: no duplicate)', async () => {
     const history = installDeferredHistoryResponse();
     const cachedAssistantTs = Date.now() - 1000;
-    // No catInvocations — simulates post-done state where invocationId is cleared
+    // No agentInvocations — simulates post-done state where invocationId is cleared
     mountReplaceHydrationThread(makeThreadBState(cachedAssistantTs));
 
     // Simulate: draft bubble loaded on previous F5, now completed (isStreaming=false)
@@ -799,7 +799,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'draft-inv-1',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: '',
         toolEvents: [{ id: 'te-1', type: 'tool_use' as const, label: 'Read file', timestamp: Date.now() }],
         timestamp: Date.now() - 500,
@@ -814,10 +814,10 @@ describe('useChatHistory replace hydration', () => {
     // Server returns the formal message for the same invocation
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'server-msg-1',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'Full completed response',
           thinking: 'My reasoning...',
           origin: 'stream',
@@ -844,14 +844,14 @@ describe('useChatHistory replace hydration', () => {
       {
         id: 'b1',
         type: 'assistant' as const,
-        catId: 'opus',
+        agentId: 'opus',
         content: 'cached assistant',
         timestamp: cachedAssistantTs,
       },
       {
         id: 'draft-inv-2',
         type: 'assistant' as const,
-        catId: 'codex',
+        agentId: 'codex',
         content: 'partial draft content',
         thinking: 'draft thinking',
         thinkingChunks: ['draft thinking'],
@@ -872,8 +872,8 @@ describe('useChatHistory replace hydration', () => {
             ...makeThreadBState(cachedAssistantTs),
             messages: seededMessages,
             hasActiveInvocation: true,
-            catStatuses: { codex: 'streaming' },
-            catInvocations: { codex: { invocationId: 'inv-2', startedAt: now - 200 } },
+            agentStatuses: { codex: 'streaming' },
+            agentInvocations: { codex: { invocationId: 'inv-2', startedAt: now - 200 } },
           },
         },
       }));
@@ -886,10 +886,10 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         {
           id: 'server-msg-2',
-          catId: 'codex',
+          agentId: 'codex',
           content: 'full completed response',
           thinking: 'draft thinking\n\n---\n\nfinal reasoning',
           origin: 'stream',
@@ -937,7 +937,7 @@ describe('useChatHistory replace hydration', () => {
 
     mountReplaceHydrationThread(
       makeThreadBState(cachedAssistantTs, {
-        catInvocations: { opus: { invocationId: 'inv-dual', startedAt: now - 3_000 } },
+        agentInvocations: { opus: { invocationId: 'inv-dual', startedAt: now - 3_000 } },
       }),
     );
 
@@ -949,7 +949,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'live-stream-X',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'LOCAL_LIVE_PLACEHOLDER_RICHER_THAN_THIN_SERVER_STREAM',
         timestamp: now - 1_500,
         isStreaming: true,
@@ -963,11 +963,11 @@ describe('useChatHistory replace hydration', () => {
 
     await history.resolve({
       messages: [
-        { id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
+        { id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs },
         // Earlier stream bubble (thin) — would be the first-wins target.
         {
           id: 'server-stream-X',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'thin',
           origin: 'stream',
           timestamp: now - 2_000,
@@ -976,7 +976,7 @@ describe('useChatHistory replace hydration', () => {
         // Later callback bubble (final state) — must be the reconciliation target.
         {
           id: 'server-callback-X',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final callback answer',
           origin: 'callback',
           timestamp: now - 1_000,
@@ -1008,7 +1008,7 @@ describe('useChatHistory replace hydration', () => {
       useChatStore.getState().addMessage({
         id: 'live-blob',
         type: 'assistant',
-        catId: 'opus',
+        agentId: 'opus',
         content: 'local image bubble',
         contentBlocks: [{ type: 'image', url: blobUrl }],
         timestamp: Date.now(),
@@ -1021,7 +1021,7 @@ describe('useChatHistory replace hydration', () => {
     history.expectPending();
 
     await history.resolve({
-      messages: [{ id: 'b1', catId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
+      messages: [{ id: 'b1', agentId: 'opus', content: 'cached assistant', timestamp: cachedAssistantTs }],
       hasMore: false,
     });
 

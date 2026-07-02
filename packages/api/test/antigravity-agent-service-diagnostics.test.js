@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { AntigravityAgentService } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { AntigravityAgentService } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
 import { collect, createMockBridge } from './antigravity-agent-service-test-helpers.js';
 
 describe('AntigravityAgentService (Bridge) — diagnostics', () => {
@@ -20,7 +20,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 3, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('test'));
 
     const errMsg = messages.find((m) => m.type === 'error' && m.errorCode === 'empty_response');
@@ -49,7 +49,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 3, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('test'));
 
     const errMsg = messages.find((m) => m.type === 'error' && m.errorCode === 'empty_response');
@@ -77,7 +77,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 1, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('test'));
 
     const thinkingMsg = messages.find((m) => m.type === 'system_info');
@@ -119,7 +119,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
         cursor: { baselineStepCount: 1, lastDeliveredStepCount: 3, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('test'));
 
     const errMsg = messages.find((m) => m.type === 'error' && m.errorCode === 'empty_response');
@@ -154,7 +154,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 1, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
     const messages = await collect(service.invoke('test'));
 
     const texts = messages.filter((m) => m.type === 'text').map((m) => m.content);
@@ -166,7 +166,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
 
   test('no diagnostics metadata on successful text response', async () => {
     const bridge = createMockBridge();
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'gemini-3.1-pro', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'gemini-3.1-pro', bridge });
     const messages = await collect(service.invoke('test'));
 
     const textMsg = messages.find((m) => m.type === 'text');
@@ -189,7 +189,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
             status: 'CORTEX_STEP_STATUS_DONE',
             metadata: { toolCall: { name: 'generate_image' } },
             generateImage: {
-              imageName: 'bengal_image_only',
+              imageName: 'visual-qa_image_only',
               modelName: 'gemini-3.1-flash-image',
               generatedMedia: { mimeType: 'image/jpeg', uri: 'opaque' },
             },
@@ -198,7 +198,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 1, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
     const messages = await collect(service.invoke('画一张'));
 
     const errMsg = messages.find((m) => m.type === 'error' && m.errorCode === 'empty_response');
@@ -234,7 +234,7 @@ describe('AntigravityAgentService (Bridge) — diagnostics', () => {
         cursor: { baselineStepCount: 0, lastDeliveredStepCount: 1, terminalSeen: true, lastActivityAt: Date.now() },
       };
     };
-    const service = new AntigravityAgentService({ catId: 'antigravity', model: 'claude-opus-4-6', bridge });
+    const service = new AntigravityAgentService({ agentId: 'antigravity', model: 'claude-opus-4-6', bridge });
     const messages = await collect(service.invoke('画一张'));
 
     // The fake path won't actually publish (file doesn't exist), but the

@@ -22,11 +22,11 @@ if [[ -z "${files}" ]]; then
 fi
 
 mapfile -t test_files <<<"${files}"
-chunk_size="${CAT_CAFE_PUBLIC_TEST_CHUNK_SIZE:-40}"
+chunk_size="${AGENT_STUDIO_PUBLIC_TEST_CHUNK_SIZE:-40}"
 
 for ((start = 0; start < ${#test_files[@]}; start += chunk_size)); do
   node \
-    --import ./test/helpers/setup-cat-registry.js \
+    --import ./test/helpers/setup-agent-registry.js \
     --test \
     --test-concurrency=1 \
     "${test_files[@]:start:chunk_size}"

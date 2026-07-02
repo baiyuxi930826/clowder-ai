@@ -2,13 +2,13 @@ import { create } from 'zustand';
 import { getBubbleInvocationId } from '@/debug/bubbleIdentity';
 import { isBubbleInvariantStrictModeOn, recordBubbleInvariantViolation } from '@/debug/bubbleInvariantDiagnostics';
 import { recordDebugEvent } from '@/debug/invocationEventDebug';
-import { getCachedCats } from '@/hooks/useCatData';
+import { getCachedAgents } from '@/hooks/useAgentData';
 import { inferFileKind, inferRenderMode } from '@/lib/file-kind';
 import { saveThreadMessages as saveMessagesSnapshot, saveThreads as saveThreadsSnapshot } from '../utils/offline-store';
 import { findBubbleStoreInvariantViolations } from './bubble-invariants';
 import type {
-  CatInvocationInfo,
-  CatStatusType,
+  AgentInvocationInfo,
+  AgentStatusType,
   ChatMessage,
   ChatMessageMetadata,
   ChatMessagePatch,
@@ -28,8 +28,8 @@ import { crossesUserTurnBoundary } from './turn-boundary';
 
 // Re-export types so existing consumers keep working with `import { ... } from '@/stores/chatStore'`
 export type {
-  CatInvocationInfo,
-  CatStatusType,
+  AgentInvocationInfo,
+  AgentStatusType,
   ChatMessage,
   ChatMessageMetadata,
   ChatMessagePatch,
@@ -66,7 +66,7 @@ export { DEFAULT_THREAD_STATE } from './chat-types';
  * invariants and add O(n) per insert. Marker-gated insert avoids both.
  *
  * Why needed: a2a_handoff routing pill ("X → Y") emitted by route-serial.ts
- * arrives over WebSocket, can race against the next cat's stream bubble. If
+ * arrives over WebSocket, can race against the next agent's stream bubble. If
  * the bubble arrives first (already appended), the handoff appended later
  * shows up visually after the bubble it was supposed to precede.
  */
@@ -110,10 +110,10 @@ function snapshotActive(s: ChatState): ThreadState {
     hasActiveInvocation: s.hasActiveInvocation,
     activeInvocations: s.activeInvocations,
     intentMode: s.intentMode,
-    targetCats: s.targetCats,
-    catStatuses: s.catStatuses,
-    catStatusDetails: s.catStatusDetails,
-    catInvocations: s.catInvocations,
+    targetAgents: s.targetAgents,
+    agentStatuses: s.agentStatuses,
+    agentStatusDetails: s.agentStatusDetails,
+    agentInvocations: s.agentInvocations,
     currentGame: s.currentGame,
     unreadCount: 0, // active thread always 0
     hasUserMention: false,
@@ -212,9 +212,9 @@ function flattenThread(ts: ThreadState): Partial<ChatState> {
     hasActiveInvocation: ts.hasActiveInvocation,
     activeInvocations: ts.activeInvocations,
     intentMode: ts.intentMode,
-    targetCats: ts.targetCats,
-    catStatuses: ts.catStatuses,
-    catInvocations: ts.catInvocations,
+    targetAgents: ts.targetAgents,
+    agentStatuses: ts.agentStatuses,
+    agentInvocations: ts.agentInvocations,
     currentGame: ts.currentGame,
     queue: ts.queue,
     queuePaused: ts.queuePaused,
@@ -235,7 +235,7 @@ function flattenThread(ts: ThreadState): Partial<ChatState> {
 
 const MAX_BLOB_MESSAGES = 200;
 
-const UI_THINKING_EXPANDED_KEY = 'catcafe.ui.thinkingExpandedByDefault';
+const UI_THINKING_EXPANDED_KEY = 'agentstudio.ui.thinkingExpandedByDefault';
 const THINKING_CHUNK_SEPARATOR = '\n\n---\n\n';
 
 function loadUiThinkingExpandedByDefault(): boolean {
@@ -356,7 +356,7 @@ function collectBlobUrls(messages: ChatMessage[]): Set<string> {
  * caller-driven writers (replaceMessages, replaceThreadMessages,
  * hydrateThread). When `BUBBLE_INVARIANT_STRICT=1` /
  * `NEXT_PUBLIC_BUBBLE_INVARIANT_STRICT=1` /
- * `localStorage[catcafe.bubbleInvariantStrict]==='1'` is on, runs the
+ * `localStorage[agentstudio.bubbleInvariantStrict]==='1'` is on, runs the
  * post-mutation duplicate-identity scan and forwards each violation to
  * `recordBubbleInvariantViolation` (which throws under strict). Off mode is
  * a 1-instruction early-out — no O(n) cost in production hot paths.
@@ -423,7 +423,7 @@ function recordMessageIdDedupDrop(
     timestamp: Date.now(),
     action: 'drop',
     reason: 'replace_message_id_dedup',
-    catId: droppedMessage.catId ?? retainedMessage.catId,
+    agentId: droppedMessage.agentId ?? retainedMessage.agentId,
     messageId: toId,
     invocationId: droppedMessage.extra?.stream?.invocationId ?? retainedMessage.extra?.stream?.invocationId,
     origin: droppedMessage.origin ?? retainedMessage.origin,
@@ -451,20 +451,20 @@ function patchMessageInList(messages: ChatMessage[], id: string, patch: ChatMess
   return changed ? nextMessages : messages;
 }
 
-/** F067 Phase 2: Fire macOS notification when a cat @mentions the co-creator */
+/** F067 Phase 2: Fire macOS notification when an agent @mentions the owner */
 function fireOwnerMentionNotification(msg: ChatMessage) {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') {
     Notification.requestPermission();
     return;
   }
-  const cats = getCachedCats();
-  const catData = cats.find((c) => c.id === msg.catId);
-  const catName = catData?.displayName ?? msg.catId ?? '猫猫';
+  const agents = getCachedAgents();
+  const agentData = agents.find((c) => c.id === msg.agentId);
+  const agentName = agentData?.displayName ?? msg.agentId ?? '开发角色';
   const preview = typeof msg.content === 'string' ? msg.content.replace(/\n/g, ' ').slice(0, 120) : '';
-  new Notification(`${catName} @ 了你`, {
+  new Notification(`${agentName} @ 了你`, {
     body: preview,
-    icon: catData?.avatar ?? '/favicon.ico',
+    icon: agentData?.avatar ?? '/favicon.ico',
     tag: `cocreator-mention-${msg.id}`,
   });
 }
@@ -477,27 +477,27 @@ function fireOwnerMentionNotification(msg: ChatMessage) {
  * to merge into, or -1 if no duplicate found.
  *
  * Two-layer strategy (per 砚砚 review):
- * 1. Hard rule: same catId + invocationId → always merge
+ * 1. Hard rule: same agentId + invocationId → always merge
  * 2. Soft rule: callback→stream upgrade — incoming is callback, candidate is
- *    same catId's latest stream assistant with no invocationId, within 8s,
+ *    same agentId's latest stream assistant with no invocationId, within 8s,
  *    matching replyTo/visibility
  */
 function findAssistantDuplicate(messages: ChatMessage[], incoming: ChatMessage): number {
-  if (incoming.type !== 'assistant' || !incoming.catId) return -1;
+  if (incoming.type !== 'assistant' || !incoming.agentId) return -1;
 
   // #814: Explicit post_message callbacks are independent messages — never merge.
-  // post_message is a cat-initiated separate communication (e.g., @mention to another cat),
+  // post_message is a agent-initiated separate communication (e.g., @mention to another agent),
   // not a duplicate of the same response arriving via stream+callback paths.
   if (incoming.origin === 'callback' && incoming.extra?.isExplicitPost) return -1;
 
   const incomingInvId = getBubbleInvocationId(incoming);
 
-  // Phase 1: Hard rule — scan ALL same-cat assistants for exact invocationId match.
+  // Phase 1: Hard rule — scan ALL same-agent assistants for exact invocationId match.
   // Must run first because bridge/soft rules on a newer message would mis-associate.
   if (incomingInvId) {
     for (let i = messages.length - 1; i >= 0; i--) {
       const existing = messages[i]!;
-      if (existing.type !== 'assistant' || existing.catId !== incoming.catId) continue;
+      if (existing.type !== 'assistant' || existing.agentId !== incoming.agentId) continue;
       // #814: explicit post_message is standalone — never match as merge target,
       // even though it carries stream.invocationId for #573 correlation.
       // Without this guard, a stream chunk arriving after F5/hydration would
@@ -511,7 +511,7 @@ function findAssistantDuplicate(messages: ChatMessage[], incoming: ChatMessage):
     }
   }
 
-  // Phase 2: Soft rule — check only the MOST RECENT same-cat assistant.
+  // Phase 2: Soft rule — check only the MOST RECENT same-agent assistant.
   // Only for callbacks WITHOUT an invocationId → stream(no invocationId) upgrade.
   // Callbacks WITH invocationId are fully handled by Phase 1 (hard match);
   // if Phase 1 didn't match, the invocationId is stale/unrelated and soft bridge
@@ -521,10 +521,10 @@ function findAssistantDuplicate(messages: ChatMessage[], incoming: ChatMessage):
 
   for (let i = messages.length - 1; i >= 0; i--) {
     const existing = messages[i]!;
-    if (existing.type !== 'assistant' || existing.catId !== incoming.catId) continue;
+    if (existing.type !== 'assistant' || existing.agentId !== incoming.agentId) continue;
 
     // Skip non-stream messages — bridge/soft only targets stream placeholders.
-    // Cloud review P1: breaking on the first same-cat assistant (which may be
+    // Cloud review P1: breaking on the first same-agent assistant (which may be
     // a callback) prevents reaching an older stream placeholder.
     if (existing.origin !== 'stream') continue;
 
@@ -537,7 +537,7 @@ function findAssistantDuplicate(messages: ChatMessage[], incoming: ChatMessage):
     ) {
       return i;
     }
-    // Checked the most recent same-cat stream — stop scanning
+    // Checked the most recent same-agent stream — stop scanning
     break;
   }
 
@@ -639,13 +639,13 @@ export interface ChatState {
   /** Whether the thread has an active invocation (broader than isLoading — stays true during A2A chains) */
   hasActiveInvocation: boolean;
   /** F108: Per-invocation slot tracking — key=invocationId, value=slot info */
-  activeInvocations: Record<string, { catId: string; mode: string; startedAt?: number }>;
+  activeInvocations: Record<string, { agentId: string; mode: string; startedAt?: number }>;
   intentMode: 'execute' | 'ideate' | null;
-  targetCats: string[];
-  catStatuses: Record<string, CatStatusType>;
-  /** F198 Phase C AC-C3: daemon detail text per catId */
-  catStatusDetails: Record<string, string>;
-  catInvocations: Record<string, CatInvocationInfo>;
+  targetAgents: string[];
+  agentStatuses: Record<string, AgentStatusType>;
+  /** F198 Phase C AC-C3: daemon detail text per agentId */
+  agentStatusDetails: Record<string, string>;
+  agentInvocations: Record<string, AgentInvocationInfo>;
   /** F101: Active game in current thread */
   currentGame: GameState | null;
   /** F39: Message queue entries */
@@ -718,17 +718,17 @@ export interface ChatState {
   setThreadHasDraft: (threadId: string, hasDraft: boolean) => void;
   setHasActiveInvocation: (v: boolean) => void;
   /** F108: Register a new active invocation slot */
-  addActiveInvocation: (invocationId: string, catId: string, mode: string, startedAt?: number) => void;
+  addActiveInvocation: (invocationId: string, agentId: string, mode: string, startedAt?: number) => void;
   /** F108: Remove an active invocation slot; derives hasActiveInvocation */
   removeActiveInvocation: (invocationId: string) => void;
   /** F108: Clear all active invocations (timeout/error/stop recovery) */
   clearAllActiveInvocations: () => void;
   setLoadingHistory: (loading: boolean) => void;
   setIntentMode: (mode: 'execute' | 'ideate' | null) => void;
-  setTargetCats: (cats: string[]) => void;
-  setCatStatus: (catId: string, status: CatStatusType) => void;
-  clearCatStatuses: () => void;
-  setCatInvocation: (catId: string, info: Partial<CatInvocationInfo>) => void;
+  setTargetAgents: (agents: string[]) => void;
+  setAgentStatus: (agentId: string, status: AgentStatusType) => void;
+  clearAgentStatuses: () => void;
+  setAgentInvocation: (agentId: string, info: Partial<AgentInvocationInfo>) => void;
   setMessageUsage: (messageId: string, usage: TokenUsage) => void;
   /** Merge metadata onto an active-thread message (parallel to setThreadMessageMetadata) */
   setMessageMetadata: (messageId: string, metadata: ChatMessageMetadata) => void;
@@ -781,7 +781,7 @@ export interface ChatState {
    * `lastSeq=5` forever while server emits 9/10/11... — perpetual gap state,
    * violating Phase C goal of "no F5 needed".
    */
-  pendingCatchUpTargetSeqByThread: Record<string, number>;
+  pendingAgentchUpTargetSeqByThread: Record<string, number>;
   /**
    * F183 Phase C — thread-scoped per-thread `lastSeq` ledger (KD-9).
    * Maps threadId → highest seq seen so far. Used for gap detection in
@@ -862,7 +862,7 @@ export interface ChatState {
   updateThreadFavorite: (threadId: string, favorited: boolean) => void;
   updateThreadThinkingMode: (threadId: string, mode: 'debug' | 'play') => void;
 
-  updateThreadPreferredCats: (threadId: string, preferredCats: string[]) => void;
+  updateThreadPreferredAgents: (threadId: string, preferredAgents: string[]) => void;
   updateThreadLabels: (threadId: string, labels: string[]) => Promise<void>;
   updateThreadBubbleDisplay: (threadId: string, field: 'bubbleThinking' | 'bubbleCli', value: BubbleOverride) => void;
   setGlobalBubbleDefaults: (defaults: GlobalBubbleDefaults) => void;
@@ -878,7 +878,7 @@ export interface ChatState {
   appendToolEventToThread: (threadId: string, messageId: string, event: ToolEvent) => void;
   /** F22: Append a rich block to a message in a specific thread */
   appendRichBlockToThread: (threadId: string, messageId: string, block: RichBlock) => void;
-  setThreadCatInvocation: (threadId: string, catId: string, info: Partial<CatInvocationInfo>) => void;
+  setThreadAgentInvocation: (threadId: string, agentId: string, info: Partial<AgentInvocationInfo>) => void;
   setThreadMessageMetadata: (threadId: string, messageId: string, metadata: ChatMessageMetadata) => void;
   setThreadMessageUsage: (threadId: string, messageId: string, usage: TokenUsage) => void;
   setThreadMessageThinking: (threadId: string, messageId: string, thinking: string) => void;
@@ -895,7 +895,7 @@ export interface ChatState {
   addThreadActiveInvocation: (
     threadId: string,
     invocationId: string,
-    catId: string,
+    agentId: string,
     mode: string,
     startedAt?: number,
   ) => void;
@@ -904,8 +904,8 @@ export interface ChatState {
   /** F108: Clear all active invocations for a thread (cancel fallback when invocationId unknown) */
   clearAllThreadActiveInvocations: (threadId: string) => void;
   setThreadIntentMode: (threadId: string, mode: 'execute' | 'ideate' | null) => void;
-  setThreadTargetCats: (threadId: string, cats: string[]) => void;
-  replaceThreadTargetCats: (threadId: string, cats: string[]) => void;
+  setThreadTargetAgents: (threadId: string, agents: string[]) => void;
+  replaceThreadTargetAgents: (threadId: string, agents: string[]) => void;
   getThreadState: (threadId: string) => ThreadState;
   incrementUnread: (threadId: string) => void;
   clearUnread: (threadId: string) => void;
@@ -917,21 +917,21 @@ export interface ChatState {
   armUnreadSuppression: (threadId: string) => void;
   /** F069: Initialize unread state from API (page load recovery) */
   initThreadUnread: (threadId: string, unreadCount: number, hasUserMention: boolean) => void;
-  updateThreadCatStatus: (threadId: string, catId: string, status: CatStatusType, detail?: string) => void;
-  /** F173 PR-C Task 10: clear targetCats / catStatuses + mark stale catInvocations completed
-   *  for a specific thread. Mirrors flat when active. Replaces the flat-only clearCatStatuses
+  updateThreadAgentStatus: (threadId: string, agentId: string, status: AgentStatusType, detail?: string) => void;
+  /** F173 PR-C Task 10: clear targetAgents / agentStatuses + mark stale agentInvocations completed
+   *  for a specific thread. Mirrors flat when active. Replaces the flat-only clearAgentStatuses
    *  inside reconcile / hydration paths so KD-2 mirror invariant holds. */
-  clearThreadCatStatuses: (threadId: string) => void;
-  /** Batch content-append + metadata + streaming + catStatus into a single set() to prevent
+  clearThreadAgentStatuses: (threadId: string) => void;
+  /** Batch content-append + metadata + streaming + agentStatus into a single set() to prevent
    *  React update-depth overflow during high-frequency background streaming. */
   batchStreamChunkUpdate: (params: {
     threadId: string;
     messageId: string;
-    catId: string;
+    agentId: string;
     content: string;
     metadata?: ChatMessageMetadata;
     streaming: boolean;
-    catStatus: CatStatusType;
+    agentStatus: AgentStatusType;
   }) => void;
   setViewMode: (mode: 'single' | 'split') => void;
   setSplitPaneThreadIds: (ids: string[]) => void;
@@ -954,13 +954,13 @@ export interface ChatState {
     messages?: Array<{
       id: string;
       content: string;
-      catId: string | null;
+      agentId: string | null;
       timestamp: number;
       contentBlocks?: readonly unknown[];
       extra?: Record<string, unknown>;
       origin?: 'stream' | 'callback' | 'briefing';
       replyTo?: string;
-      replyPreview?: { senderCatId: string | null; content: string; deleted?: boolean; kind?: string };
+      replyPreview?: { senderAgentId: string | null; content: string; deleted?: boolean; kind?: string };
       mentionsUser?: boolean;
     }>,
   ) => void;
@@ -1033,8 +1033,8 @@ export interface ChatState {
   setShowVoteModal: (show: boolean) => void;
 
   // ── #699: Reply-to (quote) state (threadId scoped for split-pane safety) ──
-  replyToMessage: { id: string; content: string; senderCatId: string | null; threadId: string } | null;
-  setReplyTo: (msg: { id: string; content: string; senderCatId: string | null; threadId: string }) => void;
+  replyToMessage: { id: string; content: string; senderAgentId: string | null; threadId: string } | null;
+  setReplyTo: (msg: { id: string; content: string; senderAgentId: string | null; threadId: string }) => void;
   clearReplyTo: () => void;
 }
 
@@ -1047,10 +1047,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
   hasActiveInvocation: false,
   activeInvocations: {},
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catStatusDetails: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentStatusDetails: {},
+  agentInvocations: {},
   currentGame: null,
   queue: [],
   queuePaused: false,
@@ -1192,12 +1192,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
             if (existingIds.has(sm.id)) continue;
             const incoming: ChatMessage = {
               id: sm.id,
-              // #607: cat-originated messages (A2A triggers) have catId set
-              type: sm.catId ? 'assistant' : 'user',
+              // #607: agent-originated messages (A2A triggers) have agentId set
+              type: sm.agentId ? 'assistant' : 'user',
               content: sm.content,
               timestamp: sm.timestamp,
               deliveredAt,
-              ...(sm.catId ? { catId: sm.catId } : {}),
+              ...(sm.agentId ? { agentId: sm.agentId } : {}),
               contentBlocks: sm.contentBlocks as ChatMessage['contentBlocks'],
               ...(sm.extra ? { extra: sm.extra as ChatMessage['extra'] } : {}),
               ...(sm.origin ? { origin: sm.origin } : {}),
@@ -1615,7 +1615,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           timestamp: Date.now(),
           action: 'merge',
           reason: 'td112_store_dedup',
-          catId: msg.catId,
+          agentId: msg.agentId,
           messageId: state.messages[dupIdx]!.id,
           invocationId: getBubbleInvocationId(msg),
           origin: msg.origin,
@@ -1843,11 +1843,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
       return { hasActiveInvocation: v, ...mirrorActiveFlat(state, { hasActiveInvocation: v }) };
     }),
   /** F108: Register a new active invocation slot */
-  addActiveInvocation: (invocationId, catId, mode, startedAt?) =>
+  addActiveInvocation: (invocationId, agentId, mode, startedAt?) =>
     set((state) => {
       const activeInvocations = {
         ...state.activeInvocations,
-        [invocationId]: { catId, mode, startedAt: startedAt ?? Date.now() },
+        [invocationId]: { agentId, mode, startedAt: startedAt ?? Date.now() },
       };
       return {
         activeInvocations,
@@ -1900,115 +1900,115 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setLoadingHistory: (loading) => set({ isLoadingHistory: loading }),
   setIntentMode: (mode) => set((state) => ({ intentMode: mode, ...mirrorActiveFlat(state, { intentMode: mode }) })),
 
-  setTargetCats: (cats) =>
+  setTargetAgents: (agents) =>
     set((state) => {
-      if (cats.length === 0) {
-        return { targetCats: [], catStatuses: {}, ...mirrorActiveFlat(state, { targetCats: [], catStatuses: {} }) };
+      if (agents.length === 0) {
+        return { targetAgents: [], agentStatuses: {}, ...mirrorActiveFlat(state, { targetAgents: [], agentStatuses: {} }) };
       }
-      const merged = [...new Set([...state.targetCats, ...cats])];
-      const statuses = { ...state.catStatuses };
-      for (const c of cats) {
+      const merged = [...new Set([...state.targetAgents, ...agents])];
+      const statuses = { ...state.agentStatuses };
+      for (const c of agents) {
         if (!(c in statuses)) statuses[c] = 'pending' as const;
       }
       return {
-        targetCats: merged,
-        catStatuses: statuses,
-        ...mirrorActiveFlat(state, { targetCats: merged, catStatuses: statuses }),
+        targetAgents: merged,
+        agentStatuses: statuses,
+        ...mirrorActiveFlat(state, { targetAgents: merged, agentStatuses: statuses }),
       };
     }),
 
-  setCatStatus: (catId, status) =>
+  setAgentStatus: (agentId, status) =>
     set((state) => {
-      if (state.catStatuses[catId] === status) return state;
-      const catStatuses = { ...state.catStatuses, [catId]: status };
-      return { catStatuses, ...mirrorActiveFlat(state, { catStatuses }) };
+      if (state.agentStatuses[agentId] === status) return state;
+      const agentStatuses = { ...state.agentStatuses, [agentId]: status };
+      return { agentStatuses, ...mirrorActiveFlat(state, { agentStatuses }) };
     }),
 
-  clearCatStatuses: () =>
+  clearAgentStatuses: () =>
     set((state) => {
-      // #586 Bug 2: Mark stale catInvocations taskProgress as completed so
-      // RightStatusPanel stays consistent with catStatuses being cleared.
+      // #586 Bug 2: Mark stale agentInvocations taskProgress as completed so
+      // RightStatusPanel stays consistent with agentStatuses being cleared.
       // Cloud review P1: Only touch 'running' snapshots — preserve 'interrupted'
       // which is a distinct semantic state (user-initiated cancel, etc.).
-      const cleanedInvocations: Record<string, import('./chat-types').CatInvocationInfo> = {};
-      for (const [catId, info] of Object.entries(state.catInvocations)) {
+      const cleanedInvocations: Record<string, import('./chat-types').AgentInvocationInfo> = {};
+      for (const [agentId, info] of Object.entries(state.agentInvocations)) {
         if (info.taskProgress?.snapshotStatus === 'running') {
-          cleanedInvocations[catId] = {
+          cleanedInvocations[agentId] = {
             ...info,
             taskProgress: { ...info.taskProgress, snapshotStatus: 'completed' },
           };
         } else {
-          cleanedInvocations[catId] = info;
+          cleanedInvocations[agentId] = info;
         }
       }
       return {
-        targetCats: [],
-        catStatuses: {},
-        catStatusDetails: {},
-        catInvocations: cleanedInvocations,
+        targetAgents: [],
+        agentStatuses: {},
+        agentStatusDetails: {},
+        agentInvocations: cleanedInvocations,
         ...mirrorActiveFlat(state, {
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: cleanedInvocations,
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: cleanedInvocations,
         }),
       };
     }),
 
-  /** F173 PR-C Task 10: thread-scoped equivalent of clearCatStatuses.
-   *  Active path: clears flat targetCats / catStatuses + marks stale catInvocations
+  /** F173 PR-C Task 10: thread-scoped equivalent of clearAgentStatuses.
+   *  Active path: clears flat targetAgents / agentStatuses + marks stale agentInvocations
    *  completed AND mirrors to threadStates[active] (KD-2). Background path: same
    *  cleanup applied directly to threadStates[threadId]; flat untouched. */
-  clearThreadCatStatuses: (threadId) =>
+  clearThreadAgentStatuses: (threadId) =>
     set((state) => {
       const cleanInvocations = (
-        src: Record<string, import('./chat-types').CatInvocationInfo>,
-      ): Record<string, import('./chat-types').CatInvocationInfo> => {
-        const out: Record<string, import('./chat-types').CatInvocationInfo> = {};
-        for (const [catId, info] of Object.entries(src)) {
+        src: Record<string, import('./chat-types').AgentInvocationInfo>,
+      ): Record<string, import('./chat-types').AgentInvocationInfo> => {
+        const out: Record<string, import('./chat-types').AgentInvocationInfo> = {};
+        for (const [agentId, info] of Object.entries(src)) {
           if (info.taskProgress?.snapshotStatus === 'running') {
-            out[catId] = { ...info, taskProgress: { ...info.taskProgress, snapshotStatus: 'completed' } };
+            out[agentId] = { ...info, taskProgress: { ...info.taskProgress, snapshotStatus: 'completed' } };
           } else {
-            out[catId] = info;
+            out[agentId] = info;
           }
         }
         return out;
       };
       if (threadId === state.currentThreadId) {
-        const cleaned = cleanInvocations(state.catInvocations);
-        const patch = { targetCats: [] as string[], catStatuses: {}, catStatusDetails: {}, catInvocations: cleaned };
+        const cleaned = cleanInvocations(state.agentInvocations);
+        const patch = { targetAgents: [] as string[], agentStatuses: {}, agentStatusDetails: {}, agentInvocations: cleaned };
         return {
-          targetCats: [],
-          catStatuses: {},
-          catStatusDetails: {},
-          catInvocations: cleaned,
+          targetAgents: [],
+          agentStatuses: {},
+          agentStatusDetails: {},
+          agentInvocations: cleaned,
           ...mirrorActiveFlat(state, patch),
         };
       }
       const existing = state.threadStates[threadId];
       if (!existing) return state;
-      const cleaned = cleanInvocations(existing.catInvocations);
+      const cleaned = cleanInvocations(existing.agentInvocations);
       return {
         threadStates: {
           ...state.threadStates,
           [threadId]: {
             ...existing,
-            targetCats: [],
-            catStatuses: {},
-            catStatusDetails: {},
-            catInvocations: cleaned,
+            targetAgents: [],
+            agentStatuses: {},
+            agentStatusDetails: {},
+            agentInvocations: cleaned,
           },
         },
       };
     }),
 
-  setCatInvocation: (catId, info) =>
+  setAgentInvocation: (agentId, info) =>
     set((state) => {
-      const catInvocations = {
-        ...state.catInvocations,
-        [catId]: { ...state.catInvocations[catId], ...info },
+      const agentInvocations = {
+        ...state.agentInvocations,
+        [agentId]: { ...state.agentInvocations[agentId], ...info },
       };
-      return { catInvocations, ...mirrorActiveFlat(state, { catInvocations }) };
+      return { agentInvocations, ...mirrorActiveFlat(state, { agentInvocations }) };
     }),
 
   setMessageUsage: (messageId, usage) =>
@@ -2071,7 +2071,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
    * F183 Phase C — pending catch-up target seq per thread (砚砚 R5 P1 fix).
    * Cleared by acknowledgeCatchUp after fetchHistory success.
    */
-  pendingCatchUpTargetSeqByThread: {} as Record<string, number>,
+  pendingAgentchUpTargetSeqByThread: {} as Record<string, number>,
   /**
    * F183 Phase C — per-thread lastSeq ledger. Initialized empty.
    * Updated on each incoming event with seq>0. F5/reload re-hydrates
@@ -2094,10 +2094,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }),
   setPendingCatchUpTargetSeq: (threadId: string, seq: number) =>
     set((state) => {
-      if (state.pendingCatchUpTargetSeqByThread[threadId] === seq) return state;
+      if (state.pendingAgentchUpTargetSeqByThread[threadId] === seq) return state;
       return {
-        pendingCatchUpTargetSeqByThread: {
-          ...state.pendingCatchUpTargetSeqByThread,
+        pendingAgentchUpTargetSeqByThread: {
+          ...state.pendingAgentchUpTargetSeqByThread,
           [threadId]: seq,
         },
       };
@@ -2115,7 +2115,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   acknowledgeCatchUp: (threadId: string, ackedTargetSeq: number) =>
     set((state) => {
       if (typeof ackedTargetSeq !== 'number' || ackedTargetSeq <= 0) return state;
-      const pending = state.pendingCatchUpTargetSeqByThread[threadId];
+      const pending = state.pendingAgentchUpTargetSeqByThread[threadId];
       const currentLastSeq = state.lastSeqByThread[threadId] ?? 0;
       // Defensive: never decrease lastSeq via ack (out-of-order ack arrivals).
       const nextLastSeq = Math.max(currentLastSeq, ackedTargetSeq);
@@ -2127,9 +2127,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
       // If pending was refreshed during fetch flight (newer gap arrived),
       // keep the newer pending — next fetchHistory will ack it.
       if (typeof pending === 'number' && pending === ackedTargetSeq) {
-        const nextPending = { ...state.pendingCatchUpTargetSeqByThread };
+        const nextPending = { ...state.pendingAgentchUpTargetSeqByThread };
         delete nextPending[threadId];
-        return { ...lastSeqPatch, pendingCatchUpTargetSeqByThread: nextPending };
+        return { ...lastSeqPatch, pendingAgentchUpTargetSeqByThread: nextPending };
       }
       // pending !== ackedTarget (or no pending) — keep pending; only advance lastSeq if changed
       return Object.keys(lastSeqPatch).length > 0 ? lastSeqPatch : state;
@@ -2188,10 +2188,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
       threads: state.threads.map((t) => (t.id === threadId ? { ...t, thinkingMode: mode } : t)),
     })),
 
-  updateThreadPreferredCats: (threadId, preferredCats) =>
+  updateThreadPreferredAgents: (threadId, preferredAgents) =>
     set((state) => ({
       threads: state.threads.map((t) =>
-        t.id === threadId ? { ...t, preferredCats: preferredCats.length > 0 ? preferredCats : undefined } : t,
+        t.id === threadId ? { ...t, preferredAgents: preferredAgents.length > 0 ? preferredAgents : undefined } : t,
       ),
     })),
 
@@ -2308,7 +2308,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             timestamp: Date.now(),
             action: 'merge',
             reason: 'td112_store_dedup_active',
-            catId: msg.catId,
+            agentId: msg.agentId,
             messageId: state.messages[dupIdx]!.id,
             invocationId: getBubbleInvocationId(msg),
             origin: msg.origin,
@@ -2355,7 +2355,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           timestamp: Date.now(),
           action: 'merge',
           reason: 'td112_store_dedup_background',
-          catId: msg.catId,
+          agentId: msg.agentId,
           messageId: existing.messages[bgDupIdx]!.id,
           invocationId: getBubbleInvocationId(msg),
           origin: msg.origin,
@@ -2374,7 +2374,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         };
       }
 
-      // F067 Phase 2: Fire macOS notification for @co-creator mention
+      // F067 Phase 2: Fire macOS notification for owner mention
       if (msg.mentionsUser) fireOwnerMentionNotification(msg);
 
       return {
@@ -2477,17 +2477,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }),
     ),
 
-  /** Set/merge cat invocation info for a specific thread (active or background). */
-  setThreadCatInvocation: (threadId, catId, info) =>
+  /** Set/merge agent invocation info for a specific thread (active or background). */
+  setThreadAgentInvocation: (threadId, agentId, info) =>
     set((state) => {
       if (threadId === state.currentThreadId) {
-        const catInvocations = {
-          ...state.catInvocations,
-          [catId]: { ...state.catInvocations[catId], ...info },
+        const agentInvocations = {
+          ...state.agentInvocations,
+          [agentId]: { ...state.agentInvocations[agentId], ...info },
         };
         return {
-          catInvocations,
-          ...mirrorActiveToThreadStates(state, threadId, { catInvocations }),
+          agentInvocations,
+          ...mirrorActiveToThreadStates(state, threadId, { agentInvocations }),
         };
       }
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
@@ -2496,9 +2496,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ...state.threadStates,
           [threadId]: {
             ...existing,
-            catInvocations: {
-              ...existing.catInvocations,
-              [catId]: { ...existing.catInvocations[catId], ...info },
+            agentInvocations: {
+              ...existing.agentInvocations,
+              [agentId]: { ...existing.agentInvocations[agentId], ...info },
             },
             lastActivity: Date.now(),
           },
@@ -2599,13 +2599,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }),
 
   /** F108: Add an active invocation to a thread (background or active) */
-  addThreadActiveInvocation: (threadId, invocationId, catId, mode, startedAt?) =>
+  addThreadActiveInvocation: (threadId, invocationId, agentId, mode, startedAt?) =>
     set((state) => {
       const ts = startedAt ?? Date.now();
       if (threadId === state.currentThreadId) {
         const activeInvocations = {
           ...state.activeInvocations,
-          [invocationId]: { catId, mode, startedAt: ts },
+          [invocationId]: { agentId, mode, startedAt: ts },
         };
         return {
           activeInvocations,
@@ -2616,7 +2616,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
       const activeInvocations = {
         ...existing.activeInvocations,
-        [invocationId]: { catId, mode, startedAt: ts },
+        [invocationId]: { agentId, mode, startedAt: ts },
       };
       return {
         threadStates: {
@@ -2673,15 +2673,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }),
 
   /** Update intentMode for a specific thread (active or background).
-   *  Also resets catStatuses — new intent mode = new invocation = fresh statuses. */
+   *  Also resets agentStatuses — new intent mode = new invocation = fresh statuses. */
   setThreadIntentMode: (threadId, mode) =>
     set((state) => {
       if (threadId === state.currentThreadId) {
         return {
           intentMode: mode,
-          catStatuses: {},
-          catStatusDetails: {},
-          ...mirrorActiveToThreadStates(state, threadId, { intentMode: mode, catStatuses: {}, catStatusDetails: {} }),
+          agentStatuses: {},
+          agentStatusDetails: {},
+          ...mirrorActiveToThreadStates(state, threadId, { intentMode: mode, agentStatuses: {}, agentStatusDetails: {} }),
         };
       }
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
@@ -2691,52 +2691,52 @@ export const useChatStore = create<ChatState>((set, get) => ({
           [threadId]: {
             ...existing,
             intentMode: mode,
-            catStatuses: {},
-            catStatusDetails: {},
+            agentStatuses: {},
+            agentStatusDetails: {},
             lastActivity: Date.now(),
           },
         },
       };
     }),
 
-  /** Update targetCats for a specific thread (active or background).
-   *  Also pre-seeds catStatuses with 'pending' — mirrors active setTargetCats
-   *  so ThreadCatStatus renders the working indicator immediately. */
-  setThreadTargetCats: (threadId, cats) =>
+  /** Update targetAgents for a specific thread (active or background).
+   *  Also pre-seeds agentStatuses with 'pending' — mirrors active setTargetAgents
+   *  so ThreadAgentStatus renders the working indicator immediately. */
+  setThreadTargetAgents: (threadId, agents) =>
     set((state) => {
       if (threadId === state.currentThreadId) {
-        if (cats.length === 0) {
+        if (agents.length === 0) {
           return {
-            targetCats: [],
-            catStatuses: {},
-            ...mirrorActiveToThreadStates(state, threadId, { targetCats: [], catStatuses: {} }),
+            targetAgents: [],
+            agentStatuses: {},
+            ...mirrorActiveToThreadStates(state, threadId, { targetAgents: [], agentStatuses: {} }),
           };
         }
-        const merged = [...new Set([...state.targetCats, ...cats])];
-        const statuses = { ...state.catStatuses };
-        for (const c of cats) {
+        const merged = [...new Set([...state.targetAgents, ...agents])];
+        const statuses = { ...state.agentStatuses };
+        for (const c of agents) {
           if (!(c in statuses)) statuses[c] = 'pending' as const;
         }
         return {
-          targetCats: merged,
-          catStatuses: statuses,
-          ...mirrorActiveToThreadStates(state, threadId, { targetCats: merged, catStatuses: statuses }),
+          targetAgents: merged,
+          agentStatuses: statuses,
+          ...mirrorActiveToThreadStates(state, threadId, { targetAgents: merged, agentStatuses: statuses }),
         };
       }
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
-      if (cats.length === 0) {
+      if (agents.length === 0) {
         return {
           threadStates: {
             ...state.threadStates,
-            [threadId]: { ...existing, targetCats: [], catStatuses: {}, lastActivity: Date.now() },
+            [threadId]: { ...existing, targetAgents: [], agentStatuses: {}, lastActivity: Date.now() },
           },
         };
       }
-      const prevCats = existing.targetCats ?? [];
-      const prevStatuses = (existing.catStatuses ?? {}) as Record<string, CatStatusType>;
-      const merged = [...new Set([...prevCats, ...cats])];
-      const statuses: Record<string, CatStatusType> = { ...prevStatuses };
-      for (const c of cats) {
+      const prevAgents = existing.targetAgents ?? [];
+      const prevStatuses = (existing.agentStatuses ?? {}) as Record<string, AgentStatusType>;
+      const merged = [...new Set([...prevAgents, ...agents])];
+      const statuses: Record<string, AgentStatusType> = { ...prevStatuses };
+      for (const c of agents) {
         if (!(c in statuses)) statuses[c] = 'pending' as const;
       }
       return {
@@ -2744,8 +2744,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ...state.threadStates,
           [threadId]: {
             ...existing,
-            targetCats: merged,
-            catStatuses: statuses,
+            targetAgents: merged,
+            agentStatuses: statuses,
             lastActivity: Date.now(),
           },
         },
@@ -2753,45 +2753,45 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }),
 
   /** Server-authoritative replace for queue hydration / history restore.
-   *  Unlike setThreadTargetCats (merge), this overwrites targetCats entirely
-   *  so stale cats are removed. */
-  replaceThreadTargetCats: (threadId, cats) =>
+   *  Unlike setThreadTargetAgents (merge), this overwrites targetAgents entirely
+   *  so stale agents are removed. */
+  replaceThreadTargetAgents: (threadId, agents) =>
     set((state) => {
       if (threadId === state.currentThreadId) {
-        if (cats.length === 0) {
+        if (agents.length === 0) {
           return {
-            targetCats: [],
-            catStatuses: {},
-            ...mirrorActiveToThreadStates(state, threadId, { targetCats: [], catStatuses: {} }),
+            targetAgents: [],
+            agentStatuses: {},
+            ...mirrorActiveToThreadStates(state, threadId, { targetAgents: [], agentStatuses: {} }),
           };
         }
-        const statuses: Record<string, CatStatusType> = {};
-        for (const c of cats) statuses[c] = 'pending' as const;
-        const targetCats = [...cats];
+        const statuses: Record<string, AgentStatusType> = {};
+        for (const c of agents) statuses[c] = 'pending' as const;
+        const targetAgents = [...agents];
         return {
-          targetCats,
-          catStatuses: statuses,
-          ...mirrorActiveToThreadStates(state, threadId, { targetCats, catStatuses: statuses }),
+          targetAgents,
+          agentStatuses: statuses,
+          ...mirrorActiveToThreadStates(state, threadId, { targetAgents, agentStatuses: statuses }),
         };
       }
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
-      if (cats.length === 0) {
+      if (agents.length === 0) {
         return {
           threadStates: {
             ...state.threadStates,
-            [threadId]: { ...existing, targetCats: [], catStatuses: {}, lastActivity: Date.now() },
+            [threadId]: { ...existing, targetAgents: [], agentStatuses: {}, lastActivity: Date.now() },
           },
         };
       }
-      const statuses: Record<string, CatStatusType> = {};
-      for (const c of cats) statuses[c] = 'pending' as const;
+      const statuses: Record<string, AgentStatusType> = {};
+      for (const c of agents) statuses[c] = 'pending' as const;
       return {
         threadStates: {
           ...state.threadStates,
           [threadId]: {
             ...existing,
-            targetCats: [...cats],
-            catStatuses: statuses,
+            targetAgents: [...agents],
+            agentStatuses: statuses,
             lastActivity: Date.now(),
           },
         },
@@ -2908,36 +2908,36 @@ export const useChatStore = create<ChatState>((set, get) => ({
       };
     }),
 
-  /** Update a specific cat's status in a background thread (for sidebar indicators) */
-  updateThreadCatStatus: (threadId, catId, status, detail) =>
+  /** Update a specific agent's status in a background thread (for sidebar indicators) */
+  updateThreadAgentStatus: (threadId, agentId, status, detail) =>
     set((state) => {
       if (threadId === state.currentThreadId) {
-        if (state.catStatuses[catId] === status && !detail) return state;
-        const catStatuses = { ...state.catStatuses, [catId]: status };
-        const catStatusDetails = detail ? { ...state.catStatusDetails, [catId]: detail } : state.catStatusDetails;
+        if (state.agentStatuses[agentId] === status && !detail) return state;
+        const agentStatuses = { ...state.agentStatuses, [agentId]: status };
+        const agentStatusDetails = detail ? { ...state.agentStatusDetails, [agentId]: detail } : state.agentStatusDetails;
         return {
-          catStatuses,
-          catStatusDetails,
-          ...mirrorActiveToThreadStates(state, threadId, { catStatuses, catStatusDetails }),
+          agentStatuses,
+          agentStatusDetails,
+          ...mirrorActiveToThreadStates(state, threadId, { agentStatuses, agentStatusDetails }),
         };
       }
       const existing = state.threadStates[threadId] ?? { ...DEFAULT_THREAD_STATE };
-      if (existing.catStatuses[catId] === status && !detail) return state;
-      const catStatusDetails = detail ? { ...existing.catStatusDetails, [catId]: detail } : existing.catStatusDetails;
+      if (existing.agentStatuses[agentId] === status && !detail) return state;
+      const agentStatusDetails = detail ? { ...existing.agentStatusDetails, [agentId]: detail } : existing.agentStatusDetails;
       return {
         threadStates: {
           ...state.threadStates,
           [threadId]: {
             ...existing,
-            catStatuses: { ...existing.catStatuses, [catId]: status },
-            catStatusDetails,
+            agentStatuses: { ...existing.agentStatuses, [agentId]: status },
+            agentStatusDetails,
             lastActivity: Date.now(),
           },
         },
       };
     }),
 
-  batchStreamChunkUpdate: ({ threadId, messageId, catId, content, metadata, streaming, catStatus }) =>
+  batchStreamChunkUpdate: ({ threadId, messageId, agentId, content, metadata, streaming, agentStatus }) =>
     set((state) => {
       const applyMessageUpdate = (m: ChatMessage): ChatMessage => {
         if (m.id !== messageId) return m;
@@ -2950,29 +2950,29 @@ export const useChatStore = create<ChatState>((set, get) => ({
       };
 
       if (threadId === state.currentThreadId) {
-        const statusChanged = state.catStatuses[catId] !== catStatus;
+        const statusChanged = state.agentStatuses[agentId] !== agentStatus;
         const messages = state.messages.map(applyMessageUpdate);
-        const newCatStatuses = statusChanged ? { ...state.catStatuses, [catId]: catStatus } : state.catStatuses;
+        const newAgentStatuses = statusChanged ? { ...state.agentStatuses, [agentId]: agentStatus } : state.agentStatuses;
         return {
           messages,
-          ...(statusChanged ? { catStatuses: newCatStatuses } : {}),
+          ...(statusChanged ? { agentStatuses: newAgentStatuses } : {}),
           ...mirrorActiveToThreadStates(state, threadId, {
             messages,
-            ...(statusChanged ? { catStatuses: newCatStatuses } : {}),
+            ...(statusChanged ? { agentStatuses: newAgentStatuses } : {}),
           }),
         };
       }
 
       const existing = state.threadStates[threadId];
       if (!existing) return state;
-      const statusChanged = existing.catStatuses[catId] !== catStatus;
+      const statusChanged = existing.agentStatuses[agentId] !== agentStatus;
       return {
         threadStates: {
           ...state.threadStates,
           [threadId]: {
             ...existing,
             messages: existing.messages.map(applyMessageUpdate),
-            ...(statusChanged ? { catStatuses: { ...existing.catStatuses, [catId]: catStatus } } : {}),
+            ...(statusChanged ? { agentStatuses: { ...existing.agentStatuses, [agentId]: agentStatus } } : {}),
             lastActivity: Date.now(),
           },
         },
@@ -3014,8 +3014,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         isLoading: false,
         hasActiveInvocation: false,
         intentMode: null,
-        targetCats: [] as string[],
-        catStatuses: {} as Record<string, CatStatusType>,
+        targetAgents: [] as string[],
+        agentStatuses: {} as Record<string, AgentStatusType>,
       };
 
       // Active thread — clear flat state + stamp completion time

@@ -6,7 +6,7 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const testHome = mkdtempSync(join(tmpdir(), 'cat-cafe-test-home-'));
+const testHome = mkdtempSync(join(tmpdir(), 'agent-studio-test-home-'));
 const realHome = process.env.HOME ?? process.env.USERPROFILE ?? '';
 const pathEnvKey = Object.keys(process.env).find((key) => key.toLowerCase() === 'path') ?? 'PATH';
 
@@ -33,15 +33,15 @@ function resolveWindowsBash() {
 const env = {
   ...process.env,
   HOME: testHome,
-  CAT_CAFE_TEST_SANDBOX: process.env.CAT_CAFE_TEST_SANDBOX ?? '1',
-  CAT_CAFE_TEST_REAL_HOME: process.env.CAT_CAFE_TEST_REAL_HOME ?? realHome,
-  CAT_CAFE_DISABLE_SHARED_STATE_PREFLIGHT: '1',
+  AGENT_STUDIO_TEST_SANDBOX: process.env.AGENT_STUDIO_TEST_SANDBOX ?? '1',
+  AGENT_STUDIO_TEST_REAL_HOME: process.env.AGENT_STUDIO_TEST_REAL_HOME ?? realHome,
+  AGENT_STUDIO_DISABLE_SHARED_STATE_PREFLIGHT: '1',
   NODE_ENV: 'test',
 };
 
-delete env.CAT_CAFE_RUNTIME_ROOT;
-delete env.CAT_CAFE_MCP_SERVER_PATH;
-delete env.CAT_CAFE_WORKSPACE_ROOT;
+delete env.AGENT_STUDIO_RUNTIME_ROOT;
+delete env.AGENT_STUDIO_MCP_SERVER_PATH;
+delete env.AGENT_STUDIO_WORKSPACE_ROOT;
 delete env.DEFAULT_CAT_ID;
 
 if (process.platform === 'win32') {
@@ -93,7 +93,7 @@ function escapeCmdArg(arg) {
 
 const nodeTestArgs = [
   '--import',
-  pathToFileURL(resolve('test/helpers/setup-cat-registry.js')).href,
+  pathToFileURL(resolve('test/helpers/setup-agent-registry.js')).href,
   '--test',
   '--test-concurrency=1',
   '--test-timeout=60000',

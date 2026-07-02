@@ -14,7 +14,7 @@ export type PackType = 'domain' | 'scenario' | 'style' | 'bridge' | 'capability'
 export type ConstraintSeverity = 'block' | 'warn';
 
 /** Constraint scope */
-export type PackScope = 'all-cats' | 'specific-breeds';
+export type PackScope = 'all-agents' | 'specific-roles';
 
 /** Mask activation condition */
 export type MaskActivation = 'always' | 'on-demand';
@@ -35,7 +35,7 @@ export interface PackManifest {
 }
 
 export interface PackCompatibility {
-  catCafeVersion?: string;
+  agentStudioVersion?: string;
 }
 
 // ─── Guardrails (guardrails.yaml) ────────────────────────────────────
@@ -48,7 +48,7 @@ export interface PackGuardrails {
 export interface PackConstraint {
   id: string;
   scope: PackScope;
-  breeds?: string[];
+  roles?: string[];
   rule: string;
   severity: ConstraintSeverity;
 }
@@ -63,13 +63,13 @@ export interface PackDefaults {
 export interface PackBehavior {
   id: string;
   scope: PackScope;
-  breeds?: string[];
+  roles?: string[];
   behavior: string;
   overridable: true; // always true — enforced by schema
 }
 
 // ─── Masks (masks/*.yaml) ────────────────────────────────────────────
-// 猫格面具: 叠加专业角色，不改核心身份 (KD-3)
+// Agent 人设面具: 叠加专业角色，不改核心身份 (KD-3)
 
 export interface PackMask {
   id: string;

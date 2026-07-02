@@ -6,7 +6,7 @@ export interface TerminalSession {
   id: string;
   /** Which worktree this terminal belongs to */
   worktreeId: string;
-  /** tmux server socket name: `catcafe-{worktreeId}` */
+  /** tmux server socket name: `agentstudio-{worktreeId}` */
   tmuxSocketName: string;
   /** tmux pane ID within the session (e.g., "%0") */
   paneId: string;

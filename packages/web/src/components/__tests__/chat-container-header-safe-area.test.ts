@@ -7,8 +7,8 @@ vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) =>
     React.createElement('a', { href, ...rest }, children),
 }));
-vi.mock('@/components/ThreadCatPill', () => ({
-  ThreadCatPill: () => null,
+vi.mock('@/components/ThreadAgentPill', () => ({
+  ThreadAgentPill: () => null,
 }));
 vi.mock('@/components/ExportButton', () => ({
   ExportButton: () => null,
@@ -19,8 +19,8 @@ vi.mock('@/components/ChatVoiceFeatureControls', () => ({
 vi.mock('@/components/VoiceCompanionButton', () => ({
   VoiceCompanionButton: () => null,
 }));
-vi.mock('@/components/icons/CatCafeLogo', () => ({
-  CatCafeLogo: () => React.createElement('span', null, 'logo'),
+vi.mock('@/components/icons/AgentStudioLogo', () => ({
+  AgentStudioLogo: () => React.createElement('span', null, 'logo'),
 }));
 
 describe('ChatContainerHeader safe-area', () => {
@@ -47,7 +47,7 @@ describe('ChatContainerHeader safe-area', () => {
         onOpenMobileStatus: vi.fn(),
         statusPanelOpen: true,
         onToggleStatusPanel: vi.fn(),
-        defaultCatId: 'opus',
+        defaultAgentId: 'opus',
       }),
     );
 

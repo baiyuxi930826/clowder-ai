@@ -9,7 +9,7 @@
 
 export interface AbstractiveInput {
   previousSummary: string | null;
-  messages: Array<{ id: string; content: string; catId?: string; timestamp: number }>;
+  messages: Array<{ id: string; content: string; agentId?: string; timestamp: number }>;
   threadId: string;
 }
 
@@ -47,7 +47,7 @@ interface ProviderProfile {
 }
 
 // ─── System Prompt: natural language output ──────────────────────
-const SYSTEM_PROMPT = `You are a thread summarizer for Clowder AI, an AI-collaborative project management system.
+const SYSTEM_PROMPT = `You are a thread summarizer for Baiyuxi Agent Studio, a personal development-team agent workspace.
 
 IMPORTANT: You are a SUMMARIZER, not a conversation participant. Do NOT respond to the messages — summarize them.
 
@@ -59,7 +59,7 @@ A 200-400 character summary of what was discussed, what was decided, risks, and 
 
 ## Durable Knowledge (if any)
 
-[decision!] Short title — Use ! when the human explicitly confirmed or multiple cats reached consensus
+[decision!] Short title — Use ! when the human explicitly confirmed or multiple agents reached consensus
 [decision] Short title — Use plain tag when you infer this is durable but it was not explicitly confirmed
 [lesson!] / [lesson] — Same convention: ! = human confirmed, plain = inferred
 [method!] / [method] — Same convention
@@ -118,7 +118,7 @@ function buildUserPrompt(input: AbstractiveInput): string {
   const MAX_TOTAL_CHARS = 80000;
   let totalChars = 0;
   for (const msg of input.messages) {
-    const speaker = msg.catId ?? 'user';
+    const speaker = msg.agentId ?? 'user';
     const time = new Date(msg.timestamp).toISOString().slice(0, 19);
     const content = msg.content.length > MAX_MSG_CHARS ? `${msg.content.slice(0, MAX_MSG_CHARS)}...` : msg.content;
     const line = `[${time}] [${speaker}]: ${content}`;

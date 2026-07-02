@@ -24,10 +24,10 @@ describe('F98: Session Query Tools Upgrade', () => {
   });
 
   async function loadModules() {
-    const { TranscriptWriter } = await import('../dist/domains/cats/services/session/TranscriptWriter.js');
-    const { TranscriptReader } = await import('../dist/domains/cats/services/session/TranscriptReader.js');
+    const { TranscriptWriter } = await import('../dist/domains/agents/services/session/TranscriptWriter.js');
+    const { TranscriptReader } = await import('../dist/domains/agents/services/session/TranscriptReader.js');
     const { formatEventsChat, formatEventsHandoff } = await import(
-      '../dist/domains/cats/services/session/TranscriptFormatter.js'
+      '../dist/domains/agents/services/session/TranscriptFormatter.js'
     );
     return { TranscriptWriter, TranscriptReader, formatEventsChat, formatEventsHandoff };
   }
@@ -35,7 +35,7 @@ describe('F98: Session Query Tools Upgrade', () => {
   const SESSION_INFO = {
     sessionId: 'sess-f98',
     threadId: 'thread-f98',
-    catId: 'opus',
+    agentId: 'opus',
     cliSessionId: 'cli-f98',
     seq: 0,
   };

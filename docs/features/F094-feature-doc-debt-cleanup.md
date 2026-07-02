@@ -42,7 +42,7 @@ operator experience（2026-03-10）：
 
 ### 黄金模板标准
 
-以 `cat-cafe-skills/refs/feature-doc-template.md` 为唯一权威模板。黄金范本：F086、F088。
+以 `agent-studio-skills/refs/feature-doc-template.md` 为唯一权威模板。黄金范本：F086、F088。
 
 **硬性格式（Parser 依赖）**：
 1. YAML Frontmatter（feature_ids / related_features / topics / doc_kind / created）
@@ -125,7 +125,7 @@ operator experience（2026-03-10）：
 - **Related**: F042（三层信息架构——定义了文档结构）
 - **Related**: F058（Mission Hub Dashboard——parser 依赖统一格式）
 - **Related**: F076（Mission Hub——黄金模板范本之一）
-- **Related**: F086（Cat Orchestration——黄金模板范本之一）
+- **Related**: F086（Agent Orchestration——黄金模板范本之一）
 - **Related**: F088（Chat Gateway——黄金模板范本之一）
 
 ## Risk

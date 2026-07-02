@@ -36,7 +36,7 @@ describe('RepoCommentCursorStore (Redis)', { skip: redisIsolationSkipReason(REDI
 
     const mod = await import('../dist/infrastructure/connectors/github-repo-event/RepoCommentCursorStore.js');
     RedisRepoCommentCursorStore = mod.RedisRepoCommentCursorStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient(REDIS_URL);

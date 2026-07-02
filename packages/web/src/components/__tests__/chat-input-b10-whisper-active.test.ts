@@ -1,5 +1,5 @@
 /**
- * F122B AC-B10: Whisper mode disables actively-executing cats.
+ * F122B AC-B10: Whisper mode disables actively-executing agents.
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -19,14 +19,14 @@ vi.mock('@/components/icons/AttachIcon', () => ({
 vi.mock('@/components/ImagePreview', () => ({ ImagePreview: () => null }));
 vi.mock('@/utils/compressImage', () => ({ compressImage: (f: File) => Promise.resolve(f) }));
 
-vi.mock('@/hooks/useCatData', () => ({
-  formatCatName: (cat: { displayName: string; variantLabel?: string }) =>
-    cat.variantLabel ? `${cat.displayName}（${cat.variantLabel}）` : cat.displayName,
-  useCatData: () => ({
-    cats: [
+vi.mock('@/hooks/useAgentData', () => ({
+  formatAgentName: (agent: { displayName: string; variantLabel?: string }) =>
+    agent.variantLabel ? `${agent.displayName}（${agent.variantLabel}）` : agent.displayName,
+  useAgentData: () => ({
+    agents: [
       {
         id: 'opus',
-        displayName: '布偶猫',
+        displayName: 'Lead Architect',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
         mentionPatterns: ['布偶', 'opus'],
         clientId: 'anthropic',
@@ -37,7 +37,7 @@ vi.mock('@/hooks/useCatData', () => ({
       },
       {
         id: 'codex',
-        displayName: '缅因猫',
+        displayName: 'Code Reviewer',
         color: { primary: '#4CAF50', secondary: '#C8E6C9' },
         mentionPatterns: ['缅因', 'codex'],
         clientId: 'openai',
@@ -48,8 +48,8 @@ vi.mock('@/hooks/useCatData', () => ({
       },
     ],
     isLoading: false,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 
@@ -89,18 +89,18 @@ function enterWhisperMode() {
   act(() => btn?.click());
 }
 
-describe('F122B AC-B10: whisper mode + executing cats', () => {
-  it('disables executing cat chips in whisper selector', () => {
+describe('F122B AC-B10: whisper mode + executing agents', () => {
+  it('disables executing agent chips in whisper selector', () => {
     useChatStore.setState({
-      activeInvocations: { 'inv-1': { catId: 'opus', mode: 'execute', startedAt: Date.now() } },
+      activeInvocations: { 'inv-1': { agentId: 'opus', mode: 'execute', startedAt: Date.now() } },
       hasActiveInvocation: true,
     });
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn(), hasActiveInvocation: true })));
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const opusChip = chips.find((b) => b.textContent?.includes('布偶猫'));
-    const codexChip = chips.find((b) => b.textContent?.includes('缅因猫'));
+    const opusChip = chips.find((b) => b.textContent?.includes('Lead Architect'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Code Reviewer'));
 
     expect(opusChip).toBeDefined();
     expect(codexChip).toBeDefined();
@@ -108,55 +108,55 @@ describe('F122B AC-B10: whisper mode + executing cats', () => {
     expect(codexChip?.disabled).toBe(false);
   });
 
-  it('does not auto-select executing cats when entering whisper mode', () => {
+  it('does not auto-select executing agents when entering whisper mode', () => {
     useChatStore.setState({
-      activeInvocations: { 'inv-1': { catId: 'opus', mode: 'execute', startedAt: Date.now() } },
+      activeInvocations: { 'inv-1': { agentId: 'opus', mode: 'execute', startedAt: Date.now() } },
       hasActiveInvocation: true,
     });
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn(), hasActiveInvocation: true })));
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const opusChip = chips.find((b) => b.textContent?.includes('布偶猫'));
-    const codexChip = chips.find((b) => b.textContent?.includes('缅因猫'));
+    const opusChip = chips.find((b) => b.textContent?.includes('Lead Architect'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Code Reviewer'));
 
     // opus (executing) should NOT be selected and is disabled
     expect(opusChip?.className).toContain('cursor-not-allowed');
-    expect(opusChip?.className.split(/\s+/)).not.toContain('bg-cafe-surface-elevated');
+    expect(opusChip?.className.split(/\s+/)).not.toContain('bg-studio-surface-elevated');
     // codex (idle) should NOT be pre-selected either (F108B: default none)
-    expect(codexChip?.className.split(/\s+/)).not.toContain('bg-cafe-surface-elevated');
+    expect(codexChip?.className.split(/\s+/)).not.toContain('bg-studio-surface-elevated');
   });
 
-  it('shows "执行中" status badge on executing cat row', () => {
+  it('shows "执行中" status badge on executing agent row', () => {
     useChatStore.setState({
-      activeInvocations: { 'inv-1': { catId: 'codex', mode: 'execute', startedAt: Date.now() } },
+      activeInvocations: { 'inv-1': { agentId: 'codex', mode: 'execute', startedAt: Date.now() } },
       hasActiveInvocation: true,
     });
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn(), hasActiveInvocation: true })));
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const codexChip = chips.find((b) => b.textContent?.includes('缅因猫'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Code Reviewer'));
     expect(codexChip?.textContent).toContain('执行中');
   });
 
-  it('all cats selectable but none pre-selected when none are executing', () => {
+  it('all agents selectable but none pre-selected when none are executing', () => {
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn() })));
     enterWhisperMode();
 
     const chips = getWhisperChips();
     for (const chip of chips) {
       expect(chip.disabled).toBe(false);
-      expect(chip.className.split(/\s+/)).not.toContain('bg-cafe-surface-elevated'); // F108B: default none selected
+      expect(chip.className.split(/\s+/)).not.toContain('bg-studio-surface-elevated'); // F108B: default none selected
     }
   });
 
-  it('F108B AC-B7: whisper to idle cat shows whisper placeholder, not queue placeholder', () => {
+  it('F108B AC-B7: whisper to idle agent shows whisper placeholder, not queue placeholder', () => {
     useChatStore.setState({
-      activeInvocations: { 'inv-1': { catId: 'opus', mode: 'execute', startedAt: Date.now() } },
+      activeInvocations: { 'inv-1': { agentId: 'opus', mode: 'execute', startedAt: Date.now() } },
       hasActiveInvocation: true,
     });
-    // Before whisper mode: should show queue placeholder (cat is active)
+    // Before whisper mode: should show queue placeholder (agent is active)
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn(), hasActiveInvocation: true })));
     const textarea = container.querySelector('textarea')!;
     expect(textarea.placeholder).toContain('排队');
@@ -166,53 +166,53 @@ describe('F122B AC-B10: whisper mode + executing cats', () => {
 
     // Manually select codex (idle) — simulates user clicking the chip
     const chips = getWhisperChips();
-    const codexChip = chips.find((b) => b.textContent?.includes('缅因猫'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Code Reviewer'));
     act(() => codexChip?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
 
-    // After selecting idle cat: should show whisper placeholder, not queue
+    // After selecting idle agent: should show whisper placeholder, not queue
     expect(textarea.placeholder).toBe('悄悄话...');
   });
 
-  it('P1-1: entering whisper mode defaults to NO cats selected (design spec)', () => {
+  it('P1-1: entering whisper mode defaults to NO agents selected (design spec)', () => {
     // Design: F108-side-dispatch-phase-b-ux.pen Scene 1 says "默认都不选（✅）"
-    // No active invocations — all cats should be selectable but NONE pre-selected.
+    // No active invocations — all agents should be selectable but NONE pre-selected.
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn() })));
     enterWhisperMode();
 
     const chips = getWhisperChips();
     for (const chip of chips) {
       expect(chip.disabled).toBe(false); // All selectable
-      expect(chip.className.split(/\s+/)).not.toContain('bg-cafe-surface-elevated'); // None pre-selected
+      expect(chip.className.split(/\s+/)).not.toContain('bg-studio-surface-elevated'); // None pre-selected
     }
   });
 
-  it('P1-1: entering whisper with active cat — idle cats NOT pre-selected either', () => {
+  it('P1-1: entering whisper with active agent — idle agents NOT pre-selected either', () => {
     useChatStore.setState({
-      activeInvocations: { 'inv-1': { catId: 'opus', mode: 'execute', startedAt: Date.now() } },
+      activeInvocations: { 'inv-1': { agentId: 'opus', mode: 'execute', startedAt: Date.now() } },
       hasActiveInvocation: true,
     });
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn(), hasActiveInvocation: true })));
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const codexChip = chips.find((b) => b.textContent?.includes('缅因猫'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Code Reviewer'));
     // codex is idle but should NOT be auto-selected
     expect(codexChip?.disabled).toBe(false);
-    expect(codexChip?.className.split(/\s+/)).not.toContain('bg-cafe-surface-elevated');
+    expect(codexChip?.className.split(/\s+/)).not.toContain('bg-studio-surface-elevated');
   });
 
-  it('falls back to targetCats when activeInvocations is empty but hasActiveInvocation is true (legacy path)', () => {
+  it('falls back to targetAgents when activeInvocations is empty but hasActiveInvocation is true (legacy path)', () => {
     useChatStore.setState({
       activeInvocations: {},
       hasActiveInvocation: true,
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
     });
     act(() => root.render(React.createElement(ChatInput, { onSend: vi.fn(), hasActiveInvocation: true })));
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const opusChip = chips.find((b) => b.textContent?.includes('布偶猫'));
-    const codexChip = chips.find((b) => b.textContent?.includes('缅因猫'));
+    const opusChip = chips.find((b) => b.textContent?.includes('Lead Architect'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Code Reviewer'));
 
     expect(opusChip?.disabled).toBe(true);
     expect(codexChip?.disabled).toBe(false);

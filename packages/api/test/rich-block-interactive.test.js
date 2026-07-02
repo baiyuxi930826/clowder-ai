@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { normalizeRichBlock } from '@cat-cafe/shared';
+import { normalizeRichBlock } from '@agent-studio/shared';
 
 describe('F096: normalizeRichBlock — interactive kind', () => {
   it('T1: type→kind alias works for interactive', () => {
@@ -26,7 +26,7 @@ describe('F096: normalizeRichBlock — interactive kind', () => {
       v: 1,
       id: 'i1',
       interactiveType: 'card-grid',
-      options: [{ id: 'o1', label: 'Cat A' }],
+      options: [{ id: 'o1', label: 'Agent A' }],
       allowRandom: true,
     };
     const result = normalizeRichBlock(raw);
@@ -36,7 +36,7 @@ describe('F096: normalizeRichBlock — interactive kind', () => {
   });
 });
 
-import { isValidRichBlock } from '../dist/domains/cats/services/agents/routing/rich-block-extract.js';
+import { isValidRichBlock } from '../dist/domains/agents/services/agents/routing/rich-block-extract.js';
 
 describe('F096: isValidRichBlock — interactive', () => {
   it('T4: valid select block', () => {
@@ -70,7 +70,7 @@ describe('F096: isValidRichBlock — interactive', () => {
       kind: 'interactive',
       v: 1,
       interactiveType: 'card-grid',
-      options: [{ id: 'c1', label: '宪宪', emoji: '🐱' }],
+      options: [{ id: 'c1', label: '宪宪', emoji: '▶' }],
       allowRandom: true,
     };
     assert.strictEqual(isValidRichBlock(block), true);
@@ -111,14 +111,14 @@ describe('F096: isValidRichBlock — interactive', () => {
   });
 });
 
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
 
 describe('F096: MessageStore.updateExtra', () => {
   it('T11: updates extra.rich block state', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hello',
       mentions: [],
       timestamp: Date.now(),
@@ -164,7 +164,7 @@ describe('F096: MessageStore.updateExtra', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'u1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'hi',
       mentions: [],
       timestamp: Date.now(),
@@ -238,7 +238,7 @@ describe('F096: PATCH /block-state route guards (P1-1, P2-2)', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'owner',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'pick',
       mentions: [],
       timestamp: Date.now(),
@@ -264,7 +264,7 @@ describe('F096: PATCH /block-state route guards (P1-1, P2-2)', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'owner',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'card msg',
       mentions: [],
       timestamp: Date.now(),
@@ -283,7 +283,7 @@ describe('F096: PATCH /block-state route guards (P1-1, P2-2)', () => {
     const store = new MessageStore();
     const msg = store.append({
       userId: 'owner',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'pick',
       mentions: [],
       timestamp: Date.now(),
@@ -315,7 +315,7 @@ describe('F096: PATCH /block-state route guards (P1-1, P2-2)', () => {
   });
 });
 
-import { extractRichFromText } from '../dist/domains/cats/services/agents/routing/rich-block-extract.js';
+import { extractRichFromText } from '../dist/domains/agents/services/agents/routing/rich-block-extract.js';
 
 describe('F096: extractRichFromText — interactive', () => {
   it('T14: extracts interactive block from cc_rich fence', () => {
@@ -350,12 +350,12 @@ describe('F096: extractRichFromText — interactive', () => {
           kind: 'interactive',
           v: 1,
           interactiveType: 'card-grid',
-          options: [{ id: 'c1', label: '宪宪', emoji: '🐱' }],
+          options: [{ id: 'c1', label: '宪宪', emoji: '▶' }],
           allowRandom: true,
         },
       ],
     });
-    const text = `选猫猫：\n\`\`\`cc_rich\n${container}\n\`\`\``;
+    const text = `选智能体：\n\`\`\`cc_rich\n${container}\n\`\`\``;
     const { blocks } = extractRichFromText(text);
     assert.strictEqual(blocks.length, 1);
     assert.strictEqual(blocks[0].kind, 'interactive');

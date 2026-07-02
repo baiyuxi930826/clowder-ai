@@ -6,7 +6,7 @@ import type {
   PluginManifest,
   PluginResourceStatus,
   PluginStatus,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { BUILTIN_PLUGIN_IDS, parsePluginManifest, validateEnvSafety } from './plugin-manifest.js';
 
 function maskValue(raw: string | undefined, sensitive: boolean): string | null {

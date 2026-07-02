@@ -24,13 +24,13 @@ describe('RecallPersistenceRedactor', () => {
         ],
       },
       {
-        collectionId: 'project:cat-cafe',
+        collectionId: 'project:agent-studio',
         sensitivity: 'internal',
         status: 'ok',
         durationMs: 1,
         items: [
           {
-            anchor: 'project:cat-cafe:doc/f186',
+            anchor: 'project:agent-studio:doc/f186',
             title: 'F186 Library Memory',
             kind: 'feature',
             status: 'active',
@@ -57,7 +57,7 @@ describe('RecallPersistenceRedactor', () => {
 
     const groups = [
       {
-        collectionId: 'project:cat-cafe',
+        collectionId: 'project:agent-studio',
         sensitivity: 'public',
         status: 'ok',
         durationMs: 1,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 const { parseIntent, stripIntentTags, ROUTE_CONTROL_TAGS } = await import(
-  '../dist/domains/cats/services/context/IntentParser.js'
+  '../dist/domains/agents/services/context/IntentParser.js'
 );
 
 describe('parseIntent', () => {
@@ -18,13 +18,13 @@ describe('parseIntent', () => {
     assert.equal(r.explicit, true);
   });
 
-  it('auto-infers ideate for ≥2 cats', () => {
+  it('auto-infers ideate for ≥2 agents', () => {
     const r = parseIntent('@布偶 @缅因 你们好', 2);
     assert.equal(r.intent, 'ideate');
     assert.equal(r.explicit, false);
   });
 
-  it('auto-infers execute for 1 cat', () => {
+  it('auto-infers execute for 1 agent', () => {
     const r = parseIntent('@布偶 帮我看看代码', 1);
     assert.equal(r.intent, 'execute');
     assert.equal(r.explicit, false);
@@ -42,7 +42,7 @@ describe('parseIntent', () => {
     assert.deepEqual(r.promptTags, ['critique']);
   });
 
-  it('single cat + #ideate is valid', () => {
+  it('single agent + #ideate is valid', () => {
     const r = parseIntent('@布偶 #ideate 独立思考', 1);
     assert.equal(r.intent, 'ideate');
     assert.equal(r.explicit, true);

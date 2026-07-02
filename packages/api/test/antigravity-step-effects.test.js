@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { classifyStep } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-event-transformer.js';
+import { classifyStep } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-event-transformer.js';
 import {
   classifyAntigravityStepEffect,
   isReadOnlyMcpTool,
   summarizeAntigravityStepEffects,
-} from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-step-effects.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-step-effects.js';
 
 describe('F201 classifyAntigravityStepEffect', () => {
   test('CODE_ACTION is fail-closed and blocks blind retry', () => {
@@ -83,14 +83,14 @@ describe('F201 classifyAntigravityStepEffect', () => {
     const step = {
       type: 'CORTEX_STEP_TYPE_GENERATE_IMAGE',
       status: 'CORTEX_STEP_STATUS_DONE',
-      generateImage: { imageName: 'cat-nest', prompt: 'warm desk' },
+      generateImage: { imageName: 'agent-nest', prompt: 'warm desk' },
     };
 
     assert.equal(classifyStep(step), 'checkpoint');
     const effect = classifyAntigravityStepEffect(step);
     assert.equal(effect.kind, 'side_effect_done');
     assert.equal(effect.effectType, 'artifact');
-    assert.equal(effect.target, 'cat-nest');
+    assert.equal(effect.target, 'agent-nest');
     assert.equal(effect.blocksBlindRetry, true);
   });
 
@@ -98,7 +98,7 @@ describe('F201 classifyAntigravityStepEffect', () => {
     const unknown = classifyAntigravityStepEffect({
       type: 'CORTEX_STEP_TYPE_MCP_TOOL',
       status: 'CORTEX_STEP_STATUS_DONE',
-      toolResult: { toolName: 'cat_cafe_post_message', success: true, output: 'posted' },
+      toolResult: { toolName: 'agent_studio_post_message', success: true, output: 'posted' },
     });
     assert.equal(unknown.kind, 'side_effect_done');
     assert.equal(unknown.blocksBlindRetry, true);
@@ -106,7 +106,7 @@ describe('F201 classifyAntigravityStepEffect', () => {
     const readOnly = classifyAntigravityStepEffect({
       type: 'CORTEX_STEP_TYPE_MCP_TOOL',
       status: 'CORTEX_STEP_STATUS_DONE',
-      toolResult: { toolName: 'cat_cafe_search_evidence', success: true, output: '[]' },
+      toolResult: { toolName: 'agent_studio_search_evidence', success: true, output: '[]' },
     });
     assert.equal(readOnly.kind, 'tool_read');
     assert.equal(readOnly.blocksBlindRetry, false);
@@ -134,37 +134,37 @@ describe('F201 classifyAntigravityStepEffect', () => {
         toolCall: {
           name: 'call_mcp_tool',
           argumentsJson: JSON.stringify({
-            ServerName: 'cat-cafe-memory',
-            ToolName: 'cat_cafe_list_session_chain',
-            Arguments: JSON.stringify({ threadId: 'thread-1', catId: 'antig-opus' }),
+            ServerName: 'agent-studio-memory',
+            ToolName: 'agent_studio_list_session_chain',
+            Arguments: JSON.stringify({ threadId: 'thread-1', agentId: 'antig-opus' }),
           }),
         },
       },
       mcpTool: {
-        serverName: 'cat-cafe-memory',
+        serverName: 'agent-studio-memory',
         toolCall: {
-          name: 'cat_cafe_list_session_chain',
-          argumentsJson: JSON.stringify({ threadId: 'thread-1', catId: 'antig-opus' }),
+          name: 'agent_studio_list_session_chain',
+          argumentsJson: JSON.stringify({ threadId: 'thread-1', agentId: 'antig-opus' }),
         },
       },
     });
 
     assert.equal(effect.kind, 'tool_read');
     assert.equal(effect.effectType, 'mcp');
-    assert.equal(effect.toolName, 'cat_cafe_list_session_chain');
+    assert.equal(effect.toolName, 'agent_studio_list_session_chain');
     assert.equal(effect.blocksBlindRetry, false);
   });
 
   test('persistent read-only MCP allowlist is present in the readonly server toolset', async () => {
     const { READONLY_ALLOWED_TOOLS } = await import('../../mcp-server/dist/server-toolsets.js');
     const persistentReadonlyTools = [
-      'cat_cafe_get_rich_block_rules',
-      'cat_cafe_list_session_chain',
-      'cat_cafe_read_session_events',
-      'cat_cafe_read_session_digest',
-      'cat_cafe_read_invocation_detail',
-      'cat_cafe_read_file_slice',
-      'cat_cafe_shell_exec',
+      'agent_studio_get_rich_block_rules',
+      'agent_studio_list_session_chain',
+      'agent_studio_read_session_events',
+      'agent_studio_read_session_digest',
+      'agent_studio_read_invocation_detail',
+      'agent_studio_read_file_slice',
+      'agent_studio_shell_exec',
       'signal_list_inbox',
       'signal_get_article',
       'signal_search',
@@ -177,10 +177,10 @@ describe('F201 classifyAntigravityStepEffect', () => {
     }
   });
 
-  test('cat_cafe_shell_exec remains coupled to the readonly shell command policy', async () => {
+  test('agent_studio_shell_exec remains coupled to the readonly shell command policy', async () => {
     const { isReadOnlyShellCommand } = await import('../../mcp-server/dist/tools/shell-tools.js');
 
-    assert.equal(isReadOnlyMcpTool('cat_cafe_shell_exec'), true);
+    assert.equal(isReadOnlyMcpTool('agent_studio_shell_exec'), true);
     assert.equal(isReadOnlyShellCommand('git status --short'), true);
     assert.equal(isReadOnlyShellCommand('mkdir should-not-run'), false);
     assert.equal(isReadOnlyShellCommand('git diff --output=/tmp/patch.diff'), false);
@@ -234,10 +234,10 @@ describe('F201 classifyAntigravityStepEffect', () => {
         type: 'CORTEX_STEP_TYPE_MCP_TOOL',
         status: 'CORTEX_STEP_STATUS_DONE',
         mcpTool: {
-          serverName: 'cat-cafe-memory',
+          serverName: 'agent-studio-memory',
           toolCall: {
-            name: 'cat_cafe_list_session_chain',
-            argumentsJson: JSON.stringify({ threadId: 'thread-1', catId: 'antig-opus' }),
+            name: 'agent_studio_list_session_chain',
+            argumentsJson: JSON.stringify({ threadId: 'thread-1', agentId: 'antig-opus' }),
           },
         },
       },

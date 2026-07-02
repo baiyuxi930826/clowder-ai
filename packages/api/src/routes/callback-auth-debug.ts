@@ -14,7 +14,7 @@
  * When unconfigured (single-user local mode), any valid session passes.
  */
 
-import { createCatId } from '@cat-cafe/shared';
+import { createAgentId } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isDirectLoopbackRequest } from '../utils/loopback-request.js';
@@ -60,7 +60,7 @@ function checkOwnerGate(request: FastifyRequest, reply: FastifyReply): { error: 
 const hideSimilarBodySchema = z.object({
   reason: z.enum(['expired', 'invalid_token', 'unknown_invocation', 'stale_invocation', 'missing_creds']),
   tool: z.string().min(1),
-  catId: z.string().min(1),
+  agentId: z.string().min(1),
   // Cloud Codex P1 #1397: scoped to thread + user so a hide doesn't
   // cross-suppress unrelated conversations or tenants.
   threadId: z.string().min(1),
@@ -119,7 +119,7 @@ export function registerCallbackAuthDebugRoute(
     return { ok: true, viewedAt, lastViewedAt: getCallbackAuthLastViewedAt() };
   });
 
-  // F174 D2b-1: hide-similar opt-out (24h suppression for the (reason, tool, catId) tuple).
+  // F174 D2b-1: hide-similar opt-out (24h suppression for the (reason, tool, agentId) tuple).
   // Only exposed when the D2b-1 notifier is wired so that endpoint surface mirrors
   // capability — back-compat callers without the notifier get 404 (route absent).
   if (options.notifier) {
@@ -135,7 +135,7 @@ export function registerCallbackAuthDebugRoute(
       notifier.hideSimilar({
         reason: parsed.data.reason,
         tool: parsed.data.tool,
-        catId: createCatId(parsed.data.catId),
+        agentId: createAgentId(parsed.data.agentId),
         threadId: parsed.data.threadId,
         userId: parsed.data.userId,
       });

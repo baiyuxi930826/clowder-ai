@@ -1,8 +1,8 @@
 /**
  * F076: NeedAuditFrameStore — in-memory store, one frame per project
  */
-import type { CreateNeedAuditFrameInput, NeedAuditFrame } from '@cat-cafe/shared';
-import { generateSortableId } from '../cats/services/stores/ports/MessageStore.js';
+import type { CreateNeedAuditFrameInput, NeedAuditFrame } from '@agent-studio/shared';
+import { generateSortableId } from '../agents/services/stores/ports/MessageStore.js';
 
 export class NeedAuditFrameStore {
   private readonly frames = new Map<string, NeedAuditFrame>();

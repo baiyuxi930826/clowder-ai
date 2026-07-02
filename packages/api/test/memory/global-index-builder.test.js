@@ -57,7 +57,7 @@ describe('GlobalIndexBuilder', () => {
     mkdirSync(join(tmpDir, 'skills', 'refs'), { recursive: true });
     writeFileSync(
       join(tmpDir, 'skills', 'refs', 'shared-rules.md'),
-      '# 家规（三猫共用协作规则）\n\n面向终态，不绕路。协作优先。',
+      '# 家规（开发团队共用协作规则）\n\n面向终态，不绕路。协作优先。',
     );
 
     const globalStore = new SqliteEvidenceStore(':memory:');
@@ -79,7 +79,7 @@ describe('GlobalIndexBuilder', () => {
   });
 
   it('indexes MEMORY.md entries from all projects (AC-F4-2)', async () => {
-    const projDir = join(tmpDir, 'projects', '-Users-test-projects-cat-cafe', 'memory');
+    const projDir = join(tmpDir, 'projects', '-Users-test-projects-agent-studio', 'memory');
     mkdirSync(projDir, { recursive: true });
     writeFileSync(join(projDir, 'MEMORY.md'), '# Index\n- [redis](redis-pitfalls.md)');
     writeFileSync(
@@ -106,7 +106,7 @@ describe('GlobalIndexBuilder', () => {
     // reference type → kind='plan'
     const redis = await globalStore.search('keyPrefix');
     assert.ok(redis.length >= 1, 'should find redis pitfalls');
-    assert.equal(redis[0].anchor, 'global:memory/Users-test-projects-cat-cafe/redis-pitfalls');
+    assert.equal(redis[0].anchor, 'global:memory/Users-test-projects-agent-studio/redis-pitfalls');
     assert.equal(redis[0].kind, 'plan');
 
     // feedback type → kind='lesson'
@@ -154,7 +154,7 @@ describe('GlobalIndexBuilder', () => {
     await globalStore.initialize();
     await globalStore.upsert([
       {
-        anchor: 'global:memory/cafe/redis-pitfalls',
+        anchor: 'global:memory/studio/redis-pitfalls',
         kind: 'lesson',
         status: 'active',
         title: 'Redis keyPrefix 踩坑记录',
@@ -171,16 +171,16 @@ describe('GlobalIndexBuilder', () => {
     assert.ok(result.results.length >= 1, 'should find global item');
     assert.deepEqual(result.sources, ['project', 'global']);
     const anchors = result.results.map((r) => r.anchor);
-    assert.ok(anchors.includes('global:memory/cafe/redis-pitfalls'));
+    assert.ok(anchors.includes('global:memory/studio/redis-pitfalls'));
 
     projectStore.close();
     globalStore.close();
   });
 
   it('two projects with same tail segment produce distinct anchors (P1 fix)', async () => {
-    // 砚砚复现脚本: -Users-a-proj-cat-app and -Users-b-proj-dog-app both end with "app"
+    // 砚砚复现脚本: -Users-a-proj-agent-app and -Users-b-proj-dog-app both end with "app"
     const projRoot = join(tmpDir, 'projects');
-    for (const d of ['-Users-a-proj-cat-app', '-Users-b-proj-dog-app']) {
+    for (const d of ['-Users-a-proj-agent-app', '-Users-b-proj-dog-app']) {
       const memDir = join(projRoot, d, 'memory');
       mkdirSync(memDir, { recursive: true });
       writeFileSync(join(memDir, 'note.md'), `---\nname: ${d} Note\ntype: reference\n---\nContent from ${d}`);
@@ -199,8 +199,8 @@ describe('GlobalIndexBuilder', () => {
     assert.equal(result.docsIndexed, 2, 'both projects indexed, no collision');
 
     // Both must be searchable
-    const catHits = await globalStore.search('cat-app');
-    assert.ok(catHits.length >= 1, 'cat-app project searchable');
+    const catHits = await globalStore.search('agent-app');
+    assert.ok(catHits.length >= 1, 'agent-app project searchable');
     const dogHits = await globalStore.search('dog-app');
     assert.ok(dogHits.length >= 1, 'dog-app project searchable');
 
@@ -244,7 +244,7 @@ describe('GlobalIndexBuilder', () => {
   });
 
   it('uses file mtime for updatedAt instead of rebuild timestamp (DF-1)', async () => {
-    const projDir = join(tmpDir, 'projects', '-Users-test-cat-cafe', 'memory');
+    const projDir = join(tmpDir, 'projects', '-Users-test-agent-studio', 'memory');
     mkdirSync(projDir, { recursive: true });
 
     const oldFile = join(projDir, 'old_note.md');

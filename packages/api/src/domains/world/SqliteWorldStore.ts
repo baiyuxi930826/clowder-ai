@@ -5,7 +5,7 @@ import type {
   WorldActorRef,
   WorldEventEntry,
   WorldRecord,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import Database from 'better-sqlite3';
 import type { IWorldStore } from './interfaces.js';
 import { applyMigrations } from './schema.js';
@@ -80,7 +80,7 @@ export class SqliteWorldStore implements IWorldStore {
   async upsertCharacter(character: CharacterRecord): Promise<void> {
     const db = this.ensureOpen();
     db.prepare(
-      `INSERT INTO world_characters (character_id, world_id, core_identity, inner_drive, relationship_tension, voice_and_image, growth_state, mask_overlay, base_cat_id, created_at, updated_at)
+      `INSERT INTO world_characters (character_id, world_id, core_identity, inner_drive, relationship_tension, voice_and_image, growth_state, mask_overlay, base_agent_id, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(character_id) DO UPDATE SET
          core_identity = excluded.core_identity,
@@ -89,7 +89,7 @@ export class SqliteWorldStore implements IWorldStore {
          voice_and_image = excluded.voice_and_image,
          growth_state = excluded.growth_state,
          mask_overlay = excluded.mask_overlay,
-         base_cat_id = excluded.base_cat_id,
+         base_agent_id = excluded.base_agent_id,
          updated_at = excluded.updated_at`,
     ).run(
       character.characterId,
@@ -100,7 +100,7 @@ export class SqliteWorldStore implements IWorldStore {
       JSON.stringify(character.voiceAndImage),
       JSON.stringify(character.growthState),
       character.maskOverlay ? JSON.stringify(character.maskOverlay) : null,
-      character.baseCatId ?? null,
+      character.baseAgentId ?? null,
       character.createdAt,
       character.updatedAt,
     );
@@ -293,7 +293,7 @@ function rowToCharacter(row: Record<string, unknown>): CharacterRecord {
     voiceAndImage: JSON.parse(row.voice_and_image as string),
     growthState: JSON.parse(row.growth_state as string),
     maskOverlay: row.mask_overlay ? JSON.parse(row.mask_overlay as string) : undefined,
-    baseCatId: (row.base_cat_id as string) || undefined,
+    baseAgentId: (row.base_agent_id as string) || undefined,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
   };

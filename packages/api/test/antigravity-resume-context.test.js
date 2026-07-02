@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { buildAntigravityResumeContext } from '../dist/domains/cats/services/agents/providers/antigravity/antigravity-resume-context.js';
+import { buildAntigravityResumeContext } from '../dist/domains/agents/services/agents/providers/antigravity/antigravity-resume-context.js';
 
 describe('F201 Antigravity resume context', () => {
   test('splits completed and pending effects for a user-approved resume turn', () => {
@@ -11,7 +11,7 @@ describe('F201 Antigravity resume context', () => {
         entries: [
           {
             threadId: 'thread-1',
-            catId: 'antig-opus',
+            agentId: 'antig-opus',
             cascadeId: 'cascade-1',
             stepIndex: 1,
             stepType: 'CORTEX_STEP_TYPE_CODE_ACTION',
@@ -26,7 +26,7 @@ describe('F201 Antigravity resume context', () => {
           },
           {
             threadId: 'thread-1',
-            catId: 'antig-opus',
+            agentId: 'antig-opus',
             cascadeId: 'cascade-1',
             stepIndex: 2,
             stepType: 'CORTEX_STEP_TYPE_RUN_COMMAND',

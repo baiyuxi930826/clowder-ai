@@ -64,12 +64,12 @@ describe('DingTalkAdapter', () => {
         conversationId: 'conv_001',
         msgId: 'msg_001',
         senderStaffId: 'staff_123',
-        text: { content: '  Hello cat!  ' },
+        text: { content: '  Hello agent!  ' },
       });
       assert.ok(result);
       assert.equal(result.chatId, 'staff_123');
       assert.equal(result.conversationId, 'conv_001');
-      assert.equal(result.text, 'Hello cat!');
+      assert.equal(result.text, 'Hello agent!');
       assert.equal(result.messageId, 'msg_001');
       assert.equal(result.senderId, 'staff_123');
       assert.equal(result.chatType, 'p2p');
@@ -241,11 +241,11 @@ describe('DingTalkAdapter', () => {
         calls.push(params);
       });
 
-      await adapter.sendReply('staff_001', 'Hello from cat!');
+      await adapter.sendReply('staff_001', 'Hello from agent!');
       assert.equal(calls.length, 1);
       assert.equal(calls[0].chatId, 'staff_001');
       assert.equal(calls[0].msgType, 'text');
-      assert.ok(calls[0].content.includes('Hello from cat!'));
+      assert.ok(calls[0].content.includes('Hello from agent!'));
     });
   });
 
@@ -285,7 +285,7 @@ describe('DingTalkAdapter', () => {
       });
 
       const envelope = {
-        header: '🐱 布偶猫',
+        header: '▶ Lead Architect',
         body: 'Hello world',
         origin: 'direct',
       };
@@ -310,7 +310,7 @@ describe('DingTalkAdapter', () => {
       });
 
       const envelope = {
-        header: '🐱 布偶猫',
+        header: '▶ Lead Architect',
         body: 'Hello world',
         origin: 'direct',
       };
@@ -338,7 +338,7 @@ describe('DingTalkAdapter', () => {
         text: { content: 'hi' },
       });
 
-      const envelope = { header: 'Cat', body: 'Reply', origin: 'direct' };
+      const envelope = { header: 'Agent', body: 'Reply', origin: 'direct' };
       await adapter.sendFormattedReply('staff_map', envelope);
 
       assert.equal(cardCalls.length, 1);
@@ -354,7 +354,7 @@ describe('DingTalkAdapter', () => {
       adapter._injectCreateCard(async () => {});
       adapter._injectStreamingCard(async () => {});
 
-      const envelope = { header: 'Cat', body: 'Reply after restart', origin: 'direct' };
+      const envelope = { header: 'Agent', body: 'Reply after restart', origin: 'direct' };
       await adapter.sendFormattedReply('staff_no_map', envelope);
 
       assert.equal(sendCalls.length, 1);
@@ -371,7 +371,7 @@ describe('DingTalkAdapter', () => {
       adapter._injectStreamingCard(async () => {});
 
       const envelope = {
-        header: '🐱 布偶猫',
+        header: '▶ Lead Architect',
         body: 'Callback message',
         origin: 'callback',
       };
@@ -678,10 +678,10 @@ describe('DingTalkAdapter', () => {
         sendCalls.push(params);
       });
 
-      await adapter.sendMedia('staff_001', { type: 'image', url: 'https://example.com/cat.jpg' });
+      await adapter.sendMedia('staff_001', { type: 'image', url: 'https://example.com/agent.jpg' });
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].msgType, 'image');
-      assert.ok(sendCalls[0].content.includes('https://example.com/cat.jpg'));
+      assert.ok(sendCalls[0].content.includes('https://example.com/agent.jpg'));
     });
 
     // AC-A1.5: Upload failure gracefully falls back to text
@@ -772,17 +772,17 @@ describe('DingTalkAdapter', () => {
 
   // ── sendRichMessage ──
   describe('sendRichMessage()', () => {
-    it('sends markdown with cat display name', async () => {
+    it('sends markdown with agent display name', async () => {
       const adapter = makeAdapter();
       const sendCalls = [];
       adapter._injectSendMessage(async (params) => {
         sendCalls.push(params);
       });
 
-      await adapter.sendRichMessage('staff_001', 'Some text', [], '布偶猫');
+      await adapter.sendRichMessage('staff_001', 'Some text', [], 'Lead Architect');
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].msgType, 'markdown');
-      assert.ok(sendCalls[0].content.includes('布偶猫'));
+      assert.ok(sendCalls[0].content.includes('Lead Architect'));
     });
   });
 
@@ -804,13 +804,13 @@ describe('DingTalkAdapter', () => {
         senderStaffId: 'staff_sender_1',
         senderNick: '张三',
         senderId: '$:LWCP_v1:$encrypted',
-        text: { content: '你好猫猫' },
+        text: { content: '你好智能体' },
         isInAtList: true,
         atUsers: [{ dingtalkId: 'bot123' }],
       });
       assert.ok(result, 'group message should be parsed, not null');
       assert.equal(result.chatType, 'group');
-      assert.equal(result.text, '你好猫猫');
+      assert.equal(result.text, '你好智能体');
       assert.equal(result.senderId, 'staff_sender_1');
       assert.equal(result.senderNick, '张三');
       assert.equal(result.chatId, 'oci_group_001', 'group chatId should be openConversationId');
@@ -1006,7 +1006,7 @@ describe('DingTalkAdapter', () => {
         text: { content: 'seed' },
       });
 
-      const outTrackId = await adapter.sendPlaceholder('oci_card_group', '🐱 猫猫思考中...');
+      const outTrackId = await adapter.sendPlaceholder('oci_card_group', '▶ 智能体思考中...');
       assert.ok(outTrackId, 'should return non-empty outTrackId');
       assert.equal(cardCalls.length, 1);
       // Verify the card call includes group-specific data
@@ -1090,7 +1090,7 @@ describe('DingTalkAdapter', () => {
 
       await adapter.sendMedia('oci_media_group', {
         type: 'image',
-        url: 'https://example.com/cat.jpg',
+        url: 'https://example.com/agent.jpg',
       });
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].chatId, 'oci_media_group');
@@ -1186,7 +1186,7 @@ describe('DingTalkAdapter', () => {
       // But we can register it explicitly for the card path
       adapter.registerGroupChatId('oci_cold_card_group');
 
-      const outTrackId = await adapter.sendPlaceholder('oci_cold_card_group', '🐱 思考中...');
+      const outTrackId = await adapter.sendPlaceholder('oci_cold_card_group', '▶ 思考中...');
       assert.ok(outTrackId);
       assert.equal(cardCalls.length, 1);
       assert.equal(cardCalls[0].cardData.chatType, 'group');
@@ -1206,7 +1206,7 @@ describe('DingTalkAdapter', () => {
       adapter.registerGroupChatId('oci_cold_media');
       await adapter.sendMedia('oci_cold_media', {
         type: 'image',
-        url: 'https://example.com/cat.jpg',
+        url: 'https://example.com/agent.jpg',
       });
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].chatType, 'group');
@@ -1226,7 +1226,7 @@ describe('DingTalkAdapter', () => {
         streamCalls.push(params);
       });
       // NO parseEvent, NO registerGroupChatId — pure metadata-driven
-      const envelope = { header: '🐱 猫猫', body: 'Cold start group reply', origin: 'direct' };
+      const envelope = { header: '▶ 智能体', body: 'Cold start group reply', origin: 'direct' };
       await adapter.sendFormattedReply('oci_cold_formatted', envelope, { chatType: 'group' });
 
       assert.equal(cardCalls.length, 1, 'AI Card should be created');
@@ -1244,7 +1244,7 @@ describe('DingTalkAdapter', () => {
         throw new Error('card API unavailable');
       });
 
-      const envelope = { header: '🐱 猫猫', body: 'Fallback test', origin: 'direct' };
+      const envelope = { header: '▶ 智能体', body: 'Fallback test', origin: 'direct' };
       await adapter.sendFormattedReply('oci_cold_fallback', envelope, { chatType: 'group' });
 
       assert.equal(sendCalls.length, 1, 'markdown fallback should fire');
@@ -1260,7 +1260,7 @@ describe('DingTalkAdapter', () => {
       });
       adapter._injectStreamingCard(async () => {});
 
-      const envelope = { header: '🐱 猫猫', body: 'DM reply', origin: 'direct' };
+      const envelope = { header: '▶ 智能体', body: 'DM reply', origin: 'direct' };
       await adapter.sendFormattedReply('staff_fmt_dm', envelope);
 
       assert.equal(cardCalls.length, 1);
@@ -1308,7 +1308,7 @@ describe('DingTalkAdapter', () => {
       adapter._injectStreamingCard(async () => {});
 
       // NO metadata.chatType — purely relying on hydrated groupConversationIds
-      const envelope = { header: '🐱 猫猫', body: 'Hydrated group reply', origin: 'direct' };
+      const envelope = { header: '▶ 智能体', body: 'Hydrated group reply', origin: 'direct' };
       await adapter.sendFormattedReply('oci_hydrated_group', envelope);
 
       assert.equal(cardCalls.length, 1, 'AI Card should be created');

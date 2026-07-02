@@ -159,20 +159,20 @@ export function SchedulePanel() {
   const hasAttention = tasks.some((t) => t.lastRun?.outcome === 'RUN_FAILED');
 
   if (loading) {
-    return <div className="flex-1 flex items-center justify-center text-sm text-cafe-muted">Loading schedule...</div>;
+    return <div className="flex-1 flex items-center justify-center text-sm text-studio-muted">Loading schedule...</div>;
   }
 
   return (
-    <div className="flex flex-col h-full bg-cafe-surface">
+    <div className="flex flex-col h-full bg-studio-surface">
       {/* Scope filter bar */}
-      <div className="flex items-center gap-2 px-4 py-2 border-b border-cafe-subtle">
+      <div className="flex items-center gap-2 px-4 py-2 border-b border-studio-subtle">
         <button
           type="button"
           onClick={() => setScope('all')}
           className={`px-2.5 py-1 rounded-full text-micro font-semibold transition-all ${
             scope === 'all'
-              ? 'bg-cafe-surface-elevated text-cafe border border-cafe-accent/40'
-              : 'text-cafe-muted hover:text-cafe'
+              ? 'bg-studio-surface-elevated text-studio border border-studio-accent/40'
+              : 'text-studio-muted hover:text-studio'
           }`}
         >
           All
@@ -182,13 +182,13 @@ export function SchedulePanel() {
           onClick={() => setScope('current-thread')}
           className={`px-2.5 py-1 rounded-full text-micro font-semibold transition-all ${
             scope === 'current-thread'
-              ? 'bg-cafe-surface-elevated text-cafe border border-cafe-accent/40'
-              : 'text-cafe-muted hover:text-cafe'
+              ? 'bg-studio-surface-elevated text-studio border border-studio-accent/40'
+              : 'text-studio-muted hover:text-studio'
           }`}
         >
           Current Thread
         </button>
-        <span className="ml-auto text-micro text-cafe-muted">
+        <span className="ml-auto text-micro text-studio-muted">
           {tasks.length} tasks · {activeCount} active{pausedCount > 0 ? ` · ${pausedCount} paused` : ''}
         </span>
       </div>
@@ -196,8 +196,8 @@ export function SchedulePanel() {
       {/* AC-D1: Global governance toggle */}
       {globalControl && (
         <div
-          className={`flex items-center gap-2 px-4 py-1.5 border-b border-cafe-subtle ${
-            globalControl.enabled ? 'bg-cafe-surface' : 'bg-conn-red-bg'
+          className={`flex items-center gap-2 px-4 py-1.5 border-b border-studio-subtle ${
+            globalControl.enabled ? 'bg-studio-surface' : 'bg-conn-red-bg'
           }`}
         >
           <button
@@ -209,7 +209,7 @@ export function SchedulePanel() {
             title={globalControl.enabled ? 'Scheduler active — click to pause' : 'Scheduler paused — click to resume'}
           >
             <span
-              className={`absolute top-0.5 w-3 h-3 rounded-full bg-cafe-surface shadow transition-transform ${
+              className={`absolute top-0.5 w-3 h-3 rounded-full bg-studio-surface shadow transition-transform ${
                 globalControl.enabled ? 'left-3.5' : 'left-0.5'
               }`}
             />
@@ -227,16 +227,16 @@ export function SchedulePanel() {
 
       {/* Current Thread context banner (V2 design) */}
       {scope === 'current-thread' && currentThreadId && (
-        <div className="flex items-center gap-1.5 px-4 py-1.5 bg-cafe-surface-elevated/60 border-b border-cafe-subtle">
-          <span className="text-micro text-cafe-muted">Showing tasks for:</span>
-          <span className="text-micro font-medium text-cafe">{currentThreadId.slice(0, 12)}</span>
+        <div className="flex items-center gap-1.5 px-4 py-1.5 bg-studio-surface-elevated/60 border-b border-studio-subtle">
+          <span className="text-micro text-studio-muted">Showing tasks for:</span>
+          <span className="text-micro font-medium text-studio">{currentThreadId.slice(0, 12)}</span>
         </div>
       )}
 
       {/* Task list */}
       <div className="flex-1 overflow-y-auto">
         {filteredTasks.length === 0 ? (
-          <div className="flex items-center justify-center h-32 text-sm text-cafe-muted">No scheduled tasks</div>
+          <div className="flex items-center justify-center h-32 text-sm text-studio-muted">No scheduled tasks</div>
         ) : (
           <div className="space-y-0.5">
             {filteredTasks.map((task) => {
@@ -253,7 +253,7 @@ export function SchedulePanel() {
               return (
                 <div key={task.id}>
                   <div
-                    className="px-4 py-3 hover:bg-cafe-surface-elevated/50 transition-colors cursor-pointer"
+                    className="px-4 py-3 hover:bg-studio-surface-elevated/50 transition-colors cursor-pointer"
                     onClick={() => handleToggleExpand(task.id)}
                     onKeyDown={(e) => e.key === 'Enter' && handleToggleExpand(task.id)}
                     role="button"
@@ -269,14 +269,14 @@ export function SchedulePanel() {
                       >
                         {CATEGORY_LABELS[category]}
                       </span>
-                      <span className="text-xs font-medium text-cafe truncate flex-1">{label}</span>
+                      <span className="text-xs font-medium text-studio truncate flex-1">{label}</span>
                       {task.source === 'dynamic' && (
                         <span className="px-1 py-0.5 rounded text-micro font-medium bg-conn-violet-bg text-conn-violet-text">
                           user
                         </span>
                       )}
-                      <span className="text-micro text-cafe-muted font-mono">{formatTrigger(task.trigger)}</span>
-                      <span className="text-micro text-cafe-muted">{isExpanded ? '\u25B4' : '\u25BE'}</span>
+                      <span className="text-micro text-studio-muted font-mono">{formatTrigger(task.trigger)}</span>
+                      <span className="text-micro text-studio-muted">{isExpanded ? '\u25B4' : '\u25BE'}</span>
                     </div>
                     <div className="flex items-center gap-2 mt-1 ml-[52px]">
                       {task.lastRun ? (
@@ -284,7 +284,7 @@ export function SchedulePanel() {
                           <span className={`text-xs font-medium ${outcomeColor(task.lastRun.outcome)}`}>
                             {outcomeIcon(task.lastRun.outcome)} {outcomeLabel(task.lastRun.outcome)}
                           </span>
-                          <span className="text-micro text-cafe-muted">{timeAgo(task.lastRun.started_at)}</span>
+                          <span className="text-micro text-studio-muted">{timeAgo(task.lastRun.started_at)}</span>
                           {task.lastRun.outcome === 'RUN_FAILED' && task.lastRun.error_summary && (
                             <span
                               className="text-micro text-conn-red-text truncate max-w-[160px]"
@@ -294,11 +294,11 @@ export function SchedulePanel() {
                             </span>
                           )}
                           {preview && task.lastRun.outcome !== 'RUN_FAILED' && (
-                            <span className="text-micro text-cafe-secondary truncate max-w-[140px]">{preview}</span>
+                            <span className="text-micro text-studio-secondary truncate max-w-[140px]">{preview}</span>
                           )}
                         </>
                       ) : (
-                        <span className="text-micro text-cafe-muted italic">never run</span>
+                        <span className="text-micro text-studio-muted italic">never run</span>
                       )}
                       {task.runStats.delivered > 0 && (
                         <span className="ml-auto text-micro text-conn-emerald-text">
@@ -321,7 +321,7 @@ export function SchedulePanel() {
                             e.stopPropagation();
                             handleToggleTask(task);
                           }}
-                          className="text-micro text-cafe hover:text-cafe-accent transition-colors"
+                          className="text-micro text-studio hover:text-studio-accent transition-colors"
                         >
                           {(task.effectiveEnabled ?? task.enabled) ? '\u23F8 Pause' : '\u25B6 Resume'}
                         </button>
@@ -332,23 +332,23 @@ export function SchedulePanel() {
                               e.stopPropagation();
                               handleDeleteDynamic(task.dynamicTaskId!);
                             }}
-                            className="text-micro text-cafe-muted hover:text-conn-red-text transition-colors"
+                            className="text-micro text-studio-muted hover:text-conn-red-text transition-colors"
                           >
                             Delete
                           </button>
                         )}
                       </div>
                       {/* Run history */}
-                      <div className="text-micro text-cafe-muted font-medium">Recent runs:</div>
+                      <div className="text-micro text-studio-muted font-medium">Recent runs:</div>
                       {runHistory.length === 0 ? (
-                        <div className="text-micro text-cafe-muted italic">No run history</div>
+                        <div className="text-micro text-studio-muted italic">No run history</div>
                       ) : (
                         <div className="space-y-1">
                           {runHistory.map((r, i) => (
                             <div key={i} className="flex items-center gap-2 text-micro">
                               <span className={outcomeColor(r.outcome)}>{outcomeIcon(r.outcome)}</span>
-                              <span className="text-cafe-muted">{timeAgo(r.started_at)}</span>
-                              <span className="text-cafe-muted">{r.duration_ms}ms</span>
+                              <span className="text-studio-muted">{timeAgo(r.started_at)}</span>
+                              <span className="text-studio-muted">{r.duration_ms}ms</span>
                               {r.error_summary && (
                                 <span className="text-conn-red-text truncate max-w-[200px]">{r.error_summary}</span>
                               )}
@@ -366,7 +366,7 @@ export function SchedulePanel() {
       </div>
 
       {/* Footer: health summary (AC-F1) */}
-      <div className="px-4 py-1.5 border-t border-cafe-subtle text-micro text-cafe-muted flex items-center">
+      <div className="px-4 py-1.5 border-t border-studio-subtle text-micro text-studio-muted flex items-center">
         <span>
           {tasks.length} tasks · {activeCount} active{pausedCount > 0 ? ` · ${pausedCount} paused` : ''}
         </span>
@@ -376,10 +376,10 @@ export function SchedulePanel() {
       </div>
 
       {/* Conversational CTA (AC-G5: replaces NL input — W1 vision) */}
-      <div className="px-4 py-2.5 bg-cafe-surface-elevated border-t border-cafe-subtle">
-        <p className="text-xs text-cafe-muted text-center">
-          Want to add a scheduled task? Tell any cat in the chat — e.g.
-          <span className="text-cafe font-medium"> &quot;every morning at 9, check Anthropic news&quot;</span>
+      <div className="px-4 py-2.5 bg-studio-surface-elevated border-t border-studio-subtle">
+        <p className="text-xs text-studio-muted text-center">
+          Want to add a scheduled task? Tell any development role in the chat, e.g.
+          <span className="text-studio font-medium"> &quot;every morning at 9, check Anthropic news&quot;</span>
         </p>
       </div>
     </div>

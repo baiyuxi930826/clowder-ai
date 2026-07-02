@@ -13,38 +13,38 @@ import { join } from 'node:path';
 let sharedTestGlobalConfigRoot = null;
 
 function ensureTestGlobalConfigRoot() {
-  if (!process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT) {
+  if (!process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT) {
     if (!sharedTestGlobalConfigRoot) {
-      sharedTestGlobalConfigRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-agent-registry-'));
+      sharedTestGlobalConfigRoot = mkdtempSync(join(tmpdir(), 'agent-studio-agent-registry-'));
       process.on('exit', () => {
         if (sharedTestGlobalConfigRoot) {
           rmSync(sharedTestGlobalConfigRoot, { recursive: true, force: true });
         }
       });
     }
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = sharedTestGlobalConfigRoot;
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = sharedTestGlobalConfigRoot;
   }
 }
 
 /**
- * Ensure catRegistry has all runtime cats registered.
+ * Ensure agentRegistry has all runtime agents registered.
  * Safe to call multiple times (skips if already registered).
  *
- * When the --import setup-cat-registry.js hook has already populated the
- * registry, this is a no-op.  Otherwise falls back to loadCatConfig() using
+ * When the --import setup-agent-registry.js hook has already populated the
+ * registry, this is a no-op.  Otherwise falls back to loadAgentConfig() using
  * the explicit CAT_TEMPLATE_PATH set by the hook (resolves via dirname to
  * avoid stale catalog overlays).
  */
-export async function ensureCatRegistryPopulated() {
-  const { catRegistry } = await import('@cat-cafe/shared');
-  // setup-cat-registry.js (--import hook) already registered all cats
-  if (catRegistry.has('opus')) return;
-  const { loadCatConfig, toAllCatConfigs } = await import('../../dist/config/cat-config-loader.js');
+export async function ensureAgentRegistryPopulated() {
+  const { agentRegistry } = await import('@agent-studio/shared');
+  // setup-agent-registry.js (--import hook) already registered all agents
+  if (agentRegistry.has('opus')) return;
+  const { loadAgentConfig, toAllAgentConfigs } = await import('../../dist/config/agent-config-loader.js');
   const templatePath = process.env.CAT_TEMPLATE_PATH;
-  const allConfigs = toAllCatConfigs(loadCatConfig(templatePath));
+  const allConfigs = toAllAgentConfigs(loadAgentConfig(templatePath));
   for (const [id, config] of Object.entries(allConfigs)) {
-    if (!catRegistry.has(id)) {
-      catRegistry.register(id, config);
+    if (!agentRegistry.has(id)) {
+      agentRegistry.register(id, config);
     }
   }
 }
@@ -54,7 +54,7 @@ export async function ensureCatRegistryPopulated() {
  * Drop-in replacement for the old AgentRouter constructor pattern.
  */
 export async function createTestAgentRegistry(services) {
-  const { AgentRegistry } = await import('../../dist/domains/cats/services/agents/registry/AgentRegistry.js');
+  const { AgentRegistry } = await import('../../dist/domains/agents/services/agents/registry/AgentRegistry.js');
   const registry = new AgentRegistry();
   if (services.claudeService) registry.register('opus', services.claudeService);
   if (services.codexService) registry.register('codex', services.codexService);
@@ -74,7 +74,7 @@ export async function migrateRouterOpts(oldOpts) {
   ensureTestGlobalConfigRoot();
   const { resetMigrationState } = await import('../../dist/config/catalog-accounts.js');
   resetMigrationState();
-  await ensureCatRegistryPopulated();
+  await ensureAgentRegistryPopulated();
   const { claudeService, codexService, geminiService, ...rest } = oldOpts;
   const agentRegistry = await createTestAgentRegistry({ claudeService, codexService, geminiService });
   return { agentRegistry, ...rest };

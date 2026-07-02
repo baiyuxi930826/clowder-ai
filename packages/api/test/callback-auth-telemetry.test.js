@@ -42,7 +42,7 @@ describe('callback-auth-telemetry (F174-D1)', () => {
   test('AC-D2: all 5 reasons increment correctly', () => {
     const reasons = ['expired', 'invalid_token', 'unknown_invocation', 'missing_creds', 'stale_invocation'];
     for (const reason of reasons) {
-      recordCallbackAuthFailure({ reason, tool: 'refresh-token', catId: 'opus' });
+      recordCallbackAuthFailure({ reason, tool: 'refresh-token', agentId: 'opus' });
     }
     const snap = getCallbackAuthFailureSnapshot();
     for (const reason of reasons) {
@@ -52,31 +52,31 @@ describe('callback-auth-telemetry (F174-D1)', () => {
   });
 
   test('toolCounts tracks per-tool failures', () => {
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', catId: 'codex' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', agentId: 'codex' });
     const snap = getCallbackAuthFailureSnapshot();
     assert.equal(snap.toolCounts['refresh-token'], 2);
     assert.equal(snap.toolCounts['post-message'], 1);
     assert.equal(snap.totalFailures, 3);
   });
 
-  test('recentSamples includes timestamp, reason, tool, catId (last N)', () => {
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', catId: 'codex' });
+  test('recentSamples includes timestamp, reason, tool, agentId (last N)', () => {
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', agentId: 'codex' });
     const snap = getCallbackAuthFailureSnapshot();
     assert.ok(Array.isArray(snap.recentSamples));
     assert.equal(snap.recentSamples.length, 2);
     const last = snap.recentSamples[snap.recentSamples.length - 1];
     assert.equal(last.reason, 'invalid_token');
     assert.equal(last.tool, 'post-message');
-    assert.equal(last.catId, 'codex');
+    assert.equal(last.agentId, 'codex');
     assert.ok(typeof last.at === 'number' && last.at > 0);
   });
 
   test('recentSamples capped to prevent unbounded growth', () => {
     for (let i = 0; i < 200; i++) {
-      recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
+      recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
     }
     const snap = getCallbackAuthFailureSnapshot();
     assert.ok(snap.recentSamples.length <= 100, `recentSamples must cap at 100, got ${snap.recentSamples.length}`);
@@ -84,10 +84,10 @@ describe('callback-auth-telemetry (F174-D1)', () => {
     assert.equal(snap.reasonCounts.expired, 200, 'reasonCounts not capped');
   });
 
-  test('handles missing catId gracefully (panel/anonymous failures)', () => {
+  test('handles missing agentId gracefully (panel/anonymous failures)', () => {
     recordCallbackAuthFailure({ reason: 'missing_creds', tool: 'refresh-token' });
     const snap = getCallbackAuthFailureSnapshot();
     assert.equal(snap.reasonCounts.missing_creds, 1);
-    assert.equal(snap.recentSamples[0].catId, undefined);
+    assert.equal(snap.recentSamples[0].agentId, undefined);
   });
 });

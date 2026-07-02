@@ -13,9 +13,9 @@ created: 2026-03-14
 
 ## Why
 
-operator 2026-03-14 实测发现：queue 模式发送消息后立即取消，该消息仍出现在聊天流、进入猫猫 prompt context。社区 issue #20 也报告了同样问题。
+operator 2026-03-14 实测发现：queue 模式发送消息后立即取消，该消息仍出现在聊天流、进入智能体 prompt context。社区 issue #20 也报告了同样问题。
 
-根因：当前架构下 queue send 在 enqueue 阶段就持久化 user message 并做乐观插入，但没有 delivery status 概念。History API 和 ContextAssembler 不区分 queued/delivered/canceled，导致未送达甚至已取消的消息污染聊天历史和猫猫上下文。
+根因：当前架构下 queue send 在 enqueue 阶段就持久化 user message 并做乐观插入，但没有 delivery status 概念。History API 和 ContextAssembler 不区分 queued/delivered/canceled，导致未送达甚至已取消的消息污染聊天历史和智能体上下文。
 
 **核心 invariant**：`undelivered user messages MUST NOT appear in timeline, history API, or prompt context.`
 
@@ -26,22 +26,22 @@ operator experience：
 ## 已确认的 Bug 现象（operator实测 2026-03-14）
 
 ### Bug 1: 队列消息提前显示气泡
-- **复现**：猫猫正在回复中 → 用户发消息（自动进队列）→ 消息还在"排队中"面板 → 聊天流里气泡已经出现
+- **复现**：智能体正在回复中 → 用户发消息（自动进队列）→ 消息还在"排队中"面板 → 聊天流里气泡已经出现
 - **期望**：队列面板显示即可，聊天气泡等到消息真正"送达"（dequeue 执行）时才插入
 - **截图**：同一条消息同时出现在聊天气泡和排队面板（`1773488348921-03899885.png`）
 
-### Bug 2: 取消后消息仍在气泡 + 仍进入猫猫上下文
-- **复现**：用户在队列面板按 X 取消消息 → 气泡仍然留在聊天流 → 猫猫下次回复时 prompt context 里有这条已取消的消息
-- **期望**：取消后气泡消失，猫猫永远不应该"看到"这条消息
-- **实测证据**：operator发送 `嘿嘿大猫猫喵` → 取消 → 猫猫对话上下文中仍出现该消息
+### Bug 2: 取消后消息仍在气泡 + 仍进入智能体上下文
+- **复现**：用户在队列面板按 X 取消消息 → 气泡仍然留在聊天流 → 智能体下次回复时 prompt context 里有这条已取消的消息
+- **期望**：取消后气泡消失，智能体永远不应该"看到"这条消息
+- **实测证据**：operator发送 `嘿嘿大智能体喵` → 取消 → 智能体对话上下文中仍出现该消息
 
 ### Bug 3a: queued 用户 @mention 提前进入 pending-mentions（F117 scope）
 - **复现**：用户发带 @gpt52 的消息 → 消息进入队列（排队中）→ `pending-mentions` 已包含该条目
 - **期望**：queued/canceled 的用户 @mention 不应出现在 `pending-mentions`；delivered 后才进入
 - **根因**：mention inbox 读取时只看 `msg.mentions`，不看 `deliveryStatus`
 
-### Bug 3b: `cat_cafe_post_message` 的 @mention 路由异常（F117 out of scope）
-- **复现**：猫猫用 `cat_cafe_post_message` 发带 `@gpt52` 的消息 → Maine Coon session 未收到
+### Bug 3b: `agent_studio_post_message` 的 @mention 路由异常（F117 out of scope）
+- **复现**：智能体用 `agent_studio_post_message` 发带 `@gpt52` 的消息 → Maine Coon session 未收到
 - **截图**：`1773488607773-f4b34f0a.png`
 - **不属于 F117**：`post_message` 走 callback 路由（`callbacks.ts` → `messageStore.append` + `enqueueA2ATargets`），不经过前端 queue send，不依赖 delivery lifecycle
 - **处置**：单开 callback @mention 路由 bug，F117 仅标记 `related`
@@ -97,7 +97,7 @@ operator experience：
 ## Scope Boundary
 
 - **In scope**: undelivered user message 对 `timeline / history API / prompt context / pending-mentions` 的一切泄漏
-- **Out of scope but related**: `cat_cafe_post_message` callback 路由的 @mention 解析/路由异常（走 `callbacks.ts`，不经过 queue/delivery lifecycle）
+- **Out of scope but related**: `agent_studio_post_message` callback 路由的 @mention 解析/路由异常（走 `callbacks.ts`，不经过 queue/delivery lifecycle）
 
 ## Dependencies
 

@@ -1,6 +1,6 @@
 'use client';
 
-import type { Slice, SliceStatus, SliceType } from '@cat-cafe/shared';
+import type { Slice, SliceStatus, SliceType } from '@agent-studio/shared';
 import { useCallback, useState } from 'react';
 import typographyTokens from '@/styles/typography-tokens.json';
 import { apiFetch } from '@/utils/api-client';
@@ -12,7 +12,7 @@ const TYPE_COLORS: Record<SliceType, string> = {
 };
 
 const STATUS_STYLES: Record<SliceStatus, { bg: string; text: string }> = {
-  planned: { bg: 'bg-[var(--console-card-bg)]', text: 'text-cafe-secondary' },
+  planned: { bg: 'bg-[var(--console-card-bg)]', text: 'text-studio-secondary' },
   in_progress: { bg: 'bg-[var(--semantic-warning-surface)]', text: 'text-conn-amber-text' },
   delivered: { bg: 'bg-conn-green-bg', text: 'text-conn-emerald-text' },
   validated: { bg: 'bg-[var(--semantic-info-surface)]', text: 'text-conn-blue-text' },
@@ -102,11 +102,11 @@ export function SliceLadder({ projectId, slices, onUpdate }: SliceLadderProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-semibold text-cafe">切片計劃</div>
+        <div className="text-sm font-semibold text-studio">切片計劃</div>
         <button
           type="button"
           onClick={() => setShowForm(!showForm)}
-          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)]"
+          className="rounded-lg bg-[var(--mc-accent)] px-3 py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)]"
         >
           {showForm ? '取消' : 'Add Slice'}
         </button>
@@ -114,7 +114,7 @@ export function SliceLadder({ projectId, slices, onUpdate }: SliceLadderProps) {
 
       {/* Slice list */}
       {sorted.length === 0 && !showForm ? (
-        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-cafe-secondary">
+        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-studio-secondary">
           暂无切片
         </div>
       ) : (
@@ -134,7 +134,7 @@ export function SliceLadder({ projectId, slices, onUpdate }: SliceLadderProps) {
                       type="button"
                       disabled={idx === 0}
                       onClick={() => void handleReorder(slice.id, sorted[idx - 1].id)}
-                      className="text-micro text-cafe-secondary disabled:opacity-20"
+                      className="text-micro text-studio-secondary disabled:opacity-20"
                     >
                       ▲
                     </button>
@@ -142,19 +142,19 @@ export function SliceLadder({ projectId, slices, onUpdate }: SliceLadderProps) {
                       type="button"
                       disabled={idx === sorted.length - 1}
                       onClick={() => void handleReorder(slice.id, sorted[idx + 1].id)}
-                      className="text-micro text-cafe-secondary disabled:opacity-20"
+                      className="text-micro text-studio-secondary disabled:opacity-20"
                     >
                       ▼
                     </button>
                   </div>
                   <button type="button" onClick={() => toggle(slice.id)} className="flex flex-1 items-center gap-2">
                     <span
-                      className="rounded-full px-2 py-0.5 text-micro font-medium text-[var(--cafe-surface)]"
+                      className="rounded-full px-2 py-0.5 text-micro font-medium text-[var(--studio-surface)]"
                       style={{ backgroundColor: TYPE_COLORS[slice.sliceType] }}
                     >
                       {slice.sliceType}
                     </span>
-                    <span className="font-medium text-cafe">{slice.name}</span>
+                    <span className="font-medium text-studio">{slice.name}</span>
                   </button>
                   <span className={`rounded-full px-2 py-0.5 text-micro font-medium ${sStyle.bg} ${sStyle.text}`}>
                     {slice.status.replace('_', ' ')}
@@ -163,14 +163,14 @@ export function SliceLadder({ projectId, slices, onUpdate }: SliceLadderProps) {
                     <button
                       type="button"
                       onClick={() => void handleStatusChange(slice.id, nextStatus)}
-                      className="rounded bg-[var(--console-hover-bg)] px-2 py-0.5 text-micro font-medium text-cafe-secondary hover:bg-[var(--console-border-soft)]"
+                      className="rounded bg-[var(--console-hover-bg)] px-2 py-0.5 text-micro font-medium text-studio-secondary hover:bg-[var(--console-border-soft)]"
                     >
                       → {nextStatus.replace('_', ' ')}
                     </button>
                   )}
                 </div>
                 {isExpanded && (
-                  <div className="mt-2 space-y-1 console-divider-t pt-2 text-cafe-secondary">
+                  <div className="mt-2 space-y-1 console-divider-t pt-2 text-studio-secondary">
                     {slice.description && (
                       <div>
                         <strong>Description:</strong> {slice.description}

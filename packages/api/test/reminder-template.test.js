@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
-import { SCHEDULER_TRIGGER_PREFIX } from '@cat-cafe/shared';
+import { SCHEDULER_TRIGGER_PREFIX } from '@agent-studio/shared';
 import { reminderTemplate } from '../dist/infrastructure/scheduler/templates/reminder.js';
 
 describe('reminderTemplate', () => {
@@ -35,7 +35,7 @@ describe('reminderTemplate', () => {
       deliveryThreadId: 'th-abc',
     });
     await spec.run.execute('喝水提醒', 'thread-th-abc', {
-      assignedCatId: 'opus',
+      assignedAgentId: 'opus',
       deliver: deliverMock,
       invokeTrigger: triggerMock,
     });
@@ -43,11 +43,11 @@ describe('reminderTemplate', () => {
     const arg = deliverMock.mock.calls[0].arguments[0];
     assert.equal(arg.content, `${SCHEDULER_TRIGGER_PREFIX} 喝水提醒`);
     assert.equal(arg.threadId, 'th-abc');
-    assert.equal(arg.catId, undefined);
+    assert.equal(arg.agentId, undefined);
     assert.equal(arg.extra.scheduler.hiddenTrigger, true);
   });
 
-  it('deliver payload stays cat-agnostic when assignedCatId is null', async () => {
+  it('deliver payload stays agent-agnostic when assignedAgentId is null', async () => {
     const deliverMock = mock.fn(async () => 'msg-2');
     const spec = reminderTemplate.createSpec('rem-4', {
       trigger: { type: 'cron', expression: '0 9 * * *' },
@@ -55,10 +55,10 @@ describe('reminderTemplate', () => {
       deliveryThreadId: 'th-xyz',
     });
     await spec.run.execute('test', 'thread-th-xyz', {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
     });
-    assert.equal(deliverMock.mock.calls[0].arguments[0].catId, undefined);
+    assert.equal(deliverMock.mock.calls[0].arguments[0].agentId, undefined);
   });
 
   it('keeps trigger visible when invokeTrigger is unavailable', async () => {
@@ -69,7 +69,7 @@ describe('reminderTemplate', () => {
       deliveryThreadId: 'th-visible',
     });
     await spec.run.execute('看得见的提醒', 'thread-th-visible', {
-      assignedCatId: 'opus',
+      assignedAgentId: 'opus',
       deliver: deliverMock,
     });
     assert.equal(deliverMock.mock.calls[0].arguments[0].extra, undefined);
@@ -82,21 +82,21 @@ describe('reminderTemplate', () => {
       deliveryThreadId: 'th-xyz',
     });
     await assert.rejects(
-      () => spec.run.execute('test', 'thread-th-xyz', { assignedCatId: null }),
+      () => spec.run.execute('test', 'thread-th-xyz', { assignedAgentId: null }),
       /deliver not available/,
     );
   });
 
-  it('execute uses targetCatId param over assignedCatId fallback', async () => {
+  it('execute uses targetAgentId param over assignedAgentId fallback', async () => {
     const deliverMock = mock.fn(async () => 'msg-target');
     const triggerMock = { trigger: mock.fn() };
     const spec = reminderTemplate.createSpec('rem-target', {
       trigger: { type: 'interval', ms: 180_000 },
-      params: { message: '巡查新闻', targetCatId: 'gpt52' },
+      params: { message: '巡查新闻', targetAgentId: 'gpt52' },
       deliveryThreadId: 'th-target',
     });
     await spec.run.execute('巡查新闻', 'thread-th-target', {
-      assignedCatId: null,
+      assignedAgentId: null,
       deliver: deliverMock,
       invokeTrigger: triggerMock,
     });
@@ -105,7 +105,7 @@ describe('reminderTemplate', () => {
     assert.equal(triggerMock.trigger.mock.calls[0].arguments[1], 'gpt52');
   });
 
-  it('execute falls back to assignedCatId when no targetCatId', async () => {
+  it('execute falls back to assignedAgentId when no targetAgentId', async () => {
     const deliverMock = mock.fn(async () => 'msg-assigned');
     const triggerMock = { trigger: mock.fn() };
     const spec = reminderTemplate.createSpec('rem-assigned', {
@@ -114,7 +114,7 @@ describe('reminderTemplate', () => {
       deliveryThreadId: 'th-assigned',
     });
     await spec.run.execute('巡查新闻', 'thread-th-assigned', {
-      assignedCatId: 'sonnet',
+      assignedAgentId: 'sonnet',
       deliver: deliverMock,
       invokeTrigger: triggerMock,
     });
@@ -132,7 +132,7 @@ describe('reminderTemplate', () => {
     assert.equal(result.run, true);
     assert.equal(result.workItems[0].signal, '定时提醒');
     await spec.run.execute('定时提醒', 'thread-th-abc', {
-      assignedCatId: 'opus',
+      assignedAgentId: 'opus',
       deliver: deliverMock,
     });
     assert.equal(deliverMock.mock.calls[0].arguments[0].content, `${SCHEDULER_TRIGGER_PREFIX} 定时提醒`);

@@ -19,12 +19,12 @@ export function SkillIssueDetailDialog({ issues, syncing = false, onSync, onClos
   return (
     <ModalOverlay onClose={onClose}>
       <div className="flex shrink-0 items-center justify-between">
-        <h3 className="text-sm font-bold text-cafe">Skill 异常详情</h3>
+        <h3 className="text-sm font-bold text-studio">Skill 异常详情</h3>
         <button
           type="button"
           aria-label="关闭"
           onClick={onClose}
-          className="flex h-6 w-6 items-center justify-center rounded text-cafe-muted hover:text-cafe"
+          className="flex h-6 w-6 items-center justify-center rounded text-studio-muted hover:text-studio"
         >
           ×
         </button>
@@ -34,7 +34,7 @@ export function SkillIssueDetailDialog({ issues, syncing = false, onSync, onClos
         {issues.length > 0 ? (
           <SkillIssueList issues={issues} />
         ) : (
-          <p className="text-cafe-muted">暂无 Skill 异常详情。</p>
+          <p className="text-studio-muted">暂无 Skill 异常详情。</p>
         )}
       </section>
 
@@ -44,7 +44,7 @@ export function SkillIssueDetailDialog({ issues, syncing = false, onSync, onClos
             type="button"
             onClick={onSync}
             disabled={syncing}
-            className="rounded-lg bg-cafe-accent px-3 py-1 text-xs font-semibold text-[var(--cafe-accent-foreground)] hover:bg-cafe-accent-hover disabled:opacity-40"
+            className="rounded-lg bg-studio-accent px-3 py-1 text-xs font-semibold text-[var(--studio-accent-foreground)] hover:bg-studio-accent-hover disabled:opacity-40"
           >
             {syncing ? '同步中…' : '立即同步'}
           </button>

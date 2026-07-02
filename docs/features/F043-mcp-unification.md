@@ -26,7 +26,7 @@ created: 2026-02-27
 ### 现状问题
 
 1. **1 个 MCP server 挂 27 个 tools 平铺**：所有 tool schema 注入系统提示，prompt 臃肿，猫选工具认知负担大
-2. **协作工具缺口**：猫不能按 catId 过滤消息、不知道有哪些 thread、不能跨 thread 通知、没有 feat→thread 索引
+2. **协作工具缺口**：猫不能按 agentId 过滤消息、不知道有哪些 thread、不能跨 thread 通知、没有 feat→thread 索引
 3. **file tools 冗余**：宿主 CLI 自带文件操作，MCP 再包一层无意义
 
 ### 猫的实际痛点（Ragdoll 4.5 + 4.6 共同反馈）
@@ -42,36 +42,36 @@ created: 2026-02-27
 
 ```
 现状:
-  cat-cafe-mcp (1 server, 27 tools 平铺)
+  agent-studio-mcp (1 server, 27 tools 平铺)
 
 目标:
-  ① cat-cafe-collab  (协作核心, ~14 tools)  ← 三猫必装
-  ② cat-cafe-memory   (记忆与回溯, ~9 tools) ← 按需
-  ③ cat-cafe-signals  (信号猎手, 5 tools)    ← 按需
+  ① agent-studio-collab  (协作核心, ~14 tools)  ← 三猫必装
+  ② agent-studio-memory   (记忆与回溯, ~9 tools) ← 按需
+  ③ agent-studio-signals  (信号猎手, 5 tools)    ← 按需
 ```
 
-#### ① cat-cafe-collab（协作核心）
+#### ① agent-studio-collab（协作核心）
 
 现有：post_message, get_thread_context, get_pending_mentions, ack_mentions, update_task, create_rich_block, get_rich_block_rules, request_permission, check_permission
 
 新增：
-- `search_messages` — catId/keyword 过滤 **[P0]**
+- `search_messages` — agentId/keyword 过滤 **[P0]**
 - `list_threads` — thread 发现 **[P1]**
 - `cross_post_message` — 跨 thread 发消息 **[P2 ✅]**
 - `list_tasks` — 全局任务视图 **[P2 ✅]**
 
-#### ② cat-cafe-memory（记忆与回溯）
+#### ② agent-studio-memory（记忆与回溯）
 
 现有：search_evidence, reflect, retain_memory, list_session_chain, read_session_events, read_session_digest, read_invocation_detail, session_search
 
 新增：
 - `feat_index` — feat→thread 映射 **[P1]**
 
-#### ③ cat-cafe-signals（信号猎手）
+#### ③ agent-studio-signals（信号猎手）
 
 现有：signal_list_inbox, signal_get_article, signal_search, signal_mark_read, signal_summarize
 
-**注意**：Signals 是猫猫日报功能（F21++），三猫共用，不是某只猫专属。
+**注意**：Signals 是智能体日报功能（F21++），三猫共用，不是某只猫专属。
 
 #### file tools
 
@@ -85,14 +85,14 @@ created: 2026-02-27
 
 ```typescript
 // 新增参数
-catId?: CatId | 'user'   // 按猫过滤（'user' = operator消息）
+agentId?: AgentId | 'user'   // 按猫过滤（'user' = operator消息）
 keyword?: string          // 内容包含关键词
 ```
 
 **场景**：
-- "看 Sonnet 在这个 thread 说了什么" → `catId=sonnet`
+- "看 Sonnet 在这个 thread 说了什么" → `agentId=sonnet`
 - "搜之前关于 Redis 的讨论" → `keyword=Redis`
-- "看operator的原始需求" → `catId=user`
+- "看operator的原始需求" → `agentId=user`
 
 **实现**：在现有分页循环里加 `canViewMessage` 之后的额外过滤条件。
 
@@ -109,7 +109,7 @@ interface ThreadSummary {
   title?: string;
   lastActiveAt: number;
   messageCount: number | null;  // Phase A: null（后续 countByThread 增强）
-  participants: CatId[];  // 参与过的猫
+  participants: AgentId[];  // 参与过的猫
 }
 ```
 
@@ -137,7 +137,7 @@ interface FeatEntry {
 
 #### P2: cross_post_message
 
-独立的 `cat_cafe_cross_post_message` 工具，必须指定目标 `threadId`：
+独立的 `agent_studio_cross_post_message` 工具，必须指定目标 `threadId`：
 
 ```typescript
 threadId: string   // 必填，目标 thread ID
@@ -152,7 +152,7 @@ content: string    // 消息内容
 ```typescript
 interface ListTasksInput {
   threadId?: string;     // 过滤特定 thread
-  catId?: CatId;         // 过滤特定猫
+  agentId?: AgentId;         // 过滤特定猫
   status?: TaskStatus;   // 过滤状态
 }
 ```
@@ -175,7 +175,7 @@ interface ListTasksInput {
 
 | 指标 | 拆分前（全量注入） | 拆分后（按需加载） | 变化 |
 |------|-------------------|-------------------|------|
-| 每次默认暴露的工具数（协作主链路） | 30（legacy `cat-cafe-mcp` 全量） | 15（仅 `cat-cafe-collab`） | **-50%** |
+| 每次默认暴露的工具数（协作主链路） | 30（legacy `agent-studio-mcp` 全量） | 15（仅 `agent-studio-collab`） | **-50%** |
 | 可选工具面（memory + signals） | 0（不可拆分，始终全量） | 15（`10 + 5`，按需启用） | 按需化（从“总是注入”变为“可关闭”） |
 | file tools 暴露数 | 3（`read_file/write_file/list_files`） | 0 | **-100%** |
 
@@ -233,7 +233,7 @@ Layer 0: Knowledge Engineering Research (Done)
 
 2026-02-27 operator + Ragdoll (Opus 4.6) + Ragdoll (Opus 4.5)，F037 Agent Swarm 后续讨论。
 
-核心问题由operator提出："agent 之间的协作，在 thread 之内和跨 thread 会用到什么功能？现在的搜 codebase 够吗？猫猫咖啡如何进化给你们更多可能性？"
+核心问题由operator提出："agent 之间的协作，在 thread 之内和跨 thread 会用到什么功能？现在的搜 codebase 够吗？Agent Studio如何进化给你们更多可能性？"
 
 ## Risk
 | 风险 | 缓解 |
@@ -241,7 +241,7 @@ Layer 0: Knowledge Engineering Research (Done)
 | 历史文档口径与当前实现可能漂移 | 在 F094 批次里持续复跑审计脚本并按批次回填 |
 ## 愿景守护签收表
 
-| 猫猫 | 读了哪些文档 | 三问结论 | 签收 |
+| 智能体 | 读了哪些文档 | 三问结论 | 签收 |
 |------|-------------|---------|------|
 | Ragdoll (Opus 4.6) | F043 spec, VISION.md, tool-registration.test.js, callback-tools.test.js | ① operator不想当人肉路由器 ② 7/7 AC 通过，愿景对齐 4/5 ③ 猫能自主搜消息/发现 thread/跨 thread 通知/查 feat 映射 | ✅ |
 | Maine Coon (GPT-5.2) | F043 spec, VISION.md, tool-registration.test.js (50/50), capability-orchestrator.test.js (51/51) | ① operator不想当路由器+猫要自主找上下文 ② 交付物直接贡献愿景 #1/#2/#3/#5 ③ 查证据/找入口/发接力棒/管任务四条链路可用 | ✅ |

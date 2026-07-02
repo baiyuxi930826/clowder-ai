@@ -11,7 +11,7 @@
  * TTL=0 (铁律 5, LL-048).
  */
 
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { ConciergeKeys } from './concierge-keys.js';
 
 // ---------------------------------------------------------------------------

@@ -1,9 +1,9 @@
 /**
  * F174 Phase D2a — backend extensions for the dashboard card (D2b frontend
  * will consume these). Adds:
- *   - `byCat` counter (per-cat failure totals, mirrors `toolCounts`)
+ *   - `byAgent` counter (per-agent failure totals, mirrors `toolCounts`)
  *   - 24h rolling window via per-hour ring buffer (24 buckets)
- *   - `recent24h` snapshot section: {totalFailures, byReason, byTool, byCat}
+ *   - `recent24h` snapshot section: {totalFailures, byReason, byTool, byAgent}
  */
 
 import assert from 'node:assert/strict';
@@ -26,22 +26,22 @@ describe('callback-auth-telemetry D2a (F174-D2a)', () => {
     if (typeof __setNowForTest === 'function') __setNowForTest(null);
   });
 
-  test('AC-D2a byCat: catId-bearing failures aggregate per cat', () => {
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', catId: 'codex' });
+  test('AC-D2a byAgent: agentId-bearing failures aggregate per agent', () => {
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', agentId: 'codex' });
     const snap = getCallbackAuthFailureSnapshot();
-    assert.equal(snap.byCat.opus, 2);
-    assert.equal(snap.byCat.codex, 1);
+    assert.equal(snap.byAgent.opus, 2);
+    assert.equal(snap.byAgent.codex, 1);
   });
 
-  test('AC-D2a byCat: anonymous (no catId) failures do NOT pollute byCat', () => {
+  test('AC-D2a byAgent: anonymous (no agentId) failures do NOT pollute byAgent', () => {
     recordCallbackAuthFailure({ reason: 'missing_creds', tool: 'refresh-token' });
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'post-message', catId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'post-message', agentId: 'opus' });
     const snap = getCallbackAuthFailureSnapshot();
-    assert.equal(snap.byCat.opus, 1);
-    assert.equal(snap.byCat.undefined, undefined, 'anonymous must not become a "undefined" key');
-    assert.equal(Object.keys(snap.byCat).length, 1);
+    assert.equal(snap.byAgent.opus, 1);
+    assert.equal(snap.byAgent.undefined, undefined, 'anonymous must not become a "undefined" key');
+    assert.equal(Object.keys(snap.byAgent).length, 1);
   });
 
   test('AC-D2a recent24h shape: empty initially', () => {
@@ -60,7 +60,7 @@ describe('callback-auth-telemetry D2a (F174-D2a)', () => {
       agent_key_scope_mismatch: 0,
     });
     assert.deepEqual(snap.recent24h.byTool, {});
-    assert.deepEqual(snap.recent24h.byCat, {});
+    assert.deepEqual(snap.recent24h.byAgent, {});
   });
 
   test('AC-D2a recent24h: rolls up only failures from last 24h', () => {
@@ -72,16 +72,16 @@ describe('callback-auth-telemetry D2a (F174-D2a)', () => {
 
     // 25 hours ago — should be dropped
     __setNowForTest(T0 - 25 * HOUR);
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
 
     // 23 hours ago — should be kept
     __setNowForTest(T0 - 23 * HOUR);
-    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', catId: 'codex' });
+    recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'post-message', agentId: 'codex' });
 
     // 1 hour ago — should be kept
     __setNowForTest(T0 - 1 * HOUR);
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-    recordCallbackAuthFailure({ reason: 'stale_invocation', tool: 'post-message', catId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'stale_invocation', tool: 'post-message', agentId: 'opus' });
 
     // Snapshot taken at T0
     __setNowForTest(T0);
@@ -97,8 +97,8 @@ describe('callback-auth-telemetry D2a (F174-D2a)', () => {
     assert.equal(snap.recent24h.byReason.stale_invocation, 1);
     assert.equal(snap.recent24h.byTool['refresh-token'], 1);
     assert.equal(snap.recent24h.byTool['post-message'], 2);
-    assert.equal(snap.recent24h.byCat.opus, 2);
-    assert.equal(snap.recent24h.byCat.codex, 1);
+    assert.equal(snap.recent24h.byAgent.opus, 2);
+    assert.equal(snap.recent24h.byAgent.codex, 1);
   });
 
   // Cloud Codex P2 (PR #1393): reset helper must also clear nowOverride so
@@ -129,7 +129,7 @@ describe('callback-auth-telemetry D2a (F174-D2a)', () => {
 
     // Record at T0 - 23h
     __setNowForTest(T0 - 23 * HOUR);
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
 
     // At T0: still in window
     __setNowForTest(T0);

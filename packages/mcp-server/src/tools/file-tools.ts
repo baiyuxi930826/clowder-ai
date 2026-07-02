@@ -95,7 +95,7 @@ export async function handleReadFile(input: { path: string }): Promise<ToolResul
 
 const DEFAULT_FILE_SLICE_LINES = 120;
 const MAX_FILE_SLICE_LINES = 400;
-const COLLECTION_URI_PREFIX = 'cat-cafe://collection/';
+const COLLECTION_URI_PREFIX = 'agent-studio://collection/';
 
 type CollectionManifestRef = {
   id: string;
@@ -103,7 +103,7 @@ type CollectionManifestRef = {
 };
 
 function loadCollectionManifestRefs(): CollectionManifestRef[] {
-  const dataDir = process.env.CAT_CAFE_DATA_DIR ?? path.join(homedir(), '.cat-cafe');
+  const dataDir = process.env.AGENT_STUDIO_DATA_DIR ?? path.join(homedir(), '.agent-studio');
   const manifestPath = path.join(dataDir, 'library', 'collections.json');
   if (!fs.existsSync(manifestPath)) return [];
   try {
@@ -158,7 +158,7 @@ function resolveFileSlicePath(inputPath: string): { filePath: string; displayPat
 }
 
 /**
- * cat_cafe_read_file_slice handler
+ * agent_studio_read_file_slice handler
  * Read a bounded, line-numbered file range for evidence drill-down.
  */
 export async function handleReadFileSlice(input: {
@@ -347,7 +347,7 @@ export const fileTools = [
 
 export const fileSliceTools = [
   {
-    name: 'cat_cafe_read_file_slice',
+    name: 'agent_studio_read_file_slice',
     description:
       'Read a bounded line range from a file within allowed directories. ' +
       'Use after search_evidence returns a sourcePath. Read-only; returns numbered lines and refuses large ranges.',

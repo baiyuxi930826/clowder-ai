@@ -4,7 +4,7 @@
  * 1. Basic flow (get → ack → session #2 sees 0)
  * 2. Crash recovery (get → no ack → session #2 still sees same)
  * 3. Same-ms mentions (ack to 2nd → only 3rd remains)
- * 4. Ack ownership validation (wrong user/thread/cat → 400)
+ * 4. Ack ownership validation (wrong user/thread/agent → 400)
  * 5. Cursor fallback (stale cursor → full scan)
  * 6. Window hard validation (ack beyond window → 400)
  * 7. Pagination overflow (25 mentions / limit=20 → two rounds)
@@ -34,10 +34,10 @@ describe('Mention Ack (#77)', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { DeliveryCursorStore } = await import('../dist/domains/cats/services/stores/ports/DeliveryCursorStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { DeliveryCursorStore } = await import('../dist/domains/agents/services/stores/ports/DeliveryCursorStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
@@ -53,7 +53,7 @@ describe('Mention Ack (#77)', () => {
       messageStore,
       socketManager,
       deliveryCursorStore,
-      sharedBank: 'cat-cafe-shared',
+      sharedBank: 'agent-studio-shared',
       ...extraOpts,
     });
     return app;
@@ -62,7 +62,7 @@ describe('Mention Ack (#77)', () => {
   function appendMention(threadId, content, ts) {
     return messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content,
       mentions: ['opus'],
       timestamp: ts ?? Date.now(),
@@ -188,7 +188,7 @@ describe('Mention Ack (#77)', () => {
     // Message from user-1 mentioning codex (not opus)
     const mCodex = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: '@codex review',
       mentions: ['codex'],
       timestamp: 2000,
@@ -206,10 +206,10 @@ describe('Mention Ack (#77)', () => {
     assert.equal(r1.statusCode, 400);
     assert.match(r1.body.error, /does not exist/);
 
-    // 400: wrong cat (mentions codex not opus)
+    // 400: wrong agent (mentions codex not opus)
     const r2 = await ackMentions(app, sess.invocationId, sess.callbackToken, mCodex.id);
     assert.equal(r2.statusCode, 400);
-    assert.match(r2.body.error, /does not mention current cat/);
+    assert.match(r2.body.error, /does not mention current agent/);
 
     // 400: wrong thread
     const r3 = await ackMentions(app, sess.invocationId, sess.callbackToken, mOtherThread.id);
@@ -447,7 +447,7 @@ describe('Mention Ack (#77)', () => {
   // ---- Test 10: Auto-ack on enqueue (F27) ----
   test('auto-acks mention cursor when callback enqueues to parent worklist', async () => {
     const { registerWorklist, unregisterWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
 
     // Stubs: callbacksRoutes only calls enqueueA2ATargets when these are present.
@@ -490,7 +490,7 @@ describe('Mention Ack (#77)', () => {
   // ---- Task 4: Edge case — enqueue twice is monotonic ----
   test('enqueue twice: mention ack cursor is monotonic and pending-mentions stays empty', async () => {
     const { registerWorklist, unregisterWorklist } = await import(
-      '../dist/domains/cats/services/agents/routing/WorklistRegistry.js'
+      '../dist/domains/agents/services/agents/routing/WorklistRegistry.js'
     );
     const { enqueueA2ATargets } = await import('../dist/routes/callback-a2a-trigger.js');
 
@@ -531,12 +531,12 @@ describe('Mention Ack (#77)', () => {
           log: app.log,
         },
         {
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           content: '@opus review',
           userId: 'user-1',
           threadId,
           triggerMessage: trigger1,
-          callerCatId: 'codex',
+          callerAgentId: 'codex',
         },
       );
 

@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { apiFetch } from '@/utils/api-client';
-import { CatOverviewTab, type ConfigData } from '../config-viewer-tabs';
+import { AgentOverviewTab, type ConfigData } from '../config-viewer-tabs';
 import { HubAccountsTab } from '../HubAccountsTab';
-import { HubCatEditor } from '../HubCatEditor';
+import { HubAgentEditor } from '../HubAgentEditor';
 import { HubCoCreatorEditor } from '../HubCoCreatorEditor';
 import { HubConnectorConfigTab } from '../HubConnectorConfigTab';
 import { HubEnvFilesTab } from '../HubEnvFilesTab';
@@ -27,17 +27,17 @@ import { SETTINGS_SECTIONS } from './settings-nav-config';
 
 interface SettingsContentProps {
   section: string;
-  initialEditCatId?: string;
+  initialEditAgentId?: string;
 }
 
-export function SettingsContent({ section, initialEditCatId }: SettingsContentProps) {
-  const { cats, refresh } = useCatData();
+export function SettingsContent({ section, initialEditAgentId }: SettingsContentProps) {
+  const { agents, refresh } = useAgentData();
   const [config, setConfig] = useState<ConfigData | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
-  const [editingCat, setEditingCat] = useState<(typeof cats)[number] | null>(null);
-  const [createDraft, setCreateDraft] = useState<Parameters<typeof HubCatEditor>[0]['draft']>(null);
-  const [togglingCatId, setTogglingCatId] = useState<string | null>(null);
+  const [editingAgent, setEditingAgent] = useState<(typeof agents)[number] | null>(null);
+  const [createDraft, setCreateDraft] = useState<Parameters<typeof HubAgentEditor>[0]['draft']>(null);
+  const [togglingAgentId, setTogglingAgentId] = useState<string | null>(null);
   const [coCreatorEditorOpen, setCoCreatorEditorOpen] = useState(false);
   const confirm = useConfirm();
 
@@ -63,34 +63,34 @@ export function SettingsContent({ section, initialEditCatId }: SettingsContentPr
   const consumedDeepLinkRef = useRef<string | null>(null);
   useEffect(() => {
     if (
-      initialEditCatId &&
+      initialEditAgentId &&
       section === 'members' &&
-      cats.length > 0 &&
-      consumedDeepLinkRef.current !== initialEditCatId
+      agents.length > 0 &&
+      consumedDeepLinkRef.current !== initialEditAgentId
     ) {
-      const cat = cats.find((c) => c.id === initialEditCatId);
-      if (cat) {
-        consumedDeepLinkRef.current = initialEditCatId;
+      const agent = agents.find((c) => c.id === initialEditAgentId);
+      if (agent) {
+        consumedDeepLinkRef.current = initialEditAgentId;
         setCreateDraft(null);
-        setEditingCat(cat);
+        setEditingAgent(agent);
         setEditorOpen(true);
       }
     }
-  }, [initialEditCatId, section, cats]);
+  }, [initialEditAgentId, section, agents]);
 
   const handleEditorSaved = useCallback(async () => {
     await Promise.all([fetchData(), refresh()]);
   }, [fetchData, refresh]);
 
   const handleToggleAvailability = useCallback(
-    async (cat: (typeof cats)[number]) => {
-      setTogglingCatId(cat.id);
+    async (agent: (typeof agents)[number]) => {
+      setTogglingAgentId(agent.id);
       setFetchError(null);
       try {
-        const res = await apiFetch(`/api/cats/${cat.id}`, {
+        const res = await apiFetch(`/api/agents/${agent.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ available: cat.roster?.available === false }),
+          body: JSON.stringify({ available: agent.roster?.available === false }),
         });
         if (!res.ok) {
           const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
@@ -101,24 +101,24 @@ export function SettingsContent({ section, initialEditCatId }: SettingsContentPr
       } catch {
         setFetchError('成员状态切换失败');
       } finally {
-        setTogglingCatId(null);
+        setTogglingAgentId(null);
       }
     },
     [fetchData, refresh],
   );
 
   const handleDeleteMember = useCallback(
-    async (cat: (typeof cats)[number]) => {
+    async (agent: (typeof agents)[number]) => {
       const ok = await confirm({
         title: '删除确认',
-        message: `确认删除成员「${cat.displayName}」吗？此操作不可撤销。`,
+        message: `确认删除成员「${agent.displayName}」吗？此操作不可撤销。`,
         variant: 'danger',
         confirmLabel: '删除',
       });
       if (!ok) return;
       setFetchError(null);
       try {
-        const res = await apiFetch(`/api/cats/${cat.id}`, { method: 'DELETE' });
+        const res = await apiFetch(`/api/agents/${agent.id}`, { method: 'DELETE' });
         if (!res.ok) {
           const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
           setFetchError((payload.error as string) ?? `删除失败 (${res.status})`);
@@ -147,23 +147,23 @@ export function SettingsContent({ section, initialEditCatId }: SettingsContentPr
             </SettingsText>
           );
         return config ? (
-          <CatOverviewTab
+          <AgentOverviewTab
             config={config}
-            cats={cats}
+            agents={agents}
             onAddMember={() => {
-              setEditingCat(null);
+              setEditingAgent(null);
               setCreateDraft(null);
               setEditorOpen(true);
             }}
-            onEditMember={(cat) => {
+            onEditMember={(agent) => {
               setCreateDraft(null);
-              setEditingCat(cat);
+              setEditingAgent(agent);
               setEditorOpen(true);
             }}
             onEditCoCreator={() => setCoCreatorEditorOpen(true)}
             onDeleteMember={handleDeleteMember}
             onToggleAvailability={handleToggleAvailability}
-            togglingCatId={togglingCatId}
+            togglingAgentId={togglingAgentId}
           />
         ) : (
           <SettingsText as="p" variant="sm" tone="muted">
@@ -215,13 +215,13 @@ export function SettingsContent({ section, initialEditCatId }: SettingsContentPr
       <SettingsPageHeader title={meta.label} subtitle={meta.description} />
       {content}
       {editorOpen && (
-        <HubCatEditor
+        <HubAgentEditor
           open
-          cat={editingCat}
+          agent={editingAgent}
           draft={createDraft}
           onClose={() => {
             setEditorOpen(false);
-            setEditingCat(null);
+            setEditingAgent(null);
             setCreateDraft(null);
           }}
           onSaved={handleEditorSaved}

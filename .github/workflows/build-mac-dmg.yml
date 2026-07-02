@@ -1,6 +1,6 @@
 name: Build macOS DMG
 
-# Reusable workflow: builds macOS DMG installer(s) for Clowder AI.
+# Reusable workflow: builds macOS DMG installer(s) for Baiyuxi Agent Studio.
 # arm64 and x64 run as parallel matrix jobs for faster CI turnaround.
 #
 # Called by: release-desktop.yml (orchestrator)
@@ -80,7 +80,7 @@ jobs:
 
       - name: Build macOS DMG (${{ matrix.arch }})
         env:
-          CATCAFE_VERSION: ${{ inputs.version }}
+          AGENTSTUDIO_VERSION: ${{ inputs.version }}
         run: |
           chmod +x desktop/scripts/build-mac.sh
           ./desktop/scripts/build-mac.sh --arch ${{ matrix.arch }}
@@ -92,7 +92,7 @@ jobs:
         if: inputs.upload-to-release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/CatCafe-*-${{ matrix.arch }}.dmg
+          files: dist/AgentStudio-*-${{ matrix.arch }}.dmg
           fail_on_unmatched_files: true
 
       - name: Upload DMG as workflow artifact
@@ -100,5 +100,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macos-dmg-${{ matrix.arch }}-${{ inputs.version }}
-          path: dist/CatCafe-*-${{ matrix.arch }}.dmg
+          path: dist/AgentStudio-*-${{ matrix.arch }}.dmg
           if-no-files-found: error

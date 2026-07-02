@@ -1,8 +1,8 @@
 /**
  * Callback Game Routes — game action submission via HTTP callback auth.
- * Fallback path for cats whose MCP connection is unavailable (transient
- * failure, env misconfiguration, etc.). All major cats have native MCP
- * with cat_cafe_submit_game_action in collabTools — this endpoint is a
+ * Fallback path for agents whose MCP connection is unavailable (transient
+ * failure, env misconfiguration, etc.). All major agents have native MCP
+ * with agent_studio_submit_game_action in collabTools — this endpoint is a
  * safety net, not the primary game action path. Auth is validated via
  * invocationId + callbackToken, then proxied to the existing game action
  * route via Fastify inject (reuses all game validation logic).
@@ -42,8 +42,8 @@ export function registerCallbackGameRoutes(app: FastifyInstance): void {
       method: 'POST',
       url: `/api/game/${gameId}/action`,
       headers: {
-        'x-cat-id': record.catId,
-        'x-cat-cafe-user': record.userId,
+        'x-agent-id': record.agentId,
+        'x-agent-studio-user': record.userId,
         ...(record.threadId ? { 'x-callback-thread-id': record.threadId } : {}),
         'content-type': 'application/json',
       },

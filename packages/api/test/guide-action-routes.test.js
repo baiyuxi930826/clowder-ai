@@ -3,14 +3,14 @@
  * POST /api/guide-actions/start  — start guide via frontend click
  * POST /api/guide-actions/cancel — cancel guide via frontend click
  *
- * These endpoints use userId-based auth (X-Cat-Cafe-User header),
+ * These endpoints use userId-based auth (X-Agent-Studio-User header),
  * NOT MCP callback auth. They verify the frontend-only interaction path.
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('F155 Guide Action Routes (frontend-facing)', () => {
   let threadStore;
@@ -21,7 +21,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
   let emitCalls;
 
   beforeEach(async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { InMemoryGuideSessionStore, createGuideStoreBridge } = await import(
       '../dist/domains/guides/GuideSessionRepository.js'
     );
@@ -84,7 +84,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -116,7 +116,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -131,7 +131,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -145,7 +145,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -164,7 +164,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'bootcamp-farewell' },
     });
 
@@ -201,7 +201,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'default-user' },
+      headers: { 'x-agent-studio-user': 'default-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -232,7 +232,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/cancel',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -264,7 +264,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/cancel',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -279,7 +279,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/cancel',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -309,7 +309,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/preview',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -327,7 +327,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/preview',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -347,7 +347,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/preview',
-      headers: { 'x-cat-cafe-user': 'default-user' },
+      headers: { 'x-agent-studio-user': 'default-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -363,7 +363,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/preview',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -396,7 +396,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'nonexistent-flow' },
     });
 
@@ -417,7 +417,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'attacker-user' },
+      headers: { 'x-agent-studio-user': 'attacker-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -431,7 +431,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/cancel',
-      headers: { 'x-cat-cafe-user': 'attacker-user' },
+      headers: { 'x-agent-studio-user': 'attacker-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -475,7 +475,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'default-user' },
+      headers: { 'x-agent-studio-user': 'default-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -502,7 +502,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'attacker-user' },
+      headers: { 'x-agent-studio-user': 'attacker-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -516,7 +516,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/cancel',
-      headers: { 'x-cat-cafe-user': 'default-user' },
+      headers: { 'x-agent-studio-user': 'default-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -544,7 +544,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/cancel',
-      headers: { 'x-cat-cafe-user': 'attacker-user' },
+      headers: { 'x-agent-studio-user': 'attacker-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -558,7 +558,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/start',
-      headers: { 'x-cat-cafe-user': 'any-user' },
+      headers: { 'x-agent-studio-user': 'any-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -573,7 +573,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/cancel',
-      headers: { 'x-cat-cafe-user': 'any-user' },
+      headers: { 'x-agent-studio-user': 'any-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -592,7 +592,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     });
 
     assert.equal(res.statusCode, 401);
-    assert.equal(JSON.parse(res.body).error, 'Identity required (X-Cat-Cafe-User header)');
+    assert.equal(JSON.parse(res.body).error, 'Identity required (X-Agent-Studio-User header)');
   });
 
   test('guide-flows: returns flow for authenticated users', async () => {
@@ -601,7 +601,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/guide-flows/add-member',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -620,7 +620,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/complete',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -651,7 +651,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/complete',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -666,7 +666,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/complete',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -680,7 +680,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/complete',
-      headers: { 'x-cat-cafe-user': 'attacker-user' },
+      headers: { 'x-agent-studio-user': 'attacker-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -707,7 +707,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/complete',
-      headers: { 'x-cat-cafe-user': 'default-user' },
+      headers: { 'x-agent-studio-user': 'default-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -734,7 +734,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/complete',
-      headers: { 'x-cat-cafe-user': 'attacker-user' },
+      headers: { 'x-agent-studio-user': 'attacker-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 
@@ -748,7 +748,7 @@ describe('F155 Guide Action Routes (frontend-facing)', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/guide-actions/complete',
-      headers: { 'x-cat-cafe-user': 'any-user' },
+      headers: { 'x-agent-studio-user': 'any-user' },
       payload: { threadId: thread.id, guideId: 'add-member' },
     });
 

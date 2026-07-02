@@ -18,7 +18,7 @@ operator experience（2026-03-23 thread `ci/cd github tracking`）：
 > "这个 ci cd tracking 应该也和现在的 github 一样消息投递到我们的 channel 或者叫消息管道"
 > "我们的 ci cd 基本只有月初有额度...clowder-ai 都得看 ci cd 过，发版本更是，这个 sop 流程也得好好思考"
 
-核心场景：开源仓库 `clowder-ai` 有免费 GitHub Actions 额度，CI/CD 绿灯是发版的前提条件。自有仓库 `cat-cafe` 月初有额度时同理。当前 PR Tracking 系统只追踪 Review 通知（IMAP 邮件轮询），CI/CD 结果完全盲区——猫猫提交 PR 后不知道 CI 是否通过，需要手动去 GitHub 页面看。
+核心场景：开源仓库 `clowder-ai` 有免费 GitHub Actions 额度，CI/CD 绿灯是发版的前提条件。自有仓库 `agent-studio` 月初有额度时同理。当前 PR Tracking 系统只追踪 Review 通知（IMAP 邮件轮询），CI/CD 结果完全盲区——智能体提交 PR 后不知道 CI 是否通过，需要手动去 GitHub 页面看。
 
 ## What
 
@@ -29,7 +29,7 @@ operator experience（2026-03-23 thread `ci/cd github tracking`）：
 现有 Review 路径：
 ```
 IMAP 邮件 → GithubReviewMailParser → ReviewRouter.route()
-  → PrTrackingStore 查注册 → threadId + catId
+  → PrTrackingStore 查注册 → threadId + agentId
   → messageStore.append({ connector: 'github-review' })
   → socketManager.broadcastToRoom()  ← WebSocket 实时推到前端
   → ConnectorInvokeTrigger.trigger() ← 唤醒猫处理
@@ -49,7 +49,7 @@ GitHub API 轮询 → CiCdCheckPoller (新)
 复用点：
 1. **ConnectorSource 协议** — 只换 `connector: 'github-ci'`，前端 ConnectorBubble 已按类型渲染不同图标
 2. **投递管道** — messageStore → socket broadcast → ConnectorInvokeTrigger，抽共享 `deliverConnectorMessage()` helper
-3. **注册入口** — 猫猫还是 `register_pr_tracking`，轮询只查已注册 PR
+3. **注册入口** — 智能体还是 `register_pr_tracking`，轮询只查已注册 PR
 4. **只新增**：`CiCdCheckPoller` 类 + `CiCdRouter` 类 + `github-ci-bootstrap.ts`
 
 **KD-2: 数据源选择 GitHub API 轮询（PR 级 rollup），而非 IMAP 邮件或 raw Checks API**
@@ -71,7 +71,7 @@ GitHub API 轮询 → CiCdCheckPoller (新)
 
 **KD-3: 只 track 已注册 PR，零噪音**
 
-未注册的 PR 不轮询。猫猫通过 `register_pr_tracking` 注册 PR 时，系统开始追踪该 PR 的 CI/CD 状态。注册入口不变，复用现有 MCP tool。v1 默认 `ciTrackingEnabled: true`。
+未注册的 PR 不轮询。智能体通过 `register_pr_tracking` 注册 PR 时，系统开始追踪该 PR 的 CI/CD 状态。注册入口不变，复用现有 MCP tool。v1 默认 `ciTrackingEnabled: true`。
 
 **KD-5: 独立 CiCdRouter，不塞 ReviewRouter**
 

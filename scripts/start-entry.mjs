@@ -59,8 +59,8 @@ if (mode === 'status') {
     childEnv = directConnectorAutostartFailClosed(childEnv);
   }
   if (profileName) {
-    childEnv.CAT_CAFE_PROFILE = profileName;
-    childEnv.CAT_CAFE_STRICT_PROFILE_DEFAULTS = '1';
+    childEnv.AGENT_STUDIO_PROFILE = profileName;
+    childEnv.AGENT_STUDIO_STRICT_PROFILE_DEFAULTS = '1';
   }
   for (const arg of rest) {
     if (arg.startsWith('--profile=')) continue;
@@ -82,17 +82,17 @@ if (mode === 'status') {
     args = ['--prod-web', ...rest];
     env = directConnectorAutostartFailClosed({
       ...process.env,
-      ...(hasProfile ? { CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1' } : {}),
-      CAT_CAFE_RESPECT_DOTENV_PORTS: '1',
-      CAT_CAFE_DIRECT_NO_WATCH: '1',
+      ...(hasProfile ? { AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1' } : {}),
+      AGENT_STUDIO_RESPECT_DOTENV_PORTS: '1',
+      AGENT_STUDIO_DIRECT_NO_WATCH: '1',
     });
   } else if (mode === 'dev:direct') {
     cmd = resolve(__dirname, 'start-dev.sh');
     args = [...rest];
     env = directConnectorAutostartFailClosed({
       ...process.env,
-      ...(hasProfile ? { CAT_CAFE_STRICT_PROFILE_DEFAULTS: '1' } : {}),
-      CAT_CAFE_RESPECT_DOTENV_PORTS: '1',
+      ...(hasProfile ? { AGENT_STUDIO_STRICT_PROFILE_DEFAULTS: '1' } : {}),
+      AGENT_STUDIO_RESPECT_DOTENV_PORTS: '1',
     });
   } else {
     console.error(`Unknown mode: ${mode}. Use: start, start:direct, dev:direct, status`);

@@ -8,7 +8,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { assertRedisIsolationOrThrow, cleanupPrefixedRedisKeys } from './helpers/redis-test-helpers.js';
 
 const REDIS_URL = process.env.REDIS_URL;
-const REDIS_ISOLATED = process.env.CAT_CAFE_REDIS_TEST_ISOLATED === '1';
+const REDIS_ISOLATED = process.env.AGENT_STUDIO_REDIS_TEST_ISOLATED === '1';
 
 describe(
   'RedisWorkflowSopStore',
@@ -24,11 +24,11 @@ describe(
     before(async () => {
       assertRedisIsolationOrThrow(REDIS_URL, 'RedisWorkflowSopStore');
 
-      const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisWorkflowSopStore.js');
+      const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisWorkflowSopStore.js');
       RedisWorkflowSopStore = storeModule.RedisWorkflowSopStore;
-      const portModule = await import('../dist/domains/cats/services/stores/ports/WorkflowSopStore.js');
+      const portModule = await import('../dist/domains/agents/services/stores/ports/WorkflowSopStore.js');
       VersionConflictError = portModule.VersionConflictError;
-      const redisModule = await import('@cat-cafe/shared/utils');
+      const redisModule = await import('@agent-studio/shared/utils');
       createRedisClient = redisModule.createRedisClient;
 
       redis = createRedisClient({ url: REDIS_URL });

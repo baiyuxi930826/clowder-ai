@@ -1,15 +1,15 @@
 /**
  * F232 Phase B — Grouping logic for global artifacts.
  *
- * Pure functions: bucket artifacts into groups by time / thread / cat.
+ * Pure functions: bucket artifacts into groups by time / thread / agent.
  * Design spec: docs/designs/F232-phase-b-design-spec.md §2.1–2.4
  */
-import type { GlobalArtifactDTO } from '@cat-cafe/shared';
+import type { GlobalArtifactDTO } from '@agent-studio/shared';
 
-export type GroupingMode = 'none' | 'time' | 'thread' | 'cat';
+export type GroupingMode = 'none' | 'time' | 'thread' | 'agent';
 
 export interface ArtifactGroup {
-  /** Stable identity key for React key + collapse state (threadId / catId / time label).
+  /** Stable identity key for React key + collapse state (threadId / agentId / time label).
    *  Distinct from `label` — two groups may share a display label but never share an id. */
   id: string;
   /** Group header label (e.g. "今天", "F232 产物面板", "宪宪") */
@@ -80,29 +80,29 @@ export function groupByThread(artifacts: GlobalArtifactDTO[]): ArtifactGroup[] {
     .map((b) => ({ id: b.threadId, label: b.title, count: b.items.length, items: b.items }));
 }
 
-// --- Cat grouping ---
+// --- Agent grouping ---
 
-export function groupByCat(
+export function groupByAgent(
   artifacts: GlobalArtifactDTO[],
-  resolveNickname: (catId: string) => string | undefined,
+  resolveNickname: (agentId: string) => string | undefined,
 ): ArtifactGroup[] {
   const buckets = new Map<string, { label: string; items: GlobalArtifactDTO[] }>();
 
   for (const a of artifacts) {
-    const key = a.catId ?? '—';
+    const key = a.agentId ?? '—';
     const existing = buckets.get(key);
     if (existing) {
       existing.items.push(a);
     } else {
-      const nickname = a.catId ? resolveNickname(a.catId) : undefined;
+      const nickname = a.agentId ? resolveNickname(a.agentId) : undefined;
       buckets.set(key, { label: nickname ?? key, items: [a] });
     }
   }
 
-  // Sort by item count descending (most prolific cat first)
+  // Sort by item count descending (most prolific agent first)
   return Array.from(buckets.entries())
     .sort(([, a], [, b]) => b.items.length - a.items.length)
-    .map(([catId, b]) => ({ id: catId, label: b.label, count: b.items.length, items: b.items }));
+    .map(([agentId, b]) => ({ id: agentId, label: b.label, count: b.items.length, items: b.items }));
 }
 
 // --- Dispatcher ---
@@ -110,7 +110,7 @@ export function groupByCat(
 export function groupArtifacts(
   artifacts: GlobalArtifactDTO[],
   mode: GroupingMode,
-  resolveNickname: (catId: string) => string | undefined,
+  resolveNickname: (agentId: string) => string | undefined,
   now?: number,
 ): ArtifactGroup[] {
   switch (mode) {
@@ -118,8 +118,8 @@ export function groupArtifacts(
       return groupByTime(artifacts, now);
     case 'thread':
       return groupByThread(artifacts);
-    case 'cat':
-      return groupByCat(artifacts, resolveNickname);
+    case 'agent':
+      return groupByAgent(artifacts, resolveNickname);
     case 'none':
       return [{ id: '__flat', label: '', count: artifacts.length, items: artifacts }];
   }

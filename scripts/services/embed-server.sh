@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/services/embed-server.sh
-# Start local embedding server for Clowder AI memory system (F102).
+# Start local embedding server for Baiyuxi Agent Studio memory system (F102).
 #
 # Usage:
 #   EMBED_MODEL=jinaai/jina-embeddings-v2-base-zh ./scripts/services/embed-server.sh
@@ -15,17 +15,17 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-: "${CAT_CAFE_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.cat-cafe}"
+: "${AGENT_STUDIO_HOME:=$(cd "$SCRIPT_DIR/../.." && pwd)/.agent-studio}"
 # Expand leading ~ -- bash parameter expansion doesnt tilde-expand, so a
-# value like CAT_CAFE_HOME=~/.cat-cafe-shared from .env / Node passes
-# through literal and resolves to <cwd>/~/.cat-cafe-shared. python-resolve.sh
+# value like AGENT_STUDIO_HOME=~/.agent-studio-shared from .env / Node passes
+# through literal and resolves to <cwd>/~/.agent-studio-shared. python-resolve.sh
 # already handles this for install; mirror here for runtime start.
 # Codex P2 3264135134.
-case "$CAT_CAFE_HOME" in
-  "~") CAT_CAFE_HOME="$HOME" ;;
-  "~/"*) CAT_CAFE_HOME="${HOME}/${CAT_CAFE_HOME#~/}" ;;
+case "$AGENT_STUDIO_HOME" in
+  "~") AGENT_STUDIO_HOME="$HOME" ;;
+  "~/"*) AGENT_STUDIO_HOME="${HOME}/${AGENT_STUDIO_HOME#~/}" ;;
 esac
-export CAT_CAFE_HOME
+export AGENT_STUDIO_HOME
 export PYTHONUNBUFFERED="${PYTHONUNBUFFERED:-1}"
 echo "[start] wrapper entered: service=embedding-model script=$0"
 
@@ -33,11 +33,11 @@ echo "[start] wrapper entered: service=embedding-model script=$0"
 source "$SCRIPT_DIR/proxy-env.sh"
 normalize_socks_proxy_env
 
-VENV_DIR="${CAT_CAFE_HOME}/embed-venv"
+VENV_DIR="${AGENT_STUDIO_HOME}/embed-venv"
 PORT="${EMBED_PORT:-9880}"
 MODEL="${EMBED_MODEL:-}"
 API_SCRIPT="$SCRIPT_DIR/embed-api.py"
-echo "[start] resolved runtime: CAT_CAFE_HOME=$CAT_CAFE_HOME; venv=$VENV_DIR; python=python3; api=$API_SCRIPT; port=$PORT"
+echo "[start] resolved runtime: AGENT_STUDIO_HOME=$AGENT_STUDIO_HOME; venv=$VENV_DIR; python=python3; api=$API_SCRIPT; port=$PORT"
 
 if [ -z "$MODEL" ]; then
   echo "ERROR: EMBED_MODEL env var required -- backend must specify which model to load." >&2

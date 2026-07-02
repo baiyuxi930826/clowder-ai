@@ -85,7 +85,7 @@ docs/
 #### `docs/ROADMAP.md`（热层 - 活跃 Feature 索引）
 
 ```markdown
-# Cat Cafe Feature Roadmap
+# Agent Studio Feature Roadmap
 
 > 维护者：三猫 | 最后更新：YYYY-MM-DD
 >
@@ -94,7 +94,7 @@ docs/
 
 | ID | 名称 | Status | Owner | Link |
 |----|------|--------|-------|------|
-| F010 | 手机端猫猫 | in-progress | Ragdoll | [F010](F010-mobile-cat.md) |
+| F010 | 手机端智能体 | in-progress | Ragdoll | [F010](F010-mobile-agent.md) |
 | F032 | Agent Plugin Architecture | review | Ragdoll | [F032](F032-agent-plugin-architecture.md) |
 | F037 | Agent Swarm 协同模式 | in-progress | 三猫 | [F037](F037-agent-swarm.md) |
 | F039 | 消息排队投递 | spec | Ragdoll | [F039](F039-message-queue-delivery.md) |
@@ -106,7 +106,7 @@ docs/
 #### `docs/TECH-DEBT.md`（技术债务独立文件）
 
 ```markdown
-# Cat Cafe 技术债务
+# Agent Studio 技术债务
 
 > 维护者：三猫 | 最后更新：YYYY-MM-DD
 >
@@ -246,7 +246,7 @@ created: 2026-02-26           # 创建日期
 
 ## Feature 演化图（operator梳理 2026-02-26）
 
-operator用 Mermaid 可视化了 Cat Café 的 Feature 演化关系，分为 5 个逻辑栈：
+operator用 Mermaid 可视化了 Agent Studio 的 Feature 演化关系，分为 5 个逻辑栈：
 
 ### 1. 语音栈（Voice Stack）
 ```
@@ -257,7 +257,7 @@ F020 → F022 → F010
 - F020: TTS 文本转语音
 - F022: Voice Input 语音输入
 - F034: Voice Pipeline 完整语音流
-- F010: Mobile Cat 手机端猫猫（依赖语音栈）
+- F010: Mobile Agent 手机端智能体（依赖语音栈）
 
 ### 2. 记忆栈（Memory Stack）
 ```
@@ -273,7 +273,7 @@ F032 → F033 → F037 → F038
               ↓
              F041
 ```
-- F032: Agent Plugin Architecture（CatId 松绑 + AgentRegistry）
+- F032: Agent Plugin Architecture（AgentId 松绑 + AgentRegistry）
 - F033: Session Chain 策略可配置化
 - F037: Agent Swarm 协同模式
 - F038: Skills 梳理 + 按需发现机制
@@ -290,7 +290,7 @@ F021 → F039
 ```
 F014 → F015 → F036
 ```
-- F014: SVG 猫猫状态动画
+- F014: SVG 智能体状态动画
 - F015: Backlog 管理（基础）
 - F036: Logo 一笔画动画
 
@@ -329,8 +329,8 @@ F014 → F015 → F036
 
 ### Phase 3: Skill 实现（2026-02-27，已完成）
 
-- [x] 创建 `feat-kickoff` skill — **Ragdoll**（`cat-cafe-skills/feat-kickoff/SKILL.md`）
-- [x] 创建 `feat-completion` skill — **Ragdoll**（`cat-cafe-skills/feat-completion/SKILL.md`，commit `d55d3b6`）
+- [x] 创建 `feat-kickoff` skill — **Ragdoll**（`agent-studio-skills/feat-kickoff/SKILL.md`）
+- [x] 创建 `feat-completion` skill — **Ragdoll**（`agent-studio-skills/feat-completion/SKILL.md`，commit `d55d3b6`）
 
 ### Phase 4: 沉淀同步（2026-02-27，已完成）
 
@@ -419,7 +419,7 @@ F014 → F015 → F036
 
 ### Step 1: 创建 `feat-completion` skill（P1，~30min）
 
-1. 创建 `cat-cafe-skills/feat-completion/SKILL.md`
+1. 创建 `agent-studio-skills/feat-completion/SKILL.md`
 2. 使用上方设计草案
 3. 注册 symlinks 给三猫
 

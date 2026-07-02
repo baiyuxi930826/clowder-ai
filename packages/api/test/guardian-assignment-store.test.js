@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 const { InMemoryCommunityIssueStore } = await import(
-  '../dist/domains/cats/services/stores/memory/InMemoryCommunityIssueStore.js'
+  '../dist/domains/agents/services/stores/memory/InMemoryCommunityIssueStore.js'
 );
 
 describe('GuardianAssignment store extension', () => {
@@ -26,7 +26,7 @@ describe('GuardianAssignment store extension', () => {
       title: 'Bug report',
     });
     const assignment = {
-      guardianCatId: 'gemini',
+      guardianAgentId: 'gemini',
       signoffTokenHash: 'abc123hash',
       requestedAt: Date.now(),
       requestedBy: 'opus',
@@ -46,7 +46,7 @@ describe('GuardianAssignment store extension', () => {
       title: 'Feature request',
     });
     const assignment = {
-      guardianCatId: 'codex',
+      guardianAgentId: 'codex',
       signoffTokenHash: 'def456hash',
       requestedAt: Date.now(),
       requestedBy: 'opus',
@@ -71,7 +71,7 @@ describe('GuardianAssignment store extension', () => {
     });
     await store.update(item.id, {
       guardianAssignment: {
-        guardianCatId: 'gemini',
+        guardianAgentId: 'gemini',
         signoffTokenHash: 'ghi789hash',
         requestedAt: Date.now(),
         requestedBy: 'opus',

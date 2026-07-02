@@ -3,47 +3,47 @@
  * 验证 routeSerial / routeParallel 纯函数的基本行为 + A2A worklist
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 // Create a mock agent service that yields text + done
-function createMockService(catId, text = 'hello') {
+function createMockService(agentId, text = 'hello') {
   return {
     async *invoke(_prompt) {
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
 // Mock service that captures the prompt it receives
-function createCapturingService(catId, text = 'hello') {
+function createCapturingService(agentId, text = 'hello') {
   const calls = [];
   return {
     calls,
     async *invoke(prompt) {
       calls.push(prompt);
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
-function createOptionsCapturingService(catId, text = 'hello') {
+function createOptionsCapturingService(agentId, text = 'hello') {
   const calls = [];
   return {
     calls,
     async *invoke(prompt, options) {
       calls.push({ prompt, options });
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
-function createSequentialCapturingService(catId, responses) {
+function createSequentialCapturingService(agentId, responses) {
   const calls = [];
   let index = 0;
   return {
@@ -52,8 +52,8 @@ function createSequentialCapturingService(catId, responses) {
       calls.push(prompt);
       const text = responses[index] ?? responses[responses.length - 1] ?? 'ok';
       index += 1;
-      yield { type: 'text', catId, content: text, timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: text, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -174,7 +174,7 @@ function createMockDeps(services, appendCalls, threadStore = null, guideSessionS
     messageStore: {
       append: async (msg) => {
         if (appendCalls) appendCalls.push(msg);
-        return { id: `msg-${counter}`, userId: '', catId: null, content: '', mentions: [], timestamp: 0 };
+        return { id: `msg-${counter}`, userId: '', agentId: null, content: '', mentions: [], timestamp: 0 };
       },
       getById: () => null,
       getRecent: () => [],
@@ -204,7 +204,7 @@ function degradationSystemInfos(messages) {
 
 describe('bootcamp invocation context', () => {
   it('uses thread-scoped member count instead of global roster size', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const captureService = createCapturingService('opus', 'ack');
     const deps = createMockDeps({ opus: captureService }, undefined, {
       async get() {
@@ -219,7 +219,7 @@ describe('bootcamp invocation context', () => {
           bootcampState: {
             v: 1,
             phase: 'phase-2-env-check',
-            leadCat: 'opus',
+            leadAgent: 'opus',
             startedAt: Date.now(),
           },
         };
@@ -239,10 +239,10 @@ describe('bootcamp invocation context', () => {
 
 describe('routeParallel collaboration continuity', () => {
   it('includes continuity capsule in threshold seal payload for parallel invocations', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const activeRecord = {
       id: 'sess-parallel-seal',
-      catId: 'codex',
+      agentId: 'codex',
       threadId: 'thread-parallel-seal',
       userId: 'user1',
       seq: 0,
@@ -253,7 +253,7 @@ describe('routeParallel collaboration continuity', () => {
       async *invoke() {
         yield {
           type: 'done',
-          catId: 'codex',
+          agentId: 'codex',
           timestamp: Date.now(),
           metadata: {
             provider: 'openai',
@@ -298,7 +298,7 @@ describe('routeParallel collaboration continuity', () => {
     assert.ok(sealEvent, 'parallel threshold seal should emit session_seal_requested');
     const payload = JSON.parse(sealEvent.content);
     assert.equal(payload.continuityCapsule.threadId, 'thread-parallel-seal');
-    assert.equal(payload.continuityCapsule.catId, 'codex');
+    assert.equal(payload.continuityCapsule.agentId, 'codex');
     assert.equal(payload.continuityCapsule.mode, 'parallel');
     assert.equal(payload.continuityCapsule.seal.sessionId, 'sess-parallel-seal');
   });
@@ -307,7 +307,7 @@ describe('routeParallel collaboration continuity', () => {
 describe('incremental current-message fallback helper', () => {
   it('does not append raw current message when context already contains current message id', async () => {
     const { shouldAppendExplicitCurrentMessage } = await import(
-      '../dist/domains/cats/services/agents/routing/route-helpers.js'
+      '../dist/domains/agents/services/agents/routing/route-helpers.js'
     );
 
     const result = shouldAppendExplicitCurrentMessage(
@@ -325,7 +325,7 @@ describe('incremental current-message fallback helper', () => {
 
   it('still appends raw current message when context truly lacks current message id', async () => {
     const { shouldAppendExplicitCurrentMessage } = await import(
-      '../dist/domains/cats/services/agents/routing/route-helpers.js'
+      '../dist/domains/agents/services/agents/routing/route-helpers.js'
     );
 
     const result = shouldAppendExplicitCurrentMessage(
@@ -343,7 +343,7 @@ describe('incremental current-message fallback helper', () => {
 
 describe('incremental current-message fallback integration', () => {
   it('routeSerial avoids duplicating current message when smart-window anchor already carries it', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const captureService = createCapturingService('opus', 'ack');
     const currentUserMessageId = '0000000000000001-000001-aaaaaaaa';
     const currentText = 'CURRENT USER MESSAGE';
@@ -355,7 +355,7 @@ describe('incremental current-message fallback integration', () => {
         id: index === 1 ? currentUserMessageId : `000000000000000${index}-000001-${String(index).padStart(8, '0')}`,
         threadId: 'thread1',
         userId: 'user1',
-        catId: index === 1 ? null : 'codex',
+        agentId: index === 1 ? null : 'codex',
         content: index === 1 ? currentText : `history-${index}`,
         mentions: [],
         timestamp: baseTs + i * 60_000,
@@ -401,7 +401,7 @@ describe('incremental current-message fallback integration', () => {
   });
 
   it('routeParallel avoids duplicating current message when smart-window anchor already carries it', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const captureService = createCapturingService('opus', 'ack');
     const currentUserMessageId = '0000000000000001-000001-aaaaaaaa';
     const currentText = 'CURRENT USER MESSAGE';
@@ -413,7 +413,7 @@ describe('incremental current-message fallback integration', () => {
         id: index === 1 ? currentUserMessageId : `000000000000000${index}-000001-${String(index).padStart(8, '0')}`,
         threadId: 'thread1',
         userId: 'user1',
-        catId: index === 1 ? null : 'codex',
+        agentId: index === 1 ? null : 'codex',
         content: index === 1 ? currentText : `history-${index}`,
         mentions: [],
         timestamp: baseTs + i * 60_000,
@@ -460,8 +460,8 @@ describe('incremental current-message fallback integration', () => {
 });
 
 describe('routeSerial', () => {
-  it('executes single cat and yields text + done', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('executes single agent and yields text + done', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({ opus: createMockService('opus', 'serial response') });
 
     const messages = [];
@@ -477,15 +477,15 @@ describe('routeSerial', () => {
   });
 
   it('persists toolEvents when agent yields tool_use and tool_result', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     // Mock service that yields tool_use → tool_result → text → done
     const toolService = {
       async *invoke(_prompt) {
-        yield { type: 'tool_use', catId: 'opus', toolName: 'Read', toolInput: { path: '/a.ts' }, timestamp: 1000 };
-        yield { type: 'tool_result', catId: 'opus', content: 'file content here', timestamp: 1001 };
-        yield { type: 'text', catId: 'opus', content: 'I read the file', timestamp: 1002 };
-        yield { type: 'done', catId: 'opus', timestamp: 1003 };
+        yield { type: 'tool_use', agentId: 'opus', toolName: 'Read', toolInput: { path: '/a.ts' }, timestamp: 1000 };
+        yield { type: 'tool_result', agentId: 'opus', content: 'file content here', timestamp: 1001 };
+        yield { type: 'text', agentId: 'opus', content: 'I read the file', timestamp: 1002 };
+        yield { type: 'done', agentId: 'opus', timestamp: 1003 };
       },
     };
 
@@ -514,20 +514,20 @@ describe('routeSerial', () => {
   });
 
   it('strips leaked tool-call payloads from streamed text before yielding and persisting', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const contaminatedService = {
       async *invoke() {
-        yield { type: 'tool_use', catId: 'opus', toolName: 'Read', toolInput: { path: '/a.ts' }, timestamp: 1000 };
+        yield { type: 'tool_use', agentId: 'opus', toolName: 'Read', toolInput: { path: '/a.ts' }, timestamp: 1000 };
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: `先看实现，再补测试。
 
 {"tool_uses":[{"recipient_name":"functions.exec_command","parameters":{"cmd":"sed -n '1,220p' foo.ts"}}]}`,
           timestamp: 1001,
         };
-        yield { type: 'done', catId: 'opus', timestamp: 1002 };
+        yield { type: 'done', agentId: 'opus', timestamp: 1002 };
       },
     };
 
@@ -548,13 +548,13 @@ describe('routeSerial', () => {
   });
 
   it('strips leaked tool-call payloads split across streamed text chunks', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const contaminatedService = {
       async *invoke() {
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: `先看实现，再补测试。
 
 {`,
@@ -562,11 +562,11 @@ describe('routeSerial', () => {
         };
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: `"tool_uses":[{"recipient_name":"functions.exec_command","parameters":{"cmd":"echo leaked"}}]}`,
           timestamp: 1001,
         };
-        yield { type: 'done', catId: 'opus', timestamp: 1002 };
+        yield { type: 'done', agentId: 'opus', timestamp: 1002 };
       },
     };
 
@@ -590,7 +590,7 @@ describe('routeSerial', () => {
 
   it('keeps legitimate tool-use JSON examples when prose continues afterwards', async () => {
     const { stripLeakedToolCallPayload } = await import(
-      '../dist/domains/cats/services/agents/routing/route-helpers.js'
+      '../dist/domains/agents/services/agents/routing/route-helpers.js'
     );
 
     const example = `示例 payload：
@@ -604,7 +604,7 @@ describe('routeSerial', () => {
 
 describe('agent message timestamp uses invocation start time (#557)', () => {
   it('routeSerial stores message at invocation start, not stream completion', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const STREAM_DELAY_MS = 50;
     let firstTextTimestamp = 0;
@@ -612,9 +612,9 @@ describe('agent message timestamp uses invocation start time (#557)', () => {
     const delayedService = {
       async *invoke() {
         firstTextTimestamp = Date.now();
-        yield { type: 'text', catId: 'opus', content: 'thinking...', timestamp: firstTextTimestamp };
+        yield { type: 'text', agentId: 'opus', content: 'thinking...', timestamp: firstTextTimestamp };
         await new Promise((r) => setTimeout(r, STREAM_DELAY_MS));
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -640,16 +640,16 @@ describe('agent message timestamp uses invocation start time (#557)', () => {
   });
 
   it('routeParallel stores message at invocation start, not stream completion', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const STREAM_DELAY_MS = 50;
     let firstTextTimestamp = 0;
     const delayedService = {
       async *invoke() {
         firstTextTimestamp = Date.now();
-        yield { type: 'text', catId: 'opus', content: 'thinking...', timestamp: firstTextTimestamp };
+        yield { type: 'text', agentId: 'opus', content: 'thinking...', timestamp: firstTextTimestamp };
         await new Promise((r) => setTimeout(r, STREAM_DELAY_MS));
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -676,11 +676,11 @@ describe('agent message timestamp uses invocation start time (#557)', () => {
 });
 
 describe('routeSerial A2A worklist', () => {
-  it('extends worklist when cat response contains line-start @mention', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('extends worklist when agent response contains line-start @mention', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     // opus responds with a line-start mention of codex
     const deps = createMockDeps({
-      opus: createMockService('opus', '我写好了代码\n@缅因猫 请 review 一下'),
+      opus: createMockService('opus', '我写好了代码\n@Code Reviewer 请 review 一下'),
       codex: createMockService('codex', 'LGTM, 代码没问题'),
     });
 
@@ -689,17 +689,17 @@ describe('routeSerial A2A worklist', () => {
       messages.push(msg);
     }
 
-    // Should have text from both cats (opus + codex via A2A)
-    const opusText = messages.filter((m) => m.type === 'text' && m.catId === 'opus');
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    // Should have text from both agents (opus + codex via A2A)
+    const opusText = messages.filter((m) => m.type === 'text' && m.agentId === 'opus');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.ok(opusText.length > 0, 'opus should produce text');
     assert.ok(codexText.length > 0, 'codex should be invoked via A2A');
   });
 
   it('yields a2a_handoff event when A2A chain triggers', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '请看一下\n@缅因猫 帮忙检查'),
+      opus: createMockService('opus', '请看一下\n@Code Reviewer 帮忙检查'),
       codex: createMockService('codex', '已检查完毕'),
     });
 
@@ -710,17 +710,17 @@ describe('routeSerial A2A worklist', () => {
 
     const handoffs = messages.filter((m) => m.type === 'a2a_handoff');
     assert.equal(handoffs.length, 1, 'should yield exactly one a2a_handoff');
-    assert.equal(handoffs[0].catId, 'opus', 'handoff should be from opus');
-    assert.equal(handoffs[0].targetCatId, 'codex', 'handoff must carry machine-readable target cat');
+    assert.equal(handoffs[0].agentId, 'opus', 'handoff should be from opus');
+    assert.equal(handoffs[0].targetAgentId, 'codex', 'handoff must carry machine-readable target agent');
     assert.ok(handoffs[0].invocationId, 'handoff must carry current turn invocation id for live slot migration');
     assert.ok(handoffs[0].content.includes('→'), 'handoff content should show arrow');
   });
 
-  it('A2A cat receives previousResponses in prompt (debug mode)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('A2A agent receives previousResponses in prompt (debug mode)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', '已审查');
     const deps = createMockDeps({
-      opus: createMockService('opus', '代码完成\n@缅因猫 请review'),
+      opus: createMockService('opus', '代码完成\n@Code Reviewer 请review'),
       codex: codexService,
     });
 
@@ -734,15 +734,15 @@ describe('routeSerial A2A worklist', () => {
     );
   });
 
-  it('A2A cat does NOT receive previousResponses in play mode (thinking isolation)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('A2A agent does NOT receive previousResponses in play mode (thinking isolation)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', '已审查');
     const deps = createMockDeps({
-      opus: createMockService('opus', '代码完成\n@缅因猫 请review'),
+      opus: createMockService('opus', '代码完成\n@Code Reviewer 请review'),
       codex: codexService,
     });
 
-    // Explicitly set play mode — cats should not see each other's thinking (default is now debug)
+    // Explicitly set play mode — agents should not see each other's thinking (default is now debug)
     for await (const _ of routeSerial(deps, ['opus'], 'write code', 'user1', 'thread1', { thinkingMode: 'play' })) {
     }
 
@@ -754,9 +754,9 @@ describe('routeSerial A2A worklist', () => {
   });
 
   it('isFinal is true only on the last done in the chain', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '好的\n@缅因猫 帮忙'),
+      opus: createMockService('opus', '好的\n@Code Reviewer 帮忙'),
       codex: createMockService('codex', '搞定了'),
     });
 
@@ -766,22 +766,22 @@ describe('routeSerial A2A worklist', () => {
     }
 
     const doneMsgs = messages.filter((m) => m.type === 'done');
-    assert.ok(doneMsgs.length >= 2, 'should have done from both cats');
+    assert.ok(doneMsgs.length >= 2, 'should have done from both agents');
     // First done (opus) should NOT be isFinal
-    const opusDone = doneMsgs.find((m) => m.catId === 'opus');
+    const opusDone = doneMsgs.find((m) => m.agentId === 'opus');
     assert.ok(!opusDone.isFinal, 'opus done should not be isFinal');
     // Last done (codex) should be isFinal
-    const codexDone = doneMsgs.find((m) => m.catId === 'codex');
+    const codexDone = doneMsgs.find((m) => m.agentId === 'codex');
     assert.ok(codexDone.isFinal, 'codex done (chain end) should be isFinal');
   });
 
   it('does not extend worklist beyond maxA2ADepth', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     // opus mentions codex, codex mentions gemini, gemini mentions opus
     // With maxA2ADepth=1, only first A2A hop should trigger
     const deps = createMockDeps({
-      opus: createMockService('opus', '看看吧\n@缅因猫 帮忙'),
-      codex: createMockService('codex', '需要设计\n@暹罗猫 帮忙设计'),
+      opus: createMockService('opus', '看看吧\n@Code Reviewer 帮忙'),
+      codex: createMockService('codex', '需要设计\n@Frontend Designer 帮忙设计'),
       gemini: createMockService('gemini', '设计好了'),
     });
 
@@ -791,16 +791,16 @@ describe('routeSerial A2A worklist', () => {
     }
 
     // Only opus + codex should produce text (depth=1 allows 1 hop)
-    const catIds = [...new Set(messages.filter((m) => m.type === 'text').map((m) => m.catId))];
-    assert.ok(catIds.includes('opus'), 'opus should have text');
-    assert.ok(catIds.includes('codex'), 'codex should be invoked (1st hop)');
-    assert.ok(!catIds.includes('gemini'), 'gemini should NOT be invoked (2nd hop blocked by depth=1)');
+    const agentIds = [...new Set(messages.filter((m) => m.type === 'text').map((m) => m.agentId))];
+    assert.ok(agentIds.includes('opus'), 'opus should have text');
+    assert.ok(agentIds.includes('codex'), 'codex should be invoked (1st hop)');
+    assert.ok(!agentIds.includes('gemini'), 'gemini should NOT be invoked (2nd hop blocked by depth=1)');
   });
 
   it('does not extend A2A worklist when queue has queued user messages', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '我先回复\n@缅因猫 帮忙继续'),
+      opus: createMockService('opus', '我先回复\n@Code Reviewer 帮忙继续'),
       codex: createMockService('codex', 'should not run when queue pending'),
     });
 
@@ -811,7 +811,7 @@ describe('routeSerial A2A worklist', () => {
       messages.push(msg);
     }
 
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.equal(codexText.length, 0, 'A2A should yield to queued user messages');
 
     const handoffs = messages.filter((m) => m.type === 'a2a_handoff');
@@ -819,9 +819,9 @@ describe('routeSerial A2A worklist', () => {
   });
 
   it('defers A2A handoff via callback when fairness gate blocks (F185-B AC-B3/B6)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '代码完成\n@缅因猫 请 review'),
+      opus: createMockService('opus', '代码完成\n@Code Reviewer 请 review'),
       codex: createMockService('codex', 'should not run inline'),
     });
 
@@ -835,30 +835,30 @@ describe('routeSerial A2A worklist', () => {
     }
 
     // Codex must NOT execute inline
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.equal(codexText.length, 0, 'codex must not run inline when fairness gate blocks');
 
     // But deferred enqueue callback must be called with correct metadata
     assert.equal(deferredEntries.length, 1, 'exactly one deferred A2A entry expected');
     const deferred = deferredEntries[0];
-    assert.deepEqual(deferred.targetCats, ['codex'], 'deferred target must be codex');
+    assert.deepEqual(deferred.targetAgents, ['codex'], 'deferred target must be codex');
     assert.equal(deferred.source, 'agent', 'deferred entry source must be agent');
     assert.equal(deferred.sourceCategory, 'a2a', 'deferred entry sourceCategory must be a2a');
-    assert.equal(deferred.callerCatId, 'opus', 'deferred entry callerCatId must be opus');
+    assert.equal(deferred.callerAgentId, 'opus', 'deferred entry callerAgentId must be opus');
     assert.ok(deferred.content, 'deferred entry must carry caller content (storedContent)');
     assert.equal(deferred.autoExecute, true, 'deferred entry must have autoExecute=true');
     assert.equal(deferred.priority, 'normal', 'deferred entry priority must be normal');
   });
 
   it('defers A2A enqueue when signal is aborted without user reason (#813 seal recovery)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const ac = new AbortController();
     const deps = createMockDeps({
       opus: {
         async *invoke() {
-          yield { type: 'text', catId: 'opus', content: '完成\n@缅因猫 帮忙', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: '完成\n@Code Reviewer 帮忙', timestamp: Date.now() };
           ac.abort(); // no reason → seal/context-exhaustion case
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       codex: createMockService('codex', 'should not run inline'),
@@ -878,14 +878,14 @@ describe('routeSerial A2A worklist', () => {
   });
 
   it('does not defer A2A enqueue when signal is aborted by user_cancel (P2 gate)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const ac = new AbortController();
     const deps = createMockDeps({
       opus: {
         async *invoke() {
-          yield { type: 'text', catId: 'opus', content: '完成\n@缅因猫 帮忙', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: '完成\n@Code Reviewer 帮忙', timestamp: Date.now() };
           ac.abort('user_cancel'); // user explicitly stopped the flow
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       codex: createMockService('codex', 'should not run'),
@@ -904,16 +904,16 @@ describe('routeSerial A2A worklist', () => {
     assert.equal(deferredEntries.length, 0, 'user_cancel abort must suppress A2A recovery');
   });
 
-  it('does not defer A2A enqueue for cat already in pendingTail (cloud P1-2)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('does not defer A2A enqueue for agent already in pendingTail (cloud P1-2)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '完成\n@缅因猫 请review'),
+      opus: createMockService('opus', '完成\n@Code Reviewer 请review'),
       codex: createMockService('codex', 'already in targets, should not be deferred'),
     });
 
     const deferredEntries = [];
     const messages = [];
-    // codex is already in targetCats → it's in pendingTail when opus runs
+    // codex is already in targetAgents → it's in pendingTail when opus runs
     for await (const msg of routeSerial(deps, ['opus', 'codex'], 'test', 'user1', 'thread1', {
       queueHasQueuedMessages: () => true,
       deferA2AEnqueue: (entry) => deferredEntries.push(entry),
@@ -921,16 +921,16 @@ describe('routeSerial A2A worklist', () => {
       messages.push(msg);
     }
 
-    assert.equal(deferredEntries.length, 0, 'must not defer-enqueue cat already in pendingTail');
+    assert.equal(deferredEntries.length, 0, 'must not defer-enqueue agent already in pendingTail');
     // codex should still run from worklist (inline execution)
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.ok(codexText.length > 0, 'codex must still run from worklist even when fairness gate blocks deferred');
   });
 
   it('does not call deferA2AEnqueue when fairness gate is clear (F185-B AC-B8)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '看看吧\n@缅因猫 帮忙'),
+      opus: createMockService('opus', '看看吧\n@Code Reviewer 帮忙'),
       codex: createMockService('codex', '收到'),
     });
 
@@ -944,38 +944,38 @@ describe('routeSerial A2A worklist', () => {
     }
 
     // Codex SHOULD execute inline (gate is clear)
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.ok(codexText.length > 0, 'codex must run inline when fairness gate is clear');
 
     // No deferred entries
     assert.equal(deferredEntries.length, 0, 'no deferred enqueue when gate is clear');
   });
 
-  it('skips A2A text-scan @mention when cat already dispatched via callback (cross-path dedup)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('skips A2A text-scan @mention when agent already dispatched via callback (cross-path dedup)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '代码完成\n@缅因猫 请 review'),
+      opus: createMockService('opus', '代码完成\n@Code Reviewer 请 review'),
       codex: createMockService('codex', 'should not be invoked via text-scan'),
     });
 
     const messages = [];
     for await (const msg of routeSerial(deps, ['opus'], 'test', 'user1', 'thread1', {
-      hasQueuedOrActiveAgentForCat: (_tid, catId) => catId === 'codex',
+      hasQueuedOrActiveAgentForAgent: (_tid, agentId) => agentId === 'codex',
     })) {
       messages.push(msg);
     }
 
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.equal(codexText.length, 0, 'codex must NOT be invoked when already in InvocationQueue');
 
     const handoffs = messages.filter((m) => m.type === 'a2a_handoff');
-    assert.equal(handoffs.length, 0, 'should not emit handoff for deduped cat');
+    assert.equal(handoffs.length, 0, 'should not emit handoff for deduped agent');
   });
 
   it('self-mention does not trigger A2A', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '我是布偶猫\n@布偶猫 说完了'),
+      opus: createMockService('opus', '我是Lead Architect\n@Lead Architect 说完了'),
       codex: createMockService('codex', 'should not be called'),
     });
 
@@ -986,14 +986,14 @@ describe('routeSerial A2A worklist', () => {
 
     const handoffs = messages.filter((m) => m.type === 'a2a_handoff');
     assert.equal(handoffs.length, 0, 'self-mention should not trigger A2A');
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.equal(codexText.length, 0, 'codex should not be invoked');
   });
 
   it('non-line-start @mention does not trigger A2A', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
-      opus: createMockService('opus', '之前缅因猫说的 @缅因猫 方案不错，我同意'),
+      opus: createMockService('opus', '之前Code Reviewer说的 @Code Reviewer 方案不错，我同意'),
       codex: createMockService('codex', 'should not be called'),
     });
 
@@ -1007,15 +1007,15 @@ describe('routeSerial A2A worklist', () => {
   });
 
   it('signal abort stops worklist chain', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const ac = new AbortController();
     const deps = createMockDeps({
       opus: {
         async *invoke() {
-          yield { type: 'text', catId: 'opus', content: '开始\n@缅因猫 帮忙', timestamp: Date.now() };
+          yield { type: 'text', agentId: 'opus', content: '开始\n@Code Reviewer 帮忙', timestamp: Date.now() };
           // Abort after opus produces text
           ac.abort();
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       codex: createMockService('codex', 'should not run'),
@@ -1027,16 +1027,16 @@ describe('routeSerial A2A worklist', () => {
     }
 
     // Codex should not be invoked because signal was aborted
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.equal(codexText.length, 0, 'codex should not be invoked after abort');
   });
 
   it('stores mentions correctly in messageStore.append', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
-        opus: createMockService('opus', '写完了\n@缅因猫 帮review'),
+        opus: createMockService('opus', '写完了\n@Code Reviewer 帮review'),
         codex: createMockService('codex', '审查完毕'),
       },
       appendCalls,
@@ -1046,32 +1046,32 @@ describe('routeSerial A2A worklist', () => {
     }
 
     // opus's stored message should have mentions: ['codex']
-    const opusAppend = appendCalls.find((c) => c.catId === 'opus');
+    const opusAppend = appendCalls.find((c) => c.agentId === 'opus');
     assert.ok(opusAppend, 'opus response should be stored');
     assert.deepEqual(opusAppend.mentions, ['codex'], 'opus mentions should include codex');
 
     // codex's stored message (no mention in response) → mentions: []
-    const codexAppend = appendCalls.find((c) => c.catId === 'codex');
+    const codexAppend = appendCalls.find((c) => c.agentId === 'codex');
     assert.ok(codexAppend, 'codex response should be stored');
     assert.deepEqual(codexAppend.mentions, [], 'codex mentions should be empty');
   });
 
   it('supports 2-hop A2A chain: user→A→B→A', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     let opusCallCount = 0;
     const deps = createMockDeps({
       opus: {
         async *invoke() {
           opusCallCount++;
           if (opusCallCount === 1) {
-            yield { type: 'text', catId: 'opus', content: '写好了\n@缅因猫 review', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: '写好了\n@Code Reviewer review', timestamp: Date.now() };
           } else {
-            yield { type: 'text', catId: 'opus', content: '已修复', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: '已修复', timestamp: Date.now() };
           }
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
-      codex: createMockService('codex', '有bug\n@布偶猫 请修复'),
+      codex: createMockService('codex', '有bug\n@Lead Architect 请修复'),
     });
 
     const messages = [];
@@ -1086,7 +1086,7 @@ describe('routeSerial A2A worklist', () => {
   });
 
   it('incremental mode: falls back to explicit user message when current message is missing from incremental context', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const captureService = createCapturingService('opus', 'ack');
 
     const deps = createMockDeps({ opus: captureService });
@@ -1099,7 +1099,7 @@ describe('routeSerial A2A worklist', () => {
         id: '0000000000000001-000001-aaaaaaaa',
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: 'older user message',
         mentions: [],
         timestamp: Date.now() - 1000,
@@ -1120,8 +1120,8 @@ describe('routeSerial A2A worklist', () => {
     );
   });
 
-  it('incremental mode: does NOT inject whisper content for non-recipient cat (F35 privacy fix)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('incremental mode: does NOT inject whisper content for non-recipient agent (F35 privacy fix)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', 'ack');
 
     const deps = createMockDeps({ codex: codexService });
@@ -1130,7 +1130,7 @@ describe('routeSerial A2A worklist', () => {
       ackCursor: async () => {},
     };
     // The unseen list contains a whisper message intended only for opus.
-    // When codex is the target cat, this message should be filtered out AND
+    // When codex is the target agent, this message should be filtered out AND
     // the raw message text must NOT be injected as fallback.
     const whisperMsgId = '0000000000000001-000001-whisper01';
     deps.messageStore.getByThreadAfter = async () => [
@@ -1138,7 +1138,7 @@ describe('routeSerial A2A worklist', () => {
         id: whisperMsgId,
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: 'SECRET: 图灵是狼人',
         mentions: ['opus'],
         timestamp: Date.now(),
@@ -1160,12 +1160,12 @@ describe('routeSerial A2A worklist', () => {
   });
 
   it('line-start @mention always routes without keyword gate (no suppression feedback)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const threadStore = new ThreadStore();
     const thread = threadStore.create('user1', 'no suppression');
     const opusService = createCapturingService('opus', '收到');
-    const codexService = createSequentialCapturingService('codex', ['@布偶猫', '第二次调用']);
+    const codexService = createSequentialCapturingService('codex', ['@Lead Architect', '第二次调用']);
     const deps = createMockDeps({ codex: codexService, opus: opusService }, undefined, threadStore);
 
     const messages = [];
@@ -1173,9 +1173,9 @@ describe('routeSerial A2A worklist', () => {
       messages.push(msg);
     }
 
-    // @布偶猫 alone should now trigger A2A handoff (no keyword required)
+    // @Lead Architect alone should now trigger A2A handoff (no keyword required)
     const handoffs = messages.filter((m) => m.type === 'a2a_handoff');
-    assert.equal(handoffs.length, 1, 'bare @布偶猫 should trigger A2A handoff without action keywords');
+    assert.equal(handoffs.length, 1, 'bare @Lead Architect should trigger A2A handoff without action keywords');
 
     // Second invocation should NOT have any routing feedback (suppression system removed)
     for await (const _ of routeSerial(deps, ['codex'], 'second', 'user1', thread.id, { thinkingMode: 'debug' })) {
@@ -1187,7 +1187,7 @@ describe('routeSerial A2A worklist', () => {
   });
 
   it('sanitize should preserve normal markdown separator lines', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -1199,7 +1199,7 @@ describe('routeSerial A2A worklist', () => {
     for await (const _ of routeSerial(deps, ['opus'], 'markdown test', 'user1', 'thread1')) {
     }
 
-    const saved = appendCalls.find((c) => c.catId === 'opus');
+    const saved = appendCalls.find((c) => c.agentId === 'opus');
     assert.ok(saved, 'stored message should exist');
     assert.equal(saved.content, '章节A\n---\n章节B', 'sanitizer must not remove normal markdown separator lines');
   });
@@ -1207,7 +1207,7 @@ describe('routeSerial A2A worklist', () => {
 
 describe('routeSerial resilience', () => {
   it('yields done even when messageStore.append throws (Redis failure)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     // Create deps with a failing messageStore
     let counter = 0;
@@ -1252,15 +1252,15 @@ describe('routeSerial resilience', () => {
 });
 
 describe('routeSerial cursor ack on error', () => {
-  it('acks delivery cursor even when cat yields error (prevents infinite re-delivery)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('acks delivery cursor even when agent yields error (prevents infinite re-delivery)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     // Mock service that yields text THEN error THEN done
     const errorService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'partial', timestamp: Date.now() };
-        yield { type: 'error', catId: 'opus', error: 'token limit', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'partial', timestamp: Date.now() };
+        yield { type: 'error', agentId: 'opus', error: 'token limit', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -1274,7 +1274,7 @@ describe('routeSerial cursor ack on error', () => {
         id: '0000000000000001-000001-aaaaaaaa',
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: 'user message',
         mentions: [],
         timestamp: Date.now(),
@@ -1298,14 +1298,14 @@ describe('routeSerial cursor ack on error', () => {
 });
 
 describe('routeParallel cursor ack on error', () => {
-  it('acks delivery cursor even when cat yields error (prevents infinite re-delivery)', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('acks delivery cursor even when agent yields error (prevents infinite re-delivery)', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     // Mock service that yields error + done
     const errorService = {
       async *invoke() {
-        yield { type: 'error', catId: 'opus', error: 'API failure', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'error', agentId: 'opus', error: 'API failure', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -1322,7 +1322,7 @@ describe('routeParallel cursor ack on error', () => {
         id: '0000000000000002-000001-bbbbbbbb',
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: 'user message',
         mentions: [],
         timestamp: Date.now(),
@@ -1343,7 +1343,7 @@ describe('routeParallel cursor ack on error', () => {
 
 describe('routeParallel resilience', () => {
   it('yields done even when messageStore.append throws (Redis failure)', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const deps = createMockDeps({
       opus: createMockService('opus', 'opus says'),
@@ -1360,7 +1360,7 @@ describe('routeParallel resilience', () => {
     }
 
     const doneMsgs = messages.filter((m) => m.type === 'done');
-    assert.equal(doneMsgs.length, 2, 'should still yield done for both cats');
+    assert.equal(doneMsgs.length, 2, 'should still yield done for both agents');
     assert.ok(
       doneMsgs.some((m) => m.isFinal),
       'one done should be isFinal',
@@ -1368,20 +1368,20 @@ describe('routeParallel resilience', () => {
   });
 
   it('strips leaked tool-call payloads from parallel text before yielding and persisting', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const contaminatedService = {
       async *invoke() {
-        yield { type: 'tool_use', catId: 'opus', toolName: 'Read', toolInput: { path: '/a.ts' }, timestamp: 1000 };
+        yield { type: 'tool_use', agentId: 'opus', toolName: 'Read', toolInput: { path: '/a.ts' }, timestamp: 1000 };
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: `继续落实现，别把内部参数露出去。
 
 {"tool_uses":[{"recipient_name":"functions.exec_command","parameters":{"cmd":"sed -n '1,220p' foo.ts"}}]}`,
           timestamp: 1001,
         };
-        yield { type: 'done', catId: 'opus', timestamp: 1002 };
+        yield { type: 'done', agentId: 'opus', timestamp: 1002 };
       },
     };
 
@@ -1402,13 +1402,13 @@ describe('routeParallel resilience', () => {
   });
 
   it('strips leaked tool-call payloads split across parallel text chunks', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const contaminatedService = {
       async *invoke() {
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: `继续落实现，别把内部参数露出去。
 
 {`,
@@ -1416,11 +1416,11 @@ describe('routeParallel resilience', () => {
         };
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: `"tool_uses":[{"recipient_name":"functions.exec_command","parameters":{"cmd":"echo leaked"}}]}`,
           timestamp: 1001,
         };
-        yield { type: 'done', catId: 'opus', timestamp: 1002 };
+        yield { type: 'done', agentId: 'opus', timestamp: 1002 };
       },
     };
 
@@ -1443,7 +1443,7 @@ describe('routeParallel resilience', () => {
   });
 
   it('preserves metadata when parallel provider only attaches it to done', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const doneMetadata = {
       model: 'codex-test',
@@ -1452,8 +1452,8 @@ describe('routeParallel resilience', () => {
 
     const metadataOnDoneService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'metadata should survive', timestamp: 1000 };
-        yield { type: 'done', catId: 'opus', metadata: doneMetadata, timestamp: 1001 };
+        yield { type: 'text', agentId: 'opus', content: 'metadata should survive', timestamp: 1000 };
+        yield { type: 'done', agentId: 'opus', metadata: doneMetadata, timestamp: 1001 };
       },
     };
 
@@ -1470,18 +1470,18 @@ describe('routeParallel resilience', () => {
 
 describe('routeParallel abort marks healthy (#267)', () => {
   it('abort/cancel writes healthy=true, not false', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const ac = new AbortController();
     const activityUpdates = [];
     const threadStore = {
-      get: () => ({ id: 't1', participants: ['opus'], preferredCats: [] }),
+      get: () => ({ id: 't1', participants: ['opus'], preferredAgents: [] }),
       addParticipants: () => {},
       getParticipants: () => ['opus'],
-      getParticipantsWithActivity: () => [{ catId: 'opus', lastMessageAt: 1, messageCount: 1 }],
+      getParticipantsWithActivity: () => [{ agentId: 'opus', lastMessageAt: 1, messageCount: 1 }],
       consumeMentionRoutingFeedback: () => null,
-      updateParticipantActivity: (threadId, catId, healthy) => {
-        activityUpdates.push({ threadId, catId, healthy });
+      updateParticipantActivity: (threadId, agentId, healthy) => {
+        activityUpdates.push({ threadId, agentId, healthy });
       },
       updateLastActive: () => {},
     };
@@ -1490,10 +1490,10 @@ describe('routeParallel abort marks healthy (#267)', () => {
       {
         opus: {
           async *invoke() {
-            yield { type: 'text', catId: 'opus', content: 'working...', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'opus', content: 'working...', timestamp: Date.now() };
             ac.abort();
-            yield { type: 'error', catId: 'opus', error: 'AbortError', timestamp: Date.now() };
-            yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+            yield { type: 'error', agentId: 'opus', error: 'AbortError', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
           },
         },
       },
@@ -1506,7 +1506,7 @@ describe('routeParallel abort marks healthy (#267)', () => {
       messages.push(msg);
     }
 
-    const opusUpdate = activityUpdates.find((u) => u.catId === 'opus');
+    const opusUpdate = activityUpdates.find((u) => u.agentId === 'opus');
     assert.ok(opusUpdate, 'should have updated opus activity');
     assert.equal(opusUpdate.healthy, true, '#267: abort should be treated as healthy, not provider failure');
   });
@@ -1514,7 +1514,7 @@ describe('routeParallel abort marks healthy (#267)', () => {
 
 describe('F155 guide offer ownership', () => {
   it('serial: suppresses fresh guide offers when another user has a non-terminal guide on shared default thread', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', '我来处理这个请求');
     const { threadStore, sessionStore } = await createSharedDefaultGuideFixture({
       v: 1,
@@ -1541,7 +1541,7 @@ describe('F155 guide offer ownership', () => {
   });
 
   it('serial: ignores another user guide state on shared default thread', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', '我来处理这个请求');
     const { threadStore, sessionStore } = await createSharedDefaultGuideFixture({
       v: 1,
@@ -1568,7 +1568,7 @@ describe('F155 guide offer ownership', () => {
   });
 
   it('serial: does not synthesize a fresh offered guide from raw user text', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const opusService = createCapturingService('opus', '我来处理引导');
     const codexService = createCapturingService('codex', '不该收到引导 offer');
     const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -1576,20 +1576,20 @@ describe('F155 guide offer ownership', () => {
     for await (const _ of routeSerial(deps, ['opus', 'codex'], '请帮我添加成员', 'user1', 'thread1')) {
     }
 
-    assert.equal(opusService.calls.length, 1, 'first cat should be invoked');
-    assert.equal(codexService.calls.length, 1, 'second cat should still be invoked');
+    assert.equal(opusService.calls.length, 1, 'first agent should be invoked');
+    assert.equal(codexService.calls.length, 1, 'second agent should still be invoked');
     assert.ok(
       !opusService.calls[0].includes('status="offered"'),
       'raw user text should not cause routing to inject a fresh guide offer',
     );
     assert.ok(
       !codexService.calls[0].includes('status="offered"'),
-      'second cat must also remain free of any synthesized guide offer',
+      'second agent must also remain free of any synthesized guide offer',
     );
   });
 
-  it('serial: passes guide selection context to a non-owner target cat', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('serial: passes guide selection context to a non-owner target agent', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const codexService = createCapturingService('codex', '我来给步骤概览');
     const threadStore = {
       async get() {
@@ -1623,10 +1623,10 @@ describe('F155 guide offer ownership', () => {
     for await (const _ of routeSerial(deps, ['codex'], '引导流程：步骤概览', 'user1', 'thread1')) {
     }
 
-    assert.equal(codexService.calls.length, 1, 'non-owner target cat should still be invoked');
+    assert.equal(codexService.calls.length, 1, 'non-owner target agent should still be invoked');
     assert.ok(
       codexService.calls[0].includes('用户选择了「步骤概览」'),
-      'selected guide branch must be visible to the routed cat even when it did not offer the guide',
+      'selected guide branch must be visible to the routed agent even when it did not offer the guide',
     );
     assert.ok(
       !codexService.calls[0].includes('status="offered"'),
@@ -1634,8 +1634,8 @@ describe('F155 guide offer ownership', () => {
     );
   });
 
-  it('serial: routes owner-missing guide selection to only the first target cat', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('serial: routes owner-missing guide selection to only the first target agent', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const opusService = createCapturingService('opus', '我来给步骤概览');
     const codexService = createCapturingService('codex', '我不该收到选择分支');
     const threadStore = {
@@ -1672,16 +1672,16 @@ describe('F155 guide offer ownership', () => {
 
     assert.ok(
       opusService.calls[0].includes('用户选择了「步骤概览」'),
-      'first target cat should receive selection fallback',
+      'first target agent should receive selection fallback',
     );
     assert.ok(
       !codexService.calls[0].includes('用户选择了「步骤概览」'),
-      'second target cat must not receive duplicate selection fallback',
+      'second target agent must not receive duplicate selection fallback',
     );
   });
 
-  it('serial: routes owner-missing awaiting_choice guide to only the first target cat', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('serial: routes owner-missing awaiting_choice guide to only the first target agent', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const opusService = createCapturingService('opus', '我来处理等待中的引导');
     const codexService = createCapturingService('codex', '我不该收到 pending guide');
     const threadStore = {
@@ -1718,16 +1718,16 @@ describe('F155 guide offer ownership', () => {
 
     assert.ok(
       opusService.calls[0].includes('Guide Pending:'),
-      'first target cat should receive the awaiting_choice reminder fallback',
+      'first target agent should receive the awaiting_choice reminder fallback',
     );
     assert.ok(
       !codexService.calls[0].includes('Guide Pending:'),
-      'second target cat must not receive duplicate awaiting_choice context',
+      'second target agent must not receive duplicate awaiting_choice context',
     );
   });
 
-  it('parallel: passes guide selection context to a non-owner target cat', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('parallel: passes guide selection context to a non-owner target agent', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const codexService = createCapturingService('codex', '我来给步骤概览');
     const threadStore = {
       async get() {
@@ -1758,10 +1758,10 @@ describe('F155 guide offer ownership', () => {
     for await (const _ of routeParallel(deps, ['codex'], '引导流程：步骤概览', 'user1', 'thread1')) {
     }
 
-    assert.equal(codexService.calls.length, 1, 'parallel non-owner target cat should still be invoked');
+    assert.equal(codexService.calls.length, 1, 'parallel non-owner target agent should still be invoked');
     assert.ok(
       codexService.calls[0].includes('用户选择了「步骤概览」'),
-      'parallel routed cat must see the selected guide context when the offer owner is absent',
+      'parallel routed agent must see the selected guide context when the offer owner is absent',
     );
     assert.ok(
       !codexService.calls[0].includes('status="offered"'),
@@ -1769,8 +1769,8 @@ describe('F155 guide offer ownership', () => {
     );
   });
 
-  it('parallel: routes owner-missing guide selection to only the first target cat', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('parallel: routes owner-missing guide selection to only the first target agent', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const opusService = createCapturingService('opus', '我来给步骤概览');
     const codexService = createCapturingService('codex', '我不该收到选择分支');
     const threadStore = {
@@ -1804,16 +1804,16 @@ describe('F155 guide offer ownership', () => {
 
     assert.ok(
       opusService.calls[0].includes('用户选择了「步骤概览」'),
-      'first target cat should receive selection fallback',
+      'first target agent should receive selection fallback',
     );
     assert.ok(
       !codexService.calls[0].includes('用户选择了「步骤概览」'),
-      'second target cat must not receive duplicate selection fallback',
+      'second target agent must not receive duplicate selection fallback',
     );
   });
 
-  it('parallel: routes owner-missing awaiting_choice guide to only the first target cat', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('parallel: routes owner-missing awaiting_choice guide to only the first target agent', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const opusService = createCapturingService('opus', '我来处理等待中的引导');
     const codexService = createCapturingService('codex', '我不该收到 pending guide');
     const threadStore = {
@@ -1847,16 +1847,16 @@ describe('F155 guide offer ownership', () => {
 
     assert.ok(
       opusService.calls[0].includes('Guide Pending:'),
-      'first target cat should receive the awaiting_choice reminder fallback',
+      'first target agent should receive the awaiting_choice reminder fallback',
     );
     assert.ok(
       !codexService.calls[0].includes('Guide Pending:'),
-      'second target cat must not receive duplicate awaiting_choice context',
+      'second target agent must not receive duplicate awaiting_choice context',
     );
   });
 
-  it('parallel: injects offered guide only to the first target cat', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('parallel: injects offered guide only to the first target agent', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const opusService = createCapturingService('opus', '我来处理引导');
     const codexService = createCapturingService('codex', '不该收到引导 offer');
     const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -1864,20 +1864,20 @@ describe('F155 guide offer ownership', () => {
     for await (const _ of routeParallel(deps, ['opus', 'codex'], '请帮我添加成员', 'user1', 'thread1')) {
     }
 
-    assert.equal(opusService.calls.length, 1, 'first cat should be invoked');
-    assert.equal(codexService.calls.length, 1, 'second cat should still be invoked');
+    assert.equal(opusService.calls.length, 1, 'first agent should be invoked');
+    assert.equal(codexService.calls.length, 1, 'second agent should still be invoked');
     assert.ok(
       !opusService.calls[0].includes('status="offered"'),
       'raw user text should not cause parallel routing to inject a fresh guide offer',
     );
     assert.ok(
       !codexService.calls[0].includes('status="offered"'),
-      'second cat must also remain free of any synthesized guide offer',
+      'second agent must also remain free of any synthesized guide offer',
     );
   });
 
   it('parallel: suppresses fresh guide offers when another user has a non-terminal guide on shared default thread', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const codexService = createCapturingService('codex', '我来处理这个请求');
     const { threadStore, sessionStore } = await createSharedDefaultGuideFixture({
       v: 1,
@@ -1904,7 +1904,7 @@ describe('F155 guide offer ownership', () => {
   });
 
   it('parallel: ignores another user guide state on shared default thread', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const codexService = createCapturingService('codex', '我来处理这个请求');
     const { threadStore, sessionStore } = await createSharedDefaultGuideFixture({
       v: 1,
@@ -1933,7 +1933,7 @@ describe('F155 guide offer ownership', () => {
 
 describe('F155 guide completion ack ownership', () => {
   it('serial: does not ack a different guide that replaced the completed one', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const { threadStore, sessionStore } = await createSwitchingGuideAckFixture(
       {
         v: 1,
@@ -1955,7 +1955,7 @@ describe('F155 guide completion ack ownership', () => {
   });
 
   it('parallel: does not ack a different guide that replaced the completed one', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const { threadStore, sessionStore } = await createSwitchingGuideAckFixture(
       {
         v: 1,
@@ -1984,7 +1984,7 @@ describe('F155 guide completion ack ownership', () => {
   });
 
   it('serial: does not ack completed guide after a silent done-only turn', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const completedGuide = {
       v: 1,
       guideId: 'add-member',
@@ -2004,7 +2004,7 @@ describe('F155 guide completion ack ownership', () => {
   });
 
   it('parallel: does not ack completed guide after a silent done-only turn', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const completedGuide = {
       v: 1,
       guideId: 'add-member',
@@ -2023,8 +2023,8 @@ describe('F155 guide completion ack ownership', () => {
     assert.ok(!gs.completionAcked, 'silent done-only turn must not ack guide completion');
   });
 
-  it('serial: injects and acks completed guide when owner cat is not routed', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('serial: injects and acks completed guide when owner agent is not routed', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const completedGuide = {
       v: 1,
       guideId: 'add-member',
@@ -2040,17 +2040,17 @@ describe('F155 guide completion ack ownership', () => {
     for await (const _ of routeSerial(deps, ['codex'], '继续', 'user1', 'thread1')) {
     }
 
-    assert.equal(codexService.calls.length, 1, 'routed non-owner cat should still be invoked');
+    assert.equal(codexService.calls.length, 1, 'routed non-owner agent should still be invoked');
     assert.ok(
       codexService.calls[0].includes('Guide Completed:'),
-      'routed non-owner cat must see completed guide context when owner is absent',
+      'routed non-owner agent must see completed guide context when owner is absent',
     );
     const gs = await bridge.get('thread1');
     assert.equal(gs.completionAcked, true, 'visible non-owner response should ack guide completion');
   });
 
-  it('serial: routes completed-guide fallback only to the first target cat', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('serial: routes completed-guide fallback only to the first target agent', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const completedGuide = {
       v: 1,
       guideId: 'add-member',
@@ -2067,17 +2067,17 @@ describe('F155 guide completion ack ownership', () => {
     for await (const _ of routeSerial(deps, ['opus', 'codex'], '继续', 'user1', 'thread1')) {
     }
 
-    assert.ok(opusService.calls[0].includes('Guide Completed:'), 'first target cat should receive completed guide');
+    assert.ok(opusService.calls[0].includes('Guide Completed:'), 'first target agent should receive completed guide');
     assert.ok(
       !codexService.calls[0].includes('Guide Completed:'),
-      'second target cat must not receive duplicate completed guide fallback',
+      'second target agent must not receive duplicate completed guide fallback',
     );
     const gs = await bridge.get('thread1');
-    assert.equal(gs.completionAcked, true, 'only one routed cat should ack the completed guide');
+    assert.equal(gs.completionAcked, true, 'only one routed agent should ack the completed guide');
   });
 
-  it('parallel: injects and acks completed guide when owner cat is not routed', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('parallel: injects and acks completed guide when owner agent is not routed', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const completedGuide = {
       v: 1,
       guideId: 'add-member',
@@ -2093,17 +2093,17 @@ describe('F155 guide completion ack ownership', () => {
     for await (const _ of routeParallel(deps, ['codex'], '继续', 'user1', 'thread1')) {
     }
 
-    assert.equal(codexService.calls.length, 1, 'routed non-owner cat should still be invoked');
+    assert.equal(codexService.calls.length, 1, 'routed non-owner agent should still be invoked');
     assert.ok(
       codexService.calls[0].includes('Guide Completed:'),
-      'routed non-owner cat must see completed guide context when owner is absent',
+      'routed non-owner agent must see completed guide context when owner is absent',
     );
     const gs = await bridge.get('thread1');
     assert.equal(gs.completionAcked, true, 'visible non-owner response should ack guide completion');
   });
 
-  it('parallel: routes completed-guide fallback only to the first target cat', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('parallel: routes completed-guide fallback only to the first target agent', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const completedGuide = {
       v: 1,
       guideId: 'add-member',
@@ -2120,19 +2120,19 @@ describe('F155 guide completion ack ownership', () => {
     for await (const _ of routeParallel(deps, ['opus', 'codex'], '继续', 'user1', 'thread1')) {
     }
 
-    assert.ok(opusService.calls[0].includes('Guide Completed:'), 'first target cat should receive completed guide');
+    assert.ok(opusService.calls[0].includes('Guide Completed:'), 'first target agent should receive completed guide');
     assert.ok(
       !codexService.calls[0].includes('Guide Completed:'),
-      'second target cat must not receive duplicate completed guide fallback',
+      'second target agent must not receive duplicate completed guide fallback',
     );
     const gs = await bridge.get('thread1');
-    assert.equal(gs.completionAcked, true, 'only one routed cat should ack the completed guide');
+    assert.equal(gs.completionAcked, true, 'only one routed agent should ack the completed guide');
   });
 });
 
 describe('routeParallel whisper privacy (F35)', () => {
-  it('does NOT inject whisper content for non-recipient cat in parallel mode', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('does NOT inject whisper content for non-recipient agent in parallel mode', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const codexService = createCapturingService('codex', 'ack');
 
     const deps = createMockDeps({ codex: codexService });
@@ -2146,7 +2146,7 @@ describe('routeParallel whisper privacy (F35)', () => {
         id: whisperMsgId,
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: 'SECRET: 图灵是狼人',
         mentions: ['opus'],
         timestamp: Date.now(),
@@ -2169,16 +2169,16 @@ describe('routeParallel whisper privacy (F35)', () => {
 });
 
 describe('routeParallel tool events persistence', () => {
-  it('persists toolEvents per cat when agents yield tool_use events', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('persists toolEvents per agent when agents yield tool_use events', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     // opus uses a tool, codex doesn't
     const opusService = {
       async *invoke(_prompt) {
-        yield { type: 'tool_use', catId: 'opus', toolName: 'Write', toolInput: { path: '/b.ts' }, timestamp: 2000 };
-        yield { type: 'tool_result', catId: 'opus', content: 'written', timestamp: 2001 };
-        yield { type: 'text', catId: 'opus', content: 'wrote it', timestamp: 2002 };
-        yield { type: 'done', catId: 'opus', timestamp: 2003 };
+        yield { type: 'tool_use', agentId: 'opus', toolName: 'Write', toolInput: { path: '/b.ts' }, timestamp: 2000 };
+        yield { type: 'tool_result', agentId: 'opus', content: 'written', timestamp: 2001 };
+        yield { type: 'text', agentId: 'opus', content: 'wrote it', timestamp: 2002 };
+        yield { type: 'done', agentId: 'opus', timestamp: 2003 };
       },
     };
     const codexService = createMockService('codex', 'LGTM');
@@ -2190,7 +2190,7 @@ describe('routeParallel tool events persistence', () => {
     }
 
     // opus message should have toolEvents
-    const opusAppend = appendCalls.find((c) => c.catId === 'opus');
+    const opusAppend = appendCalls.find((c) => c.agentId === 'opus');
     assert.ok(opusAppend, 'opus message should be appended');
     assert.ok(opusAppend.toolEvents, 'opus should have toolEvents');
     assert.equal(opusAppend.toolEvents.length, 2);
@@ -2198,20 +2198,20 @@ describe('routeParallel tool events persistence', () => {
     assert.equal(opusAppend.toolEvents[1].type, 'tool_result');
 
     // codex message should NOT have toolEvents (no tool usage)
-    const codexAppend = appendCalls.find((c) => c.catId === 'codex');
+    const codexAppend = appendCalls.find((c) => c.agentId === 'codex');
     assert.ok(codexAppend, 'codex message should be appended');
     assert.ok(!codexAppend.toolEvents, 'codex should not have toolEvents');
   });
 
-  it('persists tool-only cat (no text) in parallel mode (缅因猫 R2 P1-1)', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('persists tool-only agent (no text) in parallel mode (Code Reviewer R2 P1-1)', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     // opus only yields tool events, NO text
     const toolOnlyService = {
       async *invoke(_prompt) {
-        yield { type: 'tool_use', catId: 'opus', toolName: 'Grep', toolInput: { pattern: 'foo' }, timestamp: 3000 };
-        yield { type: 'tool_result', catId: 'opus', content: 'found 3 matches', timestamp: 3001 };
-        yield { type: 'done', catId: 'opus', timestamp: 3002 };
+        yield { type: 'tool_use', agentId: 'opus', toolName: 'Grep', toolInput: { pattern: 'foo' }, timestamp: 3000 };
+        yield { type: 'tool_result', agentId: 'opus', content: 'found 3 matches', timestamp: 3001 };
+        yield { type: 'done', agentId: 'opus', timestamp: 3002 };
       },
     };
     const codexService = createMockService('codex', 'LGTM');
@@ -2223,8 +2223,8 @@ describe('routeParallel tool events persistence', () => {
     }
 
     // Even though opus had no text, it should still be persisted with tool events
-    const opusAppend = appendCalls.find((c) => c.catId === 'opus');
-    assert.ok(opusAppend, 'tool-only cat should still be persisted');
+    const opusAppend = appendCalls.find((c) => c.agentId === 'opus');
+    assert.ok(opusAppend, 'tool-only agent should still be persisted');
     assert.equal(opusAppend.content, '', 'content should be empty');
     assert.ok(opusAppend.toolEvents, 'should have toolEvents');
     assert.equal(opusAppend.toolEvents.length, 2);
@@ -2235,7 +2235,7 @@ describe('routeParallel tool events persistence', () => {
 
 describe('routeSerial persistence context (P1-2)', () => {
   it('sets persistenceContext.failed when messageStore.append throws', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const deps = createMockDeps({ opus: createMockService('opus', '结果') });
     deps.messageStore.append = async () => {
@@ -2250,7 +2250,7 @@ describe('routeSerial persistence context (P1-2)', () => {
 
     assert.ok(persistenceContext.failed, 'persistenceContext.failed should be true');
     assert.ok(persistenceContext.errors.length > 0, 'should record error details');
-    assert.equal(persistenceContext.errors[0].catId, 'opus');
+    assert.equal(persistenceContext.errors[0].agentId, 'opus');
     assert.ok(persistenceContext.errors[0].error.includes('Redis'), 'error should contain original message');
 
     // done MUST still be yielded despite append failure
@@ -2259,7 +2259,7 @@ describe('routeSerial persistence context (P1-2)', () => {
   });
 
   it('does not set persistenceContext.failed on successful append', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({ opus: createMockService('opus', 'success') });
 
     const persistenceContext = { failed: false, errors: [] };
@@ -2274,7 +2274,7 @@ describe('routeSerial persistence context (P1-2)', () => {
 
 describe('routeParallel persistence context (P1-2)', () => {
   it('sets persistenceContext.failed when messageStore.append throws', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const deps = createMockDeps({
       opus: createMockService('opus', 'opus says'),
@@ -2293,7 +2293,7 @@ describe('routeParallel persistence context (P1-2)', () => {
     }
 
     assert.ok(persistenceContext.failed, 'persistenceContext.failed should be true');
-    assert.ok(persistenceContext.errors.length >= 2, 'should record errors for both cats');
+    assert.ok(persistenceContext.errors.length >= 2, 'should record errors for both agents');
 
     // done MUST still be yielded for both
     const doneMsgs = messages.filter((m) => m.type === 'done');
@@ -2301,7 +2301,7 @@ describe('routeParallel persistence context (P1-2)', () => {
   });
 
   it('does not set persistenceContext.failed on successful append', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const deps = createMockDeps({
       opus: createMockService('opus', 'opus says'),
       codex: createMockService('codex', 'codex says'),
@@ -2320,8 +2320,8 @@ describe('routeParallel persistence context (P1-2)', () => {
 });
 
 describe('image contentBlocks routing', () => {
-  it('routeParallel passes image contentBlocks to all target cats', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('routeParallel passes image contentBlocks to all target agents', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const opusService = createOptionsCapturingService('opus', 'opus');
     const codexService = createOptionsCapturingService('codex', 'codex');
     const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -2354,8 +2354,8 @@ describe('image contentBlocks routing', () => {
     assert.equal(codexService.calls[0].options?.uploadDir, '/tmp/uploads', 'codex should receive uploadDir');
   });
 
-  it('routeSerial passes image contentBlocks to all target cats', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('routeSerial passes image contentBlocks to all target agents', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const opusService = createOptionsCapturingService('opus', 'opus');
     const codexService = createOptionsCapturingService('codex', 'codex');
     const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -2389,9 +2389,9 @@ describe('image contentBlocks routing', () => {
   });
 });
 
-describe('routeSerial per-cat budget', () => {
+describe('routeSerial per-agent budget', () => {
   it('uses history for context assembly when provided', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const captureService = createCapturingService('opus', 'response');
     const deps = createMockDeps({ opus: captureService });
 
@@ -2401,7 +2401,7 @@ describe('routeSerial per-cat budget', () => {
         id: 'm1',
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: '之前说了什么',
         mentions: [],
         timestamp: Date.now() - 1000,
@@ -2410,7 +2410,7 @@ describe('routeSerial per-cat budget', () => {
         id: 'm2',
         threadId: 'thread1',
         userId: 'user1',
-        catId: 'opus',
+        agentId: 'opus',
         content: '我回复了',
         mentions: [],
         timestamp: Date.now() - 500,
@@ -2428,7 +2428,7 @@ describe('routeSerial per-cat budget', () => {
   });
 
   it('falls back to legacy contextHistory when provided', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const captureService = createCapturingService('opus', 'response');
     const deps = createMockDeps({ opus: captureService });
 
@@ -2442,9 +2442,9 @@ describe('routeSerial per-cat budget', () => {
   });
 });
 
-describe('routeParallel per-cat budget', () => {
+describe('routeParallel per-agent budget', () => {
   it('uses history for context assembly when provided', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const opusService = createCapturingService('opus', 'opus says');
     const codexService = createCapturingService('codex', 'codex says');
     const deps = createMockDeps({ opus: opusService, codex: codexService });
@@ -2454,7 +2454,7 @@ describe('routeParallel per-cat budget', () => {
         id: 'm1',
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: '历史消息',
         mentions: [],
         timestamp: Date.now() - 1000,
@@ -2464,7 +2464,7 @@ describe('routeParallel per-cat budget', () => {
     for await (const _ of routeParallel(deps, ['opus', 'codex'], 'test', 'user1', 'thread1', { history })) {
     }
 
-    // Both cats should receive history in their prompts
+    // Both agents should receive history in their prompts
     assert.ok(opusService.calls[0].includes('对话历史'), 'opus prompt should include history');
     assert.ok(codexService.calls[0].includes('历史消息'), 'codex prompt should include history content');
   });
@@ -2472,7 +2472,7 @@ describe('routeParallel per-cat budget', () => {
 
 describe('routeSerial degradation notification', () => {
   it('yields system_info when history exceeds budget maxMessages', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({ opus: createMockService('opus', 'response') });
 
     // Generate 250 messages to exceed opus default maxMessages=200
@@ -2480,7 +2480,7 @@ describe('routeSerial degradation notification', () => {
       id: `m${i}`,
       threadId: 'thread1',
       userId: 'user1',
-      catId: i % 2 === 0 ? null : 'opus',
+      agentId: i % 2 === 0 ? null : 'opus',
       content: `message ${i}`,
       mentions: [],
       timestamp: Date.now() - (250 - i) * 1000,
@@ -2497,7 +2497,7 @@ describe('routeSerial degradation notification', () => {
   });
 
   it('does not yield system_info when history is within budget', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({ opus: createMockService('opus', 'response') });
 
     // 5 messages — well within opus maxMessages=200
@@ -2505,7 +2505,7 @@ describe('routeSerial degradation notification', () => {
       id: `m${i}`,
       threadId: 'thread1',
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: `message ${i}`,
       mentions: [],
       timestamp: Date.now() - (5 - i) * 1000,
@@ -2521,7 +2521,7 @@ describe('routeSerial degradation notification', () => {
   });
 
   it('yields system_info when context is truncated by token budget (not count)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({ opus: createMockService('opus', 'response') });
 
     // Override maxPromptTokens to a small value via env.
@@ -2534,7 +2534,7 @@ describe('routeSerial degradation notification', () => {
         id: `m${i}`,
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: `message ${i} with some padding text here`,
         mentions: [],
         timestamp: Date.now() - (20 - i) * 1000,
@@ -2555,8 +2555,8 @@ describe('routeSerial degradation notification', () => {
 });
 
 describe('routeParallel degradation notification', () => {
-  it('yields system_info for each degraded cat', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('yields system_info for each degraded agent', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const deps = createMockDeps({
       opus: createMockService('opus', 'opus says'),
       codex: createMockService('codex', 'codex says'),
@@ -2567,7 +2567,7 @@ describe('routeParallel degradation notification', () => {
       id: `m${i}`,
       threadId: 'thread1',
       userId: 'user1',
-      catId: null,
+      agentId: null,
       content: `message ${i}`,
       mentions: [],
       timestamp: Date.now() - (250 - i) * 1000,
@@ -2579,17 +2579,17 @@ describe('routeParallel degradation notification', () => {
     }
 
     const sysInfos = degradationSystemInfos(messages);
-    assert.ok(sysInfos.length >= 2, 'should yield degradation for both cats');
+    assert.ok(sysInfos.length >= 2, 'should yield degradation for both agents');
   });
 
   it('yields system_info when context is truncated by character budget in parallel mode', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const deps = createMockDeps({
       opus: createMockService('opus', 'opus says'),
       codex: createMockService('codex', 'codex says'),
     });
 
-    // Count is within both cats' maxMessages (codex=200, opus=200), but token budget should force truncation.
+    // Count is within both agents' maxMessages (codex=200, opus=200), but token budget should force truncation.
     // Override codex maxPromptTokens to a small value so assembleContext can't fit the full history.
     process.env.CAT_CODEX_MAX_PROMPT_TOKENS = '500';
     try {
@@ -2597,7 +2597,7 @@ describe('routeParallel degradation notification', () => {
         id: `m${i}`,
         threadId: 'thread1',
         userId: 'user1',
-        catId: null,
+        agentId: null,
         content: `message ${i} ${'y'.repeat(2100)}`,
         mentions: [],
         timestamp: Date.now() - (50 - i) * 1000,
@@ -2618,11 +2618,11 @@ describe('routeParallel degradation notification', () => {
 
 describe('routeParallel A2A safety', () => {
   it('does not chain A2A even when mentions are detected (F167 L2 AC-A5: mentions NOT persisted in parallel)', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
-        opus: createMockService('opus', '需要缅因猫帮忙\n@缅因猫 请看'),
+        opus: createMockService('opus', '需要Code Reviewer帮忙\n@Code Reviewer 请看'),
         codex: createMockService('codex', '我来了'),
       },
       appendCalls,
@@ -2640,13 +2640,13 @@ describe('routeParallel A2A safety', () => {
     // F167 L2 AC-A5: mentions must be persisted as [] in parallel mode so that
     // MessageStore.getMentionsFor / pending-mentions flow does NOT surface parallel @ messages.
     // The raw @ tokens are still captured in the `suppressedMentions` log for observability.
-    const opusAppend = appendCalls.find((c) => c.catId === 'opus');
+    const opusAppend = appendCalls.find((c) => c.agentId === 'opus');
     assert.ok(opusAppend, 'opus response should be stored');
     assert.deepEqual(opusAppend.mentions, [], 'AC-A5: parallel-mode mentions must be []');
   });
 
-  it('executes multiple cats independently and yields interleaved messages', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('executes multiple agents independently and yields interleaved messages', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const deps = createMockDeps({
       opus: createMockService('opus', 'opus says'),
       codex: createMockService('codex', 'codex says'),
@@ -2658,15 +2658,15 @@ describe('routeParallel A2A safety', () => {
     }
 
     const doneMsgs = messages.filter((m) => m.type === 'done');
-    assert.equal(doneMsgs.length, 2, 'should have 2 done messages (one per cat)');
+    assert.equal(doneMsgs.length, 2, 'should have 2 done messages (one per agent)');
 
     // Last done should be marked isFinal
     const finalDone = doneMsgs.find((m) => m.isFinal === true);
     assert.ok(finalDone, 'last done should be marked isFinal');
 
-    // Both cats should have text
-    const opusText = messages.filter((m) => m.type === 'text' && m.catId === 'opus');
-    const codexText = messages.filter((m) => m.type === 'text' && m.catId === 'codex');
+    // Both agents should have text
+    const opusText = messages.filter((m) => m.type === 'text' && m.agentId === 'opus');
+    const codexText = messages.filter((m) => m.type === 'text' && m.agentId === 'codex');
     assert.ok(opusText.length > 0, 'opus should have text');
     assert.ok(codexText.length > 0, 'codex should have text');
   });
@@ -2675,18 +2675,18 @@ describe('routeParallel A2A safety', () => {
 // ── P1 Bug: CLI error + empty message persistence ──
 
 /** Mock service that yields only error + done (simulates CLI exit code 1 with no text) */
-function createErrorOnlyService(catId) {
+function createErrorOnlyService(agentId) {
   return {
     async *invoke() {
-      yield { type: 'error', catId, error: 'CLI 异常退出 (code: 1, signal: none)', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'error', agentId, error: 'CLI 异常退出 (code: 1, signal: none)', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
 describe('routeSerial: CLI error without text should not persist empty message (P1)', () => {
-  it('persists error text when cat yields error + done with no user-visible text', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('persists error text when agent yields error + done with no user-visible text', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -2704,10 +2704,10 @@ describe('routeSerial: CLI error without text should not persist empty message (
     const errorMsgs = messages.filter((m) => m.type === 'error');
     assert.ok(errorMsgs.length > 0, 'error message should be yielded to frontend');
 
-    // Error-only response: no cat message, error persisted as system message
-    const catAppends = appendCalls.filter((c) => c.catId === 'codex');
-    assert.equal(catAppends.length, 0, 'error-only should NOT persist as cat message');
-    const sysAppends = appendCalls.filter((c) => c.userId === 'system' && c.catId === null);
+    // Error-only response: no agent message, error persisted as system message
+    const catAppends = appendCalls.filter((c) => c.agentId === 'codex');
+    assert.equal(catAppends.length, 0, 'error-only should NOT persist as agent message');
+    const sysAppends = appendCalls.filter((c) => c.userId === 'system' && c.agentId === null);
     assert.equal(sysAppends.length, 1, 'error should be persisted as system message');
     assert.ok(sysAppends[0].content.startsWith('Error:'), 'system error should start with Error: prefix');
 
@@ -2716,8 +2716,8 @@ describe('routeSerial: CLI error without text should not persist empty message (
     assert.ok(doneMsgs.length > 0, 'done should still be yielded');
   });
 
-  it('still persists message normally when cat yields text + done (no error)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('still persists message normally when agent yields text + done (no error)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -2729,21 +2729,21 @@ describe('routeSerial: CLI error without text should not persist empty message (
     for await (const _ of routeSerial(deps, ['codex'], 'test', 'user1', 'thread1')) {
     }
 
-    const catAppends = appendCalls.filter((c) => c.catId === 'codex');
+    const catAppends = appendCalls.filter((c) => c.agentId === 'codex');
     assert.equal(catAppends.length, 1, 'normal response should be persisted');
     assert.equal(catAppends[0].content, 'normal response');
   });
 
-  it('still persists message when cat yields error + text + done (partial response)', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('still persists message when agent yields error + text + done (partial response)', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
         codex: {
           async *invoke() {
-            yield { type: 'text', catId: 'codex', content: 'partial output before error', timestamp: Date.now() };
-            yield { type: 'error', catId: 'codex', error: 'timeout', timestamp: Date.now() };
-            yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+            yield { type: 'text', agentId: 'codex', content: 'partial output before error', timestamp: Date.now() };
+            yield { type: 'error', agentId: 'codex', error: 'timeout', timestamp: Date.now() };
+            yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
           },
         },
       },
@@ -2753,16 +2753,16 @@ describe('routeSerial: CLI error without text should not persist empty message (
     for await (const _ of routeSerial(deps, ['codex'], 'test', 'user1', 'thread1')) {
     }
 
-    // Partial text persisted as cat message (clean, no [错误] contamination)
-    const catAppends = appendCalls.filter((c) => c.catId === 'codex');
+    // Partial text persisted as agent message (clean, no [错误] contamination)
+    const catAppends = appendCalls.filter((c) => c.agentId === 'codex');
     assert.equal(catAppends.length, 1, 'partial response with text should still be persisted');
     assert.equal(
       catAppends[0].content,
       'partial output before error',
-      'cat content should be clean text without error suffix',
+      'agent content should be clean text without error suffix',
     );
     // Error persisted separately as system message
-    const sysAppends = appendCalls.filter((c) => c.userId === 'system' && c.catId === null);
+    const sysAppends = appendCalls.filter((c) => c.userId === 'system' && c.agentId === null);
     assert.equal(sysAppends.length, 1, 'error should be persisted as separate system message');
     assert.ok(sysAppends[0].content.includes('timeout'), 'system error should contain error text');
   });
@@ -2771,27 +2771,27 @@ describe('routeSerial: CLI error without text should not persist empty message (
 // ---- routeSerial done-only origin tagging (砚砚 R9 regression) ----
 
 /** Mock service that yields only done (no text, no error) */
-function createDoneOnlyService(catId) {
+function createDoneOnlyService(agentId) {
   return {
     async *invoke() {
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
 /** Mock service that yields a visible system_info notice but no text */
-function createVisibleNoticeOnlyService(catId, content, metadata) {
+function createVisibleNoticeOnlyService(agentId, content, metadata) {
   return {
     async *invoke() {
-      yield { type: 'system_info', catId, content, ...(metadata ? { metadata } : {}), timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'system_info', agentId, content, ...(metadata ? { metadata } : {}), timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
 describe('routeSerial: done-only (no text, no error)', () => {
-  it('does not persist empty message when cat yields only done', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('does not persist empty message when agent yields only done', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -2805,12 +2805,12 @@ describe('routeSerial: done-only (no text, no error)', () => {
     })) {
     }
 
-    const catAppends = appendCalls.filter((c) => c.catId === 'codex');
-    assert.equal(catAppends.length, 0, 'done-only cat should not persist a blank message');
+    const catAppends = appendCalls.filter((c) => c.agentId === 'codex');
+    assert.equal(catAppends.length, 0, 'done-only agent should not persist a blank message');
   });
 
   it('does not append silent_completion when a visible system notice already exists', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const deps = createMockDeps({
       codex: createVisibleNoticeOnlyService(
         'codex',
@@ -2835,7 +2835,7 @@ describe('routeSerial: done-only (no text, no error)', () => {
   });
 
   it('keeps provider silent_completion system notice off the error path', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -2880,8 +2880,8 @@ describe('routeSerial: done-only (no text, no error)', () => {
     );
   });
 
-  it('still yields a final done event when cat is silent', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('still yields a final done event when agent is silent', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -2898,16 +2898,16 @@ describe('routeSerial: done-only (no text, no error)', () => {
     }
 
     const doneMsgs = messages.filter((m) => m.type === 'done');
-    assert.equal(doneMsgs.length, 1, 'silent cat should still produce one done event');
-    assert.equal(doneMsgs[0].isFinal, true, 'silent single-cat run should mark done as final');
-    const catAppends = appendCalls.filter((c) => c.catId === 'codex');
-    assert.equal(catAppends.length, 0, 'silent cat should not persist blank content');
+    assert.equal(doneMsgs.length, 1, 'silent agent should still produce one done event');
+    assert.equal(doneMsgs[0].isFinal, true, 'silent single-agent run should mark done as final');
+    const catAppends = appendCalls.filter((c) => c.agentId === 'codex');
+    assert.equal(catAppends.length, 0, 'silent agent should not persist blank content');
   });
 });
 
 describe('routeParallel: done-only (no text, no error)', () => {
-  it('does not persist empty message when cat yields only done', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+  it('does not persist empty message when agent yields only done', async () => {
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -2922,14 +2922,14 @@ describe('routeParallel: done-only (no text, no error)', () => {
     }
 
     const doneMsgs = messages.filter((m) => m.type === 'done');
-    assert.equal(doneMsgs.length, 1, 'silent parallel cat should still produce one done event');
-    assert.equal(doneMsgs[0].isFinal, true, 'silent parallel single-cat run should mark done as final');
-    const catAppends = appendCalls.filter((c) => c.catId === 'codex');
-    assert.equal(catAppends.length, 0, 'silent parallel cat should not persist blank content');
+    assert.equal(doneMsgs.length, 1, 'silent parallel agent should still produce one done event');
+    assert.equal(doneMsgs[0].isFinal, true, 'silent parallel single-agent run should mark done as final');
+    const catAppends = appendCalls.filter((c) => c.agentId === 'codex');
+    assert.equal(catAppends.length, 0, 'silent parallel agent should not persist blank content');
   });
 
   it('does not append silent_completion when a visible system notice already exists', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const deps = createMockDeps({
       codex: createVisibleNoticeOnlyService(
         'codex',
@@ -2952,7 +2952,7 @@ describe('routeParallel: done-only (no text, no error)', () => {
   });
 
   it('keeps provider silent_completion system notice off the error path', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
     const appendCalls = [];
     const deps = createMockDeps(
       {
@@ -2999,25 +2999,25 @@ describe('routeParallel: done-only (no text, no error)', () => {
 // F045: Thinking persistence tests — Red→Green per 砚砚 R1 P1
 describe('routeParallel thinking persistence (F045)', () => {
   it('persists thinking from system_info events alongside text content', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     // Mock service that emits thinking → text → done
     const thinkingService = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-think-1' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'Let me reason about this...' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'Here is my answer', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Here is my answer', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3036,30 +3036,30 @@ describe('routeParallel thinking persistence (F045)', () => {
   });
 
   it('concatenates multiple thinking blocks with --- separator', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const multiThinkService = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-think-2' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'First thought' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'Second thought' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'done', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'done', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3074,30 +3074,30 @@ describe('routeParallel thinking persistence (F045)', () => {
   });
 
   it('deduplicates cumulative thinking snapshots by prefix in parallel mode', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const cumulativeService = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-think-2b' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'A' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'A and more' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'done', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'done', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3112,25 +3112,25 @@ describe('routeParallel thinking persistence (F045)', () => {
   });
 
   it('persists replacement text snapshots without appending stale text in parallel mode', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const service = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-replace-parallel' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'draft answer', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'draft answer', timestamp: Date.now() };
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final corrected answer',
           textMode: 'replace',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3145,18 +3145,18 @@ describe('routeParallel thinking persistence (F045)', () => {
   });
 
   it('forwards invocation_created system_info to frontend while still persisting content', async () => {
-    const { routeParallel } = await import('../dist/domains/cats/services/agents/routing/route-parallel.js');
+    const { routeParallel } = await import('../dist/domains/agents/services/agents/routing/route-parallel.js');
 
     const service = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-par-forward-1' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'parallel answer', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'parallel answer', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3178,24 +3178,24 @@ describe('routeParallel thinking persistence (F045)', () => {
 
 describe('routeSerial thinking persistence (F045)', () => {
   it('persists thinking from system_info events alongside text content', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const thinkingService = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-think-s1' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'Serial thinking...' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'Serial answer', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Serial answer', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3212,18 +3212,18 @@ describe('routeSerial thinking persistence (F045)', () => {
   });
 
   it('forwards invocation_created system_info to frontend while still persisting content', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const service = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-ser-forward-1' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'serial answer', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'serial answer', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3243,30 +3243,30 @@ describe('routeSerial thinking persistence (F045)', () => {
   });
 
   it('deduplicates cumulative thinking snapshots by prefix in serial mode', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const service = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-think-s2' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'A' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'thinking', text: 'A and more' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'Serial answer', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Serial answer', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3281,25 +3281,25 @@ describe('routeSerial thinking persistence (F045)', () => {
   });
 
   it('persists replacement text snapshots without appending stale text in serial mode', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     const service = {
       async *invoke(_prompt) {
         yield {
           type: 'system_info',
-          catId: 'opus',
+          agentId: 'opus',
           content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-replace-serial' }),
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'draft answer', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'draft answer', timestamp: Date.now() };
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'final corrected answer',
           textMode: 'replace',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -3319,14 +3319,14 @@ describe('routeSerial thinking persistence (F045)', () => {
 // the actual seam (QueueProcessor messageId → routeSerial currentUserMessageId
 // → buildInvocationContext prompt), not re-implement the fallback in test code.
 describe('routeSerial cross-thread reply hint (F193 AC-B2 queue-path integration)', () => {
-  it('queue-path cross-post: prompt contains FULL sourceThreadId + targetCats=["sender"]', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('queue-path cross-post: prompt contains FULL sourceThreadId + targetAgents=["sender"]', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const captureService = createCapturingService('codex', 'ack');
     const deps = createMockDeps({ codex: captureService });
 
     // Simulate queue path: trigger message id arrives via routeOptions.currentUserMessageId
     // (QueueProcessor backfills it from callback-a2a-trigger). Stored message has
-    // F052 crossPost metadata + sender catId. worklistEntry.a2aTriggerMessageId
+    // F052 crossPost metadata + sender agentId. worklistEntry.a2aTriggerMessageId
     // map is empty for the initial target via this path — fallback chain MUST kick in.
     const triggerMessageId = '0000000000000001-000001-aaaaaaaa';
     const fullSourceThreadId = 'thread_source_full_id_round2_p1_lock';
@@ -3336,7 +3336,7 @@ describe('routeSerial cross-thread reply hint (F193 AC-B2 queue-path integration
             id: triggerMessageId,
             threadId: 'target-thread',
             userId: 'user1',
-            catId: 'opus',
+            agentId: 'opus',
             content: '@codex please help on cross thread relay',
             mentions: ['codex'],
             timestamp: Date.now(),
@@ -3357,15 +3357,15 @@ describe('routeSerial cross-thread reply hint (F193 AC-B2 queue-path integration
       prompt.includes(fullSourceThreadId),
       `prompt must contain FULL sourceThreadId (not truncated): expected "${fullSourceThreadId}" in prompt`,
     );
-    // Tool-call hint must use raw catId (no bilingual label leakage)
+    // Tool-call hint must use raw agentId (no bilingual label leakage)
     assert.ok(
-      prompt.match(/cross_post_message\([^)]*targetCats=\["opus"\]/),
-      `prompt must contain cross_post_message(threadId=..., targetCats=["opus"]) tool-call hint`,
+      prompt.match(/cross_post_message\([^)]*targetAgents=\["opus"\]/),
+      `prompt must contain cross_post_message(threadId=..., targetAgents=["opus"]) tool-call hint`,
     );
   });
 
   it('queue-path same-thread post (no extra.crossPost): no reply hint injected', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const captureService = createCapturingService('codex', 'ack');
     const deps = createMockDeps({ codex: captureService });
 
@@ -3376,7 +3376,7 @@ describe('routeSerial cross-thread reply hint (F193 AC-B2 queue-path integration
             id: triggerMessageId,
             threadId: 'thread-same',
             userId: 'user1',
-            catId: 'opus',
+            agentId: 'opus',
             content: 'just a same-thread @ mention',
             mentions: ['codex'],
             timestamp: Date.now(),

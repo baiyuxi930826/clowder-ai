@@ -8,14 +8,14 @@ function record({
   startedAt = lastObservedAt - 10,
   userId = 'default-user',
   threadId = `thread-${sessionId}`,
-  catId = 'codex',
+  agentId = 'codex',
 }) {
   return {
     sessionId,
     runtime: 'antigravity-desktop',
     runtimeSessionId: `runtime-${sessionId}`,
     threadId,
-    catId,
+    agentId,
     userId,
     surface: 'ide-direct',
     identityHistory: [],
@@ -59,7 +59,7 @@ describe('createCapabilityWakeupRuntimeSessionEnumerator', () => {
     const enumerator = createCapabilityWakeupRuntimeSessionEnumerator({
       runtimeSessionStore,
       pageSize: 2,
-      getFamilyForCat: (catId) => (catId === 'codex' ? 'maine-coon' : undefined),
+      getFamilyForAgent: (agentId) => (agentId === 'codex' ? 'code-reviewer' : undefined),
     });
 
     const refs = await enumerator.listWindow({
@@ -78,16 +78,16 @@ describe('createCapabilityWakeupRuntimeSessionEnumerator', () => {
       {
         sessionId: 'spans-window-end',
         threadId: 'thread-spans-window-end',
-        catId: 'codex',
+        agentId: 'codex',
         userId: 'default-user',
-        family: 'maine-coon',
+        family: 'code-reviewer',
       },
       {
         sessionId: 'match',
         threadId: 'thread-match',
-        catId: 'codex',
+        agentId: 'codex',
         userId: 'default-user',
-        family: 'maine-coon',
+        family: 'code-reviewer',
       },
     ]);
   });

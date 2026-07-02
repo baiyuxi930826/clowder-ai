@@ -1,4 +1,4 @@
-import type { StudyArtifact } from '@cat-cafe/shared';
+import type { StudyArtifact } from '@agent-studio/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPlaybackManager } from '@/hooks/useVoiceStream';
 import { apiFetch } from '@/utils/api-client';
@@ -21,7 +21,7 @@ function speakerStyle(speaker: string): string {
   return (
     SPEAKER_COLORS[speaker] ??
     SPEAKER_COLORS[speaker.toLowerCase()] ??
-    'text-cafe-secondary bg-[var(--console-field-bg)]'
+    'text-studio-secondary bg-[var(--console-field-bg)]'
   );
 }
 
@@ -221,7 +221,7 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
   return (
     <div className="mt-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-semibold text-cafe-secondary">播客脚本</h4>
+        <h4 className="text-xs font-semibold text-studio-secondary">播客脚本</h4>
         <div className="flex gap-1">
           <button
             type="button"
@@ -235,7 +235,7 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
             type="button"
             disabled={generating}
             onClick={() => void handleGenerate('deep')}
-            className="rounded border border-[var(--console-border-soft)] px-2 py-0.5 text-micro text-cafe-secondary hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
+            className="rounded border border-[var(--console-border-soft)] px-2 py-0.5 text-micro text-studio-secondary hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
           >
             深度版
           </button>
@@ -255,8 +255,8 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
               onClick={() => void loadScript(p.id)}
               className={`rounded px-2 py-0.5 text-micro ${
                 selectedId === p.id
-                  ? 'bg-opus-primary text-[var(--cafe-surface)]'
-                  : 'border border-[var(--console-border-soft)] text-cafe-secondary hover:bg-[var(--console-hover-bg)]'
+                  ? 'bg-opus-primary text-[var(--studio-surface)]'
+                  : 'border border-[var(--console-border-soft)] text-studio-secondary hover:bg-[var(--console-hover-bg)]'
               }`}
             >
               {p.id.slice(0, 8)}
@@ -266,12 +266,12 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
       )}
 
       {error && <p className="mt-1 text-micro text-conn-red-text">{error}</p>}
-      {loading && <p className="mt-1 text-micro text-cafe-muted">加载中...</p>}
+      {loading && <p className="mt-1 text-micro text-studio-muted">加载中...</p>}
 
       {script && (
         <div className="mt-2 rounded-md border border-[var(--console-border-soft)] bg-[var(--console-card-bg)]">
-          <div className="flex items-center justify-between border-b border-cafe-subtle px-3 py-1.5">
-            <span className="text-micro text-cafe-muted">
+          <div className="flex items-center justify-between border-b border-studio-subtle px-3 py-1.5">
+            <span className="text-micro text-studio-muted">
               {script.mode === 'deep' ? '深度版' : '精华版'} · {script.segments.length} 段
             </span>
             <div className="flex items-center gap-2">
@@ -285,7 +285,7 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
                   {playingAll ? '⏹ 停止' : '▶ 全部播放'}
                 </button>
               )}
-              <span className="text-micro text-cafe-muted">约 {formatDuration(script.totalDuration)}</span>
+              <span className="text-micro text-studio-muted">约 {formatDuration(script.totalDuration)}</span>
             </div>
           </div>
           <div className="max-h-64 overflow-y-auto">
@@ -311,7 +311,7 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
                     <button
                       type="button"
                       onClick={() => seg.audioUrl && void downloadSegmentAudio(seg.audioUrl, seg.speaker, i)}
-                      className="text-micro text-cafe-muted hover:text-cafe-secondary"
+                      className="text-micro text-studio-muted hover:text-studio-secondary"
                       title="下载音频"
                     >
                       ⬇
@@ -328,9 +328,9 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
                   >
                     {seg.speaker}
                   </span>
-                  <span className="flex-1 text-xs text-cafe-secondary">{seg.text}</span>
+                  <span className="flex-1 text-xs text-studio-secondary">{seg.text}</span>
                 </button>
-                <span className="shrink-0 text-micro text-cafe-muted">{formatDuration(seg.durationEstimate)}</span>
+                <span className="shrink-0 text-micro text-studio-muted">{formatDuration(seg.durationEstimate)}</span>
               </div>
             ))}
           </div>
@@ -338,7 +338,7 @@ export function PodcastPlayer({ articleId, podcasts, onArtifactCreated }: Podcas
       )}
 
       {!script && !loading && readyPodcasts.length === 0 && !error && (
-        <p className="mt-1 text-micro text-cafe-muted">还没有播客脚本，点击上方按钮生成。</p>
+        <p className="mt-1 text-micro text-studio-muted">还没有播客脚本，点击上方按钮生成。</p>
       )}
     </div>
   );

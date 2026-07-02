@@ -55,13 +55,13 @@ describe('gateway bridge script injection', () => {
 
   it('injects bridge script into HTML responses', async () => {
     const { text } = await fetchViaGateway('/html');
-    assert.ok(text.includes('__catCafeBridge'), 'should contain bridge script');
+    assert.ok(text.includes('__agentStudioBridge'), 'should contain bridge script');
     assert.ok(text.includes('<title>Test</title>'), 'should preserve original content');
   });
 
   it('injects script into HTML without <head> tag', async () => {
     const { text } = await fetchViaGateway('/html-no-head');
-    assert.ok(text.includes('__catCafeBridge'), 'should contain bridge script even without head');
+    assert.ok(text.includes('__agentStudioBridge'), 'should contain bridge script even without head');
     assert.ok(text.includes('No head tag'), 'should preserve original content');
   });
 
@@ -76,7 +76,7 @@ describe('gateway bridge script injection', () => {
         })
         .on('error', reject);
     });
-    assert.ok(body.includes('__catCafeBridge'), 'should inject bridge into identity-encoded HTML');
+    assert.ok(body.includes('__agentStudioBridge'), 'should inject bridge into identity-encoded HTML');
     assert.ok(body.includes('<title>Identity</title>'), 'should preserve original content');
   });
 
@@ -93,20 +93,20 @@ describe('gateway bridge script injection', () => {
         .on('error', reject);
     });
     // Should NOT contain bridge script (can't decode br)
-    assert.ok(!body.includes('__catCafeBridge'), 'should not inject into br-encoded HTML');
+    assert.ok(!body.includes('__agentStudioBridge'), 'should not inject into br-encoded HTML');
     // Content-encoding should be preserved (not stripped)
     assert.equal(headers['content-encoding'], 'br');
   });
 
   it('does NOT inject into CSS responses', async () => {
     const { text } = await fetchViaGateway('/css');
-    assert.ok(!text.includes('__catCafeBridge'), 'should not inject into CSS');
+    assert.ok(!text.includes('__agentStudioBridge'), 'should not inject into CSS');
     assert.equal(text, 'body { color: red; }');
   });
 
   it('does NOT inject into JS responses', async () => {
     const { text } = await fetchViaGateway('/js');
-    assert.ok(!text.includes('__catCafeBridge'), 'should not inject into JS');
+    assert.ok(!text.includes('__agentStudioBridge'), 'should not inject into JS');
     assert.equal(text, 'console.log("hi")');
   });
 });

@@ -5,7 +5,7 @@
  * KD-8: PrFeedbackComment richer model (author, filePath, line, commentType).
  * KD-10: cursor commit after delivery success, trigger is best-effort.
  */
-import type { ConnectorSource } from '@cat-cafe/shared';
+import type { ConnectorSource } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { ConnectorDeliveryDeps } from './deliver-connector-message.js';
 import { deliverConnectorMessage } from './deliver-connector-message.js';
@@ -49,7 +49,7 @@ export interface ReviewFeedbackSignal {
 // ── Router ─────────────────────────────────────────────────────────
 
 export type ReviewFeedbackRouteResult =
-  | { kind: 'notified'; threadId: string; catId: string; messageId: string; content: string }
+  | { kind: 'notified'; threadId: string; agentId: string; messageId: string; content: string }
   | { kind: 'skipped'; reason: string };
 
 export interface ReviewFeedbackRouterOptions {
@@ -66,7 +66,7 @@ export class ReviewFeedbackRouter {
 
   async route(
     signal: ReviewFeedbackSignal,
-    tracking: { threadId: string; catId: string; userId: string; trackingInstructions?: string },
+    tracking: { threadId: string; agentId: string; userId: string; trackingInstructions?: string },
   ): Promise<ReviewFeedbackRouteResult> {
     if (signal.newComments.length === 0 && signal.newDecisions.length === 0) {
       return { kind: 'skipped', reason: 'no new feedback' };
@@ -84,20 +84,20 @@ export class ReviewFeedbackRouter {
     const result = await deliverConnectorMessage(this.opts.deliveryDeps, {
       threadId: tracking.threadId,
       userId: tracking.userId,
-      catId: tracking.catId,
+      agentId: tracking.agentId,
       content,
       source,
     });
 
     this.opts.log.info(
-      `[ReviewFeedbackRouter] ${signal.repoFullName}#${signal.prNumber} → ${tracking.catId} ` +
+      `[ReviewFeedbackRouter] ${signal.repoFullName}#${signal.prNumber} → ${tracking.agentId} ` +
         `(${signal.newDecisions.length} decisions, ${signal.newComments.length} comments)`,
     );
 
     return {
       kind: 'notified',
       threadId: tracking.threadId,
-      catId: tracking.catId,
+      agentId: tracking.agentId,
       messageId: result.messageId,
       content,
     };

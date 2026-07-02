@@ -7,7 +7,7 @@ import {
   ANTIGRAVITY_IDE_READ_TOOL_NAMES,
   AntigravityIdeReadToolExecutor,
   filterAndTruncateRipgrepJsonForTest,
-} from '../dist/domains/cats/services/agents/providers/antigravity/executors/IdeReadToolExecutor.js';
+} from '../dist/domains/agents/services/agents/providers/antigravity/executors/IdeReadToolExecutor.js';
 
 function base64(value) {
   return Buffer.from(value, 'utf8').toString('base64');

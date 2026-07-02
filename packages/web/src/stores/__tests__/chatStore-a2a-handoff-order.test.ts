@@ -3,8 +3,8 @@
  * messages. Covers both active-thread (addMessage) and background-thread
  * (addMessageToThread) paths.
  *
- * Bug repro: 缅因猫 → 布偶猫 routing pill arrives over WebSocket AFTER the
- * next cat's stream bubble already entered the store. Without timestamp-aware
+ * Bug repro: Code Reviewer → Lead Architect routing pill arrives over WebSocket AFTER the
+ * next agent's stream bubble already entered the store. Without timestamp-aware
  * insert, the pill appends to the end, showing up visually after the bubble
  * it should precede.
  */
@@ -16,11 +16,11 @@ function makeUserMsg(id: string, ts: number, content = 'hi'): ChatMessage {
   return { id, type: 'user', content, timestamp: ts };
 }
 
-function makeAssistantMsg(id: string, catId: string, ts: number): ChatMessage {
-  return { id, type: 'assistant', catId, content: 'response', timestamp: ts };
+function makeAssistantMsg(id: string, agentId: string, ts: number): ChatMessage {
+  return { id, type: 'assistant', agentId, content: 'response', timestamp: ts };
 }
 
-function makeA2AHandoffMsg(id: string, ts: number, content = '缅因猫 → 布偶猫'): ChatMessage {
+function makeA2AHandoffMsg(id: string, ts: number, content = 'Code Reviewer → Lead Architect'): ChatMessage {
   return {
     id,
     type: 'system',
@@ -39,9 +39,9 @@ const INITIAL_FLAT_STATE = {
   hasActiveInvocation: false,
   hasDraft: false,
   intentMode: null,
-  targetCats: [],
-  catStatuses: {},
-  catInvocations: {},
+  targetAgents: [],
+  agentStatuses: {},
+  agentInvocations: {},
   currentGame: null,
   threadStates: {},
   viewMode: 'single' as const,
@@ -125,7 +125,7 @@ describe('chatStore a2a_handoff timestamp-aware insert (F173 bug fix)', () => {
   });
 
   it('R2 P2-2: two same-ms handoff messages with different IDs both retained (no dedup loss)', () => {
-    // Cloud Codex P2: foreground id was `a2a-${ts}-${catId}` → same-ms cat handoff
+    // Cloud Codex P2: foreground id was `a2a-${ts}-${agentId}` → same-ms agent handoff
     // collided on addMessage's id-based dedup. Now id includes a monotonic suffix.
     useChatStore.getState().addMessage(makeUserMsg('user-1', 100));
     useChatStore.getState().addMessage(makeAssistantMsg('codex-1', 'codex', 200));
@@ -148,8 +148,8 @@ describe('chatStore a2a_handoff timestamp-aware insert (F173 bug fix)', () => {
     // Earlier strict-< from-end scan reversed them.
     useChatStore.getState().addMessage(makeUserMsg('user-1', 100));
     useChatStore.getState().addMessage(makeAssistantMsg('codex-1', 'codex', 200));
-    useChatStore.getState().addMessage(makeA2AHandoffMsg('handoff-first', 150, '布偶猫 → 缅因猫'));
-    useChatStore.getState().addMessage(makeA2AHandoffMsg('handoff-second', 150, '布偶猫 → 暹罗猫'));
+    useChatStore.getState().addMessage(makeA2AHandoffMsg('handoff-first', 150, 'Lead Architect → Code Reviewer'));
+    useChatStore.getState().addMessage(makeA2AHandoffMsg('handoff-second', 150, 'Lead Architect → Frontend Designer'));
 
     const ids = useChatStore.getState().messages.map((m) => m.id);
     expect(ids).toEqual(['user-1', 'handoff-first', 'handoff-second', 'codex-1']);

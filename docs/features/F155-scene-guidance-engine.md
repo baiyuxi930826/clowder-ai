@@ -6,14 +6,14 @@ doc_kind: spec
 created: 2026-04-09
 community_issue: "clowder-ai#409"
 community_pr: ["clowder-ai#398", "clowder-ai#457", "clowder-ai#504"]
-intake_issue: "cat-cafe#1294"
+intake_issue: "agent-studio#1294"
 ---
 
 # F155: Scene-Based Guidance Engine — 场景式交互引导
 
 > **Status**: done (closed 2026-05-26) | **Source**: Community (mindfn) | **Priority**: P1 | **Owner**: 社区 (mindfn)
 >
-> **Close 2026-05-26**：operator拍板 close。Phase A（10 项）+ Phase B selective intake（5 项）全部 merged。Phase B 架构重构 6/6 已在 clowder-ai#457（absorbed via cat-cafe#1147）中完成——GuideRoutingInterceptor / GuidePromptSection / GuideSession / GuideSessionRepository / GuideStateMachine / GuideLifecycleService / GuideActionService / GuideDismissTracker / GuideOfferPolicy 均已独立存在于 `packages/api/src/domains/guides/`。9 个 YAML guide scenario 已上线（`guides/flows/`）。Guide Catalog UI 无独立浏览页面，但有 MCP `cat_cafe_get_available_guides` + `guide-registry-loader.ts` 后端 catalog——设计上是猫猫按上下文触发，不是用户浏览。KD-16 决定 session ephemeral by design，不做持久化。社区 issue clowder-ai#409 已关闭。
+> **Close 2026-05-26**：operator拍板 close。Phase A（10 项）+ Phase B selective intake（5 项）全部 merged。Phase B 架构重构 6/6 已在 clowder-ai#457（absorbed via agent-studio#1147）中完成——GuideRoutingInterceptor / GuidePromptSection / GuideSession / GuideSessionRepository / GuideStateMachine / GuideLifecycleService / GuideActionService / GuideDismissTracker / GuideOfferPolicy 均已独立存在于 `packages/api/src/domains/guides/`。9 个 YAML guide scenario 已上线（`guides/flows/`）。Guide Catalog UI 无独立浏览页面，但有 MCP `agent_studio_get_available_guides` + `guide-registry-loader.ts` 后端 catalog——设计上是智能体按上下文触发，不是用户浏览。KD-16 决定 session ephemeral by design，不做持久化。社区 issue clowder-ai#409 已关闭。
 
 ## Why
 
@@ -23,7 +23,7 @@ intake_issue: "cat-cafe#1294"
 
 ## What
 
-### Phase A（已 merged 到 cat-cafe main）
+### Phase A（已 merged 到 agent-studio main）
 
 1. **YAML 驱动的引导流程定义** — `guides/flows/*.yaml` + `guides/registry.yaml`
 2. **引导状态机** — `offered → awaiting_choice → active → completed/cancelled`（前向 DAG）
@@ -31,17 +31,17 @@ intake_issue: "cat-cafe#1294"
 4. **Auto-advance 引擎** — 4 种推进模式：`click` / `visible` / `input` / `confirm`
 5. **后端回调路由** — guide-action routes + completion ack + one-shot consumption
 6. **路由集成** — `guideOfferOwner` / `guideCompletionOwner` 注入 parallel/serial routing
-7. **SystemPromptBuilder 注入** — 引导上下文写入猫猫系统提示
-8. **MCP 回调工具** — 让猫猫触发引导
+7. **SystemPromptBuilder 注入** — 引导上下文写入智能体系统提示
+8. **MCP 回调工具** — 让智能体触发引导
 9. **Esc Guard** — 引导期间阻止误关 Hub
 10. **Guide Authoring Skill** — 编写新引导流程的 SOP
 
-### Phase B（已 selective intake 到 cat-cafe main）
+### Phase B（已 selective intake 到 agent-studio main）
 
 - [x] 移除 `retreatStep` 死代码（与 KD-9 forward-only 矛盾）
 - [x] 添加 `schemaVersion` 到 YAML flow 格式 + loader 启动校验（缺省按隐式 v1 兼容过渡）
 - [x] 无障碍：focus trap with target passthrough, focus restore, throttled aria-live, prefers-reduced-motion degradation
-- [x] 遥测埋点：`cat_cafe.guide.transitions` OTel counter at lifecycle layer (offer/start/preview/cancel/complete/control)
+- [x] 遥测埋点：`agent_studio.guide.transitions` OTel counter at lifecycle layer (offer/start/preview/cancel/complete/control)
 - [x] 明确文档化 state authority 层级（见下方 State Authority 章节）
 
 ### Phase B（架构重构 + 产品扩展）
@@ -53,12 +53,12 @@ intake_issue: "cat-cafe#1294"
 - [x] **CustomEvent 迁移**：移除 `window.addEventListener('guide:start')` 桥接层，改用 Socket.io（server→client）+ Zustand actions（client-side）
 - [x] **GuideSession 领域对象**：从 thread-scoped `guideState` 迁移到独立 `GuideSession`（63 行）store + `GuideSessionRepository`（130 行）
 - [x] **文件拆分**：状态机迁移到 `GuideStateMachine`（72 行）domain service；`GuideLifecycleService`（290 行）+ `GuideActionService`（218 行）+ `GuideDismissTracker`（52 行）+ `GuideOfferPolicy`（100 行 via registry-loader）
-- [x] **意图判定与 guide catalog 策略层**：MCP `cat_cafe_get_available_guides()` + `guide-registry-loader.ts` 后端 catalog 实现；猫猫按上下文触发引导，路由层不直接从原始消息 hijack
+- [x] **意图判定与 guide catalog 策略层**：MCP `agent_studio_get_available_guides()` + `guide-registry-loader.ts` 后端 catalog 实现；智能体按上下文触发引导，路由层不直接从原始消息 hijack
 
 **产品扩展**
 
 - [x] 更多平台内场景 — 9 个 YAML guide scenario 已上线（`guides/flows/`），覆盖 Provider 配置、Hub 设置等
-- [x] Guide Catalog UI — ⚠️ 无独立浏览页面，但有 MCP `cat_cafe_get_available_guides` + `guide-registry-loader.ts` 后端 catalog——设计上是猫猫按上下文触发，不是用户浏览
+- [x] Guide Catalog UI — ⚠️ 无独立浏览页面，但有 MCP `agent_studio_get_available_guides` + `guide-registry-loader.ts` 后端 catalog——设计上是智能体按上下文触发，不是用户浏览
 - [x] 进度持久化 — KD-16 决定 session ephemeral by design（`IGuideSessionStore` 扩展点，默认 in-memory）；不做 cross-restart resume
 
 ## State Authority
@@ -95,7 +95,7 @@ The default thread (`threadId: 'default'`) is shared by all users. This creates 
 1. **Self-heal blocked**: `isSharedDefaultThread()` prevents `start`/`preview` endpoints from manufacturing guide state when `!gs` — any authenticated user could occupy the single guide slot
 2. **User-scoped events**: Socket events use `emitToUser`, not `emitToThread` — prevents guide UI leaking to other users
 3. **Access guard**: `canAccessGuideState()` checks `gs.userId === requestUserId` — one user's guide doesn't block or interfere with another's
-4. **Foreign reoffer suppression**: Routing layer skips guide injection for cats that didn't originally offer the guide on this thread
+4. **Foreign reoffer suppression**: Routing layer skips guide injection for agents that didn't originally offer the guide on this thread
 
 ## Key Decisions（社区侧）
 
@@ -113,7 +113,7 @@ TBD — 待 intake 讨论后确定。
 
 ## Risk
 
-- **HIGH**: 深度修改 routing core（route-parallel/serial/invoke-single-cat/SystemPromptBuilder）
+- **HIGH**: 深度修改 routing core（route-parallel/serial/invoke-single-agent/SystemPromptBuilder）
 - 社区方案 Q4 UNKNOWN — 缺长期 owner
 
 ## Intake 评估（Phase B 已 merged）
@@ -126,7 +126,7 @@ TBD — 待 intake 讨论后确定。
 | Q2 | 与现有 Feature 冲突/重叠？ | 不冲突 — F087/F110 是入门训练营，F155 是操作级上下文引导 |
 | Q3 | 技术栈 fit？ | PASS — TS/React/MCP/Socket 全栈 |
 | Q4 | 维护能力？ | **UNKNOWN / NEEDS-OWNER** — 72 commits 证明社区持续迭代，但不等于我们有长期 owner + 支持能力 |
-| Q5 | 技术负债？ | **HIGH** — 深度修改 routing core（route-parallel/serial/invoke-single-cat/SystemPromptBuilder），非隔离模块 |
+| Q5 | 技术负债？ | **HIGH** — 深度修改 routing core（route-parallel/serial/invoke-single-agent/SystemPromptBuilder），非隔离模块 |
 
 ### Merge Gate（已关闭）
 
@@ -134,17 +134,17 @@ TBD — 待 intake 讨论后确定。
 - [x] 历史冲突标记已清理
 - [x] `clowder-ai#398` 已于 2026-04-12 squash merge（commit `2e1d5e2c2bfb8cb95753d1c6a8cd0e9aab7c8a17`）
 - [x] `clowder-ai#457` 已于 2026-04-13 squash merge（commit `517c076d23e9b7ab07b082cc63d81052e4ce9931`）
-- [x] `cat-cafe#1122` 已于 2026-04-12 squash merge（commit `e4e05c79881dfd4d0c35e8ddb4eb32cf5025493e`）
+- [x] `agent-studio#1122` 已于 2026-04-12 squash merge（commit `e4e05c79881dfd4d0c35e8ddb4eb32cf5025493e`）
 
 ### Intake 现状
 
-- Intake Intent Issue：`cat-cafe#1119`（已关闭）
-- Phase B selective intake 已于 2026-04-13 merge 到 cat-cafe main（PR #1147）
+- Intake Intent Issue：`agent-studio#1119`（已关闭）
+- Phase B selective intake 已于 2026-04-13 merge 到 agent-studio main（PR #1147）
 - 机械分类：67 `safe-cherry-pick` / 1 `brand-guard` / 14 `manual-port`
 - 当前 intake 策略：Phase A / Phase B 均按 selective absorb 回流；Phase B 已完成 `ephemeral guide session` 分层与 extraction seams 的 file-level intake，不做 upstream 全量 replay
-- Phase A intake 已于 2026-04-12 merge 到 cat-cafe main（PR #1122）
+- Phase A intake 已于 2026-04-12 merge 到 agent-studio main（PR #1122）
 - `clowder-ai#504` 已于 2026-04-20 upstream squash merge（commit `2161cfcb32958c6c665ddfde5611c9fbee674ef8`）
-- guided scenarios selective intake 已于 2026-04-20 merge 到 cat-cafe main（PR #1296, commit `3d886c72a9be7c788b1e461634be9bb711df538b`）；`cat-cafe#1294` 已自动关闭
+- guided scenarios selective intake 已于 2026-04-20 merge 到 agent-studio main（PR #1296, commit `3d886c72a9be7c788b1e461634be9bb711df538b`）；`agent-studio#1294` 已自动关闭
 - `clowder-ai#504` 机械分类：50 `safe-cherry-pick` / 4 `manual-port`
 
 ### Intake Shape
@@ -152,7 +152,7 @@ TBD — 待 intake 讨论后确定。
 这个 PR **不是** `safe-cherry-pick`，而是 `absorbed + manual-port` 混合型：
 
 - 如果我们接，接的大概率是**产品能力定义 + 部分实现**，不是整包吞掉 routing core 的耦合改动
-- `route-serial.ts`（+158）、`route-parallel.ts`（+158）、`invoke-single-cat.ts`、`SystemPromptBuilder.ts`（+108）这四个文件的改动需要逐行评审，可能需要重构为更松耦合的注入方式
+- `route-serial.ts`（+158）、`route-parallel.ts`（+158）、`invoke-single-agent.ts`、`SystemPromptBuilder.ts`（+108）这四个文件的改动需要逐行评审，可能需要重构为更松耦合的注入方式
 - 前端 overlay + guide store + YAML catalog 相对独立，吸纳成本较低
 - 结论：**吸纳的是 feature 定义，不是批准整包实现**
 
@@ -164,7 +164,7 @@ PR 后半段（04-09 的 20+ commits）连续修了以下问题，说明 `guideS
 - foreign non-terminal reoffer suppression（`suppress foreign default-thread reoffers`）
 - stale local `guide:start` gate（`gate stale local guide starts`）
 - guide state scoping by user（`scope shared guide state by user`）
-- completion ack timing（`defer completionAcked write until owner cat receives injection`）
+- completion ack timing（`defer completionAcked write until owner agent receives injection`）
 
 后续 intake 必须按**高风险改动**看待，需要完整的安全 review。
 
@@ -183,8 +183,8 @@ PR 后半段（04-09 的 20+ commits）连续修了以下问题，说明 `guideS
 - PR: [clowder-ai#398](https://github.com/zts212653/clowder-ai/pull/398)
 - PR: [clowder-ai#457](https://github.com/zts212653/clowder-ai/pull/457)
 - PR: [clowder-ai#504](https://github.com/zts212653/clowder-ai/pull/504)
-- Intake Issue: [cat-cafe#1119](https://github.com/zts212653/clowder-ai/issues/1119)
-- Intake Issue: [cat-cafe#1144](https://github.com/zts212653/clowder-ai/issues/1144)
-- Intake Issue: [cat-cafe#1294](https://github.com/zts212653/clowder-ai/issues/1294)
-- Intake PR: [cat-cafe#1122](https://github.com/zts212653/clowder-ai/pull/1122)
-- Intake PR: [cat-cafe#1296](https://github.com/zts212653/clowder-ai/pull/1296)
+- Intake Issue: [agent-studio#1119](https://github.com/zts212653/clowder-ai/issues/1119)
+- Intake Issue: [agent-studio#1144](https://github.com/zts212653/clowder-ai/issues/1144)
+- Intake Issue: [agent-studio#1294](https://github.com/zts212653/clowder-ai/issues/1294)
+- Intake PR: [agent-studio#1122](https://github.com/zts212653/clowder-ai/pull/1122)
+- Intake PR: [agent-studio#1296](https://github.com/zts212653/clowder-ai/pull/1296)

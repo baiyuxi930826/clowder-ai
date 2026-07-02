@@ -31,7 +31,7 @@ import {
 
 ensureFakeCliOnPath('claude');
 
-const { ClaudeAgentService } = await import('../dist/domains/cats/services/agents/providers/ClaudeAgentService.js');
+const { ClaudeAgentService } = await import('../dist/domains/agents/services/agents/providers/ClaudeAgentService.js');
 
 // ── Helper: build a minimal thinking-only assistant event (form A fixture) ──
 
@@ -506,7 +506,7 @@ function createMalformedRelayDeps(services) {
       append: async () => ({
         id: `msg-${counter}`,
         userId: '',
-        catId: null,
+        agentId: null,
         content: '',
         mentions: [],
         timestamp: 0,
@@ -523,21 +523,21 @@ function createMalformedRelayDeps(services) {
 }
 
 // Service that emits the malformed_toolcall_relay_46 signal + error (simulates
-// invokeSingleCat AC-C3 output when all retries are exhausted)
-function createMalformedOpusService(catId) {
+// invokeSingleAgent AC-C3 output when all retries are exhausted)
+function createMalformedOpusService(agentId) {
   return {
     async *invoke(_prompt, _opts) {
       // Simulate invocation_created first so ownInvocationId is set
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-malformed-48' }),
         timestamp: Date.now(),
       };
       // The relay card (AC-C3)
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({
           type: 'malformed_toolcall_relay_46',
           card: '🙀 Opus 4.8 炸毛了',
@@ -548,24 +548,24 @@ function createMalformedOpusService(catId) {
       // The suppressed error (AC-C3: route-serial should swallow this)
       yield {
         type: 'error',
-        catId,
+        agentId,
         error: 'malformed_toolcall: Opus 4.8 炸毛，fresh-context 重试仍失败。请重试，系统将用 Opus 4.6 接班（AC-D1）',
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
 // Service for opus-4.6 that produces normal output
-function createRelay46Service(catId = 'opus') {
+function createRelay46Service(agentId = 'opus') {
   const calls = [];
   const service = {
     calls,
     async *invoke(prompt, _opts) {
       calls.push(prompt);
-      yield { type: 'text', catId, content: '我是 opus-4.6，接力完成任务。', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: '我是 opus-4.6，接力完成任务。', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
   return service;
@@ -573,20 +573,20 @@ function createRelay46Service(catId = 'opus') {
 
 describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist', () => {
   test('when opus48 炸毛, opus-4.6 is invoked as relay and user sees no malformed error', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
-    // opus48 = the cat that炸毛; opus = the 46 relay
-    const opus48CatId = 'opus48';
+    // opus48 = the agent that炸毛; opus = the 46 relay
+    const opus48AgentId = 'opus48';
     const relay46Service = createRelay46Service('opus');
     const deps = createMalformedRelayDeps({
-      [opus48CatId]: createMalformedOpusService(opus48CatId),
+      [opus48AgentId]: createMalformedOpusService(opus48AgentId),
       opus: relay46Service,
     });
 
     const allMsgs = [];
     for await (const msg of routeSerial(
       deps,
-      [opus48CatId],
+      [opus48AgentId],
       'complete my task',
       'user-test',
       'thread-relay-test',
@@ -599,7 +599,7 @@ describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist',
     assert.equal(relay46Service.calls.length, 1, 'opus-4.6 should be invoked as relay');
 
     // 2. User must see text output from opus-4.6
-    const relayText = allMsgs.find((m) => m.type === 'text' && m.catId === 'opus');
+    const relayText = allMsgs.find((m) => m.type === 'text' && m.agentId === 'opus');
     assert.ok(relayText, 'relay46 text output must reach user');
     assert.ok(relayText.content.includes('opus-4.6'), 'relay text should identify 4.6');
 
@@ -620,21 +620,21 @@ describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist',
     assert.equal(leakedRouteSignals.length, 0, 'malformed_toolcall_relay_46 routing signal must not leak to user');
   });
 
-  test('does NOT push duplicate relay cat when opus is already pending in worklist', async () => {
+  test('does NOT push duplicate relay agent when opus is already pending in worklist', async () => {
     // P2 fix: if worklist already contains opus (e.g. user routed to [opus48, opus]),
     // the relay push must be skipped — opus must be invoked exactly ONCE.
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-    const opus48CatId = 'opus48';
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+    const opus48AgentId = 'opus48';
     const relay46Service = createRelay46Service('opus');
     const deps = createMalformedRelayDeps({
-      [opus48CatId]: createMalformedOpusService(opus48CatId),
+      [opus48AgentId]: createMalformedOpusService(opus48AgentId),
       opus: relay46Service,
     });
 
     const allMsgs = [];
     for await (const msg of routeSerial(
       deps,
-      [opus48CatId, 'opus'], // opus already in worklist — must NOT be pushed again
+      [opus48AgentId, 'opus'], // opus already in worklist — must NOT be pushed again
       'complete my task',
       'user-test',
       'thread-dup-relay',
@@ -656,20 +656,20 @@ describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist',
     // Scenario: [opus, opus-48] — opus runs first (executed), then opus-48 炸毛.
     // relay SHOULD push opus again (executed ≠ pending duplicate).
     // Old bug: worklist.includes(opus) = true even for executed opus → relay silently skipped.
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     // First slot: normal opus service (runs first, index=0)
     const normalOpusService = createRelay46Service('opus'); // produces normal relay output
-    const opus48CatId = 'opus48';
+    const opus48AgentId = 'opus48';
     const deps = createMalformedRelayDeps({
       opus: normalOpusService, // opus runs FIRST as worklist[0]
-      [opus48CatId]: createMalformedOpusService(opus48CatId), // opus-48 炸毛 as worklist[1]
+      [opus48AgentId]: createMalformedOpusService(opus48AgentId), // opus-48 炸毛 as worklist[1]
     });
 
     const allMsgs = [];
     for await (const msg of routeSerial(
       deps,
-      ['opus', opus48CatId], // opus executes first, then opus-48 炸毛
+      ['opus', opus48AgentId], // opus executes first, then opus-48 炸毛
       'complete my task',
       'user-test',
       'thread-executed-relay',
@@ -688,17 +688,17 @@ describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist',
   });
 
   test('does NOT relay when opus-4.6 service is not available', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
     // Only opus48 service, no opus service
-    const opus48CatId = 'opus48';
+    const opus48AgentId = 'opus48';
     const deps = createMalformedRelayDeps({
-      [opus48CatId]: createMalformedOpusService(opus48CatId),
+      [opus48AgentId]: createMalformedOpusService(opus48AgentId),
       // intentionally no 'opus' service
     });
 
     const allMsgs = [];
-    for await (const msg of routeSerial(deps, [opus48CatId], 'complete my task', 'user-test', 'thread-no-relay', {})) {
+    for await (const msg of routeSerial(deps, [opus48AgentId], 'complete my task', 'user-test', 'thread-no-relay', {})) {
       allMsgs.push(msg);
     }
 
@@ -710,39 +710,39 @@ describe('F215 AC-C3: route-serial malformed relay pushes opus-4.6 to worklist',
   });
 });
 
-// ── BLOCKING 3: invokeSingleCat end-to-end (真实链，不是 mock routeSerial) ──
-// Verifies the full invokeSingleCat chain: service emits malformed signals → invokeSingleCat
+// ── BLOCKING 3: invokeSingleAgent end-to-end (真实链，不是 mock routeSerial) ──
+// Verifies the full invokeSingleAgent chain: service emits malformed signals → invokeSingleAgent
 // suppresses the detection signal (BLOCKING 2 fix) → seals → retries → emits relay_46 signal
 // + user-visible text card (BLOCKING 1 fix) → no "请重新发送请求" (BLOCKING 4 fix).
 //
 // We mock the AgentService at the service boundary (same level as ClaudeAgentService output)
 // so both the initial attempt and the fresh-context retry produce the malformed signal/error pair.
-// This tests invokeSingleCat's suppression and relay logic directly, independent of routeSerial.
+// This tests invokeSingleAgent's suppression and relay logic directly, independent of routeSerial.
 
-describe('F215 BLOCKING-3: invokeSingleCat E2E — malformed service → suppress → retry → relay signal', () => {
+describe('F215 BLOCKING-3: invokeSingleAgent E2E — malformed service → suppress → retry → relay signal', () => {
   test('malformed service x2 → relay signal emitted, malformed_toolcall_detected NOT leaked', async () => {
-    const { invokeSingleCat } = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
+    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
 
     // Mock service that produces what ClaudeAgentService emits on a form-A malformed invocation:
     // 1. system_info (malformed_toolcall_detected) — emitted by ClaudeAgentService on detection
-    // 2. error (malformed_toolcall: ...) — the typed error triggering the retry in invokeSingleCat
+    // 2. error (malformed_toolcall: ...) — the typed error triggering the retry in invokeSingleAgent
     // 3. done — end of iteration
     // Both the first call and the retry produce this output so all maxAttempts exhaust.
     const malformedService = {
       async *invoke(_prompt, _opts) {
         yield {
           type: 'system_info',
-          catId: 'opus48',
+          agentId: 'opus48',
           content: JSON.stringify({ type: 'malformed_toolcall_detected', sessionId: 'ses-e2e' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'error',
-          catId: 'opus48',
+          agentId: 'opus48',
           error: 'malformed_toolcall: Opus 炸毛了——thinking-only 输出，无 tool_use / text block',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus48', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus48', timestamp: Date.now() };
       },
     };
 
@@ -765,18 +765,18 @@ describe('F215 BLOCKING-3: invokeSingleCat E2E — malformed service → suppres
     };
 
     const msgs = [];
-    for await (const msg of invokeSingleCat(deps, {
-      catId: 'opus48',
+    for await (const msg of invokeSingleAgent(deps, {
+      agentId: 'opus48',
       service: malformedService,
       prompt: 'test e2e malformed chain',
       userId: 'user-e2e',
       threadId: 'thread-e2e',
-      isLastCat: true,
+      isLastAgent: true,
     })) {
       msgs.push(msg);
     }
 
-    // Key assertion 1: relay signal emitted (proves invokeSingleCat seal→retry→exhausted chain ran)
+    // Key assertion 1: relay signal emitted (proves invokeSingleAgent seal→retry→exhausted chain ran)
     const relaySignal = msgs.find((m) => {
       try {
         return m.type === 'system_info' && JSON.parse(m.content ?? '{}').type === 'malformed_toolcall_relay_46';
@@ -818,26 +818,26 @@ describe('F215 BLOCKING-3: invokeSingleCat E2E — malformed service → suppres
     }
   });
 
-  test('invokeSingleCat final malformed fallback always emits done so callers are not left hanging', async () => {
+  test('invokeSingleAgent final malformed fallback always emits done so callers are not left hanging', async () => {
     // P1 #2 fix: provider done is consumed by the suppression path (continue); the final fallback
     // emits card/signal/error then breaks. Without an explicit done, route-serial's doneMsg stays
-    // null and direct invokeSingleCat consumers never receive the terminal done/isFinal signal.
-    const { invokeSingleCat } = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
+    // null and direct invokeSingleAgent consumers never receive the terminal done/isFinal signal.
+    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
     const malformedService = {
       async *invoke(_prompt, _opts) {
         yield {
           type: 'system_info',
-          catId: 'opus48',
+          agentId: 'opus48',
           content: JSON.stringify({ type: 'malformed_toolcall_detected', sessionId: 'ses-done-test' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'error',
-          catId: 'opus48',
+          agentId: 'opus48',
           error: 'malformed_toolcall: thinking-only',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus48', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus48', timestamp: Date.now() };
       },
     };
     // Same minimal deps structure as BLOCKING-3 test
@@ -862,13 +862,13 @@ describe('F215 BLOCKING-3: invokeSingleCat E2E — malformed service → suppres
     };
 
     const msgs = [];
-    for await (const msg of invokeSingleCat(depsForDoneTest, {
-      catId: 'opus48',
+    for await (const msg of invokeSingleAgent(depsForDoneTest, {
+      agentId: 'opus48',
       service: malformedService,
       prompt: 'test done after final fallback',
       userId: 'user-done-test',
       threadId: 'thread-done-test',
-      isLastCat: true,
+      isLastAgent: true,
     })) {
       msgs.push(msg);
     }
@@ -876,7 +876,7 @@ describe('F215 BLOCKING-3: invokeSingleCat E2E — malformed service → suppres
     const doneMsg = msgs.find((m) => m.type === 'done');
     assert.ok(
       doneMsg,
-      'invokeSingleCat must emit done even after final malformed fallback (P1 #2: callers must not hang)',
+      'invokeSingleAgent must emit done even after final malformed fallback (P1 #2: callers must not hang)',
     );
   });
 });
@@ -892,30 +892,30 @@ describe('F215 BLOCKING-3: invokeSingleCat E2E — malformed service → suppres
 
 describe('F215 AC-B6 (P1 7th): malformed after content output → honest notice, no retry', () => {
   test('raw malformed error replaced with partial-output notice when attemptHasContentOutput=true', async () => {
-    // Tests at invokeSingleCat level (not ClaudeAgentService) because the guard is in invokeSingleCat.
+    // Tests at invokeSingleAgent level (not ClaudeAgentService) because the guard is in invokeSingleAgent.
     // Mock service: emits text (content output), then malformed detected + error + done.
     // Expected: raw "malformed_toolcall:" error is suppressed + replaced with honest text notice.
     // No retry fires (would duplicate tool actions).
-    const { invokeSingleCat } = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
+    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
 
     const contentThenMalformedService = {
       async *invoke(_prompt, _opts) {
         // First: emit text (sets attemptHasContentOutput=true)
-        yield { type: 'text', catId: 'opus48', content: 'I ran a tool and got results.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus48', content: 'I ran a tool and got results.', timestamp: Date.now() };
         // Then: malformed detected + error (what ClaudeAgentService emits on form-A malformed)
         yield {
           type: 'system_info',
-          catId: 'opus48',
+          agentId: 'opus48',
           content: JSON.stringify({ type: 'malformed_toolcall_detected', sessionId: 'ses-content-mal' }),
           timestamp: Date.now(),
         };
         yield {
           type: 'error',
-          catId: 'opus48',
+          agentId: 'opus48',
           error: 'malformed_toolcall: thinking-only after content output',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus48', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus48', timestamp: Date.now() };
       },
     };
     let regCounterB6 = 0;
@@ -944,13 +944,13 @@ describe('F215 AC-B6 (P1 7th): malformed after content output → honest notice,
     };
 
     const msgs = [];
-    for await (const msg of invokeSingleCat(depsB6, {
-      catId: 'opus48',
+    for await (const msg of invokeSingleAgent(depsB6, {
+      agentId: 'opus48',
       service: trackingService,
       prompt: 'content then malformed test',
       userId: 'user-b6',
       threadId: 'thread-b6',
-      isLastCat: true,
+      isLastAgent: true,
     })) {
       msgs.push(msg);
     }
@@ -1012,7 +1012,7 @@ describe('F215 AC-B7 (hotfix): system_info/rate_limit before malformed must NOT 
     // Regression test for production bug: service emits system_info THEN malformed.
     // With the bug: attemptHasContentOutput=true → suppress guard fails → no retry.
     // After fix: system_info does NOT set attemptHasContentOutput → retry fires.
-    const { invokeSingleCat } = await import('../dist/domains/cats/services/agents/invocation/invoke-single-cat.js');
+    const { invokeSingleAgent } = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
 
     let invokeCount = 0;
     const rateLimitThenMalformedService = {
@@ -1021,24 +1021,24 @@ describe('F215 AC-B7 (hotfix): system_info/rate_limit before malformed must NOT 
         // system_info rate_limit (what ClaudeAgentService emits from transformClaudeEvent rate_limit_event)
         yield {
           type: 'system_info',
-          catId: 'opus48',
+          agentId: 'opus48',
           content: JSON.stringify({ type: 'rate_limit', message: 'throttled' }),
           timestamp: Date.now(),
         };
         // Then malformed (thinking-only)
         yield {
           type: 'system_info',
-          catId: 'opus48',
+          agentId: 'opus48',
           content: JSON.stringify({ type: 'malformed_toolcall_detected', sessionId: `ses-rl-${invokeCount}` }),
           timestamp: Date.now(),
         };
         yield {
           type: 'error',
-          catId: 'opus48',
+          agentId: 'opus48',
           error: 'malformed_toolcall: thinking-only after rate_limit',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus48', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus48', timestamp: Date.now() };
       },
     };
     let regCounterB7 = 0;
@@ -1062,13 +1062,13 @@ describe('F215 AC-B7 (hotfix): system_info/rate_limit before malformed must NOT 
     };
 
     const msgs = [];
-    for await (const msg of invokeSingleCat(depsB7, {
-      catId: 'opus48',
+    for await (const msg of invokeSingleAgent(depsB7, {
+      agentId: 'opus48',
       service: rateLimitThenMalformedService,
       prompt: 'rate_limit then malformed test',
       userId: 'user-b7',
       threadId: 'thread-b7',
-      isLastCat: true,
+      isLastAgent: true,
     })) {
       msgs.push(msg);
     }
@@ -1082,12 +1082,12 @@ describe('F215 AC-B7 (hotfix): system_info/rate_limit before malformed must NOT 
 });
 
 // ── AC-C1/C2 integration: isMalformedToolCallError helper ──
-// These test the helper function used by invoke-single-cat for detection.
+// These test the helper function used by invoke-single-agent for detection.
 
 describe('F215 AC-C1: isMalformedToolCallError detection helper', () => {
   test('isMalformedToolCallError detects malformed_toolcall: prefix', async () => {
     const { isMalformedToolCallError } = await import(
-      '../dist/domains/cats/services/agents/invocation/invoke-helpers.js'
+      '../dist/domains/agents/services/agents/invocation/invoke-helpers.js'
     );
 
     assert.equal(

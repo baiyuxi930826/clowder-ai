@@ -1,4 +1,4 @@
-import type { FeatureDocDetail } from '@cat-cafe/shared';
+import type { FeatureDocDetail } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import {
   parseFeatureDocDependencies,

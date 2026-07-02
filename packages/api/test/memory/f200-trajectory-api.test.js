@@ -26,7 +26,7 @@ describe('F200 Phase D — trajectory query helpers', () => {
       id,
       opts.invocationId ?? `inv-${id}`,
       opts.threadId ?? 'thread-001',
-      opts.catId ?? 'opus-46',
+      opts.agentId ?? 'opus-46',
       opts.taskContext ?? 'test query',
       JSON.stringify(opts.searchEventIds ?? []),
       JSON.stringify(opts.filesRead ?? []),
@@ -40,7 +40,7 @@ describe('F200 Phase D — trajectory query helpers', () => {
     ];
     db.prepare(`
       INSERT INTO task_trajectories (
-        trajectory_id, invocation_id, thread_id, cat_id, task_context,
+        trajectory_id, invocation_id, thread_id, agent_id, task_context,
         search_event_ids_json, files_read_json, files_modified_json,
         output_verified, output_verified_signals_json,
         total_token_cost, duration, created_at, updated_at
@@ -56,13 +56,13 @@ describe('F200 Phase D — trajectory query helpers', () => {
     assert.equal(results.length, 2);
   });
 
-  it('filters by catId', () => {
-    seedTrajectory('t1', { catId: 'opus-46' });
-    seedTrajectory('t2', { catId: 'codex' });
+  it('filters by agentId', () => {
+    seedTrajectory('t1', { agentId: 'opus-46' });
+    seedTrajectory('t2', { agentId: 'codex' });
     const svc = new TrajectoryQueryService(db);
-    const results = svc.listRecent({ catId: 'opus-46', limit: 10 });
+    const results = svc.listRecent({ agentId: 'opus-46', limit: 10 });
     assert.equal(results.length, 1);
-    assert.equal(results[0].catId, 'opus-46');
+    assert.equal(results[0].agentId, 'opus-46');
   });
 
   it('filters by verified status', () => {

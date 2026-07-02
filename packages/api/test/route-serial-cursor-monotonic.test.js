@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
 
 function createMockDeps(services) {
   let counter = 0;
@@ -23,7 +23,7 @@ function createMockDeps(services) {
       append: async () => ({
         id: `msg-${counter}`,
         userId: '',
-        catId: null,
+        agentId: null,
         content: '',
         mentions: [],
         timestamp: 0,
@@ -39,7 +39,7 @@ function createMockDeps(services) {
   };
 }
 
-test('routeSerial keeps newest cursor boundary when same cat re-enters in one chain', async () => {
+test('routeSerial keeps newest cursor boundary when same agent re-enters in one chain', async () => {
   const cursorOld = '0000000000000001-000001-aaaaaaaa';
   const newUserMsgId = '0000000000000002-000001-bbbbbbbb';
   const streamOnlyMsgId = '0000000000000003-000001-cccccccc';
@@ -51,30 +51,30 @@ test('routeSerial keeps newest cursor boundary when same cat re-enters in one ch
       if (opusCalls === 1) {
         yield {
           type: 'text',
-          catId: 'opus',
-          content: '初稿完成\n@缅因猫 请看',
+          agentId: 'opus',
+          content: '初稿完成\n@Code Reviewer 请看',
           timestamp: Date.now(),
         };
       } else {
         yield {
           type: 'text',
-          catId: 'opus',
+          agentId: 'opus',
           content: '收到，我来收尾',
           timestamp: Date.now(),
         };
       }
-      yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
     },
   };
   const codexService = {
     async *invoke() {
       yield {
         type: 'text',
-        catId: 'codex',
-        content: '给出建议\n@布偶猫 回看',
+        agentId: 'codex',
+        content: '给出建议\n@Lead Architect 回看',
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+      yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
     },
   };
 
@@ -93,7 +93,7 @@ test('routeSerial keeps newest cursor boundary when same cat re-enters in one ch
           id: newUserMsgId,
           threadId: 'thread-1',
           userId: 'user-1',
-          catId: null,
+          agentId: null,
           content: '新用户消息',
           mentions: [],
           timestamp: Date.now(),
@@ -105,7 +105,7 @@ test('routeSerial keeps newest cursor boundary when same cat re-enters in one ch
         id: streamOnlyMsgId,
         threadId: 'thread-1',
         userId: 'user-1',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'codex stream internal',
         mentions: [],
         origin: 'stream',

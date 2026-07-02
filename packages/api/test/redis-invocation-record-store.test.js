@@ -23,9 +23,9 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisInvocationRecordStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisInvocationRecordStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisInvocationRecordStore.js');
     RedisInvocationRecordStore = storeModule.RedisInvocationRecordStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -56,7 +56,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const result = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'redis-key-1',
     });
@@ -69,7 +69,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus', 'codex'],
+      targetAgents: ['opus', 'codex'],
       intent: 'ideate',
       idempotencyKey: 'redis-key-2',
     });
@@ -80,7 +80,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     assert.equal(record.userMessageId, null);
     assert.equal(record.threadId, 'thread-1');
     assert.equal(record.userId, 'user-1');
-    assert.deepEqual(record.targetCats, ['opus', 'codex']);
+    assert.deepEqual(record.targetAgents, ['opus', 'codex']);
     assert.equal(record.intent, 'ideate');
     assert.equal(record.idempotencyKey, 'redis-key-2');
     assert.equal(record.error, undefined);
@@ -90,7 +90,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const first = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'dup-key',
     });
@@ -99,7 +99,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const second = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'dup-key',
     });
@@ -111,14 +111,14 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const first = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'same-key',
     });
     const second = await store.create({
       threadId: 'thread-2',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'same-key',
     });
@@ -137,7 +137,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'upd-key',
     });
@@ -150,7 +150,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'backfill-key',
     });
@@ -167,7 +167,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'err-key',
     });
@@ -188,7 +188,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'lookup-key',
     });
@@ -202,7 +202,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'cas-ok-key',
     });
@@ -219,7 +219,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'cas-fail-key',
     });
@@ -235,23 +235,23 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     assert.equal(record.status, 'queued');
   });
 
-  it('expectedUsageByCatAbsent rejects populated usageByCat atomically', async () => {
+  it('expectedUsageByCatAbsent rejects populated usageByAgent atomically', async () => {
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'usage-absent-guard-key',
     });
     await store.update(invocationId, { status: 'running' });
     await store.update(invocationId, {
       status: 'succeeded',
-      usageByCat: { opus: { inputTokens: 10, outputTokens: 1 } },
+      usageByAgent: { opus: { inputTokens: 10, outputTokens: 1 } },
       usageRecordedAt: 1_700_000_000_000,
     });
 
     const result = await store.update(invocationId, {
-      usageByCat: { codex: { inputTokens: 20, outputTokens: 2 } },
+      usageByAgent: { codex: { inputTokens: 20, outputTokens: 2 } },
       usageRecordedAt: 1_700_000_001_000,
       expectedStatus: 'succeeded',
       expectedUsageByCatAbsent: true,
@@ -259,7 +259,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
 
     assert.equal(result, null);
     const record = await store.get(invocationId);
-    assert.deepEqual(record.usageByCat, { opus: { inputTokens: 10, outputTokens: 1 } });
+    assert.deepEqual(record.usageByAgent, { opus: { inputTokens: 10, outputTokens: 1 } });
     assert.equal(record.usageRecordedAt, 1_700_000_000_000);
   });
 
@@ -267,7 +267,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'cas-race-key',
     });
@@ -299,7 +299,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'guard-no-cas',
     });
@@ -323,7 +323,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'self-transition',
     });
@@ -347,7 +347,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const { invocationId } = await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'race-no-cas',
     });
@@ -385,7 +385,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     await store.create({
       threadId: 'thread-1',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'scoped-key',
     });
@@ -402,21 +402,21 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const r1 = await store.create({
       threadId: 'thread-A',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'list-r1',
     });
     const r2 = await store.create({
       threadId: 'thread-A',
       userId: 'user-1',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'list-r2',
     });
     const r3 = await store.create({
       threadId: 'thread-A',
       userId: 'user-2', // different user
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'list-r3',
     });
@@ -431,7 +431,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     assert.deepEqual(ids, [r1.invocationId].sort(), 'only r1 (running + thread-A + user-1) returned');
 
     // Verify index actually used: the running set should contain just r1's id under user-1
-    const setKey = `cat-cafe:invoc:running:thread-A:user-1`; // matches keyPrefix + InvocationKeys.runningByThread
+    const setKey = `agent-studio:invoc:running:thread-A:user-1`; // matches keyPrefix + InvocationKeys.runningByThread
     const setMembers = await redis.smembers('invoc:running:thread-A:user-1'); // ioredis auto-prefix
     assert.deepEqual(setMembers.sort(), [r1.invocationId].sort(), 'index Set tracks only running r1');
     void setKey;
@@ -442,7 +442,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const r = await store.create({
       threadId: 'thread-X',
       userId: 'user-Y',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'stale-key',
     });
@@ -481,7 +481,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
       id: preDeployId,
       threadId: 'thread-PD',
       userId: 'user-PD',
-      targetCats: '["opus"]',
+      targetAgents: '["opus"]',
       intent: 'execute',
       idempotencyKey: 'pre-deploy-key',
       status: 'running',
@@ -522,7 +522,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
       id: orphanId,
       threadId: 'thread-Z',
       userId: 'user-Z',
-      targetCats: '["opus"]',
+      targetAgents: '["opus"]',
       intent: 'execute',
       idempotencyKey: 'orphan-key',
       status: 'running',
@@ -550,7 +550,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
       id: recordId,
       threadId: 'r16-T',
       userId: 'r16-U',
-      targetCats: '["opus"]',
+      targetAgents: '["opus"]',
       intent: 'execute',
       idempotencyKey: 'r16-key',
       status: 'running',
@@ -614,7 +614,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const r = await store.create({
       threadId: 'thread-race',
       userId: 'user-A',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'race-key',
     });
@@ -670,7 +670,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const r = await store.create({
       threadId: 'thread-T',
       userId: 'user-old',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'reassign-key',
     });
@@ -711,7 +711,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const r = await store.create({
       threadId: 'thread-atomic',
       userId: 'user-A',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'atomic-key',
     });
@@ -794,7 +794,7 @@ describe('RedisInvocationRecordStore', { skip: redisIsolationSkipReason(REDIS_UR
     const r = await store.create({
       threadId: 'thread-drift',
       userId: 'user-A',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       idempotencyKey: 'drift-key',
     });

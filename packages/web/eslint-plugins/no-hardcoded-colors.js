@@ -1,5 +1,5 @@
 /**
- * ESLint rule: cafe/no-hardcoded-colors
+ * ESLint rule: studio/no-hardcoded-colors
  *
  * Prevents new hardcoded color values in TSX/TS files.
  * Part of F056 Phase A-0 governance gate.
@@ -10,8 +10,8 @@
  *   3. Arbitrary Tailwind color values (bg-[#xxx], text-[#xxx])
  *
  * Allows:
- *   - Semantic cat tokens: bg-opus-primary, text-codex-dark, etc.
- *   - Cafe tokens: bg-cafe-white, text-cafe-black
+ *   - Semantic agent tokens: bg-opus-primary, text-codex-dark, etc.
+ *   - Studio tokens: bg-studio-white, text-studio-black
  *   - Werewolf tokens: bg-ww-base, text-ww-main, etc.
  *   - CSS variable references: var(--)
  *   - Colors in comments
@@ -90,17 +90,17 @@ const hexPattern = /#(?:[0-9a-fA-F]{3,4}){1,2}\b/;
 // F056 Phase E AC-E11: oklch() literal in style props (e.g. style={{ color: 'oklch(0.5 0.15 30)' }})
 const oklchLiteralPattern = /\boklch\s*\(/i;
 
-// Allowed semantic prefixes (cat tokens, cafe tokens, werewolf tokens, F056 Phase E token families)
+// Allowed semantic prefixes (agent tokens, studio tokens, werewolf tokens, F056 Phase E token families)
 const SEMANTIC_PREFIXES = [
-  // Cat persona tokens
+  // Agent persona tokens
   'opus',
   'codex',
   'gemini',
   'kimi',
   'dare',
   'cocreator',
-  // Cafe + werewolf
-  'cafe',
+  // Studio + werewolf
+  'studio',
   'ww',
   // F056 Phase E — OKLCH 七类色 design system primitives
   'neutral',

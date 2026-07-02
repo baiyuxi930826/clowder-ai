@@ -1,24 +1,24 @@
 'use client';
 
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 import { useCoCreatorConfig } from '@/hooks/useCoCreatorConfig';
 import { resolveSender } from '@/lib/resolve-sender';
 
 interface ReplyPillProps {
-  replyPreview: { senderCatId: string | null; content: string; deleted?: true };
+  replyPreview: { senderAgentId: string | null; content: string; deleted?: true };
   replyToId: string;
-  getCatById: (id: string) => CatData | undefined;
+  getAgentById: (id: string) => AgentData | undefined;
 }
 
 /**
- * F121: Reply pill badge — shows "↩ @猫名: 摘要" in breed color.
+ * F121: Reply pill badge — shows "↩ @角色名: 摘要" in role color.
  * DirectionPill 同款药丸风格，click scrolls to original message.
  */
-export function ReplyPill({ replyPreview, replyToId, getCatById }: ReplyPillProps) {
+export function ReplyPill({ replyPreview, replyToId, getAgentById }: ReplyPillProps) {
   const coCreator = useCoCreatorConfig();
-  const { senderCatId, content, deleted } = replyPreview;
+  const { senderAgentId, content, deleted } = replyPreview;
 
-  const sender = resolveSender(senderCatId, getCatById, coCreator);
+  const sender = resolveSender(senderAgentId, getAgentById, coCreator);
   const senderLabel = deleted ? '' : sender.label;
   const previewText = deleted ? '消息已删除' : content;
 

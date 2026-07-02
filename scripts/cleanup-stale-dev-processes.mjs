@@ -25,7 +25,7 @@ const RULES = [
     reason: 'orphaned unmanaged isolated Redis (reparented to init, non-sanctuary port)',
   },
   {
-    id: 'cat-cafe-node-test-watch',
+    id: 'agent-studio-node-test-watch',
     minAgeSeconds: HOUR,
     match: (p) =>
       p.ppid === 1 && p.command.includes('--test-timeout=0') && /test\/cli-spawn-[\w-]+\.test\.js/.test(p.command),
@@ -38,10 +38,10 @@ const RULES = [
     reason: 'orphaned agent-browser CLI',
   },
   {
-    id: 'catcafe-test-tmux',
+    id: 'agentstudio-test-tmux',
     minAgeSeconds: HOUR,
-    match: (p) => p.ppid === 1 && /tmux\b.*\bcatcafe-test-agent-spawn-/.test(p.command),
-    reason: 'orphaned Clowder AI test tmux session',
+    match: (p) => p.ppid === 1 && /tmux\b.*\bagentstudio-test-agent-spawn-/.test(p.command),
+    reason: 'orphaned Baiyuxi Agent Studio test tmux session',
   },
   {
     id: 'orphan-alpha-start',
@@ -113,7 +113,7 @@ function listProcesses() {
 
 function printFindings(findings) {
   if (findings.length === 0) {
-    console.log('[stale-dev-processes] no stale Clowder AI dev processes found');
+    console.log('[stale-dev-processes] no stale Baiyuxi Agent Studio dev processes found');
     return;
   }
   for (const item of findings) {

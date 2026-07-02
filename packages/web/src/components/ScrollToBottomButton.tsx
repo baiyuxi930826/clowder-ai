@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-const CHAT_LAYOUT_CHANGED_EVENT = 'catcafe:chat-layout-changed';
+const CHAT_LAYOUT_CHANGED_EVENT = 'agentstudio:chat-layout-changed';
 
 function isAtBottom(el: HTMLElement, thresholdPx: number): boolean {
   const distance = el.scrollHeight - el.clientHeight - el.scrollTop;
@@ -104,9 +104,9 @@ export function ScrollToBottomButton({
   const classes = useMemo(
     () =>
       'absolute bottom-3 right-8 z-20 ' +
-      'rounded-full border border-cafe bg-cafe-surface/90 shadow-sm ' +
-      'px-3 py-1.5 text-xs text-cafe-secondary ' +
-      'hover:bg-cafe-surface hover:border-cafe transition-colors',
+      'rounded-full border border-studio bg-studio-surface/90 shadow-sm ' +
+      'px-3 py-1.5 text-xs text-studio-secondary ' +
+      'hover:bg-studio-surface hover:border-studio transition-colors',
     [],
   );
 

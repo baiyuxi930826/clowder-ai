@@ -1,12 +1,12 @@
 /**
  * Capability Orchestrator — F041 配置编排器
  *
- * 读取 `.cat-cafe/capabilities.json` 唯一真相源，
- * 结合 catRegistry 的 provider 映射，
- * 生成三猫 CLI 的 MCP 配置文件。
+ * 读取 `.agent-studio/capabilities.json` 唯一真相源，
+ * 结合 agentRegistry 的 provider 映射，
+ * 生成开发团队 CLI 的 MCP 配置文件。
  *
  * 首次运行时自动从现有 CLI 配置中发现外部 MCP 服务器，
- * 连同 Clowder AI 自有 MCP 一起写入 capabilities.json。
+ * 连同 Agent Studio 自有 MCP 一起写入 capabilities.json。
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -14,9 +14,9 @@ import { existsSync, statSync } from 'node:fs';
 import { chmod, lstat, mkdir, readdir, readFile, rm, stat as statPath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { delimiter, dirname, extname, join, relative, resolve, sep } from 'node:path';
-import type { CapabilitiesConfig, CapabilityEntry, McpServerDescriptor } from '@cat-cafe/shared';
-import { catRegistry } from '@cat-cafe/shared';
-import { resolveCatCafeSkillsSource } from '../../utils/skill-source.js';
+import type { CapabilitiesConfig, CapabilityEntry, McpServerDescriptor } from '@agent-studio/shared';
+import { agentRegistry } from '@agent-studio/shared';
+import { resolveAgentStudioSkillsSource } from '../../utils/skill-source.js';
 import { migrateCapabilitiesV1ToV2 } from '../governance/capabilities-migration.js';
 import {
   cleanStaleClaudeProjectOverrides,
@@ -61,7 +61,7 @@ export function withCapabilityLock<T>(projectRoot: string, fn: () => Promise<T>)
 // ────────── Constants ──────────
 
 const CAPABILITIES_FILENAME = 'capabilities.json';
-const CONFIG_SUBDIR = '.cat-cafe';
+const CONFIG_SUBDIR = '.agent-studio';
 const MCP_RESOLVED_FILENAME = 'mcp-resolved.json';
 
 const PENCIL_EXTENSIONS_DIR = resolve(homedir(), '.antigravity/extensions');
@@ -547,7 +547,7 @@ export async function readCapabilitiesConfig(projectRoot: string): Promise<Capab
     if ((data.version !== 1 && data.version !== 2) || !Array.isArray(data.capabilities)) return null;
     let config: CapabilitiesConfig;
     if (data.version === 1) {
-      config = await migrateCapabilitiesV1ToV2(projectRoot, data, await resolveCatCafeSkillsSource());
+      config = await migrateCapabilitiesV1ToV2(projectRoot, data, await resolveAgentStudioSkillsSource());
     } else {
       config = data;
     }
@@ -576,7 +576,7 @@ export async function migrateAndPersistCapabilities(projectRoot: string): Promis
     const data = JSON.parse(raw) as CapabilitiesConfig;
     if ((data.version !== 1 && data.version !== 2) || !Array.isArray(data.capabilities)) return null;
     if (data.version === 1) {
-      const migrated = await migrateCapabilitiesV1ToV2(projectRoot, data, await resolveCatCafeSkillsSource());
+      const migrated = await migrateCapabilitiesV1ToV2(projectRoot, data, await resolveAgentStudioSkillsSource());
       try {
         await writeCapabilitiesConfig(projectRoot, migrated);
       } catch (err) {
@@ -662,101 +662,101 @@ export async function discoverExternalMcpServers(paths: DiscoveryPaths): Promise
 }
 
 /**
- * Build the Clowder AI own MCP server descriptor.
+ * Build the Agent Studio own MCP server descriptor.
  * Uses the same resolution logic as ClaudeAgentService.
  */
-export function buildCatCafeMcpDescriptor(projectRoot: string): McpServerDescriptor {
+export function buildAgentStudioMcpDescriptor(projectRoot: string): McpServerDescriptor {
   const serverPath = resolve(projectRoot, 'packages/mcp-server/dist/index.js');
   return {
-    name: 'cat-cafe',
+    name: 'agent-studio',
     command: 'node',
     args: [serverPath],
     enabled: true,
-    source: 'cat-cafe',
+    source: 'agent-studio',
   };
 }
 
-// F193 Phase C: split-only — add cat-cafe-limb (was previously hosted by all-in-one
-// `cat-cafe` server only via registerFullToolset). F207 Phase B0 adds the
+// F193 Phase C: split-only — add agent-studio-limb (was previously hosted by all-in-one
+// `agent-studio` server only via registerFullToolset). F207 Phase B0 adds the
 // finance read-only data plane as its own split server. The split servers
 // replace the legacy all-in-one topology for fresh managed installs.
-const CAT_CAFE_SPLIT_SERVER_IDS = [
-  'cat-cafe-collab',
-  'cat-cafe-memory',
-  'cat-cafe-signals',
-  'cat-cafe-limb',
-  'cat-cafe-finance',
+const AGENT_STUDIO_SPLIT_SERVER_IDS = [
+  'agent-studio-collab',
+  'agent-studio-memory',
+  'agent-studio-signals',
+  'agent-studio-limb',
+  'agent-studio-finance',
 ] as const;
 
-const CAT_CAFE_SUPPLEMENTAL_SPLIT_SERVERS = [
-  { id: 'cat-cafe-limb', entrypoint: 'limb.js' },
-  { id: 'cat-cafe-finance', entrypoint: 'finance.js' },
+const AGENT_STUDIO_SUPPLEMENTAL_SPLIT_SERVERS = [
+  { id: 'agent-studio-limb', entrypoint: 'limb.js' },
+  { id: 'agent-studio-finance', entrypoint: 'finance.js' },
 ] as const;
 
 /**
- * Resolve the runtime binary root (where Clowder AI MCP server code lives).
- * codex peer review (PR #1414): explicit `opts.catCafeRepoRoot` from the
+ * Resolve the runtime binary root (where Agent Studio MCP server code lives).
+ * codex peer review (PR #1414): explicit `opts.agentStudioRepoRoot` from the
  * production route is auto-detected via `resolveMainRepoPath()` (first git
  * worktree line), which returns the canonical main repo even when API is
- * running from the runtime worktree. Therefore `CAT_CAFE_RUNTIME_ROOT` must
+ * running from the runtime worktree. Therefore `AGENT_STUDIO_RUNTIME_ROOT` must
  * win over the explicit caller — env is the runtime-startup-explicit override
  * of the auto-detection.
  *
  * Order of precedence:
- *   1. CAT_CAFE_RUNTIME_ROOT env (highest — runtime startup script exports
+ *   1. AGENT_STUDIO_RUNTIME_ROOT env (highest — runtime startup script exports
  *      `$RUNTIME_DIR` here so MCP config always points at the actual running
  *      binary, regardless of what the calling route auto-detected)
- *   2. explicit `catCafeRepoRoot` opt (typically `resolveMainRepoPath()` from
+ *   2. explicit `agentStudioRepoRoot` opt (typically `resolveMainRepoPath()` from
  *      `routes/capabilities.ts`; correct in dev mode but stale in runtime mode
  *      until env overrides)
  *   3. process.cwd() fallback (the API process's cwd is by definition the
  *      binary location when no explicit signal is set)
  */
 export function resolveBinaryRoot(explicit?: string): string {
-  const runtimeRoot = process.env.CAT_CAFE_RUNTIME_ROOT?.trim();
+  const runtimeRoot = process.env.AGENT_STUDIO_RUNTIME_ROOT?.trim();
   if (runtimeRoot) return runtimeRoot;
   if (explicit) return explicit;
   return process.cwd();
 }
 
-function buildCatCafeSplitMcpDescriptors(binaryRoot: string): McpServerDescriptor[] {
+function buildAgentStudioSplitMcpDescriptors(binaryRoot: string): McpServerDescriptor[] {
   return [
     {
-      name: 'cat-cafe-collab',
+      name: 'agent-studio-collab',
       command: 'node',
       args: [resolve(binaryRoot, 'packages/mcp-server/dist/collab.js')],
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
     },
     {
-      name: 'cat-cafe-memory',
+      name: 'agent-studio-memory',
       command: 'node',
       args: [resolve(binaryRoot, 'packages/mcp-server/dist/memory.js')],
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
     },
     {
-      name: 'cat-cafe-signals',
+      name: 'agent-studio-signals',
       command: 'node',
       args: [resolve(binaryRoot, 'packages/mcp-server/dist/signals.js')],
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
     },
     {
-      // F193 Phase C: limb tools get their own namespace (布偶猫专属能力).
-      name: 'cat-cafe-limb',
+      // F193 Phase C: limb tools get their own namespace (Lead Architect专属能力).
+      name: 'agent-studio-limb',
       command: 'node',
       args: [resolve(binaryRoot, 'packages/mcp-server/dist/limb.js')],
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
     },
     {
       // F207 Phase B0: finance facts get a dedicated read-only data plane.
-      name: 'cat-cafe-finance',
+      name: 'agent-studio-finance',
       command: 'node',
       args: [resolve(binaryRoot, 'packages/mcp-server/dist/finance.js')],
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
     },
   ];
 }
@@ -781,15 +781,15 @@ export function toCapabilityEntry(server: McpServerDescriptor): CapabilityEntry 
   return entry;
 }
 
-type LegacyCatCafeSeed = {
+type LegacyAgentStudioSeed = {
   enabled: boolean;
   overrides?: CapabilityEntry['overrides'];
   env?: Record<string, string>;
   workingDir?: string;
 };
 
-function buildSplitCapabilityEntries(projectRoot: string, legacySeed?: LegacyCatCafeSeed): CapabilityEntry[] {
-  const descriptors = buildCatCafeSplitMcpDescriptors(projectRoot);
+function buildSplitCapabilityEntries(projectRoot: string, legacySeed?: LegacyAgentStudioSeed): CapabilityEntry[] {
+  const descriptors = buildAgentStudioSplitMcpDescriptors(projectRoot);
   const entries = descriptors.map((descriptor) => {
     const entry = toCapabilityEntry(descriptor);
     if (legacySeed) {
@@ -809,42 +809,42 @@ function buildSplitCapabilityEntries(projectRoot: string, legacySeed?: LegacyCat
   return entries;
 }
 
-export function migrateLegacyCatCafeCapability(
+export function migrateLegacyAgentStudioCapability(
   config: CapabilitiesConfig,
-  opts?: { catCafeRepoRoot?: string; projectRoot?: string },
+  opts?: { agentStudioRepoRoot?: string; projectRoot?: string },
 ): { migrated: boolean; config: CapabilitiesConfig } {
   // `projectRoot` is workspace, NOT binary root. Use resolveBinaryRoot for the
   // binary path (codex review on PR #1396 R3). The opts.projectRoot field is
   // accepted for backward-compatible callers but ignored for path resolution.
-  const splitSet = new Set<string>(CAT_CAFE_SPLIT_SERVER_IDS);
+  const splitSet = new Set<string>(AGENT_STUDIO_SPLIT_SERVER_IDS);
 
   // Cloud round 4 P2 (PR #1605): hasSplit must filter by source.
-  // External MCP servers reusing split ids (cat-cafe-collab/memory/signals/limb/finance)
+  // External MCP servers reusing split ids (agent-studio-collab/memory/signals/limb/finance)
   // are ID collisions, not "already split" — we should not skip migration on
   // their account.
   const hasManagedSplit = config.capabilities.some(
-    (cap) => cap.type === 'mcp' && cap.source === 'cat-cafe' && splitSet.has(cap.id),
+    (cap) => cap.type === 'mcp' && cap.source === 'agent-studio' && splitSet.has(cap.id),
   );
   if (hasManagedSplit) return { migrated: false, config };
 
-  const legacyCatCafe = config.capabilities.find(
-    (cap) => cap.type === 'mcp' && cap.source === 'cat-cafe' && cap.id === 'cat-cafe',
+  const legacyAgentStudio = config.capabilities.find(
+    (cap) => cap.type === 'mcp' && cap.source === 'agent-studio' && cap.id === 'agent-studio',
   );
-  if (!legacyCatCafe) return { migrated: false, config };
+  if (!legacyAgentStudio) return { migrated: false, config };
 
   // Collision guard: if any planned managed split id is already taken by a
   // non-managed entry, bail out. Adding duplicate ids would corrupt
   // capabilities.json (cloud round 3 P2 + round 4 logic).
   const existingIds = new Set(config.capabilities.filter((cap) => cap.type === 'mcp').map((cap) => cap.id));
-  const wouldCollide = CAT_CAFE_SPLIT_SERVER_IDS.some((id) => existingIds.has(id));
+  const wouldCollide = AGENT_STUDIO_SPLIT_SERVER_IDS.some((id) => existingIds.has(id));
   if (wouldCollide) return { migrated: false, config };
 
-  const binaryRoot = resolveBinaryRoot(opts?.catCafeRepoRoot);
-  const nextCapabilities = config.capabilities.filter((cap) => cap.id !== 'cat-cafe');
-  const legacySeed: LegacyCatCafeSeed = { enabled: legacyCatCafe.enabled };
-  if (legacyCatCafe.overrides) legacySeed.overrides = legacyCatCafe.overrides;
-  if (legacyCatCafe.mcpServer?.env) legacySeed.env = legacyCatCafe.mcpServer.env;
-  if (legacyCatCafe.mcpServer?.workingDir) legacySeed.workingDir = legacyCatCafe.mcpServer.workingDir;
+  const binaryRoot = resolveBinaryRoot(opts?.agentStudioRepoRoot);
+  const nextCapabilities = config.capabilities.filter((cap) => cap.id !== 'agent-studio');
+  const legacySeed: LegacyAgentStudioSeed = { enabled: legacyAgentStudio.enabled };
+  if (legacyAgentStudio.overrides) legacySeed.overrides = legacyAgentStudio.overrides;
+  if (legacyAgentStudio.mcpServer?.env) legacySeed.env = legacyAgentStudio.mcpServer.env;
+  if (legacyAgentStudio.mcpServer?.workingDir) legacySeed.workingDir = legacyAgentStudio.mcpServer.workingDir;
   const splitEntries = buildSplitCapabilityEntries(binaryRoot, legacySeed);
   for (const splitEntry of splitEntries) {
     nextCapabilities.unshift(splitEntry);
@@ -890,13 +890,13 @@ export function migrateResolverBackedCapabilities(config: CapabilitiesConfig): {
 }
 
 /**
- * F193 Phase C: Replace legacy F145 `ensureCatCafeMainServer` semantics.
+ * F193 Phase C: Replace legacy F145 `ensureAgentStudioMainServer` semantics.
  *
- * **Old (F145 Phase C)**: when split servers exist but main `cat-cafe` doesn't
+ * **Old (F145 Phase C)**: when split servers exist but main `agent-studio` doesn't
  * → re-add main (because limb tools were piggybacked on the all-in-one server).
  *
  * **New (F193 Phase C, 2026-05-08 + F207 Phase B0)**: split-only direction.
- *   1. If all-in-one `cat-cafe` entry exists → REMOVE it once supplemental splits are available
+ *   1. If all-in-one `agent-studio` entry exists → REMOVE it once supplemental splits are available
  *   2. If core splits exist but supplemental splits are missing → ADD them
  *      (limb for F193, finance for F207)
  *
@@ -906,44 +906,44 @@ export function migrateResolverBackedCapabilities(config: CapabilitiesConfig): {
  * still call this function under its old name — Phase D follow-up may rename.
  * For Phase C, behavior change is what matters.
  */
-export function ensureCatCafeMainServer(
+export function ensureAgentStudioMainServer(
   config: CapabilitiesConfig,
-  opts?: { catCafeRepoRoot?: string; projectRoot?: string },
+  opts?: { agentStudioRepoRoot?: string; projectRoot?: string },
 ): { migrated: boolean; config: CapabilitiesConfig } {
-  const splitSet = new Set<string>(CAT_CAFE_SPLIT_SERVER_IDS);
+  const splitSet = new Set<string>(AGENT_STUDIO_SPLIT_SERVER_IDS);
 
-  // Cloud round 2 P2 (PR #1605): match by `source === 'cat-cafe'` AND id —
-  // an external MCP server that happens to reuse split IDs (cat-cafe-collab
-  // etc.) must NOT trigger this managed-cafe migration path. Without this
-  // filter, an ID-collision could silently remove a managed `cat-cafe` entry
+  // Cloud round 2 P2 (PR #1605): match by `source === 'agent-studio'` AND id —
+  // an external MCP server that happens to reuse split IDs (agent-studio-collab
+  // etc.) must NOT trigger this managed-studio migration path. Without this
+  // filter, an ID-collision could silently remove a managed `agent-studio` entry
   // even though the project has no real split servers.
   const isManagedSplit = (cap: CapabilityEntry): boolean =>
-    cap.type === 'mcp' && cap.source === 'cat-cafe' && splitSet.has(cap.id);
+    cap.type === 'mcp' && cap.source === 'agent-studio' && splitSet.has(cap.id);
   const isManagedMain = (cap: CapabilityEntry): boolean =>
-    cap.type === 'mcp' && cap.source === 'cat-cafe' && cap.id === 'cat-cafe';
+    cap.type === 'mcp' && cap.source === 'agent-studio' && cap.id === 'agent-studio';
 
   // Cloud round 1 P2 (PR #1605): require the full canonical 3-split set
   // (collab + memory + signals) before any migration. Limb and finance are
   // supplemental splits we may add; the other three are the fundamental tool surface. Migrating
-  // a partial config (e.g. `cat-cafe + cat-cafe-collab` only) would silently
+  // a partial config (e.g. `agent-studio + agent-studio-collab` only) would silently
   // remove the only source of memory/signal tools — a data-plane regression.
   const splitIds = new Set(config.capabilities.filter(isManagedSplit).map((cap) => cap.id));
   const hasFullSplitSet =
-    splitIds.has('cat-cafe-collab') && splitIds.has('cat-cafe-memory') && splitIds.has('cat-cafe-signals');
+    splitIds.has('agent-studio-collab') && splitIds.has('agent-studio-memory') && splitIds.has('agent-studio-signals');
   if (!hasFullSplitSet) return { migrated: false, config };
 
   // Compute supplemental split availability before mutating anything.
   // F193 PCFU AC-PCFU-1: detect external entries whose binary IS the repo's
   // own split entrypoint. Suffix match on `packages/mcp-server/dist/{entrypoint}`
   // is specific enough to avoid false positives (server id must also match)
-  // and handles binaryRoot/CAT_CAFE_RUNTIME_ROOT drift gracefully — the user
+  // and handles binaryRoot/AGENT_STUDIO_RUNTIME_ROOT drift gracefully — the user
   // might have absolute-pathed a prior worktree but the trailing structure
   // remains identical because we ship the binary there.
   //
   // Cloud codex review #1883 P1 fix (2026-05-24): also require `enabled: true`.
   // The R4 P1 fail-safe philosophy is "don't remove legacy unless the split is
   // ACTUALLY available". A disabled external split won't expose tools via
-  // `resolveServersForCat`, so it doesn't satisfy the availability condition.
+  // `resolveServersForAgent`, so it doesn't satisfy the availability condition.
   //
   // Cloud codex review #1883 P2 fix (2026-05-24): normalize backslash to
   // forward slash before suffix match. Windows `resolve(...)` yields
@@ -957,7 +957,7 @@ export function ensureCatCafeMainServer(
     const posixArg = arg0.replace(/\\/g, '/');
     return posixArg.endsWith(`packages/mcp-server/dist/${entrypoint}`);
   };
-  const supplementalAvailability = CAT_CAFE_SUPPLEMENTAL_SPLIT_SERVERS.map(({ id, entrypoint }) => {
+  const supplementalAvailability = AGENT_STUDIO_SUPPLEMENTAL_SPLIT_SERVERS.map(({ id, entrypoint }) => {
     const hasManaged = config.capabilities.some((cap) => isManagedSplit(cap) && cap.id === id);
     const hasAnyId = config.capabilities.some((cap) => cap.type === 'mcp' && cap.id === id);
     const canAddManaged = !hasAnyId;
@@ -969,16 +969,16 @@ export function ensureCatCafeMainServer(
     };
   });
 
-  // Capture legacy managed `cat-cafe` settings BEFORE any decision.
-  // Supplemental tools were piggybacked on the all-in-one `cat-cafe` server
+  // Capture legacy managed `agent-studio` settings BEFORE any decision.
+  // Supplemental tools were piggybacked on the all-in-one `agent-studio` server
   // (via registerFullToolset), so the legacy entry's enabled/overrides/env
   // represent user intent for these split tools (cloud round 1 P1: prevent
-  // silent re-enable when user had cat-cafe disabled).
+  // silent re-enable when user had agent-studio disabled).
   const legacyMain = config.capabilities.find(isManagedMain);
 
-  // Cloud round 4 P1 (PR #1605): only remove legacy `cat-cafe` if managed
+  // Cloud round 4 P1 (PR #1605): only remove legacy `agent-studio` if managed
   // supplemental splits will be available afterwards. Otherwise the user loses
-  // that tool surface entirely (legacy `cat-cafe` was the only managed server
+  // that tool surface entirely (legacy `agent-studio` was the only managed server
   // hosting it via registerFullToolset). Foreign external entries sharing the
   // id are NOT a valid replacement.
   const canProvideAllSupplementalSplits = supplementalAvailability.every((split) => split.willHaveManaged);
@@ -994,7 +994,7 @@ export function ensureCatCafeMainServer(
   let migrated = false;
   let capabilities = [...config.capabilities];
 
-  // Step 1: remove legacy all-in-one managed `cat-cafe` if present (and only
+  // Step 1: remove legacy all-in-one managed `agent-studio` if present (and only
   // if supplemental splits will be available, per R4 P1 above).
   if (shouldRemoveLegacyMain) {
     capabilities = capabilities.filter((cap) => !isManagedMain(cap));
@@ -1008,15 +1008,15 @@ export function ensureCatCafeMainServer(
   // Capability IDs must be unique in `capabilities.json`;
   // downstream resolvers (CLI config writers, probe routes) key by id alone
   // and would resolve to whichever comes first, hiding the duplicate.
-  const binaryRoot = resolveBinaryRoot(opts?.catCafeRepoRoot);
-  const descriptors = buildCatCafeSplitMcpDescriptors(binaryRoot);
+  const binaryRoot = resolveBinaryRoot(opts?.agentStudioRepoRoot);
+  const descriptors = buildAgentStudioSplitMcpDescriptors(binaryRoot);
   for (const split of supplementalAvailability) {
     if (split.hasAnyId) continue;
     const descriptor = descriptors.find((d) => d.name === split.id);
     if (descriptor) {
       const splitEntry = toCapabilityEntry(descriptor);
       // P1 inheritance precedence:
-      //   1. legacy managed `cat-cafe` (if exists) — it hosted these tools, so
+      //   1. legacy managed `agent-studio` (if exists) — it hosted these tools, so
       //      its enabled/overrides/env represent user intent for the split
       //   2. first existing managed split (fallback for fresh 3-split install
       //      with no legacy main to inherit from)
@@ -1049,31 +1049,31 @@ export function ensureCatCafeMainServer(
 }
 
 /**
- * Rewrite managed Clowder AI MCP command paths to a stable repo root.
+ * Rewrite managed Agent Studio MCP command paths to a stable repo root.
  * This prevents global provider configs from pinning deleted feature worktrees.
  */
-export function realignManagedCatCafeServerPaths(
+export function realignManagedAgentStudioServerPaths(
   config: CapabilitiesConfig,
-  opts?: { catCafeRepoRoot?: string; projectRoot?: string },
+  opts?: { agentStudioRepoRoot?: string; projectRoot?: string },
 ): { migrated: boolean; config: CapabilitiesConfig } {
   // Realign rewrites managed MCP paths to a stable binary root. We only act
-  // when the caller has an explicit signal (catCafeRepoRoot opt OR runtime
+  // when the caller has an explicit signal (agentStudioRepoRoot opt OR runtime
   // env), because falling back to process.cwd() here could clobber valid
   // paths every time the API process moves cwd. `opts.projectRoot` is the
   // workspace path and is NOT a substitute for binary root (codex PR #1396 R3).
-  if (!opts?.catCafeRepoRoot && !process.env.CAT_CAFE_RUNTIME_ROOT) {
+  if (!opts?.agentStudioRepoRoot && !process.env.AGENT_STUDIO_RUNTIME_ROOT) {
     return { migrated: false, config };
   }
-  const binaryRoot = resolveBinaryRoot(opts?.catCafeRepoRoot);
+  const binaryRoot = resolveBinaryRoot(opts?.agentStudioRepoRoot);
 
   const desiredById = new Map<string, McpServerDescriptor>([
-    ['cat-cafe', buildCatCafeMcpDescriptor(binaryRoot)],
-    ...buildCatCafeSplitMcpDescriptors(binaryRoot).map((descriptor) => [descriptor.name, descriptor] as const),
+    ['agent-studio', buildAgentStudioMcpDescriptor(binaryRoot)],
+    ...buildAgentStudioSplitMcpDescriptors(binaryRoot).map((descriptor) => [descriptor.name, descriptor] as const),
   ]);
 
   let migrated = false;
   const capabilities = config.capabilities.map((cap) => {
-    if (cap.type !== 'mcp' || cap.source !== 'cat-cafe' || !cap.mcpServer) return cap;
+    if (cap.type !== 'mcp' || cap.source !== 'agent-studio' || !cap.mcpServer) return cap;
     const desired = desiredById.get(cap.id);
     if (!desired) return cap;
 
@@ -1108,33 +1108,33 @@ export function realignManagedCatCafeServerPaths(
 export async function bootstrapCapabilities(
   projectRoot: string,
   discoveryPaths: DiscoveryPaths,
-  opts?: { catCafeRepoRoot?: string },
+  opts?: { agentStudioRepoRoot?: string },
 ): Promise<CapabilitiesConfig> {
   // `projectRoot` is the workspace project root (where capabilities.json gets
   // written). It is NOT the binary root — those are conceptually different
   // since codex peer review on PR #1396 R3. Binary path resolution chain:
-  //   1. opts.catCafeRepoRoot (explicit caller intent — e.g. multi-project)
-  //   2. CAT_CAFE_RUNTIME_ROOT env (runtime startup explicit)
+  //   1. opts.agentStudioRepoRoot (explicit caller intent — e.g. multi-project)
+  //   2. AGENT_STUDIO_RUNTIME_ROOT env (runtime startup explicit)
   //   3. process.cwd() (API process's location — == binary root by default)
-  const catCafeRepoRoot = resolveBinaryRoot(opts?.catCafeRepoRoot);
-  const catCafeServers = buildCatCafeSplitMcpDescriptors(catCafeRepoRoot);
+  const agentStudioRepoRoot = resolveBinaryRoot(opts?.agentStudioRepoRoot);
+  const agentStudioServers = buildAgentStudioSplitMcpDescriptors(agentStudioRepoRoot);
   const externals = await discoverExternalMcpServers(discoveryPaths);
 
   const capabilities: CapabilityEntry[] = [];
 
   // F193/F207 split-only direction — only split servers
-  // (collab/memory/signals/limb/finance), no all-in-one. The legacy `cat-cafe` server
+  // (collab/memory/signals/limb/finance), no all-in-one. The legacy `agent-studio` server
   // (registerFullToolset) remains in code for backward compat / tests but is
   // not generated for fresh installs.
-  for (const entry of buildSplitCapabilityEntries(catCafeRepoRoot)) {
+  for (const entry of buildSplitCapabilityEntries(agentStudioRepoRoot)) {
     capabilities.push(entry);
   }
 
   // Add discovered external MCP servers
-  const splitNames = new Set(catCafeServers.map((s) => s.name));
+  const splitNames = new Set(agentStudioServers.map((s) => s.name));
   for (const ext of externals) {
     // Skip built-in server names if already discovered from existing config
-    if (ext.name === 'cat-cafe' || splitNames.has(ext.name)) continue;
+    if (ext.name === 'agent-studio' || splitNames.has(ext.name)) continue;
     capabilities.push(toCapabilityEntry(ext));
   }
 
@@ -1150,26 +1150,26 @@ export async function bootstrapCapabilities(
  *
  * Codex round 7 P1 (PR #1605): the GET /api/capabilities path already ran
  * the full chain, but `capabilities-mcp-write.ts` (MCP install/delete) and
- * `PATCH /api/capabilities` (toggle) skipped `migrateLegacyCatCafeCapability`
- * + `migrateResolverBackedCapabilities`. Result: a legacy-only `cat-cafe`
+ * `PATCH /api/capabilities` (toggle) skipped `migrateLegacyAgentStudioCapability`
+ * + `migrateResolverBackedCapabilities`. Result: a legacy-only `agent-studio`
  * config staying legacy-only after install/delete/toggle, even though
  * Phase C semantics require split-only canonical state.
  *
  * Single source of truth: every config read → full chain → write/CLI-gen.
  * Order matters:
- *   1. migrateLegacyCatCafeCapability — legacy 1-server → 5 split servers
+ *   1. migrateLegacyAgentStudioCapability — legacy 1-server → 5 split servers
  *   2. migrateResolverBackedCapabilities — pencil resolver-backed paths
- *   3. ensureCatCafeMainServer — split topology (remove legacy, add supplemental splits)
- *   4. realignManagedCatCafeServerPaths — stable binary path realignment
+ *   3. ensureAgentStudioMainServer — split topology (remove legacy, add supplemental splits)
+ *   4. realignManagedAgentStudioServerPaths — stable binary path realignment
  */
-export function healCatCafeMcpTopology(
+export function healAgentStudioMcpTopology(
   config: CapabilitiesConfig,
-  opts?: { catCafeRepoRoot?: string; projectRoot?: string },
+  opts?: { agentStudioRepoRoot?: string; projectRoot?: string },
 ): { migrated: boolean; config: CapabilitiesConfig } {
-  const a = migrateLegacyCatCafeCapability(config, opts);
+  const a = migrateLegacyAgentStudioCapability(config, opts);
   const b = migrateResolverBackedCapabilities(a.config);
-  const c = ensureCatCafeMainServer(b.config, opts);
-  const d = realignManagedCatCafeServerPaths(c.config, opts);
+  const c = ensureAgentStudioMainServer(b.config, opts);
+  const d = realignManagedAgentStudioServerPaths(c.config, opts);
   return {
     migrated: a.migrated || b.migrated || c.migrated || d.migrated,
     config: d.config,
@@ -1191,11 +1191,11 @@ export interface CliConfigPaths {
 const STREAMABLE_HTTP_PROVIDERS = new Set(['anthropic', 'kimi']);
 
 /**
- * Resolve effective MCP servers for a specific cat.
- * Applies global enabled + per-cat overrides + provider transport compatibility.
+ * Resolve effective MCP servers for a specific agent.
+ * Applies global enabled + per-agent overrides + provider transport compatibility.
  */
-export function resolveServersForCat(config: CapabilitiesConfig, catId: string): McpServerDescriptor[] {
-  const entry = catRegistry.tryGet(catId);
+export function resolveServersForAgent(config: CapabilitiesConfig, agentId: string): McpServerDescriptor[] {
+  const entry = agentRegistry.tryGet(agentId);
   const provider = entry?.config.clientId;
 
   return config.capabilities
@@ -1205,8 +1205,8 @@ export function resolveServersForCat(config: CapabilitiesConfig, catId: string):
       if (!mcpServer) {
         throw new Error(`MCP capability ${cap.id} is missing mcpServer configuration`);
       }
-      // Resolve effective enabled: global + per-cat override
-      const override = cap.overrides?.find((o) => o.catId === catId);
+      // Resolve effective enabled: global + per-agent override
+      const override = cap.overrides?.find((o) => o.agentId === agentId);
       const enabledFromConfig = override ? override.enabled : cap.enabled;
       // Guardrail: entries without usable transport stay disabled for writer cleanup.
       // Also gate streamableHttp by provider — only Anthropic supports URL transport.
@@ -1234,14 +1234,14 @@ export function resolveServersForCat(config: CapabilitiesConfig, catId: string):
 }
 
 /**
- * Group cats by provider, collecting the union of servers each provider needs.
- * A server is included for a provider if ANY cat of that provider has it enabled.
+ * Group agents by provider, collecting the union of servers each provider needs.
+ * A server is included for a provider if ANY agent of that provider has it enabled.
  */
 function collectServersPerProvider(config: CapabilitiesConfig): Record<string, McpServerDescriptor[]> {
   const providerServers: Record<string, Map<string, McpServerDescriptor>> = {};
 
-  for (const catId of catRegistry.getAllIds()) {
-    const entry = catRegistry.tryGet(catId as string);
+  for (const agentId of agentRegistry.getAllIds()) {
+    const entry = agentRegistry.tryGet(agentId as string);
     if (!entry) continue;
     const provider = entry.config.clientId;
 
@@ -1249,9 +1249,9 @@ function collectServersPerProvider(config: CapabilitiesConfig): Record<string, M
       providerServers[provider] = new Map();
     }
 
-    const servers = resolveServersForCat(config, catId as string);
+    const servers = resolveServersForAgent(config, agentId as string);
     for (const s of servers) {
-      // If any cat of this provider has it enabled, it's enabled for the provider
+      // If any agent of this provider has it enabled, it's enabled for the provider
       const existing = providerServers[provider].get(s.name);
       if (!existing || (s.enabled && !existing.enabled)) {
         providerServers[provider].set(s.name, s);
@@ -1370,14 +1370,14 @@ export async function orchestrate(
   projectRoot: string,
   discoveryPaths: DiscoveryPaths,
   cliConfigPaths: CliConfigPaths,
-  opts?: { catCafeRepoRoot?: string },
+  opts?: { agentStudioRepoRoot?: string },
 ): Promise<CapabilitiesConfig> {
   let config = await readCapabilitiesConfig(projectRoot);
   if (!config) {
     config = await bootstrapCapabilities(projectRoot, discoveryPaths, opts);
   } else {
-    const rootOpts = opts?.catCafeRepoRoot ? { projectRoot, catCafeRepoRoot: opts.catCafeRepoRoot } : { projectRoot };
-    const healed = healCatCafeMcpTopology(config, rootOpts);
+    const rootOpts = opts?.agentStudioRepoRoot ? { projectRoot, agentStudioRepoRoot: opts.agentStudioRepoRoot } : { projectRoot };
+    const healed = healAgentStudioMcpTopology(config, rootOpts);
     config = healed.config;
     if (healed.migrated) {
       await writeCapabilitiesConfig(projectRoot, config);
@@ -1386,8 +1386,8 @@ export async function orchestrate(
   await generateCliConfigs(config, cliConfigPaths);
 
   // F070: Governance bootstrap for external projects
-  if (opts?.catCafeRepoRoot && projectRoot !== opts.catCafeRepoRoot) {
-    await tryGovernanceBootstrap(projectRoot, opts.catCafeRepoRoot);
+  if (opts?.agentStudioRepoRoot && projectRoot !== opts.agentStudioRepoRoot) {
+    await tryGovernanceBootstrap(projectRoot, opts.agentStudioRepoRoot);
   }
 
   return config;
@@ -1399,10 +1399,10 @@ export async function orchestrate(
  */
 export async function tryGovernanceBootstrap(
   projectRoot: string,
-  catCafeRoot: string,
+  agentStudioRoot: string,
 ): Promise<{ bootstrapped: boolean; needsConfirmation: boolean }> {
   const { GovernanceBootstrapService } = await import('../governance/governance-bootstrap.js');
-  const service = new GovernanceBootstrapService(catCafeRoot);
+  const service = new GovernanceBootstrapService(agentStudioRoot);
   const registry = service.getRegistry();
   const existing = await registry.get(projectRoot);
 

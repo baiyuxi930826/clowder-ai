@@ -9,7 +9,7 @@ import Fastify from 'fastify';
 import { buildAgentHookTargets, getAgentHookStatus, syncAgentHooks } from '../dist/agent-hooks/index.js';
 import { agentHooksRoutes } from '../dist/routes/agent-hooks.js';
 
-const HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const HEADERS = { 'x-agent-studio-user': 'test-user' };
 const SESSION_HEADERS = { 'x-test-session-user': 'test-user' };
 
 function bashCmd(scriptPath) {
@@ -441,7 +441,7 @@ describe('agent hook routes', () => {
       const res = await implicitApp.inject({
         method: 'GET',
         url: '/api/agent-hooks/status',
-        headers: { ...SESSION_HEADERS, host: 'cat-cafe.example.com' },
+        headers: { ...SESSION_HEADERS, host: 'agent-studio.example.com' },
         remoteAddress: '203.0.113.10',
       });
       assert.equal(res.statusCode, 200);
@@ -491,8 +491,8 @@ describe('agent hook routes', () => {
         url: '/api/agent-hooks/status',
         headers: {
           ...SESSION_HEADERS,
-          host: 'cafe.example.com',
-          origin: 'https://cafe.example.com',
+          host: 'studio.example.com',
+          origin: 'https://studio.example.com',
         },
         remoteAddress: '127.0.0.1',
       });
@@ -518,7 +518,7 @@ describe('agent hook routes', () => {
         headers: {
           ...SESSION_HEADERS,
           host: 'localhost:3004',
-          origin: 'https://cafe.example.com',
+          origin: 'https://studio.example.com',
         },
         remoteAddress: '127.0.0.1',
       });

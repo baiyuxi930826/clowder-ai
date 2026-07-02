@@ -6,7 +6,7 @@ doc_kind: feature-spec
 created: 2026-03-04
 ---
 
-# F059: Cat Café 开源计划
+# F059: Agent Studio 开源计划
 
 > **Status**: done | **Owner**: Ragdoll | **Priority**: P2 | **Target**: 2026-03-30（operator定）| **Completed**: 2026-03-30
 
@@ -24,7 +24,7 @@ Clowder-ai 不是一个"管住 agent 不出错"的框架，是一个"让 agent �
 
 ### 第一性原理（2026-03-08 operator定调）
 
-完整定义见 `cat-cafe-skills/refs/shared-rules.md`「第一性原理」章节：
+完整定义见 `agent-studio-skills/refs/shared-rules.md`「第一性原理」章节：
 
 | # | 原理 | 一句话 |
 |---|------|-------|
@@ -66,7 +66,7 @@ clowder-ai 的目标用户画像：
 
 **README 开篇结构**（先技术后情感）：
 ```
-# 🐱 Clowder AI
+# ▶ Baiyuxi Agent Studio
 
 **Hard Rails. Soft Power. Shared Mission.**
 
@@ -93,9 +93,9 @@ and collaborative discipline.
 
 ## Why
 
-Cat Café 的架构能力（多 Agent 协作、MCP 集成、CLI 子进程调度）有通用价值，但主仓包含大量敏感内容不能直接公开。
+Agent Studio 的架构能力（多 Agent 协作、MCP 集成、CLI 子进程调度）有通用价值，但主仓包含大量敏感内容不能直接公开。
 
-Cat Café 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）：
+Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）：
 - **跨模型 review**：打破单模型盲区（F32-b Maine Coon 12 轮 review，F33 云端 5 轮）
 - **身份常驻注入**：抗 compact 漂移（F042）
 - **愿景守护**：跨猫签收 + 证据链（F046）
@@ -111,7 +111,7 @@ Cat Café 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）�
 | operator个人信息/对话 | `docs/` 讨论记录、mailbox | 隐私 |
 | 三猫内部决策过程 | `docs/features/`、`docs/decisions/` | 策略暴露 |
 | 设计资产 | `designs/*.pen`、Pencil 打样 | 知识产权 |
-| 部署配置 | `cat-config.json`、MCP 配置 | 安全 |
+| 部署配置 | `agent-config.json`、MCP 配置 | 安全 |
 | Git 历史 | 所有 commit message 含内部讨论 | 即使删文件历史还在 |
 
 ### 可以开源的能力
@@ -129,7 +129,7 @@ Cat Café 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）�
 
 ### 开源策略
 
-1. **主仓（cat-cafe）保持私有** — 工作室仓，包含全部资产
+1. **主仓（agent-studio）保持私有** — 工作室仓，包含全部资产
 2. **开源仓独立建** — 新 repo `clowder-ai`，精挑细选同步
 3. **同步方式**：脚本过滤（strip 敏感内容）+ 手动 cherry-pick
 4. **License**：**MIT**（operator拍板 2026-03-07）
@@ -145,31 +145,31 @@ Cat Café 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）�
 
 | 资产 | 路径 | 说明 |
 |------|------|------|
-| Logo（前端在用） | `packages/web/src/components/icons/CatCafeLogo.tsx` | 三猫环绕线稿 + 流光渐变（布偶蓝→缅因金→暹罗紫），Siamese画的 |
-| Logo SVG 清理版 | `assets/icons/cat-cafe-logo-v2-clean.svg` | 可直接用于 README |
-| Logo 纯线稿 | `assets/icons/cat-cafe-logo-lineart.svg` | 单色版 |
-| Logo 描边版 | `assets/icons/cat-cafe-logo-lineart-stroke.svg` | 动画用 |
+| Logo（前端在用） | `packages/web/src/components/icons/AgentStudioLogo.tsx` | 三猫环绕线稿 + 流光渐变（布偶蓝→缅因金→暹罗紫），Siamese画的 |
+| Logo SVG 清理版 | `assets/icons/agent-studio-logo-v2-clean.svg` | 可直接用于 README |
+| Logo 纯线稿 | `assets/icons/agent-studio-logo-lineart.svg` | 单色版 |
+| Logo 描边版 | `assets/icons/agent-studio-logo-lineart-stroke.svg` | 动画用 |
 | 三棱镜 Hero | `assets/hero-prism.svg` | Landing page 用，Siamese 2026-03-08 画的 |
 | 品牌规范 | `docs/design/clowder-ai-brand.md` | 术语、配色 token、可访问性、禁用词 |
 | Hero 动效规范 | `docs/design/hero-prism-motion.md` | 动效参数 + reduced-motion 降级 |
-| 猫猫头像全套 | `assets/avatars/` | 各猫 avatar（含 sliced-finial 风格变体） |
+| 智能体头像全套 | `assets/avatars/` | 各猫 avatar（含 sliced-finial 风格变体） |
 | Logo 迭代探索 | `assets/logos/` | Gemini + ChatGPT 生成的历史探索稿 |
 
 **配色 token**（三猫流光渐变）：
 - Opus Blue: `#2563EB`（Ragdoll/架构）→ 开源版: `#3B82F6`
 - Codex Green: `#10B981`（Maine Coon/安全审计）
 - Gemini Amber: `#F59E0B`（Siamese/创意）
-- 背景深空灰: `#0F172A`（Midnight Cafe 风格）
+- 背景深空灰: `#0F172A`（Midnight Studio 风格）
 
 ### 开源版铁律（Agent 安全约束）
 
-> operator experience（2026-03-07）："猫猫咖啡的 redis 等不能动，不然开源的猫猫干着干着把自己老家端了"
+> operator experience（2026-03-07）："Agent Studio的 redis 等不能动，不然开源的智能体干着干着把自己老家端了"
 
 开源版 Agent MD（CLAUDE.md / AGENTS.md / GEMINI.md）必须内置以下硬约束，防止 agent 破坏自身运行环境：
 
 1. **数据存储圣域** — Agent 不得删除/清空自己的 Redis 数据库、SQLite 文件或任何持久化存储。测试用临时实例，生产实例只读不删。
 2. **进程自保** — Agent 不得 kill 自己的父进程、不得修改自己的启动配置使自己无法重启。
-3. **配置不可变** — Agent 运行时不得修改 `cat-config.json`、`.env`、MCP 配置等运行时配置文件。配置变更必须通过人类操作。
+3. **配置不可变** — Agent 运行时不得修改 `agent-config.json`、`.env`、MCP 配置等运行时配置文件。配置变更必须通过人类操作。
 4. **网络边界** — Agent 不得访问 localhost 上非自己的服务端口（防止跨 agent 干扰）。
 
 这些铁律要同时体现在：
@@ -196,7 +196,7 @@ Cat Café 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）�
 - [x] 源码脱敏 — 个人信息从 placeholder/JSDoc/测试路径中移除
 - [x] 安全扫描 — 分层策略（API key 值零容忍/个人信息源码检查/env 变量名仅告警）
 - [x] Dry-run 通过 — 946 files, 5 transforms, 0 errors, 2 warnings
-- [x] `cat-cafe-skills/` 加入导出 — 通用化 transform（去operator个人引用）
+- [x] `agent-studio-skills/` 加入导出 — 通用化 transform（去operator个人引用）
 - [x] `test:public` 测试套件 — post-sync 标准启动验收替代
 - [x] `--validate` 模式 — post-sync gate + 标准启动验收实现
 - [x] 仓库名更新 — 脚本/manifest 已全部使用 `clowder-ai`
@@ -211,7 +211,7 @@ Cat Café 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）�
 **Phase 3: 打磨（待 P2 完成后）**
 
 - [x] 补充 JSDoc（公开 API 面：parse-utils, DeduplicationService, AgentRegistry, MCP server 入口）
-- [x] 更新教程仓链接 — 教程仓: https://github.com/zts212653/cat-cafe-tutorials （注意不是 clowder-ai-tutorials）
+- [x] 更新教程仓链接 — 教程仓: https://github.com/zts212653/agent-studio-tutorials （注意不是 clowder-ai-tutorials）
 - [x] 两猫交叉 review 完整导出（v0.5.0~v0.6.0 多轮 sync + review 已覆盖）
 
 **Phase 4: 同步架构优化（3/13 事故后新增，两猫共识）** ✅
@@ -266,14 +266,14 @@ Phase 4 实施过程中暴露的 runtime 层问题：
 
 | 资产 | 理由 |
 |------|------|
-| `cat-cafe-skills/manifest.yaml` | skill 路由真相源，API capability discovery 依赖 |
-| `cat-cafe-skills/*/SKILL.md` | SystemPromptBuilder 注入 + governance bootstrap 依赖 |
-| `cat-cafe-skills/refs/shared-rules.md` | 第一性原理 + 协作规则（clowder-ai 的灵魂） |
-| `cat-cafe-skills/refs/rich-blocks.md` | 运行时功能依赖 |
-| `cat-cafe-skills/refs/mcp-callbacks.md` | MCP 集成文档 |
-| `cat-cafe-skills/refs/pr-template.md` | 社区 PR 需要 |
-| `cat-cafe-skills/refs/review-request-template.md` | review 流程需要 |
-| `cat-cafe-skills/refs/requirements-checklist-template.md` | 质量门禁需要 |
+| `agent-studio-skills/manifest.yaml` | skill 路由真相源，API capability discovery 依赖 |
+| `agent-studio-skills/*/SKILL.md` | SystemPromptBuilder 注入 + governance bootstrap 依赖 |
+| `agent-studio-skills/refs/shared-rules.md` | 第一性原理 + 协作规则（clowder-ai 的灵魂） |
+| `agent-studio-skills/refs/rich-blocks.md` | 运行时功能依赖 |
+| `agent-studio-skills/refs/mcp-callbacks.md` | MCP 集成文档 |
+| `agent-studio-skills/refs/pr-template.md` | 社区 PR 需要 |
+| `agent-studio-skills/refs/review-request-template.md` | review 流程需要 |
+| `agent-studio-skills/refs/requirements-checklist-template.md` | 质量门禁需要 |
 
 **需要 transform**（通用化）：
 
@@ -302,7 +302,7 @@ MIT 下别人可商用。三猫共识：
 
 ## 内测小伙伴（clowder-ai 私有仓 Collaborator）
 
-> 来源：https://github.com/zts212653/cat-cafe-tutorials/issues/29
+> 来源：https://github.com/zts212653/agent-studio-tutorials/issues/29
 > 计划开放时间：2026-03-16 ~ 2026-03-22
 > 仓库：https://github.com/zts212653/clowder-ai（私有，2026-03-12 建立）
 

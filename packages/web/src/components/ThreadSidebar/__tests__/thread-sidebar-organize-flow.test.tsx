@@ -83,13 +83,13 @@ describe('ThreadSidebar ✨ organize flow', () => {
   });
 
   function findOrganizeButton(container: HTMLElement) {
-    return Array.from(container.querySelectorAll('button')).find((b) => b.getAttribute('title') === '猫猫帮你分类');
+    return Array.from(container.querySelectorAll('button')).find((b) => b.getAttribute('title') === 'Agent 帮你分类');
   }
 
   it('✨ button opens organizer modal, pre-fills from SUGGESTIONS_JSON, and apply sends filtered payload', async () => {
-    const uncatThreads = [makeThread('t1'), makeThread('t2')];
-    const catThread = makeThread('t3', ['lbl-a']);
-    mockStore.threads = [...uncatThreads, catThread];
+    const unagentThreads = [makeThread('t1'), makeThread('t2')];
+    const agentThread = makeThread('t3', ['lbl-a']);
+    mockStore.threads = [...unagentThreads, agentThread];
     (mockStore.updateThreadLabels as ReturnType<typeof vi.fn>).mockClear();
 
     const suggestionsJson = JSON.stringify({
@@ -97,9 +97,9 @@ describe('ThreadSidebar ✨ organize flow', () => {
       t2: ['lbl-b'],
       hidden: ['lbl-a'],
     });
-    const catMessage = {
-      id: 'msg-cat-1',
-      catId: 'opus',
+    const agentMessage = {
+      id: 'msg-agent-1',
+      agentId: 'opus',
       timestamp: Date.now() + 5000,
       isDraft: false,
       content: `分类建议如下...\n<!-- SUGGESTIONS_JSON:${suggestionsJson} -->`,
@@ -116,12 +116,12 @@ describe('ThreadSidebar ✨ organize flow', () => {
       if (path.startsWith('/api/messages?')) {
         pollCount++;
         if (pollCount >= 2) {
-          return jsonOk({ messages: [catMessage] });
+          return jsonOk({ messages: [agentMessage] });
         }
         return jsonOk({ messages: [] });
       }
       if (path === '/api/threads') {
-        return jsonOk({ threads: [...uncatThreads, catThread, ORGANIZER_THREAD] });
+        return jsonOk({ threads: [...unagentThreads, agentThread, ORGANIZER_THREAD] });
       }
       return defaultSidebarApiMock(path);
     });
@@ -183,14 +183,14 @@ describe('ThreadSidebar ✨ organize flow', () => {
     ]);
   });
 
-  it('keeps polling when cat message lacks SUGGESTIONS_JSON', async () => {
-    const uncatThreads = [makeThread('t1'), makeThread('t2')];
-    mockStore.threads = [...uncatThreads];
+  it('keeps polling when agent message lacks SUGGESTIONS_JSON', async () => {
+    const unagentThreads = [makeThread('t1'), makeThread('t2')];
+    mockStore.threads = [...unagentThreads];
     (mockStore.updateThreadLabels as ReturnType<typeof vi.fn>).mockClear();
 
     const noJsonMessage = {
-      id: 'msg-cat-1',
-      catId: 'opus',
+      id: 'msg-agent-1',
+      agentId: 'opus',
       timestamp: Date.now() + 3000,
       isDraft: false,
       content: '让我看看这些 thread...',
@@ -198,8 +198,8 @@ describe('ThreadSidebar ✨ organize flow', () => {
 
     const suggestionsJson = JSON.stringify({ t1: ['lbl-a'], t2: ['lbl-b'] });
     const jsonMessage = {
-      id: 'msg-cat-2',
-      catId: 'opus',
+      id: 'msg-agent-2',
+      agentId: 'opus',
       timestamp: Date.now() + 8000,
       isDraft: false,
       content: `分类建议\n<!-- SUGGESTIONS_JSON:${suggestionsJson} -->`,
@@ -214,7 +214,7 @@ describe('ThreadSidebar ✨ organize flow', () => {
         if (pollCount <= 2) return jsonOk({ messages: [noJsonMessage] });
         return jsonOk({ messages: [noJsonMessage, jsonMessage] });
       }
-      if (path === '/api/threads') return jsonOk({ threads: [...uncatThreads, ORGANIZER_THREAD] });
+      if (path === '/api/threads') return jsonOk({ threads: [...unagentThreads, ORGANIZER_THREAD] });
       return defaultSidebarApiMock(path);
     });
 
@@ -256,8 +256,8 @@ describe('ThreadSidebar ✨ organize flow', () => {
     };
     (useLabelStore as unknown as LabelStoreExt).setState({ labels: [] });
 
-    const uncatThreads = [makeThread('t1'), makeThread('t2')];
-    mockStore.threads = [...uncatThreads];
+    const unagentThreads = [makeThread('t1'), makeThread('t2')];
+    mockStore.threads = [...unagentThreads];
     (mockStore.updateThreadLabels as ReturnType<typeof vi.fn>).mockClear();
 
     let labelIdCounter = 0;
@@ -283,9 +283,9 @@ describe('ThreadSidebar ✨ organize flow', () => {
       ],
       assignments: { t1: ['开发'], t2: ['闲聊'] },
     });
-    const catMessage = {
-      id: 'msg-cat-1',
-      catId: 'opus',
+    const agentMessage = {
+      id: 'msg-agent-1',
+      agentId: 'opus',
       timestamp: Date.now() + 5000,
       isDraft: false,
       content: `建议标签体系\n<!-- SUGGESTIONS_JSON:${suggestionsJson} -->`,
@@ -297,10 +297,10 @@ describe('ThreadSidebar ✨ organize flow', () => {
       if (path === '/api/messages' && init?.method === 'POST') return jsonOk({ id: 'msg-trigger', ok: true });
       if (path.startsWith('/api/messages?')) {
         pollCount++;
-        if (pollCount >= 2) return jsonOk({ messages: [catMessage] });
+        if (pollCount >= 2) return jsonOk({ messages: [agentMessage] });
         return jsonOk({ messages: [] });
       }
-      if (path === '/api/threads') return jsonOk({ threads: [...uncatThreads, ORGANIZER_THREAD] });
+      if (path === '/api/threads') return jsonOk({ threads: [...unagentThreads, ORGANIZER_THREAD] });
       return defaultSidebarApiMock(path);
     });
 
@@ -366,8 +366,8 @@ describe('ThreadSidebar ✨ organize flow', () => {
     };
     (useLabelStore as unknown as LabelStoreExt).setState({ labels: [] });
 
-    const uncatThreads = [makeThread('t1'), makeThread('t2')];
-    mockStore.threads = [...uncatThreads];
+    const unagentThreads = [makeThread('t1'), makeThread('t2')];
+    mockStore.threads = [...unagentThreads];
     (mockStore.updateThreadLabels as ReturnType<typeof vi.fn>).mockClear();
 
     let labelIdCounter = 0;
@@ -393,9 +393,9 @@ describe('ThreadSidebar ✨ organize flow', () => {
       ],
       assignments: { t1: ['开发'], t2: ['闲聊'] },
     });
-    const catMessage = {
-      id: 'msg-cat-1',
-      catId: 'opus',
+    const agentMessage = {
+      id: 'msg-agent-1',
+      agentId: 'opus',
       timestamp: Date.now() + 5000,
       isDraft: false,
       content: `建议标签体系\n<!-- SUGGESTIONS_JSON:${suggestionsJson} -->`,
@@ -407,10 +407,10 @@ describe('ThreadSidebar ✨ organize flow', () => {
       if (path === '/api/messages' && init?.method === 'POST') return jsonOk({ id: 'msg-trigger', ok: true });
       if (path.startsWith('/api/messages?')) {
         pollCount++;
-        if (pollCount >= 2) return jsonOk({ messages: [catMessage] });
+        if (pollCount >= 2) return jsonOk({ messages: [agentMessage] });
         return jsonOk({ messages: [] });
       }
-      if (path === '/api/threads') return jsonOk({ threads: [...uncatThreads, ORGANIZER_THREAD] });
+      if (path === '/api/threads') return jsonOk({ threads: [...unagentThreads, ORGANIZER_THREAD] });
       return defaultSidebarApiMock(path);
     });
 
@@ -481,8 +481,8 @@ describe('ThreadSidebar ✨ organize flow', () => {
     };
     (useLabelStore as unknown as LabelStoreExt).setState({ labels: [] });
 
-    const uncatThreads = [makeThread('t1'), makeThread('t2')];
-    mockStore.threads = [...uncatThreads];
+    const unagentThreads = [makeThread('t1'), makeThread('t2')];
+    mockStore.threads = [...unagentThreads];
     const updateFn = mockStore.updateThreadLabels as ReturnType<typeof vi.fn>;
     updateFn.mockClear();
 
@@ -517,9 +517,9 @@ describe('ThreadSidebar ✨ organize flow', () => {
       ],
       assignments: { t1: ['开发'], t2: ['闲聊'] },
     });
-    const catMessage = {
-      id: 'msg-cat-1',
-      catId: 'opus',
+    const agentMessage = {
+      id: 'msg-agent-1',
+      agentId: 'opus',
       timestamp: Date.now() + 5000,
       isDraft: false,
       content: `建议标签\n<!-- SUGGESTIONS_JSON:${suggestionsJson} -->`,
@@ -531,10 +531,10 @@ describe('ThreadSidebar ✨ organize flow', () => {
       if (path === '/api/messages' && init?.method === 'POST') return jsonOk({ id: 'msg-trigger', ok: true });
       if (path.startsWith('/api/messages?')) {
         pollCount++;
-        if (pollCount >= 2) return jsonOk({ messages: [catMessage] });
+        if (pollCount >= 2) return jsonOk({ messages: [agentMessage] });
         return jsonOk({ messages: [] });
       }
-      if (path === '/api/threads') return jsonOk({ threads: [...uncatThreads, ORGANIZER_THREAD] });
+      if (path === '/api/threads') return jsonOk({ threads: [...unagentThreads, ORGANIZER_THREAD] });
       return defaultSidebarApiMock(path);
     });
 

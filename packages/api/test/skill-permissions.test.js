@@ -68,17 +68,17 @@ describe('checkToolPermission', () => {
   test('namespaced MCP tool with dangerous verb is high-risk', () => {
     const r1 = checkToolPermission('mcp__codex_apps__github_create_issue', { isExternal: true });
     assert.strictEqual(r1.risk, 'high');
-    const r2 = checkToolPermission('mcp__cat_cafe__cat_cafe_update_task', { isExternal: true });
+    const r2 = checkToolPermission('mcp__agent_studio__agent_studio_update_task', { isExternal: true });
     assert.strictEqual(r2.risk, 'high');
   });
 
   test('namespaced MCP read tool is low-risk', () => {
-    const result = checkToolPermission('mcp__cat_cafe__cat_cafe_get_thread_context', { isExternal: true });
+    const result = checkToolPermission('mcp__agent_studio__agent_studio_get_thread_context', { isExternal: true });
     assert.strictEqual(result.risk, 'low');
   });
 
   test('approved external skill still needs confirmation for high-risk namespaced tool', () => {
-    const result = checkToolPermission('mcp__cat_cafe__cat_cafe_update_task', {
+    const result = checkToolPermission('mcp__agent_studio__agent_studio_update_task', {
       isExternal: true,
       status: 'approved',
     });

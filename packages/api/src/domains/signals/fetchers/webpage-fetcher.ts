@@ -1,4 +1,4 @@
-import type { SignalSource } from '@cat-cafe/shared';
+import type { SignalSource } from '@agent-studio/shared';
 import { load } from 'cheerio';
 import type { FetchError, Fetcher, FetchResult, RawArticle } from './types.js';
 

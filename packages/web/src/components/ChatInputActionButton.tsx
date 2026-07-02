@@ -77,7 +77,7 @@ export function ChatInputActionButton({
     return () => document.removeEventListener('keydown', handler);
   }, [voiceState, startRecording, stopRecording, disabled]);
 
-  // F39: Whether we're in queue mode (cat running + user has typed)
+  // F39: Whether we're in queue mode (agent running + user has typed)
   const isQueueMode = Boolean(hasActiveInvocation && hasText && !disabled);
 
   return (
@@ -86,11 +86,11 @@ export function ChatInputActionButton({
       {voice.state === 'recording' && (
         <div className="absolute top-0 right-4 -mt-6 flex items-center gap-2">
           {voice.partialTranscript && (
-            <div className="px-2 py-0.5 bg-cafe-surface-sunken text-cafe text-xs rounded-lg max-w-[240px] truncate opacity-80">
+            <div className="px-2 py-0.5 bg-studio-surface-sunken text-studio text-xs rounded-lg max-w-[240px] truncate opacity-80">
               {voice.partialTranscript}
             </div>
           )}
-          <div className="px-2 py-0.5 bg-conn-red-text text-[var(--cafe-accent-foreground)] text-xs rounded-full animate-pulse whitespace-nowrap">
+          <div className="px-2 py-0.5 bg-conn-red-text text-[var(--studio-accent-foreground)] text-xs rounded-full animate-pulse whitespace-nowrap">
             REC {Math.floor(voice.duration / 60)}:{String(voice.duration % 60).padStart(2, '0')}
           </div>
         </div>
@@ -105,7 +105,7 @@ export function ChatInputActionButton({
       {hasActiveInvocation && !disabled && onStop && (
         <button
           onClick={() => onStop()}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-conn-red-text text-[var(--cafe-surface)] transition-colors hover:bg-conn-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-conn-red-text/40"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-conn-red-text text-[var(--studio-surface)] transition-colors hover:bg-conn-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-conn-red-text/40"
           title="停止生成"
           aria-label="Stop generation"
         >
@@ -120,7 +120,7 @@ export function ChatInputActionButton({
         /* Backward compat: when explicitly disabled during active invocation, Stop is the only primary action */
         <button
           onClick={() => onStop()}
-          className="p-3 rounded-xl bg-conn-red-text text-[var(--cafe-surface)] hover:bg-conn-red-hover transition-colors"
+          className="p-3 rounded-xl bg-conn-red-text text-[var(--studio-surface)] hover:bg-conn-red-hover transition-colors"
           title="停止生成"
           aria-label="Stop generation"
         >
@@ -131,7 +131,7 @@ export function ChatInputActionButton({
       ) : voice.state === 'recording' ? (
         <button
           onClick={voice.stopRecording}
-          className="p-3 rounded-xl bg-conn-red-text text-[var(--cafe-surface)] hover:bg-conn-red-hover transition-colors animate-pulse"
+          className="p-3 rounded-xl bg-conn-red-text text-[var(--studio-surface)] hover:bg-conn-red-hover transition-colors animate-pulse"
           title="停止录音"
           aria-label="Stop recording"
         >
@@ -140,21 +140,21 @@ export function ChatInputActionButton({
       ) : voice.state === 'transcribing' ? (
         <button
           disabled
-          className="p-3 rounded-xl bg-cafe-surface-sunken text-cafe-muted cursor-wait"
+          className="p-3 rounded-xl bg-studio-surface-sunken text-studio-muted cursor-wait"
           title="转写中"
           aria-label="Transcribing"
         >
           <LoadingIcon className="w-5 h-5" />
         </button>
       ) : isQueueMode && onQueueSend ? (
-        /* F39: Queue send — cat is running, user typed, queue the message */
+        /* F39: Queue send — agent is running, user typed, queue the message */
         <div className="flex items-center gap-1">
           <button
             onClick={onQueueSend}
             disabled={isSendDisabled}
-            className="p-3 rounded-xl bg-[var(--color-cocreator-primary)] text-[var(--cafe-surface)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="p-3 rounded-xl bg-[var(--color-cocreator-primary)] text-[var(--studio-surface)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             aria-label="排队发送"
-            title="排队发送 — 猫猫忙完后处理"
+            title="排队发送 — Agent 空闲后处理"
           >
             <QueueSendIcon className="w-5 h-5" />
           </button>
@@ -164,7 +164,7 @@ export function ChatInputActionButton({
               disabled={isSendDisabled}
               className="p-2 rounded-lg text-xs text-conn-red-text hover:bg-conn-red-bg disabled:opacity-40 transition-colors"
               aria-label="强制发送"
-              title="强制发送 — 中断当前猫猫"
+              title="强制发送 — 中断当前角色"
             >
               <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
                 <path
@@ -180,7 +180,7 @@ export function ChatInputActionButton({
         <button
           onClick={onSend}
           disabled={isSendDisabled}
-          className="p-3 rounded-xl bg-cafe-accent text-[var(--cafe-surface)] hover:bg-cafe-interactive disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-3 rounded-xl bg-studio-accent text-[var(--studio-surface)] hover:bg-studio-interactive disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="发送消息"
           aria-label="Send message"
         >
@@ -190,7 +190,7 @@ export function ChatInputActionButton({
         <button
           onClick={voice.startRecording}
           disabled={disabled}
-          className="p-3 rounded-xl text-cafe-muted hover:text-cafe-accent hover:bg-cafe-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-3 rounded-xl text-studio-muted hover:text-studio-accent hover:bg-studio-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label="Start voice input (⌥V)"
           title="语音输入 (⌥V)"
         >

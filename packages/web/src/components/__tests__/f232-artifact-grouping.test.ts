@@ -1,11 +1,11 @@
 /**
  * F232 Phase B: artifact grouping logic (pure functions).
- * Tests time/thread/cat grouping for global artifacts.
+ * Tests time/thread/agent grouping for global artifacts.
  */
 
-import type { GlobalArtifactDTO } from '@cat-cafe/shared';
+import type { GlobalArtifactDTO } from '@agent-studio/shared';
 import { describe, expect, it } from 'vitest';
-import { groupArtifacts, groupByCat, groupByThread, groupByTime } from '../artifacts/artifact-grouping';
+import { groupArtifacts, groupByAgent, groupByThread, groupByTime } from '../artifacts/artifact-grouping';
 
 // Fixed "now" for deterministic time grouping: 2026-06-14 12:00:00 UTC
 const NOW = new Date('2026-06-14T12:00:00Z').getTime();
@@ -17,7 +17,7 @@ const OLDER = NOW - 14 * 86_400_000; // 2 weeks ago
 function makeArtifact(overrides: Partial<GlobalArtifactDTO> & { name: string }): GlobalArtifactDTO {
   return {
     type: 'file',
-    catId: 'opus',
+    agentId: 'opus',
     createdAt: TODAY,
     sourceMessageId: 'msg-1',
     threadId: 'T-1',
@@ -31,14 +31,14 @@ const ARTIFACTS: GlobalArtifactDTO[] = [
     name: 'today-1.png',
     type: 'image',
     createdAt: TODAY,
-    catId: 'opus',
+    agentId: 'opus',
     threadId: 'T-1',
     threadTitle: 'F232 产物',
   }),
   makeArtifact({
     name: 'today-2.md',
     createdAt: TODAY - 1000,
-    catId: 'codex',
+    agentId: 'codex',
     threadId: 'T-2',
     threadTitle: 'F229 审计',
   }),
@@ -46,18 +46,18 @@ const ARTIFACTS: GlobalArtifactDTO[] = [
     name: 'yesterday.ts',
     type: 'code',
     createdAt: YESTERDAY,
-    catId: 'opus',
+    agentId: 'opus',
     threadId: 'T-1',
     threadTitle: 'F232 产物',
   }),
   makeArtifact({
     name: 'this-week.md',
     createdAt: THIS_WEEK,
-    catId: 'codex',
+    agentId: 'codex',
     threadId: 'T-2',
     threadTitle: 'F229 审计',
   }),
-  makeArtifact({ name: 'old.pdf', createdAt: OLDER, catId: 'sonnet', threadId: 'T-3', threadTitle: '日常' }),
+  makeArtifact({ name: 'old.pdf', createdAt: OLDER, agentId: 'sonnet', threadId: 'T-3', threadTitle: '日常' }),
 ];
 
 describe('F232 artifact grouping', () => {
@@ -115,27 +115,27 @@ describe('F232 artifact grouping', () => {
     });
   });
 
-  describe('groupByCat', () => {
-    const nicknames: Record<string, string> = { opus: '宪宪', codex: '砚砚', sonnet: '布偶猫 Sonnet' };
+  describe('groupByAgent', () => {
+    const nicknames: Record<string, string> = { opus: '宪宪', codex: '砚砚', sonnet: 'Lead Architect Sonnet' };
     const resolve = (id: string) => nicknames[id];
 
-    it('groups by catId with nickname as label', () => {
-      const groups = groupByCat(ARTIFACTS, resolve);
+    it('groups by agentId with nickname as label', () => {
+      const groups = groupByAgent(ARTIFACTS, resolve);
       const labels = groups.map((g) => g.label);
       expect(labels).toContain('宪宪');
       expect(labels).toContain('砚砚');
-      expect(labels).toContain('布偶猫 Sonnet');
+      expect(labels).toContain('Lead Architect Sonnet');
     });
 
-    it('sorts by count descending (most prolific cat first)', () => {
-      const groups = groupByCat(ARTIFACTS, resolve);
+    it('sorts by count descending (most prolific agent first)', () => {
+      const groups = groupByAgent(ARTIFACTS, resolve);
       // opus: 2, codex: 2, sonnet: 1 — tie-break by insertion order
       expect(groups[0].count).toBeGreaterThanOrEqual(groups[1].count);
       expect(groups[1].count).toBeGreaterThanOrEqual(groups[2].count);
     });
 
-    it('falls back to catId when nickname not found', () => {
-      const groups = groupByCat(ARTIFACTS, () => undefined);
+    it('falls back to agentId when nickname not found', () => {
+      const groups = groupByAgent(ARTIFACTS, () => undefined);
       expect(groups.map((g) => g.label)).toContain('opus');
     });
   });
@@ -154,13 +154,13 @@ describe('F232 artifact grouping', () => {
       expect(groups[0].id).not.toBe(groups[1].id);
     });
 
-    it('cat groups with same nickname get distinct ids', () => {
-      // Two different catIds resolving to the same display name
+    it('agent groups with same nickname get distinct ids', () => {
+      // Two different agentIds resolving to the same display name
       const dupes: GlobalArtifactDTO[] = [
-        makeArtifact({ name: 'a.md', catId: 'opus-46', createdAt: TODAY }),
-        makeArtifact({ name: 'b.md', catId: 'opus-47', createdAt: YESTERDAY }),
+        makeArtifact({ name: 'a.md', agentId: 'opus-46', createdAt: TODAY }),
+        makeArtifact({ name: 'b.md', agentId: 'opus-47', createdAt: YESTERDAY }),
       ];
-      const groups = groupByCat(dupes, () => '宪宪'); // both resolve to same name
+      const groups = groupByAgent(dupes, () => '宪宪'); // both resolve to same name
       expect(groups).toHaveLength(2);
       expect(groups[0].label).toBe('宪宪');
       expect(groups[1].label).toBe('宪宪');
@@ -199,8 +199,8 @@ describe('F232 artifact grouping', () => {
       expect(groups.length).toBe(3);
     });
 
-    it('mode=cat delegates to groupByCat', () => {
-      const groups = groupArtifacts(ARTIFACTS, 'cat', resolve);
+    it('mode=agent delegates to groupByAgent', () => {
+      const groups = groupArtifacts(ARTIFACTS, 'agent', resolve);
       expect(groups.some((g) => g.label === '宪宪')).toBe(true);
     });
   });

@@ -26,7 +26,7 @@ const MOCK_BOARD = {
       state: 'unreplied',
       replyState: 'unreplied',
       assignedThreadId: null,
-      assignedCatId: null,
+      assignedAgentId: null,
       updatedAt: Date.now(),
     },
     {
@@ -38,7 +38,7 @@ const MOCK_BOARD = {
       state: 'discussing',
       replyState: 'replied',
       assignedThreadId: 'thread-abc',
-      assignedCatId: 'opus',
+      assignedAgentId: 'opus',
       updatedAt: Date.now(),
     },
   ],

@@ -20,8 +20,8 @@ function seedRegistryAndDirs() {
     `domainId: eval:task-outcome
 displayName: Task Outcome Eval
 systemThreadId: thread_eval_task_outcome
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus-47"
   model: claude-opus-4-7
 frequency: daily
@@ -33,7 +33,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F192
-  ownerCatId: opus
+  ownerAgentId: opus
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -48,7 +48,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
   baseMs = Date.now();
   const store = new TaskOutcomeEpisodeStore(taskOutcomeDbPath);
   const ep = store.createEpisode({
-    trigger: 'cat_initiated',
+    trigger: 'agent_initiated',
     threadId: 'thread-task',
     participants: ['gpt52'],
   });
@@ -58,7 +58,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
       type: 'proposal_reject',
       proposalId: 'prop-1',
       proposalType: 'thread',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       threadId: 'thread-task',
       timestamp: new Date(baseMs + 1_000).toISOString(),
     },
@@ -72,7 +72,7 @@ async function seedWindow(taskOutcomeDbPath = join(root, 'task-outcome-episodes.
     {
       type: 'magic_word',
       trigger: 'human_brake',
-      cat: 'gpt52',
+      agent: 'gpt52',
       threadId: 'thread-task',
       messageId: 'msg-1',
       timestamp: baseMs + 2_000,
@@ -103,7 +103,7 @@ function buildPacket(overrides = {}) {
     dailyTrend: { window: '24h', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
     rootCauseHypothesis: { summary: 'task outcome', confidence: 'medium', alternatives: ['alt'] },
     verdict: 'keep_observe',
-    ownerAsk: { targetFeatureId: 'F192', targetOwnerCatId: 'opus', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F192', targetOwnerAgentId: 'opus', requestedAction: 'observe' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-10T03:00:00.000Z', closureCondition: 'stable' },
     counterarguments: ['none'],
     ...overrides,
@@ -145,7 +145,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket(),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -178,7 +178,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: 'vhp-task-outcome-e2e-configured-db' }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -208,7 +208,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: 'vhp-task-outcome-e2e-writeback' }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -259,7 +259,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: 'vhp-task-outcome-e2e-writeback-publish-fail' }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -283,7 +283,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
     const invalidVerdictId = `vhp-task-outcome-e2e-writeback-invalid-${Math.random().toString(36).slice(2, 8)}`;
     const store = new TaskOutcomeEpisodeStore(customTaskOutcomeDbPath);
     const activeEpisode = store.createEpisode({
-      trigger: 'cat_initiated',
+      trigger: 'agent_initiated',
       threadId: 'thread-task',
       participants: ['gpt52'],
     });
@@ -301,7 +301,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: invalidVerdictId }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',
@@ -337,7 +337,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
       {
         packet: buildPacket({ id: invalidVerdictId }),
         domain: 'eval:task-outcome',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         ownerUserId: 'you',
         sourceRefs: {
           kind: 'task-outcome-snapshot',

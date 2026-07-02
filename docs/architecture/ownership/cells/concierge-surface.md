@@ -1,7 +1,7 @@
 ---
 cell_id: concierge-surface
 title: Concierge Surface
-summary: Always-on frontend receptionist entry point (猫猫球 / Cat Ball) — per-user concierge thread, configurable duty-cat, anchor-first岗位 protocol, and escalation handoff.
+summary: Always-on frontend receptionist entry point (任务球 / Agent Ball) — per-user concierge thread, configurable duty-agent, anchor-first岗位 protocol, and escalation handoff.
 canonical_features: [F229]
 code_anchors:
   - packages/shared/src/types/concierge.ts
@@ -11,10 +11,10 @@ code_anchors:
   - packages/api/src/domains/concierge/concierge-keys.ts
   - packages/api/src/routes/concierge.ts
 doc_anchors:
-  - docs/features/F229-cat-ball-concierge.md
+  - docs/features/F229-agent-ball-concierge.md
   - feature-specs/2026-06-10-f229-phase-a-concierge.md
   - feature-discussions/2026-06-09-f229-design/README.md
-static_scan_hints: [concierge, cat ball, 猫猫球, concierge_teleport, concierge_peek, concierge_relay, concierge_go, threadKind concierge, ConciergeConfig, dutyCatProfileId, 前台岗位]
+static_scan_hints: [concierge, agent ball, 任务球, concierge_teleport, concierge_peek, concierge_relay, concierge_go, threadKind concierge, ConciergeConfig, dutyAgentProfileId, 前台岗位]
 cited_by:
   - {feature: F229, date: 2026-06-10, delta: new cell}
 ---
@@ -23,14 +23,14 @@ cited_by:
 
 ## Canonical Owner
 
-F229 owns the always-on frontend concierge entry point (猫猫球 / Cat Ball). This cell owns the backend infrastructure: per-user concierge thread lifecycle, ConciergeConfig persistence, and the岗位 prompt section injected into SystemPromptBuilder for concierge-thread invocations.
+F229 owns the always-on frontend concierge entry point (任务球 / Agent Ball). This cell owns the backend infrastructure: per-user concierge thread lifecycle, ConciergeConfig persistence, and the岗位 prompt section injected into SystemPromptBuilder for concierge-thread invocations.
 
 ## Architecture
 
-The concierge cat is an **岗位 (duty post)** not a new agent class:
+The concierge agent is an **岗位 (duty post)** not a new agent class:
 
 1. **Dialog carrier** — per-user `concierge` thread (lazy-created, hidden from default sidebar via `threadKind='concierge'`, `createdBy=userId` so the thread lives under the user's own Redis index). Message / invocation / memory facilities are fully reused.
-2. **Duty cat** — ordinary cat invocation with `ConciergePromptSection` injected when `thread.threadKind === 'concierge'`.
+2. **Duty agent** — ordinary agent invocation with `ConciergePromptSection` injected when `thread.threadKind === 'concierge'`.
 3. **Surface** — AppShell/root-level host component (PR-A2 frontend, follows F226 KD-1 lesson).
 
 Zero parallel infrastructure — all concierge conversations flow through existing message / invocation / memory pipelines.
@@ -45,12 +45,12 @@ Zero parallel infrastructure — all concierge conversations flow through existi
 
 - Responses must carry 1–3 clickable anchors (feature doc / guide / thread+message / release note).
 - Tool whitelist: `search_evidence`, `graph_resolve`, `list_recent`, `get_thread_context`, `feat_index`, `get_available_guides`, `start_guide`, `create_rich_block`.
-- Jumps and relays are CardBlock actions (`concierge_teleport` / `concierge_peek` / `concierge_relay` / `concierge_go`); cats do not execute them directly.
+- Jumps and relays are CardBlock actions (`concierge_teleport` / `concierge_peek` / `concierge_relay` / `concierge_go`); agents do not execute them directly.
 - Escalation: send handoff card with user's verbatim request + relevant anchors.
 
 ## Use This When
 
-- Adding or changing concierge config (displayName, personaTone, dutyCatProfileId, proactivePolicy, muted).
+- Adding or changing concierge config (displayName, personaTone, dutyAgentProfileId, proactivePolicy, muted).
 - Modifying the concierge thread lifecycle (getOrCreate, sidebar filter, threadKind marker).
 - Updating the岗位 prompt section (ConciergePromptSection — update SystemPromptBuilder guard test immediately).
 - Implementing CardBlock concierge actions (teleport / peek / relay / go) in the frontend.
@@ -71,4 +71,4 @@ Zero parallel infrastructure — all concierge conversations flow through existi
 
 ## Static Scan Hints
 
-Watch for `threadKind`, `concierge`, `ConciergeConfig`, `dutyCatProfileId`, `concierge_teleport`, `concierge_peek`, `concierge_relay`, `concierge_go`, `前台岗位`, `anchor-first`, `/api/concierge/`, `ConciergePromptSection`, and `ConciergeThreadService`.
+Watch for `threadKind`, `concierge`, `ConciergeConfig`, `dutyAgentProfileId`, `concierge_teleport`, `concierge_peek`, `concierge_relay`, `concierge_go`, `前台岗位`, `anchor-first`, `/api/concierge/`, `ConciergePromptSection`, and `ConciergeThreadService`.

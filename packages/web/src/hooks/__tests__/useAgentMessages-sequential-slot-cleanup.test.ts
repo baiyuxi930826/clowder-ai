@@ -1,9 +1,9 @@
 /**
- * Regression: Sequential multi-cat execution must clean up each cat's invocation slot
- * when it finishes, even if isFinal=false (meaning more cats are coming).
+ * Regression: Sequential multi-agent execution must clean up each agent's invocation slot
+ * when it finishes, even if isFinal=false (meaning more agents are coming).
  *
  * Root cause: removeActiveInvocation was gated by `if (msg.isFinal)`, so non-final
- * cats (e.g. 缅因猫 finishing before 布偶猫 starts) never had their slots removed,
+ * agents (e.g. Code Reviewer finishing before Lead Architect starts) never had their slots removed,
  * causing ThreadExecutionBar to show "执行中" until F5 refresh.
  *
  * Fix: slot removal runs on every done(), isFinal only gates global state cleanup.
@@ -21,9 +21,9 @@ const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockClearAllActiveInvocations = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockRemoveActiveInvocation = vi.fn();
@@ -40,7 +40,7 @@ const mockGetThreadState = vi.fn(() => ({
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -51,7 +51,7 @@ const storeState: Record<string, unknown> = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -64,9 +64,9 @@ const storeState: Record<string, unknown> = {
   setHasActiveInvocation: mockSetHasActiveInvocation,
   clearAllActiveInvocations: mockClearAllActiveInvocations,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   removeActiveInvocation: mockRemoveActiveInvocation,
@@ -81,7 +81,7 @@ const storeState: Record<string, unknown> = {
   currentThreadId: 'thread-1',
 
   activeInvocations: {} as Record<string, unknown>,
-  catInvocations: {},
+  agentInvocations: {},
 };
 
 let captured: ReturnType<typeof useAgentMessages> | undefined;
@@ -105,9 +105,9 @@ const allMocks = [
   mockSetHasActiveInvocation,
   mockClearAllActiveInvocations,
   mockSetIntentMode,
-  mockSetCatStatus,
-  mockClearCatStatuses,
-  mockSetCatInvocation,
+  mockSetAgentStatus,
+  mockClearAgentStatuses,
+  mockSetAgentInvocation,
   mockSetMessageUsage,
   mockRemoveActiveInvocation,
   mockRequestStreamCatchUp,
@@ -118,7 +118,7 @@ const allMocks = [
   mockGetThreadState,
 ];
 
-describe('Sequential multi-cat: non-final done removes own slot', () => {
+describe('Sequential multi-agent: non-final done removes own slot', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -140,10 +140,10 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     // Sequential scenario: codex runs first, then opus takes over.
     // Both have active invocation slots (codex primary, opus secondary).
     storeState.activeInvocations = {
-      'inv-001': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
-      'inv-001-opus': { catId: 'opus', mode: 'execute', startedAt: Date.now() },
+      'inv-001': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'inv-001-opus': { agentId: 'opus', mode: 'execute', startedAt: Date.now() },
     };
-    storeState.catInvocations = {};
+    storeState.agentInvocations = {};
     storeState.messages = [];
     storeState.currentThreadId = 'thread-1';
 
@@ -163,14 +163,14 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     container.remove();
   });
 
-  it('done(isFinal=false) removes the finishing cat slot from activeInvocations', () => {
+  it('done(isFinal=false) removes the finishing agent slot from activeInvocations', () => {
     act(() => root.render(React.createElement(Harness)));
 
     // Codex finishes first with isFinal=false (opus still coming)
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         invocationId: 'inv-001',
         isFinal: false,
       });
@@ -181,10 +181,10 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     // Also attempts secondary slot cleanup
     expect(mockRemoveActiveInvocation).toHaveBeenCalledWith('inv-001-codex');
 
-    // Global state must NOT be cleared — isFinal=false means more cats coming
+    // Global state must NOT be cleared — isFinal=false means more agents coming
     expect(mockSetLoading).not.toHaveBeenCalledWith(false);
     expect(mockSetIntentMode).not.toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).not.toHaveBeenCalled();
+    expect(mockClearAgentStatuses).not.toHaveBeenCalled();
   });
 
   it('full sequence: codex done(isFinal=false) then opus done(isFinal=true) leaves zero slots', () => {
@@ -194,7 +194,7 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         invocationId: 'inv-001',
         isFinal: false,
       });
@@ -209,7 +209,7 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'inv-001',
         isFinal: true,
       });
@@ -219,13 +219,13 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     const invAfterOpus = storeState.activeInvocations as Record<string, unknown>;
     expect(Object.keys(invAfterOpus).length).toBe(0);
     expect(mockSetLoading).toHaveBeenCalledWith(false);
-    expect(mockClearCatStatuses).toHaveBeenCalled();
+    expect(mockClearAgentStatuses).toHaveBeenCalled();
   });
 
-  it('done(isFinal=false) without invocationId falls back to cat-scoped slot lookup', () => {
-    // Setup: only a cat-scoped slot (no invocationId-based slot)
+  it('done(isFinal=false) without invocationId falls back to agent-scoped slot lookup', () => {
+    // Setup: only a agent-scoped slot (no invocationId-based slot)
     storeState.activeInvocations = {
-      'hydrated-thread-1-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'hydrated-thread-1-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
     };
 
     act(() => root.render(React.createElement(Harness)));
@@ -233,27 +233,27 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         isFinal: false,
       });
     });
 
-    // Should find and remove the hydrated slot via cat-scoped fallback
+    // Should find and remove the hydrated slot via agent-scoped fallback
     expect(mockRemoveActiveInvocation).toHaveBeenCalledWith('hydrated-thread-1-codex');
   });
 
-  it('done(isFinal=false) with turn invocation removes parent-key slot for the finishing cat', () => {
+  it('done(isFinal=false) with turn invocation removes parent-key slot for the finishing agent', () => {
     // F194 follow-up: Z9 made messages carry dual identity:
     // - activeInvocations stays keyed by parent liveness id from intent_mode
-    // - done/text/tool events can arrive with the per-cat turn id
-    // The finishing cat must still clear its parent-key slot, while preserving
-    // the other cats that have not finished yet.
+    // - done/text/tool events can arrive with the per-agent turn id
+    // The finishing agent must still clear its parent-key slot, while preserving
+    // the other agents that have not finished yet.
     storeState.activeInvocations = {
-      'parent-inv': { catId: 'opus', mode: 'execute', startedAt: Date.now() },
-      'parent-inv-opus-47': { catId: 'opus-47', mode: 'execute', startedAt: Date.now() },
-      'parent-inv-codex': { catId: 'codex', mode: 'execute', startedAt: Date.now() },
+      'parent-inv': { agentId: 'opus', mode: 'execute', startedAt: Date.now() },
+      'parent-inv-opus-47': { agentId: 'opus-47', mode: 'execute', startedAt: Date.now() },
+      'parent-inv-codex': { agentId: 'codex', mode: 'execute', startedAt: Date.now() },
     };
-    storeState.catInvocations = {
+    storeState.agentInvocations = {
       opus: {
         invocationId: 'parent-inv',
         turnInvocationId: 'turn-opus',
@@ -265,7 +265,7 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'opus',
+        agentId: 'opus',
         invocationId: 'turn-opus',
         isFinal: false,
       });
@@ -273,19 +273,19 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
 
     expect(mockRemoveActiveInvocation).toHaveBeenCalledWith('parent-inv');
     expect(storeState.activeInvocations).toEqual({
-      'parent-inv-opus-47': { catId: 'opus-47', mode: 'execute', startedAt: expect.any(Number) },
-      'parent-inv-codex': { catId: 'codex', mode: 'execute', startedAt: expect.any(Number) },
+      'parent-inv-opus-47': { agentId: 'opus-47', mode: 'execute', startedAt: expect.any(Number) },
+      'parent-inv-codex': { agentId: 'codex', mode: 'execute', startedAt: expect.any(Number) },
     });
     expect(mockSetLoading).not.toHaveBeenCalledWith(false);
     expect(mockSetIntentMode).not.toHaveBeenCalledWith(null);
-    expect(mockClearCatStatuses).not.toHaveBeenCalled();
+    expect(mockClearAgentStatuses).not.toHaveBeenCalled();
   });
 
-  it('non-final done without invocationId must NOT reset hasActiveInvocation when other cats active', () => {
+  it('non-final done without invocationId must NOT reset hasActiveInvocation when other agents active', () => {
     // P1 from cloud review: codex has no slot but opus is still active.
     // The else-branch fallback must not call setHasActiveInvocation(false).
     storeState.activeInvocations = {
-      'inv-001-opus': { catId: 'opus', mode: 'execute', startedAt: Date.now() },
+      'inv-001-opus': { agentId: 'opus', mode: 'execute', startedAt: Date.now() },
     };
 
     act(() => root.render(React.createElement(Harness)));
@@ -293,7 +293,7 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'done',
-        catId: 'codex',
+        agentId: 'codex',
         isFinal: false,
       });
     });
@@ -302,6 +302,6 @@ describe('Sequential multi-cat: non-final done removes own slot', () => {
     expect(mockSetHasActiveInvocation).not.toHaveBeenCalledWith(false);
     // Global state must remain untouched
     expect(mockSetLoading).not.toHaveBeenCalledWith(false);
-    expect(mockClearCatStatuses).not.toHaveBeenCalled();
+    expect(mockClearAgentStatuses).not.toHaveBeenCalled();
   });
 });

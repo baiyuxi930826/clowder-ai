@@ -10,7 +10,7 @@ import { describe, test } from 'node:test';
 
 describe('Thread systemKind', () => {
   test('systemKind is undefined by default', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Regular thread');
@@ -18,7 +18,7 @@ describe('Thread systemKind', () => {
   });
 
   test('updateSystemKind sets kind on thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Eval thread');
@@ -29,7 +29,7 @@ describe('Thread systemKind', () => {
   });
 
   test('updateSystemKind supports connector_hub kind', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'IM Hub thread');
@@ -40,7 +40,7 @@ describe('Thread systemKind', () => {
   });
 
   test('updateSystemKind(null) clears systemKind', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     const thread = store.create('user-1', 'Temp system thread');
@@ -53,7 +53,7 @@ describe('Thread systemKind', () => {
   });
 
   test('updateSystemKind no-ops for nonexistent thread', async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     const store = new ThreadStore();
     // Should not throw

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { migrateRouterOpts } from './helpers/agent-registry-helpers.js';
 
-function createNoopService(catId) {
+function createNoopService(agentId) {
   return {
     invoke: async function* () {
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -32,7 +32,7 @@ function createNoopMessageStore() {
 }
 
 test('resolveTargetsAndIntent supports speech-style "at + nickname" mentions', async () => {
-  const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
   const router = new AgentRouter(
     await migrateRouterOpts({
       claudeService: createNoopService('opus'),
@@ -44,11 +44,11 @@ test('resolveTargetsAndIntent supports speech-style "at + nickname" mentions', a
   );
 
   const result = await router.resolveTargetsAndIntent('at咱的砚砚 和 at 宪宪 你们出来了', 'thread-voice');
-  assert.deepEqual(result.targetCats, ['codex', 'opus']);
+  assert.deepEqual(result.targetAgents, ['codex', 'opus']);
 });
 
 test('resolveTargetsAndIntent supports at without spaces', async () => {
-  const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
   const router = new AgentRouter(
     await migrateRouterOpts({
       claudeService: createNoopService('opus'),
@@ -60,11 +60,11 @@ test('resolveTargetsAndIntent supports at without spaces', async () => {
   );
 
   const result = await router.resolveTargetsAndIntent('at缅因 你先看下这个', 'thread-voice');
-  assert.deepEqual(result.targetCats, ['codex']);
+  assert.deepEqual(result.targetAgents, ['codex']);
 });
 
 test('resolveTargetsAndIntent does not activate speech-style aliases in ordinary prose', async () => {
-  const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
   const router = new AgentRouter(
     await migrateRouterOpts({
       claudeService: createNoopService('opus'),
@@ -77,12 +77,12 @@ test('resolveTargetsAndIntent does not activate speech-style aliases in ordinary
 
   const result = await router.resolveTargetsAndIntent('please look at codex docs before changing this', 'thread-voice');
   assert.equal(result.hasMentions, false);
-  assert.deepEqual(result.targetCats, ['opus']);
+  assert.deepEqual(result.targetAgents, ['opus']);
   assert.deepEqual(result.routing_warnings, []);
 });
 
 test('resolveTargetsAndIntent supports 艾特 prefix', async () => {
-  const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
   const router = new AgentRouter(
     await migrateRouterOpts({
       claudeService: createNoopService('opus'),
@@ -94,11 +94,11 @@ test('resolveTargetsAndIntent supports 艾特 prefix', async () => {
   );
 
   const result = await router.resolveTargetsAndIntent('艾特宪宪 看一下这个', 'thread-voice');
-  assert.deepEqual(result.targetCats, ['opus']);
+  assert.deepEqual(result.targetAgents, ['opus']);
 });
 
 test('resolveTargetsAndIntent does not false-positive normal words like attack', async () => {
-  const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
   const router = new AgentRouter(
     await migrateRouterOpts({
       claudeService: createNoopService('opus'),
@@ -110,11 +110,11 @@ test('resolveTargetsAndIntent does not false-positive normal words like attack',
   );
 
   const result = await router.resolveTargetsAndIntent('这个 attack 测试先别动', 'thread-voice');
-  assert.deepEqual(result.targetCats, ['opus']);
+  assert.deepEqual(result.targetAgents, ['opus']);
 });
 
 test('resolveTargetsAndIntent keeps existing @mentions unchanged', async () => {
-  const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
   const router = new AgentRouter(
     await migrateRouterOpts({
       claudeService: createNoopService('opus'),
@@ -126,11 +126,11 @@ test('resolveTargetsAndIntent keeps existing @mentions unchanged', async () => {
   );
 
   const result = await router.resolveTargetsAndIntent('@砚砚 看下这个', 'thread-voice');
-  assert.deepEqual(result.targetCats, ['codex']);
+  assert.deepEqual(result.targetAgents, ['codex']);
 });
 
 test('resolveTargetsAndIntent supports @。 speech punctuation prefix', async () => {
-  const { AgentRouter } = await import('../dist/domains/cats/services/agents/routing/AgentRouter.js');
+  const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
   const router = new AgentRouter(
     await migrateRouterOpts({
       claudeService: createNoopService('opus'),
@@ -142,5 +142,5 @@ test('resolveTargetsAndIntent supports @。 speech punctuation prefix', async ()
   );
 
   const result = await router.resolveTargetsAndIntent('@。砚砚 出来一下', 'thread-voice');
-  assert.deepEqual(result.targetCats, ['codex']);
+  assert.deepEqual(result.targetAgents, ['codex']);
 });

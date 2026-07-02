@@ -45,13 +45,13 @@ describe('TelegramAdapter', () => {
           from: { id: 789, is_bot: false, first_name: 'Test' },
           chat: { id: 1001, type: 'private' },
           date: 1710000000,
-          text: 'Hello cat!',
+          text: 'Hello agent!',
         },
       };
       const result = adapter.parseUpdate(update);
       assert.ok(result);
       assert.equal(result.chatId, '1001');
-      assert.equal(result.text, 'Hello cat!');
+      assert.equal(result.text, 'Hello agent!');
       assert.equal(result.messageId, '456');
       assert.equal(result.senderId, '789');
     });
@@ -121,10 +121,10 @@ describe('TelegramAdapter', () => {
         sendCalls.push({ chatId, text, opts });
       });
 
-      await adapter.sendReply('1001', 'Hello from cat!');
+      await adapter.sendReply('1001', 'Hello from agent!');
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].chatId, '1001');
-      assert.equal(sendCalls[0].text, 'Hello from cat!');
+      assert.equal(sendCalls[0].text, 'Hello from agent!');
     });
 
     it('splits messages over 4096 chars (K3: no silent truncation)', async () => {
@@ -153,13 +153,13 @@ describe('TelegramAdapter', () => {
       });
 
       const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Review', bodyMarkdown: 'LGTM' }];
-      await adapter.sendRichMessage('1001', 'text', blocks, '布偶猫');
+      await adapter.sendRichMessage('1001', 'text', blocks, 'Lead Architect');
 
       assert.equal(sendCalls.length, 1);
       assert.equal(sendCalls[0].chatId, '1001');
       assert.deepEqual(sendCalls[0].opts, { parse_mode: 'HTML' });
       assert.ok(sendCalls[0].text.includes('<b>'));
-      assert.ok(sendCalls[0].text.includes('布偶猫'));
+      assert.ok(sendCalls[0].text.includes('Lead Architect'));
       assert.ok(sendCalls[0].text.includes('Review'));
     });
 
@@ -181,7 +181,7 @@ describe('TelegramAdapter', () => {
           ],
         },
       ];
-      await adapter.sendRichMessage('1001', 'text', blocks, '布偶猫');
+      await adapter.sendRichMessage('1001', 'text', blocks, 'Lead Architect');
 
       assert.ok(sendCalls[0].text.includes('✅ Done'));
       assert.ok(sendCalls[0].text.includes('☐ Pending'));
@@ -360,7 +360,7 @@ describe('TelegramAdapter', () => {
         deleteCalls.push({ chatId, msgId });
       });
 
-      const msgId = await adapter.sendPlaceholder('1001', '猫猫思考中…');
+      const msgId = await adapter.sendPlaceholder('1001', '智能体思考中…');
       assert.equal(msgId, '42');
       assert.deepEqual(sendCalls, [1001]);
 
@@ -439,10 +439,10 @@ describe('TelegramAdapter', () => {
       });
 
       const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Review', bodyMarkdown: 'LGTM' }];
-      await adapter.sendRichMessage('1001', 'Cat reply text here', blocks, '布偶猫');
+      await adapter.sendRichMessage('1001', 'Agent reply text here', blocks, 'Lead Architect');
 
       assert.equal(sendCalls.length, 1);
-      assert.ok(sendCalls[0].text.includes('Cat reply text here'), 'textContent must appear in output');
+      assert.ok(sendCalls[0].text.includes('Agent reply text here'), 'textContent must appear in output');
       assert.ok(sendCalls[0].text.includes('Review'), 'block content must also appear');
     });
   });
@@ -502,7 +502,7 @@ describe('TelegramAdapter', () => {
 
       const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Done', bodyMarkdown: 'All good' }];
       adapter.registerInlinePlaceholder('1001', '55');
-      await adapter.sendRichMessage('1001', 'Cat reply', blocks, '布偶猫');
+      await adapter.sendRichMessage('1001', 'Agent reply', blocks, 'Lead Architect');
 
       assert.equal(sendCalls.length, 0, 'must NOT send new message when inline pending');
       assert.equal(editCalls.length, 1, 'must edit the placeholder');
@@ -520,7 +520,7 @@ describe('TelegramAdapter', () => {
       adapter._injectSendMessage(async (chatId, text, opts) => sendCalls.push({ chatId, text, opts }));
 
       const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Done', bodyMarkdown: 'OK' }];
-      await adapter.sendRichMessage('1001', 'Reply', blocks, '布偶猫');
+      await adapter.sendRichMessage('1001', 'Reply', blocks, 'Lead Architect');
 
       assert.equal(sendCalls.length, 1, 'must send normally when no inline pending');
     });
@@ -607,7 +607,7 @@ describe('TelegramAdapter', () => {
         });
 
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Test', bodyMarkdown: 'Body' }];
-        await adapter.sendRichMessage('1001', 'reply text', blocks, '猫猫');
+        await adapter.sendRichMessage('1001', 'reply text', blocks, '智能体');
 
         assert.equal(sendCalls.length, 1, 'must retry with plain text after HTML parse error');
         assert.ok(!sendCalls[0].opts?.parse_mode, 'retry must not use HTML parse_mode');
@@ -631,7 +631,7 @@ describe('TelegramAdapter', () => {
 
         adapter.registerInlinePlaceholder('1001', '42');
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Test', bodyMarkdown: 'Body' }];
-        await adapter.sendRichMessage('1001', 'reply text', blocks, '猫猫');
+        await adapter.sendRichMessage('1001', 'reply text', blocks, '智能体');
 
         assert.equal(editCalls.length, 0, 'must not retry edit as plain text — HTML errors fall through to send');
         assert.ok(sendCalls.length > 0, 'must use send path instead of truncated plain text edit');
@@ -672,7 +672,7 @@ describe('TelegramAdapter', () => {
         };
 
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Test', bodyMarkdown: 'Body' }];
-        await adapter.sendRichMessage('1001', 'reply text', blocks, '猫猫');
+        await adapter.sendRichMessage('1001', 'reply text', blocks, '智能体');
 
         assert.equal(sendCalls.length, 1, 'must fall back to sendMessage after editMessage failure');
       });
@@ -807,7 +807,7 @@ describe('TelegramAdapter', () => {
 
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Done', bodyMarkdown: 'OK' }];
         adapter.registerInlinePlaceholder('1001', 'ph-42');
-        await adapter.sendRichMessage('1001', 'text', blocks, '布偶猫'); // edit fails, fallback sends
+        await adapter.sendRichMessage('1001', 'text', blocks, 'Lead Architect'); // edit fails, fallback sends
         await adapter.clearInlinePlaceholder('1001', 'ph-42'); // must still find ID and delete
 
         assert.equal(sendCalls.length, 1, 'fallback send happened');
@@ -855,7 +855,7 @@ describe('TelegramAdapter', () => {
 
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Done', bodyMarkdown: 'OK' }];
         adapter.registerInlinePlaceholder('1001', 'ph-42');
-        await adapter.sendRichMessage('1001', 'text', blocks, '布偶猫');
+        await adapter.sendRichMessage('1001', 'text', blocks, 'Lead Architect');
 
         assert.equal(sendCalls.length, 1, 'fallback send happened');
         assert.equal(deleteCalls.length, 1, 'stale card deleted inline without cleanupPlaceholders');
@@ -879,7 +879,7 @@ describe('TelegramAdapter', () => {
 
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'T', bodyMarkdown: 'B' }];
         adapter.registerInlinePlaceholder('1001', 'ph-42');
-        await adapter.sendRichMessage('1001', 'text', blocks, '猫猫');
+        await adapter.sendRichMessage('1001', 'text', blocks, '智能体');
 
         assert.equal(editCalls.length, 0, 'must not retry edit as plain text when HTML parse fails');
         assert.ok(sendCalls.length > 0, 'must fall through to send path when HTML edit fails');
@@ -938,7 +938,7 @@ describe('TelegramAdapter', () => {
         });
 
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Test', bodyMarkdown: 'B'.repeat(5000) }];
-        await adapter.sendRichMessage('1001', 'prefix', blocks, '猫猫');
+        await adapter.sendRichMessage('1001', 'prefix', blocks, '智能体');
 
         for (const call of sendCalls) {
           assert.ok(call.text.length <= 4096, `each segment must be ≤4096 chars, got ${call.text.length}`);
@@ -989,7 +989,7 @@ describe('TelegramAdapter', () => {
         });
         // Long content forces 2+ HTML chunks; no inline placeholder = non-inline path
         const longText = 'A'.repeat(4097);
-        await adapter.sendRichMessage('1001', longText, [], '布偶猫');
+        await adapter.sendRichMessage('1001', longText, [], 'Lead Architect');
         const htmlCalls = sentCalls.filter((c) => c.mode === 'HTML');
         const plainCalls = sentCalls.filter((c) => c.mode !== 'HTML');
         assert.ok(htmlCalls.length >= 1, 'first chunk(s) sent as HTML before parse error');
@@ -1018,7 +1018,7 @@ describe('TelegramAdapter', () => {
         });
         adapter.registerInlinePlaceholder('1001', 'ph-1');
         const longText = 'A'.repeat(4097);
-        await adapter.sendRichMessage('1001', longText, [], '布偶猫');
+        await adapter.sendRichMessage('1001', longText, [], 'Lead Architect');
         const htmlCalls = sentCalls.filter((c) => c.mode === 'HTML');
         const plainCalls = sentCalls.filter((c) => c.mode !== 'HTML');
         assert.ok(htmlCalls.length >= 1, 'inline-fallback: first chunk(s) sent as HTML before parse error');
@@ -1103,7 +1103,7 @@ describe('TelegramAdapter', () => {
         // Use empty blocks so HTML = header(~14) + '\n\n' + textContent + '\n\n'
         // With textContent = 4097 'A' chars, total HTML ≈ 4115 chars → 2 parts from splitText
         const longText = 'A'.repeat(4097);
-        await adapter.sendRichMessage('1001', longText, [], '布偶猫');
+        await adapter.sendRichMessage('1001', longText, [], 'Lead Architect');
 
         assert.equal(editCalls.length, 1, 'editMessage called once for first segment');
         assert.ok(editCalls[0].text.length <= 4096, 'first segment fits within 4096 chars');
@@ -1133,7 +1133,7 @@ describe('TelegramAdapter', () => {
         adapter.registerInlinePlaceholder('1001', 'ph-1');
         // Long enough to produce overflow: editMessage gets firstHtmlPart, restHtmlParts overflow
         const longText = 'A'.repeat(5000);
-        await adapter.sendRichMessage('1001', longText, [], '布偶猫'); // must NOT throw
+        await adapter.sendRichMessage('1001', longText, [], 'Lead Architect'); // must NOT throw
         assert.equal(editCalls.length, 1, 'editMessage called once for inline first chunk');
         const plainOverflow = sendCalls.filter((c) => c.mode === 'plain');
         assert.ok(plainOverflow.length >= 1, 'overflow chunk(s) sent as plain text after HTML parse error');
@@ -1191,7 +1191,7 @@ describe('TelegramAdapter', () => {
           sendCalls.push(text);
         });
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'T', bodyMarkdown: '**bold**' }];
-        await adapter.sendRichMessage('1001', 'Plain fallback text', blocks, '布偶猫');
+        await adapter.sendRichMessage('1001', 'Plain fallback text', blocks, 'Lead Architect');
         assert.ok(sendCalls.length > 0, 'plain fallback send must have been called');
         for (const text of sendCalls) {
           assert.ok(!text.includes('<b>'), `fallback must not contain HTML tags, got: ${text.slice(0, 80)}`);
@@ -1212,7 +1212,7 @@ describe('TelegramAdapter', () => {
         });
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Important Title', bodyMarkdown: '**bold**' }];
         // textContent is empty — richBlocks-only turn
-        await adapter.sendRichMessage('1001', '', blocks, '布偶猫');
+        await adapter.sendRichMessage('1001', '', blocks, 'Lead Architect');
         assert.ok(sendCalls.length > 0, 'must send something even when textContent is empty');
         for (const text of sendCalls) {
           assert.ok(text.trim().length > 0, `sent text must be non-empty, got: "${text}"`);
@@ -1228,7 +1228,7 @@ describe('TelegramAdapter', () => {
         adapter._injectSendMessage(async (_chatId, text, opts) => sendCalls.push({ text, opts }));
         // Empty blocks + 5000-char textContent → HTML > 4096 (header + \n\n + textContent + \n\n)
         const longText = 'X'.repeat(5000);
-        await adapter.sendRichMessage('1001', longText, [], '布偶猫');
+        await adapter.sendRichMessage('1001', longText, [], 'Lead Architect');
         assert.ok(sendCalls.length >= 2, `must split long HTML, got ${sendCalls.length} call(s)`);
         for (const call of sendCalls) {
           assert.ok(call.text.length <= 4096, `each segment must be <= 4096 chars, got ${call.text.length}`);
@@ -1247,7 +1247,7 @@ describe('TelegramAdapter', () => {
         adapter.deleteMessage = async (msgId) => deleteCalls.push(msgId);
         adapter.registerInlinePlaceholder('1001', 'ph-1');
         const longText = 'X'.repeat(5000);
-        await adapter.sendRichMessage('1001', longText, [], '布偶猫');
+        await adapter.sendRichMessage('1001', longText, [], 'Lead Architect');
         assert.equal(deleteCalls.length, 1, 'stale streaming card must be deleted after edit failure');
         assert.ok(sendCalls.length >= 2, `fallback must split long HTML, got ${sendCalls.length} call(s)`);
         for (const call of sendCalls) {
@@ -1272,7 +1272,7 @@ describe('TelegramAdapter', () => {
           sentTexts.push(text);
         });
         const blocks = [{ id: 'b1', kind: 'card', v: 1, title: 'Rich Block Title', bodyMarkdown: 'detailed content' }];
-        await adapter.sendRichMessage('1001', 'Short summary', blocks, '布偶猫');
+        await adapter.sendRichMessage('1001', 'Short summary', blocks, 'Lead Architect');
         assert.ok(sentTexts.length > 0, 'must send fallback text');
         const sent = sentTexts.join(' ');
         // stripped HTML contains the rich block title; textContent alone does not
@@ -1300,7 +1300,7 @@ describe('TelegramAdapter', () => {
           if (opts?.parse_mode === 'HTML') sendCalls.push(text);
         });
         adapter.registerInlinePlaceholder('1001', '42');
-        await adapter.sendRichMessage('1001', textContent, [], '布偶猫');
+        await adapter.sendRichMessage('1001', textContent, [], 'Lead Architect');
         // editMessage received the first chunk; sendMessage received overflow chunks
         assert.ok(editCalls.length >= 1, 'must call editMessage for inline first chunk');
         for (const chunk of [...editCalls, ...sendCalls]) {
@@ -1314,7 +1314,7 @@ describe('TelegramAdapter', () => {
 
     describe('entity-safe HTML splitting (K3 cloud-R7 P1)', () => {
       it('sendRichMessage: splitting HTML does not produce chunks ending with incomplete entities', async () => {
-        // header = "<b>【布偶猫🐱】</b>" (14 JS chars) + "\n\n" (2) = 16 before esc(textContent)
+        // header = "<b>【Lead Architect▶】</b>" (14 JS chars) + "\n\n" (2) = 16 before esc(textContent)
         // Place an '&' at exactly the 4096-char boundary so splitText cuts inside &amp;
         // spacer: 4096 - 16 = 4080... actually 4092 to hit the entity body
         // esc(textContent) starts at position 16; we want '&' at position 4092 → spacer = 4076 B's
@@ -1326,7 +1326,7 @@ describe('TelegramAdapter', () => {
         adapter._injectSendMessage(async (_chatId, text, opts) => {
           if (opts?.parse_mode === 'HTML') sendCalls.push(text);
         });
-        await adapter.sendRichMessage('1001', textContent, [], '布偶猫');
+        await adapter.sendRichMessage('1001', textContent, [], 'Lead Architect');
         assert.ok(sendCalls.length >= 2, `HTML must be split (${sendCalls.length} chunk(s))`);
         for (const chunk of sendCalls) {
           assert.ok(

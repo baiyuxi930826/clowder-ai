@@ -14,7 +14,7 @@ function makeAgentKeyRegistry(validSecret = 'valid-secret') {
           ok: true,
           record: {
             agentKeyId: 'ak_test1',
-            catId: 'bengal',
+            agentId: 'visual-qa',
             userId: 'user1',
             secretHash: 'x',
             salt: 'y',
@@ -43,7 +43,7 @@ describe('callback-auth-prehandler: agent-key path', () => {
     app.get('/api/callbacks/test', async (request) => ({
       hasPrincipal: !!request.callbackPrincipal,
       kind: request.callbackPrincipal?.kind,
-      catId: request.callbackPrincipal?.catId,
+      agentId: request.callbackPrincipal?.agentId,
       userId: request.callbackPrincipal?.userId,
     }));
     const res = await app.inject({
@@ -54,7 +54,7 @@ describe('callback-auth-prehandler: agent-key path', () => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.kind, 'agent_key');
-    assert.equal(body.catId, 'bengal');
+    assert.equal(body.agentId, 'visual-qa');
     assert.equal(body.userId, 'user1');
   });
 
@@ -85,7 +85,7 @@ describe('callback-auth-prehandler: agent-key path', () => {
           invocationId: 'inv1',
           threadId: 'th1',
           userId: 'user1',
-          catId: 'opus',
+          agentId: 'opus',
           callbackToken: 'tok',
           isLatest: true,
           createdAt: Date.now(),
@@ -180,7 +180,7 @@ describe('requireCallbackPrincipal', () => {
     app.get('/api/callbacks/test-require', async (request, reply) => {
       const principal = requireCallbackPrincipal(request, reply);
       if (!principal) return;
-      return { kind: principal.kind, catId: principal.catId };
+      return { kind: principal.kind, agentId: principal.agentId };
     });
     const res = await app.inject({
       method: 'GET',
@@ -190,7 +190,7 @@ describe('requireCallbackPrincipal', () => {
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
     assert.equal(body.kind, 'agent_key');
-    assert.equal(body.catId, 'bengal');
+    assert.equal(body.agentId, 'visual-qa');
   });
 
   it('returns 401 when no principal decorated', async () => {

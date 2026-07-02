@@ -1,9 +1,9 @@
 /**
- * F129 PackExporter — Export cat-config + shared-rules + skills as a Pack directory.
+ * F129 PackExporter — Export agent-config + shared-rules + skills as a Pack directory.
  * Phase B-α: Dogfood export for "Coding World" pack (AC-B1).
  *
  * Mapping:
- *   cat-config breeds/variants → masks/
+ *   agent-config roles/variants → masks/
  *   shared-rules iron laws → guardrails (block)
  *   shared-rules first principles → guardrails (warn)
  *   shared-rules world view + operational rules → defaults (overridable)
@@ -21,11 +21,11 @@ import type {
   PackMask,
   PackWorkflow,
   PackWorldDriver,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 import { parse as parseYaml, stringify } from 'yaml';
 
 export interface ExportConfig {
-  catConfig: CatConfigLike;
+  agentConfig: AgentConfigLike;
   sharedRulesContent: string;
   skillsManifestContent: string;
   outputDir: string;
@@ -39,12 +39,12 @@ export interface ExportResult {
   warnings: string[];
 }
 
-/** Minimal cat-config shape needed for export */
-interface CatConfigLike {
+/** Minimal agent-config shape needed for export */
+interface AgentConfigLike {
   roster: Record<string, { family: string; roles: string[]; available: boolean }>;
-  breeds: Array<{
+  roles: Array<{
     id: string;
-    catId: string;
+    agentId: string;
     displayName: string;
     defaultVariantId: string;
     variants: Array<{
@@ -58,21 +58,21 @@ interface CatConfigLike {
 
 export class PackExporter {
   /**
-   * Export masks from cat-config: one mask per available breed.
+   * Export masks from agent-config: one mask per available role.
    */
-  exportMasks(catConfig: CatConfigLike): PackMask[] {
+  exportMasks(agentConfig: AgentConfigLike): PackMask[] {
     const masks: PackMask[] = [];
-    for (const breed of catConfig.breeds) {
-      const rosterEntry = catConfig.roster[breed.catId];
+    for (const role of agentConfig.roles) {
+      const rosterEntry = agentConfig.roster[role.agentId];
       if (!rosterEntry?.available) continue;
 
-      const variant = breed.variants.find((v) => v.id === breed.defaultVariantId) ?? breed.variants[0];
+      const variant = role.variants.find((v) => v.id === role.defaultVariantId) ?? role.variants[0];
       if (!variant) continue;
 
       const primaryRole = rosterEntry.roles[0] ?? 'agent';
       masks.push({
-        id: `${breed.id}-${primaryRole}`,
-        name: `${breed.displayName} ${primaryRole}`,
+        id: `${role.id}-${primaryRole}`,
+        name: `${role.displayName} ${primaryRole}`,
         roleOverlay: variant.roleDescription ?? `${primaryRole} role`,
         personalityOverlay: variant.personality,
         expertise: variant.strengths ?? [],
@@ -94,7 +94,7 @@ export class PackExporter {
     for (const rule of extractRules(ironLawSection)) {
       constraints.push({
         id: `iron-${++counter}`,
-        scope: 'all-cats' as const,
+        scope: 'all-agents' as const,
         rule: truncate(rule, 500),
         severity: 'block' as const,
       });
@@ -105,7 +105,7 @@ export class PackExporter {
     for (const rule of extractRules(principlesSection)) {
       constraints.push({
         id: `principle-${++counter}`,
-        scope: 'all-cats' as const,
+        scope: 'all-agents' as const,
         rule: truncate(rule, 500),
         severity: 'warn' as const,
       });
@@ -126,7 +126,7 @@ export class PackExporter {
     for (const rule of extractRules(worldViewSection)) {
       behaviors.push({
         id: `worldview-${++counter}`,
-        scope: 'all-cats' as const,
+        scope: 'all-agents' as const,
         behavior: truncate(rule, 500),
         overridable: true as const,
       });
@@ -137,7 +137,7 @@ export class PackExporter {
     for (const rule of extractRules(opsSection)) {
       behaviors.push({
         id: `ops-${++counter}`,
-        scope: 'all-cats' as const,
+        scope: 'all-agents' as const,
         behavior: truncate(rule, 500),
         overridable: true as const,
       });
@@ -172,10 +172,10 @@ export class PackExporter {
    */
   async exportPack(config: ExportConfig): Promise<ExportResult> {
     const warnings: string[] = [];
-    const { catConfig, sharedRulesContent, skillsManifestContent, outputDir, packName } = config;
+    const { agentConfig, sharedRulesContent, skillsManifestContent, outputDir, packName } = config;
 
     // Generate all sections
-    const masks = this.exportMasks(catConfig);
+    const masks = this.exportMasks(agentConfig);
     const guardrails = this.exportGuardrails(sharedRulesContent);
     const defaults = this.exportDefaults(sharedRulesContent);
     const workflows = this.exportWorkflows(skillsManifestContent);
@@ -183,7 +183,7 @@ export class PackExporter {
     const manifest: PackManifest = {
       name: packName,
       version: '1.0.0',
-      description: config.description ?? `Exported from cat-config: ${packName}`,
+      description: config.description ?? `Exported from agent-config: ${packName}`,
       packType: 'domain',
     };
 
@@ -219,7 +219,7 @@ export class PackExporter {
       }
     }
 
-    if (masks.length === 0) warnings.push('No masks exported (no available breeds)');
+    if (masks.length === 0) warnings.push('No masks exported (no available roles)');
     if (guardrails.constraints.length === 0) warnings.push('No guardrails extracted');
     if (defaults.behaviors.length === 0) warnings.push('No defaults extracted');
 

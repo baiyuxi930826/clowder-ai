@@ -189,7 +189,7 @@ function referencedArtifactExists(baseDir, args, env) {
 }
 
 export function inspectManifestSkills(repoRoot) {
-  const manifestPath = resolve(repoRoot, 'cat-cafe-skills', 'manifest.yaml');
+  const manifestPath = resolve(repoRoot, 'agent-studio-skills', 'manifest.yaml');
   if (!existsSync(manifestPath)) {
     return {
       skills: {},
@@ -222,7 +222,7 @@ export function loadManifestSkills(repoRoot) {
 }
 
 export function loadCapabilitiesConfig(repoRoot) {
-  const capabilitiesPath = resolve(repoRoot, '.cat-cafe', 'capabilities.json');
+  const capabilitiesPath = resolve(repoRoot, '.agent-studio', 'capabilities.json');
   if (!existsSync(capabilitiesPath)) return null;
   try {
     const parsed = JSON.parse(readFileSync(capabilitiesPath, 'utf-8'));
@@ -233,7 +233,7 @@ export function loadCapabilitiesConfig(repoRoot) {
 }
 
 export function loadResolvedMcpState(repoRoot) {
-  const statePath = resolve(repoRoot, '.cat-cafe', 'mcp-resolved.json');
+  const statePath = resolve(repoRoot, '.agent-studio', 'mcp-resolved.json');
   if (!existsSync(statePath)) return {};
   try {
     const parsed = JSON.parse(readFileSync(statePath, 'utf-8'));

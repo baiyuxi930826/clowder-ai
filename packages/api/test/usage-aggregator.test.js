@@ -1,6 +1,6 @@
 /**
  * Usage Aggregator Tests — F128
- * 测试按日 × 猫聚合 token 消耗的纯函数
+ * 测试按日 × 智能体聚合 token 消耗的纯函数
  */
 
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ describe('aggregateUsageByDay', () => {
    * timestamp (aggregator prefers usageRecordedAt > updatedAt > createdAt).
    * Pass opts.createdAt / opts.updatedAt to simulate cross-midnight scenarios.
    */
-  function makeRecord(id, ts, usageByCat, statusOrOpts = 'succeeded') {
+  function makeRecord(id, ts, usageByAgent, statusOrOpts = 'succeeded') {
     const epoch = typeof ts === 'number' ? ts : new Date(ts).getTime();
     const opts = typeof statusOrOpts === 'string' ? { status: statusOrOpts } : statusOrOpts;
     return {
@@ -34,11 +34,11 @@ describe('aggregateUsageByDay', () => {
       threadId: 'thread-1',
       userId: 'user-1',
       userMessageId: null,
-      targetCats: Object.keys(usageByCat),
+      targetAgents: Object.keys(usageByAgent),
       intent: 'execute',
       status: opts.status ?? 'succeeded',
       idempotencyKey: `key-${id}`,
-      usageByCat,
+      usageByAgent,
       createdAt: opts.createdAt ?? epoch,
       updatedAt: opts.updatedAt ?? epoch,
       usageRecordedAt: opts.usageRecordedAt ?? epoch,
@@ -46,7 +46,7 @@ describe('aggregateUsageByDay', () => {
   }
 
   test('empty records returns empty daily array with grandTotal zeros', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const result = aggregateUsageByDay([], { days: 7 });
 
     assert.ok(result.period);
@@ -63,7 +63,7 @@ describe('aggregateUsageByDay', () => {
   });
 
   test('single record aggregates correctly to one day', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-1', anchor, {
@@ -75,7 +75,7 @@ describe('aggregateUsageByDay', () => {
 
     assert.equal(result.daily.length, 1);
     assert.equal(result.daily[0].date, dateOf(anchor));
-    assert.deepEqual(result.daily[0].cats.opus, {
+    assert.deepEqual(result.daily[0].agents.opus, {
       inputTokens: 1000,
       outputTokens: 500,
       cacheReadTokens: 200,
@@ -98,8 +98,8 @@ describe('aggregateUsageByDay', () => {
     });
   });
 
-  test('multiple cats on same day aggregate per-cat and total', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+  test('multiple agents on same day aggregate per-agent and total', async () => {
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-1', anchor - 4 * 3600_000, {
@@ -114,15 +114,15 @@ describe('aggregateUsageByDay', () => {
 
     assert.equal(result.daily.length, 1);
     const day = result.daily[0];
-    assert.equal(day.cats.opus.inputTokens, 1000);
-    assert.equal(day.cats.codex.inputTokens, 2000);
+    assert.equal(day.agents.opus.inputTokens, 1000);
+    assert.equal(day.agents.codex.inputTokens, 2000);
     assert.equal(day.total.inputTokens, 3000);
     assert.equal(day.total.outputTokens, 1300);
     assert.equal(day.total.invocations, 2);
   });
 
   test('multiple days are sorted descending (newest first)', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-1', anchor - 2 * ONE_DAY, {
@@ -144,8 +144,8 @@ describe('aggregateUsageByDay', () => {
     assert.equal(result.daily[2].date, dateOf(anchor - 2 * ONE_DAY));
   });
 
-  test('same cat multiple invocations on same day accumulates', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+  test('same agent multiple invocations on same day accumulates', async () => {
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-1', anchor - 4 * 3600_000, {
@@ -159,14 +159,14 @@ describe('aggregateUsageByDay', () => {
     const result = aggregateUsageByDay(records, { days: 7 });
 
     assert.equal(result.daily.length, 1);
-    assert.equal(result.daily[0].cats.opus.inputTokens, 3000);
-    assert.equal(result.daily[0].cats.opus.outputTokens, 1500);
-    assert.equal(result.daily[0].cats.opus.costUsd, 0.15);
-    assert.equal(result.daily[0].cats.opus.participations, 2);
+    assert.equal(result.daily[0].agents.opus.inputTokens, 3000);
+    assert.equal(result.daily[0].agents.opus.outputTokens, 1500);
+    assert.equal(result.daily[0].agents.opus.costUsd, 0.15);
+    assert.equal(result.daily[0].agents.opus.participations, 2);
   });
 
-  test('catId filter returns only matching cat data', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+  test('agentId filter returns only matching agent data', async () => {
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-1', anchor, {
@@ -175,16 +175,16 @@ describe('aggregateUsageByDay', () => {
       }),
     ];
 
-    const result = aggregateUsageByDay(records, { days: 7, catId: 'opus' });
+    const result = aggregateUsageByDay(records, { days: 7, agentId: 'opus' });
 
     assert.equal(result.daily.length, 1);
-    assert.ok(result.daily[0].cats.opus);
-    assert.equal(result.daily[0].cats.codex, undefined);
+    assert.ok(result.daily[0].agents.opus);
+    assert.equal(result.daily[0].agents.codex, undefined);
     assert.equal(result.daily[0].total.inputTokens, 1000);
   });
 
-  test('records without usageByCat are skipped', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+  test('records without usageByAgent are skipped', async () => {
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       {
@@ -192,13 +192,13 @@ describe('aggregateUsageByDay', () => {
         threadId: 'thread-1',
         userId: 'user-1',
         userMessageId: null,
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: 'execute',
         status: 'succeeded',
         idempotencyKey: 'key-no-usage',
         createdAt: anchor,
         updatedAt: anchor,
-        // no usageByCat
+        // no usageByAgent
       },
     ];
 
@@ -208,8 +208,8 @@ describe('aggregateUsageByDay', () => {
     assert.equal(result.grandTotal.invocations, 0);
   });
 
-  test('multi-cat invocation: participations per cat, invocations = 1 record', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+  test('multi-agent invocation: participations per agent, invocations = 1 record', async () => {
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-1', anchor, {
@@ -220,14 +220,14 @@ describe('aggregateUsageByDay', () => {
 
     const result = aggregateUsageByDay(records, { days: 7 });
 
-    assert.equal(result.daily[0].cats.opus.participations, 1);
-    assert.equal(result.daily[0].cats.sonnet.participations, 1);
+    assert.equal(result.daily[0].agents.opus.participations, 1);
+    assert.equal(result.daily[0].agents.sonnet.participations, 1);
     assert.equal(result.daily[0].total.invocations, 1);
     assert.equal(result.grandTotal.invocations, 1);
   });
 
   test('days parameter excludes records outside the window', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-today', anchor, {
@@ -249,7 +249,7 @@ describe('aggregateUsageByDay', () => {
   });
 
   test('days=2 includes today and yesterday only', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-today', anchor, {
@@ -271,7 +271,7 @@ describe('aggregateUsageByDay', () => {
   });
 
   test('handles missing numeric fields gracefully (treats as 0)', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-1', anchor, {
@@ -281,14 +281,14 @@ describe('aggregateUsageByDay', () => {
 
     const result = aggregateUsageByDay(records, { days: 7 });
 
-    assert.equal(result.daily[0].cats.opus.inputTokens, 1000);
-    assert.equal(result.daily[0].cats.opus.outputTokens, 0);
-    assert.equal(result.daily[0].cats.opus.cacheReadTokens, 0);
-    assert.equal(result.daily[0].cats.opus.costUsd, 0);
+    assert.equal(result.daily[0].agents.opus.inputTokens, 1000);
+    assert.equal(result.daily[0].agents.opus.outputTokens, 0);
+    assert.equal(result.daily[0].agents.opus.cacheReadTokens, 0);
+    assert.equal(result.daily[0].agents.opus.costUsd, 0);
   });
 
   test('falls back to lastTurnInputTokens/contextUsedTokens for providers without normalized input tokens', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       makeRecord('inv-kimi-fallback', anchor, {
@@ -306,16 +306,16 @@ describe('aggregateUsageByDay', () => {
 
     const result = aggregateUsageByDay(records, { days: 7 });
 
-    assert.equal(result.daily[0].cats.kimi.inputTokens, 7235);
-    assert.equal(result.daily[0].cats.kimi.outputTokens, 0);
-    assert.equal(result.daily[0].cats.kimi.participations, 2);
+    assert.equal(result.daily[0].agents.kimi.inputTokens, 7235);
+    assert.equal(result.daily[0].agents.kimi.outputTokens, 0);
+    assert.equal(result.daily[0].agents.kimi.participations, 2);
     assert.equal(result.daily[0].total.inputTokens, 7235);
     assert.equal(result.daily[0].total.outputTokens, 0);
     assert.equal(result.daily[0].total.invocations, 2);
   });
 
   test('cross-midnight: usageRecordedAt on next day overrides createdAt/updatedAt', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     // Invocation created before midnight, usage recorded after midnight (next day)
     const beforeMidnight = anchor - ONE_DAY + 1000; // yesterday 12:00:01
@@ -343,7 +343,7 @@ describe('aggregateUsageByDay', () => {
   });
 
   test('legacy record without usageRecordedAt falls back to updatedAt', async () => {
-    const { aggregateUsageByDay } = await import('../dist/domains/cats/services/usage-aggregator.js');
+    const { aggregateUsageByDay } = await import('../dist/domains/agents/services/usage-aggregator.js');
     const anchor = todayNoon();
     const records = [
       {
@@ -351,11 +351,11 @@ describe('aggregateUsageByDay', () => {
         threadId: 'thread-1',
         userId: 'user-1',
         userMessageId: null,
-        targetCats: ['opus'],
+        targetAgents: ['opus'],
         intent: 'execute',
         status: 'succeeded',
         idempotencyKey: 'key-legacy',
-        usageByCat: { opus: { inputTokens: 400, outputTokens: 80 } },
+        usageByAgent: { opus: { inputTokens: 400, outputTokens: 80 } },
         createdAt: anchor - ONE_DAY, // yesterday
         updatedAt: anchor, // today
         // no usageRecordedAt — legacy record

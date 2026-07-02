@@ -18,7 +18,7 @@ const basePacket = {
   evidencePacket: {
     snapshotRefs: ['fixture:snapshot-F167-day9'],
     attributionRefs: ['fixture:attribution-F167-day9'],
-    metricRefs: ['cat_cafe_a2a_c2_verdict_without_pass_count'],
+    metricRefs: ['agent_studio_a2a_c2_verdict_without_pass_count'],
     sampleTraceRefs: ['trace:f167-c2-day9'],
   },
   dailyTrend: {
@@ -36,7 +36,7 @@ const basePacket = {
   verdict: 'fix',
   ownerAsk: {
     targetFeatureId: 'F167',
-    targetOwnerCatId: 'opus47',
+    targetOwnerAgentId: 'opus47',
     requestedAction: 'Inspect C2 forced-pass wording and decide whether the guard needs stricter handoff hints.',
   },
   acceptanceReevalPlan: {

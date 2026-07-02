@@ -14,7 +14,7 @@ import { describe, test } from 'node:test';
 const { buildReviewFeedbackContent } = await import('../dist/infrastructure/email/ReviewFeedbackRouter.js');
 const { buildCiMessageContent } = await import('../dist/infrastructure/email/CiCdRouter.js');
 const { buildIssueCommentContent } = await import('../dist/infrastructure/email/IssueCommentRouter.js');
-const { TaskStore } = await import('../dist/domains/cats/services/stores/ports/TaskStore.js');
+const { TaskStore } = await import('../dist/domains/agents/services/stores/ports/TaskStore.js');
 const { computeSubjectPreview } = await import('../dist/infrastructure/scheduler/TaskRunnerV2.js');
 const { PluginRegistry, resourceCapId } = await import('../dist/domains/plugin/PluginRegistry.js');
 const { parsePluginManifest } = await import('../dist/domains/plugin/plugin-manifest.js');
@@ -251,7 +251,7 @@ describe('AC-C4: untrusted external content boundary', () => {
 
 describe('P2-fix: unregister-tracking kind guard', () => {
   test('isTrackingKind rejects work tasks — unregister defense', async () => {
-    const { isTrackingKind } = await import('@cat-cafe/shared');
+    const { isTrackingKind } = await import('@agent-studio/shared');
     // Work tasks must NOT pass the tracking kind check
     assert.strictEqual(isTrackingKind('work'), false, 'work tasks should be rejected');
     // Tracking tasks must pass

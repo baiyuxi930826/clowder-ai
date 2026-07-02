@@ -21,7 +21,7 @@ import {
   DEFAULT_FRESH_DRAFT_WINDOW_MS,
   DEFAULT_ZOMBIE_GRACE_MS,
   getThreadLiveInvocations,
-} from '../dist/domains/cats/services/agents/invocation/getThreadLiveInvocations.js';
+} from '../dist/domains/agents/services/agents/invocation/getThreadLiveInvocations.js';
 
 const THREAD_ID = 'thread-test-1';
 const USER_ID = 'user-1';
@@ -33,7 +33,7 @@ function makeRecord(overrides = {}) {
     threadId: overrides.threadId ?? THREAD_ID,
     userId: overrides.userId ?? USER_ID,
     userMessageId: overrides.userMessageId ?? 'msg-1',
-    targetCats: overrides.targetCats ?? ['opus'],
+    targetAgents: overrides.targetAgents ?? ['opus'],
     intent: overrides.intent ?? 'execute',
     status: overrides.status ?? 'running',
     idempotencyKey: overrides.idempotencyKey ?? 'idem-1',
@@ -49,7 +49,7 @@ function makeDraft(overrides = {}) {
     userId: overrides.userId ?? USER_ID,
     threadId: overrides.threadId ?? THREAD_ID,
     invocationId: overrides.invocationId ?? 'inv-1',
-    catId: overrides.catId ?? 'opus',
+    agentId: overrides.agentId ?? 'opus',
     content: overrides.content ?? 'partial...',
     createdAt: overrides.createdAt ?? updatedAt,
     updatedAt,
@@ -61,7 +61,7 @@ function makeDeps({ records = [], drafts = [], slots = [], trackerUserIds = {} }
     listRunningRecords: (_t, _u) => records,
     getDrafts: (_u, _t) => drafts,
     getActiveSlots: (_t) => slots,
-    getTrackerUserId: (_t, catId) => trackerUserIds[catId] ?? null,
+    getTrackerUserId: (_t, agentId) => trackerUserIds[agentId] ?? null,
   };
 }
 
@@ -69,7 +69,7 @@ describe('F194 getThreadLiveInvocations — decision table', () => {
   it('case 1: record running + tracker active → active record+tracker, degraded=false', async () => {
     const now = 1_000_000;
     const record = makeRecord({ id: 'inv-tracker', updatedAt: now - 5_000 });
-    const slot = { catId: 'opus', startedAt: now - 4_000 };
+    const slot = { agentId: 'opus', startedAt: now - 4_000 };
     const deps = makeDeps({
       records: [record],
       slots: [slot],
@@ -81,7 +81,7 @@ describe('F194 getThreadLiveInvocations — decision table', () => {
     assert.equal(result.active.length, 1);
     assert.equal(result.zombies.length, 0);
     assert.deepEqual(result.active[0], {
-      catId: 'opus',
+      agentId: 'opus',
       invocationId: 'inv-tracker',
       startedAt: slot.startedAt,
       source: 'record+tracker',
@@ -106,7 +106,7 @@ describe('F194 getThreadLiveInvocations — decision table', () => {
     assert.equal(live.degraded, true);
     assert.equal(live.reason, 'record_running_with_fresh_draft');
     assert.equal(live.startedAt, draft.createdAt);
-    assert.equal(live.catId, 'opus');
+    assert.equal(live.agentId, 'opus');
   });
 
   it('case 3: record running + tracker missing + stale draft (age > zombieGrace) → zombie', async () => {
@@ -120,7 +120,7 @@ describe('F194 getThreadLiveInvocations — decision table', () => {
     assert.equal(result.zombies.length, 1);
     assert.deepEqual(result.zombies[0], {
       invocationId: 'inv-zombie',
-      catId: 'opus',
+      agentId: 'opus',
       recordStatus: 'running',
       recordUpdatedAt: record.updatedAt,
       reason: 'no_tracker_no_fresh_draft_age_exceeded',
@@ -167,11 +167,11 @@ describe('F194 getThreadLiveInvocations — invariants', () => {
     const records = [
       makeRecord({ id: 'inv-A', updatedAt: now - 5_000 }), // tracker active
       makeRecord({ id: 'inv-B', updatedAt: now - 60_000 }), // fresh draft
-      makeRecord({ id: 'inv-C', updatedAt: now - DEFAULT_ZOMBIE_GRACE_MS - 1, targetCats: ['gpt52'] }), // zombie
-      makeRecord({ id: 'inv-D', updatedAt: now - 60_000, targetCats: ['gemini'] }), // pending grace
+      makeRecord({ id: 'inv-C', updatedAt: now - DEFAULT_ZOMBIE_GRACE_MS - 1, targetAgents: ['gpt52'] }), // zombie
+      makeRecord({ id: 'inv-D', updatedAt: now - 60_000, targetAgents: ['gemini'] }), // pending grace
     ];
     const drafts = [makeDraft({ invocationId: 'inv-B', updatedAt: now - 100, createdAt: now - 50_000 })];
-    const slots = [{ catId: 'opus', startedAt: now - 4_000 }];
+    const slots = [{ agentId: 'opus', startedAt: now - 4_000 }];
     const deps = makeDeps({ records, drafts, slots, trackerUserIds: { opus: USER_ID } });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -190,7 +190,7 @@ describe('F194 getThreadLiveInvocations — invariants', () => {
     const now = 1_000_000;
     const record = makeRecord({ id: 'inv-1', updatedAt: now - 5_000 });
     const draft = makeDraft({ updatedAt: now - 100 });
-    const slot = { catId: 'opus', startedAt: now - 4_000 };
+    const slot = { agentId: 'opus', startedAt: now - 4_000 };
     const recordsArr = [record];
     const draftsArr = [draft];
     const slotsArr = [slot];
@@ -258,7 +258,7 @@ describe('F194 getThreadLiveInvocations — guards', () => {
       makeRecord({ id: 'inv-mine', updatedAt: now - 1_000 }),
       makeRecord({ id: 'inv-theirs', userId: 'other-user', updatedAt: now - 1_000 }),
     ];
-    const slots = [{ catId: 'opus', startedAt: now - 500 }];
+    const slots = [{ agentId: 'opus', startedAt: now - 500 }];
     const deps = makeDeps({ records, slots, trackerUserIds: { opus: USER_ID } });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -273,7 +273,7 @@ describe('F194 getThreadLiveInvocations — guards', () => {
       makeRecord({ id: 'inv-here', updatedAt: now - 1_000 }),
       makeRecord({ id: 'inv-elsewhere', threadId: 'thread-other', updatedAt: now - 1_000 }),
     ];
-    const slots = [{ catId: 'opus', startedAt: now - 500 }];
+    const slots = [{ agentId: 'opus', startedAt: now - 500 }];
     const deps = makeDeps({ records, slots, trackerUserIds: { opus: USER_ID } });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -285,7 +285,7 @@ describe('F194 getThreadLiveInvocations — guards', () => {
   it('does NOT count tracker slot owned by a different user (cross-user collision)', async () => {
     const now = 1_000_000;
     const record = makeRecord({ id: 'inv-x', updatedAt: now - 60_000 });
-    const slots = [{ catId: 'opus', startedAt: now - 500 }];
+    const slots = [{ agentId: 'opus', startedAt: now - 500 }];
     const deps = makeDeps({ records: [record], slots, trackerUserIds: { opus: 'other-user' } });
 
     const result = await getThreadLiveInvocations(THREAD_ID, USER_ID, deps, { now });
@@ -309,7 +309,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-1: record-missing recovery via
     // AC-B5 requires this messages.ts:1400-1406 hotfix3 behavior to be preserved.
     const now = 1_000_000;
     const draft = makeDraft({ invocationId: 'inv-recovery', createdAt: now - 5_000, updatedAt: now - 1_000 });
-    const slot = { catId: 'opus', startedAt: now - 6_000 }; // started BEFORE draft.createdAt — anchors to this draft
+    const slot = { agentId: 'opus', startedAt: now - 6_000 }; // started BEFORE draft.createdAt — anchors to this draft
     const deps = makeDeps({
       records: [], // record absent (race / startup window / lookup miss)
       drafts: [draft],
@@ -322,7 +322,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-1: record-missing recovery via
     assert.equal(result.active.length, 1, 'tracker+draft must produce one active entry');
     assert.equal(result.zombies.length, 0);
     assert.deepEqual(result.active[0], {
-      catId: 'opus',
+      agentId: 'opus',
       invocationId: 'inv-recovery',
       startedAt: slot.startedAt,
       source: 'tracker+draft',
@@ -336,7 +336,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-1: record-missing recovery via
     // an unrelated invocation's content.
     const now = 1_000_000;
     const draft = makeDraft({ invocationId: 'inv-orphan', createdAt: now - 50_000, updatedAt: now - 1_000 });
-    const slot = { catId: 'opus', startedAt: now - 5_000 }; // slot started AFTER draft.createdAt → not associated
+    const slot = { agentId: 'opus', startedAt: now - 5_000 }; // slot started AFTER draft.createdAt → not associated
     const deps = makeDeps({
       records: [],
       drafts: [draft],
@@ -353,7 +353,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-1: record-missing recovery via
   it('record absent + tracker active but tracker user mismatches → drop', async () => {
     const now = 1_000_000;
     const draft = makeDraft({ invocationId: 'inv-x', createdAt: now - 5_000, updatedAt: now - 1_000 });
-    const slot = { catId: 'opus', startedAt: now - 6_000 };
+    const slot = { agentId: 'opus', startedAt: now - 6_000 };
     const deps = makeDeps({
       records: [],
       drafts: [draft],
@@ -384,9 +384,9 @@ describe('F194 getThreadLiveInvocations — R1 P1-1: record-missing recovery via
   });
 });
 
-describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (cat slot reuse)', () => {
-  it('two same-cat running records + tracker slot anchored to one draft → only that one gets record+tracker', async () => {
-    // The tracker slot key is (threadId, catId), not invocationId. When the same cat has multiple
+describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (agent slot reuse)', () => {
+  it('two same-agent running records + tracker slot anchored to one draft → only that one gets record+tracker', async () => {
+    // The tracker slot key is (threadId, agentId), not invocationId. When the same agent has multiple
     // running records (e.g. old zombie not yet swept + new invocation just started), a fresh slot
     // must NOT retroactively prove the older record. Only the record whose draft anchors the slot
     // (slot.startedAt ≤ draft.createdAt) gets record+tracker; the rest fall through.
@@ -402,7 +402,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
       createdAt: now - 50_000,
       updatedAt: now - 50_000,
     });
-    const slot = { catId: 'opus', startedAt: now - 95_000 }; // BEFORE draftA.createdAt → anchors A
+    const slot = { agentId: 'opus', startedAt: now - 95_000 }; // BEFORE draftA.createdAt → anchors A
     const deps = makeDeps({
       records: [recordA, recordB],
       drafts: [draftA],
@@ -421,13 +421,13 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     assert.notEqual(
       b.source,
       'record+tracker',
-      'B: same cat slot must NOT retroactively prove a second running record',
+      'B: same agent slot must NOT retroactively prove a second running record',
     );
     assert.equal(b.source, 'record-only', 'B falls through to grace pending');
     assert.equal(b.reason, 'liveness_pending');
   });
 
-  it('two same-cat running records + tracker slot newer than any draft → neither gets record+tracker', async () => {
+  it('two same-agent running records + tracker slot newer than any draft → neither gets record+tracker', async () => {
     const now = 10_000_000;
     const recordA = makeRecord({
       id: 'inv-A',
@@ -440,7 +440,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
       createdAt: now - 50_000,
       updatedAt: now - 50_000,
     });
-    const slot = { catId: 'opus', startedAt: now - 30_000 }; // newer than draftA.createdAt
+    const slot = { agentId: 'opus', startedAt: now - 30_000 }; // newer than draftA.createdAt
     const deps = makeDeps({
       records: [recordA, recordB],
       drafts: [draftA],
@@ -464,12 +464,12 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     assert.equal(b?.source, 'record-only');
   });
 
-  it('weak association: single running record per cat + tracker slot started after record.createdAt → record+tracker', async () => {
+  it('weak association: single running record per agent + tracker slot started after record.createdAt → record+tracker', async () => {
     // The weak path lets the unambiguous single-record case still surface as record+tracker even
     // without a draft. record.createdAt ≤ slot.startedAt rules out reverse-time false positives.
     const now = 1_000_000;
     const record = makeRecord({ id: 'inv-single', createdAt: now - 8_000, updatedAt: now - 8_000 });
-    const slot = { catId: 'opus', startedAt: now - 5_000 };
+    const slot = { agentId: 'opus', startedAt: now - 5_000 };
     const deps = makeDeps({
       records: [record],
       slots: [slot],
@@ -483,28 +483,28 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     assert.equal(result.active[0].reason, 'tracker_present');
   });
 
-  it('R2 P1: same-cat zombie record + record-missing tracker+draft coexist → zombie surfaces, draft is tracker+draft', async () => {
+  it('R2 P1: same-agent zombie record + record-missing tracker+draft coexist → zombie surfaces, draft is tracker+draft', async () => {
     // Failure case 砚砚 surfaced in R2: old single running record (zombie) + new draft-only invocation
-    // share a cat. The new draft strongly anchors the slot (slot.startedAt ≤ newDraft.createdAt).
+    // share a agent. The new draft strongly anchors the slot (slot.startedAt ≤ newDraft.createdAt).
     // Without the R2 P1 cross-check, the zombie record was satisfying the weak association
-    // (sameCatRecordCount === 1, record.createdAt ≤ slot.startedAt) and being judged
+    // (sameAgentRecordCount === 1, record.createdAt ≤ slot.startedAt) and being judged
     // record+tracker — so the same slot was 'proving' two unrelated invocations and the
     // zombie never reached zombies[].
     const now = 10_000_000;
     const oldZombie = makeRecord({
       id: 'inv-old-zombie',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       createdAt: now - 1_000_000,
       updatedAt: now - DEFAULT_ZOMBIE_GRACE_MS - 100_000, // way past grace, no draft anymore
     });
     const newDraft = makeDraft({
       invocationId: 'inv-new-draft',
-      catId: 'opus',
+      agentId: 'opus',
       createdAt: now - 5_000,
       updatedAt: now - 100,
     });
     // Slot started before newDraft.createdAt → strongly anchors new draft, NOT the zombie
-    const slot = { catId: 'opus', startedAt: now - 6_000 };
+    const slot = { agentId: 'opus', startedAt: now - 6_000 };
     const deps = makeDeps({
       records: [oldZombie],
       drafts: [newDraft],
@@ -532,7 +532,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     }
   });
 
-  it('R3 P1: reverse ownership — orphan draft owns slot, same-cat record+draft must NOT use record+tracker', async () => {
+  it('R3 P1: reverse ownership — orphan draft owns slot, same-agent record+draft must NOT use record+tracker', async () => {
     // R3 P1 case: a single tracker slot has TWO candidates whose drafts both individually
     // timing-anchor it (slot.startedAt ≤ both draft.createdAt). The earliest-anchored draft is
     // the orphan (record absent); the later candidate has its own record+draft. Pre-R3 fix,
@@ -543,24 +543,24 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     const now = 10_000_000;
     const orphanOwnerDraft = makeDraft({
       invocationId: 'inv-orphan-owner',
-      catId: 'opus',
+      agentId: 'opus',
       createdAt: now - 90_000, // earliest-anchored → owns slot
       updatedAt: now - 100,
     });
     const recordLate = makeRecord({
       id: 'inv-record-late',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       createdAt: now - 50_000,
       updatedAt: now - 30_000,
     });
     const draftLate = makeDraft({
       invocationId: 'inv-record-late',
-      catId: 'opus',
+      agentId: 'opus',
       createdAt: now - 85_000, // later than orphan, but slot.startedAt still ≤ this (timing-anchored)
       updatedAt: now - 100,
     });
     // Slot: started before BOTH drafts (timing-anchors both). Earliest claim wins → orphan owns.
-    const slot = { catId: 'opus', startedAt: now - 95_000 };
+    const slot = { agentId: 'opus', startedAt: now - 95_000 };
     const deps = makeDeps({
       records: [recordLate],
       drafts: [orphanOwnerDraft, draftLate],
@@ -586,40 +586,40 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     assert.equal(recordLateLive.source, 'record+draft', 'falls back to fresh-draft path');
     assert.equal(recordLateLive.reason, 'record_running_with_fresh_draft');
 
-    // Hard mutual-exclusion: at most one tracker-backed source per cat slot
+    // Hard mutual-exclusion: at most one tracker-backed source per agent slot
     const trackerBacked = result.active.filter((s) => s.source === 'record+tracker' || s.source === 'tracker+draft');
     assert.equal(
       trackerBacked.length,
       1,
-      `single slot must back at most one source per cat; got ${trackerBacked.length}: ${JSON.stringify(trackerBacked)}`,
+      `single slot must back at most one source per agent; got ${trackerBacked.length}: ${JSON.stringify(trackerBacked)}`,
     );
   });
 
-  it('R2 P1: same-cat record + record-missing draft, slot anchors record (not draft) → record+tracker, draft drops', async () => {
+  it('R2 P1: same-agent record + record-missing draft, slot anchors record (not draft) → record+tracker, draft drops', async () => {
     // Symmetric variant: when slot strongly anchors the record's own draft, weak association is
     // not needed; record gets record+tracker via STRONG, and the unrelated record-missing draft
     // (whose anchor is later than slot.startedAt) drops as orphan.
     const now = 10_000_000;
     const recordWithDraft = makeRecord({
       id: 'inv-anchored',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       createdAt: now - 100_000,
       updatedAt: now - 60_000,
     });
     const ownDraft = makeDraft({
       invocationId: 'inv-anchored',
-      catId: 'opus',
+      agentId: 'opus',
       createdAt: now - 90_000,
       updatedAt: now - 100,
     });
     const orphanDraft = makeDraft({
       invocationId: 'inv-orphan-draft',
-      catId: 'opus',
+      agentId: 'opus',
       createdAt: now - 50_000,
       updatedAt: now - 100,
     });
     // Slot started before BOTH drafts; the earliest-anchored one (ownDraft) wins ownership
-    const slot = { catId: 'opus', startedAt: now - 95_000 };
+    const slot = { agentId: 'opus', startedAt: now - 95_000 };
     const deps = makeDeps({
       records: [recordWithDraft],
       drafts: [ownDraft, orphanDraft],
@@ -644,19 +644,19 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     // slotClaimedByOtherDraft for the real running invocation, and demote a still-live
     // record+tracker to record-only pending.
     const now = 10_000_000;
-    // Real running invocation — single record per cat, tracker live, no own draft yet.
+    // Real running invocation — single record per agent, tracker live, no own draft yet.
     const liveRecord = makeRecord({
       id: 'inv-live',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       createdAt: now - 1_000,
       updatedAt: now - 500,
     });
-    const slot = { catId: 'opus', startedAt: now - 800 };
+    const slot = { agentId: 'opus', startedAt: now - 800 };
     // Stale (zombie) draft from a previous, unrelated invocation. Anchor still happens to be
     // earlier than slot.startedAt (could survive even though stale).
     const staleDraft = makeDraft({
       invocationId: 'inv-stale-from-past',
-      catId: 'opus',
+      agentId: 'opus',
       createdAt: now - 2_000,
       updatedAt: now - 250_000, // FAR past freshDraftWindowMs (we'll use 30_000)
     });
@@ -678,7 +678,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     assert.equal(
       live.source,
       'record+tracker',
-      'live record gets weak record+tracker (single-record-per-cat, no fresh draft contention)',
+      'live record gets weak record+tracker (single-record-per-agent, no fresh draft contention)',
     );
     assert.equal(live.degraded, false);
 
@@ -693,14 +693,14 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     const now = 10_000_000;
     const liveRecord = makeRecord({
       id: 'inv-live-2',
-      targetCats: ['gpt52'],
+      targetAgents: ['gpt52'],
       createdAt: now - 5_000,
       updatedAt: now - 1_000,
     });
-    const slot = { catId: 'gpt52', startedAt: now - 3_000 };
+    const slot = { agentId: 'gpt52', startedAt: now - 3_000 };
     const staleDraft = makeDraft({
       invocationId: 'inv-old-stale',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       createdAt: now - 10_000, // would be earliest-anchored
       updatedAt: now - 400_000, // way past default freshDraftWindowMs (300_000)
     });
@@ -722,7 +722,7 @@ describe('F194 getThreadLiveInvocations — R1 P1-2: tracker association guard (
     // A slot that started before the record was created cannot belong to that record.
     const now = 1_000_000;
     const record = makeRecord({ id: 'inv-late', createdAt: now - 5_000, updatedAt: now - 5_000 });
-    const slot = { catId: 'opus', startedAt: now - 8_000 }; // slot is OLDER than record
+    const slot = { agentId: 'opus', startedAt: now - 8_000 }; // slot is OLDER than record
     const deps = makeDeps({
       records: [record],
       slots: [slot],

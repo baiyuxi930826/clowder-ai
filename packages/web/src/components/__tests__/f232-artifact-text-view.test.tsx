@@ -4,7 +4,7 @@
  *  - 代码/文本产物 → CodeViewer 渲染
  *  - 内容加载失败 → 降级到「跳回原消息」（fallback）
  */
-import type { ThreadArtifactDTO } from '@cat-cafe/shared';
+import type { ThreadArtifactDTO } from '@agent-studio/shared';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -75,7 +75,7 @@ describe('F232 AC-A7 text view 看正文', () => {
       name: 'BACKLOG.md',
       ref: 'docs/ROADMAP.md',
       createdAt: 1,
-      catId: null,
+      agentId: null,
       sourceMessageId: null,
     });
     const md = container.querySelector('[data-md]');
@@ -94,7 +94,7 @@ describe('F232 AC-A7 text view 看正文', () => {
       error: false,
     };
     const { container } = renderDetail(
-      { type: 'file', name: 'foo.md', ref: 'docs/features/foo.md', createdAt: 1, catId: null, sourceMessageId: null },
+      { type: 'file', name: 'foo.md', ref: 'docs/features/foo.md', createdAt: 1, agentId: null, sourceMessageId: null },
       'wt1',
     );
     const md = container.querySelector('[data-md]');
@@ -111,7 +111,7 @@ describe('F232 AC-A7 text view 看正文', () => {
       error: false,
     };
     const { container } = renderDetail(
-      { type: 'file', name: 'notes.md', url: '/uploads/notes.md', createdAt: 1, catId: null, sourceMessageId: null },
+      { type: 'file', name: 'notes.md', url: '/uploads/notes.md', createdAt: 1, agentId: null, sourceMessageId: null },
       'wt1',
     );
     const md = container.querySelector('[data-md]');
@@ -126,7 +126,7 @@ describe('F232 AC-A7 text view 看正文', () => {
       name: 'a.ts',
       ref: 'src/a.ts',
       createdAt: 1,
-      catId: null,
+      agentId: null,
       sourceMessageId: null,
     });
     const code = container.querySelector('[data-code]');
@@ -141,7 +141,7 @@ describe('F232 AC-A7 text view 看正文', () => {
       name: 'BACKLOG.md',
       ref: 'docs/ROADMAP.md',
       createdAt: 1,
-      catId: null,
+      agentId: null,
       sourceMessageId: 'msg-1',
     });
     const jump = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('跳回原消息'));
@@ -156,7 +156,7 @@ describe('F232 AC-A7 text view 看正文', () => {
       name: 'BACKLOG.md',
       ref: 'docs/ROADMAP.md',
       createdAt: 1,
-      catId: null,
+      agentId: null,
       sourceMessageId: null,
     });
     expect(container.textContent).toContain('加载');
@@ -181,7 +181,7 @@ describe('F232 P1-1 download view — binary 产物不空白', () => {
         name: 'report.pdf',
         url: '/uploads/report.pdf',
         createdAt: 1,
-        catId: null,
+        agentId: null,
         sourceMessageId: null,
       },
       'wt1',
@@ -194,7 +194,7 @@ describe('F232 P1-1 download view — binary 产物不空白', () => {
 
   it('repo binary（只有 ref 无 url）→ fallback（不空白，不走 workspace raw 避免 400）', () => {
     const { container } = renderDetail(
-      { type: 'file', name: 'report.pdf', ref: 'docs/report.pdf', createdAt: 1, catId: null, sourceMessageId: 'msg-1' },
+      { type: 'file', name: 'report.pdf', ref: 'docs/report.pdf', createdAt: 1, agentId: null, sourceMessageId: 'msg-1' },
       'wt1',
     );
     const raw = [...container.querySelectorAll('a')].find((a) =>

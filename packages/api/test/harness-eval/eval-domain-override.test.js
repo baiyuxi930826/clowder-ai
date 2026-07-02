@@ -14,7 +14,7 @@ describe('eval-domain-override', { skip: redisIsolationSkipReason(REDIS_URL) }, 
 
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL);
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
     redis = createRedisClient({ url: REDIS_URL });
     await redis.ping();
@@ -41,16 +41,16 @@ describe('eval-domain-override', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     );
 
     const override = await setEvalCatOverride(redis, 'eval:test-roundtrip', {
-      catId: 'deepseek',
+      agentId: 'deepseek',
       handle: '@deepseek',
       model: 'deepseek-r1',
     });
-    assert.equal(override.catId, 'deepseek');
+    assert.equal(override.agentId, 'deepseek');
     assert.equal(override.handle, '@deepseek');
     assert.ok(override.setAt, 'setAt timestamp must be present');
 
     const fetched = await getEvalCatOverride(redis, 'eval:test-roundtrip');
-    assert.equal(fetched.catId, 'deepseek');
+    assert.equal(fetched.agentId, 'deepseek');
     assert.equal(fetched.handle, '@deepseek');
     assert.equal(fetched.model, 'deepseek-r1');
 

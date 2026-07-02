@@ -9,7 +9,7 @@ community_pr: https://github.com/zts212653/clowder-ai/pull/689
 
 # F205: MediaHub Video Provider Plugins — 视频生成/分析插件
 
-> **Status**: spec | **Owner**: community @mindfn + Cat Cafe maintainers | **Priority**: P1
+> **Status**: spec | **Owner**: community @mindfn + Agent Studio maintainers | **Priority**: P1
 
 ## Source
 
@@ -20,7 +20,7 @@ community_pr: https://github.com/zts212653/clowder-ai/pull/689
 
 ## Why
 
-F138 is Cat Cafe's end-to-end video production pipeline: spec, assets, narration, Remotion rendering, and publishing workflow.
+F138 is Agent Studio's end-to-end video production pipeline: spec, assets, narration, Remotion rendering, and publishing workflow.
 
 PR #689 is a different layer: pluginized provider access for video generation and video analysis. It can become an upstream capability that F138 consumes, but it is not the whole Video Studio. It deserves its own feature anchor so provider protocols, credentials, MCP tools, and MediaHub UI can be reviewed without overloading F138 or F202.
 

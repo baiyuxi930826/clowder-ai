@@ -19,8 +19,8 @@ import {
 
 const STATUS_DOT_COLOR: Record<string, string> = {
   running: 'var(--conn-emerald-text)',
-  stopped: 'var(--cafe-surface-sunken)',
-  not_configured: 'var(--cafe-surface-sunken)',
+  stopped: 'var(--studio-surface-sunken)',
+  not_configured: 'var(--studio-surface-sunken)',
   error: 'var(--conn-red-text)',
   installing: 'var(--conn-amber-text)',
   starting: 'var(--conn-amber-text)',
@@ -32,7 +32,7 @@ const ROW_STYLE = { paddingInline: '1.25rem', paddingBlock: '0.75rem' } as const
 const LOG_POLL_MS = 2000;
 const LIFECYCLE_BUSY_STATUSES = new Set<ServiceUiStatus>(['installing', 'starting', 'stopping', 'uninstalling']);
 const SERVICE_INSTALL_BUTTON_CLASS =
-  'rounded-lg bg-cafe-accent px-3 py-1.5 text-xs font-semibold text-[var(--cafe-surface)] transition-colors hover:bg-cafe-accent-hover disabled:opacity-50';
+  'rounded-lg bg-studio-accent px-3 py-1.5 text-xs font-semibold text-[var(--studio-surface)] transition-colors hover:bg-studio-accent-hover disabled:opacity-50';
 
 interface ServiceStatusPanelProps {
   filterFeatures?: string[];

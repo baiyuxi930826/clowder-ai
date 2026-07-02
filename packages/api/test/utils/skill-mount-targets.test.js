@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import { buildMountPointDirCandidates, buildSkillMountTargets } from '../../dist/utils/skill-mount.js';
 
 const PROJECT = '/tmp/proj';

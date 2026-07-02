@@ -2,24 +2,24 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 /**
- * #573: When a cat calls cat_cafe_post_message during an invocation, the callback
+ * #573: When a agent calls agent_studio_post_message during an invocation, the callback
  * path already persists the message. The stream path must NOT also persist, or
  * the frontend sees a duplicate message.
  */
 
-function createServiceWithPostMessage(catId, toolName = 'cat_cafe_post_message') {
+function createServiceWithPostMessage(agentId, toolName = 'agent_studio_post_message') {
   return {
     async *invoke() {
-      yield { type: 'text', catId, content: 'Let me post a reply.', timestamp: Date.now() };
-      yield { type: 'tool_use', catId, toolName, toolInput: '{}', timestamp: Date.now() };
-      yield { type: 'tool_result', catId, content: '{"status":"ok","threadId":"thread-1"}', timestamp: Date.now() };
-      yield { type: 'text', catId, content: '', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: 'Let me post a reply.', timestamp: Date.now() };
+      yield { type: 'tool_use', agentId, toolName, toolInput: '{}', timestamp: Date.now() };
+      yield { type: 'tool_result', agentId, content: '{"status":"ok","threadId":"thread-1"}', timestamp: Date.now() };
+      yield { type: 'text', agentId, content: '', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
-function createServiceWithPostMessageAndStreamMetadata(catId) {
+function createServiceWithPostMessageAndStreamMetadata(agentId) {
   const richBlock = {
     id: 'stream-card-1',
     kind: 'card',
@@ -33,33 +33,33 @@ function createServiceWithPostMessageAndStreamMetadata(catId) {
     async *invoke() {
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inner-inv-1' }),
         timestamp: Date.now(),
       };
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'thinking', text: 'stream thinking chunk' }),
         timestamp: Date.now(),
       };
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'rich_block', block: richBlock }),
         timestamp: Date.now(),
       };
-      yield { type: 'text', catId, content: '@co-creator\nCallback body with stream metadata.', timestamp: Date.now() };
-      yield { type: 'tool_use', catId, toolName: 'cat_cafe_post_message', toolInput: '{}', timestamp: Date.now() };
+      yield { type: 'text', agentId, content: '@co-creator\nCallback body with stream metadata.', timestamp: Date.now() };
+      yield { type: 'tool_use', agentId, toolName: 'agent_studio_post_message', toolInput: '{}', timestamp: Date.now() };
       yield {
         type: 'tool_result',
-        catId,
+        agentId,
         content: JSON.stringify({ status: 'ok', threadId: 'thread1', messageId: 'callback-msg-1' }),
         timestamp: Date.now(),
       };
       yield {
         type: 'done',
-        catId,
+        agentId,
         metadata: { provider: 'mock-provider', model: 'mock-model' },
         tracing: { traceId: 'trace-1', spanId: 'span-1' },
         timestamp: Date.now(),
@@ -68,43 +68,43 @@ function createServiceWithPostMessageAndStreamMetadata(catId) {
   };
 }
 
-function createServiceWithPrefixedPostMessageResult(catId) {
+function createServiceWithPrefixedPostMessageResult(agentId) {
   return {
     async *invoke() {
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inner-inv-prefixed' }),
         timestamp: Date.now(),
       };
       yield {
         type: 'system_info',
-        catId,
+        agentId,
         content: JSON.stringify({ type: 'thinking', text: 'prefixed stream thinking' }),
         timestamp: Date.now(),
       };
-      yield { type: 'text', catId, content: 'Posting via prefixed callback result.', timestamp: Date.now() };
-      yield { type: 'tool_use', catId, toolName: 'cat_cafe_post_message', toolInput: '{}', timestamp: Date.now() };
+      yield { type: 'text', agentId, content: 'Posting via prefixed callback result.', timestamp: Date.now() };
+      yield { type: 'tool_use', agentId, toolName: 'agent_studio_post_message', toolInput: '{}', timestamp: Date.now() };
       yield {
         type: 'tool_result',
-        catId,
+        agentId,
         content:
-          'mcp:cat_cafe/cat_cafe_post_message (completed)\n' +
+          'mcp:agent_studio/agent_studio_post_message (completed)\n' +
           JSON.stringify({ status: 'ok', threadId: 'thread1', messageId: 'callback-msg-prefixed' }),
         timestamp: Date.now(),
       };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
 
-function createServiceWithoutPostMessage(catId) {
+function createServiceWithoutPostMessage(agentId) {
   return {
     async *invoke() {
-      yield { type: 'text', catId, content: 'Normal reply without callback.', timestamp: Date.now() };
-      yield { type: 'tool_use', catId, toolName: 'Read', toolInput: '{}', timestamp: Date.now() };
-      yield { type: 'tool_result', catId, content: 'file contents', timestamp: Date.now() };
-      yield { type: 'done', catId, timestamp: Date.now() };
+      yield { type: 'text', agentId, content: 'Normal reply without callback.', timestamp: Date.now() };
+      yield { type: 'tool_use', agentId, toolName: 'Read', toolInput: '{}', timestamp: Date.now() };
+      yield { type: 'tool_result', agentId, content: 'file contents', timestamp: Date.now() };
+      yield { type: 'done', agentId, timestamp: Date.now() };
     },
   };
 }
@@ -133,7 +133,7 @@ function createMockDeps(services, appendCalls, augmentCalls = []) {
         const stored = {
           id: `msg-${++messageSeq}`,
           userId: msg.userId,
-          catId: msg.catId,
+          agentId: msg.agentId,
           content: msg.content,
           mentions: msg.mentions,
           timestamp: msg.timestamp,
@@ -163,9 +163,9 @@ function createMockDeps(services, appendCalls, augmentCalls = []) {
   };
 }
 
-describe('#573: stream store dedup when cat_cafe_post_message used', () => {
-  it('skips stream messageStore.append when cat_cafe_post_message was called', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+describe('#573: stream store dedup when agent_studio_post_message used', () => {
+  it('skips stream messageStore.append when agent_studio_post_message was called', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps({ opus: createServiceWithPostMessage('opus') }, appendCalls);
 
@@ -174,12 +174,12 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       yielded.push(msg);
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
-    assert.equal(streamAppends.length, 0, 'should NOT persist stream output when cat_cafe_post_message was used');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
+    assert.equal(streamAppends.length, 0, 'should NOT persist stream output when agent_studio_post_message was used');
   });
 
   it('augments the callback-stored message with stream-only metadata without duplicating the stream bubble', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const augmentCalls = [];
     const service = createServiceWithPostMessageAndStreamMetadata('opus');
@@ -191,7 +191,7 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 0, 'callback path must remain the only user-visible bubble');
     assert.equal(augmentCalls.length, 1, 'callback message should receive stream-only metadata');
 
@@ -207,8 +207,8 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
   });
 
   it('extracts messageId from Codex-style prefixed MCP tool results before metadata augment', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
-    const { getRichBlockBuffer } = await import('../dist/domains/cats/services/agents/invocation/RichBlockBuffer.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
+    const { getRichBlockBuffer } = await import('../dist/domains/agents/services/agents/invocation/RichBlockBuffer.js');
     const appendCalls = [];
     const augmentCalls = [];
     const bufferedBlock = {
@@ -231,7 +231,7 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 0, 'prefixed callback success must not create a duplicate stream bubble');
     assert.equal(augmentCalls.length, 1, 'prefixed callback result should still augment callback message');
 
@@ -246,11 +246,11 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
     assert.deepEqual(patch.extra.rich.blocks, [bufferedBlock]);
   });
 
-  it('skips stream append for namespaced cat_cafe_post_message tool names', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('skips stream append for namespaced agent_studio_post_message tool names', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps(
-      { opus: createServiceWithPostMessage('opus', 'mcp:cat-cafe/cat_cafe_post_message') },
+      { opus: createServiceWithPostMessage('opus', 'mcp:agent-studio/agent_studio_post_message') },
       appendCalls,
     );
 
@@ -258,16 +258,16 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(
       streamAppends.length,
       0,
-      'namespaced cat_cafe_post_message should confirm callback persistence and skip stream append',
+      'namespaced agent_studio_post_message should confirm callback persistence and skip stream append',
     );
   });
 
-  it('still persists stream output when no cat_cafe_post_message was called', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('still persists stream output when no agent_studio_post_message was called', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps({ opus: createServiceWithoutPostMessage('opus') }, appendCalls);
 
@@ -276,13 +276,13 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       yielded.push(msg);
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 1, 'should persist stream output normally when no callback post');
     assert.ok(streamAppends[0].content.includes('Normal reply'), 'persisted content should match stream text');
   });
 
   it('still yields done event to frontend even when stream store is skipped', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
     const deps = createMockDeps({ opus: createServiceWithPostMessage('opus') }, appendCalls);
 
@@ -295,22 +295,22 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
     assert.ok(doneMsg, 'done event should still be yielded to frontend');
   });
 
-  it('preserves stream store when cat_cafe_post_message callback fails', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('preserves stream store when agent_studio_post_message callback fails', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const failedCallbackService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Trying to post.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Trying to post.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
-        yield { type: 'tool_result', catId: 'opus', content: 'Error: callback token expired', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'tool_result', agentId: 'opus', content: 'Error: callback token expired', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -319,37 +319,37 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 1, 'should persist stream output when callback failed');
   });
 
-  it('keeps waiting for cat_cafe_post_message success across unrelated tool_result events', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+  it('keeps waiting for agent_studio_post_message success across unrelated tool_result events', async () => {
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const interleavedService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Posting via callback.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Posting via callback.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'command output from another tool',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: '{"status":"ok","threadId":"thread-1"}',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -358,44 +358,44 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 0, 'unrelated tool_result must not clear pending callback confirmation');
   });
 
   it('does not confirm callback persistence from another pending tool result with ok status', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const interleavedService = {
       async *invoke() {
         yield {
           type: 'tool_use',
-          catId: 'opus',
+          agentId: 'opus',
           toolName: 'mcp:example/status_probe',
           toolInput: '{}',
           timestamp: Date.now(),
         };
-        yield { type: 'text', catId: 'opus', content: 'Trying callback post.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Trying callback post.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: '{"status":"ok","source":"status_probe"}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'Error: callback token expired',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -404,44 +404,44 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 1, 'unrelated ok tool_result must not suppress stream persistence');
   });
 
   it('confirms an unlabeled callback result when the post tool is first pending among multiple tools', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const parallelToolService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Posting through callback.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Posting through callback.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_use',
-          catId: 'opus',
+          agentId: 'opus',
           toolName: 'command_execution',
           toolInput: 'echo ok',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: '{"status":"ok","threadId":"thread1","messageId":"msg-123"}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'ok',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -450,44 +450,44 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 0, 'unlabeled callback result should suppress duplicate stream persistence');
   });
 
   it('keeps FIFO when a callback-shaped result arrives before a later pending post tool', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const outOfOrderService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Checking status then posting.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Checking status then posting.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
+          agentId: 'opus',
           toolName: 'mcp:example/status_probe',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: '{"status":"ok","threadId":"thread1","messageId":"status-probe-msg"}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'Error: callback token expired',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -496,7 +496,7 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(
       streamAppends.length,
       1,
@@ -505,39 +505,39 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
   });
 
   it('does not consume a later pending post when cross-post returns the same message shape first', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const crossPostLikeService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Cross-posting then local callback.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Cross-posting then local callback.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_cross_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_cross_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: '{"status":"ok","threadId":"thread1","messageId":"cross-post-msg"}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'Error: callback token expired',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -546,7 +546,7 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(
       streamAppends.length,
       1,
@@ -555,39 +555,39 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
   });
 
   it('does not match another tool result with messageId shape to a later pending post tool', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const statusLikeService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Checking status then posting.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Checking status then posting.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
+          agentId: 'opus',
           toolName: 'mcp:example/status_probe',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: '{"status":"ok","messageId":"status-probe-msg"}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'Error: callback token expired',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -596,7 +596,7 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(
       streamAppends.length,
       1,
@@ -605,39 +605,39 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
   });
 
   it('does not confirm an ambiguous unlabeled ok result while another tool is pending', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const ambiguousToolService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Posting through callback.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Posting through callback.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_use',
-          catId: 'opus',
+          agentId: 'opus',
           toolName: 'mcp:example/status_probe',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: '{"status":"ok","source":"status_probe"}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
+          agentId: 'opus',
           content: 'Error: callback token expired',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -646,39 +646,39 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(streamAppends.length, 1, 'ambiguous ok tool_result must not suppress stream persistence');
   });
 
   it('does not confirm callback persistence from a duplicate labeled post result after a failed callback', async () => {
-    const { routeSerial } = await import('../dist/domains/cats/services/agents/routing/route-serial.js');
+    const { routeSerial } = await import('../dist/domains/agents/services/agents/routing/route-serial.js');
     const appendCalls = [];
 
     const duplicatedResultService = {
       async *invoke() {
-        yield { type: 'text', catId: 'opus', content: 'Trying callback post.', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'Trying callback post.', timestamp: Date.now() };
         yield {
           type: 'tool_use',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           toolInput: '{}',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           content: 'Error: callback token expired',
           timestamp: Date.now(),
         };
         yield {
           type: 'tool_result',
-          catId: 'opus',
-          toolName: 'mcp:cat-cafe/cat_cafe_post_message',
+          agentId: 'opus',
+          toolName: 'mcp:agent-studio/agent_studio_post_message',
           content: '{"status":"ok","threadId":"thread-1"}',
           timestamp: Date.now(),
         };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -687,7 +687,7 @@ describe('#573: stream store dedup when cat_cafe_post_message used', () => {
       // drain
     }
 
-    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.catId === 'opus');
+    const streamAppends = appendCalls.filter((m) => m.origin === 'stream' && m.agentId === 'opus');
     assert.equal(
       streamAppends.length,
       1,

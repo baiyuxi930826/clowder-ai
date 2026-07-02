@@ -17,15 +17,15 @@ function makeCapture(overrides = {}) {
   return {
     captureId: randomUUID(),
     invocationId: 'inv-001',
-    catId: 'opus',
+    agentId: 'opus',
     threadId: 'thread-abc',
     userId: 'user-001',
     model: 'claude-opus-4-6',
     capturedAt: Date.now(),
-    systemPrompt: 'You are a helpful cat.',
+    systemPrompt: 'You are a helpful agent.',
     missionPrefix: undefined,
     userPrompt: 'Hello world',
-    effectivePrompt: 'You are a helpful cat.\n\n---\n\nHello world',
+    effectivePrompt: 'You are a helpful agent.\n\n---\n\nHello world',
     injectionDecision: { isResume: false, canSkipOnResume: true, forceReinjection: false, injected: true },
     promptBytes: 42,
     tokenEstimate: 12,
@@ -43,7 +43,7 @@ test('F153: PromptCaptureStore captures and reads back', async () => {
 
   const result = store.read(capture.captureId);
   assert.ok(result);
-  assert.equal(result.catId, 'opus');
+  assert.equal(result.agentId, 'opus');
   assert.equal(result.effectivePrompt, capture.effectivePrompt);
   assert.equal(result.injectionDecision.injected, true);
 });
@@ -130,24 +130,24 @@ test('F153: isPromptCaptureEnabled respects env', async () => {
   const { isPromptCaptureEnabled } = await import('../dist/infrastructure/debug/prompt-capture-store.js');
 
   const origCapture = process.env.PROMPT_CAPTURE;
-  const origCats = process.env.PROMPT_CAPTURE_CATS;
+  const origCats = process.env.PROMPT_CAPTURE_AGENTS;
 
   process.env.PROMPT_CAPTURE = 'off';
   assert.equal(isPromptCaptureEnabled('opus'), false);
 
   process.env.PROMPT_CAPTURE = 'on';
-  delete process.env.PROMPT_CAPTURE_CATS;
+  delete process.env.PROMPT_CAPTURE_AGENTS;
   assert.equal(isPromptCaptureEnabled('opus'), true);
 
-  process.env.PROMPT_CAPTURE_CATS = 'codex,sonnet';
+  process.env.PROMPT_CAPTURE_AGENTS = 'codex,sonnet';
   assert.equal(isPromptCaptureEnabled('opus'), false);
   assert.equal(isPromptCaptureEnabled('codex'), true);
 
   // Restore
   if (origCapture !== undefined) process.env.PROMPT_CAPTURE = origCapture;
   else delete process.env.PROMPT_CAPTURE;
-  if (origCats !== undefined) process.env.PROMPT_CAPTURE_CATS = origCats;
-  else delete process.env.PROMPT_CAPTURE_CATS;
+  if (origCats !== undefined) process.env.PROMPT_CAPTURE_AGENTS = origCats;
+  else delete process.env.PROMPT_CAPTURE_AGENTS;
 });
 
 test('F153: estimateTokens gives reasonable estimate', async () => {
@@ -207,9 +207,9 @@ test('F153: listByThread filters by userId', async () => {
 
 // ── Source-level tests ──────────────────────────────────────────
 
-test('F153: invoke-single-cat calls capturePromptIfEnabled', () => {
+test('F153: invoke-single-agent calls capturePromptIfEnabled', () => {
   const src = readFileSync(
-    join(import.meta.dirname, '../src/domains/cats/services/agents/invocation/invoke-single-cat.ts'),
+    join(import.meta.dirname, '../src/domains/agents/services/agents/invocation/invoke-single-agent.ts'),
     'utf8',
   );
   assert.ok(src.includes('capturePromptIfEnabled'), 'Should call capture function after effectivePrompt assembly');
@@ -270,7 +270,7 @@ test('AC-G10: capture bridge stamps nativeSystemPrompt when nativeL0Provider=tru
     const _store = getPromptCaptureStore();
     const invocationId = `g10-native-${randomUUID()}`;
     capturePromptIfEnabled({
-      catId: 'opus',
+      agentId: 'opus',
       invocationId,
       threadId: 'g10-thread',
       userId: 'g10-user',
@@ -311,7 +311,7 @@ test('AC-G10: capture bridge records captureDiagnostics when native L0 fetcher r
     const _store = getPromptCaptureStore();
     const invocationId = `g10-fail-${randomUUID()}`;
     capturePromptIfEnabled({
-      catId: 'opus',
+      agentId: 'opus',
       invocationId,
       threadId: 'g10-fail-thread',
       userId: 'g10-fail-user',
@@ -353,7 +353,7 @@ test('AC-G10: nativeL0Provider=false (non-F203 provider) — native fields stay 
     const _store = getPromptCaptureStore();
     const invocationId = `g10-nonnative-${randomUUID()}`;
     capturePromptIfEnabled({
-      catId: 'gemini',
+      agentId: 'gemini',
       invocationId,
       threadId: 'g10-nonnative-thread',
       userId: 'g10-nonnative-user',

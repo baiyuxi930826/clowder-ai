@@ -5,7 +5,7 @@ import { CapabilityWakeupTrialProviderImpl } from '../../dist/infrastructure/har
 function buildProvider(overrides = {}) {
   return new CapabilityWakeupTrialProviderImpl({
     sessionStore: {
-      get: () => ({ threadId: 'thread-1', catId: 'gpt52', userId: 'default-user' }),
+      get: () => ({ threadId: 'thread-1', agentId: 'gpt52', userId: 'default-user' }),
     },
     transcriptReader: {
       readEvents: async () => ({ events: [], total: 0 }),
@@ -40,7 +40,7 @@ describe('CapabilityWakeupTrialProviderImpl owner scope', () => {
     let transcriptCalls = 0;
     const provider = buildProvider({
       sessionStore: {
-        get: () => ({ threadId: 'thread-1', catId: 'gpt52', userId: 'other-user' }),
+        get: () => ({ threadId: 'thread-1', agentId: 'gpt52', userId: 'other-user' }),
       },
       transcriptReader: {
         readEvents: async () => {

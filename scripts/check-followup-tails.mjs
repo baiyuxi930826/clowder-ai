@@ -150,7 +150,7 @@ function main() {
   console.error('  2. delete(why) — remove the AC with justification');
   console.error('  3. cvo_signoff — get operator explicit approval to defer');
   console.error('');
-  console.error('Schema: cat-cafe-skills/refs/close-gate.md');
+  console.error('Schema: agent-studio-skills/refs/close-gate.md');
   process.exit(1);
 }
 

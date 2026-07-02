@@ -1,6 +1,6 @@
 /**
  * CLI Exit Error Formatting
- * 三只猫共享的 CLI 退出错误格式化工具
+ * 三个智能体共享的 CLI 退出错误格式化工具
  *
  * Note: Uses sanitized `message` field — raw stderr is never exposed to users.
  */

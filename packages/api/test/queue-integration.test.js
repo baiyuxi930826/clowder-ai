@@ -2,8 +2,8 @@
 
 import assert from 'node:assert';
 import { beforeEach, describe, it } from 'node:test';
-import { InvocationQueue } from '../dist/domains/cats/services/agents/invocation/InvocationQueue.js';
-import { QueueProcessor } from '../dist/domains/cats/services/agents/invocation/QueueProcessor.js';
+import { InvocationQueue } from '../dist/domains/agents/services/agents/invocation/InvocationQueue.js';
+import { QueueProcessor } from '../dist/domains/agents/services/agents/invocation/QueueProcessor.js';
 import { ConnectorInvokeTrigger } from '../dist/infrastructure/email/ConnectorInvokeTrigger.js';
 
 // ─── Shared Mocks ───────────────────────────────────────────────
@@ -34,15 +34,15 @@ function mockRouter(opts = {}) {
     ackCalls,
     /** @type {any} */
     router: {
-      async *routeExecution(userId, message, threadId, userMessageId, targetCats, intent, _options) {
-        calls.push({ userId, message, threadId, userMessageId, targetCats, intent });
+      async *routeExecution(userId, message, threadId, userMessageId, targetAgents, intent, _options) {
+        calls.push({ userId, message, threadId, userMessageId, targetAgents, intent });
 
         if (/** @type {any} */ (opts).throwError) throw /** @type {any} */ (opts).throwError;
 
-        yield { type: 'text', catId: targetCats[0], content: `Processed: ${message}`, timestamp: Date.now() };
+        yield { type: 'text', agentId: targetAgents[0], content: `Processed: ${message}`, timestamp: Date.now() };
         yield {
           type: 'done',
-          catId: targetCats[0],
+          agentId: targetAgents[0],
           content: '',
           timestamp: Date.now(),
           metadata: { usage: { inputTokens: 10, outputTokens: 5 } },
@@ -127,30 +127,30 @@ function mockInvocationTracker() {
     },
     /** @type {any} */
     tracker: {
-      start(threadId, catId, userId, catIds) {
-        starts.push({ threadId, catId, userId, catIds });
+      start(threadId, agentId, userId, agentIds) {
+        starts.push({ threadId, agentId, userId, agentIds });
         activeThreads.add(threadId);
         return new AbortController();
       },
-      startAll(threadId, catIds, userId) {
-        starts.push({ threadId, catId: catIds[0], userId, catIds });
+      startAll(threadId, agentIds, userId) {
+        starts.push({ threadId, agentId: agentIds[0], userId, agentIds });
         activeThreads.add(threadId);
         return new AbortController();
       },
-      complete(threadId, _catId, _controller) {
+      complete(threadId, _agentId, _controller) {
         completes.push({ threadId });
         activeThreads.delete(threadId);
       },
-      completeAll(threadId, _catIds, _controller) {
+      completeAll(threadId, _agentIds, _controller) {
         completes.push({ threadId });
         activeThreads.delete(threadId);
       },
       has(threadId) {
         return activeThreads.has(threadId);
       },
-      tryStartThread(threadId, catId, userId, catIds) {
+      tryStartThread(threadId, agentId, userId, agentIds) {
         if (activeThreads.has(threadId)) return null;
-        starts.push({ threadId, catId, userId, catIds });
+        starts.push({ threadId, agentId, userId, agentIds });
         activeThreads.add(threadId);
         return new AbortController();
       },
@@ -197,8 +197,8 @@ describe('Queue Integration (E2E scenarios)', () => {
     });
   });
 
-  it('E2E: user sends while cat running → queued → invocation completes → auto-dequeue', async () => {
-    // 1. Simulate a cat already running
+  it('E2E: user sends while agent running → queued → invocation completes → auto-dequeue', async () => {
+    // 1. Simulate a agent already running
     trackerMock.setActive('thread-1');
 
     // 2. Enqueue a user message (simulating what POST /api/messages does)
@@ -207,7 +207,7 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'user-1',
       content: 'Fix the bug',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
     assert.strictEqual(result.outcome, 'enqueued');
@@ -234,7 +234,7 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'user-1',
       content: 'Continue working',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 
@@ -310,7 +310,7 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'user-1',
       content: 'Queued msg',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 
@@ -347,7 +347,7 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'user-1',
       content: 'Queued msg',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 
@@ -378,8 +378,8 @@ describe('Queue Integration (E2E scenarios)', () => {
     // Router yields one msg, then aborts (simulating external cancel), then ends normally
     const ackCalls = /** @type {any[]} */ ([]);
     const customRouter = {
-      async *routeExecution(_userId, _message, _threadId, _userMessageId, _targetCats, _intent, _options) {
-        yield { type: 'text', catId: 'opus', content: 'partial', timestamp: Date.now() };
+      async *routeExecution(_userId, _message, _threadId, _userMessageId, _targetAgents, _intent, _options) {
+        yield { type: 'text', agentId: 'opus', content: 'partial', timestamp: Date.now() };
         // External cancel while connector is streaming
         controller.abort();
         // Generator ends normally (no throw)
@@ -414,7 +414,7 @@ describe('Queue Integration (E2E scenarios)', () => {
 
   // ── F122B bugfix: autoExecute retry on completion ──
 
-  it('bugfix: autoExecute entry orphaned when target cat busy at enqueue → recovered on completion', async () => {
+  it('bugfix: autoExecute entry orphaned when target agent busy at enqueue → recovered on completion', async () => {
     // Scenario: gpt52 is executing via messages.ts path (tracked by invocationTracker).
     // An autoExecute entry for gpt52 is enqueued. tryAutoExecute skips it because
     // invocationTracker.has(thread, 'gpt52') = true.
@@ -422,7 +422,7 @@ describe('Queue Integration (E2E scenarios)', () => {
     // The completion chain (tryExecuteNextAcrossUsers) should pick up the orphaned entry.
     //
     // This test verifies that even without our fix, the BASIC recovery works
-    // (when the completing cat IS the same as the orphaned entry's target cat).
+    // (when the completing agent IS the same as the orphaned entry's target agent).
 
     // 1. gpt52 is actively executing via messages.ts (NOT via QueueProcessor)
     trackerMock.setActive('thread-1');
@@ -433,7 +433,7 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'agent-user',
       content: 'P1 修完，请 review',
       source: 'agent',
-      targetCats: ['gpt52'],
+      targetAgents: ['gpt52'],
       intent: 'execute',
       autoExecute: true,
     });
@@ -455,34 +455,34 @@ describe('Queue Integration (E2E scenarios)', () => {
     // 6. The orphaned autoExecute entry should have been picked up and executed
     assert.strictEqual(routerMock.calls.length, 1, 'Orphaned autoExecute entry should be recovered');
     assert.strictEqual(routerMock.calls[0].message, 'P1 修完，请 review');
-    assert.deepStrictEqual(routerMock.calls[0].targetCats, ['gpt52']);
+    assert.deepStrictEqual(routerMock.calls[0].targetAgents, ['gpt52']);
   });
 
-  it('bugfix: multi-cat autoExecute — tryExecuteNextAcrossUsers only picks one, re-scan picks the rest', async () => {
+  it('bugfix: multi-agent autoExecute — tryExecuteNextAcrossUsers only picks one, re-scan picks the rest', async () => {
     // When gpt52 completes, tryExecuteNextAcrossUsers picks the oldest entry.
-    // If that entry is for a DIFFERENT free cat (codex), it starts codex's entry.
-    // But a SECOND free cat's entry (opus) would only be started via tryAutoExecute re-scan,
+    // If that entry is for a DIFFERENT free agent (codex), it starts codex's entry.
+    // But a SECOND free agent's entry (opus) would only be started via tryAutoExecute re-scan,
     // since tryExecuteNextAcrossUsers returns after starting one entry.
 
     const activeSlots = new Set();
     /** @type {any} */
     const perSlotTracker = {
-      start(threadId, catId) {
-        activeSlots.add(`${threadId}:${catId}`);
+      start(threadId, agentId) {
+        activeSlots.add(`${threadId}:${agentId}`);
         return new AbortController();
       },
-      startAll(threadId, catIds) {
-        for (const catId of catIds) activeSlots.add(`${threadId}:${catId}`);
+      startAll(threadId, agentIds) {
+        for (const agentId of agentIds) activeSlots.add(`${threadId}:${agentId}`);
         return new AbortController();
       },
-      complete(threadId, catId, _controller) {
-        activeSlots.delete(`${threadId}:${catId}`);
+      complete(threadId, agentId, _controller) {
+        activeSlots.delete(`${threadId}:${agentId}`);
       },
-      completeAll(threadId, catIds) {
-        for (const catId of catIds) activeSlots.delete(`${threadId}:${catId}`);
+      completeAll(threadId, agentIds) {
+        for (const agentId of agentIds) activeSlots.delete(`${threadId}:${agentId}`);
       },
-      has(threadId, catId) {
-        if (catId) return activeSlots.has(`${threadId}:${catId}`);
+      has(threadId, agentId) {
+        if (agentId) return activeSlots.has(`${threadId}:${agentId}`);
         for (const key of activeSlots) {
           if (key.startsWith(`${threadId}:`)) return true;
         }
@@ -509,7 +509,7 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'agent-user',
       content: 'review request for codex',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
     });
@@ -518,15 +518,15 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'agent-user',
       content: 'review request for opus',
       source: 'agent',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       autoExecute: true,
     });
 
     await localProcessor.tryAutoExecute('thread-1');
-    assert.strictEqual(routerMock.calls.length, 0, 'All entries skipped — all cats busy');
+    assert.strictEqual(routerMock.calls.length, 0, 'All entries skipped — all agents busy');
 
-    // All three cats complete at once
+    // All three agents complete at once
     activeSlots.clear();
 
     // Capture call count before completion
@@ -549,7 +549,7 @@ describe('Queue Integration (E2E scenarios)', () => {
       userId: 'user-1',
       content: 'Queued msg',
       source: 'user',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
     });
 

@@ -27,7 +27,7 @@ export interface SkillEntry {
   category: string;
   trigger: string;
   description?: string;
-  source?: 'cat-cafe' | 'external';
+  source?: 'agent-studio' | 'external';
   globalEnabled?: boolean;
   mountPaths?: string[];
   mounts: SkillMount;
@@ -77,7 +77,7 @@ export interface SettingsSkillItem {
   category: string;
   trigger: string;
   description?: string;
-  source: 'cat-cafe' | 'external';
+  source: 'agent-studio' | 'external';
   mountPaths?: string[];
   pluginId?: string;
   governance: {
@@ -91,9 +91,9 @@ export interface SettingsSkillItem {
     isStaleRemoved: boolean;
   };
   controls: {
-    source: 'cat-cafe' | 'external';
+    source: 'agent-studio' | 'external';
     enabled: boolean;
-    cats: Record<string, boolean>;
+    agents: Record<string, boolean>;
     canToggle: boolean;
   } | null;
 }
@@ -133,17 +133,17 @@ export function normalizeSkillsData(payload: SkillsApiData): SkillsData {
   };
 }
 
-function isNonPluginCatCafeSkillCapability(item: CapabilityBoardItem): boolean {
-  return item.type === 'skill' && item.source === 'cat-cafe' && !item.pluginId;
+function isNonPluginAgentStudioSkillCapability(item: CapabilityBoardItem): boolean {
+  return item.type === 'skill' && item.source === 'agent-studio' && !item.pluginId;
 }
 
 export function composeSkillItems(governance: SkillsData, capabilityItems: CapabilityBoardItem[]): SettingsSkillItem[] {
   const capMap = new Map<string, CapabilityBoardItem>();
-  const firstPartyCatCafeCapMap = new Map<string, CapabilityBoardItem>();
+  const firstPartyAgentStudioCapMap = new Map<string, CapabilityBoardItem>();
   for (const item of capabilityItems) {
     capMap.set(item.id, item);
-    if (isNonPluginCatCafeSkillCapability(item)) {
-      firstPartyCatCafeCapMap.set(item.id, item);
+    if (isNonPluginAgentStudioSkillCapability(item)) {
+      firstPartyAgentStudioCapMap.set(item.id, item);
     }
   }
 
@@ -151,8 +151,8 @@ export function composeSkillItems(governance: SkillsData, capabilityItems: Capab
   const staleRemovedNames = new Set(governance.staleness?.removedSkills ?? []);
 
   return governance.skills.map((skill) => {
-    const isCatCafeSourceSkill = (skill.source ?? 'cat-cafe') === 'cat-cafe';
-    const cap = (isCatCafeSourceSkill ? firstPartyCatCafeCapMap.get(skill.name) : undefined) ?? capMap.get(skill.name);
+    const isAgentStudioSourceSkill = (skill.source ?? 'agent-studio') === 'agent-studio';
+    const cap = (isAgentStudioSourceSkill ? firstPartyAgentStudioCapMap.get(skill.name) : undefined) ?? capMap.get(skill.name);
     const legacyMountedCount = getMountedCount(skill.mounts);
     const mountHealth =
       skill.mountHealth ??
@@ -168,7 +168,7 @@ export function composeSkillItems(governance: SkillsData, capabilityItems: Capab
       category: skill.category,
       trigger: skill.trigger,
       description: skill.description,
-      source: skill.source ?? cap?.source ?? 'cat-cafe',
+      source: skill.source ?? cap?.source ?? 'agent-studio',
       mountPaths: skill.mountPaths ?? cap?.mountPaths,
       pluginId: cap?.pluginId,
       governance: {
@@ -185,7 +185,7 @@ export function composeSkillItems(governance: SkillsData, capabilityItems: Capab
         ? {
             source: cap.source,
             enabled: cap.globalEnabled ?? cap.enabled,
-            cats: cap.cats ?? {},
+            agents: cap.agents ?? {},
             canToggle: true,
           }
         : null,

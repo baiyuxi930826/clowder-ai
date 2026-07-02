@@ -57,7 +57,7 @@ describe('toastStore', () => {
   it('preserves threadId on toast', () => {
     useToastStore.getState().addToast({
       type: 'success',
-      title: 'Cat done',
+      title: 'Agent done',
       message: 'opus completed',
       threadId: 'thread-123',
       duration: 5000,

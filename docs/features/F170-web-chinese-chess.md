@@ -12,7 +12,7 @@ created: 2026-04-20
 
 ## Why
 
-operator要求做一个端到端可运行的网页象棋游戏，用于**演示 feat lifecycle 全流程**（立项 → 设计 → 开发 → review → 合入 → 愿景守护）。同时验证 Cat Café 多猫协作在独立前端项目上的执行效率。
+operator要求做一个端到端可运行的网页象棋游戏，用于**演示 feat lifecycle 全流程**（立项 → 设计 → 开发 → review → 合入 → 愿景守护）。同时验证 Agent Studio 多猫协作在独立前端项目上的执行效率。
 
 ## What
 
@@ -58,7 +58,7 @@ operator要求做一个端到端可运行的网页象棋游戏，用于**演示 
 
 ## Dependencies
 
-- **Related**: F093（Cats & U 世界引擎 — 象棋作为潜在 Scene Card 候选）
+- **Related**: F093（Agents & U 世界引擎 — 象棋作为潜在 Scene Card 候选）
 
 ## Risk
 

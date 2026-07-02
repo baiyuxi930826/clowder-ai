@@ -33,7 +33,8 @@ export function shouldForceSystemNotification(payload: PushNotificationPayload):
   const tag = payload.tag ?? '';
   if (isPushTestNotificationTag(tag)) return true;
   if (tag.startsWith('auth-')) return true;
-  if (tag.startsWith('cat-decision-')) return true;
+  if (tag.startsWith('agent-decision-')) return true;
+  if (tag.startsWith('agent-decision-')) return true;
 
   return isDecisionLikeText(payload);
 }

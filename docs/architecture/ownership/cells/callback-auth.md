@@ -4,9 +4,9 @@ title: Callback Auth
 summary: Invocation credential、callback token 验证、refresh、telemetry 与现场 auth failure 可见性。
 canonical_features: [F174]
 code_anchors:
-  - packages/api/src/domains/cats/services/agents/invocation/InvocationRegistry.ts
-  - packages/api/src/domains/cats/services/agents/invocation/RedisAuthInvocationBackend.ts
-  - packages/api/src/domains/cats/services/agents/invocation/MemoryAuthInvocationBackend.ts
+  - packages/api/src/domains/agents/services/agents/invocation/InvocationRegistry.ts
+  - packages/api/src/domains/agents/services/agents/invocation/RedisAuthInvocationBackend.ts
+  - packages/api/src/domains/agents/services/agents/invocation/MemoryAuthInvocationBackend.ts
   - packages/api/src/routes/callback-auth-prehandler.ts
   - packages/api/src/routes/callback-auth-schema.ts
   - packages/api/src/routes/callback-auth-telemetry.ts

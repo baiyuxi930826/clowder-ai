@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Thread } from '@/stores/chat-types';
 import { useChatStore } from '@/stores/chatStore';
 import { apiFetch } from '@/utils/api-client';
-import type { CapabilityBoardItem, CapabilityBoardResponse, CatFamily } from '../capability-board-ui';
+import type { CapabilityBoardItem, CapabilityBoardResponse, AgentFamily } from '../capability-board-ui';
 import { getProjectPaths, projectDisplayName } from '../ThreadSidebar/thread-utils';
 
 export { projectDisplayName };
@@ -19,7 +19,7 @@ async function readApiError(res: Response): Promise<string> {
 
 export function useSkillControls() {
   const [items, setItems] = useState<SkillCapabilityItem[]>([]);
-  const [catFamilies, setCatFamilies] = useState<CatFamily[]>([]);
+  const [agentFamilies, setAgentFamilies] = useState<AgentFamily[]>([]);
   const [loading, setLoading] = useState(true);
   const [projectPath, setProjectPath] = useState<string | null>(null);
   const [resolvedProjectPath, setResolvedProjectPath] = useState('');
@@ -56,7 +56,7 @@ export function useSkillControls() {
   // Merge project paths from three sources (dedup by normalized path):
   // 1. chatStore threads (populated when ThreadSidebar is mounted)
   // 2. /api/threads fetch (fallback for settings page)
-  // 3. /api/capabilities knownProjectPaths (catCafeRoot + queried project)
+  // 3. /api/capabilities knownProjectPaths (agentStudioRoot + queried project)
   const knownProjects = useMemo(() => {
     const normalize = (p: string) => p.replace(/\/+$/, '');
     const seen = new Set<string>();
@@ -96,7 +96,7 @@ export function useSkillControls() {
       const data = (await res.json()) as CapabilityBoardResponse;
       if (!isCurrent()) return;
       setItems(data.items.filter((item): item is SkillCapabilityItem => item.type === 'skill'));
-      setCatFamilies(data.catFamilies);
+      setAgentFamilies(data.agentFamilies);
       setApiProjectPaths(data.knownProjectPaths ?? []);
       // Only set resolvedProjectPath on initial load (no explicit project switch).
       // This preserves the "home" project in the ProjectSelector dropdown.
@@ -118,7 +118,7 @@ export function useSkillControls() {
     (path: string | null) => {
       setProjectPath(path);
       setItems([]);
-      setCatFamilies([]);
+      setAgentFamilies([]);
       setLoading(true);
       fetchItems(path ?? undefined);
     },
@@ -232,7 +232,7 @@ export function useSkillControls() {
 
   return {
     items,
-    catFamilies,
+    agentFamilies,
     loading,
     projectPath,
     resolvedProjectPath,

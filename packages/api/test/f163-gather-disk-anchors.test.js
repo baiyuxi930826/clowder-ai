@@ -30,8 +30,8 @@ describe('gatherDiskAnchors', () => {
     writeFileSync(
       join(root, 'BACKLOG.md'),
       [
-        '| F038 | Skills 梳理 | parked | 三猫 |',
-        '| F044 | Channel System | spec | 布偶猫 |',
+        '| F038 | Skills 梳理 | parked | 开发团队 |',
+        '| F044 | Channel System | spec | Lead Architect |',
         'Some random text F999 not in table',
       ].join('\n'),
     );
@@ -52,7 +52,7 @@ describe('gatherDiskAnchors', () => {
     const featDir = join(root, 'features');
     mkdirSync(featDir);
     writeFileSync(join(featDir, 'F188-library.md'), '');
-    writeFileSync(join(root, 'BACKLOG.md'), '| F042 | New feat | spec | 猫 |\n');
+    writeFileSync(join(root, 'BACKLOG.md'), '| F042 | New feat | spec | 智能体 |\n');
 
     try {
       const anchors = gatherDiskAnchors(root);

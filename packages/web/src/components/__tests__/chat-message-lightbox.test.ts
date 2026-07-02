@@ -45,7 +45,7 @@ describe('ChatMessage image lightbox', () => {
     const message = {
       id: 'user-img-1',
       type: 'user',
-      catId: null,
+      agentId: null,
       timestamp: Date.now(),
       deliveredAt: undefined,
       visibility: 'public',
@@ -56,7 +56,7 @@ describe('ChatMessage image lightbox', () => {
       isStreaming: false,
       content: '',
       thinking: '',
-      contentBlocks: [{ type: 'image', url: 'https://example.com/cat.png' }],
+      contentBlocks: [{ type: 'image', url: 'https://example.com/agent.png' }],
       toolEvents: null,
       metadata: null,
       summary: null,
@@ -69,12 +69,12 @@ describe('ChatMessage image lightbox', () => {
       root.render(
         React.createElement(ChatMessage, {
           message: message as never,
-          getCatById: (() => undefined) as never,
+          getAgentById: (() => undefined) as never,
         }),
       );
     });
 
-    const thumbnail = container.querySelector('img[src="https://example.com/cat.png"]');
+    const thumbnail = container.querySelector('img[src="https://example.com/agent.png"]');
     expect(thumbnail).toBeTruthy();
 
     act(() => {

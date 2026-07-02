@@ -31,7 +31,7 @@ describe('Callback Auth PreHandler (#476)', () => {
     app.get('/test/require-auth', async (request, reply) => {
       const record = requireCallbackAuth(request, reply);
       if (!record) return;
-      return { threadId: record.threadId, catId: record.catId };
+      return { threadId: record.threadId, agentId: record.agentId };
     });
 
     // Test route that optionally uses auth
@@ -47,7 +47,7 @@ describe('Callback Auth PreHandler (#476)', () => {
     invocationId: 'inv-001',
     callbackToken: 'tok-001',
     threadId: 'thread-abc',
-    catId: 'opus',
+    agentId: 'opus',
     userId: 'user-1',
   };
 
@@ -64,7 +64,7 @@ describe('Callback Auth PreHandler (#476)', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.threadId, 'thread-abc');
-    assert.equal(body.catId, 'opus');
+    assert.equal(body.agentId, 'opus');
     await app.close();
   });
 
@@ -184,7 +184,7 @@ describe('Callback Auth PreHandler (#476)', () => {
     app.post('/test/require-auth', async (request, reply) => {
       const record = requireCallbackAuth(request, reply);
       if (!record) return;
-      return { threadId: record.threadId, catId: record.catId };
+      return { threadId: record.threadId, agentId: record.agentId };
     });
     await app.ready();
 
@@ -197,7 +197,7 @@ describe('Callback Auth PreHandler (#476)', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.threadId, 'thread-abc');
-    assert.equal(body.catId, 'opus');
+    assert.equal(body.agentId, 'opus');
     await app.close();
   });
 
@@ -221,14 +221,14 @@ describe('Callback Auth PreHandler (#476)', () => {
       invocationId: 'inv-header',
       callbackToken: 'tok-header',
       threadId: 'thread-from-header',
-      catId: 'opus',
+      agentId: 'opus',
       userId: 'user-1',
     };
     const bodyRecord = {
       invocationId: 'inv-body',
       callbackToken: 'tok-body',
       threadId: 'thread-from-body',
-      catId: 'codex',
+      agentId: 'codex',
       userId: 'user-2',
     };
     const registry = createMockRegistry(
@@ -246,7 +246,7 @@ describe('Callback Auth PreHandler (#476)', () => {
     app.post('/test/require-auth', async (request, reply) => {
       const record = requireCallbackAuth(request, reply);
       if (!record) return;
-      return { threadId: record.threadId, catId: record.catId };
+      return { threadId: record.threadId, agentId: record.agentId };
     });
     await app.ready();
 
@@ -260,7 +260,7 @@ describe('Callback Auth PreHandler (#476)', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json();
     assert.equal(body.threadId, 'thread-from-header', 'headers must take precedence over body');
-    assert.equal(body.catId, 'opus');
+    assert.equal(body.agentId, 'opus');
     await app.close();
   });
 

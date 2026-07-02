@@ -20,16 +20,16 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
     applyMigrations(db);
   });
 
-  function seedRecallEvents(invocationId, catId) {
+  function seedRecallEvents(invocationId, agentId) {
     const now = Date.now();
     db.prepare(`
-      INSERT INTO recall_events (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+      INSERT INTO recall_events (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
         candidates_json, consumed_json, reformulated, fell_back_to_grep, abandoned,
         next_graph_resolve_after_read, token_cost, timestamp)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       're-001',
-      catId,
+      agentId,
       invocationId,
       'search_evidence',
       'F200 rerank',
@@ -45,13 +45,13 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
       now,
     );
     db.prepare(`
-      INSERT INTO recall_events (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+      INSERT INTO recall_events (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
         candidates_json, consumed_json, reformulated, fell_back_to_grep, abandoned,
         next_graph_resolve_after_read, token_cost, timestamp)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       're-002',
-      catId,
+      agentId,
       invocationId,
       'graph_resolve',
       'consumption prior',
@@ -68,14 +68,14 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
     );
   }
 
-  function makeEvents(invocationId, catId) {
+  function makeEvents(invocationId, agentId) {
     const base = Date.now();
     return [
       {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-001',
-        catId,
+        agentId,
         toolName: 'search_evidence',
         timestamp: base,
         turnIndex: 0,
@@ -86,7 +86,7 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-001',
-        catId,
+        agentId,
         toolName: 'Read',
         timestamp: base + 2000,
         turnIndex: 1,
@@ -97,7 +97,7 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-001',
-        catId,
+        agentId,
         toolName: 'graph_resolve',
         timestamp: base + 5000,
         turnIndex: 2,
@@ -108,7 +108,7 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-001',
-        catId,
+        agentId,
         toolName: 'Read',
         timestamp: base + 7000,
         turnIndex: 3,
@@ -119,7 +119,7 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-001',
-        catId,
+        agentId,
         toolName: 'Edit',
         timestamp: base + 10000,
         turnIndex: 4,
@@ -130,7 +130,7 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
         invocationId,
         sessionId: 's1',
         threadId: 'thread-001',
-        catId,
+        agentId,
         toolName: 'Write',
         timestamp: base + 12000,
         turnIndex: 5,
@@ -142,17 +142,17 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
 
   it('aggregates RecallEvents into a trajectory', () => {
     const invId = 'inv-001';
-    const catId = 'opus-46';
-    seedRecallEvents(invId, catId);
-    const events = makeEvents(invId, catId);
+    const agentId = 'opus-46';
+    seedRecallEvents(invId, agentId);
+    const events = makeEvents(invId, agentId);
 
     const agg = new TrajectoryAggregator(db);
-    const traj = agg.aggregate(invId, 'thread-001', catId, events);
+    const traj = agg.aggregate(invId, 'thread-001', agentId, events);
 
     assert.ok(traj, 'trajectory should not be null');
     assert.equal(traj.invocationId, invId);
     assert.equal(traj.threadId, 'thread-001');
-    assert.equal(traj.catId, catId);
+    assert.equal(traj.agentId, agentId);
     assert.deepEqual(traj.searchEventIds, ['re-001', 're-002']);
   });
 
@@ -212,7 +212,7 @@ describe('F200 Phase D — TrajectoryAggregator', () => {
 
     const row = db.prepare('SELECT * FROM task_trajectories WHERE invocation_id = ?').get('inv-001');
     assert.ok(row, 'trajectory row should exist');
-    assert.equal(row.cat_id, 'opus-46');
+    assert.equal(row.agent_id, 'opus-46');
     assert.equal(row.thread_id, 'thread-001');
     assert.deepEqual(JSON.parse(row.search_event_ids_json), ['re-001', 're-002']);
     assert.deepEqual(JSON.parse(row.files_read_json), ['src/memory/foo.ts', 'src/memory/bar.ts']);

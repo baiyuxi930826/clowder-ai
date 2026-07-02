@@ -51,7 +51,7 @@ describe('ChatMessage layout-change event timing', () => {
     const message = {
       id: 'm1',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       timestamp: Date.now(),
       visibility: 'public',
       revealedAt: null,
@@ -74,13 +74,13 @@ describe('ChatMessage layout-change event timing', () => {
     const handler = () => {
       expandedPresentAtEvent = Boolean(container.querySelector('div.cli-output-md'));
     };
-    window.addEventListener('catcafe:chat-layout-changed', handler);
+    window.addEventListener('agentstudio:chat-layout-changed', handler);
 
     act(() => {
       root.render(
         React.createElement(ChatMessage, {
           message: message as unknown as ChatMessageType,
-          getCatById: () => undefined,
+          getAgentById: () => undefined,
         }),
       );
     });
@@ -97,7 +97,7 @@ describe('ChatMessage layout-change event timing', () => {
     expect(container.querySelector('div.cli-output-md')).toBeTruthy();
     expect(expandedPresentAtEvent).toBe(true);
 
-    window.removeEventListener('catcafe:chat-layout-changed', handler);
+    window.removeEventListener('agentstudio:chat-layout-changed', handler);
   });
 
   it('dispatches chat-layout-changed after CLI output block collapse state commits (cloud P2)', async () => {
@@ -106,7 +106,7 @@ describe('ChatMessage layout-change event timing', () => {
     const message = {
       id: 'm2',
       type: 'assistant',
-      catId: 'codex',
+      agentId: 'codex',
       timestamp: Date.now(),
       visibility: 'public',
       revealedAt: null,
@@ -130,13 +130,13 @@ describe('ChatMessage layout-change event timing', () => {
       // CliOutputBlock uses data-testid="cli-output-body" when expanded
       expandedPresentAtEvent = Boolean(container.querySelector('[data-testid="cli-output-body"]'));
     };
-    window.addEventListener('catcafe:chat-layout-changed', handler);
+    window.addEventListener('agentstudio:chat-layout-changed', handler);
 
     act(() => {
       root.render(
         React.createElement(ChatMessage, {
           message: message as unknown as ChatMessageType,
-          getCatById: () => undefined,
+          getAgentById: () => undefined,
         }),
       );
     });
@@ -154,6 +154,6 @@ describe('ChatMessage layout-change event timing', () => {
     expect(container.querySelector('[data-testid="cli-output-body"]')).toBeTruthy();
     expect(expandedPresentAtEvent).toBe(true);
 
-    window.removeEventListener('catcafe:chat-layout-changed', handler);
+    window.removeEventListener('agentstudio:chat-layout-changed', handler);
   });
 });

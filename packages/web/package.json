@@ -1,5 +1,5 @@
 {
-  "name": "@cat-cafe/web",
+  "name": "@agent-studio/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -15,7 +15,7 @@
     "test:lint-rules": "node eslint-plugins/no-hardcoded-colors.test.js"
   },
   "dependencies": {
-    "@cat-cafe/shared": "workspace:*",
+    "@agent-studio/shared": "workspace:*",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.11",
     "@codemirror/lang-javascript": "^6.2.5",
@@ -56,7 +56,7 @@
     "autoprefixer": "^10.4.0",
     "eslint": "^8.57.0",
     "eslint-config-next": "14.2.35",
-    "eslint-plugin-cafe": "file:eslint-plugins",
+    "eslint-plugin-studio": "file:eslint-plugins",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^28.0.0",
     "postcss": "^8.4.0",

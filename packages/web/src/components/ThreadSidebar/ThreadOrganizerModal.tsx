@@ -93,9 +93,9 @@ export function ThreadOrganizerModal({
         aria-label="关闭面板"
         onClick={onClose}
       />
-      <div className="relative bg-cafe-surface rounded-xl shadow-2xl border border-cafe w-[480px] max-h-[70vh] flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-cafe-subtle">
-          <h3 className="text-sm font-medium text-cafe-black">整理未分类 Thread</h3>
+      <div className="relative bg-studio-surface rounded-xl shadow-2xl border border-studio w-[480px] max-h-[70vh] flex flex-col">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-studio-subtle">
+          <h3 className="text-sm font-medium text-studio-black">整理未分类 Thread</h3>
           <div className="flex items-center gap-2">
             {onSuggestAll && (
               <button
@@ -123,7 +123,7 @@ export function ThreadOrganizerModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-cafe-muted hover:text-cafe-secondary"
+              className="text-studio-muted hover:text-studio-secondary"
               aria-label="关闭"
             >
               <svg aria-hidden="true" className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
@@ -141,7 +141,7 @@ export function ThreadOrganizerModal({
 
         <div className="flex-1 overflow-y-auto px-4 py-2 space-y-2">
           {threads.length === 0 ? (
-            <p className="text-xs text-cafe-muted py-4 text-center">没有未分类的 thread</p>
+            <p className="text-xs text-studio-muted py-4 text-center">没有未分类的 thread</p>
           ) : (
             threads.map((thread) => {
               const selected = selections.get(thread.id) || [];
@@ -149,9 +149,9 @@ export function ThreadOrganizerModal({
               return (
                 <div
                   key={thread.id}
-                  className={`border rounded-lg p-2.5 ${isFailed ? 'border-conn-red-ring bg-conn-red-bg/50' : 'border-cafe-subtle'}`}
+                  className={`border rounded-lg p-2.5 ${isFailed ? 'border-conn-red-ring bg-conn-red-bg/50' : 'border-studio-subtle'}`}
                 >
-                  <p className="text-xs text-cafe-black truncate mb-1.5">{thread.title || thread.id}</p>
+                  <p className="text-xs text-studio-black truncate mb-1.5">{thread.title || thread.id}</p>
                   <div className="flex flex-wrap gap-1">
                     {labels.map((label) => {
                       const isSelected = selected.includes(label.id);
@@ -162,8 +162,8 @@ export function ThreadOrganizerModal({
                           onClick={() => toggleLabel(thread.id, label.id)}
                           className={`text-micro px-1.5 py-0.5 rounded-full border transition-colors flex items-center gap-1 ${
                             isSelected
-                              ? 'border-cafe-muted bg-cafe-surface-elevated text-cafe-black'
-                              : 'border-transparent text-cafe-muted hover:text-cafe-secondary'
+                              ? 'border-studio-muted bg-studio-surface-elevated text-studio-black'
+                              : 'border-transparent text-studio-muted hover:text-studio-secondary'
                           }`}
                         >
                           <span
@@ -181,15 +181,15 @@ export function ThreadOrganizerModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between px-4 py-3 border-t border-cafe-subtle">
-          <span className="text-xs text-cafe-muted">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-studio-subtle">
+          <span className="text-xs text-studio-muted">
             {assignedCount > 0 ? `已选 ${assignedCount} 个 thread` : '点击标签为 thread 分类'}
           </span>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="text-xs px-3 py-1.5 rounded-md text-cafe-muted hover:text-cafe-secondary"
+              className="text-xs px-3 py-1.5 rounded-md text-studio-muted hover:text-studio-secondary"
             >
               取消
             </button>
@@ -197,7 +197,7 @@ export function ThreadOrganizerModal({
               type="button"
               onClick={handleApply}
               disabled={assignedCount === 0 || applying}
-              className="text-xs px-3 py-1.5 rounded-md bg-cafe-accent text-[var(--cafe-surface)] disabled:opacity-40 transition-opacity"
+              className="text-xs px-3 py-1.5 rounded-md bg-studio-accent text-[var(--studio-surface)] disabled:opacity-40 transition-opacity"
             >
               {applying ? '应用中...' : `批量应用 (${assignedCount})`}
             </button>

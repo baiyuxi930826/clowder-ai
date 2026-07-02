@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 /**
  * Build a Fastify app with the debug route + a test session shim.
@@ -78,8 +78,8 @@ describe('GET /api/debug/callback-auth — session-only (F174-D1)', () => {
   });
 
   test('reflects recorded failures live', async () => {
-    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-    recordCallbackAuthFailure({ reason: 'stale_invocation', tool: 'post-message', catId: 'codex' });
+    recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+    recordCallbackAuthFailure({ reason: 'stale_invocation', tool: 'post-message', agentId: 'codex' });
     const res = await app.inject({
       method: 'GET',
       url: '/api/debug/callback-auth',
@@ -111,24 +111,24 @@ describe('GET /api/debug/callback-auth — auth rejections (F174-D1)', () => {
 
   // Cloud Codex P1 (PR #1377, 20:30Z): same-origin GET can omit Origin header,
   // so "no Origin = non-browser" assumption fails. Any compromised/injected
-  // browser JS could then send X-Cat-Cafe-User and pass the gate. Header path
+  // browser JS could then send X-Agent-Studio-User and pass the gate. Header path
   // must be removed entirely; session cookie is the only trust anchor.
-  test('rejects X-Cat-Cafe-User header even with no Origin (P1 #1377, 20:30Z)', async () => {
+  test('rejects X-Agent-Studio-User header even with no Origin (P1 #1377, 20:30Z)', async () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/debug/callback-auth',
-      headers: { 'x-cat-cafe-user': 'default-user' }, // no session, spoofable
+      headers: { 'x-agent-studio-user': 'default-user' }, // no session, spoofable
     });
     assert.equal(res.statusCode, 401, 'header-only identity must be rejected — session cookie required');
   });
 
-  test('rejects X-Cat-Cafe-User header even with Origin set', async () => {
+  test('rejects X-Agent-Studio-User header even with Origin set', async () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/debug/callback-auth',
       headers: {
         origin: 'http://localhost:3000',
-        'x-cat-cafe-user': 'default-user',
+        'x-agent-studio-user': 'default-user',
       },
     });
     assert.equal(res.statusCode, 401);
@@ -226,9 +226,9 @@ describe('POST /api/debug/callback-auth/mark-viewed — F174 D2b-2 rev3', () => 
     __setNowForTest(T_RECORD);
     try {
       // Record 3 failures at T_RECORD — all unviewed
-      recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', catId: 'opus' });
-      recordCallbackAuthFailure({ reason: 'stale_invocation', tool: 'post-message', catId: 'codex' });
-      recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'register-pr', catId: 'gpt52' });
+      recordCallbackAuthFailure({ reason: 'expired', tool: 'refresh-token', agentId: 'opus' });
+      recordCallbackAuthFailure({ reason: 'stale_invocation', tool: 'post-message', agentId: 'codex' });
+      recordCallbackAuthFailure({ reason: 'invalid_token', tool: 'register-pr', agentId: 'gpt52' });
 
       const beforeView = await app.inject({
         method: 'GET',
@@ -470,7 +470,7 @@ describe('POST /api/debug/callback-auth/mark-viewed — F174 D2b-2 rev3', () => 
     __setNowForTest(FIXED_T);
     try {
       // Record a failure at exactly FIXED_T
-      recordCallbackAuthFailure({ reason: 'expired', tool: 'collision-tool', catId: 'opus' });
+      recordCallbackAuthFailure({ reason: 'expired', tool: 'collision-tool', agentId: 'opus' });
 
       // Mark viewed at exactly FIXED_T (same ms)
       const res = await app.inject({

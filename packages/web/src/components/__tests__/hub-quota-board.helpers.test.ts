@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyQuotaUtilization,
-  collectLatestQuotaByCat,
+  collectLatestQuotaByAgent,
   type QuotaUtilizationLevel,
 } from '@/components/hub-quota-board.helpers';
-import type { CatInvocationInfo, ThreadState } from '@/stores/chat-types';
+import type { AgentInvocationInfo, ThreadState } from '@/stores/chat-types';
 
-function inv(info: Partial<CatInvocationInfo>): CatInvocationInfo {
+function inv(info: Partial<AgentInvocationInfo>): AgentInvocationInfo {
   return info;
 }
 
@@ -19,10 +19,10 @@ function threadState(partial: Partial<ThreadState>): ThreadState {
     hasActiveInvocation: false,
     activeInvocations: {},
     intentMode: null,
-    targetCats: [],
-    catStatuses: {},
-    catStatusDetails: {},
-    catInvocations: {},
+    targetAgents: [],
+    agentStatuses: {},
+    agentStatusDetails: {},
+    agentInvocations: {},
     currentGame: null,
     unreadCount: 0,
     hasUserMention: false,
@@ -40,9 +40,9 @@ function threadState(partial: Partial<ThreadState>): ThreadState {
 
 describe('hub-quota-board.helpers', () => {
   it('collects latest snapshot by timestamp across active and background threads', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {
+      activeAgentInvocations: {
         codex: inv({
           usage: { inputTokens: 100, outputTokens: 40 },
           contextHealth: {
@@ -57,7 +57,7 @@ describe('hub-quota-board.helpers', () => {
       threadStates: {
         'thread-old': threadState({
           lastActivity: 900,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 50, outputTokens: 20 },
               contextHealth: {
@@ -72,7 +72,7 @@ describe('hub-quota-board.helpers', () => {
         }),
         'thread-new': threadState({
           lastActivity: 1_500,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 220, outputTokens: 80 },
               contextHealth: {
@@ -95,13 +95,13 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('falls back to thread lastActivity when invocation has usage but no timestamps', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {},
+      activeAgentInvocations: {},
       threadStates: {
         'thread-a': threadState({
           lastActivity: 2_000,
-          catInvocations: {
+          agentInvocations: {
             opus: inv({ usage: { inputTokens: 10 } }),
           },
         }),
@@ -114,9 +114,9 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('does not let current-thread cache override active invocation snapshot', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-current',
-      activeCatInvocations: {
+      activeAgentInvocations: {
         codex: inv({
           usage: { inputTokens: 999, outputTokens: 100 },
           startedAt: 1_500,
@@ -125,7 +125,7 @@ describe('hub-quota-board.helpers', () => {
       threadStates: {
         'thread-current': threadState({
           lastActivity: 7_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 111, outputTokens: 10 },
               startedAt: 500,
@@ -143,13 +143,13 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('does not elevate updatedAt by thread lastActivity when measuredAt exists', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {},
+      activeAgentInvocations: {},
       threadStates: {
         'thread-older-telemetry-but-active': threadState({
           lastActivity: 4_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 111, outputTokens: 22 },
               contextHealth: {
@@ -164,7 +164,7 @@ describe('hub-quota-board.helpers', () => {
         }),
         'thread-newer-telemetry': threadState({
           lastActivity: 2_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 222, outputTokens: 44 },
               contextHealth: {
@@ -188,13 +188,13 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('does not use taskProgress timestamps for quota recency ranking', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {},
+      activeAgentInvocations: {},
       threadStates: {
         'thread-a-stale-telemetry': threadState({
           lastActivity: 4_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 111, outputTokens: 22 },
               contextHealth: {
@@ -213,7 +213,7 @@ describe('hub-quota-board.helpers', () => {
         }),
         'thread-b-fresh-telemetry': threadState({
           lastActivity: 2_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 222, outputTokens: 44 },
               contextHealth: {
@@ -237,13 +237,13 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('does not use startedAt to outrank fresher telemetry snapshots', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {},
+      activeAgentInvocations: {},
       threadStates: {
         'thread-a-session-restarted': threadState({
           lastActivity: 1_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 111, outputTokens: 22 },
               startedAt: 5_000,
@@ -252,7 +252,7 @@ describe('hub-quota-board.helpers', () => {
         }),
         'thread-b-fresh-telemetry': threadState({
           lastActivity: 2_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 222, outputTokens: 44 },
               contextHealth: {
@@ -276,9 +276,9 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('uses current-thread lastActivity fallback for active snapshots without measuredAt', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {
+      activeAgentInvocations: {
         codex: inv({
           usage: { inputTokens: 999, outputTokens: 90 },
         }),
@@ -286,7 +286,7 @@ describe('hub-quota-board.helpers', () => {
       threadStates: {
         'thread-active': threadState({
           lastActivity: 8_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 100, outputTokens: 10 },
             }),
@@ -294,7 +294,7 @@ describe('hub-quota-board.helpers', () => {
         }),
         'thread-background-stale': threadState({
           lastActivity: 6_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 111, outputTokens: 11 },
             }),
@@ -311,9 +311,9 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('prefers active snapshot when both active and background entries lack telemetry timestamps', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {
+      activeAgentInvocations: {
         codex: inv({
           usage: { inputTokens: 999, outputTokens: 90 },
         }),
@@ -321,7 +321,7 @@ describe('hub-quota-board.helpers', () => {
       threadStates: {
         'thread-background': threadState({
           lastActivity: 6_000,
-          catInvocations: {
+          agentInvocations: {
             codex: inv({
               usage: { inputTokens: 111, outputTokens: 11 },
             }),
@@ -337,9 +337,9 @@ describe('hub-quota-board.helpers', () => {
   });
 
   it('ignores invocation entries without quota-related telemetry', () => {
-    const result = collectLatestQuotaByCat({
+    const result = collectLatestQuotaByAgent({
       currentThreadId: 'thread-active',
-      activeCatInvocations: {
+      activeAgentInvocations: {
         gemini: inv({ startedAt: 100 }),
       },
       threadStates: {},

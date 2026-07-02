@@ -208,10 +208,10 @@ describe('ConciergeInvestigationWorker', () => {
 
     const evidenceStore = makeEvidenceStore([
       {
-        anchor: 'docs/features/F229-cat-ball-concierge.md',
+        anchor: 'docs/features/F229-agent-ball-concierge.md',
         title: 'F229 feature doc',
         kind: 'doc',
-        summary: 'Cat Ball Concierge spec',
+        summary: 'Agent Ball Concierge spec',
       },
     ]);
 
@@ -220,7 +220,7 @@ describe('ConciergeInvestigationWorker', () => {
     const result = await jobStore.get('job-1');
     const a = result.report.anchors[0];
     assert.strictEqual(a.kind, 'doc', 'Should be kind=doc');
-    assert.strictEqual(a.path, 'docs/features/F229-cat-ball-concierge.md');
+    assert.strictEqual(a.path, 'docs/features/F229-agent-ball-concierge.md');
     assert.strictEqual(a.threadId, undefined, 'Doc anchors must NOT have threadId');
   });
 

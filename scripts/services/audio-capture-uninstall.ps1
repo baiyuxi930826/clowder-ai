@@ -7,13 +7,13 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
 
-if (-not $env:CAT_CAFE_HOME) {
+if (-not $env:AGENT_STUDIO_HOME) {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    $env:CAT_CAFE_HOME = Join-Path $repoRoot '.cat-cafe'
+    $env:AGENT_STUDIO_HOME = Join-Path $repoRoot '.agent-studio'
 }
 
-$VenvDir = Join-Path $env:CAT_CAFE_HOME "audio-capture-venv"
-$VenvDirLegacy = Join-Path $HOME ".cat-cafe\audio-capture-venv"
+$VenvDir = Join-Path $env:AGENT_STUDIO_HOME "audio-capture-venv"
+$VenvDirLegacy = Join-Path $HOME ".agent-studio\audio-capture-venv"
 
 function Remove-VenvDir {
     param([string]$Path)

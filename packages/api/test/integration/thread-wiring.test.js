@@ -3,7 +3,7 @@
  * 验证对话管理 + 图片 + WebSocket 分房间的完整闭环
  *
  * 1. 创建对话 → 发消息 → 按对话查询 → 消息隔离
- * 2. @三猫 → 后续无@ → 参与者追踪
+ * 2. @开发团队 → 后续无@ → 参与者追踪
  * 3. 图片上传 → contentBlocks 存储 → CLI 收到图片 flag
  * 4. WebSocket broadcastAgentMessage 支持 threadId
  * 5. MCP 回传 → 广播到正确的对话房间
@@ -19,10 +19,10 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
 import { migrateRouterOpts } from '../helpers/agent-registry-helpers.js';
 
-const { AgentRouter } = await import('../../dist/domains/cats/services/agents/routing/AgentRouter.js');
-const { InvocationRegistry } = await import('../../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
-const { MessageStore } = await import('../../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { ThreadStore } = await import('../../dist/domains/cats/services/stores/ports/ThreadStore.js');
+const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
+const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { ThreadStore } = await import('../../dist/domains/agents/services/stores/ports/ThreadStore.js');
 const { threadsRoutes } = await import('../../dist/routes/threads.js');
 const { messagesRoutes } = await import('../../dist/routes/messages.js');
 const { findMonorepoRoot } = await import('../../dist/utils/monorepo-root.js');
@@ -91,7 +91,7 @@ function createMockSpawnFn(events) {
 }
 
 function installFakeCliPath() {
-  const dir = mkdtempSync(join(tmpdir(), 'cat-cafe-thread-cli-'));
+  const dir = mkdtempSync(join(tmpdir(), 'agent-studio-thread-cli-'));
   const writeExecutable = (name, content) => {
     const file = join(dir, name);
     writeFileSync(file, content);
@@ -170,7 +170,7 @@ describe('Thread isolation: messages stay in their thread', () => {
     // Add messages to each thread
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'msg in A',
       mentions: [],
       timestamp: 1000,
@@ -178,7 +178,7 @@ describe('Thread isolation: messages stay in their thread', () => {
     });
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'msg in B',
       mentions: [],
       timestamp: 2000,
@@ -189,7 +189,7 @@ describe('Thread isolation: messages stay in their thread', () => {
     const qA = await app.inject({
       method: 'GET',
       url: `/api/messages?threadId=${threadA.id}`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const bodyA = JSON.parse(qA.body);
     assert.equal(bodyA.messages.length, 1);
@@ -199,7 +199,7 @@ describe('Thread isolation: messages stay in their thread', () => {
     const qB = await app.inject({
       method: 'GET',
       url: `/api/messages?threadId=${threadB.id}`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const bodyB = JSON.parse(qB.body);
     assert.equal(bodyB.messages.length, 1);
@@ -207,10 +207,10 @@ describe('Thread isolation: messages stay in their thread', () => {
   });
 });
 
-describe('Participant tracking: @mentions add cats to thread', () => {
+describe('Participant tracking: @mentions add agents to thread', () => {
   it('@opus → no @ → opus still responds (via participants)', async () => {
     const { ClaudeAgentService } = await import(
-      '../../dist/domains/cats/services/agents/providers/ClaudeAgentService.js'
+      '../../dist/domains/agents/services/agents/providers/ClaudeAgentService.js'
     );
 
     const spawnFn = createMockSpawnFn([
@@ -249,7 +249,7 @@ describe('Participant tracking: @mentions add cats to thread', () => {
     // Should still route to opus (via participants)
     const textMsgs = msgs2.filter((m) => m.type === 'text');
     assert.ok(textMsgs.length > 0, 'should get response from opus via participants');
-    assert.equal(textMsgs[0].catId, 'opus');
+    assert.equal(textMsgs[0].agentId, 'opus');
   });
 });
 
@@ -263,7 +263,7 @@ describe('contentBlocks round-trip: store and retrieve', () => {
 
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'look at this',
       contentBlocks: blocks,
       mentions: [],
@@ -292,7 +292,7 @@ describe('Project-scoped threads: create and list by project', () => {
 
   beforeEach(async () => {
     // Create temp dirs for project path validation
-    mkdirSync('/tmp/test-cat-cafe', { recursive: true });
+    mkdirSync('/tmp/test-agent-studio', { recursive: true });
     mkdirSync('/tmp/test-relay', { recursive: true });
     threadStore = new ThreadStore();
     app = Fastify();
@@ -302,7 +302,7 @@ describe('Project-scoped threads: create and list by project', () => {
 
   afterEach(async () => {
     if (app) await app.close();
-    rmSync('/tmp/test-cat-cafe', { recursive: true, force: true });
+    rmSync('/tmp/test-agent-studio', { recursive: true, force: true });
     rmSync('/tmp/test-relay', { recursive: true, force: true });
   });
 
@@ -311,7 +311,7 @@ describe('Project-scoped threads: create and list by project', () => {
     await app.inject({
       method: 'POST',
       url: '/api/threads',
-      payload: { userId: 'alice', title: 'In cat-cafe', projectPath: '/tmp/test-cat-cafe' },
+      payload: { userId: 'alice', title: 'In agent-studio', projectPath: '/tmp/test-agent-studio' },
     });
     await app.inject({
       method: 'POST',
@@ -328,29 +328,29 @@ describe('Project-scoped threads: create and list by project', () => {
     const resAll0 = await app.inject({
       method: 'GET',
       url: '/api/threads',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const allThreads0 = JSON.parse(resAll0.body).threads;
-    const catCafeThread = allThreads0.find((t) => t.title === 'In cat-cafe');
-    assert.ok(catCafeThread, 'Should find the cat-cafe thread');
-    const resolvedPath = catCafeThread.projectPath;
+    const agentStudioThread = allThreads0.find((t) => t.title === 'In agent-studio');
+    assert.ok(agentStudioThread, 'Should find the agent-studio thread');
+    const resolvedPath = agentStudioThread.projectPath;
 
     // Query by resolved project path
-    const resCatCafe = await app.inject({
+    const resAgentStudio = await app.inject({
       method: 'GET',
       url: `/api/threads?projectPath=${encodeURIComponent(resolvedPath)}`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
-    const catCafeThreads = JSON.parse(resCatCafe.body).threads;
-    assert.equal(catCafeThreads.length, 1);
-    assert.equal(catCafeThreads[0].title, 'In cat-cafe');
-    assert.equal(catCafeThreads[0].projectPath, resolvedPath);
+    const agentStudioThreads = JSON.parse(resAgentStudio.body).threads;
+    assert.equal(agentStudioThreads.length, 1);
+    assert.equal(agentStudioThreads[0].title, 'In agent-studio');
+    assert.equal(agentStudioThreads[0].projectPath, resolvedPath);
 
     // Query all (no projectPath filter)
     const resAll = await app.inject({
       method: 'GET',
       url: '/api/threads',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const allThreads = JSON.parse(resAll.body).threads;
     // Should include all 3 created + default (auto-created by list())
@@ -372,8 +372,8 @@ describe('AgentRouter passes workingDirectory from thread.projectPath', () => {
     const mockClaudeService = {
       invoke: async function* (_prompt, options) {
         receivedOptions = options;
-        yield { type: 'text', catId: 'opus', content: 'hi', timestamp: Date.now() };
-        yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+        yield { type: 'text', agentId: 'opus', content: 'hi', timestamp: Date.now() };
+        yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
       },
     };
 
@@ -473,7 +473,7 @@ describe('Default thread isolation: no cross-thread message leak', () => {
       }
     );
     const sm = new SocketManager(mockIo);
-    const msg = { type: 'text', catId: 'opus', content: 'hello', timestamp: Date.now() };
+    const msg = { type: 'text', agentId: 'opus', content: 'hello', timestamp: Date.now() };
 
     // Without threadId → should go to 'thread:default', NOT global
     sm.broadcastAgentMessage(msg);
@@ -494,7 +494,7 @@ describe('Default thread isolation: no cross-thread message leak', () => {
     // Store messages in different threads
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'lobby msg',
       mentions: [],
       timestamp: Date.now(),
@@ -502,7 +502,7 @@ describe('Default thread isolation: no cross-thread message leak', () => {
     });
     messageStore.append({
       userId: 'alice',
-      catId: null,
+      agentId: null,
       content: 'thread-B msg',
       mentions: [],
       timestamp: Date.now() + 1,
@@ -522,7 +522,7 @@ describe('Default thread isolation: no cross-thread message leak', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/messages',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     const data = JSON.parse(res.body);
     assert.equal(data.messages.length, 1, 'Should only return default thread messages');

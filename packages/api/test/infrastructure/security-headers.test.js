@@ -109,7 +109,7 @@ describe('F156 D-6: Host derived from configured origins', () => {
     app = Fastify();
     // Simulate FRONTEND_URL configured to a custom domain
     await app.register(securityHeadersPlugin, {
-      allowedOrigins: ['http://localhost:3003', 'https://cafe.clowder-ai.com'],
+      allowedOrigins: ['http://localhost:3003', 'https://studio.clowder-ai.com'],
     });
     app.get('/api/test', async () => ({ ok: true }));
     await app.ready();
@@ -120,12 +120,12 @@ describe('F156 D-6: Host derived from configured origins', () => {
   });
 
   it('allows Host matching a configured origin hostname', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/test', headers: { host: 'cafe.clowder-ai.com' } });
+    const res = await app.inject({ method: 'GET', url: '/api/test', headers: { host: 'studio.clowder-ai.com' } });
     assert.equal(res.statusCode, 200);
   });
 
   it('allows Host matching configured origin hostname with port', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/test', headers: { host: 'cafe.clowder-ai.com:443' } });
+    const res = await app.inject({ method: 'GET', url: '/api/test', headers: { host: 'studio.clowder-ai.com:443' } });
     assert.equal(res.statusCode, 200);
   });
 
@@ -198,9 +198,9 @@ describe('F156 D-6: Split-host API deployment', () => {
 
   before(async () => {
     app = Fastify();
-    // Simulate: frontend at cafe.clowder-ai.com, API at api.clowder-ai.com
+    // Simulate: frontend at studio.clowder-ai.com, API at api.clowder-ai.com
     await app.register(securityHeadersPlugin, {
-      allowedOrigins: ['http://localhost:3003', 'https://cafe.clowder-ai.com'],
+      allowedOrigins: ['http://localhost:3003', 'https://studio.clowder-ai.com'],
       apiBaseUrl: 'https://api.clowder-ai.com',
     });
     app.get('/api/test', async () => ({ ok: true }));
@@ -222,7 +222,7 @@ describe('F156 D-6: Split-host API deployment', () => {
   });
 
   it('still allows frontend origin host', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/test', headers: { host: 'cafe.clowder-ai.com' } });
+    const res = await app.inject({ method: 'GET', url: '/api/test', headers: { host: 'studio.clowder-ai.com' } });
     assert.equal(res.statusCode, 200);
   });
 

@@ -1,5 +1,5 @@
 /**
- * F231 Phase C Task4: cat_cafe_propose_profile_update MCP tool tests.
+ * F231 Phase C Task4: agent_studio_propose_profile_update MCP tool tests.
  *
  * Mirrors callback-tools.test.js setup (globalThis.fetch mock + closed-loopback
  * env defense-in-depth). The handler is a thin transport adapter over
@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-describe('cat_cafe_propose_profile_update MCP tool', () => {
+describe('agent_studio_propose_profile_update MCP tool', () => {
   let originalEnv;
   let originalFetch;
   let outboxDir;
@@ -24,13 +24,13 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
     originalEnv = { ...process.env };
     // shared-rules §19 (LL-054): closed loopback — if a test forgets to override
     // fetch, ECONNREFUSED keeps requests off the runtime callback endpoint.
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:1';
-    process.env.CAT_CAFE_INVOCATION_ID = 'test-invocation';
-    process.env.CAT_CAFE_CALLBACK_TOKEN = 'test-token';
-    process.env.CAT_CAFE_CALLBACK_RETRY_DELAYS_MS = '0,0,0';
-    outboxDir = join(tmpdir(), `cat-cafe-mcp-ppu-test-${Date.now()}-${Math.random()}`);
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:1';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'test-invocation';
+    process.env.AGENT_STUDIO_CALLBACK_TOKEN = 'test-token';
+    process.env.AGENT_STUDIO_CALLBACK_RETRY_DELAYS_MS = '0,0,0';
+    outboxDir = join(tmpdir(), `agent-studio-mcp-ppu-test-${Date.now()}-${Math.random()}`);
     mkdirSync(outboxDir, { recursive: true });
-    process.env.CAT_CAFE_CALLBACK_OUTBOX_DIR = outboxDir;
+    process.env.AGENT_STUDIO_CALLBACK_OUTBOX_DIR = outboxDir;
 
     originalFetch = globalThis.fetch;
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ status: 'ok' }) });
@@ -83,7 +83,7 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
     await handleProposeProfileUpdate({
       afterContent: 'x',
       rationale: 'y',
-      signalKind: 'cat-declared',
+      signalKind: 'agent-declared',
     });
 
     const body = JSON.parse(capturedOptions.body);
@@ -102,7 +102,7 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
       return { ok: true, json: async () => ({ proposalId: 'p1', status: 'pending' }) };
     };
 
-    await handleProposeProfileUpdate({ afterContent: 'x', rationale: 'y', signalKind: 'cat-declared' });
+    await handleProposeProfileUpdate({ afterContent: 'x', rationale: 'y', signalKind: 'agent-declared' });
 
     const body = JSON.parse(capturedOptions.body);
     assert.equal(typeof body.clientRequestId, 'string');
@@ -121,7 +121,7 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
     await handleProposeProfileUpdate({
       afterContent: 'x',
       rationale: 'y',
-      signalKind: 'cat-declared',
+      signalKind: 'agent-declared',
       clientRequestId: 'req-abc-123',
     });
 
@@ -141,7 +141,7 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
     await handleProposeProfileUpdate({
       afterContent: 'x',
       rationale: 'y',
-      signalKind: 'cat-declared',
+      signalKind: 'agent-declared',
       sourceMessageId: 'msg-42',
     });
 
@@ -158,7 +158,7 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
       return { ok: true, json: async () => ({ proposalId: 'p1', status: 'pending' }) };
     };
 
-    await handleProposeProfileUpdate({ afterContent: 'x', rationale: 'y', signalKind: 'cat-declared' });
+    await handleProposeProfileUpdate({ afterContent: 'x', rationale: 'y', signalKind: 'agent-declared' });
 
     const body = JSON.parse(capturedOptions.body);
     assert.ok(!('sourceMessageId' in body), 'sourceMessageId must be absent, not null/undefined');
@@ -172,7 +172,7 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
     const result = await handleProposeProfileUpdate({
       afterContent: 'x',
       rationale: 'y',
-      signalKind: 'cat-declared',
+      signalKind: 'agent-declared',
     });
 
     assert.equal(result.isError, true);
@@ -190,7 +190,7 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
     const result = await handleProposeProfileUpdate({
       afterContent: 'x',
       rationale: 'y',
-      signalKind: 'cat-declared',
+      signalKind: 'agent-declared',
     });
 
     assert.equal(result.isError, undefined);
@@ -201,11 +201,11 @@ describe('cat_cafe_propose_profile_update MCP tool', () => {
 
   test('tool is registered in callbackTools with schema + handler', async () => {
     const { callbackTools } = await import('../dist/tools/callback-tools.js');
-    const tool = callbackTools.find((t) => t.name === 'cat_cafe_propose_profile_update');
-    assert.ok(tool, 'cat_cafe_propose_profile_update must be registered in callbackTools');
+    const tool = callbackTools.find((t) => t.name === 'agent_studio_propose_profile_update');
+    assert.ok(tool, 'agent_studio_propose_profile_update must be registered in callbackTools');
     assert.ok(tool.inputSchema, 'tool must expose an inputSchema');
     assert.equal(typeof tool.handler, 'function', 'tool must wire a handler');
-    // INV-6 guard: AC-C1 schema must not expose a capsule target (per-cat primer only).
+    // INV-6 guard: AC-C1 schema must not expose a capsule target (per-agent primer only).
     assert.ok(!('targetLayer' in tool.inputSchema), 'AC-C1 must not expose targetLayer (capsule is C2)');
   });
 });

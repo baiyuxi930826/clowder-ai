@@ -3,25 +3,25 @@
  * 使用 MemoryConciergeConfigStore + in-memory ThreadStore，无需真实 Redis
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { catRegistry } from '@cat-cafe/shared';
+import { agentRegistry } from '@agent-studio/shared';
 
-// gemini35 lives in the runtime catalog overlay (not cat-template.json).
-// Register it for tests so resolveDefaultDutyCatProfileId() can find it.
-if (!catRegistry.has('gemini35')) {
-  catRegistry.register('gemini35', {
+// gemini35 lives in the runtime catalog overlay (not agent-template.json).
+// Register it for tests so resolveDefaultDutyAgentProfileId() can find it.
+if (!agentRegistry.has('gemini35')) {
+  agentRegistry.register('gemini35', {
     id: 'gemini35',
-    name: '暹罗猫 Gemini 3.5 Flash',
-    displayName: '暹罗猫',
+    name: 'Frontend Designer Gemini 3.5 Flash',
+    displayName: 'Frontend Designer',
     avatar: '/avatars/gemini25.png',
     color: { primary: '#2563EB', secondary: '#DBEAFE' },
     mentionPatterns: ['@gemini35'],
     clientId: 'google',
     defaultModel: 'Gemini 3.5 Flash (High)',
     mcpSupport: true,
-    roleDescription: '暹罗猫 Gemini 3.5 Flash',
+    roleDescription: 'Frontend Designer Gemini 3.5 Flash',
     personality: '创意灵感丰富',
   });
 }
@@ -34,7 +34,7 @@ describe('ConciergeThreadService', () => {
   beforeEach(async () => {
     const svcModule = await import('../dist/domains/concierge/ConciergeThreadService.js');
     ConciergeThreadService = svcModule.ConciergeThreadService;
-    const tsModule = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const tsModule = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     ThreadStore = tsModule.ThreadStore;
     const storeModule = await import('../dist/domains/concierge/ConciergeConfigStore.js');
     MemoryConciergeConfigStore = storeModule.MemoryConciergeConfigStore;
@@ -163,36 +163,36 @@ describe('ConciergeThreadService', () => {
     assert.strictEqual(found, threadId);
   });
 
-  it('syncPreferredCats is no-op when thread does not exist', async () => {
+  it('syncPreferredAgents is no-op when thread does not exist', async () => {
     const { service } = makeService();
     // Should not throw
-    await service.syncPreferredCats('user-8', 'gemini35');
+    await service.syncPreferredAgents('user-8', 'gemini35');
   });
 
-  it('syncPreferredCats updates preferredCats on existing thread', async () => {
+  it('syncPreferredAgents updates preferredAgents on existing thread', async () => {
     const { service, threadStore } = makeService();
     const threadId = await service.getOrCreate('user-9');
 
-    // Change duty cat via syncPreferredCats directly
-    await service.syncPreferredCats('user-9', 'opus47');
+    // Change duty agent via syncPreferredAgents directly
+    await service.syncPreferredAgents('user-9', 'opus47');
 
     const thread = await threadStore.get(threadId);
     assert.ok(thread, 'thread should exist');
-    assert.deepStrictEqual(thread.preferredCats, ['opus47'], 'preferredCats should update to new duty cat');
+    assert.deepStrictEqual(thread.preferredAgents, ['opus47'], 'preferredAgents should update to new duty agent');
   });
 
-  it('getOrCreate syncs preferredCats to [dutyCatProfileId] from config', async () => {
+  it('getOrCreate syncs preferredAgents to [dutyAgentProfileId] from config', async () => {
     const { service, threadStore, conciergeConfigStore } = makeService();
 
-    // Pre-configure the duty cat — use gemini25 (its catId).
-    // FIX-3 R2: ConciergeConfigStore.get() now validates dutyCatProfileId against catRegistry,
+    // Pre-configure the duty agent — use gemini25 (its agentId).
+    // FIX-3 R2: ConciergeConfigStore.get() now validates dutyAgentProfileId against agentRegistry,
     // so using an alias would be re-resolved to the default.
     await conciergeConfigStore.put('user-6', {
       enabled: true,
-      skin: 'ragdoll-v1',
-      displayName: '猫猫球',
+      skin: 'studio-mark-v1',
+      displayName: '任务球',
       personaTone: '温暖',
-      dutyCatProfileId: 'gemini25',
+      dutyAgentProfileId: 'gemini25',
       proactivePolicy: 'quiet-badge',
       muted: false,
     });
@@ -201,21 +201,21 @@ describe('ConciergeThreadService', () => {
     const thread = await threadStore.get(threadId);
 
     assert.ok(thread, 'thread should exist');
-    assert.ok(Array.isArray(thread.preferredCats), 'preferredCats should be an array');
-    assert.deepStrictEqual(thread.preferredCats, ['gemini25'], 'preferredCats should contain dutyCatProfileId');
+    assert.ok(Array.isArray(thread.preferredAgents), 'preferredAgents should be an array');
+    assert.deepStrictEqual(thread.preferredAgents, ['gemini25'], 'preferredAgents should contain dutyAgentProfileId');
   });
 
-  it('getOrCreate normalizes stale dutyCatProfileId to valid catId (FIX-3 R2)', async () => {
+  it('getOrCreate normalizes stale dutyAgentProfileId to valid agentId (FIX-3 R2)', async () => {
     const { service, threadStore, conciergeConfigStore } = makeService();
 
-    // Store a config with a stale/invalid dutyCatProfileId (e.g., removed cat).
+    // Store a config with a stale/invalid dutyAgentProfileId (e.g., removed agent).
     // FIX-3: ConciergeConfigStore.get() should re-resolve it to the default (gemini35).
     await conciergeConfigStore.put('user-stale', {
       enabled: true,
-      skin: 'ragdoll-v1',
-      displayName: '猫猫球',
+      skin: 'studio-mark-v1',
+      displayName: '任务球',
       personaTone: '温暖',
-      dutyCatProfileId: 'removed-cat-xyz',
+      dutyAgentProfileId: 'removed-agent-xyz',
       proactivePolicy: 'quiet-badge',
       muted: false,
     });
@@ -224,21 +224,21 @@ describe('ConciergeThreadService', () => {
     const thread = await threadStore.get(threadId);
 
     assert.ok(thread, 'thread should exist');
-    // The stale 'removed-cat-xyz' should be re-resolved to 'gemini35' (default duty cat)
+    // The stale 'removed-agent-xyz' should be re-resolved to 'gemini35' (default duty agent)
     assert.deepStrictEqual(
-      thread.preferredCats,
+      thread.preferredAgents,
       ['gemini35'],
-      'stale dutyCatProfileId should be normalized to valid catId via ConciergeConfigStore.get()',
+      'stale dutyAgentProfileId should be normalized to valid agentId via ConciergeConfigStore.get()',
     );
   });
 
-  it('MemoryConciergeConfigStore default dutyCatProfileId resolves to gemini35', async () => {
-    // Default duty cat: gemini35 (暹罗猫 Gemini 3.5 Flash, co-creator directive 2026-06-12).
-    // gemini35 is registered in runtime catalog (not cat-template.json), so test setup
+  it('MemoryConciergeConfigStore default dutyAgentProfileId resolves to gemini35', async () => {
+    // Default duty agent: gemini35 (Frontend Designer Gemini 3.5 Flash, co-creator directive 2026-06-12).
+    // gemini35 is registered in runtime catalog (not agent-template.json), so test setup
     // manually registers it above.
     const { MemoryConciergeConfigStore } = await import('../dist/domains/concierge/ConciergeConfigStore.js');
     const store = new MemoryConciergeConfigStore();
     const config = await store.get('user-default-check');
-    assert.equal(config.dutyCatProfileId, 'gemini35', 'default duty cat should be gemini35 (暹罗猫 Gemini 3.5 Flash)');
+    assert.equal(config.dutyAgentProfileId, 'gemini35', 'default duty agent should be gemini35 (Frontend Designer Gemini 3.5 Flash)');
   });
 });

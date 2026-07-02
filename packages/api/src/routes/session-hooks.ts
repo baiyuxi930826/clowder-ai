@@ -8,20 +8,20 @@
  * GET  /api/sessions/sop-bookmark  — Read SOP stage bookmark (F073 P4)
  *
  * Both endpoints use `cliSessionId` (Claude Code's session_id) to look up the
- * corresponding Clowder AI SessionRecord via `getByCliSessionId()`.
+ * corresponding Agent Studio SessionRecord via `getByCliSessionId()`.
  */
 
-import type { SessionRecord } from '@cat-cafe/shared';
+import type { SessionRecord } from '@agent-studio/shared';
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
 import { z } from 'zod';
 import { getSessionStrategy } from '../config/session-strategy.js';
 import {
   completeCapsuleForCompact,
   isCollaborationContinuityCapsuleV1,
-} from '../domains/cats/services/agents/invocation/CollaborationContinuityCapsule.js';
-import type { ISessionSealer } from '../domains/cats/services/session/SessionSealer.js';
-import type { TranscriptReader } from '../domains/cats/services/session/TranscriptReader.js';
-import type { ISessionChainStore } from '../domains/cats/services/stores/ports/SessionChainStore.js';
+} from '../domains/agents/services/agents/invocation/CollaborationContinuityCapsule.js';
+import type { ISessionSealer } from '../domains/agents/services/session/SessionSealer.js';
+import type { TranscriptReader } from '../domains/agents/services/session/TranscriptReader.js';
+import type { ISessionChainStore } from '../domains/agents/services/stores/ports/SessionChainStore.js';
 
 const sealSchema = z.object({
   cliSessionId: z.string().min(1).max(500),
@@ -38,7 +38,7 @@ interface SessionHooksRouteOptions extends FastifyPluginOptions {
   sessionChainStore: ISessionChainStore;
   sessionSealer: ISessionSealer;
   transcriptReader: TranscriptReader;
-  /** Shared secret for hook authentication. If set, X-Cat-Cafe-Hook-Token header is required. */
+  /** Shared secret for hook authentication. If set, X-Agent-Studio-Hook-Token header is required. */
   hookToken?: string;
 }
 
@@ -55,7 +55,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
         boundary: 'compact_boundary',
         generated: true,
         threadId: record.threadId,
-        catId: record.catId,
+        agentId: record.agentId,
         sessionId: record.id,
         compressionCount: record.compressionCount ?? 0,
       },
@@ -66,10 +66,10 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
   app.addHook('onRequest', async (request, reply) => {
     if (!hookToken) {
       reply.status(503);
-      reply.send({ error: 'Hook authentication not configured (set CAT_CAFE_HOOK_TOKEN)' });
+      reply.send({ error: 'Hook authentication not configured (set AGENT_STUDIO_HOOK_TOKEN)' });
       return;
     }
-    const provided = request.headers['x-cat-cafe-hook-token'];
+    const provided = request.headers['x-agent-studio-hook-token'];
     if (provided !== hookToken) {
       reply.status(401);
       reply.send({ error: 'Invalid or missing hook token' });
@@ -87,7 +87,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
 
     const { cliSessionId, reason } = parseResult.data;
 
-    // Look up Clowder AI session by CLI session ID
+    // Look up Agent Studio session by CLI session ID
     const record = await sessionChainStore.getByCliSessionId(cliSessionId);
     if (!record) {
       reply.status(404);
@@ -104,7 +104,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
     }
 
     // F33: Strategy-aware seal decision
-    const strategy = getSessionStrategy(record.catId as string);
+    const strategy = getSessionStrategy(record.agentId as string);
 
     if (strategy.strategy === 'compress') {
       // compress strategy: never seal from hook, just record the compression event
@@ -171,7 +171,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
     return reply.send({
       sessionId: record.id,
       threadId: record.threadId,
-      catId: record.catId,
+      agentId: record.agentId,
       status: 'sealing',
     });
   });
@@ -187,7 +187,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
       return { error: 'cliSessionId query parameter required' };
     }
 
-    // Look up the session record to find catId + threadId
+    // Look up the session record to find agentId + threadId
     const record = await sessionChainStore.getByCliSessionId(cliSessionId);
     if (!record) {
       reply.status(404);
@@ -201,15 +201,15 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
         sessionId: record.id,
         status: record.status,
         seq: record.seq,
-        catId: record.catId,
+        agentId: record.agentId,
         threadId: record.threadId,
         digest: null,
         continuity: activeCompactContinuity,
       });
     }
 
-    // Get the full chain for this cat+thread, find the latest sealed session
-    const chain = await sessionChainStore.getChain(record.catId, record.threadId);
+    // Get the full chain for this agent+thread, find the latest sealed session
+    const chain = await sessionChainStore.getChain(record.agentId, record.threadId);
     const sealedSessions = chain
       .filter((s) => s.status === 'sealed' && s.sealedAt != null)
       .sort((a, b) => (b.sealedAt ?? 0) - (a.sealedAt ?? 0));
@@ -222,7 +222,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
     const latest = sealedSessions[0]!;
 
     // Read extractive digest
-    const digest = await transcriptReader.readDigest(latest.id, latest.threadId, latest.catId);
+    const digest = await transcriptReader.readDigest(latest.id, latest.threadId, latest.agentId);
     if (!digest) {
       reply.status(404);
       return { error: 'Digest not found for latest sealed session' };
@@ -234,7 +234,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
     return reply.send({
       sessionId: latest.id,
       seq: latest.seq,
-      catId: latest.catId,
+      agentId: latest.agentId,
       threadId: latest.threadId,
       sealedAt: latest.sealedAt,
       digest,
@@ -247,7 +247,7 @@ export async function sessionHooksRoutes(app: FastifyInstance, opts: SessionHook
                 boundary: sealedCapsule.continuationReason,
                 generated: true,
                 threadId: latest.threadId,
-                catId: latest.catId,
+                agentId: latest.agentId,
                 sessionId: latest.id,
               },
             },

@@ -1,5 +1,5 @@
 ---
-title: "Cat Cafe 架构图谱设计（三猫总汇）"
+title: "Agent Studio 架构图谱设计（三猫总汇）"
 created: 2026-05-05
 doc_kind: architecture-snapshot
 status: draft
@@ -12,11 +12,11 @@ related:
   - feature-discussions/2026-04-20-claude-multi-agent-coordination-patterns/article-complete-technical-edition-v2.md
 ---
 
-# Cat Cafe 架构图谱设计（三猫总汇）
+# Agent Studio 架构图谱设计（三猫总汇）
 
-> **一句话**：用 5 张图说清楚 Cat Cafe——1 张产品叙事 + 4 张 harness/技术切片。
+> **一句话**：用 5 张图说清楚 Agent Studio——1 张产品叙事 + 4 张 harness/技术切片。
 >
-> 本文是 2026-05-05 三猫并行独立思考后的收敛文档。每只猫各自提了方案（46 提 6 张、55 提 6 张、47 提 4 张），本文汇总分歧、找到共识、输出最终图谱。
+> 本文是 2026-05-05 三猫并行独立思考后的收敛文档。每个智能体各自提了方案（46 提 6 张、55 提 6 张、47 提 4 张），本文汇总分歧、找到共识、输出最终图谱。
 
 ---
 
@@ -39,7 +39,7 @@ related:
 
 | # | 图名 | 焦点 |
 |---|------|------|
-| 1 | Cat Cafe 是什么（总图） | 产品叙事 |
+| 1 | Agent Studio 是什么（总图） | 产品叙事 |
 | 2 | Harness 闭环图 | ADR-031 闭环 |
 | 3 | 产品技术栈（Hub/API/Runtime/MCP/Storage） | 开发者视角 |
 | 4 | A2A 球权与统一执行平面 | 协作协议 |
@@ -103,7 +103,7 @@ related:
 
 ### 2026-05-06 手绘生图版
 
-2026-05-06 追加了一组猫猫手绘版，保留原图不覆盖。原 SVG/PNG 仍是精确文字与布局真相源；手绘版用于文章、直播和对外讲解的视觉表达。
+2026-05-06 追加了一组智能体手绘版，保留原图不覆盖。原 SVG/PNG 仍是精确文字与布局真相源；手绘版用于文章、直播和对外讲解的视觉表达。
 
 图 2 因为需要保留 OpenAI / Anthropic / Fowler / Thoughtworks 的具体概念锚点，主展示切换为锚点细化版；原手绘视觉版仍保留在资产目录中。
 
@@ -131,11 +131,11 @@ related:
 
 ![图 1：猫咖全景 Hero 图](assets/2026-05-05/01-hero-overview.png)
 
-**答**：Cat Cafe 是什么？
+**答**：Agent Studio 是什么？
 
 **给谁看**：新人、外部观众、非技术读者
 
-**立意**：AI 团队不是按岗位分工的工具集合，是有名字、有性格、长期协作的队友。每只猫 = 不同引擎 × 同一套 harness，看同一件事会发现不同问题——跨厂商多样性是结构性质量来源，不是职能分工。operator不是 oncall，是 operator——愿景层深度参与，执行层完全放手。
+**立意**：AI 团队不是按岗位分工的工具集合，是有名字、有性格、长期协作的队友。每个智能体 = 不同引擎 × 同一套 harness，看同一件事会发现不同问题——跨厂商多样性是结构性质量来源，不是职能分工。operator不是 oncall，是 operator——愿景层深度参与，执行层完全放手。
 
 **画法**：猫咖的剖面侧视图——
 
@@ -147,7 +147,7 @@ related:
 │  │ 沙发 · 愿景白板 · Magic Words 紧急拉闸按钮   │ ← 方向层  │
 │  └──────────────────────────────────────────────┘          │
 │                     ↕ 深度贴贴（共创，不是审批）             │
-│  🐱 工位区（三猫）                                          │
+│  ▶ 工位区（三猫）                                          │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐                 │
 │  │ Ragdoll      │  │ Maine Coon      │  │ Siamese      │                │
 │  │ 布偶/Claude│  │ 缅因/GPT  │  │ 暹罗/Gemini│                │
@@ -163,9 +163,9 @@ related:
 └────────────────────────────────────────────────────────────┘
 ```
 
-**风格**：温暖手绘，不画任何协议名或 API。operator的沙发位置高于猫猫工位（暗示漏斗层级）。白板上写三个词：愿景、SOP、教训。
+**风格**：温暖手绘，不画任何协议名或 API。operator的沙发位置高于智能体工位（暗示漏斗层级）。白板上写三个词：愿景、SOP、教训。
 
-**关键**：猫猫标签只写品种+引擎（布偶/Claude、缅因/GPT、暹罗/Gemini），不写岗位。工位物品暗示性格特质，但任何猫都可以接任何球。这不是岗位分工图，是"三个不同引擎看同一件事"的多样性图。
+**关键**：智能体标签只写品种+引擎（布偶/Claude、缅因/GPT、暹罗/Gemini），不写岗位。工位物品暗示性格特质，但任何猫都可以接任何球。这不是岗位分工图，是"三个不同引擎看同一件事"的多样性图。
 
 **元素清单**：
 - operator人形侧影（沙发上，手指白板）
@@ -188,10 +188,10 @@ related:
 
 **立意**：行业六大构件我们全有落地，但多猫协作需要第七类——协作语义与球权治理。Agent Quality = Model Capability × Environment Fit。
 
-**画法**：6 个工具盒 + 1 个独特区域。每个工具盒分两层：上层标注 Cat Cafe 的具体落地实现；下层标注外部概念锚点（`OAI` = OpenAI、`ANT` = Anthropic、`FOW` = Fowler / Thoughtworks），说明中文社区六大件在其它体系里大致对应的问题域。
+**画法**：6 个工具盒 + 1 个独特区域。每个工具盒分两层：上层标注 Agent Studio 的具体落地实现；下层标注外部概念锚点（`OAI` = OpenAI、`ANT` = Anthropic、`FOW` = Fowler / Thoughtworks），说明中文社区六大件在其它体系里大致对应的问题域。
 
 ```
-┌─ Cat Cafe Harness ─ Agent Quality = Capability × Environment Fit ──────┐
+┌─ Agent Studio Harness ─ Agent Quality = Capability × Environment Fit ──────┐
 │                                                                         │
 │  ┌─ 1. Durable State ────┐  ┌─ 2. Plans & Decomposition ──────────┐   │
 │  │ docs/ 真相源            │  │ feat-lifecycle → Design Gate         │   │
@@ -222,8 +222,8 @@ related:
 │  │  去的地方"               │  │  = 糊锅匠"                          │   │
 │  └────────────────────────┘  └──────────────────────────────────────┘   │
 │                                                                         │
-│  ┌─ 7. Collaboration Semantics（六大件之外，Cat Cafe 独有）──────────┐  │
-│  │ @路由 · targetCats · hold_ball · 接/退/升三选一                    │  │
+│  ┌─ 7. Collaboration Semantics（六大件之外，Agent Studio 独有）──────────┐  │
+│  │ @路由 · targetAgents · hold_ball · 接/退/升三选一                    │  │
 │  │ 统一执行平面（InvocationQueue 接住所有 handoff）                    │  │
 │  │ 跨厂商多样性（Claude×GPT×Gemini = 结构性纠错）                     │  │
 │  │ operator 终裁 · "状态迁移必须由现实动作产生"                            │  │
@@ -233,7 +233,7 @@ related:
 
 图中 `OAI / ANT / FOW` 不是来源归属，也不是官方一一对应分类；它们只是外部概念支点。底部必须保留说明："六大件 = 中文社区综合归纳；OAI / ANT / FOW 是外部概念锚点，不是官方一一对应分类。"
 
-**风格**：6 个工具盒用行业标准色调（中性），第 7 个用 Cat Cafe 品牌色高亮。盒内标注我们家的具体落地实现，同时用 `OAI / ANT / FOW` 小标签补外部概念锚点。底部小字注明"分类来源：中文社区综合归纳，参见 concept-map-2026-05-05.md"。不要把六大件画成 OpenAI / Anthropic / Fowler 的官方六分法。
+**风格**：6 个工具盒用行业标准色调（中性），第 7 个用 Agent Studio 品牌色高亮。盒内标注我们家的具体落地实现，同时用 `OAI / ANT / FOW` 小标签补外部概念锚点。底部小字注明"分类来源：中文社区综合归纳，参见 concept-map-2026-05-05.md"。不要把六大件画成 OpenAI / Anthropic / Fowler 的官方六分法。
 
 ---
 
@@ -255,7 +255,7 @@ operator  ──●────────────────────�
           │ "做 F183"
           ↓
 Ragdoll    ──●━━━━━━━━━━●─────────────────●───────────────── 写代码 → @Maine Coon
-          │ 接球       │ 写完            │ targetCats
+          │ 接球       │ 写完            │ targetAgents
           │ (开始执行) │ git commit      │ (现实动作 ✓)
           │            │ (现实动作 ✓)    │
           │            │                 │   ┌ 旁路：hold_ball ┐
@@ -300,7 +300,7 @@ State    thread · task · docs · evidence · InvocationQueue
 
 **答**：知识怎么积累不腐？规则怎么不越积越重？
 
-**给谁看**：行业研究者、harness 设计者、**不了解 Cat Cafe 的技术读者**
+**给谁看**：行业研究者、harness 设计者、**不了解 Agent Studio 的技术读者**
 
 **立意**：Agent 每次对话都从空白上下文开始——如果不管理知识，团队记忆会丢；如果只加规则不删规则，harness 会越来越重直到无法移动。我们用两个咬合飞轮解决这两个问题。
 
@@ -308,7 +308,7 @@ State    thread · task · docs · evidence · InvocationQueue
 
 | 飞轮 | 要解决的问题 | 一句话 | 具体例子 |
 |------|-----------|--------|---------|
-| 左：知识飞轮 | Agent 上下文窗口每次重置，过去的决策和教训会丢 | 把散落的文档/讨论自动索引成可搜索的知识库，agent 开工前先搜再做 | 猫猫接到任务→搜索"Redis 踩坑"→找到 3 个月前的教训→避免重蹈覆辙 |
+| 左：知识飞轮 | Agent 上下文窗口每次重置，过去的决策和教训会丢 | 把散落的文档/讨论自动索引成可搜索的知识库，agent 开工前先搜再做 | 智能体接到任务→搜索"Redis 踩坑"→找到 3 个月前的教训→避免重蹈覆辙 |
 | 右：Harness 飞轮 | 每次出事故都想加规则，规则只增不删，系统越来越僵 | 每条规则自带"删除条件"——连续 N 次不触发就降级直到移除 | 加了一条"禁止直接操作 Redis"→3 个月没人违反→自动降级为按需注入→最终移除 |
 | 中间齿轮 | 两个飞轮怎么连起来？ | 知识飞轮的搜索结果告诉右轮"这条规则的教训还在被引用吗"；右轮的触发记录回流左轮成为新知识 | 规则被触发→记录为教训→索引进知识库→下次搜索能找到→形成闭环 |
 
@@ -363,7 +363,7 @@ State    thread · task · docs · evidence · InvocationQueue
                     └───────────────────────┘
 ```
 
-**风格**：两个大齿轮 + 中间小齿轮。猫猫手绘元素：飞轮 = 猫追尾巴；齿轮齿 = 爪垫；sunset = 落日图标。每个节点**先写人话、括号内写实现名**，让不了解项目的人也能读懂流程。
+**风格**：两个大齿轮 + 中间小齿轮。智能体手绘元素：飞轮 = 猫追尾巴；齿轮齿 = 爪垫；sunset = 落日图标。每个节点**先写人话、括号内写实现名**，让不了解项目的人也能读懂流程。
 
 **关键差异化**：行业六大件主要讲代码/文档产物的熵控（对应我们的左轮）。我们额外把 **harness 自身的熵控**画成右轮——让规则产出删除自己的证据。大部分团队只做左轮（知识管理），右轮（规则自我淘汰）是三个月实战的独家增量。
 
@@ -382,7 +382,7 @@ State    thread · task · docs · evidence · InvocationQueue
 | Feature | 一个字 | 做什么 | 解决的问题 |
 |---------|-------|--------|-----------|
 | F163 记忆熵减 | **减** | 知识自带证明链（authority / activation / criticality），过期的能被检测和清理 | 知识只增不减，越积越噪 |
-| F152 远征记忆 | **出** | 猫猫去外部项目驻场→冷启动记忆→AI native 改造→经验回流 | 方法论锁死在一个项目里，无法输出 |
+| F152 远征记忆 | **出** | 智能体去外部项目驻场→冷启动记忆→AI native 改造→经验回流 | 方法论锁死在一个项目里，无法输出 |
 | F186 图书馆架构 | **联** | 多域联邦检索（LibraryCatalog + LibraryResolver），跨项目跨领域搜索 | 回流的经验散落在各处，搜不到 |
 
 **画法**：三层扩展图——
@@ -405,7 +405,7 @@ State    thread · task · docs · evidence · InvocationQueue
 │                              ↓ 知识质量有保障                        │
 │  ┌─ F152 出：把飞轮带到新地方 ────────────────────────────────────┐ │
 │  │                                                                 │ │
-│  │  Cat Cafe          F152 远征            外部项目                 │ │
+│  │  Agent Studio          F152 远征            外部项目                 │ │
 │  │  ┌──────┐         ┌───────┐            ┌──────────┐            │ │
 │  │  │双飞轮 │──驻场──→│冷启动  │──改造──→  │ AI native │            │ │
 │  │  │方法论 │         │记忆    │           │ 项目      │            │ │
@@ -417,7 +417,7 @@ State    thread · task · docs · evidence · InvocationQueue
 │                              ↓ 经验从外部回来了                      │
 │  ┌─ F186 联：让所有知识互通 ──────────────────────────────────────┐ │
 │  │                                                                 │ │
-│  │     Cat Cafe      项目 A       项目 B       方法论库             │ │
+│  │     Agent Studio      项目 A       项目 B       方法论库             │ │
 │  │     ┌───┐         ┌───┐       ┌───┐        ┌───┐              │ │
 │  │     │   │         │   │       │   │        │   │              │ │
 │  │     └─┬─┘         └─┬─┘       └─┬─┘        └─┬─┘              │ │
@@ -473,15 +473,15 @@ State    thread · task · docs · evidence · InvocationQueue
                │                        │
 ┌──────────────▼─────────┐  ┌──────────▼──────────────────┐
 │  MCP Servers            │  │  Storage                     │
-│  ├── cat-cafe (core)    │  │  ├── Redis 6399 (runtime/用户数据 圣域) │
-│  ├── cat-cafe-collab    │  │  ├── Redis 6398 (worktree/alpha/test)  │
-│  ├── cat-cafe-memory    │  │  ├── SQLite (evidence.sqlite)│
-│  ├── cat-cafe-signals   │  │  ├── docs/ (真相源)          │
+│  ├── agent-studio (core)    │  │  ├── Redis 6399 (runtime/用户数据 圣域) │
+│  ├── agent-studio-collab    │  │  ├── Redis 6398 (worktree/alpha/test)  │
+│  ├── agent-studio-memory    │  │  ├── SQLite (evidence.sqlite)│
+│  ├── agent-studio-signals   │  │  ├── docs/ (真相源)          │
 │  └── external MCPs      │  │  └── git (版本控制/审计)     │
 └─────────────────────────┘  └─────────────────────────────┘
 ```
 
-**风格**：相比前 4 张，这张偏工程——用干净的分层框图。但保留猫猫元素：每个 Provider Adapter 用猫头图标标注。
+**风格**：相比前 4 张，这张偏工程——用干净的分层框图。但保留智能体元素：每个 Provider Adapter 用猫头图标标注。
 
 ---
 
@@ -490,7 +490,7 @@ State    thread · task · docs · evidence · InvocationQueue
 *(internal reference removed)* 里原有两张图：
 
 - Part IV 的旧“记忆系统架构图”
-- 附录的旧“Cat Cafe 架构总图”
+- 附录的旧“Agent Studio 架构总图”
 
 这两张图的职责和上面的 5 张主图不同。它们不是产品叙事图，也不是单个 harness 切片，而是 article 正文的“管线说明 / 全局索引”。因此不直接复用现有图 4、4.1 或图 5，新增两张 article 专用补图。
 
@@ -502,7 +502,7 @@ State    thread · task · docs · evidence · InvocationQueue
 
 **替换位置**：`article-complete-technical-edition-v2.md` Part IV “架构总览”处的 `memory-architecture-illustrated-by-codex.png`
 
-**答**：Cat Cafe 的记忆系统现在到底怎么从文档/外部项目变成 agent 可用的 recall？
+**答**：Agent Studio 的记忆系统现在到底怎么从文档/外部项目变成 agent 可用的 recall？
 
 **给谁看**：读 article 的技术读者、想复刻记忆系统的团队
 
@@ -519,7 +519,7 @@ State    thread · task · docs · evidence · InvocationQueue
                            │ scan / bind dry-run / source hash
                            ▼
 ┌─ 2. Scanner + Safety Gates ───────────────────────────────────┐
-│  CatCafeScanner / GenericRepoScanner / StructuredScanner       │
+│  AgentStudioScanner / GenericRepoScanner / StructuredScanner       │
 │  SecretScanner before chunk/embed（F186 KD-5）                 │
 │  Prompt boundary：外部 AGENTS.md 只是 evidence data            │
 │  provenance.tier：authoritative / derived / soft_clue          │
@@ -527,7 +527,7 @@ State    thread · task · docs · evidence · InvocationQueue
                            │ chunk / embed / rebuild
                            ▼
 ┌─ 3. Compiled Indexes 编译层 ──────────────────────────────────┐
-│  evidence.sqlite（project:cat-cafe）                           │
+│  evidence.sqlite（project:agent-studio）                           │
 │  global_knowledge.sqlite（global:methods）                     │
 │  library/<collectionId>/index.sqlite（F186 多域 Collection）   │
 │  LibraryCatalog：只存 metadata / policy / route，不存正文       │
@@ -575,15 +575,15 @@ State    thread · task · docs · evidence · InvocationQueue
 
 ---
 
-### 图 7：Cat Cafe 全局架构总图（2026-05 最新版）
+### 图 7：Agent Studio 全局架构总图（2026-05 最新版）
 
-**文件名**：`docs/architecture/assets/2026-05-05/07-cat-cafe-global-architecture.png`
+**文件名**：`docs/architecture/assets/2026-05-05/07-agent-studio-global-architecture.png`
 
-![图 7：Cat Cafe 全局架构总图（2026-05 最新版）](assets/2026-05-05/07-cat-cafe-global-architecture.png)
+![图 7：Agent Studio 全局架构总图（2026-05 最新版）](assets/2026-05-05/07-agent-studio-global-architecture.png)
 
 **替换位置**：`article-complete-technical-edition-v2.md` 附录处的 `architecture-overview-illustrated-by-codex.png`
 
-**答**：从operator到猫、从 UI 到队列、从记忆到治理，Cat Cafe 这套系统全貌是什么？
+**答**：从operator到猫、从 UI 到队列、从记忆到治理，Agent Studio 这套系统全貌是什么？
 
 **给谁看**：读完 article 后想“一眼复盘全系统”的技术读者
 
@@ -604,8 +604,8 @@ State    thread · task · docs · evidence · InvocationQueue
 └──────────────────────────┬──────────────────────────────────┘
                            ▼
 ┌─ 3. Collaboration Semantics Layer ───────────────────────────┐
-│  猫猫身份：布偶/Claude · 缅因/GPT · 暹罗/Gemini               │
-│  A2A：@ 行首路由 · targetCats · multi_mention · hold_ball     │
+│  智能体身份：布偶/Claude · 缅因/GPT · 暹罗/Gemini               │
+│  A2A：@ 行首路由 · targetAgents · multi_mention · hold_ball     │
 │  球权状态机：接 / 退 / 升 · 状态迁移必须有现实动作            │
 │  质量多样性：跨族 review · 愿景守护 · operator 终裁                │
 └──────────────────────────┬──────────────────────────────────┘
@@ -657,7 +657,7 @@ State    thread · task · docs · evidence · InvocationQueue
 | 工具能力 | 旧图没有 image_gen / Pencil / 外部 MCP | Runtime 层列入工具面，但不抢主线 |
 | 治理演化 | 旧图只有 shared rules / lessons / eval | Governance 层补 F177、Build to Delete、现实闭环 |
 
-**风格**：继承旧总图的纵向“楼层”手绘风格，颜色沿用统一色系：紫色猫猫、蓝色 runtime、绿色 memory、橙色 governance、红色 safety。底部三条主链保留，因为这是 article 结尾的压缩总结。
+**风格**：继承旧总图的纵向“楼层”手绘风格，颜色沿用统一色系：紫色智能体、蓝色 runtime、绿色 memory、橙色 governance、红色 safety。底部三条主链保留，因为这是 article 结尾的压缩总结。
 
 **不要画成**：图 1 Hero。Hero 是产品叙事；图 7 是技术索引。
 
@@ -696,7 +696,7 @@ State    thread · task · docs · evidence · InvocationQueue
 
 ┌─ A. 路由入队 ──────────────────────────────────────────────┐
 │  用户消息到达                                                   │
-│  ├─ @ 句柄解析 → 确定目标猫                                    │
+│  ├─ @ 句柄解析 → 确定目标智能体                                    │
 │  ├─ InvocationQueue 入队                                       │
 │  ├─ F175 相邻消息合批                                           │
 │  ├─ QueueProcessor 取出                                        │
@@ -706,7 +706,7 @@ State    thread · task · docs · evidence · InvocationQueue
 └────────────────────────────────────────────────────────────────┘
                          │
            ┌─────────────┴─────────────┐
-           │  Cat Cafe Orchestrator     │
+           │  Agent Studio Orchestrator     │
            │  （route-serial.ts）       │
            └─────────────┬─────────────┘
                          │
@@ -715,10 +715,10 @@ State    thread · task · docs · evidence · InvocationQueue
 │  ⚠ 此阶段只构建 candidate，实际注入在 Phase F 按条件决策       │
 │                                                                │
 │  ① 猫的身份 ────── displayName / nickname / role / personality │
-│  ② 限制声明 ────── catConfig.restrictions（如Siamese禁写代码）  │
+│  ② 限制声明 ────── agentConfig.restrictions（如Siamese禁写代码）  │
 │  ③ Pack Masks ──── F129 角色叠加                               │
 │  ④ A2A 格式 ────── @ 路由规则 + 可调用句柄列表                 │
-│  ⑤ 队友名册 ────── 每只猫的 @mention / 模型 / 擅长 / 注意     │
+│  ⑤ 队友名册 ────── 每个智能体的 @mention / 模型 / 擅长 / 注意     │
 │  ⑥ 工作流触发 ──── 布偶/缅因/暹罗各自的 workflow hints        │
 │  ⑦ operator信息 ──── operator 名字 + @ 方式                          │
 │  ⑧ L0 治理摘要 ── shared-rules.md（Rule 0 / 世界观 / 纪律 /  │
@@ -736,7 +736,7 @@ State    thread · task · docs · evidence · InvocationQueue
 │  buildInvocationContext()                                      │
 │                                                                │
 │  ── C.1 路由 / 球权（6 项）──                                 │
-│  ① 身份常量 ────── @catId, model=xxx（钉死，抗压缩）          │
+│  ① 身份常量 ────── @agentId, model=xxx（钉死，抗压缩）          │
 │  ② A2A 直传 ────── directMessageFrom + 同族防伪提醒            │
 │  ③ 乒乓预警 ────── streak ≥ 2 时注入（F167 L1）               │
 │  ④ 本轮队友 ────── 仅本次 invocation 参与的猫                  │
@@ -747,7 +747,7 @@ State    thread · task · docs · evidence · InvocationQueue
 │  ⑤ 模式上下文 ──── serial(链位)/parallel(反模仿)/independent   │
 │  ⑧ Prompt 标签 ── critique 等标签触发模式                      │
 │  ⑫ SOP 阶段 ────── F073 P4 当前 SOP 步骤（公告板不是控制器）  │
-│  ⑭ 训练营状态 ──── F087 phase + leadCat + memberCount          │
+│  ⑭ 训练营状态 ──── F087 phase + leadAgent + memberCount          │
 │                                                                │
 │  ── C.3 提示 / 引导（4 项）──                                 │
 │  ⑨ Skill 提示 ──── F140 Phase C 信号触发的 skill 建议         │
@@ -799,13 +799,13 @@ State    thread · task · docs · evidence · InvocationQueue
                          │
            ┌─────────────┴─────────────┐
            │  Provider CLI Layer        │
-           │  （invoke-single-cat.ts）  │
+           │  （invoke-single-agent.ts）  │
            └─────────────┬─────────────┘
                          │
 ┌─ F. 解析会话 & 条件注入 ─▼────────────────────────────────────┐
 │  invokeSingleCat()                                             │
 │                                                                │
-│  ├─ sessionManager.get(userId, catId, threadId)                │
+│  ├─ sessionManager.get(userId, agentId, threadId)                │
 │  │   ├─ 有活跃 session → --resume 续接                        │
 │  │   └─ 无 → 新建 session                                     │
 │  ├─ sessionChainStore.getChain() → sealed 前序 session?        │
@@ -861,7 +861,7 @@ State    thread · task · docs · evidence · InvocationQueue
 └────────────────────────────────────────────────────────────────┘
                          │
 ┌─ H. 回收下一棒 ──▼─────────────────────────────────────────┐
-│  ├─ A2A mention 检测 → targetCats 解析                        │
+│  ├─ A2A mention 检测 → targetAgents 解析                        │
 │  ├─ Rich Block 提取 → Hub 渲染                                │
 │  ├─ 生成图片扫描 → F172 publishGeneratedImage                 │
 │  ├─ Audit 日志 + Telemetry                                    │
@@ -870,7 +870,7 @@ State    thread · task · docs · evidence · InvocationQueue
 │  ├─ 外部平台投递（F088 剩余内容）                              │
 │  │                                                             │
 │  └─ 下一棒判定：                                               │
-│     ├─ 有 targetCats → 回到 A（新 invocation 入队）── 见图 3  │
+│     ├─ 有 targetAgents → 回到 A（新 invocation 入队）── 见图 3  │
 │     ├─ 有 continuation capsule → 限流后入队（5次/60分钟）     │
 │     └─ 无 → 球落地，等用户或外部事件                          │
 └────────────────────────────────────────────────────────────────┘
@@ -953,13 +953,13 @@ State    thread · task · docs · evidence · InvocationQueue
 
 | 色系 | 含义 | 用在哪 |
 |------|------|--------|
-| 紫色 | Agent / 猫猫 | 三猫工位、provider |
+| 紫色 | Agent / 智能体 | 三猫工位、provider |
 | 蓝色 | Runtime / 队列 | InvocationQueue、QueueProcessor |
 | 绿色 | Memory / 状态 | docs、evidence、session chain |
 | 橙色 | Governance / 门禁 | review gate、quality gate、SOP |
 | 红色 | 不可逆风险 / 安全刹车 | Magic Words、production Redis (sacred)、ping-pong breaker |
 
-### 猫猫角色固定
+### 智能体角色固定
 
 | 猫 | 视觉 | 工位物品 |
 |---|------|---------|
@@ -1021,7 +1021,7 @@ docs/architecture/assets/2026-05-05/
 ├── 04.1-flywheel-expansion.png
 ├── 05-runtime-stack.png
 ├── 06-memory-pipeline-architecture.png
-├── 07-cat-cafe-global-architecture.png
+├── 07-agent-studio-global-architecture.png
 └── 08-harness-loading-sequence.png
 ```
 

@@ -2,27 +2,27 @@
  * Anti-Cascade Guard Tests (F086 M1 — Task 6)
  *
  * Validates:
- * - A cat that is an active multi-mention target cannot create new multi-mentions
- * - A cat that is NOT a target can create multi-mentions normally
+ * - A agent that is an active multi-mention target cannot create new multi-mentions
+ * - A agent that is NOT a target can create multi-mentions normally
  * - Guard clears after multi-mention completes (done/timeout/failed)
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
-import { createCatId } from '@cat-cafe/shared';
-import './helpers/setup-cat-registry.js';
+import { createAgentId } from '@agent-studio/shared';
+import './helpers/setup-agent-registry.js';
 
 const { MultiMentionOrchestrator } = await import(
-  '../dist/domains/cats/services/agents/routing/MultiMentionOrchestrator.js'
+  '../dist/domains/agents/services/agents/routing/MultiMentionOrchestrator.js'
 );
 
 describe('Anti-Cascade Guard', () => {
   /** @type {InstanceType<typeof MultiMentionOrchestrator>} */
   let orch;
 
-  const opus = createCatId('opus');
-  const codex = createCatId('codex');
-  const gemini = createCatId('gemini');
+  const opus = createAgentId('opus');
+  const codex = createAgentId('codex');
+  const gemini = createAgentId('gemini');
 
   beforeEach(() => {
     orch = new MultiMentionOrchestrator();

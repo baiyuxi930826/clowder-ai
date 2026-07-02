@@ -1,33 +1,33 @@
 /**
- * F055: PlanBoardPanel — 猫猫祟祟
- * Tests for independent per-cat plan board in right sidebar.
+ * F055: PlanBoardPanel — Agent祟祟
+ * Tests for independent per-agent plan board in right sidebar.
  */
 
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CatInvocationInfo } from '@/stores/chatStore';
+import type { AgentInvocationInfo } from '@/stores/chatStore';
 
 const origCreateElement = document.createElement.bind(document);
 
 /* ── Mocks ────────────────────────────────────────────────── */
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [],
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [],
     isLoading: false,
-    getCatById: (id: string) => {
-      const cats: Record<string, { id: string; displayName: string; color: { primary: string } }> = {
+    getAgentById: (id: string) => {
+      const agents: Record<string, { id: string; displayName: string; color: { primary: string } }> = {
         opus: { id: 'opus', displayName: 'Opus', color: { primary: '#7C3AED' } },
         codex: { id: 'codex', displayName: 'Codex', color: { primary: '#059669' } },
         gemini: { id: 'gemini', displayName: 'Gemini', color: { primary: '#D97706' } },
         sonnet: { id: 'sonnet', displayName: 'Sonnet', color: { primary: '#2563EB' } },
       };
-      return cats[id] ?? null;
+      return agents[id] ?? null;
     },
-    getCatsByBreed: () => new Map(),
+    getAgentsByRole: () => new Map(),
   }),
-  formatCatName: (cat: { displayName: string }) => cat.displayName,
+  formatAgentName: (agent: { displayName: string }) => agent.displayName,
 }));
 
 vi.mock('@/hooks/useSendMessage', () => ({
@@ -50,8 +50,8 @@ function makeTasks(specs: Array<{ status: 'pending' | 'in_progress' | 'completed
 }
 
 function makeInvocation(
-  overrides: Partial<CatInvocationInfo> & { taskProgress: CatInvocationInfo['taskProgress'] },
-): CatInvocationInfo {
+  overrides: Partial<AgentInvocationInfo> & { taskProgress: AgentInvocationInfo['taskProgress'] },
+): AgentInvocationInfo {
   return {
     startedAt: Date.now(),
     ...overrides,
@@ -82,15 +82,15 @@ afterEach(() => {
 });
 
 // Lazy import so mocks are in place
-async function renderPanel(threadId: string, catInvocations: Record<string, CatInvocationInfo>) {
+async function renderPanel(threadId: string, agentInvocations: Record<string, AgentInvocationInfo>) {
   const { PlanBoardPanel } = await import('../PlanBoardPanel');
   act(() => {
-    root.render(React.createElement(PlanBoardPanel, { threadId, catInvocations }));
+    root.render(React.createElement(PlanBoardPanel, { threadId, agentInvocations }));
   });
 }
 
-describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
-  it('AC-1: renders section title with cat count', async () => {
+describe('F055: PlanBoardPanel (Agent祟祟)', () => {
+  it('AC-1: renders section title with agent count', async () => {
     await renderPanel('thread-1', {
       opus: makeInvocation({
         taskProgress: {
@@ -103,11 +103,11 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
 
     const section = container.querySelector('section');
     expect(section).not.toBeNull();
-    expect(container.textContent).toContain('猫猫祟祟');
-    expect(container.textContent).toMatch(/1/); // 1 cat with plan
+    expect(container.textContent).toContain('Agent祟祟');
+    expect(container.textContent).toMatch(/1/); // 1 agent with plan
   });
 
-  it('AC-2: shows only cats with taskProgress (filters out empty)', async () => {
+  it('AC-2: shows only agents with taskProgress (filters out empty)', async () => {
     await renderPanel('thread-1', {
       opus: makeInvocation({
         taskProgress: {
@@ -124,13 +124,13 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
 
     // Only opus has real tasks; codex has no taskProgress; gemini has empty tasks
     // Opus is completed, so it's in the collapsed fold — count should be 1
-    expect(container.textContent).toContain('猫猫祟祟 (1)');
+    expect(container.textContent).toContain('Agent祟祟 (1)');
     expect(container.textContent).toContain('已完成 (1)');
     expect(container.textContent).not.toContain('Codex');
     expect(container.textContent).not.toContain('Gemini');
   });
 
-  it('AC-2: does not render when no cats have taskProgress', async () => {
+  it('AC-2: does not render when no agents have taskProgress', async () => {
     await renderPanel('thread-1', {
       opus: makeInvocation({ taskProgress: undefined }),
     });
@@ -138,7 +138,7 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
     expect(container.querySelector('section')).toBeNull();
   });
 
-  it('AC-3: renders per-cat card with name and progress', async () => {
+  it('AC-3: renders per-agent card with name and progress', async () => {
     await renderPanel('thread-1', {
       opus: makeInvocation({
         taskProgress: {
@@ -204,7 +204,7 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
     expect(srOnlyTexts).toContain('待处理');
   });
 
-  it('AC-4: running cats appear first, completed fold to bottom', async () => {
+  it('AC-4: running agents appear first, completed fold to bottom', async () => {
     await renderPanel('thread-1', {
       opus: makeInvocation({
         taskProgress: {
@@ -257,7 +257,7 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
     expect(container.textContent).toContain('Finished work');
   });
 
-  it('AC-5: interrupted cat shows continue button', async () => {
+  it('AC-5: interrupted agent shows continue button', async () => {
     await renderPanel('thread-1', {
       opus: makeInvocation({
         taskProgress: {
@@ -277,7 +277,7 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
   });
 
   it('AC-6: re-renders when taskProgress changes (new invocation)', async () => {
-    const invocations: Record<string, CatInvocationInfo> = {
+    const invocations: Record<string, AgentInvocationInfo> = {
       opus: makeInvocation({
         taskProgress: {
           tasks: makeTasks([{ status: 'completed', subject: 'Old plan' }]),
@@ -291,7 +291,7 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
 
     // Simulate new invocation resetting the plan
     const { PlanBoardPanel } = await import('../PlanBoardPanel');
-    const newInvocations: Record<string, CatInvocationInfo> = {
+    const newInvocations: Record<string, AgentInvocationInfo> = {
       opus: makeInvocation({
         invocationId: 'inv-new',
         startedAt: Date.now(),
@@ -306,7 +306,7 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
       root.render(
         React.createElement(PlanBoardPanel, {
           threadId: 'thread-1',
-          catInvocations: newInvocations,
+          agentInvocations: newInvocations,
         }),
       );
     });
@@ -315,14 +315,14 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
     expect(container.textContent).not.toContain('Old plan');
   });
 
-  it('AC-7: renders 8 cats without crash', async () => {
-    const cats = ['opus', 'codex', 'gemini', 'sonnet', 'cat5', 'cat6', 'cat7', 'cat8'];
-    const invocations: Record<string, CatInvocationInfo> = {};
-    for (const catId of cats) {
-      invocations[catId] = makeInvocation({
+  it('AC-7: renders 8 agents without crash', async () => {
+    const agents = ['opus', 'codex', 'gemini', 'sonnet', 'cat5', 'cat6', 'cat7', 'cat8'];
+    const invocations: Record<string, AgentInvocationInfo> = {};
+    for (const agentId of agents) {
+      invocations[agentId] = makeInvocation({
         startedAt: Date.now(),
         taskProgress: {
-          tasks: makeTasks([{ status: 'in_progress', subject: `${catId} work` }]),
+          tasks: makeTasks([{ status: 'in_progress', subject: `${agentId} work` }]),
           lastUpdate: Date.now(),
           snapshotStatus: 'running',
         },
@@ -331,9 +331,9 @@ describe('F055: PlanBoardPanel (猫猫祟祟)', () => {
 
     await renderPanel('thread-1', invocations);
 
-    // All 8 cats' work should appear
-    for (const catId of cats) {
-      expect(container.textContent).toContain(`${catId} work`);
+    // All 8 agents' work should appear
+    for (const agentId of agents) {
+      expect(container.textContent).toContain(`${agentId} work`);
     }
   });
 });

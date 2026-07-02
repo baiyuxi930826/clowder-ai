@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Clowder AI MCP Server — Memory Surface
+ * Baiyuxi Agent Studio MCP Server — Memory Surface
  * 只暴露记忆与回溯工具（evidence/graph/recent/session chain）。
  */
 
@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { installShutdownHandlers, startRefreshLoop } from './refresh-loop.js';
 import { registerMemoryToolset } from './server-toolsets.js';
-import { initCatCafeDir } from './utils/path-validator.js';
+import { initAgentStudioDir } from './utils/path-validator.js';
 
 function createBaseServer(name: string): McpServer {
   return new McpServer({
@@ -25,18 +25,18 @@ function createBaseServer(name: string): McpServer {
  * graph/recent navigation and session chain tools registered.
  */
 export function createMemoryServer(): McpServer {
-  const server = createBaseServer('cat-cafe-memory-mcp');
+  const server = createBaseServer('agent-studio-memory-mcp');
   registerMemoryToolset(server);
   return server;
 }
 
 async function main(): Promise<void> {
-  initCatCafeDir();
+  initAgentStudioDir();
   const server = createMemoryServer();
   const transport = new StdioServerTransport();
-  console.error('[cat-cafe-memory] MCP Server starting...');
+  console.error('[agent-studio-memory] MCP Server starting...');
   await server.connect(transport);
-  console.error('[cat-cafe-memory] MCP Server running on stdio');
+  console.error('[agent-studio-memory] MCP Server running on stdio');
 
   const refreshLoop = startRefreshLoop();
   installShutdownHandlers(refreshLoop);
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
 const isEntryPoint = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 if (isEntryPoint) {
   main().catch((err) => {
-    console.error('[cat-cafe-memory] Fatal error:', err);
+    console.error('[agent-studio-memory] Fatal error:', err);
     process.exit(1);
   });
 }

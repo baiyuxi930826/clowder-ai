@@ -1,17 +1,17 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { type CatData, formatCatName } from '@/hooks/useCatData';
+import { type AgentData, formatAgentName } from '@/hooks/useAgentData';
 import { useCoCreatorConfig } from '@/hooks/useCoCreatorConfig';
 import { useTts } from '@/hooks/useTts';
-import { catColorVar, catSlug } from '@/lib/cat-slug';
+import { agentColorVar, agentSlug } from '@/lib/agent-slug';
 import { CO_CREATOR_COLOR } from '@/lib/color-defaults';
 import { hexToOklch } from '@/lib/color-utils';
-import { getMentionRe, getMentionToCat } from '@/lib/mention-highlight';
+import { getMentionRe, getMentionToAgent } from '@/lib/mention-highlight';
 import { parseDirection } from '@/lib/parse-direction';
 import { type ChatMessage as ChatMessageType, resolveBubbleExpanded, useChatStore } from '@/stores/chatStore';
 import { setPendingCrossPostScroll } from '@/utils/crosspost-scroll-target';
-import { CatAvatar } from './CatAvatar';
+import { AgentAvatar } from './AgentAvatar';
 import { CliDiagnosticsPanel, isKnownReason } from './CliDiagnosticsPanel';
 import { CollapsibleMarkdown } from './CollapsibleMarkdown';
 import { ConnectorBubble } from './ConnectorBubble';
@@ -35,14 +35,14 @@ import { TimeoutDiagnosticsPanel } from './TimeoutDiagnosticsPanel';
 import { TtsPlayButton } from './TtsPlayButton';
 
 const BREED_STYLES: Record<string, { radius: string; font?: string }> = {
-  ragdoll: { radius: 'rounded-2xl rounded-bl-sm' },
-  'maine-coon': { radius: 'rounded-2xl rounded-br-sm', font: 'font-mono' },
-  siamese: { radius: 'rounded-2xl rounded-tr-sm' },
-  'dragon-li': { radius: 'rounded-lg rounded-tl-sm', font: 'font-mono' },
+  'lead-architect': { radius: 'rounded-2xl rounded-bl-sm' },
+  'code-reviewer': { radius: 'rounded-2xl rounded-br-sm', font: 'font-mono' },
+  'frontend-designer': { radius: 'rounded-2xl rounded-tr-sm' },
+  'runtime-engineer': { radius: 'rounded-lg rounded-tl-sm', font: 'font-mono' },
 };
 const DEFAULT_BREED_STYLE = { radius: 'rounded-2xl' };
 
-/* catSlug helper moved to '@/lib/cat-slug' so other components can share it. */
+/* agentSlug helper moved to '@/lib/agent-slug' so other components can share it. */
 const SCHEDULER_ACCENT_BADGE_CLASS =
   'inline-flex w-fit items-center gap-1.5 rounded-full border border-conn-amber-ring bg-conn-amber-bg px-2.5 py-1 text-xs font-semibold text-conn-amber-text shadow-sm';
 
@@ -61,7 +61,7 @@ function formatDualTime(timestamp: number, deliveredAt?: number): string {
 }
 
 function isSchedulerReplyPreview(replyPreview?: ChatMessageType['replyPreview']): boolean {
-  return replyPreview?.senderCatId === 'system' && replyPreview.kind === 'scheduler_trigger';
+  return replyPreview?.senderAgentId === 'system' && replyPreview.kind === 'scheduler_trigger';
 }
 
 function isConnectorSystemNotice(message: ChatMessageType): boolean {
@@ -71,14 +71,14 @@ function isConnectorSystemNotice(message: ChatMessageType): boolean {
 
 interface ChatMessageProps {
   message: ChatMessageType;
-  getCatById: (id: string) => CatData | undefined;
-  onEditCat?: (catId: string) => void;
-  /** F056 follow-up: click co-creator avatar to open editor (consistent with cat avatar behavior). */
+  getAgentById: (id: string) => AgentData | undefined;
+  onEditAgent?: (agentId: string) => void;
+  /** F056 follow-up: click owner avatar to open editor (consistent with agent avatar behavior). */
   onEditCoCreator?: () => void;
   /** F212 follow-up — UI-layer dedup for adjacent identical CliDiagnostics panels.
    *  When true, this message hides its CliDiagnosticsPanel entirely (an earlier adjacent
    *  message in the same dedup group already rendered the panel with a "×N" badge). The
-   *  chat bubble itself, cat signature, and other content still render normally so the
+   *  chat bubble itself, agent signature, and other content still render normally so the
    *  message audit trail stays intact. Computed at the message-list level via
    *  `utils/cli-diagnostics-dedup`. */
   hideDiagnosticsPanel?: boolean;
@@ -90,8 +90,8 @@ interface ChatMessageProps {
 
 export function ChatMessage({
   message,
-  getCatById,
-  onEditCat,
+  getAgentById,
+  onEditAgent,
   onEditCoCreator,
   hideDiagnosticsPanel,
   dedupCount,
@@ -103,30 +103,30 @@ export function ChatMessage({
   const threads = useChatStore((s) => s.threads);
   const threadMessages = useChatStore((s) => s.messages);
   const globalBubbleDefaults = useChatStore((s) => s.globalBubbleDefaults);
-  const isUser = message.type === 'user' && !message.catId;
+  const isUser = message.type === 'user' && !message.agentId;
   const isSystem = message.type === 'system';
   const isSummary = message.type === 'summary';
   const isConnector = message.type === 'connector';
 
-  const catData = message.catId ? getCatById(message.catId) : undefined;
-  const catStyle = catData
+  const agentData = message.agentId ? getAgentById(message.agentId) : undefined;
+  const agentStyle = agentData
     ? (() => {
-        const breed = BREED_STYLES[catData.breedId ?? ''] ?? DEFAULT_BREED_STYLE;
-        const label = formatCatName(catData);
+        const role = BREED_STYLES[agentData.roleId ?? ''] ?? DEFAULT_BREED_STYLE;
+        const label = formatAgentName(agentData);
         const isCallback = message.origin === 'callback';
         /* F056: Route bubble background through CSS vars so the OKLCH Tuner
          * (which writes --color-{slug}-surface) actually controls bubble color.
-         * Previously bgColor was catData.color.secondary (raw catalog hex),
+         * Previously bgColor was agentData.color.secondary (raw catalog hex),
          * which bypassed the F056 token system entirely. */
-        const slug = catSlug(catData.id);
-        /* F056: Compute msg-hue/-chroma for .cat-persona-derived class so the
-         * outer message wrapper provides --cat-msg-{bubble,surface,inset,...}
+        const slug = agentSlug(agentData.id);
+        /* F056: Compute msg-hue/-chroma for .agent-persona-derived class so the
+         * outer message wrapper provides --agent-msg-{bubble,surface,inset,...}
          * tokens used by nested ThinkingContent/CliOutputBlock. Without this,
-         * those nested blocks render with --cat-msg-inset undefined → transparent. */
+         * those nested blocks render with --agent-msg-inset undefined → transparent. */
         let msgHue = 297; // fallback
         let msgChroma = 0.1;
         try {
-          const oklch = hexToOklch(catData.color.primary);
+          const oklch = hexToOklch(agentData.color.primary);
           if (Number.isFinite(oklch.h) && Number.isFinite(oklch.c)) {
             msgHue = oklch.h;
             msgChroma = oklch.c;
@@ -136,24 +136,24 @@ export function ChatMessage({
         }
         return {
           label,
-          radius: breed.radius,
-          font: breed.font,
-          /* F056 (co-creator 2026-05-28): post_message callback bubbles use the
+          radius: role.radius,
+          font: role.font,
+          /* F056 (owner 2026-05-28): post_message callback bubbles use the
            * SAME --color-{slug}-surface as normal bubbles. Previously isCallback
            * branched to tintedLight(hex, 0.08) — a hex-derived value that
            * bypassed the F056 token chain, so callback bubbles didn't follow
-           * Tuner. Unified now: per-cat slug-keyed token drives both kinds. */
+           * Tuner. Unified now: per-agent slug-keyed token drives both kinds. */
           bgColor: `var(--color-${slug}-surface)`,
-          /* F056: cat name text color driven by Tuner's catText H/L/C slider.
-           * This goes on the name span; message body text uses --cat-msg-text
+          /* F056: agent name text color driven by Tuner's agentText H/L/C slider.
+           * This goes on the name span; message body text uses --agent-msg-text
            * (the msgText slider) via inline style on the bubble div instead. */
-          textColor: catColorVar(catData.id, 'text'),
+          textColor: agentColorVar(agentData.id, 'text'),
           /* F056: borderColor also routed through token via color-mix so Tuner
            * gradient propagates to bubble outline as well. Uses --color-{slug}-
-           * ring (the existing ring tier already follows --cat-ring-l/cmul). */
+           * ring (the existing ring tier already follows --agent-ring-l/cmul). */
           borderColor: isCallback
-            ? `color-mix(in srgb, ${catColorVar(catData.id, 'ring')} 12%, transparent)`
-            : `color-mix(in srgb, ${catColorVar(catData.id, 'ring')} 30%, transparent)`,
+            ? `color-mix(in srgb, ${agentColorVar(agentData.id, 'ring')} 12%, transparent)`
+            : `color-mix(in srgb, ${agentColorVar(agentData.id, 'ring')} 30%, transparent)`,
           msgHue,
           msgChroma,
         };
@@ -171,7 +171,7 @@ export function ChatMessage({
     !threadMessages.some((candidate) => {
       if (candidate.id === message.id) return false;
       if (candidate.replyTo !== message.replyTo) return false;
-      if (candidate.catId !== message.catId) return false;
+      if (candidate.agentId !== message.agentId) return false;
       if (!isSchedulerReplyPreview(candidate.replyPreview)) return false;
       if (candidate.timestamp !== message.timestamp) {
         return candidate.timestamp < message.timestamp;
@@ -179,7 +179,7 @@ export function ChatMessage({
       return candidate.id < message.id;
     });
 
-  const direction = catData ? parseDirection(message, () => ({ toCat: getMentionToCat(), re: getMentionRe() })) : null;
+  const direction = agentData ? parseDirection(message, () => ({ toAgent: getMentionToAgent(), re: getMentionRe() })) : null;
 
   const isStreamOrigin = message.origin === 'stream';
   // F194 Phase Z11 follow-up: ordinary post_msg speech is projected as a
@@ -215,7 +215,7 @@ export function ChatMessage({
   }
 
   if (isSystem) {
-    // F148 context briefing is internal routing context for cats — suppress from user timeline.
+    // F148 context briefing is internal routing context for agents — suppress from user timeline.
     // Defense-in-depth: stream/socket/API all filter these, but if one leaks through, hide here.
     // Note: F233 duty briefing also uses origin='briefing' but lacks systemKind='context_briefing',
     // so it renders normally via the BriefingCard path below.
@@ -310,9 +310,9 @@ export function ChatMessage({
     }
 
     const toneClass = isTool
-      ? 'text-cafe-muted bg-cafe-surface-elevated/50 font-mono text-xs py-1'
+      ? 'text-studio-muted bg-studio-surface-elevated/50 font-mono text-xs py-1'
       : isFollowup
-        ? 'text-[var(--color-cafe-accent)] bg-[var(--accent-50)] border border-purple-200'
+        ? 'text-[var(--color-studio-accent)] bg-[var(--accent-50)] border border-purple-200'
         : isError
           ? 'text-conn-red-text bg-conn-red-bg rounded-full'
           : 'text-[var(--semantic-info)] bg-conn-blue-bg';
@@ -323,7 +323,7 @@ export function ChatMessage({
           {message.content}
           {isFollowup && (
             <span className="block mt-1 text-xs text-[var(--color-cocreator-primary)]">
-              输入 @猫名 跟进 来发起 follow-up
+              输入 @角色名 跟进 来发起 follow-up
             </span>
           )}
         </div>
@@ -340,18 +340,18 @@ export function ChatMessage({
 
   if (isUser) {
     const coCreatorPrimary = coCreator.color?.primary ?? CO_CREATOR_COLOR.primary;
-    /* F056: cocreator slug-keyed (cocreator is in SLUGS, has its own per-cat
-     * --color-cocreator-surface in cat-persona-tokens.css that follows the
-     * shared --cat-surface-l/cmul gradient — same Tuner control surface as
-     * other cats, but cocreator keeps its own hue/chroma). */
+    /* F056: cocreator slug-keyed (cocreator is in SLUGS, has its own per-agent
+     * --color-cocreator-surface in agent-persona-tokens.css that follows the
+     * shared --agent-surface-l/cmul gradient — same Tuner control surface as
+     * other agents, but cocreator keeps its own hue/chroma). */
     const coCreatorBubbleBg = 'var(--color-cocreator-surface)';
-    /* F056: cocreator bubble text uses the same --cat-msg-text as cat bubbles,
+    /* F056: cocreator bubble text uses the same --agent-msg-text as agent bubbles,
      * so the "消息文字" Tuner slider controls ALL message body text uniformly.
-     * --color-cocreator-text (from catTxt/catText slider) is reserved for the
+     * --color-cocreator-text (from agentTxt/agentText slider) is reserved for the
      * cocreator name span, not the message body. */
-    const coCreatorBubbleText = 'var(--cat-msg-text)';
-    /* F056: also wire cocreator hue/chroma to --msg-* so .cat-persona-derived
-     * provides --cat-msg-{inset,inset-text} for nested ThinkingContent etc. */
+    const coCreatorBubbleText = 'var(--agent-msg-text)';
+    /* F056: also wire cocreator hue/chroma to --msg-* so .agent-persona-derived
+     * provides --agent-msg-{inset,inset-text} for nested ThinkingContent etc. */
     let coCreatorMsgHue = 40;
     let coCreatorMsgChroma = 0.13;
     try {
@@ -367,7 +367,7 @@ export function ChatMessage({
       <button
         type="button"
         onClick={onEditCoCreator}
-        className={`w-8 h-8 rounded-full overflow-hidden flex-shrink-0 ring-2 flex items-center justify-center text-xs font-bold text-[var(--cafe-surface)] ${onEditCoCreator ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
+        className={`w-8 h-8 rounded-full overflow-hidden flex-shrink-0 ring-2 flex items-center justify-center text-xs font-bold text-[var(--studio-surface)] ${onEditCoCreator ? 'cursor-pointer hover:opacity-80 transition-opacity' : ''}`}
         style={{
           backgroundColor: 'var(--color-cocreator-primary)',
           boxShadow: '0 0 0 2px var(--color-cocreator-surface)',
@@ -396,15 +396,15 @@ export function ChatMessage({
       <div className="flex justify-end items-center gap-2 mb-1">
         {isWhisper && (
           <span
-            className={`text-xs px-1.5 py-0.5 rounded ${isRevealed ? 'bg-cafe-surface-elevated text-cafe-secondary' : 'bg-semantic-warning-surface text-semantic-warning'}`}
+            className={`text-xs px-1.5 py-0.5 rounded ${isRevealed ? 'bg-studio-surface-elevated text-studio-secondary' : 'bg-semantic-warning-surface text-semantic-warning'}`}
           >
             {isRevealed ? '已揭秘' : `悄悄话 → ${message.whisperTo?.join(', ') ?? ''}`}
           </span>
         )}
         {message.replyTo && message.replyPreview && !isSchedulerReply && (
-          <ReplyPill replyPreview={message.replyPreview} replyToId={message.replyTo} getCatById={getCatById} />
+          <ReplyPill replyPreview={message.replyPreview} replyToId={message.replyTo} getAgentById={getAgentById} />
         )}
-        <span className="text-xs text-cafe-muted">{formatDualTime(message.timestamp, message.deliveredAt)}</span>
+        <span className="text-xs text-studio-muted">{formatDualTime(message.timestamp, message.deliveredAt)}</span>
         <CopyIdButton messageId={message.id} />
         <span className="text-xs font-semibold" style={{ color: 'var(--color-cocreator-primary)' }}>
           {coCreator.name}
@@ -420,7 +420,7 @@ export function ChatMessage({
         align="right"
         avatar={userAvatar}
         header={userHeader}
-        wrapperClassName="group cat-persona-derived"
+        wrapperClassName="group agent-persona-derived"
         wrapperStyle={{ '--msg-hue': coCreatorMsgHue, '--msg-chroma': coCreatorMsgChroma } as CSSProperties}
         bubbleRadius="rounded-2xl rounded-br-sm"
         bubbleClassName={
@@ -440,7 +440,7 @@ export function ChatMessage({
   }
 
   // Don't render completely empty non-streaming assistant messages.
-  // This can happen when a cat responds with only internal tool use and no text output.
+  // This can happen when a agent responds with only internal tool use and no text output.
   // Keep messages that have thinking content — they should still show as collapsible bubbles.
   if (
     !message.isStreaming &&
@@ -454,40 +454,40 @@ export function ChatMessage({
     return null;
   }
 
-  /* ── Cat (assistant) header ── */
-  const catHeader = catStyle ? (
+  /* ── Agent (assistant) header ── */
+  const agentHeader = agentStyle ? (
     <div className="mb-1 flex flex-col gap-1 min-w-0">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="text-xs font-semibold" style={{ color: catStyle.textColor, opacity: 0.8 }}>
-          {catStyle.label}
+        <span className="text-xs font-semibold" style={{ color: agentStyle.textColor, opacity: 0.8 }}>
+          {agentStyle.label}
         </span>
-        <span className="text-xs text-cafe-muted">{formatTime(message.timestamp)}</span>
+        <span className="text-xs text-studio-muted">{formatTime(message.timestamp)}</span>
         <CopyIdButton messageId={message.id} />
         {isWhisper && (
           <span
-            className={`text-xs px-1.5 py-0.5 rounded ${isRevealed ? 'bg-cafe-surface-elevated text-cafe-secondary' : 'bg-semantic-warning-surface text-semantic-warning'}`}
+            className={`text-xs px-1.5 py-0.5 rounded ${isRevealed ? 'bg-studio-surface-elevated text-studio-secondary' : 'bg-semantic-warning-surface text-semantic-warning'}`}
           >
             {isRevealed
               ? '已揭秘'
               : `悄悄话 → ${
                   message.whisperTo
                     ?.map((id) => {
-                      const cat = getCatById(id);
-                      return cat ? cat.displayName : id;
+                      const agent = getAgentById(id);
+                      return agent ? agent.displayName : id;
                     })
                     .join(', ') ?? ''
                 }`}
           </span>
         )}
-        {!isWhisper && direction && <DirectionPill direction={direction} getCatById={getCatById} />}
+        {!isWhisper && direction && <DirectionPill direction={direction} getAgentById={getAgentById} />}
         {message.replyTo && message.replyPreview && !isSchedulerReply && (
-          <ReplyPill replyPreview={message.replyPreview} replyToId={message.replyTo} getCatById={getCatById} />
+          <ReplyPill replyPreview={message.replyPreview} replyToId={message.replyTo} getAgentById={getAgentById} />
         )}
         {hasTextContent && !message.isStreaming && (
           <TtsPlayButton
             messageId={message.id}
             text={message.content}
-            catId={message.catId!}
+            agentId={message.agentId!}
             ttsState={ttsState}
             activeMessageId={activeMessageId}
             onSynthesize={ttsSynthesize}
@@ -505,7 +505,7 @@ export function ChatMessage({
           const sourceId = message.extra.crossPost?.sourceThreadId;
           const sourceName = threads.find((t) => t.id === sourceId)?.title ?? '未命名对话';
           const shortId = sourceId.replace(/^thread_/, '').slice(0, 8);
-          const senderLabel = catStyle?.label;
+          const senderLabel = agentStyle?.label;
           return (
             <a
               href={`/thread/${sourceId}`}
@@ -517,12 +517,12 @@ export function ChatMessage({
                   setPendingCrossPostScroll({
                     threadId: sourceId,
                     sourceInvocationId,
-                    senderCatId: message.catId,
+                    senderAgentId: message.agentId,
                   });
                 }
                 pushThreadRouteWithHistory(sourceId, typeof window !== 'undefined' ? window : undefined);
               }}
-              className="inline-flex items-center gap-1.5 border px-3 py-1 rounded-full bg-cafe-surface border-cafe text-cafe hover:bg-cafe-surface-sunken transition-colors cursor-pointer w-fit max-w-full"
+              className="inline-flex items-center gap-1.5 border px-3 py-1 rounded-full bg-studio-surface border-studio text-studio hover:bg-studio-surface-sunken transition-colors cursor-pointer w-fit max-w-full"
               title={sourceId}
               aria-label={`跳转到来源 thread ${sourceId}`}
             >
@@ -543,43 +543,43 @@ export function ChatMessage({
     <MessageBubble
       messageId={message.id}
       avatar={
-        catData ? (
-          <CatAvatar
-            catId={message.catId!}
+        agentData ? (
+          <AgentAvatar
+            agentId={message.agentId!}
             size={32}
             status={message.isStreaming ? 'streaming' : undefined}
-            onClick={onEditCat && message.catId ? () => onEditCat(message.catId!) : undefined}
+            onClick={onEditAgent && message.agentId ? () => onEditAgent(message.agentId!) : undefined}
           />
         ) : null
       }
-      header={catHeader}
-      /* F056: always add cat-persona-derived so nested ThinkingContent/CliOutputBlock
-       * have valid --cat-msg-{inset,inset-text,...} tokens even when catData is
-       * undefined (e.g. stream messages without resolved catId). */
-      wrapperClassName="group cat-persona-derived"
+      header={agentHeader}
+      /* F056: always add agent-persona-derived so nested ThinkingContent/CliOutputBlock
+       * have valid --agent-msg-{inset,inset-text,...} tokens even when agentData is
+       * undefined (e.g. stream messages without resolved agentId). */
+      wrapperClassName="group agent-persona-derived"
       wrapperStyle={
-        catStyle ? ({ '--msg-hue': catStyle.msgHue, '--msg-chroma': catStyle.msgChroma } as CSSProperties) : undefined
+        agentStyle ? ({ '--msg-hue': agentStyle.msgHue, '--msg-chroma': agentStyle.msgChroma } as CSSProperties) : undefined
       }
-      bubbleRadius={catStyle ? catStyle.radius : 'rounded-2xl'}
-      bubbleClassName={catStyle ? (catStyle.font ?? '') : 'bg-cafe-surface'}
+      bubbleRadius={agentStyle ? agentStyle.radius : 'rounded-2xl'}
+      bubbleClassName={agentStyle ? (agentStyle.font ?? '') : 'bg-studio-surface'}
       bubbleStyle={
-        catStyle
-          ? { backgroundColor: catStyle.bgColor, color: 'var(--cat-msg-text)' }
-          : { color: 'var(--cat-msg-text)' }
+        agentStyle
+          ? { backgroundColor: agentStyle.bgColor, color: 'var(--agent-msg-text)' }
+          : { color: 'var(--agent-msg-text)' }
       }
       footer={!message.isStreaming && message.metadata ? <MetadataBadge metadata={message.metadata} /> : undefined}
     >
       {hasCliBlock && isStreamOrigin ? null : !isStreamOrigin && hasBlocks ? (
         <ContentBlocks blocks={message.contentBlocks!} />
       ) : (!isStreamOrigin || !hasCliBlock) && hasTextContent ? (
-        <CollapsibleMarkdown content={mergedSpeechContent ?? message.content} className={catStyle?.font} />
+        <CollapsibleMarkdown content={mergedSpeechContent ?? message.content} className={agentStyle?.font} />
       ) : message.isStreaming ? (
-        <span className="text-xs text-cafe-secondary">Thinking...</span>
+        <span className="text-xs text-studio-secondary">Thinking...</span>
       ) : null}
       {message.thinking && (
         <ThinkingContent
           content={message.thinking}
-          className={catStyle?.font}
+          className={agentStyle?.font}
           label="Thinking"
           defaultExpanded={
             bubbleRestorePending
@@ -587,7 +587,7 @@ export function ChatMessage({
               : resolveBubbleExpanded(currentThread?.bubbleThinking, globalBubbleDefaults.thinking)
           }
           expandInExport={false}
-          breedColor={catData?.color.primary}
+          breedColor={agentData?.color.primary}
         />
       )}
       {hasCliBlock && (
@@ -600,13 +600,13 @@ export function ChatMessage({
               ? false
               : resolveBubbleExpanded(currentThread?.bubbleCli, globalBubbleDefaults.cliOutput)
           }
-          breedColor={catData?.color.primary}
+          breedColor={agentData?.color.primary}
         />
       )}
       {message.extra?.rich?.blocks && message.extra.rich.blocks.length > 0 && (
         <RichBlocks
           blocks={message.extra.rich.blocks}
-          catId={message.catId}
+          agentId={message.agentId}
           messageId={message.id}
           messageSource={message.source}
         />

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 /**
  * F235 KD-4: Whitelist + fail-closed sanitizer.
- * Forbidden: threadId, userId, catId, invocationId, cardMessageId, Redis keys,
+ * Forbidden: threadId, userId, agentId, invocationId, cardMessageId, Redis keys,
  *            callback tokens, session IDs, absolute paths, API keys.
  */
 describe('CommunityIssueSanitizer', () => {
@@ -51,11 +51,11 @@ describe('CommunityIssueSanitizer', () => {
     });
   });
 
-  describe('catId / invocationId patterns', () => {
-    it('redacts common catId formats', async () => {
+  describe('agentId / invocationId patterns', () => {
+    it('redacts common agentId formats', async () => {
       const { sanitize } = await loadModule();
-      // catIds from the roster: opus, sonnet, codex, gpt52, etc.
-      const result = sanitize('Title', 'catId=opus invocationId=0001780508313338');
+      // agentIds from the roster: opus, sonnet, codex, gpt52, etc.
+      const result = sanitize('Title', 'agentId=opus invocationId=0001780508313338');
       assert.ok(!result.bodyMarkdown.includes('invocationId=0001780508313338'));
       assert.ok(result.redactedFields.includes('invocationId'));
     });
@@ -88,14 +88,14 @@ describe('CommunityIssueSanitizer', () => {
   describe('absolute paths', () => {
     it('redacts /home/user paths', async () => {
       const { sanitize } = await loadModule();
-      const result = sanitize('Title', 'File at /home/user/cat-cafe/src/index.ts');
+      const result = sanitize('Title', 'File at /home/user/agent-studio/src/index.ts');
       assert.ok(!result.bodyMarkdown.includes('/home/user'));
       assert.ok(result.redactedFields.includes('absolutePath'));
     });
 
     it('redacts /home/xxx paths', async () => {
       const { sanitize } = await loadModule();
-      const result = sanitize('Title', 'Log at /home/user/.config/cat-cafe/debug.log');
+      const result = sanitize('Title', 'Log at /home/user/.config/agent-studio/debug.log');
       assert.ok(!result.bodyMarkdown.includes('/home/user'));
     });
   });
@@ -174,19 +174,19 @@ describe('CommunityIssueSanitizer', () => {
     });
   });
 
-  describe('catId assignment patterns', () => {
-    it('redacts catId=gpt52', async () => {
+  describe('agentId assignment patterns', () => {
+    it('redacts agentId=gpt52', async () => {
       const { sanitize } = await loadModule();
-      const result = sanitize('Title', 'catId=gpt52 handled it');
-      assert.ok(!result.bodyMarkdown.includes('catId=gpt52'));
-      assert.ok(result.redactedFields.includes('catId'));
+      const result = sanitize('Title', 'agentId=gpt52 handled it');
+      assert.ok(!result.bodyMarkdown.includes('agentId=gpt52'));
+      assert.ok(result.redactedFields.includes('agentId'));
     });
 
-    it('redacts catId: opus in JSON-like context', async () => {
+    it('redacts agentId: opus in JSON-like context', async () => {
       const { sanitize } = await loadModule();
-      const result = sanitize('Title', 'assigned to catId: opus-48');
-      assert.ok(!result.bodyMarkdown.includes('catId: opus-48'));
-      assert.ok(result.redactedFields.includes('catId'));
+      const result = sanitize('Title', 'assigned to agentId: opus-48');
+      assert.ok(!result.bodyMarkdown.includes('agentId: opus-48'));
+      assert.ok(result.redactedFields.includes('agentId'));
     });
   });
 

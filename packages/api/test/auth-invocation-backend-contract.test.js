@@ -13,7 +13,7 @@ const backends = [
     'memory',
     async () => {
       const { MemoryAuthInvocationBackend } = await import(
-        '../dist/domains/cats/services/agents/invocation/MemoryAuthInvocationBackend.js'
+        '../dist/domains/agents/services/agents/invocation/MemoryAuthInvocationBackend.js'
       );
       return { backend: new MemoryAuthInvocationBackend({ maxRecords: 500 }), cleanup: async () => {} };
     },
@@ -29,15 +29,15 @@ if (_redisUrl && !_redisUrl.includes(':6399')) {
   backends.push([
     'redis',
     async () => {
-      const { createRedisClient } = await import('@cat-cafe/shared/utils');
+      const { createRedisClient } = await import('@agent-studio/shared/utils');
       const { RedisAuthInvocationBackend } = await import(
-        '../dist/domains/cats/services/agents/invocation/RedisAuthInvocationBackend.js'
+        '../dist/domains/agents/services/agents/invocation/RedisAuthInvocationBackend.js'
       );
-      const redis = createRedisClient({ url: process.env.REDIS_URL, keyPrefix: 'cat-cafe-test:' });
+      const redis = createRedisClient({ url: process.env.REDIS_URL, keyPrefix: 'agent-studio-test:' });
       // Wipe test keyspace before each test (keyPrefix isolates from shared 6398 data)
-      const keys = await redis.keys('cat-cafe-test:auth:*');
+      const keys = await redis.keys('agent-studio-test:auth:*');
       if (keys.length > 0) {
-        const stripped = keys.map((k) => k.replace('cat-cafe-test:', ''));
+        const stripped = keys.map((k) => k.replace('agent-studio-test:', ''));
         await redis.del(...stripped);
       }
       return {
@@ -50,12 +50,12 @@ if (_redisUrl && !_redisUrl.includes(':6399')) {
   ]);
 }
 
-function fixture(invocationId, callbackToken, threadId = 't-1', catId = 'opus') {
+function fixture(invocationId, callbackToken, threadId = 't-1', agentId = 'opus') {
   return {
     invocationId,
     callbackToken,
     userId: 'u-1',
-    catId,
+    agentId,
     threadId,
     clientMessageIds: new Set(),
     createdAt: Date.now(),
@@ -111,7 +111,7 @@ for (const [name, factory] of backends) {
       }
     });
 
-    test('isLatest tracks latest invocation per thread+cat', async () => {
+    test('isLatest tracks latest invocation per thread+agent', async () => {
       const { backend, cleanup } = await factory();
       try {
         await backend.create(fixture('old-id', 'tok-old'), 60_000);
@@ -227,7 +227,7 @@ for (const [name, factory] of backends) {
       // let those victims bypass the 5min limit early.
       test('AC-C5 cooldown bound: re-claim of active cooldown does NOT evict others', async () => {
         const { MemoryAuthInvocationBackend } = await import(
-          '../dist/domains/cats/services/agents/invocation/MemoryAuthInvocationBackend.js'
+          '../dist/domains/agents/services/agents/invocation/MemoryAuthInvocationBackend.js'
         );
         const small = new MemoryAuthInvocationBackend({ maxRecords: 5 });
         // Fill cap with 5 active cooldowns.
@@ -247,7 +247,7 @@ for (const [name, factory] of backends) {
       // Custom maxRecords now governs cooldown size too — they're in lockstep.
       test('AC-C5 cooldown bound: custom maxRecords governs cooldown cap', async () => {
         const { MemoryAuthInvocationBackend } = await import(
-          '../dist/domains/cats/services/agents/invocation/MemoryAuthInvocationBackend.js'
+          '../dist/domains/agents/services/agents/invocation/MemoryAuthInvocationBackend.js'
         );
         const small = new MemoryAuthInvocationBackend({ maxRecords: 50 });
         // Claim 100 active cooldowns — should evict early ones around the 50 mark.

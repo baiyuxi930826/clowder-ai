@@ -1,5 +1,5 @@
-import type { ClientId } from './cat.js';
-import type { AccountProtocol } from './cat-breed.js';
+import type { ClientId } from './agent.js';
+import type { AccountProtocol } from './agent-role.js';
 
 export type BuiltinAccountClient = Extract<ClientId, 'anthropic' | 'openai' | 'google' | 'kimi' | 'dare' | 'opencode'>;
 export type BuiltinAccountProtocol = Extract<AccountProtocol, 'anthropic' | 'openai' | 'google' | 'kimi'>;
@@ -22,7 +22,7 @@ export function builtinAccountFamilyForClient(client: ClientId): BuiltinAccountC
     case 'dare':
     case 'opencode':
       return client;
-    case 'catagent':
+    case 'agentrunner':
       return 'anthropic';
     default:
       return null;
@@ -37,7 +37,7 @@ export function builtinAccountIdForClient(client: ClientId): string | null {
 export function protocolForClient(client: ClientId): BuiltinAccountProtocol | null {
   switch (client) {
     case 'anthropic':
-    case 'catagent':
+    case 'agentrunner':
     case 'opencode':
       return 'anthropic';
     case 'openai':

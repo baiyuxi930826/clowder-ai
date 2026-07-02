@@ -41,7 +41,7 @@ operator关于“气泡为什么又双影 / 又丢 / 又要 F5 才正常”的�
 
 - 减少“每条路径各写各的 `messages`”导致的局部语义漂移
 - 统一 placeholder → formal message 的升级规则，避免匿名 bubble 或影子 bubble
-- 同一 `(catId, invocationId)` 下，语义重叠的 callback text 应替换 stream text，而不是长期并存成两条 bubble
+- 同一 `(agentId, invocationId)` 下，语义重叠的 callback text 应替换 stream text，而不是长期并存成两条 bubble
 - Phase B 先走 shared reconcile helper + invariant，不先上统一 `MessageWriter`
 - 为 dev/test 提供 invariant 检查，阻止“同一身份的两条 assistant bubble”进入 store
 
@@ -50,7 +50,7 @@ operator关于“气泡为什么又双影 / 又丢 / 又要 F5 才正常”的�
 把 F5 / thread switch / replace hydration / draft recovery 统一成“单调可见”的恢复语义。
 
 - 恢复只能补齐或替换为“同一身份的更强版本”，不能再凭空制造第二个影子 bubble
-- 先完成 `window.__catCafeDebug.dumpBubbleTimeline()` 级别的 dump，让现场问题可导出、可回放、可定位
+- 先完成 `window.__agentStudioDebug.dumpBubbleTimeline()` 级别的 dump，让现场问题可导出、可回放、可定位
 - 用 replay tests 封住我们已经踩过的整组历史 case
 
 ## Acceptance Criteria
@@ -62,7 +62,7 @@ operator关于“气泡为什么又双影 / 又丢 / 又要 F5 才正常”的�
 
 ### Phase B（Writer Convergence & Identity Hardening）
 - [~] AC-B1: active / background / history / draft / queue 的 assistant bubble 创建路径统一遵守同一身份 contract → 转 `TD111`
-- [~] AC-B2: 同一 `catId + invocationId + bubble kind` 不会在 store 中稳定存在两条 text bubble → 转 `TD112`
+- [~] AC-B2: 同一 `agentId + invocationId + bubble kind` 不会在 store 中稳定存在两条 text bubble → 转 `TD112`
 - [~] AC-B3: placeholder 升级为正式消息时遵守单调规则，不会因 id swap / hydration / late bind 产生影子 bubble → 转 `TD113`
 - [x] AC-B4: 同一 invocation 下，语义重叠的 callback text 到达时会替换对应 stream text，而不是新增第二条 bubble
 - [~] AC-B5: dev/test 模式下提供 invariant 断言或诊断日志，能直接指出 duplicate 是在哪个入口创建的 → 转 `TD114`

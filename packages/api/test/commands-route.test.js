@@ -5,9 +5,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import Fastify from 'fastify';
-import { MessageStore } from '../dist/domains/cats/services/stores/ports/MessageStore.js';
-import { TaskStore } from '../dist/domains/cats/services/stores/ports/TaskStore.js';
-import { ThreadStore } from '../dist/domains/cats/services/stores/ports/ThreadStore.js';
+import { MessageStore } from '../dist/domains/agents/services/stores/ports/MessageStore.js';
+import { TaskStore } from '../dist/domains/agents/services/stores/ports/TaskStore.js';
+import { ThreadStore } from '../dist/domains/agents/services/stores/ports/ThreadStore.js';
 import { CommandRegistry } from '../dist/infrastructure/commands/CommandRegistry.js';
 import { commandsRoutes } from '../dist/routes/commands.js';
 
@@ -15,7 +15,7 @@ import { commandsRoutes } from '../dist/routes/commands.js';
 const mockOpusService = {
   async *invoke() {
     yield { type: 'text', content: '[{"title": "Extracted task", "why": "From test", "sourceIndex": 0}]' };
-    yield { type: 'done', catId: 'opus' };
+    yield { type: 'done', agentId: 'opus' };
   },
 };
 
@@ -61,7 +61,7 @@ describe('Commands Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/commands/extract-tasks',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
       payload: {
         threadId: ownThreadId,
       },
@@ -77,7 +77,7 @@ describe('Commands Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/commands/extract-tasks',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
       payload: {},
     });
 
@@ -88,7 +88,7 @@ describe('Commands Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/commands/extract-tasks',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
       payload: {
         threadId: ownThreadId,
       },
@@ -100,7 +100,7 @@ describe('Commands Routes', () => {
     assert.equal(body.degraded, false);
   });
 
-  it('uses X-Cat-Cafe-User header over legacy payload userId', async () => {
+  it('uses X-Agent-Studio-User header over legacy payload userId', async () => {
     await messageStore.append({
       content: 'TODO: header identity should win',
       userId: 'test-user',
@@ -110,7 +110,7 @@ describe('Commands Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/commands/extract-tasks',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
       payload: {
         threadId: ownThreadId,
         userId: 'legacy-user-should-not-win',
@@ -144,7 +144,7 @@ describe('Commands Routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/commands/extract-tasks',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
       payload: {
         threadId: otherThreadId,
       },
@@ -181,7 +181,7 @@ function buildListingApp(extraSkill) {
     socketManager: { broadcastToRoom: () => {} },
     opusService: {
       async *invoke() {
-        yield { type: 'done', catId: 'opus' };
+        yield { type: 'done', agentId: 'opus' };
       },
     },
     registry,

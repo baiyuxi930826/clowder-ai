@@ -16,17 +16,17 @@ created: 2026-04-08
 
 Palantir 的核心模式是 FDE——派真人工程师驻场到客户公司，深入理解业务，定制解决方案。本质是 **平台能力 + 驻场人员的业务理解 = 交付价值**。
 
-Cat Café 的猫猫就是 AI 版 FDE：带着知识工程方法论，"部署"到用户的业务系统中，指导和完成开发。AI FDE 比人类 FDE 有一个关键优势——**跨客户知识迁移**：猫在项目 A 学到的领域模式，回流全局层后，去项目 B 的猫直接就能用。人类 FDE 很难做到这种规模化经验复用。
+Agent Studio 的智能体就是 AI 版 FDE：带着知识工程方法论，"部署"到用户的业务系统中，指导和完成开发。AI FDE 比人类 FDE 有一个关键优势——**跨客户知识迁移**：猫在项目 A 学到的领域模式，回流全局层后，去项目 B 的猫直接就能用。人类 FDE 很难做到这种规模化经验复用。
 
 大量企业已经完成信息化（有系统、有代码、有文档、有流程），但信息化如何与 AI 结合还缺少探索。F152 就是让猫能当 AI FDE 的底层能力——**冷启动理解业务 + 经验跨项目回流**。
 
 ### 具体痛点
 
-社区用户用猫猫去做他们自己的项目——鸿蒙 app 迁移、昇腾算子迁移、已有 codebase 改造。这些项目不是从零开始的，有自己的代码、文档、历史。
+社区用户用智能体去做他们自己的项目——鸿蒙 app 迁移、昇腾算子迁移、已有 codebase 改造。这些项目不是从零开始的，有自己的代码、文档、历史。
 
 F102 已经做完了记忆引擎（6 接口 + SQLite 基座 + 全局/项目层 + 联邦检索），F070 做完了治理/方法论随猫走。但猫去到一个**已有的外部项目**时：
 
-1. **没有记忆**：项目没有 `evidence.sqlite`，IndexBuilder 只认 cat-cafe 的 `docs/` 结构，无法吃进 README / CHANGELOG / 散落 .md / package metadata
+1. **没有记忆**：项目没有 `evidence.sqlite`，IndexBuilder 只认 agent-studio 的 `docs/` 结构，无法吃进 README / CHANGELOG / 散落 .md / package metadata
 2. **无法快速理解**：项目已有大量代码和文档，猫每次从零开始读
 3. **经验不回流**：猫在外部项目踩的坑（如"鸿蒙某 API 兼容性问题"）沉淀在那个项目里，下次去别的鸿蒙项目时用不上
 
@@ -38,7 +38,7 @@ F102 已经做完了记忆引擎（6 接口 + SQLite 基座 + 全局/项目层 +
 
 ## What
 
-### Phase 0: Knowledge Engineering Skill — 猫猫指导外部项目文档重构
+### Phase 0: Knowledge Engineering Skill — 智能体指导外部项目文档重构
 
 Scanner 再强也只能吃已有的文档。如果项目连结构化文档都没有（IdeaHub 的真实场景：有 AW 接口文档和脚本，但业务知识全在人脑里），扫出来的东西价值极低。
 
@@ -49,7 +49,7 @@ Scanner 再强也只能吃已有的文档。如果项目连结构化文档都没
   ├─ 路径 1（Guided）：用户想学最佳实践
   │   → 猫用 knowledge-engineering skill 指导文档重构
   │   → 三层知识注入（领域手册 → 模式库 → 检索管道）
-  │   → 重构后 CatCafeScanner 直接吃
+  │   → 重构后 AgentStudioScanner 直接吃
   │
   └─ 路径 2（Autonomous）：用户不需要帮助
       → GenericRepoScanner 扫描现有结构
@@ -68,7 +68,7 @@ Scanner 再强也只能吃已有的文档。如果项目连结构化文档都没
 - 文档散落在 wiki/Confluence/飞书 → 猫要能指导迁移策略
 - 项目只有代码没有文档 → 猫从代码结构推导出文档骨架建议
 
-### Phase A: GenericRepoScanner — 让 IndexBuilder 能吃非 cat-cafe 结构的项目
+### Phase A: GenericRepoScanner — 让 IndexBuilder 能吃非 agent-studio 结构的项目
 
 当前 `IIndexBuilder` 只扫描 `docs/` 下有 YAML frontmatter 的 .md 文件。外部项目的知识源完全不同。
 
@@ -86,7 +86,7 @@ interface ScannedEvidence {
 }
 ```
 
-- `CatCafeScanner implements RepoScanner`：从现有 `IndexBuilder.discoverFiles()` 抽出
+- `AgentStudioScanner implements RepoScanner`：从现有 `IndexBuilder.discoverFiles()` 抽出
 - `GenericRepoScanner implements RepoScanner`：新增，面向任意仓库
 - `IndexBuilder`：持有 `scanner: RepoScanner`，只负责 dedupe/hash/upsert/edges
 
@@ -115,7 +115,7 @@ interface ScannedEvidence {
 检测 evidence.sqlite 是否存在
   ├─ 存在 → 检查新鲜度 → 需要更新？→ incremental rebuild
   └─ 不存在 → 触发 bootstrap:
-       1. 选择 scanner（检测项目结构 → CatCafe or Generic）
+       1. 选择 scanner（检测项目结构 → AgentStudio or Generic）
        2. 运行 scanner → 建索引
        3. 生成"项目概况摘要"（技术栈、目录结构、核心模块、已有文档）
        4. 摘要写入 evidence.sqlite 作为第一条 evidence
@@ -129,7 +129,7 @@ interface ScannedEvidence {
 
 **非空项目特殊处理**：
 - 大仓库（>10k 文件）：只扫描 authoritative + derived 层，跳过 soft_clues
-- 已有 cat-cafe 结构的项目：直接用 `CatCafeScanner`，不走 Generic
+- 已有 agent-studio 结构的项目：直接用 `AgentStudioScanner`，不走 Generic
 - monorepo：Phase B 先做 detection + overview，不做 per-package 深扫
 
 **Bootstrap 摘要**：先走结构化提取（tech stack / dir tree / module list），LLM 只做可选润色，不把冷启动绑死在模型额度上。
@@ -143,7 +143,7 @@ interface ScannedEvidence {
 外部项目的 lesson/decision
   → 标记 generalizable: true/false（默认 false — fail-closed）
   → generalizable: true → 进入 candidate queue
-  → 审核（operator或猫猫 review）
+  → 审核（operator或智能体 review）
   → approved → 写入全局层
 ```
 
@@ -159,16 +159,16 @@ interface ScannedEvidence {
 ## Acceptance Criteria
 
 ### Phase 0（Knowledge Engineering Skill）✅
-- [x] AC-01: `knowledge-engineering` skill 存在且可被猫猫加载
+- [x] AC-01: `knowledge-engineering` skill 存在且可被智能体加载
 - [x] AC-02: Skill 能识别外部项目的文档现状（有结构化文档 / 只有代码 / 文档散落 / 代码文档分仓）
 - [x] AC-03: Skill 输出三层知识注入建议（领域手册 → 模式库 → 检索管道），内容基于 IdeaHub 咨询方法论
-- [x] AC-04: Skill 能生成文档骨架模板（概念词典、规则表、操作映射），用户填充后可被 CatCafeScanner 索引
+- [x] AC-04: Skill 能生成文档骨架模板（概念词典、规则表、操作映射），用户填充后可被 AgentStudioScanner 索引
 - [x] AC-05: Bootstrap 流程中，猫在路径选择点（Guided vs Autonomous）向用户说明两条路径的差异
 
 ### Phase A（GenericRepoScanner）✅
-- [x] AC-A1: `GenericRepoScanner` 能扫描一个没有 cat-cafe `docs/` 结构的普通 Git 仓库，产出 `ScannedEvidence[]`
+- [x] AC-A1: `GenericRepoScanner` 能扫描一个没有 agent-studio `docs/` 结构的普通 Git 仓库，产出 `ScannedEvidence[]`
 - [x] AC-A2: 每个 `ScannedEvidence` 带 `provenance: { tier: 'authoritative'|'derived'|'soft_clue', source: string }`（canonical naming，统一全 spec）
-- [x] AC-A3: `IIndexBuilder` 根据项目结构自动选择 `CatCafeScanner` 或 `GenericRepoScanner`
+- [x] AC-A3: `IIndexBuilder` 根据项目结构自动选择 `AgentStudioScanner` 或 `GenericRepoScanner`
 - [x] AC-A4: 扫描结果可被 `IEvidenceStore.search()` 正常检索（FTS5 + 向量）
 - [x] AC-A5: 大仓库（>10k 文件）扫描完成时间 < 60 秒（只扫 authoritative + derived）
 - [x] AC-A6: 检索契约：`IEvidenceStore.search()` 支持 `provenance_tier` filter；authoritative 结果默认 boost 排序权重（三层不混成平面）
@@ -201,7 +201,7 @@ interface ScannedEvidence {
 | R0 | "如果对方希望学习最佳实践，先帮人家做一次文档重构" | AC-01~05 | manual: skill 指导用户完成文档骨架 | [x] |
 | R1 | "别人的项目未必从零开始" — 能吃已有项目 | AC-A1, AC-A3 | test: 对一个普通 Git 仓库运行 scanner | [x] |
 | R2 | 猫去外部项目能快速理解项目现状 | AC-B1, AC-B2 | manual: bootstrap 后猫能回答项目基本问题 | [x] |
-| R3 | "用你们开发其他项目" — 不要求先搭 cat-cafe 标准目录 | AC-A1, AC-A3 | test: 无 docs/ 结构的仓库能正常扫描 | [x] |
+| R3 | "用你们开发其他项目" — 不要求先搭 agent-studio 标准目录 | AC-A1, AC-A3 | test: 无 docs/ 结构的仓库能正常扫描 | [x] |
 | R4 | 猫踩的坑能带回来下次用 | AC-C1~C4 | manual: 一条经验从外部项目回流到全局层 | [x] |
 | R5 | "代码仓可能和文档分开" — 猫要能识别并提醒 | AC-02 | manual: 猫检测到文档分仓场景时给出建议 | [x] |
 | R6 | "打开某个外部 project 你们这能用吗？怎么提示？" — 老用户能力发现 | AC-B7, AC-B8 | manual: 已有项目打开后收到确认卡提示 | [x] |
@@ -257,7 +257,7 @@ interface ScannedEvidence {
 | KD-8 | Bootstrap 摘要先结构化提取，LLM 可选润色 | 不把冷启动绑死在模型额度上 | 2026-04-08 |
 | KD-9 | monorepo 先 detection + overview，不做 per-package 深扫 | 控制 Phase B 复杂度 | 2026-04-08 |
 | KD-10 | Phase A v1 不扫 commit messages 和 code comments | 噪音高、语言相关、性能贵，Maine Coon否决 | 2026-04-08 |
-| KD-11 | 经验回流双层路由：猫猫审核通道（四条件同时满足：provenance≥derived + 可验证 + 事实型 + 已脱敏）+ operator审核通道（命中任一敏感条件即上升）；Phase C 初期先全量人审校准再逐步放权 | Ragdoll×Maine Coon(GPT-5.4) 讨论收敛 + operator授权分层 | 2026-04-09 |
+| KD-11 | 经验回流双层路由：智能体审核通道（四条件同时满足：provenance≥derived + 可验证 + 事实型 + 已脱敏）+ operator审核通道（命中任一敏感条件即上升）；Phase C 初期先全量人审校准再逐步放权 | Ragdoll×Maine Coon(GPT-5.4) 讨论收敛 + operator授权分层 | 2026-04-09 |
 | KD-12 | index_state 五态状态机（missing/stale/building/ready/failed）替代简单文件存在检测 | Maine Coon护栏：单靠 db 是否存在无法区分"过期""失败""构建中"，会导致误判和重复提示 | 2026-04-10 |
 | KD-13 | 幂等 key = projectRoot + headCommit + scannerVersion + scanMode；服务端 in-flight lock 防重复扫描 | Maine Coon提议 + Ragdoll采纳，防止多 session 并发触发重复 bootstrap | 2026-04-10 |
 | KD-14 | 摘要卡结构化优先 + LLM optional 增强（不违反 AC-B6）| Siamese提议 LLM 一句话定调 vs AC-B6 不绑 LLM 额度；折中：结构化默认，LLM 可用时润色 | 2026-04-10 |

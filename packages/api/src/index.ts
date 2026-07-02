@@ -1,68 +1,68 @@
 /**
- * Clowder AI API Server
+ * Agent Studio API Server
  * 后端 API 入口
  */
 
 import { join } from 'node:path';
 import {
-  type CatConfig,
-  type CatId,
+  type AgentConfig,
+  type AgentId,
   CORE_COMMANDS,
-  catRegistry,
+  agentRegistry as agentConfigRegistry,
   type EventMemoryRecord,
   type ILimbNode,
-} from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
-import { createRedisClient, SessionStore } from '@cat-cafe/shared/utils';
+} from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
+import { createRedisClient, SessionStore } from '@agent-studio/shared/utils';
 import fastifyCookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyReply } from 'fastify';
 import { resolveAnthropicRuntimeProfile, resolveForClient } from './config/account-resolver.js';
 import { regenerateStartupCliConfigs } from './config/capabilities/startup-cli-config.js';
-import { resolveBoundAccountRefForCat } from './config/cat-account-binding.js';
-import { getCatContextBudget } from './config/cat-budgets.js';
+import { resolveBoundAccountRefForAgent } from './config/agent-account-binding.js';
+import { getAgentContextBudget } from './config/agent-budgets.js';
 import {
-  bootstrapDefaultCatCatalog,
+  bootstrapDefaultAgentCatalog,
   getAcpConfig,
   getConfigSessionStrategy,
-  getDefaultCatId,
-  isCatAvailable,
-  toAllCatConfigs,
-} from './config/cat-config-loader.js';
+  getDefaultAgentId,
+  isAgentAvailable,
+  toAllAgentConfigs,
+} from './config/agent-config-loader.js';
 import { configEventBus } from './config/config-event-bus.js';
 import { resolveFrontendBaseUrl, resolveFrontendCorsOrigins } from './config/frontend-origin.js';
 import { initRuntimeOverrides } from './config/session-strategy-overrides.js';
 import { assertStorageReady } from './config/storage-guard.js';
-import type { CollaborationContinuityCapsuleV1 } from './domains/cats/services/agents/invocation/CollaborationContinuityCapsule.js';
-import { createTaskProgressStore } from './domains/cats/services/agents/invocation/createTaskProgressStore.js';
-import { InvocationQueue } from './domains/cats/services/agents/invocation/InvocationQueue.js';
+import type { CollaborationContinuityCapsuleV1 } from './domains/agents/services/agents/invocation/CollaborationContinuityCapsule.js';
+import { createTaskProgressStore } from './domains/agents/services/agents/invocation/createTaskProgressStore.js';
+import { InvocationQueue } from './domains/agents/services/agents/invocation/InvocationQueue.js';
 import {
   InvocationRegistry,
   selectInvocationBackendKind,
-} from './domains/cats/services/agents/invocation/InvocationRegistry.js';
-import { InvocationTracker } from './domains/cats/services/agents/invocation/InvocationTracker.js';
+} from './domains/agents/services/agents/invocation/InvocationRegistry.js';
+import { InvocationTracker } from './domains/agents/services/agents/invocation/InvocationTracker.js';
 import type {
   InvocationRecordStoreLike,
   RouterLike,
-} from './domains/cats/services/agents/invocation/QueueProcessor.js';
-import { QueueProcessor } from './domains/cats/services/agents/invocation/QueueProcessor.js';
-import { SessionContinuationCoordinator } from './domains/cats/services/agents/invocation/SessionContinuationCoordinator.js';
-import { SessionMutex } from './domains/cats/services/agents/invocation/SessionMutex.js';
+} from './domains/agents/services/agents/invocation/QueueProcessor.js';
+import { QueueProcessor } from './domains/agents/services/agents/invocation/QueueProcessor.js';
+import { SessionContinuationCoordinator } from './domains/agents/services/agents/invocation/SessionContinuationCoordinator.js';
+import { SessionMutex } from './domains/agents/services/agents/invocation/SessionMutex.js';
 import {
   resolveAcpBootstrapArgs,
   resolveAcpBootstrapCommand,
   resolveAcpBootstrapCwd,
-} from './domains/cats/services/agents/providers/acp/acp-bootstrap-cwd.js';
-import { AntigravityAgentService } from './domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
-import { RedisAntigravitySupervisorStore } from './domains/cats/services/agents/providers/antigravity/AntigravitySupervisorStore.js';
+} from './domains/agents/services/agents/providers/acp/acp-bootstrap-cwd.js';
+import { AntigravityAgentService } from './domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { RedisAntigravitySupervisorStore } from './domains/agents/services/agents/providers/antigravity/AntigravitySupervisorStore.js';
 import {
   clearL0Cache,
   resolveL0CompilerScriptPath,
   warmL0Cache,
-} from './domains/cats/services/agents/providers/l0-compiler.js';
-import { AgentRegistry } from './domains/cats/services/agents/registry/AgentRegistry.js';
-import { AuthorizationManager } from './domains/cats/services/auth/AuthorizationManager.js';
+} from './domains/agents/services/agents/providers/l0-compiler.js';
+import { AgentRegistry } from './domains/agents/services/agents/registry/AgentRegistry.js';
+import { AuthorizationManager } from './domains/agents/services/auth/AuthorizationManager.js';
 import {
   AgentRouter,
   AuditEventTypes,
@@ -77,50 +77,50 @@ import {
   KimiAgentService,
   MemoryGovernanceStore,
   OpenCodeAgentService,
-} from './domains/cats/services/index.js';
-import { resolveWritableProfileDir } from './domains/cats/services/profile/profile-dir.js';
+} from './domains/agents/services/index.js';
+import { resolveWritableProfileDir } from './domains/agents/services/profile/profile-dir.js';
 import {
   getPushNotificationService,
   initPushNotificationService,
   resetPushNotificationService,
-} from './domains/cats/services/push/PushNotificationService.js';
+} from './domains/agents/services/push/PushNotificationService.js';
 import {
   RuntimeSessionSealReaper,
   type RuntimeSessionSealReaperDrainResult,
   startSerializedRuntimeSessionSealReaperInterval,
-} from './domains/cats/services/runtime-session/RuntimeSessionSealReaper.js';
-import { createRuntimeSessionStore } from './domains/cats/services/runtime-session/RuntimeSessionStoreFactory.js';
-import type { HandoffConfig } from './domains/cats/services/session/SessionSealer.js';
-import { SessionSealer } from './domains/cats/services/session/SessionSealer.js';
-import { TranscriptReader } from './domains/cats/services/session/TranscriptReader.js';
-import { TranscriptWriter } from './domains/cats/services/session/TranscriptWriter.js';
-import { createAuthorizationAuditStore } from './domains/cats/services/stores/factories/AuthorizationAuditStoreFactory.js';
-import { createAuthorizationRuleStore } from './domains/cats/services/stores/factories/AuthorizationRuleStoreFactory.js';
-import { createBacklogStore } from './domains/cats/services/stores/factories/BacklogStoreFactory.js';
-import { createCommunityIssueDraftStore } from './domains/cats/services/stores/factories/CommunityIssueDraftStoreFactory.js';
-import { createCommunityIssueStore } from './domains/cats/services/stores/factories/CommunityIssueStoreFactory.js';
-import { createFrustrationIssueStore } from './domains/cats/services/stores/factories/FrustrationIssueStoreFactory.js';
-import { createLabelStore } from './domains/cats/services/stores/factories/LabelStoreFactory.js';
-import { createMemoryStore } from './domains/cats/services/stores/factories/MemoryStoreFactory.js';
-import { createMessageStore } from './domains/cats/services/stores/factories/MessageStoreFactory.js';
-import { createPendingRequestStore } from './domains/cats/services/stores/factories/PendingRequestStoreFactory.js';
-import { createProfileUpdateProposalStore } from './domains/cats/services/stores/factories/ProfileUpdateProposalStoreFactory.js';
-import { createProposalStore } from './domains/cats/services/stores/factories/ProposalStoreFactory.js';
-import { createPushSubscriptionStore } from './domains/cats/services/stores/factories/PushSubscriptionStoreFactory.js';
-import { createReadStateStore } from './domains/cats/services/stores/factories/ReadStateStoreFactory.js';
-import { createSessionHandoffProposalStore } from './domains/cats/services/stores/factories/SessionHandoffProposalStoreFactory.js';
-import { createSummaryStore } from './domains/cats/services/stores/factories/SummaryStoreFactory.js';
-import { createTaskStore } from './domains/cats/services/stores/factories/TaskStoreFactory.js';
-import { createThreadStore } from './domains/cats/services/stores/factories/ThreadStoreFactory.js';
-import { createWorkflowSopStore } from './domains/cats/services/stores/factories/WorkflowSopStoreFactory.js';
-import { RedisInvocationRecordStore } from './domains/cats/services/stores/redis/RedisInvocationRecordStore.js';
-import { RedisMessageStore } from './domains/cats/services/stores/redis/RedisMessageStore.js';
-import { MlxAudioTtsProvider } from './domains/cats/services/tts/MlxAudioTtsProvider.js';
-import { initStreamingTtsRegistry } from './domains/cats/services/tts/StreamingTtsChunker.js';
-import { TtsRegistry } from './domains/cats/services/tts/TtsRegistry.js';
-import { startTtsCacheCleaner } from './domains/cats/services/tts/tts-cache-cleaner.js';
-import { initVoiceBlockSynthesizer } from './domains/cats/services/tts/VoiceBlockSynthesizer.js';
-import type { AgentService } from './domains/cats/services/types.js';
+} from './domains/agents/services/runtime-session/RuntimeSessionSealReaper.js';
+import { createRuntimeSessionStore } from './domains/agents/services/runtime-session/RuntimeSessionStoreFactory.js';
+import type { HandoffConfig } from './domains/agents/services/session/SessionSealer.js';
+import { SessionSealer } from './domains/agents/services/session/SessionSealer.js';
+import { TranscriptReader } from './domains/agents/services/session/TranscriptReader.js';
+import { TranscriptWriter } from './domains/agents/services/session/TranscriptWriter.js';
+import { createAuthorizationAuditStore } from './domains/agents/services/stores/factories/AuthorizationAuditStoreFactory.js';
+import { createAuthorizationRuleStore } from './domains/agents/services/stores/factories/AuthorizationRuleStoreFactory.js';
+import { createBacklogStore } from './domains/agents/services/stores/factories/BacklogStoreFactory.js';
+import { createCommunityIssueDraftStore } from './domains/agents/services/stores/factories/CommunityIssueDraftStoreFactory.js';
+import { createCommunityIssueStore } from './domains/agents/services/stores/factories/CommunityIssueStoreFactory.js';
+import { createFrustrationIssueStore } from './domains/agents/services/stores/factories/FrustrationIssueStoreFactory.js';
+import { createLabelStore } from './domains/agents/services/stores/factories/LabelStoreFactory.js';
+import { createMemoryStore } from './domains/agents/services/stores/factories/MemoryStoreFactory.js';
+import { createMessageStore } from './domains/agents/services/stores/factories/MessageStoreFactory.js';
+import { createPendingRequestStore } from './domains/agents/services/stores/factories/PendingRequestStoreFactory.js';
+import { createProfileUpdateProposalStore } from './domains/agents/services/stores/factories/ProfileUpdateProposalStoreFactory.js';
+import { createProposalStore } from './domains/agents/services/stores/factories/ProposalStoreFactory.js';
+import { createPushSubscriptionStore } from './domains/agents/services/stores/factories/PushSubscriptionStoreFactory.js';
+import { createReadStateStore } from './domains/agents/services/stores/factories/ReadStateStoreFactory.js';
+import { createSessionHandoffProposalStore } from './domains/agents/services/stores/factories/SessionHandoffProposalStoreFactory.js';
+import { createSummaryStore } from './domains/agents/services/stores/factories/SummaryStoreFactory.js';
+import { createTaskStore } from './domains/agents/services/stores/factories/TaskStoreFactory.js';
+import { createThreadStore } from './domains/agents/services/stores/factories/ThreadStoreFactory.js';
+import { createWorkflowSopStore } from './domains/agents/services/stores/factories/WorkflowSopStoreFactory.js';
+import { RedisInvocationRecordStore } from './domains/agents/services/stores/redis/RedisInvocationRecordStore.js';
+import { RedisMessageStore } from './domains/agents/services/stores/redis/RedisMessageStore.js';
+import { MlxAudioTtsProvider } from './domains/agents/services/tts/MlxAudioTtsProvider.js';
+import { initStreamingTtsRegistry } from './domains/agents/services/tts/StreamingTtsChunker.js';
+import { TtsRegistry } from './domains/agents/services/tts/TtsRegistry.js';
+import { startTtsCacheCleaner } from './domains/agents/services/tts/tts-cache-cleaner.js';
+import { initVoiceBlockSynthesizer } from './domains/agents/services/tts/VoiceBlockSynthesizer.js';
+import type { AgentService } from './domains/agents/services/types.js';
 import { ActivityTracker } from './domains/health/ActivityTracker.js';
 import { shouldTrackApiActivity } from './domains/health/activity-route-filter.js';
 import { PortDiscoveryService } from './domains/preview/port-discovery.js';
@@ -172,7 +172,7 @@ import {
   callbackAuthRoutes,
   callbacksRoutes,
   capabilitiesRoutes,
-  catsRoutes,
+  agentsRoutes,
   claudeRescueRoutes,
   commandsRoutes,
   communityIssueDraftRoutes,
@@ -238,7 +238,7 @@ import {
   summariesRoutes,
   tasksRoutes,
   threadBranchRoutes,
-  threadCatsRoutes,
+  threadAgentsRoutes,
   threadsRoutes,
   toolUsageRoutes,
   ttsRoutes,
@@ -453,43 +453,43 @@ async function main(): Promise<void> {
   // F174-B P2 fix (cloud Codex review #1363): reject unsupported env values
   // via shared helper. Silent fallback masks typos (REDUS=...) -> user thinks
   // Redis is active but actually in-memory (defeats Phase B). Throw on unknown.
-  const registryBackendKind = selectInvocationBackendKind(process.env.CAT_CAFE_INVOCATION_REGISTRY, !!redis);
+  const registryBackendKind = selectInvocationBackendKind(process.env.AGENT_STUDIO_INVOCATION_REGISTRY, !!redis);
   const registry =
     registryBackendKind === 'redis' && redis
       ? new InvocationRegistry({
           backend: new (
-            await import('./domains/cats/services/agents/invocation/RedisAuthInvocationBackend.js')
+            await import('./domains/agents/services/agents/invocation/RedisAuthInvocationBackend.js')
           ).RedisAuthInvocationBackend(redis),
         })
       : new InvocationRegistry();
   app.log.info(`[api] InvocationRegistry backend: ${registryBackendKind === 'redis' && redis ? 'redis' : 'memory'}`);
 
-  const { AgentKeyRegistry } = await import('./domains/cats/services/agents/agent-key/AgentKeyRegistry.js');
+  const { AgentKeyRegistry } = await import('./domains/agents/services/agents/agent-key/AgentKeyRegistry.js');
   const agentKeyRegistryBackendKind = redis ? 'redis' : 'memory';
   const agentKeyRegistry =
     agentKeyRegistryBackendKind === 'redis' && redis
       ? new AgentKeyRegistry({
           backend: new (
-            await import('./domains/cats/services/agents/agent-key/RedisAgentKeyBackend.js')
+            await import('./domains/agents/services/agents/agent-key/RedisAgentKeyBackend.js')
           ).RedisAgentKeyBackend(redis),
         })
       : new AgentKeyRegistry();
   app.log.info(`[api] AgentKeyRegistry initialized (${agentKeyRegistryBackendKind} backend)`);
   try {
     const { shouldProvisionAntigravityAgentKeySidecar } = await import(
-      './domains/cats/services/agents/agent-key/antigravity-agent-key-sidecar-policy.js'
+      './domains/agents/services/agents/agent-key/antigravity-agent-key-sidecar-policy.js'
     );
     if (shouldProvisionAntigravityAgentKeySidecar({ backendKind: agentKeyRegistryBackendKind })) {
       const { ensureAntigravityAgentKeySidecar } = await import(
-        './domains/cats/services/agents/agent-key/antigravity-agent-key-sidecar.js'
+        './domains/agents/services/agents/agent-key/antigravity-agent-key-sidecar.js'
       );
       const sidecar = await ensureAntigravityAgentKeySidecar(agentKeyRegistry);
       app.log.info(
-        `[api] Antigravity agent-key sidecar ready: ${sidecar.filePath} (${sidecar.catId}/${sidecar.userId})`,
+        `[api] Antigravity agent-key sidecar ready: ${sidecar.filePath} (${sidecar.agentId}/${sidecar.userId})`,
       );
     } else {
       app.log.warn(
-        '[api] Antigravity agent-key sidecar skipped: memory AgentKeyRegistry cannot safely back global sidecar files; set CAT_CAFE_AGENT_KEY_ALLOW_MEMORY_SIDECAR=1 only for local degraded development',
+        '[api] Antigravity agent-key sidecar skipped: memory AgentKeyRegistry cannot safely back global sidecar files; set AGENT_STUDIO_AGENT_KEY_ALLOW_MEMORY_SIDECAR=1 only for local degraded development',
       );
     }
   } catch (err) {
@@ -614,7 +614,7 @@ async function main(): Promise<void> {
     messageStore instanceof RedisMessageStore &&
     invocationRecordStore instanceof RedisInvocationRecordStore
   ) {
-    const { getOwnerUserId } = await import('./config/cat-config-loader.js');
+    const { getOwnerUserId } = await import('./config/agent-config-loader.js');
     const backfillResult = await runSchedulerReplyUserIdBackfill({
       redis,
       messageStore,
@@ -642,18 +642,18 @@ async function main(): Promise<void> {
   const transcriptReader = new TranscriptReader({ dataDir: transcriptDataDir });
   // F065 Phase C: HandoffConfig for LLM-generated digest on seal
   const handoffConfig: HandoffConfig = {
-    getBootstrapDepth: (catId: string) => getConfigSessionStrategy(catId)?.handoff?.bootstrapDepth ?? 'extractive',
-    resolveProfile: async (threadId: string, catId: string) => {
+    getBootstrapDepth: (agentId: string) => getConfigSessionStrategy(agentId)?.handoff?.bootstrapDepth ?? 'extractive',
+    resolveProfile: async (threadId: string, agentId: string) => {
       try {
         let projectRoot = findMonorepoRoot(process.cwd());
         const thread = await threadStore.get(threadId);
         if (thread?.projectPath && thread.projectPath !== 'default') {
           projectRoot = thread.projectPath;
         }
-        const catConfig = catRegistry.tryGet(catId)?.config;
-        if (catConfig?.clientId === 'anthropic' || catConfig?.clientId === 'opencode') {
-          const effectiveAccountRef = resolveBoundAccountRefForCat(projectRoot, catId, catConfig);
-          const runtime = resolveForClient(projectRoot, catConfig.clientId, effectiveAccountRef);
+        const agentConfig = agentConfigRegistry.tryGet(agentId)?.config;
+        if (agentConfig?.clientId === 'anthropic' || agentConfig?.clientId === 'opencode') {
+          const effectiveAccountRef = resolveBoundAccountRefForAgent(projectRoot, agentId, agentConfig);
+          const runtime = resolveForClient(projectRoot, agentConfig.clientId, effectiveAccountRef);
           if (!runtime?.apiKey) return null;
           return { apiKey: runtime.apiKey, baseUrl: runtime.baseUrl || 'https://api.anthropic.com' };
         }
@@ -671,7 +671,7 @@ async function main(): Promise<void> {
     transcriptWriter,
     threadStore,
     transcriptReader,
-    (catId) => getCatContextBudget(catId).maxPromptTokens,
+    (agentId) => getAgentContextBudget(agentId).maxPromptTokens,
     handoffConfig,
     summaryStore,
   );
@@ -722,7 +722,7 @@ async function main(): Promise<void> {
           (m: {
             id: string;
             content: string;
-            catId?: string | null;
+            agentId?: string | null;
             threadId: string;
             timestamp: number;
             contentBlocks?: readonly unknown[];
@@ -730,7 +730,7 @@ async function main(): Promise<void> {
           }) => ({
             id: m.id,
             content: m.content,
-            catId: m.catId ?? undefined,
+            agentId: m.agentId ?? undefined,
             threadId: m.threadId,
             timestamp: m.timestamp,
             contentBlocks: m.contentBlocks,
@@ -905,7 +905,7 @@ async function main(): Promise<void> {
   const { TaskRunnerV2 } = await import('./infrastructure/scheduler/TaskRunnerV2.js');
   const { RunLedger } = await import('./infrastructure/scheduler/RunLedger.js');
   const { createActorResolver } = await import('./infrastructure/scheduler/ActorResolver.js');
-  const { getRoster } = await import('./config/cat-config-loader.js');
+  const { getRoster } = await import('./config/agent-config-loader.js');
   const schedulerDb = memoryServices.store.getDb();
   const runLedger = new RunLedger(schedulerDb);
   const actorResolver = createActorResolver(getRoster);
@@ -956,9 +956,9 @@ async function main(): Promise<void> {
 
   // ── F233 Phase A: 值班简报（BriefingConfigStore + route + daily cron）──
   const { RedisBriefingConfigStore, MemoryBriefingConfigStore } = await import(
-    './domains/cats/services/duty-briefing/BriefingConfigStore.js'
+    './domains/agents/services/duty-briefing/BriefingConfigStore.js'
   );
-  const { getOwnerUserId: getDutyBriefingOwnerUserId } = await import('./config/cat-config-loader.js');
+  const { getOwnerUserId: getDutyBriefingOwnerUserId } = await import('./config/agent-config-loader.js');
   const briefingConfigStore = redis ? new RedisBriefingConfigStore(redis) : new MemoryBriefingConfigStore();
   // f167SnapshotProvider Phase A 未接 → voidPasses 暂空（F167 锚点降级，Phase B 接）
   const dutyBriefingCollectDeps = {
@@ -1005,7 +1005,7 @@ async function main(): Promise<void> {
             const { resolve: resolvePath } = await import('path');
             const upstreamsPath =
               process.env.ANTHROPIC_PROXY_UPSTREAMS_PATH ||
-              resolvePath(process.cwd(), '.cat-cafe', 'proxy-upstreams.json');
+              resolvePath(process.cwd(), '.agent-studio', 'proxy-upstreams.json');
             const upstreams = JSON.parse(readFileSync(upstreamsPath, 'utf-8'));
             const firstSlug = Object.keys(upstreams)[0];
             if (!firstSlug) return null;
@@ -1043,7 +1043,7 @@ async function main(): Promise<void> {
           return msgs.map((m) => ({
             id: m.id,
             content: m.content,
-            catId: m.catId ?? undefined,
+            agentId: m.agentId ?? undefined,
             timestamp: m.timestamp,
           }));
         },
@@ -1138,17 +1138,17 @@ async function main(): Promise<void> {
     }
   }
 
-  // ── F32-b/F127: Bootstrap runtime catalog, then populate CatRegistry (all variants) ──
-  // Must happen BEFORE AgentRouter construction (parseMentions reads catRegistry)
+  // ── F32-b/F127: Bootstrap runtime catalog, then populate AgentRegistry (all variants) ──
+  // Must happen BEFORE AgentRouter construction (parseMentions reads agentRegistry)
   try {
-    const catConfig = bootstrapDefaultCatCatalog();
-    const allConfigs = toAllCatConfigs(catConfig);
+    const agentConfig = bootstrapDefaultAgentCatalog();
+    const allConfigs = toAllAgentConfigs(agentConfig);
     for (const [id, config] of Object.entries(allConfigs)) {
-      catRegistry.register(id, config);
+      agentConfigRegistry.register(id, config);
     }
-    app.log.info(`[api] CatRegistry initialized: ${catRegistry.getAllIds().join(', ')}`);
+    app.log.info(`[api] AgentRegistry initialized: ${agentConfigRegistry.getAllIds().join(', ')}`);
   } catch (err) {
-    app.log.error(`[api] Failed to load cat catalog — .cat-cafe/cat-catalog.json is required: ${String(err)}`);
+    app.log.error(`[api] Failed to load agent catalog — .agent-studio/agent-catalog.json is required: ${String(err)}`);
     throw err;
   }
 
@@ -1157,45 +1157,45 @@ async function main(): Promise<void> {
   // biome-ignore lint: dynamic import bridge
   const acpPoolRegistry = new Map<string, any>(); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-  // ── F32-b: AgentRegistry (catId → AgentService) — one instance per cat ──
-  // Each cat gets its own AgentService instance with its catId + model.
+  // ── F32-b: AgentRegistry (agentId → AgentService) — one instance per agent ──
+  // Each agent gets its own AgentService instance with its agentId + model.
   const agentRegistry = new AgentRegistry();
   let router!: AgentRouter;
-  const syncAgentRegistry = async (configs: Record<string, CatConfig>) => {
+  const syncAgentRegistry = async (configs: Record<string, AgentConfig>) => {
     agentRegistry.reset();
     clearL0Cache(); // Invalidate stale L0 compilations from previous sync
     for (const [id, config] of Object.entries(configs)) {
-      const catId = config.id;
+      const agentId = config.id;
       // F32-b P1 fix: do NOT pass model here — let constructors resolve via
-      // getCatModel(catId) which respects env override (CAT_*_MODEL > config > fallback)
+      // getAgentModel(agentId) which respects env override (AGENT_*_MODEL > config > fallback)
       let service: AgentService;
       switch (config.clientId) {
         case 'anthropic': {
           // F198 Phase B Step 3 canary: env-gated carrier selection.
-          // CAT_CAFE_CLAUDE_CARRIER=bg_daemon → --bg carrier (subscription
+          // AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon → --bg carrier (subscription
           // quota, R1 救宪宪). Unset/other → -p (current production default).
           const { createClaudeAgentServiceForCanary } = await import(
-            './domains/cats/services/agents/providers/claude-carrier-factory.js'
+            './domains/agents/services/agents/providers/claude-carrier-factory.js'
           );
-          service = createClaudeAgentServiceForCanary(catId);
+          service = createClaudeAgentServiceForCanary(agentId);
           break;
         }
         case 'openai':
-          service = new CodexAgentService({ catId });
+          service = new CodexAgentService({ agentId });
           break;
         case 'google': {
           const acpConfig = getAcpConfig(id);
           if (acpConfig) {
             const { GeminiAcpAdapter } = await import(
-              './domains/cats/services/agents/providers/acp/GeminiAcpAdapter.js'
+              './domains/agents/services/agents/providers/acp/GeminiAcpAdapter.js'
             );
-            const { AcpProcessPool } = await import('./domains/cats/services/agents/providers/acp/AcpProcessPool.js');
-            const { AcpClient } = await import('./domains/cats/services/agents/providers/acp/AcpClient.js');
+            const { AcpProcessPool } = await import('./domains/agents/services/agents/providers/acp/AcpProcessPool.js');
+            const { AcpClient } = await import('./domains/agents/services/agents/providers/acp/AcpClient.js');
             const acpProjectRoot = findMonorepoRoot();
             const acpCommand = resolveAcpBootstrapCommand(acpProjectRoot, acpConfig.command);
             const acpArgs = resolveAcpBootstrapArgs(acpProjectRoot, acpConfig.startupArgs);
             const poolKey = { projectPath: acpProjectRoot, providerProfile: id };
-            // Shared pool per variant — reused across cats with same variant
+            // Shared pool per variant — reused across agents with same variant
             if (!acpPoolRegistry.has(id)) {
               const pool = new AcpProcessPool(
                 {
@@ -1214,30 +1214,30 @@ async function main(): Promise<void> {
               acpPoolRegistry.set(id, pool);
             }
             const { resolveAcpMcpServers } = await import(
-              './domains/cats/services/agents/providers/acp/acp-mcp-resolver.js'
+              './domains/agents/services/agents/providers/acp/acp-mcp-resolver.js'
             );
             const mcpServers = resolveAcpMcpServers(acpProjectRoot, acpConfig.mcpWhitelist ?? []);
             service = new GeminiAcpAdapter({
-              catId,
+              agentId,
               pool: acpPoolRegistry.get(id)!,
               poolKey,
               projectRoot: acpProjectRoot,
               mcpServers,
             });
           } else {
-            service = new GeminiAgentService({ catId, agyProfile: config.agyProfile });
+            service = new GeminiAgentService({ agentId, agyProfile: config.agyProfile });
           }
           break;
         }
         case 'kimi':
-          service = new KimiAgentService({ catId });
+          service = new KimiAgentService({ agentId });
           break;
         case 'dare':
-          service = new DareAgentService({ catId });
+          service = new DareAgentService({ agentId });
           break;
         case 'antigravity':
           service = new AntigravityAgentService({
-            catId,
+            agentId,
             runtimeSessionStore,
             transcriptReader,
             supervisorStore: redisClient
@@ -1248,72 +1248,72 @@ async function main(): Promise<void> {
           });
           break;
         case 'opencode':
-          service = new OpenCodeAgentService({ catId });
+          service = new OpenCodeAgentService({ agentId });
           break;
-        case 'catagent': {
-          const { CatAgentService } = await import(
-            './domains/cats/services/agents/providers/catagent/CatAgentService.js'
+        case 'agentrunner': {
+          const { AgentRunnerService } = await import(
+            './domains/agents/services/agents/providers/agentrunner/AgentRunnerService.js'
           );
-          service = new CatAgentService({ catId, projectRoot: findMonorepoRoot(), catConfig: config });
+          service = new AgentRunnerService({ agentId, projectRoot: findMonorepoRoot(), agentConfig: config });
           break;
         }
         case 'a2a': {
-          const { A2AAgentService } = await import('./domains/cats/services/agents/providers/A2AAgentService.js');
-          const envKey = `CAT_${id.toUpperCase()}_A2A_URL`;
+          const { A2AAgentService } = await import('./domains/agents/services/agents/providers/A2AAgentService.js');
+          const envKey = `AGENT_${id.toUpperCase()}_A2A_URL`;
           const a2aUrl = process.env[envKey] ?? '';
           if (!a2aUrl) {
-            app.log.warn(`[api] A2A cat "${id}" missing ${envKey} env var. It will not be routable.`);
+            app.log.warn(`[api] A2A agent "${id}" missing ${envKey} env var. It will not be routable.`);
             continue;
           }
-          service = new A2AAgentService({ catId, config: { url: a2aUrl } });
+          service = new A2AAgentService({ agentId, config: { url: a2aUrl } });
           break;
         }
         default:
-          app.log.warn(`[api] Unknown client "${config.clientId}" for cat "${id}". It will not be routable.`);
+          app.log.warn(`[api] Unknown client "${config.clientId}" for agent "${id}". It will not be routable.`);
           continue;
       }
       agentRegistry.register(id, service);
     }
     if (router) router.refreshFromRegistry(agentRegistry);
 
-    // Pre-compile L0 system prompts for all registered cats in parallel.
+    // Pre-compile L0 system prompts for all registered agents in parallel.
     // Avoids per-invocation subprocess overhead and ensures L0 is ready
     // before the first message — also bypasses Windows NTFS junction
     // issues that resolve by the time the user actually interacts (#802).
-    const registeredCatIds = Object.keys(configs).filter((id) => agentRegistry.has(id));
-    await warmL0Cache(registeredCatIds, app.log);
+    const registeredAgentIds = Object.keys(configs).filter((id) => agentRegistry.has(id));
+    await warmL0Cache(registeredAgentIds, app.log);
   };
-  await syncAgentRegistry(catRegistry.getAllConfigs());
+  await syncAgentRegistry(agentConfigRegistry.getAllConfigs());
 
   const runtimeSessionSealReaper = new RuntimeSessionSealReaper({
     runtimeSessionStore,
     sessionSealer,
     drainRuntimeSession: async (record) => {
-      if (!agentRegistry.has(record.catId)) {
+      if (!agentRegistry.has(record.agentId)) {
         return {
           ok: false,
           drainResult: 'skipped_runtime_unreachable',
-          reason: `no AgentService registered for ${record.catId}`,
+          reason: `no AgentService registered for ${record.agentId}`,
         };
       }
-      const service = agentRegistry.get(record.catId);
+      const service = agentRegistry.get(record.agentId);
       if (!hasRuntimeSessionDrain(service)) {
         return {
           ok: false,
           drainResult: 'skipped_runtime_unreachable',
-          reason: `AgentService for ${record.catId} cannot drain ${record.runtime}`,
+          reason: `AgentService for ${record.agentId} cannot drain ${record.runtime}`,
         };
       }
       return service.drainRuntimeSession(record.runtimeSessionId);
     },
   });
 
-  // F136 Phase 3A: Cat catalog subscriber — syncs AgentRegistry when cats CRUD emits cat-config events
-  const { createCatCatalogSubscriber } = await import('./config/cat-catalog-subscriber.js');
-  const catCatalogSubscriber = createCatCatalogSubscriber({
+  // F136 Phase 3A: Agent catalog subscriber — syncs AgentRegistry when agents CRUD emits agent-config events
+  const { createAgentCatalogSubscriber } = await import('./config/agent-catalog-subscriber.js');
+  const agentCatalogSubscriber = createAgentCatalogSubscriber({
     async onReconcile() {
-      app.log.info('[api] F136: Cat catalog changed, syncing agent registry...');
-      await syncAgentRegistry(catRegistry.getAllConfigs());
+      app.log.info('[api] F136: Agent catalog changed, syncing agent registry...');
+      await syncAgentRegistry(agentConfigRegistry.getAllConfigs());
     },
     log: app.log,
   });
@@ -1323,20 +1323,20 @@ async function main(): Promise<void> {
   const accountBindingSubscriber = createAccountBindingSubscriber({
     async onRebind(changedAccountRefs) {
       app.log.info(`[api] F136: Accounts changed [${changedAccountRefs.join(', ')}], syncing agent registry...`);
-      await syncAgentRegistry(catRegistry.getAllConfigs());
+      await syncAgentRegistry(agentConfigRegistry.getAllConfigs());
     },
     log: app.log,
   });
 
   // F089 Phase 2: Shared instances for tmux agent pane execution (opt-in)
-  const enableTmuxAgent = process.env.CAT_CAFE_TMUX_AGENT === '1';
+  const enableTmuxAgent = process.env.AGENT_STUDIO_TMUX_AGENT === '1';
   let tmuxGateway: TmuxGateway | undefined;
   if (enableTmuxAgent) {
     try {
       tmuxGateway = new TmuxGateway();
       app.log.info(`[tmux] enabled — binary: ${tmuxGateway.tmuxBin}`);
     } catch (err) {
-      app.log.error(`[tmux] CAT_CAFE_TMUX_AGENT=1 but tmux not found: ${(err as Error).message}`);
+      app.log.error(`[tmux] AGENT_STUDIO_TMUX_AGENT=1 but tmux not found: ${(err as Error).message}`);
     }
   }
   // F198 Phase C P1-1: registry is unconditional — bg carrier sessions (claude --bg)
@@ -1369,28 +1369,28 @@ async function main(): Promise<void> {
 
   // F129: Pack store — shared between router (invocation) and routes (API)
   const { PackStore } = await import('./domains/packs/PackStore.js');
-  const packStoreDir = join(findMonorepoRoot(process.cwd()), '.cat-cafe', 'packs');
+  const packStoreDir = join(findMonorepoRoot(process.cwd()), '.agent-studio', 'packs');
   const packStore = new PackStore(packStoreDir);
 
   // F150: Tool usage counter (fire-and-forget INCR on tool_use events)
   const toolUsageArchiver = redis
-    ? new (await import('./domains/cats/services/tool-usage/ToolUsageArchiver.js')).ToolUsageArchiver(
-        join(findMonorepoRoot(process.cwd()), '.cat-cafe', 'tool-usage-archive.jsonl'),
+    ? new (await import('./domains/agents/services/tool-usage/ToolUsageArchiver.js')).ToolUsageArchiver(
+        join(findMonorepoRoot(process.cwd()), '.agent-studio', 'tool-usage-archive.jsonl'),
       )
     : undefined;
   const toolUsageCounter = redis
-    ? new (await import('./domains/cats/services/tool-usage/ToolUsageCounter.js')).ToolUsageCounter(
+    ? new (await import('./domains/agents/services/tool-usage/ToolUsageCounter.js')).ToolUsageCounter(
         redis,
         toolUsageArchiver,
       )
     : undefined;
   // F188 Phase F AC-F10: append-only tool event log (sequence preserving)
   const toolEventLog = redis
-    ? new (await import('./domains/cats/services/tool-usage/ToolEventLog.js')).ToolEventLog(redis)
+    ? new (await import('./domains/agents/services/tool-usage/ToolEventLog.js')).ToolEventLog(redis)
     : undefined;
   // F188 Phase F AC-F10 (AS-4): skill load event log
   const skillLoadEventLog = redis
-    ? new (await import('./domains/cats/services/tool-usage/SkillLoadEventLog.js')).SkillLoadEventLog(redis)
+    ? new (await import('./domains/agents/services/tool-usage/SkillLoadEventLog.js')).SkillLoadEventLog(redis)
     : undefined;
 
   // F150: Daily archive sweep — persist expiring Redis counters to JSONL
@@ -1515,21 +1515,21 @@ async function main(): Promise<void> {
   const invocationQueue = new InvocationQueue();
   const sessionContinuationCoordinator = new SessionContinuationCoordinator({
     threadStore: {
-      getMemberSessionStrategy: async (threadId, catId, userId) => {
+      getMemberSessionStrategy: async (threadId, agentId, userId) => {
         if (threadStore.getMemberSessionStrategy) {
-          return (await threadStore.getMemberSessionStrategy(threadId, catId, userId)) ?? undefined;
+          return (await threadStore.getMemberSessionStrategy(threadId, agentId, userId)) ?? undefined;
         }
-        if (threadStore.isRebornSession && (await threadStore.isRebornSession(threadId, catId))) {
+        if (threadStore.isRebornSession && (await threadStore.isRebornSession(threadId, agentId))) {
           return 'reborn';
         }
         return undefined;
       },
-      consumePendingContinuation: async (threadId, catId, userId) => {
-        const entry = await threadStore.consumePendingContinuation(threadId, catId, userId);
+      consumePendingContinuation: async (threadId, agentId, userId) => {
+        const entry = await threadStore.consumePendingContinuation(threadId, agentId, userId);
         return (entry?.capsule as unknown as CollaborationContinuityCapsuleV1 | undefined) ?? null;
       },
-      setPendingContinuation: async (threadId, catId, userId, capsule) => {
-        await threadStore.setPendingContinuation(threadId, catId, userId, {
+      setPendingContinuation: async (threadId, agentId, userId, capsule) => {
+        await threadStore.setPendingContinuation(threadId, agentId, userId, {
           capsule: capsule as unknown as Record<string, unknown>,
           createdAt: Date.now(),
         });
@@ -1545,28 +1545,28 @@ async function main(): Promise<void> {
     messageStore,
     log: app.log,
     threadStore:
-      threadStore as unknown as import('./domains/cats/services/agents/invocation/QueueProcessor.js').ThreadStoreLike,
+      threadStore as unknown as import('./domains/agents/services/agents/invocation/QueueProcessor.js').ThreadStoreLike,
     sessionContinuationCoordinator,
   });
   socketManager.setQueueProcessor(queueProcessor);
 
   // F101: Game engine store (created early so messages route can intercept /game commands)
-  const { RedisGameStore } = await import('./domains/cats/services/stores/redis/RedisGameStore.js');
+  const { RedisGameStore } = await import('./domains/agents/services/stores/redis/RedisGameStore.js');
   const f101GameStore = redis ? new RedisGameStore(redis) : undefined;
 
   // F101 Phase I: Shared ActionNotifier + game driver (narrator or legacy).
   // Created early so both messagesRoutes and gameRoutes use the same driver instance.
-  const { EventEmitterActionNotifier } = await import('./domains/cats/services/game/EventEmitterActionNotifier.js');
+  const { EventEmitterActionNotifier } = await import('./domains/agents/services/game/EventEmitterActionNotifier.js');
   const sharedActionNotifier = new EventEmitterActionNotifier();
-  let f101SharedDriver: import('./domains/cats/services/game/GameDriver.js').GameDriver | undefined;
+  let f101SharedDriver: import('./domains/agents/services/game/GameDriver.js').GameDriver | undefined;
   if (f101GameStore) {
     const gameNarratorEnabled = process.env.GAME_NARRATOR_ENABLED === 'true';
-    const { GameOrchestrator } = await import('./domains/cats/services/game/GameOrchestrator.js');
+    const { GameOrchestrator } = await import('./domains/agents/services/game/GameOrchestrator.js');
     const sharedOrchestrator = new GameOrchestrator({ gameStore: f101GameStore, socketManager, messageStore });
-    const { createGameDriver } = await import('./domains/cats/services/game/createGameDriver.js');
+    const { createGameDriver } = await import('./domains/agents/services/game/createGameDriver.js');
     if (gameNarratorEnabled) {
-      const { createWakeCatFn } = await import('./domains/cats/services/game/wakeCatImpl.js');
-      const wakeCat = createWakeCatFn({
+      const { createWakeAgentFn } = await import('./domains/agents/services/game/wakeAgentImpl.js');
+      const wakeAgent = createWakeAgentFn({
         threadStore,
         invocationQueue,
         queueProcessor,
@@ -1577,7 +1577,7 @@ async function main(): Promise<void> {
         legacyDeps: { gameStore: f101GameStore, orchestrator: sharedOrchestrator, messageStore },
         narratorDeps: {
           gameStore: f101GameStore,
-          wakeCat,
+          wakeAgent,
           actionNotifier: sharedActionNotifier,
           orchestrator: sharedOrchestrator,
           messageStore,
@@ -1619,7 +1619,7 @@ async function main(): Promise<void> {
     onMagicWordDetected: (
       hits: Array<{ word: string }>,
       threadId: string,
-      catId: string | null,
+      agentId: string | null,
       messageId: string,
       ownerUserId: string,
       messageExcerpt?: string,
@@ -1631,7 +1631,7 @@ async function main(): Promise<void> {
         const record: EventMemoryRecord = {
           type: hit.word,
           trigger: 'human_brake',
-          cat: catId ?? 'unknown',
+          agent: agentId ?? 'unknown',
           threadId,
           messageId,
           timestamp: Date.now(),
@@ -1662,7 +1662,7 @@ async function main(): Promise<void> {
             eventId,
             word: hit.word,
             threadId,
-            catId: catId ?? 'unknown',
+            agentId: agentId ?? 'unknown',
           });
         } catch (err) {
           app.log.error(
@@ -1708,7 +1708,7 @@ async function main(): Promise<void> {
       dismissTracker,
     });
   }
-  await app.register(catsRoutes);
+  await app.register(agentsRoutes);
 
   // F182 Phase D: disable-impact endpoint
   {
@@ -1718,7 +1718,7 @@ async function main(): Promise<void> {
 
   // F149 Phase C: ACP pool diagnostics endpoint (gated by env flag)
   app.get('/api/diagnostics/acp-pool', async (_req, reply) => {
-    if (process.env.CAT_CAFE_DIAGNOSTICS !== '1') {
+    if (process.env.AGENT_STUDIO_DIAGNOSTICS !== '1') {
       return reply.code(403).send({ error: 'Diagnostics disabled' });
     }
     const pools: Record<string, unknown> = {};
@@ -1784,8 +1784,8 @@ async function main(): Promise<void> {
   // CapabilityWakeupTrialProviderImpl with all 4 required ports (sessionStore /
   // transcriptReader / toolEventLog / skillLoadEventLog). Constructor fail-closed —
   // if Redis-backed ports are unavailable (no Redis client), skip cw wire entirely
-  // (eval-cat-invocation domain instructions filtering will degrade gracefully:
-  // cw cats see base instructions without publish section, handler returns 501).
+  // (eval-agent-invocation domain instructions filtering will degrade gracefully:
+  // cw agents see base instructions without publish section, handler returns 501).
   const verdictGenerators: Partial<
     Record<
       'eval:a2a' | 'eval:capability-wakeup' | 'eval:memory' | 'eval:sop' | 'eval:task-outcome',
@@ -1813,7 +1813,7 @@ async function main(): Promise<void> {
       skillLoadEventLog,
       sessionEnumerator: createCapabilityWakeupRuntimeSessionEnumerator({
         runtimeSessionStore,
-        getFamilyForCat: (catId) => catRegistry.tryGet(catId)?.config.breedId,
+        getFamilyForAgent: (agentId) => agentConfigRegistry.tryGet(agentId)?.config.roleId,
       }),
     });
     verdictGenerators['eval:capability-wakeup'] = createCapabilityWakeupGeneratorAdapter(cwProvider);
@@ -1929,7 +1929,7 @@ async function main(): Promise<void> {
     });
 
     const { gameActionRoutes, clearGameNonces } = await import('./routes/game-actions.js');
-    const { GameOrchestrator } = await import('./domains/cats/services/game/GameOrchestrator.js');
+    const { GameOrchestrator } = await import('./domains/agents/services/game/GameOrchestrator.js');
     const actionOrchestrator = new GameOrchestrator({
       gameStore: f101GameStore,
       socketManager,
@@ -2284,7 +2284,7 @@ async function main(): Promise<void> {
             }
 
             // P2-cloud: spread existingCaps to preserve governancePack and other top-level fields
-            const updatedCaps: import('@cat-cafe/shared').CapabilitiesConfig = {
+            const updatedCaps: import('@agent-studio/shared').CapabilitiesConfig = {
               ...(existingCaps ?? { version: 1 as const, capabilities: [] }),
               version: 1 as const,
               capabilities: [...(existingCaps?.capabilities ?? []), ...entries],
@@ -2354,7 +2354,7 @@ async function main(): Promise<void> {
   }
   // F174 D2b-1 — single notifier instance shared between callback auth preHandler
   // (posts in-context surface on 401) and the hide-similar debug endpoint
-  // (lets the user 24h-suppress a (reason, tool, catId) tuple).
+  // (lets the user 24h-suppress a (reason, tool, agentId) tuple).
   const callbackAuthNotifier = new CallbackAuthSystemMessageNotifier({ messageStore, socketManager });
 
   const callbackOpts = {
@@ -2402,18 +2402,18 @@ async function main(): Promise<void> {
       socketManager,
       threadStore,
       onHoldBallCancelFeedback: (input) => {
-        void import('./domains/cats/services/frustration/FrustrationDetector.js')
+        void import('./domains/agents/services/frustration/FrustrationDetector.js')
           .then(({ evaluate }) =>
             evaluate(
               {
                 signal: {
                   type: 'user_report',
-                  toolName: 'cat_cafe_hold_ball',
+                  toolName: 'agent_studio_hold_ball',
                   cancelReason: 'hold_ball_cancel',
                 },
                 threadId: input.threadId,
                 userId: input.userId,
-                catId: input.catId,
+                agentId: input.agentId,
               },
               { frustrationIssueStore, messageStore, socketManager: socketManager ?? undefined },
             ),
@@ -2430,7 +2430,7 @@ async function main(): Promise<void> {
   // D2b-1 adds POST /api/debug/callback-auth/hide-similar (24h opt-out) when notifier is wired.
   registerCallbackAuthDebugRoute(app, { notifier: callbackAuthNotifier });
 
-  // Authorization system — 猫猫动态权限 (Redis-backed when available)
+  // Authorization system — Agent dynamic permissions (Redis-backed when available)
   const authRuleStore = createAuthorizationRuleStore(redis);
   // authPendingStore created earlier (line ~480) for F222 cancel burst detection
   const authAuditStore = createAuthorizationAuditStore(redis);
@@ -2453,7 +2453,7 @@ async function main(): Promise<void> {
           toolName: input.toolName,
           paramsSummary: input.paramsSummary,
           cancelReason: input.cancelReason,
-          catId: input.catId,
+          agentId: input.agentId,
           threadId: input.threadId,
         });
 
@@ -2462,7 +2462,7 @@ async function main(): Promise<void> {
 
         // F222 UX-3: "取消并反馈" — immediately trigger auto-issue (no threshold)
         if (input.withFeedback && input.userId) {
-          void import('./domains/cats/services/frustration/FrustrationDetector.js')
+          void import('./domains/agents/services/frustration/FrustrationDetector.js')
             .then(({ evaluate }) =>
               evaluate(
                 {
@@ -2473,7 +2473,7 @@ async function main(): Promise<void> {
                   },
                   threadId: input.threadId,
                   userId: input.userId,
-                  catId: input.catId,
+                  agentId: input.agentId,
                 },
                 { frustrationIssueStore, messageStore, socketManager: socketManager ?? undefined },
               ),
@@ -2519,7 +2519,7 @@ async function main(): Promise<void> {
   const onProposalReject = (input: {
     proposalId: string;
     proposalType: 'thread' | 'session_handoff';
-    catId: string;
+    agentId: string;
     threadId: string;
     proposalTitle?: string;
     rejectionReason?: string;
@@ -2530,9 +2530,9 @@ async function main(): Promise<void> {
         (
           taskOutcomeStore.getActiveEpisode(input.threadId) ??
           taskOutcomeStore.createEpisode({
-            trigger: 'cat_initiated',
+            trigger: 'agent_initiated',
             threadId: input.threadId,
-            participants: input.catId ? [input.catId] : [],
+            participants: input.agentId ? [input.agentId] : [],
           })
         ).episodeId,
         { category: 'a2', record },
@@ -2559,7 +2559,7 @@ async function main(): Promise<void> {
     profileDir,
     socketManager,
   });
-  // F225: cat-initiated session handoff approve/reject (user-auth commit-point dispatcher)
+  // F225: agent-initiated session handoff approve/reject (user-auth commit-point dispatcher)
   await app.register(sessionHandoffApproveRoutes, {
     handoffProposalStore,
     sessionChainStore,
@@ -2575,7 +2575,7 @@ async function main(): Promise<void> {
   // F235: Community issue draft routes (publish to community flow)
   {
     const { GitHubIssuePublisher } = await import('./domains/community/GitHubIssuePublisher.js');
-    const defaultRepo = process.env.COMMUNITY_PUBLISH_DEFAULT_REPO ?? 'clowder-ai/cat-cafe';
+    const defaultRepo = process.env.COMMUNITY_PUBLISH_DEFAULT_REPO ?? 'clowder-ai/agent-studio';
     const repoAllowlist = (process.env.COMMUNITY_PUBLISH_REPO_ALLOWLIST ?? defaultRepo).split(',').map((s) => s.trim());
     // Lazy token factory: resolves at publish time so late-binding plugin config is picked up (P1-1 cloud R6).
     const publisher = new GitHubIssuePublisher({ token: getGitHubToken, repoAllowlist });
@@ -2587,7 +2587,7 @@ async function main(): Promise<void> {
     });
   }
 
-  // F142: shared connector binding store — reused by threadCatsRoutes AND connector gateway
+  // F142: shared connector binding store — reused by threadAgentsRoutes AND connector gateway
   const { RedisConnectorThreadBindingStore } = await import(
     './infrastructure/connectors/RedisConnectorThreadBindingStore.js'
   );
@@ -2598,14 +2598,14 @@ async function main(): Promise<void> {
     ? new RedisConnectorThreadBindingStore(redisClient)
     : new MemoryConnectorThreadBindingStore();
   {
-    const allCatConfigs = catRegistry.getAllConfigs();
-    await app.register(threadCatsRoutes, {
+    const allAgentConfigs = agentConfigRegistry.getAllConfigs();
+    await app.register(threadAgentsRoutes, {
       threadStore,
       agentRegistry,
       bindingStore: connectorBindingStore,
-      getCatDisplayName: (catId: string) => allCatConfigs[catId]?.displayName ?? catId,
-      getAllCatIds: () => Object.keys(allCatConfigs),
-      isCatAvailable: (catId: string) => isCatAvailable(catId),
+      getAgentDisplayName: (agentId: string) => allAgentConfigs[agentId]?.displayName ?? agentId,
+      getAllAgentIds: () => Object.keys(allAgentConfigs),
+      isAgentAvailable: (agentId: string) => isAgentAvailable(agentId),
     });
   }
   await app.register(tasksRoutes, { taskStore, socketManager });
@@ -2691,7 +2691,7 @@ async function main(): Promise<void> {
       .map((line: string) => JSON.parse(line));
   };
   const { InMemoryCommunityPrStore } = await import(
-    './domains/cats/services/stores/memory/InMemoryCommunityPrStore.js'
+    './domains/agents/services/stores/memory/InMemoryCommunityPrStore.js'
   );
   const communityPrStore = new InMemoryCommunityPrStore();
 
@@ -2701,8 +2701,8 @@ async function main(): Promise<void> {
   if (communityNarratorThreadId) {
     const { NarratorDriver } = await import('./domains/community/NarratorDriver.js');
     const { createRoleResolver, DEFAULT_COMMUNITY_ROLE_BINDINGS } = await import('./domains/community/RoleResolver.js');
-    const { createWakeCatFn } = await import('./domains/cats/services/game/wakeCatImpl.js');
-    const communityWakeCat = createWakeCatFn({
+    const { createWakeAgentFn } = await import('./domains/agents/services/game/wakeAgentImpl.js');
+    const communityWakeAgent = createWakeAgentFn({
       threadStore,
       invocationQueue,
       queueProcessor,
@@ -2712,7 +2712,7 @@ async function main(): Promise<void> {
     communityNarratorDriver = new NarratorDriver({
       roleResolver: communityRoleResolver,
       narratorThreadId: communityNarratorThreadId,
-      wakeCat: communityWakeCat,
+      wakeAgent: communityWakeAgent,
       log: app.log,
     });
     app.log.info({ narratorThreadId: communityNarratorThreadId }, '[F168] Community NarratorDriver wired');
@@ -2873,7 +2873,7 @@ async function main(): Promise<void> {
   });
   await app.register(sessionTranscriptRoutes, { sessionChainStore, threadStore, transcriptReader });
   await app.register(externalRuntimeSessionsRoutes, { sessionChainStore, runtimeSessionStore, threadStore });
-  const hookToken = process.env.CAT_CAFE_HOOK_TOKEN || '';
+  const hookToken = process.env.AGENT_STUDIO_HOOK_TOKEN || '';
   await app.register(sessionHooksRoutes, {
     sessionChainStore,
     sessionSealer,
@@ -2916,7 +2916,7 @@ async function main(): Promise<void> {
     socketEmit: (event, data, room) => {
       socketManager?.broadcastToRoom(room, event, data);
     },
-    // F227 (砚砚 R2 P1): MCP callback auth for the cat_cafe_teleport callbackPost path.
+    // F227 (砚砚 R2 P1): MCP callback auth for the agent_studio_teleport callbackPost path.
     callbackRegistry: registry,
     agentKeyRegistry,
     // F227 Task 7: corpus sources for the historical backfill route.
@@ -2968,9 +2968,9 @@ async function main(): Promise<void> {
     const root = findMonorepoRoot(process.cwd());
     await app.register(packsRoutes, {
       packLoader,
-      catTemplatePath: join(root, 'cat-template.json'),
-      sharedRulesPath: join(root, 'cat-cafe-skills', 'refs', 'shared-rules.md'),
-      skillsManifestPath: join(root, 'cat-cafe-skills', 'manifest.yaml'),
+      agentTemplatePath: join(root, 'agent-template.json'),
+      sharedRulesPath: join(root, 'agent-studio-skills', 'refs', 'shared-rules.md'),
+      skillsManifestPath: join(root, 'agent-studio-skills', 'manifest.yaml'),
     });
   }
 
@@ -2992,7 +2992,7 @@ async function main(): Promise<void> {
   if (memoryServices.catalog) {
     const libraryStores =
       memoryServices.collectionStores ?? new Map<string, import('./domains/memory/interfaces.js').IEvidenceStore>();
-    if (!libraryStores.has('project:cat-cafe')) libraryStores.set('project:cat-cafe', memoryServices.store);
+    if (!libraryStores.has('project:agent-studio')) libraryStores.set('project:agent-studio', memoryServices.store);
     if (memoryServices.globalStore && !libraryStores.has('global:methods'))
       libraryStores.set('global:methods', memoryServices.globalStore);
     // Use the resolvedEmbedMode computed above (service.enabled overrides EMBED_MODE=off).
@@ -3019,7 +3019,7 @@ async function main(): Promise<void> {
 
   // F142-B: Build unified command registry at startup (AC-B5)
   const commandRegistry = new CommandRegistry(CORE_COMMANDS);
-  const skillsDir = join(findMonorepoRoot(process.cwd()), 'cat-cafe-skills');
+  const skillsDir = join(findMonorepoRoot(process.cwd()), 'agent-studio-skills');
   const skillCommandMap = await parseManifestSlashCommands(skillsDir);
   for (const [skillId, cmds] of skillCommandMap) {
     commandRegistry.registerSkillCommands(
@@ -3041,7 +3041,7 @@ async function main(): Promise<void> {
   // Commands route needs opus service for task extraction.
   // Lazy-init: empty catalog (first-run) has no opus entry yet — defer until first use.
   // 砚砚 Step-3 P2 (2026-05-14): route through canary factory so this path
-  // also honors CAT_CAFE_CLAUDE_CARRIER=bg_daemon when canary flips.
+  // also honors AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon when canary flips.
   // 砚砚 Step-3 P1 re-review: invoke() must directly return AsyncIterable
   // (not Promise<AsyncIterable>), otherwise `for await (... of svc.invoke())`
   // crashes at runtime. Use sync generator wrapper that defers async setup
@@ -3054,9 +3054,9 @@ async function main(): Promise<void> {
       return (async function* opusLazyInvoke() {
         if (!_opusService) {
           const { createClaudeAgentServiceForCanary } = await import(
-            './domains/cats/services/agents/providers/claude-carrier-factory.js'
+            './domains/agents/services/agents/providers/claude-carrier-factory.js'
           );
-          _opusService = createClaudeAgentServiceForCanary('opus' as CatId);
+          _opusService = createClaudeAgentServiceForCanary('opus' as AgentId);
         }
         yield* _opusService.invoke(prompt, options);
       })();
@@ -3112,7 +3112,7 @@ async function main(): Promise<void> {
   const configurePushServiceFromEnv = () => {
     const currentVapidPublicKey = process.env.VAPID_PUBLIC_KEY ?? '';
     const currentVapidPrivateKey = process.env.VAPID_PRIVATE_KEY ?? '';
-    const currentVapidSubject = process.env.VAPID_SUBJECT ?? 'mailto:cat-cafe@localhost';
+    const currentVapidSubject = process.env.VAPID_SUBJECT ?? 'mailto:agent-studio@localhost';
     if (!currentVapidPublicKey || !currentVapidPrivateKey) {
       resetPushNotificationService();
       return null;
@@ -3227,7 +3227,7 @@ async function main(): Promise<void> {
   // Start listening
   let address: string;
   try {
-    const { initGovernanceOverlay } = await import('./domains/cats/services/context/SystemPromptBuilder.js');
+    const { initGovernanceOverlay } = await import('./domains/agents/services/context/SystemPromptBuilder.js');
     await initGovernanceOverlay();
     address = await app.listen({ port: PORT, host: HOST });
   } catch (err) {
@@ -3254,7 +3254,7 @@ async function main(): Promise<void> {
   // This prevents a second worktree/runtime instance from sweeping another
   // live process that happens to share the same Redis namespace.
   if (redis) {
-    const { StartupReconciler } = await import('./domains/cats/services/agents/invocation/StartupReconciler.js');
+    const { StartupReconciler } = await import('./domains/agents/services/agents/invocation/StartupReconciler.js');
     const reconciler = new StartupReconciler({
       invocationRecordStore,
       taskProgressStore,
@@ -3279,7 +3279,7 @@ async function main(): Promise<void> {
   }
 
   const RUNTIME_SESSION_SEAL_REAPER_INTERVAL_MS = Number.parseInt(
-    process.env.CAT_CAFE_RUNTIME_SESSION_SEAL_REAPER_INTERVAL_MS ?? '30000',
+    process.env.AGENT_STUDIO_RUNTIME_SESSION_SEAL_REAPER_INTERVAL_MS ?? '30000',
     10,
   );
   try {
@@ -3379,7 +3379,7 @@ async function main(): Promise<void> {
     }
   }
 
-  // F140 Phase 3b: connector invoke trigger (auto-invoke cat after review feedback delivery via polling)
+  // F140 Phase 3b: connector invoke trigger (auto-invoke agent after review feedback delivery via polling)
   const frontendBaseUrl = resolveFrontendBaseUrl(process.env, app.log);
   const invokeTrigger = new ConnectorInvokeTrigger({
     router,
@@ -3470,20 +3470,20 @@ async function main(): Promise<void> {
   // F140 Phase E.3 cleanup (2026-04-25): email/IMAP watcher source files removed.
   // Polling (ReviewFeedbackTaskSpec) is the sole truth source for review feedback.
 
-  // F139 Phase 4b: late-bind invokeTrigger so templates can wake cats
+  // F139 Phase 4b: late-bind invokeTrigger so templates can wake agents
   taskRunnerV2.setInvokeTrigger(invokeTrigger);
 
   // F192 OQ-21: late-bind invokeTrigger for manual eval trigger endpoint.
   // eval-hub routes registered at line ~1543 (before invokeTrigger existed);
   // the holder pattern lets `POST /api/eval-domains/:domainId/trigger-now`
   // resolve the live trigger at request time. Without this bind, the route
-  // returns 503 instead of waking the eval cat.
+  // returns 503 instead of waking the eval agent.
   invokeTriggerHolder.current = invokeTrigger;
 
   // F167 Phase M: late-bind busy checker for pre-fire defer (hold_ball activation).
   // Same thread-busy signal as delivery-batch-done (messages.ts:1822 /
   // ConnectorInvokeTrigger.ts:692): active invocation OR queued/processing slot.
-  // When a hold wake fires while the cat is mid-work, the scheduler re-arms the
+  // When a hold wake fires while the agent is mid-work, the scheduler re-arms the
   // once-task instead of delivering a stale wake ("history replay").
   taskRunnerV2.setBusyChecker((threadId) => invocationTracker.has(threadId) || queueProcessor.isThreadBusy(threadId));
 
@@ -3501,7 +3501,7 @@ async function main(): Promise<void> {
         socketManager?.broadcastAgentMessage(
           {
             type: 'system_info',
-            catId: getDefaultCatId(),
+            agentId: getDefaultAgentId(),
             content: JSON.stringify({ type: 'connector_skip', reason, threadId }),
             timestamp: Date.now(),
           },
@@ -3517,7 +3517,7 @@ async function main(): Promise<void> {
           const ep =
             taskOutcomeStore.getActiveEpisode(event.threadId) ??
             taskOutcomeStore.createEpisode({
-              trigger: 'cat_initiated',
+              trigger: 'agent_initiated',
               threadId: event.threadId,
               participants: [],
             });
@@ -3697,10 +3697,10 @@ async function main(): Promise<void> {
 
     // Repo-scan deps (conditional on env vars + redis)
     const ghRepoAllowlist = getGitHubEnvValue('GITHUB_REPO_ALLOWLIST');
-    const ghInboxCatId = getGitHubEnvValue('GITHUB_REPO_INBOX_CAT_ID');
+    const ghInboxAgentId = getGitHubEnvValue('GITHUB_REPO_INBOX_AGENT_ID');
     let repoScanDeps: Record<string, unknown> = {};
 
-    if (ghRepoAllowlist && ghInboxCatId && redisClient) {
+    if (ghRepoAllowlist && ghInboxAgentId && redisClient) {
       const { ReconciliationDedup } = await import(
         './infrastructure/connectors/github-repo-event/ReconciliationDedup.js'
       );
@@ -3751,7 +3751,7 @@ async function main(): Promise<void> {
           .map((line: string) => JSON.parse(line));
       };
 
-      const { getOwnerUserId } = await import('./config/cat-config-loader.js');
+      const { getOwnerUserId } = await import('./config/agent-config-loader.js');
       const effectiveUserId = getOwnerUserId();
 
       // F168 C0.3: repo-level comment poller deps (collection-only, redis-gated).
@@ -3787,7 +3787,7 @@ async function main(): Promise<void> {
 
       repoScanDeps = {
         repoAllowlist: ghRepoAllowlist.split(',').map((r: string) => r.trim()),
-        inboxCatId: ghInboxCatId,
+        inboxAgentId: ghInboxAgentId,
         defaultUserId: effectiveUserId,
         reconciliationDedup,
         bindingStore: new RedisConnectorThreadBindingStore(redisClient),
@@ -3861,11 +3861,11 @@ async function main(): Promise<void> {
   const hydrated = taskRunnerV2.hydrateDynamic(dynamicTaskStore, templateRegistry);
   if (hydrated > 0) app.log.info(`[api] F139: hydrated ${hydrated} dynamic task(s)`);
 
-  // F192 livefix OQ-17: Register daily + weekly eval domain tasks (reads eval-domains/*.yaml, triggers eval cats)
+  // F192 livefix OQ-17: Register daily + weekly eval domain tasks (reads eval-domains/*.yaml, triggers eval agents)
   const { createEvalDomainDailySpec, createEvalDomainWeeklySpec } = await import(
     './infrastructure/harness-eval/domain/eval-domain-daily.js'
   );
-  const { getOwnerUserId } = await import('./config/cat-config-loader.js');
+  const { getOwnerUserId } = await import('./config/agent-config-loader.js');
   // cloud R6 P2 (PR-2) + memory wire-up: mirror the same wired set the
   // eval-hub.ts route computes (Object.keys(verdictGenerators)). Bootstrap-time
   // invariant:
@@ -3874,7 +3874,7 @@ async function main(): Promise<void> {
   //   eval:memory wired iff memoryServices.markerQueue exists (always-present in
   //     production but gated for parity with test/edge configs).
   // This gates scheduled daily/weekly invocations' publish instructions on actual runtime support
-  // — without this, scheduled eval would tell cat to publish even when no Redis/markers →
+  // — without this, scheduled eval would tell agent to publish even when no Redis/markers →
   // handler 501 → wasted run. Mirrors the eval-hub.ts route-layer gating.
   const wiredPublishDomains = new Set<
     'eval:a2a' | 'eval:memory' | 'eval:sop' | 'eval:capability-wakeup' | 'eval:task-outcome'
@@ -3891,7 +3891,7 @@ async function main(): Promise<void> {
   }
   // Direction B (clowder-ai#923 fix): per-domain publish-prereq probe.
   // wiredPublishDomains answers "is the generator registered?" but a stale runtime can
-  // have the generator AND lack the sourceRefs validator that current eval cats expect.
+  // have the generator AND lack the sourceRefs validator that current eval agents expect.
   // This probe runs once per (domain, cron fire) — its first call dynamically imports
   // the adapter and caches the result; the cached value answers all subsequent calls.
   // Unknown domains pass through (true) — only domains with a registered probe can fail
@@ -3911,7 +3911,7 @@ async function main(): Promise<void> {
         // a healthy runtime as "missing prereq" → eval:a2a skipped forever (P1).
         const mod = await import('./infrastructure/harness-eval/publish-verdict/validation.js');
         // isA2aSourceRefs is the post-fix validator; absence on a stale runtime means
-        // the publish flow will throw infra blockers when the cat calls publish_verdict.
+        // the publish flow will throw infra blockers when the agent calls publish_verdict.
         ok = typeof (mod as { isA2aSourceRefs?: unknown }).isA2aSourceRefs === 'function';
       } else {
         ok = true; // Future per-domain probes plug in here.
@@ -3938,7 +3938,7 @@ async function main(): Promise<void> {
   // F233 Phase A: builtin daily 值班简报 cron（07:00 PT；INV-4 幂等 — 同 id 重复注册静默）
   try {
     const { createDutyBriefingDailySpec } = await import(
-      './domains/cats/services/duty-briefing/duty-briefing-cron-spec.js'
+      './domains/agents/services/duty-briefing/duty-briefing-cron-spec.js'
     );
     taskRunnerV2.register(
       createDutyBriefingDailySpec({
@@ -3984,12 +3984,12 @@ async function main(): Promise<void> {
     socketManager,
     defaultUserId: 'default-user' as const,
     // clowder-ai#910 + cloud P1: pass a getter (not a value) so runtime
-    // `PUT /api/config/default-cat` (which calls `setRuntimeDefaultCatId` →
-    // updates `_runtimeDefaultCatId`) propagates to ConnectorRouter's
+    // `PUT /api/config/default-agent` (which calls `setRuntimeDefaultAgentId` →
+    // updates `_runtimeDefaultAgentId`) propagates to ConnectorRouter's
     // per-message parseMentions resolve, without needing a gateway restart.
     // An object getter or a one-shot value would still be copied as a
-    // string into `new ConnectorRouter({ defaultCatId, ... })` and frozen.
-    defaultCatId: getDefaultCatId,
+    // string into `new ConnectorRouter({ defaultAgentId, ... })` and frozen.
+    defaultAgentId: getDefaultAgentId,
     redis: redisClient ?? undefined,
     log: app.log,
     agentRegistry,
@@ -4113,7 +4113,7 @@ async function main(): Promise<void> {
       taskRunnerV2.stop();
 
       // Stop event bus subscribers
-      catCatalogSubscriber.unsubscribe();
+      agentCatalogSubscriber.unsubscribe();
       accountBindingSubscriber.unsubscribe();
       pushConfigUnsub?.();
       pushConfigUnsub = null;

@@ -40,7 +40,7 @@ function buildMemoryPacket(overrides = {}) {
     id: 'vhp-mem-e2e-test',
     domainId: 'eval:memory',
     harnessUnderEval: { featureId: 'F200', componentId: 'memory-recall', name: 'memory-recall' },
-    ownerAsk: { targetFeatureId: 'F200', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F200', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
     evidencePacket: {
       snapshotRefs: ['placeholder:will-be-overridden'],
       attributionRefs: ['placeholder:will-be-overridden'],
@@ -129,7 +129,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
       {
         packet: buildMemoryPacket(),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'memory-recall-snapshot',
           windowDays: 30,
@@ -225,7 +225,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
           },
         }),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: { kind: 'memory-recall-snapshot', windowDays: 30 },
       },
     );
@@ -297,11 +297,11 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
           id: 'vhp-mem-f188-cross-feature',
           verdict: 'fix',
           harnessUnderEval: { featureId: 'F188', componentId: 'orphan-edge-repair', name: 'orphan-edge-repair' },
-          ownerAsk: { targetFeatureId: 'F188', targetOwnerCatId: 'opus-47', requestedAction: 'repair orphans' },
+          ownerAsk: { targetFeatureId: 'F188', targetOwnerAgentId: 'opus-47', requestedAction: 'repair orphans' },
           phenomenon: 'orphan edges spiked above threshold',
         }),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: { kind: 'memory-recall-snapshot', windowDays: 30 },
       },
     );
@@ -360,7 +360,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
           harnessUnderEval: { featureId: 'F2000', componentId: 'memory-recall', name: 'memory-recall' },
         }),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: { kind: 'memory-recall-snapshot', windowDays: 30 },
       },
     );
@@ -384,7 +384,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
       {
         packet: buildMemoryPacket({ id: 'vhp-mem-kindmismatch' }),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         // Wrong shape — a2a refs sent for memory domain
         sourceRefs: { snapshotName: 'snap.yaml', attributionName: 'attr.yaml' },
       },
@@ -411,7 +411,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
       {
         packet: buildMemoryPacket({ id: 'vhp-mem-kindmismatch-cw' }),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',
@@ -442,7 +442,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
       {
         packet: buildPacket({ id: 'vhp-mem-wrong-domain', domainId: 'eval:a2a' }),
         domain: 'eval:a2a',
-        catId: 'codex',
+        agentId: 'codex',
         sourceRefs: { kind: 'memory-recall-snapshot', windowDays: 30 },
       },
     );
@@ -481,7 +481,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
       {
         packet: buildMemoryPacket({ id: 'vhp-mem-empty' }),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: { kind: 'memory-recall-snapshot', windowDays: 30 },
       },
     );
@@ -500,7 +500,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
       {
         packet: buildMemoryPacket({ id: 'vhp-mem-no-gen' }),
         domain: 'eval:memory',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: { kind: 'memory-recall-snapshot', windowDays: 30 },
       },
     );

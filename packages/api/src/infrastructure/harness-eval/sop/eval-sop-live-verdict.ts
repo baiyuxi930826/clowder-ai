@@ -10,7 +10,7 @@
  *   4. Render verdict.md with YAML frontmatter (feedback_type: live-verdict) +
  *      standard bullet format consumed by Eval Hub
  *
- * Cat-submitted packet wins; generator only overrides bundle refs in evidencePacket.
+ * Agent-submitted packet wins; generator only overrides bundle refs in evidencePacket.
  */
 
 import { createHash } from 'node:crypto';

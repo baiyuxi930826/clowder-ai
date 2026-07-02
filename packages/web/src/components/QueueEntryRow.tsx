@@ -54,7 +54,7 @@ function QueueEntryRow({
   const rowToneClass = isPaused ? 'bg-conn-amber-bg/60' : isAgent ? 'bg-[var(--color-cocreator-surface)]' : '';
 
   const sourceLabel = isAgent
-    ? `${entry.callerCatId ?? '猫猫'} → ${entry.targetCats[0] ?? '猫猫'}`
+    ? `${entry.callerAgentId ?? 'Agent'} → ${entry.targetAgents[0] ?? 'Agent'}`
     : entry.source === 'connector'
       ? 'Connector'
       : ownerName;
@@ -63,7 +63,7 @@ function QueueEntryRow({
     <div className={`flex items-center gap-2 px-3 py-2 rounded-lg ${rowToneClass}`}>
       {/* Drag handle */}
       <button
-        className="p-0.5 text-cafe-muted hover:text-cafe-secondary cursor-grab active:cursor-grabbing shrink-0 touch-none"
+        className="p-0.5 text-studio-muted hover:text-studio-secondary cursor-grab active:cursor-grabbing shrink-0 touch-none"
         aria-label="Drag to reorder"
         {...dragHandleProps}
       >
@@ -73,14 +73,14 @@ function QueueEntryRow({
       </button>
 
       {/* Number + urgent indicator */}
-      <span className="text-xs text-cafe-muted w-5 text-center shrink-0 relative">
+      <span className="text-xs text-studio-muted w-5 text-center shrink-0 relative">
         {isUrgent && <span className="absolute -left-1 top-0.5 w-1.5 h-1.5 rounded-full bg-conn-red-text" />}
         {index + 1}
       </span>
 
       {/* Content preview */}
       <div className="flex-1 min-w-0">
-        <p className="text-sm text-cafe-secondary truncate">{entry.content}</p>
+        <p className="text-sm text-studio-secondary truncate">{entry.content}</p>
         <div className="flex items-center gap-1 mt-0.5">
           {isAgent ? (
             <svg className="w-2.5 h-2.5 text-[var(--color-cocreator-primary)]" viewBox="0 0 24 24" fill="currentColor">
@@ -92,7 +92,7 @@ function QueueEntryRow({
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-cocreator-primary)]" />
           )}
           <span
-            className={`text-xs ${isAgent ? 'text-[var(--color-cocreator-primary)] font-medium' : isUrgent ? 'text-conn-red-text' : 'text-cafe-muted'}`}
+            className={`text-xs ${isAgent ? 'text-[var(--color-cocreator-primary)] font-medium' : isUrgent ? 'text-conn-red-text' : 'text-studio-muted'}`}
           >
             {sourceLabel}
           </span>
@@ -119,7 +119,7 @@ function QueueEntryRow({
             </span>
           )}
           {imageCount > 0 && (
-            <span className="flex items-center gap-0.5 text-xs text-cafe-muted ml-1">
+            <span className="flex items-center gap-0.5 text-xs text-studio-muted ml-1">
               <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor">
                 <path
                   fillRule="evenodd"
@@ -138,7 +138,7 @@ function QueueEntryRow({
         type="button"
         data-testid={`steer-${entry.id}`}
         onClick={() => onSteer(entry.id)}
-        className="text-xs px-3 py-1 rounded-full bg-[var(--color-cocreator-primary)] text-[var(--cafe-surface)] hover:opacity-90 transition-colors shrink-0"
+        className="text-xs px-3 py-1 rounded-full bg-[var(--color-cocreator-primary)] text-[var(--studio-surface)] hover:opacity-90 transition-colors shrink-0"
         aria-label="Steer"
       >
         Steer
@@ -148,7 +148,7 @@ function QueueEntryRow({
         <button
           type="button"
           onClick={() => onRecallEdit(entry.id)}
-          className="p-1 text-cafe-muted hover:text-cafe-primary hover:bg-cafe-surface rounded-full transition-colors shrink-0"
+          className="p-1 text-studio-muted hover:text-studio-primary hover:bg-studio-surface rounded-full transition-colors shrink-0"
           title="撤回编辑"
           aria-label="撤回编辑"
         >
@@ -163,7 +163,7 @@ function QueueEntryRow({
       <button
         type="button"
         onClick={() => onRemove(entry.id)}
-        className="p-1 text-cafe-muted hover:text-conn-red-text transition-colors shrink-0"
+        className="p-1 text-studio-muted hover:text-conn-red-text transition-colors shrink-0"
         title="删除"
         aria-label="删除"
       >

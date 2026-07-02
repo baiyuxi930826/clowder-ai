@@ -7,7 +7,7 @@
  *
  * Follows F139 TaskSpec_P1 consumer pattern (CiCdCheckTaskSpec etc).
  */
-import type { CatId, CommunityEvent, ConnectorSource } from '@cat-cafe/shared';
+import type { AgentId, CommunityEvent, ConnectorSource } from '@agent-studio/shared';
 import type { ICommunityEventLog } from '../../../domains/community/CommunityEventLog.js';
 import type {
   ConnectorDeliveryDeps,
@@ -48,7 +48,7 @@ export interface GhIssueItem {
 
 export interface RepoScanTaskSpecOptions {
   repoAllowlist: string[];
-  inboxCatId: string;
+  inboxAgentId: string;
   defaultUserId: string;
   reconciliationDedup: Pick<
     ReconciliationDedup,
@@ -60,7 +60,7 @@ export interface RepoScanTaskSpecOptions {
   invokeTrigger: {
     trigger(
       threadId: string,
-      catId: CatId,
+      agentId: AgentId,
       userId: string,
       message: string,
       messageId: string,
@@ -237,7 +237,7 @@ export function createRepoScanTaskSpec(opts: RepoScanTaskSpecOptions): TaskSpec_
         const delivered = await opts.deliverFn(opts.deliveryDeps, {
           threadId: binding.threadId,
           userId: opts.defaultUserId,
-          catId: opts.inboxCatId,
+          agentId: opts.inboxAgentId,
           content,
           source,
         });
@@ -277,7 +277,7 @@ export function createRepoScanTaskSpec(opts: RepoScanTaskSpecOptions): TaskSpec_
           void Promise.resolve(
             opts.invokeTrigger.trigger(
               binding.threadId,
-              opts.inboxCatId as CatId,
+              opts.inboxAgentId as AgentId,
               opts.defaultUserId,
               content,
               delivered.messageId,

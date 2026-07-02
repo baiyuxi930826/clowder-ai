@@ -36,7 +36,7 @@ operator要"**信得过的猫间协作**"。但今天 A2A（猫@猫）协作在�
 - ✅ `#2050`（已 merge）：排队中显示等待原因（A2A queue-visibility）。
 - ✅ `#2053`（已 merge 2026-06-02）：steer 立即中断 race-safe tombstone 修复（"卡住怎么点都中断不了"的 sound 部分）。
 - ✅ `POST /api/threads/:id/force-reset` 端点**已存在**（2026-05-29 bug-report 加的）：cancelAll + 清 slot/record + 广播 done，user-scoped。
-- 🔧 **Layer 1 缺口（Phase 1 implementation in `feat/f220-a2a-liveness-signal`）**：组件能渲染 spawning，但现代 InvocationQueue 路径缺少与 direct `/api/messages` 对等的 `spawn_started`。QueueProcessor 开始 processing 后只发 `queue_updated`，`intent_mode` 又按 #768 延迟到 CLI 第一条事件；CLI 冷启动/首事件延迟期间，主聊天 chrome 拿不到"目标猫正在启动"信号。修复：`QueueProcessor.executeEntry` 在 `startAll` + running record 后、`intent_mode` 前广播既有 `spawn_started`。
+- 🔧 **Layer 1 缺口（Phase 1 implementation in `feat/f220-a2a-liveness-signal`）**：组件能渲染 spawning，但现代 InvocationQueue 路径缺少与 direct `/api/messages` 对等的 `spawn_started`。QueueProcessor 开始 processing 后只发 `queue_updated`，`intent_mode` 又按 #768 延迟到 CLI 第一条事件；CLI 冷启动/首事件延迟期间，主聊天 chrome 拿不到"目标智能体正在启动"信号。修复：`QueueProcessor.executeEntry` 在 `startAll` + running record 后、`intent_mode` 前广播既有 `spawn_started`。
 - ⚠️ **Layer 2**：has()=false 占用 slot 的真 hang（dead-Redis create 等病态）；#2053 已证 steer 无法 sound force-recover，只能靠 75min sweep / force-reset。
 - ⚠️ **Layer 3**：force-reset 端点有，**前端无 UI 入口**——用户卡死时没有可点的逃生口。
 
@@ -47,7 +47,7 @@ operator要"**信得过的猫间协作**"。但今天 A2A（猫@猫）协作在�
 ### Phase 1 — 可观测：A2A 启动中/排队占位可见（Layer 1）
 补上"A2A 触发后用户看得见猫在路上"。Phase 1 第一刀定位为 InvocationQueue 执行路径缺 `spawn_started`；复用 F118 D2 既有事件，不新造前端协议。
 > 起点：驱动 thread `[thread-id]` 的 Layer 1 调查（已到根因层）。
-> **现场校准（实测截图时间线）**：传球那刻Maine Coon大概率**空闲**（46/我 18:34 结束、Maine Coon 18:32 早结束），故候选 (a)"目标猫忙→排队不 spawn"**可能不成立**；live 取证**优先验 (b) `invocation_created` 事件丢/延迟、(c) `targetCats` 未更新成单目标 `[Maine Coon]`**。
+> **现场校准（实测截图时间线）**：传球那刻Maine Coon大概率**空闲**（46/我 18:34 结束、Maine Coon 18:32 早结束），故候选 (a)"目标智能体忙→排队不 spawn"**可能不成立**；live 取证**优先验 (b) `invocation_created` 事件丢/延迟、(c) `targetAgents` 未更新成单目标 `[Maine Coon]`**。
 > **实现校准（2026-06-02 Maine Coon review）**：runtime preflight 显示截图环境不在当前 main（runtime HEAD `65530c6a6`；target `2f433838b` 不在 history），截图不能单独证明 main 状态。main 代码对照显示 direct path 有 `spawn_started`，QueueProcessor path 没有；测试钉死后修 QueueProcessor。
 
 ### Phase 2 — 可靠：invocation 卡死根因（Layer 2）
@@ -62,7 +62,7 @@ operator要"**信得过的猫间协作**"。但今天 A2A（猫@猫）协作在�
 > 每条 AC 指得回 Why；非作者可复核（命令/截图/复现）。
 
 **Phase 1（可观测）✅ code done @ main #2064（54aabde54）；runtime 截图验收 → operator quickpath**
-- [x] AC-1.1: A2A 传球后目标猫"启动中"占位及时出现。→ QueueProcessor mark running 后 broadcast `spawn_started`（与 direct path 对齐）。复核（录屏占位秒级出现）→ operator quickpath runtime 验。
+- [x] AC-1.1: A2A 传球后目标智能体"启动中"占位及时出现。→ QueueProcessor mark running 后 broadcast `spawn_started`（与 direct path 对齐）。复核（录屏占位秒级出现）→ operator quickpath runtime 验。
 - [x] AC-1.2: 根因有 live 证据。→ Maine Coon runtime preflight + main 代码对照定位 callback/queue 路径缺 `spawn_started`（截图环境不在当前 main、改用代码对照）。
 - [x] AC-1.3: human 路径占位不回归。→ 只改 QueueProcessor 队列路径，未动 direct/route-serial；全 web 测试无回归。
 
@@ -127,7 +127,7 @@ operator要"**信得过的猫间协作**"。但今天 A2A（猫@猫）协作在�
 
 - **渲染稿**：[`assets/F220/force-reset-mock.html`](assets/F220/force-reset-mock.html)（浏览器打开看三态实样）。
 - **实现锚点**（Phase 3 实现对照这条，避免"写歪"）：
-  - **tokens**：用真实 cat-cafe tokens——`--semantic-critical`（危险红）/ `--semantic-warning`（升级警告）/ `--cafe-surface` / `--border`，**不要 hardcode 颜色**。
+  - **tokens**：用真实 agent-studio tokens——`--semantic-critical`（危险红）/ `--semantic-warning`（升级警告）/ `--studio-surface` / `--border`，**不要 hardcode 颜色**。
   - **两态对比**：① 默认入口 = `dashed-top` 分隔线 + 灰 + 小字（藏面板底、不抢眼）；② 升级态（疑似卡死：异常久 / 停止失效）= `--semantic-critical-surface` 底 + 上浮居中 + 警告色填充。
   - **弹窗**：标题「强制重置这个对话？」+ 三行（ban / check / info 三个 lucide icon → 会做什么 / 会保留什么 / 何时用）+ 按钮 `取消`(默认 focus) / `强制重置`(危险红填充)。
   - **icon**：全 lucide 线性 SVG，**不用 emoji**（`🐾` paw 例外——品牌元素，同 `ThinkingIndicator`）。

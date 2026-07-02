@@ -1,8 +1,8 @@
 import type { DragEvent as ReactDragEvent } from 'react';
-import type { CatData } from '@/hooks/useCatData';
+import type { AgentData } from '@/hooks/useAgentData';
 import { CO_CREATOR_COLOR } from '@/lib/color-defaults';
 import { AvatarImageWithFallback } from './AvatarImageWithFallback';
-import type { CatConfig, CoCreatorConfig } from './config-viewer-types';
+import type { AgentConfig, CoCreatorConfig } from './config-viewer-types';
 import { HubIcon } from './hub-icons';
 import { SettingsResourceIconButton, SettingsResourceToggleSwitch } from './SettingsResourceCard';
 import {
@@ -31,22 +31,22 @@ function humanizeClientId(clientId: string) {
   return clientId;
 }
 
-function clientRuntimeLabel(cat: CatData, configCat?: CatConfig) {
-  const accountRef = (cat.accountRef ?? '').toLowerCase();
+function clientRuntimeLabel(agent: AgentData, configAgent?: AgentConfig) {
+  const accountRef = (agent.accountRef ?? '').toLowerCase();
   if (accountRef.includes('claude')) return 'Claude';
   if (accountRef.includes('codex')) return 'Codex';
   if (accountRef.includes('gemini')) return 'Gemini';
   if (accountRef.includes('kimi') || accountRef.includes('moonshot')) return 'Kimi';
   if (accountRef.includes('opencode')) return 'OpenCode';
   if (accountRef.includes('dare')) return 'Dare';
-  if (cat.clientId === 'antigravity') return 'Antigravity';
-  if (cat.clientId === 'openai') return 'OpenAI-Compatible';
-  return humanizeClientId(configCat?.clientId ?? cat.clientId);
+  if (agent.clientId === 'antigravity') return 'Antigravity';
+  if (agent.clientId === 'openai') return 'OpenAI-Compatible';
+  return humanizeClientId(configAgent?.clientId ?? agent.clientId);
 }
 
-function accountSummary(cat: CatData) {
-  const accountRef = cat.accountRef?.trim() ?? '';
-  if (!accountRef) return humanizeClientId(cat.clientId);
+function accountSummary(agent: AgentData) {
+  const accountRef = agent.accountRef?.trim() ?? '';
+  if (!accountRef) return humanizeClientId(agent.clientId);
   if (
     accountRef === 'claude' ||
     accountRef === 'codex' ||
@@ -60,15 +60,15 @@ function accountSummary(cat: CatData) {
   return `CLI（配置） · ${accountRef}`;
 }
 
-function getMetaSummary(cat: CatData, configCat?: CatConfig) {
-  if (cat.clientId === 'antigravity') {
-    return `Antigravity · ${configCat?.model ?? cat.defaultModel} · CLI Bridge`;
+function getMetaSummary(agent: AgentData, configAgent?: AgentConfig) {
+  if (agent.clientId === 'antigravity') {
+    return `Antigravity · ${configAgent?.model ?? agent.defaultModel} · CLI Bridge`;
   }
-  return `${clientRuntimeLabel(cat, configCat)} · ${configCat?.model ?? cat.defaultModel} · ${accountSummary(cat)}`;
+  return `${clientRuntimeLabel(agent, configAgent)} · ${configAgent?.model ?? agent.defaultModel} · ${accountSummary(agent)}`;
 }
 
-function getStatusBadge(cat: CatData): { enabled: boolean; label: string; tone: 'emerald' | 'slate' } {
-  if (cat.roster?.available === false) {
+function getStatusBadge(agent: AgentData): { enabled: boolean; label: string; tone: 'emerald' | 'slate' } {
+  if (agent.roster?.available === false) {
     return { enabled: false, label: '已停用', tone: 'slate' };
   }
   return { enabled: true, label: '已启用', tone: 'emerald' };
@@ -102,7 +102,7 @@ function OwnerAvatar({ coCreator }: { coCreator: CoCreatorConfig }) {
   return (
     <div
       className="flex h-8 w-8 items-center justify-center overflow-hidden text-xs font-bold"
-      style={{ backgroundColor: primary, color: 'var(--cafe-surface)', borderRadius: '9999px' }}
+      style={{ backgroundColor: primary, color: 'var(--studio-surface)', borderRadius: '9999px' }}
     >
       {avatarSrc ? (
         <AvatarImageWithFallback
@@ -165,7 +165,7 @@ export function HubOverviewToolbar({
         <SettingsPrimaryButton
           onClick={onAddMember}
           data-bootcamp-step="add-member-button"
-          data-guide-id="cats.add-member"
+          data-guide-id="agents.add-member"
         >
           + 添加成员
         </SettingsPrimaryButton>
@@ -175,14 +175,14 @@ export function HubOverviewToolbar({
 }
 
 function AvailabilityToggle({
-  cat,
+  agent,
   enabled,
   onToggle,
   busy,
 }: {
-  cat: CatData;
+  agent: AgentData;
   enabled: boolean;
-  onToggle?: (cat: CatData) => void;
+  onToggle?: (agent: AgentData) => void;
   busy: boolean;
 }) {
   if (!onToggle) return null;
@@ -193,32 +193,32 @@ function AvailabilityToggle({
       busy={busy}
       onClick={(e) => {
         e.stopPropagation();
-        onToggle(cat);
+        onToggle(agent);
       }}
-      title={`${label}：${cat.displayName}`}
-      ariaLabel={`${label}：${cat.displayName}`}
+      title={`${label}：${agent.displayName}`}
+      ariaLabel={`${label}：${agent.displayName}`}
     />
   );
 }
 
-function MemberMeta({ cat, configCat }: { cat: CatData; configCat?: CatConfig }) {
-  const sessionChainEnabled = cat.sessionChain !== false;
+function MemberMeta({ agent, configAgent }: { agent: AgentData; configAgent?: AgentConfig }) {
+  const sessionChainEnabled = agent.sessionChain !== false;
   return (
     <>
       <span>
-        {getMetaSummary(cat, configCat)}
-        {cat.adapterMode && (
+        {getMetaSummary(agent, configAgent)}
+        {agent.adapterMode && (
           <SettingsBadge
-            tone={cat.adapterMode === 'acp' ? 'emerald' : 'slate'}
+            tone={agent.adapterMode === 'acp' ? 'emerald' : 'slate'}
             size="xxs"
             className="ml-1.5 inline-block"
           >
-            {cat.adapterMode.toUpperCase()}
+            {agent.adapterMode.toUpperCase()}
           </SettingsBadge>
         )}
       </span>
       <span className="mt-0.5 flex flex-wrap items-center gap-2">
-        <SettingsText tone="purple">{formatMentionPreview(cat.mentionPatterns)}</SettingsText>
+        <SettingsText tone="purple">{formatMentionPreview(agent.mentionPatterns)}</SettingsText>
         <SettingsBadge tone={sessionChainEnabled ? 'emerald' : 'slate'}>
           {sessionChainEnabled ? 'Session Chain 已开启' : 'Session Chain 未开启'}
         </SettingsBadge>
@@ -228,8 +228,8 @@ function MemberMeta({ cat, configCat }: { cat: CatData; configCat?: CatConfig })
 }
 
 export function HubMemberOverviewCard({
-  cat,
-  configCat,
+  agent,
+  configAgent,
   onEdit,
   onToggleAvailability,
   onDelete,
@@ -242,33 +242,33 @@ export function HubMemberOverviewCard({
   isDragging = false,
   guideTargetId,
 }: {
-  cat: CatData;
-  configCat?: CatConfig;
-  onEdit?: (cat: CatData) => void;
-  onToggleAvailability?: (cat: CatData) => void;
-  onDelete?: (cat: CatData) => void;
+  agent: AgentData;
+  configAgent?: AgentConfig;
+  onEdit?: (agent: AgentData) => void;
+  onToggleAvailability?: (agent: AgentData) => void;
+  onDelete?: (agent: AgentData) => void;
   togglingAvailability?: boolean;
   draggable?: boolean;
-  onDragStart?: (cat: CatData, event: ReactDragEvent<HTMLElement>) => void;
-  onDragOver?: (cat: CatData, event: ReactDragEvent<HTMLElement>) => void;
-  onDrop?: (cat: CatData, event: ReactDragEvent<HTMLElement>) => void;
-  onDragEnd?: (cat: CatData, event: ReactDragEvent<HTMLElement>) => void;
+  onDragStart?: (agent: AgentData, event: ReactDragEvent<HTMLElement>) => void;
+  onDragOver?: (agent: AgentData, event: ReactDragEvent<HTMLElement>) => void;
+  onDrop?: (agent: AgentData, event: ReactDragEvent<HTMLElement>) => void;
+  onDragEnd?: (agent: AgentData, event: ReactDragEvent<HTMLElement>) => void;
   isDragging?: boolean;
   guideTargetId?: string;
 }) {
-  const status = getStatusBadge(cat);
-  const title = [cat.breedDisplayName ?? cat.displayName, cat.nickname].filter(Boolean).join(' · ');
+  const status = getStatusBadge(agent);
+  const title = [agent.roleDisplayName ?? agent.displayName, agent.nickname].filter(Boolean).join(' · ');
 
   return (
     <SettingsRow
-      data-testid={`cat-card-${cat.id}`}
+      data-testid={`agent-card-${agent.id}`}
       data-guide-id={guideTargetId}
       draggable={draggable}
-      onDragStart={draggable ? (event) => onDragStart?.(cat, event) : undefined}
-      onDragOver={draggable ? (event) => onDragOver?.(cat, event) : undefined}
-      onDrop={draggable ? (event) => onDrop?.(cat, event) : undefined}
-      onDragEnd={draggable ? (event) => onDragEnd?.(cat, event) : undefined}
-      onClick={() => onEdit?.(cat)}
+      onDragStart={draggable ? (event) => onDragStart?.(agent, event) : undefined}
+      onDragOver={draggable ? (event) => onDragOver?.(agent, event) : undefined}
+      onDrop={draggable ? (event) => onDrop?.(agent, event) : undefined}
+      onDragEnd={draggable ? (event) => onDragEnd?.(agent, event) : undefined}
+      onClick={() => onEdit?.(agent)}
       isDragging={isDragging}
       dragHandle={
         draggable ? (
@@ -278,12 +278,12 @@ export function HubMemberOverviewCard({
         ) : undefined
       }
       title={title}
-      meta={<MemberMeta cat={cat} configCat={configCat} />}
+      meta={<MemberMeta agent={agent} configAgent={configAgent} />}
       badges={<SettingsBadge tone={status.tone}>{status.label}</SettingsBadge>}
       actions={
         <>
           <AvailabilityToggle
-            cat={cat}
+            agent={agent}
             enabled={status.enabled}
             onToggle={onToggleAvailability}
             busy={togglingAvailability}
@@ -293,7 +293,7 @@ export function HubMemberOverviewCard({
               tone="danger"
               onClick={(e) => {
                 e.stopPropagation();
-                onDelete(cat);
+                onDelete(agent);
               }}
               title="删除成员"
               aria-label="删除成员"

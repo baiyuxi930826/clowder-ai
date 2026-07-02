@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CapabilityWakeupTrialProviderImpl } from '../../dist/infrastructure/harness-eval/capability-wakeup/capability-wakeup-trial-provider-impl.js';
 
-function makeTranscriptEvent({ eventNo, invocationId, sessionId, threadId, catId, event, t }) {
+function makeTranscriptEvent({ eventNo, invocationId, sessionId, threadId, agentId, event, t }) {
   return {
     v: 1,
     t: t ?? 1_800_000_000_000 + eventNo,
     threadId,
-    catId,
+    agentId,
     sessionId,
     cliSessionId: `cli-${sessionId}`,
     invocationId,
@@ -18,22 +18,22 @@ function makeTranscriptEvent({ eventNo, invocationId, sessionId, threadId, catId
 
 function buildMocks(overrides = {}) {
   const sessions = new Map([
-    ['session-1', { id: 'session-1', threadId: 'thread-1', catId: 'codex', userId: 'default-user' }],
-    ['session-2', { id: 'session-2', threadId: 'thread-2', catId: 'opus', userId: 'default-user' }],
+    ['session-1', { id: 'session-1', threadId: 'thread-1', agentId: 'codex', userId: 'default-user' }],
+    ['session-2', { id: 'session-2', threadId: 'thread-2', agentId: 'opus', userId: 'default-user' }],
   ]);
   return {
     sessionStore: {
       get: (sessionId) => sessions.get(sessionId) ?? null,
     },
     transcriptReader: {
-      readEvents: async (sessionId, threadId, catId) => ({
+      readEvents: async (sessionId, threadId, agentId) => ({
         events: [
           makeTranscriptEvent({
             eventNo: 0,
             invocationId: `${sessionId}-inv-1`,
             sessionId,
             threadId,
-            catId,
+            agentId,
             event: {
               type: 'text',
               content: `${'word '.repeat(80)}\n- bullet1\n- bullet2\n- bullet3\n\`\`\`md\nx\n\`\`\``,
@@ -88,16 +88,16 @@ describe('CapabilityWakeupTrialProviderImpl window scan (AC-F8)', () => {
               {
                 sessionId: 'session-1',
                 threadId: 'thread-1',
-                catId: 'codex',
+                agentId: 'codex',
                 userId: 'default-user',
-                family: 'maine-coon',
+                family: 'code-reviewer',
               },
               {
                 sessionId: 'session-2',
                 threadId: 'thread-2',
-                catId: 'opus',
+                agentId: 'opus',
                 userId: 'default-user',
-                family: 'ragdoll',
+                family: 'lead-architect',
               },
             ];
           },
@@ -118,6 +118,6 @@ describe('CapabilityWakeupTrialProviderImpl window scan (AC-F8)', () => {
     assert.equal(enumerated, 1);
     assert.ok(trials.length >= 2, 'expected trials from enumerated sessions');
     assert.deepEqual(new Set(trials.map((trial) => trial.sessionId)), new Set(['session-1', 'session-2']));
-    assert.deepEqual(new Set(trials.map((trial) => trial.family)), new Set(['maine-coon', 'ragdoll']));
+    assert.deepEqual(new Set(trials.map((trial) => trial.family)), new Set(['code-reviewer', 'lead-architect']));
   });
 });

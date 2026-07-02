@@ -6,14 +6,14 @@ import { describe, test } from 'node:test';
 
 async function loadModules() {
   const importer = await import(
-    '../dist/domains/cats/services/agents/providers/antigravity/antigravity-runtime-session-import.js'
+    '../dist/domains/agents/services/agents/providers/antigravity/antigravity-runtime-session-import.js'
   );
-  const store = await import('../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js');
+  const store = await import('../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js');
   return { ...importer, ...store };
 }
 
 function withTempJson(content, fn) {
-  const dir = mkdtempSync(join(tmpdir(), 'cat-cafe-f211-import-'));
+  const dir = mkdtempSync(join(tmpdir(), 'agent-studio-f211-import-'));
   const file = join(dir, 'antigravity-sessions.json');
   writeFileSync(file, content);
   return Promise.resolve()
@@ -26,7 +26,7 @@ function sessionRecord(overrides = {}) {
     id: 'session-1',
     cliSessionId: 'cascade-1',
     threadId: 'thread-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     userId: 'user-1',
     seq: 0,
     status: 'active',
@@ -46,7 +46,7 @@ function sessionChainStoreFor(recordsByCli) {
 }
 
 describe('Antigravity legacy runtime-session import', () => {
-  test('imports threadId:catId entries through existing SessionRecord ids', async () => {
+  test('imports threadId:agentId entries through existing SessionRecord ids', async () => {
     const { RuntimeSessionStore, importLegacyAntigravitySessions } = await loadModules();
     const runtimeSessionStore = new RuntimeSessionStore();
     const sessionChainStore = sessionChainStoreFor(new Map([['cascade-1', sessionRecord()]]));
@@ -63,15 +63,15 @@ describe('Antigravity legacy runtime-session import', () => {
       const imported = await runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-1');
       assert.equal(imported.sessionId, 'session-1');
       assert.equal(imported.threadId, 'thread-1');
-      assert.equal(imported.catId, 'antig-opus');
+      assert.equal(imported.agentId, 'antig-opus');
       assert.equal(imported.userId, 'user-1');
-      assert.equal(imported.surface, 'cat-cafe-dispatch');
+      assert.equal(imported.surface, 'agent-studio-dispatch');
       assert.equal(imported.identityHistory[0].source, 'legacy_json_import');
       assert.equal(imported.sessionId.startsWith('legacy:'), false);
     });
   });
 
-  test('imports thread-only legacy keys only with an explicit fallback cat id', async () => {
+  test('imports thread-only legacy keys only with an explicit fallback agent id', async () => {
     const { RuntimeSessionStore, importLegacyAntigravitySessions } = await loadModules();
     const sessionChainStore = sessionChainStoreFor(
       new Map([
@@ -97,7 +97,7 @@ describe('Antigravity legacy runtime-session import', () => {
         path: file,
         runtimeSessionStore: importedStore,
         sessionChainStore,
-        fallbackCatId: 'antig-opus',
+        fallbackAgentId: 'antig-opus',
       });
       assert.equal(imported.imported.length, 1);
       assert.equal(
@@ -132,7 +132,7 @@ describe('Antigravity legacy runtime-session import', () => {
           'cascade-1',
           sessionRecord({
             threadId: 'thread-1',
-            catId: 'opus-47',
+            agentId: 'opus-47',
           }),
         ],
       ]),
@@ -157,7 +157,7 @@ describe('Antigravity legacy runtime-session import', () => {
         path: file,
         runtimeSessionStore,
         sessionChainStore,
-        fallbackCatId: 'antig-opus',
+        fallbackAgentId: 'antig-opus',
       });
 
       assert.equal(result.imported.length, 0);
@@ -189,7 +189,7 @@ describe('Antigravity legacy runtime-session import', () => {
   test('missing legacy JSON is a diagnostic no-op migration path', async () => {
     const { RuntimeSessionStore, importLegacyAntigravitySessions, readLegacyAntigravitySessionMap } =
       await loadModules();
-    const dir = mkdtempSync(join(tmpdir(), 'cat-cafe-f211-import-missing-'));
+    const dir = mkdtempSync(join(tmpdir(), 'agent-studio-f211-import-missing-'));
     const file = join(dir, 'missing-antigravity-sessions.json');
 
     try {
@@ -231,7 +231,7 @@ describe('Antigravity legacy runtime-session import', () => {
   test('importer is read-only with respect to the legacy JSON file and Bridge session map', () => {
     const source = readFileSync(
       new URL(
-        '../src/domains/cats/services/agents/providers/antigravity/antigravity-runtime-session-import.ts',
+        '../src/domains/agents/services/agents/providers/antigravity/antigravity-runtime-session-import.ts',
         import.meta.url,
       ),
       'utf8',

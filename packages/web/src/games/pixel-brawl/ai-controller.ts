@@ -30,7 +30,7 @@ export class AiController {
       if (this.rng.random() < 0.15) return 'skill';
     }
 
-    // In attack range → measured attack (30% for balanced 4-cat pacing)
+    // In attack range → measured attack (30% for balanced 4-agent pacing)
     if (dist <= ATTACK_RANGE && me.attackCooldownMs <= 0) {
       return this.rng.random() < 0.3 ? 'attack' : 'idle';
     }

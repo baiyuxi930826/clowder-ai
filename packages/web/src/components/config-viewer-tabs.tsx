@@ -1,9 +1,9 @@
 import { type DragEvent as ReactDragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type CatData, saveCatOrder } from '@/hooks/useCatData';
-import { sortCatsByOrder } from '@/lib/sort-cats-by-order';
+import { type AgentData, saveAgentOrder } from '@/hooks/useAgentData';
+import { sortAgentsByOrder } from '@/lib/sort-agents-by-order';
 import { apiFetch } from '@/utils/api-client';
 import type { ConfigData } from './config-viewer-types';
-import { DefaultCatSelector } from './DefaultCatSelector';
+import { DefaultAgentSelector } from './DefaultAgentSelector';
 import { HubCoCreatorOverviewCard, HubMemberOverviewCard, HubOverviewToolbar } from './HubMemberOverviewCard';
 import { BubbleToggle } from './settings/BubbleToggle';
 import { SettingsField, SettingsSection, SettingsStatusStrip } from './settings/primitives';
@@ -16,7 +16,7 @@ function reorderIds(ids: string[], srcId: string, targetId: string): string[] {
   return [...withoutSrc.slice(0, targetIdx), srcId, ...withoutSrc.slice(targetIdx)];
 }
 
-export type { Capabilities, CatConfig, ConfigData, ContextBudget } from './config-viewer-types';
+export type { Capabilities, AgentConfig, ConfigData, ContextBudget } from './config-viewer-types';
 
 function KV({ label, value }: { label: string; value: string | number | boolean }) {
   const display = typeof value === 'boolean' ? (value ? '是' : '否') : String(value);
@@ -27,51 +27,51 @@ function KV({ label, value }: { label: string; value: string | number | boolean 
   );
 }
 
-/** Screen 2 summary overview — co-creator card plus member cards */
-export function CatOverviewTab({
+/** Screen 2 summary overview — owner card plus member cards */
+export function AgentOverviewTab({
   config,
-  cats,
+  agents,
   onAddMember,
   onEditCoCreator,
   onEditMember,
   onDeleteMember,
   onToggleAvailability,
-  togglingCatId,
+  togglingAgentId,
 }: {
   config: ConfigData;
-  cats: CatData[];
+  agents: AgentData[];
   onAddMember?: () => void;
   onEditCoCreator?: () => void;
-  onEditMember?: (cat: CatData) => void;
-  onDeleteMember?: (cat: CatData) => void;
-  onToggleAvailability?: (cat: CatData) => void;
-  togglingCatId?: string | null;
+  onEditMember?: (agent: AgentData) => void;
+  onDeleteMember?: (agent: AgentData) => void;
+  onToggleAvailability?: (agent: AgentData) => void;
+  togglingAgentId?: string | null;
 }) {
-  // F154 Phase B (AC-B2): Fetch and manage global default cat
-  const [defaultCatId, setDefaultCatId] = useState<string | null>(null);
-  const [defaultCatLoading, setDefaultCatLoading] = useState(false);
-  const [defaultCatFetchError, setDefaultCatFetchError] = useState(false);
-  const [defaultCatSaveError, setDefaultCatSaveError] = useState<string | null>(null);
+  // F154 Phase B (AC-B2): Fetch and manage global default agent
+  const [defaultAgentId, setDefaultAgentId] = useState<string | null>(null);
+  const [defaultAgentLoading, setDefaultAgentLoading] = useState(false);
+  const [defaultAgentFetchError, setDefaultAgentFetchError] = useState(false);
+  const [defaultAgentSaveError, setDefaultAgentSaveError] = useState<string | null>(null);
 
-  // F166: Local optimistic cat order; null = follow props. Re-sorted against incoming cats.
+  // F166: Local optimistic agent order; null = follow props. Re-sorted against incoming agents.
   const [localOrder, setLocalOrder] = useState<string[] | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragError, setDragError] = useState<string | null>(null);
   const draggingIdRef = useRef<string | null>(null);
   const saveSeqRef = useRef(0);
 
-  const allDisplayCats = useMemo(() => (localOrder ? sortCatsByOrder(cats, localOrder) : cats), [cats, localOrder]);
-  const displayCats = useMemo(() => allDisplayCats.filter((c) => c.roster?.available !== false), [allDisplayCats]);
-  const disabledCats = useMemo(() => allDisplayCats.filter((c) => c.roster?.available === false), [allDisplayCats]);
+  const allDisplayAgents = useMemo(() => (localOrder ? sortAgentsByOrder(agents, localOrder) : agents), [agents, localOrder]);
+  const displayAgents = useMemo(() => allDisplayAgents.filter((c) => c.roster?.available !== false), [allDisplayAgents]);
+  const disabledAgents = useMemo(() => allDisplayAgents.filter((c) => c.roster?.available === false), [allDisplayAgents]);
 
-  const handleDragStart = useCallback((cat: CatData, event: ReactDragEvent<HTMLElement>) => {
-    draggingIdRef.current = cat.id;
-    setDraggingId(cat.id);
-    event.dataTransfer?.setData('text/plain', cat.id);
+  const handleDragStart = useCallback((agent: AgentData, event: ReactDragEvent<HTMLElement>) => {
+    draggingIdRef.current = agent.id;
+    setDraggingId(agent.id);
+    event.dataTransfer?.setData('text/plain', agent.id);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
   }, []);
 
-  const handleDragOver = useCallback((_cat: CatData, event: ReactDragEvent<HTMLElement>) => {
+  const handleDragOver = useCallback((_cat: AgentData, event: ReactDragEvent<HTMLElement>) => {
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
   }, []);
@@ -82,13 +82,13 @@ export function CatOverviewTab({
   }, []);
 
   const handleDrop = useCallback(
-    async (target: CatData, event: ReactDragEvent<HTMLElement>) => {
+    async (target: AgentData, event: ReactDragEvent<HTMLElement>) => {
       event.preventDefault();
       const srcId = draggingIdRef.current ?? event.dataTransfer?.getData('text/plain') ?? '';
       draggingIdRef.current = null;
       setDraggingId(null);
       if (!srcId || srcId === target.id) return;
-      const currentIds = allDisplayCats.map((c) => c.id);
+      const currentIds = allDisplayAgents.map((c) => c.id);
       const nextOrder = reorderIds(currentIds, srcId, target.id);
       if (nextOrder.length === 0) return;
       const previous = localOrder;
@@ -96,7 +96,7 @@ export function CatOverviewTab({
       setLocalOrder(nextOrder);
       setDragError(null);
       try {
-        await saveCatOrder(nextOrder);
+        await saveAgentOrder(nextOrder);
       } catch {
         if (saveSeqRef.current === mySeq) {
           setLocalOrder(previous);
@@ -104,97 +104,97 @@ export function CatOverviewTab({
         }
       }
     },
-    [allDisplayCats, localOrder],
+    [allDisplayAgents, localOrder],
   );
 
-  const fetchDefaultCat = useCallback(() => {
-    setDefaultCatFetchError(false);
-    apiFetch('/api/config/default-cat')
+  const fetchDefaultAgent = useCallback(() => {
+    setDefaultAgentFetchError(false);
+    apiFetch('/api/config/default-agent')
       .then((r) => r.json())
-      .then((data: { catId: string }) => setDefaultCatId(data.catId))
-      .catch(() => setDefaultCatFetchError(true));
+      .then((data: { agentId: string }) => setDefaultAgentId(data.agentId))
+      .catch(() => setDefaultAgentFetchError(true));
   }, []);
 
   useEffect(() => {
-    fetchDefaultCat();
-  }, [fetchDefaultCat]);
+    fetchDefaultAgent();
+  }, [fetchDefaultAgent]);
 
-  const handleDefaultCatSelect = useCallback(
-    async (catId: string) => {
-      if (catId === defaultCatId) return;
-      setDefaultCatLoading(true);
-      setDefaultCatSaveError(null);
+  const handleDefaultAgentSelect = useCallback(
+    async (agentId: string) => {
+      if (agentId === defaultAgentId) return;
+      setDefaultAgentLoading(true);
+      setDefaultAgentSaveError(null);
       try {
-        const res = await apiFetch('/api/config/default-cat', {
+        const res = await apiFetch('/api/config/default-agent', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ catId }),
+          body: JSON.stringify({ agentId }),
         });
         if (res.ok) {
           const data = (await res.json()) as { warning?: string };
-          setDefaultCatId(catId);
-          if (data.warning) setDefaultCatSaveError(data.warning);
+          setDefaultAgentId(agentId);
+          if (data.warning) setDefaultAgentSaveError(data.warning);
         } else {
-          setDefaultCatSaveError('保存失败，请重试');
+          setDefaultAgentSaveError('保存失败，请重试');
         }
       } catch {
-        setDefaultCatSaveError('网络错误，请重试');
+        setDefaultAgentSaveError('网络错误，请重试');
       } finally {
-        setDefaultCatLoading(false);
+        setDefaultAgentLoading(false);
       }
     },
-    [defaultCatId],
+    [defaultAgentId],
   );
 
   return (
     <div className="space-y-4">
       <HubOverviewToolbar onAddMember={onAddMember} />
-      {/* F154 Phase B: Global default cat selector (AC-B2: always visible, even on error) */}
-      <DefaultCatSelector
-        cats={cats.filter((c) => c.roster?.available !== false)}
-        currentDefaultCatId={defaultCatId ?? ''}
-        onSelect={handleDefaultCatSelect}
-        isLoading={defaultCatLoading}
-        fetchError={defaultCatFetchError}
-        saveError={defaultCatSaveError}
-        onRetry={fetchDefaultCat}
+      {/* F154 Phase B: Global default agent selector (AC-B2: always visible, even on error) */}
+      <DefaultAgentSelector
+        agents={agents.filter((c) => c.roster?.available !== false)}
+        currentDefaultAgentId={defaultAgentId ?? ''}
+        onSelect={handleDefaultAgentSelect}
+        isLoading={defaultAgentLoading}
+        fetchError={defaultAgentFetchError}
+        saveError={defaultAgentSaveError}
+        onRetry={fetchDefaultAgent}
       />
       {config.coCreator ? <HubCoCreatorOverviewCard coCreator={config.coCreator} onEdit={onEditCoCreator} /> : null}
       {dragError ? <SettingsStatusStrip tone="error">{dragError}</SettingsStatusStrip> : null}
       <div className="space-y-3">
-        {displayCats.map((catData, idx) => (
+        {displayAgents.map((agentData, idx) => (
           <HubMemberOverviewCard
-            key={catData.id}
-            cat={catData}
-            configCat={config.cats[catData.id]}
+            key={agentData.id}
+            agent={agentData}
+            configAgent={config.agents[agentData.id]}
             onEdit={onEditMember}
             onDelete={onDeleteMember}
             onToggleAvailability={onToggleAvailability}
-            togglingAvailability={togglingCatId === catData.id}
-            guideTargetId={idx === 0 ? 'cats.first-member' : undefined}
+            togglingAvailability={togglingAgentId === agentData.id}
+            guideTargetId={idx === 0 ? 'agents.first-member' : undefined}
             draggable
             onDragStart={handleDragStart}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             onDragEnd={handleDragEnd}
-            isDragging={draggingId === catData.id}
+            isDragging={draggingId === agentData.id}
           />
         ))}
       </div>
       <SettingsStatusStrip tone="muted">按住 ⠿ 拖动卡片可自由排序；点击卡片进入成员配置 →</SettingsStatusStrip>
-      {cats.length === 0 && <SettingsStatusStrip tone="muted">未找到成员配置数据</SettingsStatusStrip>}
-      {disabledCats.length > 0 && (
+      {agents.length === 0 && <SettingsStatusStrip tone="muted">未找到成员配置数据</SettingsStatusStrip>}
+      {disabledAgents.length > 0 && (
         <div className="space-y-3">
           <SettingsStatusStrip tone="muted">已停用成员</SettingsStatusStrip>
-          {disabledCats.map((catData) => (
+          {disabledAgents.map((agentData) => (
             <HubMemberOverviewCard
-              key={catData.id}
-              cat={catData}
-              configCat={config.cats[catData.id]}
+              key={agentData.id}
+              agent={agentData}
+              configAgent={config.agents[agentData.id]}
               onEdit={onEditMember}
               onDelete={onDeleteMember}
               onToggleAvailability={onToggleAvailability}
-              togglingAvailability={togglingCatId === catData.id}
+              togglingAvailability={togglingAgentId === agentData.id}
             />
           ))}
         </div>
@@ -224,7 +224,7 @@ export function SystemTab({ config, onConfigChange }: { config: ConfigData; onCo
           />
         </div>
       </SettingsSection>
-      <SettingsSection title="A2A 猫猫互调">
+      <SettingsSection title="A2A Agent互调">
         <div className="space-y-1.5">
           <KV label="启用" value={config.a2a.enabled} />
           <KV label="最大深度" value={config.a2a.maxDepth} />

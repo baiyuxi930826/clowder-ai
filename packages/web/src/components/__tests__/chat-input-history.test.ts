@@ -27,14 +27,14 @@ vi.mock('@/hooks/useCoCreatorConfig', () => ({
     color: { primary: '#D4A76A', secondary: '#FFF8F0' },
   }),
 }));
-vi.mock('@/hooks/useCatData', () => ({
-  useCatData: () => ({
-    cats: [
+vi.mock('@/hooks/useAgentData', () => ({
+  useAgentData: () => ({
+    agents: [
       {
         id: 'opus',
-        displayName: '布偶猫',
+        displayName: 'Lead Architect',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-        mentionPatterns: ['布偶猫'],
+        mentionPatterns: ['Lead Architect'],
         clientId: 'anthropic',
         defaultModel: 'opus',
         avatar: '/a.png',
@@ -43,8 +43,8 @@ vi.mock('@/hooks/useCatData', () => ({
       },
     ],
     isLoading: false,
-    getCatById: () => undefined,
-    getCatsByBreed: () => new Map(),
+    getAgentById: () => undefined,
+    getAgentsByRole: () => new Map(),
   }),
 }));
 
@@ -235,7 +235,7 @@ describe('ChatInput history completion', () => {
     // Mention menu should be gone
     const mentionMenuAfter = container.querySelectorAll('[class*="absolute bottom-full"]');
     // Only the search modal should be positioned absolute, not the mention menu
-    const hasMentionMenu = Array.from(mentionMenuAfter).some((el) => el.textContent?.includes('布偶猫'));
+    const hasMentionMenu = Array.from(mentionMenuAfter).some((el) => el.textContent?.includes('Lead Architect'));
     expect(hasMentionMenu).toBe(false);
   });
 
@@ -255,10 +255,10 @@ describe('ChatInput history completion', () => {
 
     // Now type @ to trigger mention — this changes input programmatically
     act(() => {
-      typeInto(getTextarea(), '@布偶猫 ');
+      typeInto(getTextarea(), '@Lead Architect ');
     });
     const ghostAfter = container.querySelector('[data-testid="ghost-suggestion"]');
-    // Ghost should be gone — no history entry starts with "@布偶猫 "
+    // Ghost should be gone — no history entry starts with "@Lead Architect "
     expect(ghostAfter).toBeNull();
   });
 

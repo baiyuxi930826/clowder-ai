@@ -8,7 +8,7 @@ describe('CallbackPrincipal helpers', () => {
       invocationId: 'inv-1',
       callbackToken: 'tok',
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       clientMessageIds: new Set(),
       createdAt: Date.now(),
@@ -24,7 +24,7 @@ describe('CallbackPrincipal helpers', () => {
     const { derivePrincipal } = await import('../dist/routes/callback-scope-helpers.js');
     const record = {
       agentKeyId: 'ak_123',
-      catId: 'bengal',
+      agentId: 'visual-qa',
       userId: 'user-1',
       secretHash: 'xxx',
       salt: 'yyy',
@@ -41,7 +41,7 @@ describe('CallbackPrincipal helpers', () => {
 
   test('resolvePrincipalThread() requires explicit threadId for agent_key', async () => {
     const { resolvePrincipalThread } = await import('../dist/routes/callback-scope-helpers.js');
-    const principal = { kind: 'agent_key', agentKeyId: 'ak_1', userId: 'u1', catId: 'bengal', scope: 'user-bound' };
+    const principal = { kind: 'agent_key', agentKeyId: 'ak_1', userId: 'u1', agentId: 'visual-qa', scope: 'user-bound' };
     const noThread = await resolvePrincipalThread(principal, undefined, {});
     assert.equal(noThread.ok, false);
     assert.equal(noThread.statusCode, 400);
@@ -49,7 +49,7 @@ describe('CallbackPrincipal helpers', () => {
 
   test('resolvePrincipalThread() allows invocation to use bound thread', async () => {
     const { resolvePrincipalThread } = await import('../dist/routes/callback-scope-helpers.js');
-    const principal = { kind: 'invocation', invocationId: 'i1', threadId: 't1', userId: 'u1', catId: 'opus' };
+    const principal = { kind: 'invocation', invocationId: 'i1', threadId: 't1', userId: 'u1', agentId: 'opus' };
     const result = await resolvePrincipalThread(principal, undefined, {});
     assert.equal(result.ok, true);
     assert.equal(result.threadId, 't1');
@@ -57,7 +57,7 @@ describe('CallbackPrincipal helpers', () => {
 
   test('resolvePrincipalThread() allows agent_key access to indexed system threads', async () => {
     const { resolvePrincipalThread } = await import('../dist/routes/callback-scope-helpers.js');
-    const principal = { kind: 'agent_key', agentKeyId: 'ak_1', userId: 'u1', catId: 'codex', scope: 'user-bound' };
+    const principal = { kind: 'agent_key', agentKeyId: 'ak_1', userId: 'u1', agentId: 'codex', scope: 'user-bound' };
     const result = await resolvePrincipalThread(principal, 'thread_eval_memory', {
       threadStore: {
         async get() {
@@ -80,7 +80,7 @@ describe('CallbackPrincipal helpers', () => {
       invocationId: 'inv-1',
       callbackToken: 'tok',
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       threadId: 'thread-1',
       clientMessageIds: new Set(),
       createdAt: Date.now(),

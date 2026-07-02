@@ -30,8 +30,8 @@ operator experience：
 - `main-test-worktree.sh` → `alpha-worktree.sh`
 - `main-test-worktree.test.sh` → `alpha-worktree.test.sh`
 - package.json: `main-test:*` → `alpha:*`
-- 环境变量前缀: `CAT_CAFE_MAIN_TEST_*` → `CAT_CAFE_ALPHA_*`
-- worktree 目录: `../cat-cafe-main-test` → `../cat-cafe-alpha`
+- 环境变量前缀: `AGENT_STUDIO_MAIN_TEST_*` → `AGENT_STUDIO_ALPHA_*`
+- worktree 目录: `../agent-studio-main-test` → `../agent-studio-alpha`
 - 分支: `main-test/main-sync` → `alpha/main-sync`
 - 日志前缀: `[main-test-worktree]` → `[alpha-worktree]`
 - 脚本 commit 进 main

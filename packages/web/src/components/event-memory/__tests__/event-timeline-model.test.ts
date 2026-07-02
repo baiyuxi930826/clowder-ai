@@ -1,4 +1,4 @@
-import type { StoredEventMemory } from '@cat-cafe/shared';
+import type { StoredEventMemory } from '@agent-studio/shared';
 import { describe, expect, it } from 'vitest';
 import { buildTimelineModel, magicWordCounts } from '../event-timeline-model';
 
@@ -17,7 +17,7 @@ function evt(over: Partial<StoredEventMemory> = {}): StoredEventMemory {
     ownerUserId: 'owner-1',
     type: '脚手架',
     trigger: 'human_brake',
-    cat: 'opus',
+    agent: 'opus',
     threadId: 't1',
     messageId: `m${seq}`,
     timestamp: 1_700_000_000_000,
@@ -79,8 +79,8 @@ describe('F227 buildTimelineModel', () => {
   });
 
   it('filters by trigger (事件类型) before building (AC-A3)', () => {
-    const events = [evt({ trigger: 'human_brake', messageId: 'h' }), evt({ trigger: 'cat_brake', messageId: 'c' })];
-    const model = buildTimelineModel(events, { trigger: 'cat_brake' });
+    const events = [evt({ trigger: 'human_brake', messageId: 'h' }), evt({ trigger: 'agent_brake', messageId: 'c' })];
+    const model = buildTimelineModel(events, { trigger: 'agent_brake' });
     expect(model.total).toBe(1);
     expect(model.hero?.messageId).toBe('c');
   });
@@ -88,7 +88,7 @@ describe('F227 buildTimelineModel', () => {
   it('applies magic word AND trigger filters together', () => {
     const events = [
       evt({ type: '脚手架', trigger: 'human_brake', messageId: 'a' }),
-      evt({ type: '脚手架', trigger: 'cat_brake', messageId: 'b' }),
+      evt({ type: '脚手架', trigger: 'agent_brake', messageId: 'b' }),
       evt({ type: '补锅匠', trigger: 'human_brake', messageId: 'c' }),
     ];
     const model = buildTimelineModel(events, { magicWord: '脚手架', trigger: 'human_brake' });

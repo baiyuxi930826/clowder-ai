@@ -178,9 +178,9 @@ describe('INV-9: lazy wiring', () => {
           muted: false,
           displayName: 'Test',
           personaTone: 'cool',
-          dutyCatProfileId: 'gemini25',
+          dutyAgentProfileId: 'gemini25',
           proactivePolicy: 'quiet-badge',
-          skin: 'ragdoll-v1',
+          skin: 'studio-mark-v1',
         },
       }),
     );

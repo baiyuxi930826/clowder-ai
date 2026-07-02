@@ -4,7 +4,7 @@
  * Extracted from index.ts inline callbacks to make the production wiring
  * testable. index.ts calls these helpers; the e2e test verifies them directly.
  *
- * [宪宪/Opus-46🐾]
+ * [宪宪/Opus-46◆]
  */
 import type { CancelBurstDetector } from './cancel-burst-detector.js';
 import { CANCEL_REASONS, type CancelReason } from './task-outcome-episode.js';
@@ -18,7 +18,7 @@ export interface PermissionCancelWiringInput {
   paramsSummary?: string;
   /** Raw cancel reason from frontend; normalized to CancelReason enum (default: 'skip'). */
   cancelReason?: string;
-  catId?: string;
+  agentId?: string;
   threadId: string;
   sessionId?: string;
 }
@@ -40,20 +40,20 @@ export function appendPermissionCancelToEpisode(
       ? (input.cancelReason as CancelReason)
       : 'skip';
 
-  const catId = input.catId ?? 'unknown';
+  const agentId = input.agentId ?? 'unknown';
   const ep =
     store.getActiveEpisode(input.threadId) ??
     store.createEpisode({
-      trigger: 'cat_initiated',
+      trigger: 'agent_initiated',
       threadId: input.threadId,
-      participants: [catId],
+      participants: [agentId],
     });
 
   const signal = buildPermissionCancelSignal({
     toolName: input.toolName,
     paramsSummary: input.paramsSummary,
     reason,
-    catId,
+    agentId,
     threadId: input.threadId,
     sessionId: input.sessionId,
   });
@@ -72,7 +72,7 @@ export interface MagicWordRefInput {
   eventId: string;
   word: string;
   threadId: string;
-  catId: string;
+  agentId: string;
 }
 
 export interface SignalWiringResult {
@@ -82,7 +82,7 @@ export interface SignalWiringResult {
 
 /**
  * Append a `magic_word_ref` a2 signal to the active episode for a thread.
- * Auto-creates an episode if none exists (trigger: cat_initiated).
+ * Auto-creates an episode if none exists (trigger: agent_initiated).
  *
  * This is the F227 归一 production path: Event Memory is the truth source,
  * episode stores a lightweight ref. Extracted from index.ts onMagicWordDetected.
@@ -94,9 +94,9 @@ export function appendMagicWordRefToEpisode(
   const ep =
     store.getActiveEpisode(input.threadId) ??
     store.createEpisode({
-      trigger: 'cat_initiated',
+      trigger: 'agent_initiated',
       threadId: input.threadId,
-      participants: input.catId ? [input.catId] : [],
+      participants: input.agentId ? [input.agentId] : [],
     });
 
   store.appendSignal(ep.episodeId, {
@@ -107,7 +107,7 @@ export function appendMagicWordRefToEpisode(
       word: input.word,
       timestamp: new Date().toISOString(),
       threadId: input.threadId,
-      catId: input.catId,
+      agentId: input.agentId,
     },
   });
 

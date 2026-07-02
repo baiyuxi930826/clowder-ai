@@ -1,4 +1,4 @@
-// Clowder AI Desktop — Electron main process
+// Baiyuxi Agent Studio Desktop — Electron main process
 // Launches backend services (Redis, API, Web) then shows the web UI.
 
 const { app, BrowserWindow, Menu, Tray, dialog } = require('electron');
@@ -8,7 +8,7 @@ const os = require('node:os');
 const { resolveProjectRootFromDir } = require('./project-root');
 const ServiceManager = require('./service-manager');
 
-// Single instance lock — prevent multiple Clowder AI processes
+// Single instance lock — prevent multiple Baiyuxi Agent Studio processes
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
@@ -22,8 +22,8 @@ const APP_URL = `http://localhost:${FRONTEND_PORT}`;
 // Main process log in the user data directory alongside API + desktop logs.
 const IS_MAC_MAIN = process.platform === 'darwin';
 const userDataRoot = IS_MAC_MAIN
-  ? path.join(process.env.HOME || os.homedir(), 'Library', 'Application Support', 'Clowder AI')
-  : path.join(process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local'), 'Clowder AI');
+  ? path.join(process.env.HOME || os.homedir(), 'Library', 'Application Support', 'Baiyuxi Agent Studio')
+  : path.join(process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local'), 'Baiyuxi Agent Studio');
 const mainLogDir = path.join(userDataRoot, 'data', 'logs');
 try {
   fs.mkdirSync(mainLogDir, { recursive: true });
@@ -69,7 +69,7 @@ function createMainWindow() {
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    title: 'Clowder AI',
+    title: 'Baiyuxi Agent Studio',
     icon: path.join(__dirname, 'assets', 'icon.ico'),
     show: false,
     webPreferences: {
@@ -112,11 +112,11 @@ function createTray() {
     return; // icon missing — skip tray
   }
   const contextMenu = Menu.buildFromTemplate([
-    { label: 'Show Clowder AI', click: () => mainWindow?.show() },
+    { label: 'Show Baiyuxi Agent Studio', click: () => mainWindow?.show() },
     { type: 'separator' },
     { label: 'Quit', click: () => quitApp() },
   ]);
-  tray.setToolTip('Clowder AI');
+  tray.setToolTip('Baiyuxi Agent Studio');
   tray.setContextMenu(contextMenu);
   tray.on('double-click', () => mainWindow?.show());
 }
@@ -166,8 +166,8 @@ app.on('ready', async () => {
   } catch (err) {
     dbg(`startAll() FAILED: ${err.message}`);
     dialog.showErrorBox(
-      'Clowder AI - Startup Error',
-      `Failed to start services:\n${err.message}\n\nCheck logs in .cat-cafe/logs/`,
+      'Baiyuxi Agent Studio - Startup Error',
+      `Failed to start services:\n${err.message}\n\nCheck logs in .agent-studio/logs/`,
     );
     app.quit();
   }

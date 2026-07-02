@@ -30,7 +30,7 @@ exports.default = async function afterPack(context) {
   }
 
   // scripts/ is copied as an extraResource but has no node_modules.
-  // compile-system-prompt-l0.mjs imports @cat-cafe/shared (ESM), and
+  // compile-system-prompt-l0.mjs imports @agent-studio/shared (ESM), and
   // Node's ESM resolver ignores NODE_PATH — it only walks the filesystem
   // node_modules chain. Create a relative symlink so the resolver finds
   // packages from the api deployment.

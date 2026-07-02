@@ -4,8 +4,8 @@ import { describe, it } from 'node:test';
 const baseInput = {
   previousSummary: null,
   messages: [
-    { id: 'msg-1', content: 'Hello', catId: 'opus', timestamp: Date.now() - 60000 },
-    { id: 'msg-5', content: 'Goodbye', catId: 'user', timestamp: Date.now() },
+    { id: 'msg-1', content: 'Hello', agentId: 'opus', timestamp: Date.now() - 60000 },
+    { id: 'msg-5', content: 'Goodbye', agentId: 'user', timestamp: Date.now() },
   ],
   threadId: 'thread_test123',
 };

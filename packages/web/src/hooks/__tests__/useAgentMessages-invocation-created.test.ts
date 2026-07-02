@@ -11,9 +11,9 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -21,7 +21,7 @@ const mockSetMessageThinking = vi.fn();
 const mockSetMessageStreamInvocation = vi.fn();
 const mockRemoveActiveInvocation = vi.fn();
 const mockAddActiveInvocation = vi.fn();
-const mockReplaceThreadTargetCats = vi.fn();
+const mockReplaceThreadTargetAgents = vi.fn();
 
 const mockAddMessageToThread = vi.fn();
 const mockClearThreadActiveInvocation = vi.fn();
@@ -33,14 +33,14 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     origin?: string;
     extra?: { stream?: { invocationId?: string } };
     timestamp: number;
   }>,
-  catInvocations: {
+  agentInvocations: {
     codex: {
       invocationId: 'inv-old',
       taskProgress: {
@@ -50,7 +50,7 @@ const storeState = {
       },
     },
   } as Record<string, unknown>,
-  catStatuses: {} as Record<string, string>,
+  agentStatuses: {} as Record<string, string>,
   addMessage: mockAddMessage,
   appendToMessage: mockAppendToMessage,
   appendToolEvent: mockAppendToolEvent,
@@ -59,9 +59,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -69,7 +69,7 @@ const storeState = {
   setMessageStreamInvocation: mockSetMessageStreamInvocation,
   removeActiveInvocation: mockRemoveActiveInvocation,
   addActiveInvocation: mockAddActiveInvocation,
-  replaceThreadTargetCats: mockReplaceThreadTargetCats,
+  replaceThreadTargetAgents: mockReplaceThreadTargetAgents,
 
   addMessageToThread: mockAddMessageToThread,
   clearThreadActiveInvocation: mockClearThreadActiveInvocation,
@@ -77,8 +77,8 @@ const storeState = {
   setThreadMessageStreaming: mockSetThreadMessageStreaming,
   getThreadState: mockGetThreadState,
   currentThreadId: 'thread-1',
-  targetCats: ['codex'],
-  activeInvocations: {} as Record<string, { catId: string; mode: string; startedAt?: number }>,
+  targetAgents: ['codex'],
+  activeInvocations: {} as Record<string, { agentId: string; mode: string; startedAt?: number }>,
 };
 
 let captured: ReturnType<typeof useAgentMessages> | undefined;
@@ -115,30 +115,30 @@ describe('useAgentMessages system_info invocation_created', () => {
     root = createRoot(container);
     captured = undefined;
     storeState.messages = [];
-    storeState.targetCats = ['codex'];
-    storeState.catStatuses = {};
+    storeState.targetAgents = ['codex'];
+    storeState.agentStatuses = {};
     storeState.activeInvocations = {};
     mockRemoveActiveInvocation.mockImplementation((invocationId: string) => {
       delete storeState.activeInvocations[invocationId];
     });
     mockAddActiveInvocation.mockImplementation(
-      (invocationId: string, catId: string, mode: string, startedAt?: number) => {
-        storeState.activeInvocations[invocationId] = { catId, mode, ...(startedAt ? { startedAt } : {}) };
+      (invocationId: string, agentId: string, mode: string, startedAt?: number) => {
+        storeState.activeInvocations[invocationId] = { agentId, mode, ...(startedAt ? { startedAt } : {}) };
       },
     );
-    mockReplaceThreadTargetCats.mockImplementation((_threadId: string, cats: string[]) => {
-      storeState.targetCats = [...cats];
+    mockReplaceThreadTargetAgents.mockImplementation((_threadId: string, agents: string[]) => {
+      storeState.targetAgents = [...agents];
     });
-    mockSetCatStatus.mockImplementation((catId: string, status: string) => {
-      storeState.catStatuses[catId] = status;
+    mockSetAgentStatus.mockImplementation((agentId: string, status: string) => {
+      storeState.agentStatuses[agentId] = status;
     });
     mockAddMessage.mockClear();
-    mockSetCatStatus.mockClear();
-    mockSetCatInvocation.mockClear();
+    mockSetAgentStatus.mockClear();
+    mockSetAgentInvocation.mockClear();
     mockSetMessageStreamInvocation.mockClear();
     mockRemoveActiveInvocation.mockClear();
     mockAddActiveInvocation.mockClear();
-    mockReplaceThreadTargetCats.mockClear();
+    mockReplaceThreadTargetAgents.mockClear();
   });
 
   afterEach(() => {
@@ -156,12 +156,12 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-new-1' }),
       });
     });
 
-    expect(mockSetCatInvocation).toHaveBeenCalledWith(
+    expect(mockSetAgentInvocation).toHaveBeenCalledWith(
       'codex',
       expect.objectContaining({
         invocationId: 'inv-new-1',
@@ -184,7 +184,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       {
         id: 'msg-live-1',
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'partial chunk',
         isStreaming: true,
         timestamp: Date.now(),
@@ -198,7 +198,7 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-new-2' }),
       });
     });
@@ -225,7 +225,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       {
         id: olderUnboundId,
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'older unbound',
         isStreaming: true,
         origin: 'stream',
@@ -234,7 +234,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       {
         id: newerUnboundId,
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'newer unbound',
         isStreaming: true,
         origin: 'stream',
@@ -248,7 +248,7 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-rebind' }),
       });
     });
@@ -263,7 +263,7 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'tool_use',
-        catId: 'codex',
+        agentId: 'codex',
         toolName: 'follow_up',
         toolInput: {},
       });
@@ -281,7 +281,7 @@ describe('useAgentMessages system_info invocation_created', () => {
   it('rebinds the NEWEST unbound stream bubble (cloud P1, PR#1352) — not the oldest', () => {
     // Cloud Codex P1 on PR#1352: invocation_created scanned messagesSnapshot
     // oldest → newest and captured the FIRST unbound placeholder. Under reconnect/
-    // hydration, multiple unbound streaming bubbles can exist for the same cat —
+    // hydration, multiple unbound streaming bubbles can exist for the same agent —
     // the historical one would get bound, leaving the active live bubble unbound
     // and reintroducing the ghost/split.
     //
@@ -304,7 +304,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       {
         id: oldStaleId,
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'historical unbound bubble (e.g. survived hydration)',
         isStreaming: true,
         origin: 'stream',
@@ -313,7 +313,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       {
         id: liveActiveId,
         type: 'assistant',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'live active bubble for the new invocation',
         isStreaming: true,
         origin: 'stream',
@@ -328,7 +328,7 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-fresh' }),
       });
     });
@@ -356,9 +356,9 @@ describe('useAgentMessages system_info invocation_created', () => {
 
   it('migrates the active slot and displayed target during sequential handoff recovery', () => {
     storeState.activeInvocations = {
-      'inv-root': { catId: 'codex', mode: 'execute', startedAt: 123456 },
+      'inv-root': { agentId: 'codex', mode: 'execute', startedAt: 123456 },
     };
-    storeState.targetCats = ['codex'];
+    storeState.targetAgents = ['codex'];
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -367,27 +367,27 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'opus',
+        agentId: 'opus',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-root' }),
       });
     });
 
     expect(mockRemoveActiveInvocation).toHaveBeenCalledWith('inv-root');
     expect(mockAddActiveInvocation).toHaveBeenCalledWith('inv-root', 'opus', 'execute', 123456);
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-1', ['opus']);
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-1', ['opus']);
     expect(storeState.activeInvocations['inv-root']).toEqual({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'execute',
       startedAt: 123456,
     });
-    expect(storeState.targetCats).toEqual(['opus']);
+    expect(storeState.targetAgents).toEqual(['opus']);
   });
 
-  it('migrates the active slot as soon as a2a_handoff announces the next cat', () => {
+  it('migrates the active slot as soon as a2a_handoff announces the next agent', () => {
     storeState.activeInvocations = {
-      'inv-root': { catId: 'codex', mode: 'execute', startedAt: 123456 },
+      'inv-root': { agentId: 'codex', mode: 'execute', startedAt: 123456 },
     };
-    storeState.targetCats = ['codex'];
+    storeState.targetAgents = ['codex'];
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -396,32 +396,32 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
-        catId: 'codex',
-        content: '缅因猫 → 布偶猫',
+        agentId: 'codex',
+        content: 'Code Reviewer → Lead Architect',
         invocationId: 'inv-root',
-        targetCatId: 'opus',
+        targetAgentId: 'opus',
         timestamp: 123999,
       } as never);
     });
 
     expect(mockRemoveActiveInvocation).toHaveBeenCalledWith('inv-root');
     expect(mockAddActiveInvocation).toHaveBeenCalledWith('inv-root', 'opus', 'execute', 123456);
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-1', ['opus']);
-    expect(mockSetCatStatus).toHaveBeenCalledWith('opus', 'spawning');
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-1', ['opus']);
+    expect(mockSetAgentStatus).toHaveBeenCalledWith('opus', 'spawning');
     expect(storeState.activeInvocations['inv-root']).toEqual({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'execute',
       startedAt: 123456,
     });
-    expect(storeState.targetCats).toEqual(['opus']);
-    expect(storeState.catStatuses.opus).toBe('spawning');
+    expect(storeState.targetAgents).toEqual(['opus']);
+    expect(storeState.agentStatuses.opus).toBe('spawning');
   });
 
-  it('migrates legacy a2a_handoff without invocationId by resolving the current cat active slot', () => {
+  it('migrates legacy a2a_handoff without invocationId by resolving the current agent active slot', () => {
     storeState.activeInvocations = {
-      'inv-root': { catId: 'codex', mode: 'execute', startedAt: 123456 },
+      'inv-root': { agentId: 'codex', mode: 'execute', startedAt: 123456 },
     };
-    storeState.targetCats = ['codex'];
+    storeState.targetAgents = ['codex'];
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -430,27 +430,27 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
-        catId: 'codex',
-        content: '缅因猫 → 布偶猫',
-        targetCatId: 'opus',
+        agentId: 'codex',
+        content: 'Code Reviewer → Lead Architect',
+        targetAgentId: 'opus',
         timestamp: 123999,
       } as never);
     });
 
     expect(mockRemoveActiveInvocation).toHaveBeenCalledWith('inv-root');
     expect(mockAddActiveInvocation).toHaveBeenCalledWith('inv-root', 'opus', 'execute', 123456);
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-1', ['opus']);
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-1', ['opus']);
     expect(storeState.activeInvocations['inv-root']).toEqual({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'execute',
       startedAt: 123456,
     });
-    expect(storeState.targetCats).toEqual(['opus']);
+    expect(storeState.targetAgents).toEqual(['opus']);
   });
 
-  it('keeps the cancel affordance during the handoff gap after the previous cat slot is cleared', () => {
+  it('keeps the cancel affordance during the handoff gap after the previous agent slot is cleared', () => {
     storeState.activeInvocations = {};
-    storeState.targetCats = ['codex'];
+    storeState.targetAgents = ['codex'];
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -459,30 +459,30 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
-        catId: 'codex',
-        content: '缅因猫 → 布偶猫',
+        agentId: 'codex',
+        content: 'Code Reviewer → Lead Architect',
         invocationId: 'inv-root',
-        targetCatId: 'opus',
+        targetAgentId: 'opus',
         timestamp: 123999,
       } as never);
     });
 
     expect(mockRemoveActiveInvocation).not.toHaveBeenCalled();
     expect(mockAddActiveInvocation).toHaveBeenCalledWith('inv-root', 'opus', 'execute');
-    expect(mockReplaceThreadTargetCats).toHaveBeenCalledWith('thread-1', ['opus']);
+    expect(mockReplaceThreadTargetAgents).toHaveBeenCalledWith('thread-1', ['opus']);
     expect(storeState.activeInvocations['inv-root']).toEqual({
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'execute',
     });
-    expect(storeState.targetCats).toEqual(['opus']);
+    expect(storeState.targetAgents).toEqual(['opus']);
   });
 
-  it('does not rewrite slots for cats that already have an explicit parallel slot', () => {
+  it('does not rewrite slots for agents that already have an explicit parallel slot', () => {
     storeState.activeInvocations = {
-      'inv-root': { catId: 'opus', mode: 'execute', startedAt: 123456 },
-      'inv-root-codex': { catId: 'codex', mode: 'execute', startedAt: 123457 },
+      'inv-root': { agentId: 'opus', mode: 'execute', startedAt: 123456 },
+      'inv-root-codex': { agentId: 'codex', mode: 'execute', startedAt: 123457 },
     };
-    storeState.targetCats = ['opus', 'codex'];
+    storeState.targetAgents = ['opus', 'codex'];
 
     act(() => {
       root.render(React.createElement(Harness));
@@ -491,17 +491,17 @@ describe('useAgentMessages system_info invocation_created', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
+        agentId: 'codex',
         content: JSON.stringify({ type: 'invocation_created', invocationId: 'inv-root' }),
       });
     });
 
     expect(mockRemoveActiveInvocation).not.toHaveBeenCalled();
     expect(mockAddActiveInvocation).not.toHaveBeenCalled();
-    expect(mockReplaceThreadTargetCats).not.toHaveBeenCalled();
+    expect(mockReplaceThreadTargetAgents).not.toHaveBeenCalled();
     expect(storeState.activeInvocations).toEqual({
-      'inv-root': { catId: 'opus', mode: 'execute', startedAt: 123456 },
-      'inv-root-codex': { catId: 'codex', mode: 'execute', startedAt: 123457 },
+      'inv-root': { agentId: 'opus', mode: 'execute', startedAt: 123456 },
+      'inv-root-codex': { agentId: 'codex', mode: 'execute', startedAt: 123457 },
     });
   });
 });

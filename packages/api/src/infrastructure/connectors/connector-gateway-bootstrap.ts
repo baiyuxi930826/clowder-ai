@@ -12,11 +12,11 @@
 
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { type CatId, type ConnectorSource, catRegistry } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import { type AgentId, type ConnectorSource, agentRegistry } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import * as lark from '@larksuiteoapi/node-sdk';
 import type { FastifyBaseLogger } from 'fastify';
-import { isCatAvailable } from '../../config/cat-config-loader.js';
+import { isAgentAvailable } from '../../config/agent-config-loader.js';
 import type { ConnectorWebhookHandler, WebhookHandleResult } from '../../routes/connector-webhooks.js';
 import { getDefaultUploadDir } from '../../utils/upload-paths.js';
 import { deliverConnectorMessage } from '../email/deliver-connector-message.js';
@@ -69,7 +69,7 @@ export interface ConnectorGatewayConfig {
   wecomAgentSecret?: string | undefined;
   wecomToken?: string | undefined;
   wecomEncodingAesKey?: string | undefined;
-  /** Override co-creator userId for connector threads. Read from DEFAULT_OWNER_USER_ID env. */
+  /** Override owner userId for connector threads. Read from DEFAULT_OWNER_USER_ID env. */
   coCreatorUserId?: string | undefined;
   whisperUrl?: string | undefined;
   connectorMediaDir?: string | undefined;
@@ -84,10 +84,10 @@ export interface ConnectorGatewayDeps {
     append(input: {
       threadId: string;
       userId: string;
-      catId: null;
+      agentId: null;
       content: string;
       source: ConnectorSource;
-      mentions: CatId[];
+      mentions: AgentId[];
       timestamp: number;
     }): Promise<{ id: string }>;
     getById?(id: string): Promise<{ source?: ConnectorSource } | null>;
@@ -96,8 +96,8 @@ export interface ConnectorGatewayDeps {
       timestamp: number,
       limit?: number,
     ):
-      | Array<{ catId: string | null; userId?: string; content: string; timestamp: number }>
-      | Promise<Array<{ catId: string | null; userId?: string; content: string; timestamp: number }>>;
+      | Array<{ agentId: string | null; userId?: string; content: string; timestamp: number }>
+      | Promise<Array<{ agentId: string | null; userId?: string; content: string; timestamp: number }>>;
   };
   readonly threadStore: {
     create(userId: string, title?: string): { id: string } | Promise<{ id: string }>;
@@ -136,12 +136,12 @@ export interface ConnectorGatewayDeps {
       threadId: string,
       state: { v: 1; connectorId: string; externalChatId: string; createdAt: number; lastCommandAt?: number } | null,
     ): void | Promise<void>;
-    /** F142: participant activity for /cats and /status */
+    /** F142: participant activity for /agents and /status */
     getParticipantsWithActivity?(
       threadId: string,
     ):
-      | Array<{ catId: string; lastMessageAt: number; messageCount: number }>
-      | Promise<Array<{ catId: string; lastMessageAt: number; messageCount: number }>>;
+      | Array<{ agentId: string; lastMessageAt: number; messageCount: number }>
+      | Promise<Array<{ agentId: string; lastMessageAt: number; messageCount: number }>>;
   };
   /** Phase D: optional backlog store for feat-number matching in /use */
   readonly backlogStore?: {
@@ -153,7 +153,7 @@ export interface ConnectorGatewayDeps {
   readonly invokeTrigger: {
     trigger(
       threadId: string,
-      catId: CatId,
+      agentId: AgentId,
       userId: string,
       message: string,
       messageId: string,
@@ -166,13 +166,13 @@ export interface ConnectorGatewayDeps {
       }
     | undefined;
   readonly defaultUserId: string;
-  /** Static catId or getter; getter form propagates runtime PUT default-cat (cloud P1 #2253). */
-  readonly defaultCatId: CatId | (() => CatId);
+  /** Static agentId or getter; getter form propagates runtime PUT default-agent (cloud P1 #2253). */
+  readonly defaultAgentId: AgentId | (() => AgentId);
   readonly redis?: RedisClient | undefined;
   readonly log: FastifyBaseLogger;
   readonly frontendBaseUrl?: string | undefined;
-  /** F142: agent service registry for /cats command */
-  readonly agentRegistry?: { has(catId: string): boolean };
+  /** F142: agent service registry for /agents command */
+  readonly agentRegistry?: { has(agentId: string): boolean };
   /** F142-B: unified command registry for /commands listing + audit */
   readonly commandRegistry?: import('../commands/CommandRegistry.js').CommandRegistry;
   /** F142: shared binding store — if provided, gateway reuses it instead of creating a new instance */
@@ -270,7 +270,7 @@ export function loadConnectorGatewayConfig(): ConnectorGatewayConfig {
 type ConnectorAutostartEnv = {
   readonly [key: string]: string | undefined;
   readonly CONNECTOR_GATEWAY_AUTOSTART?: string | undefined;
-  readonly CAT_CAFE_RUNTIME_ROOT?: string | undefined;
+  readonly AGENT_STUDIO_RUNTIME_ROOT?: string | undefined;
   readonly NODE_ENV?: string | undefined;
 };
 
@@ -285,7 +285,7 @@ function parseBooleanOverride(value: string | undefined): boolean | undefined {
 export function isPreconfiguredConnectorAutostartEnabled(env: ConnectorAutostartEnv = process.env): boolean {
   const explicit = parseBooleanOverride(env.CONNECTOR_GATEWAY_AUTOSTART);
   if (explicit !== undefined) return explicit;
-  return env.NODE_ENV === 'production' && Boolean(env.CAT_CAFE_RUNTIME_ROOT?.trim());
+  return env.NODE_ENV === 'production' && Boolean(env.AGENT_STUDIO_RUNTIME_ROOT?.trim());
 }
 
 export function applyConnectorGatewayAutostartPolicy(
@@ -388,11 +388,11 @@ export async function startConnectorGateway(
     }
   }
 
-  // F142: build catRoster from catRegistry (.cat-cafe/cat-catalog.json)
-  const catRoster = Object.fromEntries(
-    Object.entries(catRegistry.getAllConfigs()).map(([id, config]) => [
+  // F142: build agentRoster from agentRegistry (.agent-studio/agent-catalog.json)
+  const agentRoster = Object.fromEntries(
+    Object.entries(agentRegistry.getAllConfigs()).map(([id, config]) => [
       id,
-      { displayName: config.displayName, available: isCatAvailable(id) },
+      { displayName: config.displayName, available: isAgentAvailable(id) },
     ]),
   );
 
@@ -402,12 +402,12 @@ export async function startConnectorGateway(
     ...(deps.backlogStore ? { backlogStore: deps.backlogStore } : {}),
     frontendBaseUrl: deps.frontendBaseUrl ?? 'http://localhost:3003',
     permissionStore,
-    // F142: wire /cats and /status deps (threadStore has getParticipantsWithActivity at runtime)
+    // F142: wire /agents and /status deps (threadStore has getParticipantsWithActivity at runtime)
     ...(deps.threadStore.getParticipantsWithActivity
       ? { participantStore: deps.threadStore as unknown as ConnectorCommandLayerDeps['participantStore'] }
       : {}),
     agentRegistry: deps.agentRegistry,
-    catRoster,
+    agentRoster,
     commandRegistry: deps.commandRegistry,
     ...(deps.messageStore.getByThreadBefore
       ? {
@@ -441,7 +441,7 @@ export async function startConnectorGateway(
     invokeTrigger: deps.invokeTrigger,
     socketManager: deps.socketManager,
     defaultUserId: effectiveUserId,
-    defaultCatId: deps.defaultCatId,
+    defaultAgentId: deps.defaultAgentId,
     log,
     commandLayer,
     permissionStore,
@@ -711,9 +711,9 @@ export async function startConnectorGateway(
   // ── F141: GitHub Repo Inbox webhook handler ──
   const ghWebhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
   const ghRepoAllowlist = process.env.GITHUB_REPO_ALLOWLIST;
-  const ghInboxCatId = process.env.GITHUB_REPO_INBOX_CAT_ID;
+  const ghInboxAgentId = process.env.GITHUB_REPO_INBOX_AGENT_ID;
 
-  if (ghWebhookSecret && ghRepoAllowlist && ghInboxCatId && deps.redis) {
+  if (ghWebhookSecret && ghRepoAllowlist && ghInboxAgentId && deps.redis) {
     const ghDedup = new RedisDeliveryDedup(deps.redis as import('./github-repo-event/RedisDeliveryDedup.js').RedisLike);
     const ghReconciliationDedup = new ReconciliationDedup(
       deps.redis as import('./github-repo-event/ReconciliationDedup.js').ReconciliationRedisLike,
@@ -739,7 +739,7 @@ export async function startConnectorGateway(
       {
         webhookSecret: ghWebhookSecret,
         repoAllowlist: ghRepoAllowlist.split(',').map((r) => r.trim()),
-        inboxCatId: ghInboxCatId,
+        inboxAgentId: ghInboxAgentId,
         defaultUserId: effectiveUserId, // P1-2: use effective owner for thread visibility (F088 pattern)
       },
       {
@@ -752,7 +752,7 @@ export async function startConnectorGateway(
         redis: deps.redis as import('./github-repo-event/RedisDeliveryDedup.js').RedisLike, // KD-20: inbox thread creation lock
         deliveryDeps: {
           messageStore:
-            deps.messageStore as import('../../domains/cats/services/stores/ports/MessageStore.js').IMessageStore,
+            deps.messageStore as import('../../domains/agents/services/stores/ports/MessageStore.js').IMessageStore,
           socketManager: deps.socketManager,
         },
         // F168 Phase A P1-1b: pass community event services to webhook handler
@@ -763,7 +763,7 @@ export async function startConnectorGateway(
     );
     webhookHandlers.set('github-repo-event', ghHandler);
     log.info('[F141] GitHub Repo Inbox webhook handler registered');
-  } else if (ghWebhookSecret || ghRepoAllowlist || ghInboxCatId) {
+  } else if (ghWebhookSecret || ghRepoAllowlist || ghInboxAgentId) {
     log.warn('[F141] GitHub Repo Inbox partially configured — set all 3 env vars + Redis to enable');
   }
 
@@ -1064,11 +1064,11 @@ export async function startConnectorGateway(
     log,
     mediaPathResolver,
     messageLookup,
-    resolveVoiceBlocks: async (blocks, catId) => {
-      const { getVoiceBlockSynthesizer } = await import('../../domains/cats/services/tts/VoiceBlockSynthesizer.js');
+    resolveVoiceBlocks: async (blocks, agentId) => {
+      const { getVoiceBlockSynthesizer } = await import('../../domains/agents/services/tts/VoiceBlockSynthesizer.js');
       const synth = getVoiceBlockSynthesizer();
       if (!synth) throw new Error('VoiceBlockSynthesizer not initialized');
-      return synth.resolveVoiceBlocks(blocks, catId);
+      return synth.resolveVoiceBlocks(blocks, agentId);
     },
   });
 

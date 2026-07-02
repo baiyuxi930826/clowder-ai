@@ -19,15 +19,15 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PtyDriver } from '../dist/domains/cats/services/agents/providers/pty/PtyDriver.js';
+import { PtyDriver } from '../dist/domains/agents/services/agents/providers/pty/PtyDriver.js';
 
 // ─── integration guard ────────────────────────────────────────────────────────
 // These tests start real claude sessions via tmux and write to ~/.claude/projects/.
 // They cannot run under with-test-home.sh (HOME is changed → transcript dir mismatch)
-// and are skipped when CAT_CAFE_TEST_SANDBOX=1 (set by pnpm gate).
-// Run manually: `pnpm --filter @cat-cafe/api test:pty` (no sandbox HOME override).
+// and are skipped when AGENT_STUDIO_TEST_SANDBOX=1 (set by pnpm gate).
+// Run manually: `pnpm --filter @agent-studio/api test:pty` (no sandbox HOME override).
 
-const IN_TEST_SANDBOX = process.env.CAT_CAFE_TEST_SANDBOX === '1';
+const IN_TEST_SANDBOX = process.env.AGENT_STUDIO_TEST_SANDBOX === '1';
 
 function hasTmux() {
   try {

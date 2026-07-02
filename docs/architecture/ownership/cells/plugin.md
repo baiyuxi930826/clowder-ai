@@ -31,7 +31,7 @@ and activation of declared skill, MCP, limb, and schedule resources.
 
 - Adding or changing `plugins/<plugin-id>/plugin.yaml` manifest semantics.
 - Changing plugin enable/disable, config persistence, resource activation, or
-  plugin ownership metadata in `.cat-cafe/capabilities.json`.
+  plugin ownership metadata in `.agent-studio/capabilities.json`.
 - Adding plugin-facing Settings UI that configures, tests, enables, disables, or
   explains plugin-owned resources.
 - Deciding whether a new capability belongs in the local plugin framework,

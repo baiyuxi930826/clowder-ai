@@ -13,7 +13,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', {
           type: 'text',
@@ -54,7 +54,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', {
           type: 'text',
@@ -88,14 +88,14 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       worktreeId: 'test-wt',
       transcriptEvents: [
         {
           v: 1,
           t: 1000,
           threadId: 'thread-cap',
-          catId: 'gpt52',
+          agentId: 'gpt52',
           sessionId: 'session-cap',
           cliSessionId: 'cli-cap',
           invocationId: 'inv-1',
@@ -109,7 +109,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
           v: 1,
           t: 2000,
           threadId: 'thread-cap',
-          catId: 'gpt52',
+          agentId: 'gpt52',
           sessionId: 'session-cap',
           cliSessionId: 'cli-cap',
           invocationId: 'inv-2',
@@ -153,7 +153,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', {
           type: 'text',
@@ -192,7 +192,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', {
           type: 'tool_use',
@@ -253,7 +253,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', { type: 'text', content: '先发一张卡片。' }),
         transcriptEvent(1, 'inv-2', {
@@ -294,7 +294,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       worktreeId: 'test-wt',
       transcriptEvents: [
         transcriptEvent(0, 'inv-web', {
@@ -334,7 +334,7 @@ describe('Capability Wakeup Predicates And Verdicts', () => {
     const trace = buildCapabilityTrace({
       sessionId: 'session-cap',
       threadId: 'thread-cap',
-      catId: 'gpt52',
+      agentId: 'gpt52',
       transcriptEvents: [
         transcriptEvent(0, 'inv-1', {
           type: 'text',

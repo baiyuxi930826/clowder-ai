@@ -26,8 +26,8 @@ export function MemoryHub({ activeTab = 'feed', initialQuery, initialReferrerThr
         >
           <header className="flex items-center gap-4">
             <div>
-              <h1 className="text-xl font-bold text-cafe">记忆</h1>
-              <p className="mt-1 text-compact text-cafe-secondary">查看知识涌现、检索证据和索引健康状态</p>
+              <h1 className="text-xl font-bold text-studio">记忆</h1>
+              <p className="mt-1 text-compact text-studio-secondary">查看知识涌现、检索证据和索引健康状态</p>
             </div>
           </header>
           <div>

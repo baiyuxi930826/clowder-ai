@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Clowder AI MCP Server — Signals Surface
+ * Baiyuxi Agent Studio MCP Server — Signals Surface
  * 只暴露 Signal Hunter 工具。
  */
 
@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { installShutdownHandlers, startRefreshLoop } from './refresh-loop.js';
 import { registerSignalToolset } from './server-toolsets.js';
-import { initCatCafeDir } from './utils/path-validator.js';
+import { initAgentStudioDir } from './utils/path-validator.js';
 
 function createBaseServer(name: string): McpServer {
   return new McpServer({
@@ -25,18 +25,18 @@ function createBaseServer(name: string): McpServer {
  * (inbox, search, study, article management) registered.
  */
 export function createSignalsServer(): McpServer {
-  const server = createBaseServer('cat-cafe-signals-mcp');
+  const server = createBaseServer('agent-studio-signals-mcp');
   registerSignalToolset(server);
   return server;
 }
 
 async function main(): Promise<void> {
-  initCatCafeDir();
+  initAgentStudioDir();
   const server = createSignalsServer();
   const transport = new StdioServerTransport();
-  console.error('[cat-cafe-signals] MCP Server starting...');
+  console.error('[agent-studio-signals] MCP Server starting...');
   await server.connect(transport);
-  console.error('[cat-cafe-signals] MCP Server running on stdio');
+  console.error('[agent-studio-signals] MCP Server running on stdio');
 
   const refreshLoop = startRefreshLoop();
   installShutdownHandlers(refreshLoop);
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
 const isEntryPoint = process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1]);
 if (isEntryPoint) {
   main().catch((err) => {
-    console.error('[cat-cafe-signals] Fatal error:', err);
+    console.error('[agent-studio-signals] Fatal error:', err);
     process.exit(1);
   });
 }

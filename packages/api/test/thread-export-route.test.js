@@ -81,7 +81,7 @@ describe('POST /api/threads/:threadId/export-image', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/thread-1/export-image',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     await app.close();
 
@@ -99,7 +99,7 @@ describe('POST /api/threads/:threadId/export-image', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/thread-1/export-image',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     await app.close();
 
@@ -109,20 +109,20 @@ describe('POST /api/threads/:threadId/export-image', () => {
   });
 
   it('uses FRONTEND_URL when present (higher priority than FRONTEND_PORT)', async () => {
-    process.env.FRONTEND_URL = 'https://cat-cafe.example.com';
+    process.env.FRONTEND_URL = 'https://agent-studio.example.com';
     process.env.FRONTEND_PORT = '4999';
 
     const app = await buildApp();
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/thread-1/export-image',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     await app.close();
 
     assert.equal(res.statusCode, 200);
     assert.equal(captures.length, 1);
-    assert.equal(captures[0].url, 'https://cat-cafe.example.com/thread/thread-1');
+    assert.equal(captures[0].url, 'https://agent-studio.example.com/thread/thread-1');
   });
 
   it('closes ImageExporter browser when app.close() fires (BACKLOG #86)', async () => {
@@ -140,7 +140,7 @@ describe('POST /api/threads/:threadId/export-image', () => {
     await app.inject({
       method: 'POST',
       url: '/api/threads/thread-1/export-image',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
 
     assert.equal(closeCalled, false, 'close() should not be called yet');
@@ -159,7 +159,7 @@ describe('POST /api/threads/:threadId/export-image', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/threads/thread-1/export-image',
-      headers: { 'x-cat-cafe-user': 'user-1' },
+      headers: { 'x-agent-studio-user': 'user-1' },
     });
     await app.close();
 
@@ -199,7 +199,7 @@ describe('resolveFrontendCorsOrigins', () => {
   });
 
   it('includes FRONTEND_URL origin when configured', () => {
-    const origins = resolveFrontendCorsOrigins({ FRONTEND_URL: 'https://cat-cafe.example.com/path' });
-    assert.ok(origins.includes('https://cat-cafe.example.com'));
+    const origins = resolveFrontendCorsOrigins({ FRONTEND_URL: 'https://agent-studio.example.com/path' });
+    assert.ok(origins.includes('https://agent-studio.example.com'));
   });
 });

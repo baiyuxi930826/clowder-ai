@@ -1,7 +1,7 @@
 /**
  * F070: Governance Preflight Gate
  *
- * Checks if an external project is ready for cat dispatch.
+ * Checks if an external project is ready for agent dispatch.
  * Returns actionable state (needsBootstrap / needsConfirmation)
  * so the caller can surface instructions instead of silently blocking.
  * Fixes: clowder-ai#123 (preflight blocks new projects without guidance)
@@ -21,7 +21,7 @@ export interface PreflightResult {
   bootstrapCommand?: string;
 }
 
-const CAT_PROVIDER_MAP: Record<string, Provider> = {
+const AGENT_PROVIDER_MAP: Record<string, Provider> = {
   anthropic: 'claude',
   openai: 'codex',
   google: 'gemini',
@@ -44,14 +44,14 @@ const PROVIDER_SKILLS_DIR: Record<Provider, string> = {
 
 export async function checkGovernancePreflight(
   projectPath: string,
-  catCafeRoot: string,
-  catProvider?: string,
+  agentStudioRoot: string,
+  agentProvider?: string,
 ): Promise<PreflightResult> {
-  if (isSameProject(projectPath, catCafeRoot)) {
+  if (isSameProject(projectPath, agentStudioRoot)) {
     return { ready: true };
   }
 
-  const registry = new GovernanceRegistry(catCafeRoot);
+  const registry = new GovernanceRegistry(agentStudioRoot);
   const entry = await registry.get(projectPath);
 
   if (!entry) {
@@ -72,7 +72,7 @@ export async function checkGovernancePreflight(
     };
   }
 
-  const govProvider = catProvider ? CAT_PROVIDER_MAP[catProvider] : undefined;
+  const govProvider = agentProvider ? AGENT_PROVIDER_MAP[agentProvider] : undefined;
   const configFile = govProvider ? PROVIDER_CONFIG_FILE[govProvider] : 'CLAUDE.md';
   const skillsDirs = govProvider
     ? [PROVIDER_SKILLS_DIR[govProvider]]

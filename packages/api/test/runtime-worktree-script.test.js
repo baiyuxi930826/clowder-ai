@@ -18,7 +18,7 @@ const nodeRuntimeGuardSource = join(__dirname, '..', '..', '..', 'scripts', 'lib
 const tempDirs = [];
 const tempProcs = [];
 
-process.env.CAT_CAFE_SKIP_NODE_RUNTIME_GUARD = '1';
+process.env.AGENT_STUDIO_SKIP_NODE_RUNTIME_GUARD = '1';
 
 function resolveBashBin() {
   if (process.env.BASH && existsSync(process.env.BASH)) return process.env.BASH;
@@ -165,7 +165,7 @@ function withStubbedPnpmEnv(projectDir) {
   const { binDir, logFile } = createPnpmStub(projectDir);
   return {
     ...process.env,
-    CAT_CAFE_RUNTIME_RESTART_OK: '1',
+    AGENT_STUDIO_RUNTIME_RESTART_OK: '1',
     PATH: `${binDir}:${process.env.PATH}`,
     RUNTIME_TEST_PNPM_LOG: logFile,
   };
@@ -326,7 +326,7 @@ printf 'ok'`,
     const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
-      env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
+      env: { ...process.env, AGENT_STUDIO_RUNTIME_RESTART_OK: '1' },
     });
 
     assert.equal(result.status, 0);
@@ -338,7 +338,7 @@ printf 'ok'`,
     const projectDir = createTempProject('runtime-non-git-sibling-runtime');
     seedRuntimeDependencyMarkers(projectDir);
 
-    const siblingRuntimeDir = join(projectDir, '..', 'cat-cafe-runtime');
+    const siblingRuntimeDir = join(projectDir, '..', 'agent-studio-runtime');
     mkdirSync(siblingRuntimeDir, { recursive: true });
     writeFileSync(join(siblingRuntimeDir, '.env'), 'API_SERVER_PORT=3010\n');
 
@@ -358,7 +358,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
-      env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
+      env: { ...process.env, AGENT_STUDIO_RUNTIME_RESTART_OK: '1' },
     });
 
     assert.equal(result.status, 0, `exit=${result.status}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
@@ -382,14 +382,14 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     execFileSync('git', ['remote', 'add', 'origin', remoteDir], { cwd: projectDir, stdio: 'ignore' });
     execFileSync('git', ['push', '-u', 'origin', 'main'], { cwd: projectDir, stdio: 'ignore' });
 
-    mkdirSync(join(projectDir, '.cat-cafe'), { recursive: true });
+    mkdirSync(join(projectDir, '.agent-studio'), { recursive: true });
     writeFileSync(
-      join(projectDir, '.cat-cafe', 'accounts.json'),
+      join(projectDir, '.agent-studio', 'accounts.json'),
       `${JSON.stringify({ codex: { authType: 'oauth', models: ['gpt-5.4'] } }, null, 2)}\n`,
       'utf8',
     );
     writeFileSync(
-      join(projectDir, '.cat-cafe', 'credentials.json'),
+      join(projectDir, '.agent-studio', 'credentials.json'),
       `${JSON.stringify({ 'installer-openai': { apiKey: 'sk-runtime' } }, null, 2)}\n`,
       'utf8',
     );
@@ -405,10 +405,10 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
 
     assert.equal(result.status, 0, `exit=${result.status}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
     const normalizedRuntimeDir = realpathSync(runtimeDir);
-    assert.deepEqual(JSON.parse(readFileSync(join(normalizedRuntimeDir, '.cat-cafe', 'accounts.json'), 'utf8')), {
+    assert.deepEqual(JSON.parse(readFileSync(join(normalizedRuntimeDir, '.agent-studio', 'accounts.json'), 'utf8')), {
       codex: { authType: 'oauth', models: ['gpt-5.4'] },
     });
-    assert.deepEqual(JSON.parse(readFileSync(join(normalizedRuntimeDir, '.cat-cafe', 'credentials.json'), 'utf8')), {
+    assert.deepEqual(JSON.parse(readFileSync(join(normalizedRuntimeDir, '.agent-studio', 'credentials.json'), 'utf8')), {
       'installer-openai': { apiKey: 'sk-runtime' },
     });
   });
@@ -420,7 +420,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
-      env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
+      env: { ...process.env, AGENT_STUDIO_RUNTIME_RESTART_OK: '1' },
     });
 
     assert.notEqual(result.status, 0);
@@ -501,7 +501,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
     const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
       encoding: 'utf8',
-      env: { ...process.env, CAT_CAFE_RUNTIME_RESTART_OK: '1' },
+      env: { ...process.env, AGENT_STUDIO_RUNTIME_RESTART_OK: '1' },
     });
 
     assert.equal(result.status, 0, `exit=${result.status}\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
@@ -535,9 +535,9 @@ server.listen(3002,'127.0.0.1',()=>setInterval(()=>{},1000));`,
       PATH: `${binDir}:${process.env.PATH}`,
       RUNTIME_TEST_PNPM_LOG: logFile,
     };
-    // Ensure CAT_CAFE_RUNTIME_RESTART_OK is not inherited from the parent env;
+    // Ensure AGENT_STUDIO_RUNTIME_RESTART_OK is not inherited from the parent env;
     // this test specifically validates that restart is REFUSED when the API port is active.
-    delete ncFallbackEnv.CAT_CAFE_RUNTIME_RESTART_OK;
+    delete ncFallbackEnv.AGENT_STUDIO_RUNTIME_RESTART_OK;
 
     const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
@@ -570,11 +570,11 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
 
     const envFilePortEnv = {
       ...process.env,
-      CAT_CAFE_RUNTIME_DIR: projectDir,
+      AGENT_STUDIO_RUNTIME_DIR: projectDir,
     };
-    // Ensure CAT_CAFE_RUNTIME_RESTART_OK is not inherited from the parent env;
+    // Ensure AGENT_STUDIO_RUNTIME_RESTART_OK is not inherited from the parent env;
     // this test validates that restart is REFUSED when .env API_SERVER_PORT is active.
-    delete envFilePortEnv.CAT_CAFE_RUNTIME_RESTART_OK;
+    delete envFilePortEnv.AGENT_STUDIO_RUNTIME_RESTART_OK;
 
     const result = spawnSync(bashBin, [join(projectDir, 'scripts', 'runtime-worktree.sh'), 'start', '--no-sync'], {
       cwd: projectDir,
@@ -618,8 +618,8 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
       encoding: 'utf8',
       env: {
         ...env,
-        CAT_CAFE_RUNTIME_RESTART_OK: '1',
-        CAT_CAFE_RUNTIME_DIR: normalizedRuntimeDir,
+        AGENT_STUDIO_RUNTIME_RESTART_OK: '1',
+        AGENT_STUDIO_RUNTIME_DIR: normalizedRuntimeDir,
         API_SERVER_PORT: '19899',
       },
     });
@@ -666,8 +666,8 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
       encoding: 'utf8',
       env: {
         ...env,
-        CAT_CAFE_RUNTIME_RESTART_OK: '1',
-        CAT_CAFE_RUNTIME_DIR: normalizedRuntimeDir,
+        AGENT_STUDIO_RUNTIME_RESTART_OK: '1',
+        AGENT_STUDIO_RUNTIME_DIR: normalizedRuntimeDir,
         API_SERVER_PORT: '19899',
       },
     });
@@ -716,7 +716,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
       encoding: 'utf8',
       env: {
         ...process.env,
-        CAT_CAFE_RUNTIME_DIR: normalizedRuntimeDir,
+        AGENT_STUDIO_RUNTIME_DIR: normalizedRuntimeDir,
         API_SERVER_PORT: '19899',
       },
     });
@@ -763,7 +763,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
       encoding: 'utf8',
       env: {
         ...process.env,
-        CAT_CAFE_RUNTIME_DIR: normalizedRuntimeDir,
+        AGENT_STUDIO_RUNTIME_DIR: normalizedRuntimeDir,
         API_SERVER_PORT: '19899',
       },
     });
@@ -812,7 +812,7 @@ server.listen(3010,'127.0.0.1',()=>setInterval(()=>{},1000));`,
       encoding: 'utf8',
       env: {
         ...process.env,
-        CAT_CAFE_RUNTIME_DIR: normalizedRuntimeDir,
+        AGENT_STUDIO_RUNTIME_DIR: normalizedRuntimeDir,
         API_SERVER_PORT: '19899',
       },
     });

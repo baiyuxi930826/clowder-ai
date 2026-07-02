@@ -32,9 +32,9 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
   before(async () => {
     assertRedisIsolationOrThrow(REDIS_URL, 'RedisSessionChainStore');
 
-    const storeModule = await import('../dist/domains/cats/services/stores/redis/RedisSessionChainStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/redis/RedisSessionChainStore.js');
     RedisSessionChainStore = storeModule.RedisSessionChainStore;
-    const redisModule = await import('@cat-cafe/shared/utils');
+    const redisModule = await import('@agent-studio/shared/utils');
     createRedisClient = redisModule.createRedisClient;
 
     redis = createRedisClient({ url: REDIS_URL });
@@ -64,7 +64,7 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
   const BASE_INPUT = {
     cliSessionId: 'cli-sess-1',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     userId: 'user-1',
   };
 
@@ -93,7 +93,7 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
     assert.ok(record.id.length > 0);
     assert.equal(record.cliSessionId, 'cli-sess-1');
     assert.equal(record.threadId, 'thread-1');
-    assert.equal(record.catId, 'opus');
+    assert.equal(record.agentId, 'opus');
     assert.equal(record.userId, 'user-1');
     assert.equal(record.seq, 0);
     assert.equal(record.status, 'active');
@@ -101,7 +101,7 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
     assert.ok(record.createdAt > 0);
   });
 
-  it('create() auto-increments seq for same cat+thread', async () => {
+  it('create() auto-increments seq for same agent+thread', async () => {
     const r0 = await store.create(BASE_INPUT);
     await store.update(r0.id, { status: 'sealed' });
     const r1 = await store.create({ ...BASE_INPUT, cliSessionId: 'cli-sess-2' });
@@ -133,9 +133,9 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
     assert.equal(secondChain.length, 1);
   });
 
-  it('create() different cat starts at seq 0', async () => {
+  it('create() different agent starts at seq 0', async () => {
     await store.create(BASE_INPUT);
-    const codexRecord = await store.create({ ...BASE_INPUT, catId: 'codex', cliSessionId: 'cli-codex-1' });
+    const codexRecord = await store.create({ ...BASE_INPUT, agentId: 'codex', cliSessionId: 'cli-codex-1' });
     assert.equal(codexRecord.seq, 0);
   });
 
@@ -145,7 +145,7 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
 
     assert.ok(found);
     assert.equal(found.id, created.id);
-    assert.equal(found.catId, 'opus');
+    assert.equal(found.agentId, 'opus');
   });
 
   it('get() returns null for non-existent id', async () => {
@@ -189,7 +189,7 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
     assert.equal(chain[2].seq, 2);
   });
 
-  it('getChain() returns empty for unknown cat+thread', async () => {
+  it('getChain() returns empty for unknown agent+thread', async () => {
     const chain = await store.getChain('opus', 'no-such-thread');
     assert.deepEqual(chain, []);
   });
@@ -225,7 +225,7 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
       source: 'route-state',
       boundary: 'compact',
       threadId: 'thread-1',
-      catId: 'opus',
+      agentId: 'opus',
       mode: 'serial',
       directReplyToMessageId: 'msg-direct',
       a2a: {
@@ -233,8 +233,8 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
         nextMention: 'codex',
       },
       handoff: {
-        fromCatId: 'opus',
-        toCatId: 'codex',
+        fromAgentId: 'opus',
+        toAgentId: 'codex',
         reason: 'review-ready',
       },
     };
@@ -283,15 +283,15 @@ describe('RedisSessionChainStore', { skip: redisIsolationSkipReason(REDIS_URL) }
     assert.equal(old, null, 'old CLI session ID should be unlinked');
   });
 
-  it('getChainByThread() returns all cats sessions for a thread', async () => {
+  it('getChainByThread() returns all agents sessions for a thread', async () => {
     await store.create(BASE_INPUT);
-    await store.create({ ...BASE_INPUT, catId: 'codex', cliSessionId: 'cli-codex-1' });
+    await store.create({ ...BASE_INPUT, agentId: 'codex', cliSessionId: 'cli-codex-1' });
 
     const all = await store.getChainByThread('thread-1');
     assert.equal(all.length, 2);
-    const catIds = all.map((r) => r.catId);
-    assert.ok(catIds.includes('opus'));
-    assert.ok(catIds.includes('codex'));
+    const agentIds = all.map((r) => r.agentId);
+    assert.ok(agentIds.includes('opus'));
+    assert.ok(agentIds.includes('codex'));
   });
 
   it('sealed session sets sealReason and sealedAt', async () => {

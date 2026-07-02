@@ -21,8 +21,8 @@ export interface EvalDomainSummary {
   displayName: string;
   systemThreadId: string;
   frequency: string;
-  evalCatId: string;
-  evalCatHandle: string;
+  evalAgentId: string;
+  evalAgentHandle: string;
   /**
    * Sunset state. `false` means the domain's yaml has `enabled: false` —
    * scheduled cron silently skips it, and `nextCronFireAt` is omitted (because
@@ -157,8 +157,8 @@ export function loadEvalHubSummary(input: LoadEvalHubSummaryInput): EvalHubSumma
       displayName: domain.displayName,
       systemThreadId: domain.systemThreadId,
       frequency: domain.frequency,
-      evalCatId: domain.evalCat.catId,
-      evalCatHandle: domain.evalCat.handle,
+      evalAgentId: domain.evalAgent.agentId,
+      evalAgentHandle: domain.evalAgent.handle,
       enabled: isEnabled,
       hasVerdict: domainVerdicts.length > 0,
       ...(isEnabled ? { nextCronFireAt: computeNextCronFire(domain.frequency, now).toISOString() } : {}),

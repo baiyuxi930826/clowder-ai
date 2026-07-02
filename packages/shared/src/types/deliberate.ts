@@ -4,23 +4,23 @@
  * No runtime code — compile-time verification only.
  */
 
-import type { CatId } from './ids.js';
+import type { AgentId } from './ids.js';
 
 /** Phases of a deliberate session */
 export type DeliberatePhase = 'r1_parallel' | 'r1_reveal' | 'r2_revise' | 'r2_complete';
 
 /**
- * A deliberate session where multiple cats think independently (R1),
+ * A deliberate session where multiple agents think independently (R1),
  * then see each other's responses and revise (R2).
  */
 export interface DeliberateSession {
   readonly id: string;
   readonly threadId: string;
-  readonly participants: readonly CatId[];
+  readonly participants: readonly AgentId[];
   readonly phase: DeliberatePhase;
-  /** R1 responses by cat ID */
+  /** R1 responses by agent ID */
   readonly r1Responses: Readonly<Record<string, string>>;
-  /** R2 (revised) responses by cat ID */
+  /** R2 (revised) responses by agent ID */
   readonly r2Responses: Readonly<Record<string, string>>;
   readonly createdAt: number;
 }
@@ -40,8 +40,8 @@ export type DeliberateTransition =
  * Can be used with WebSocket broadcast.
  */
 export type DeliberateEvent =
-  | { type: 'deliberate_start'; sessionId: string; participants: readonly CatId[] }
-  | { type: 'deliberate_r1_complete'; sessionId: string; catId: CatId }
+  | { type: 'deliberate_start'; sessionId: string; participants: readonly AgentId[] }
+  | { type: 'deliberate_r1_complete'; sessionId: string; agentId: AgentId }
   | { type: 'deliberate_reveal'; sessionId: string; responses: Readonly<Record<string, string>> }
-  | { type: 'deliberate_r2_complete'; sessionId: string; catId: CatId }
+  | { type: 'deliberate_r2_complete'; sessionId: string; agentId: AgentId }
   | { type: 'deliberate_done'; sessionId: string };

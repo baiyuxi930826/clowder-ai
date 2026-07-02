@@ -75,25 +75,25 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     };
   }
 
-  function makeHoldTask(id, threadId = 'thread-1', catId = 'codex') {
+  function makeHoldTask(id, threadId = 'thread-1', agentId = 'codex') {
     return {
       id,
       templateId: 'reminder',
       trigger: { type: 'once', fireAt: Date.now() + 60_000 },
-      params: { message: '持球唤醒', targetCatId: catId, triggerUserId: 'user1' },
-      display: { label: `持球唤醒 (${catId})`, category: 'system', description: '...' },
+      params: { message: '持球唤醒', targetAgentId: agentId, triggerUserId: 'user1' },
+      display: { label: `持球唤醒 (${agentId})`, category: 'system', description: '...' },
       deliveryThreadId: threadId,
       enabled: true,
-      createdBy: `hold-ball:${catId}`,
+      createdBy: `hold-ball:${agentId}`,
       createdAt: new Date().toISOString(),
     };
   }
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     registry = new InvocationRegistry();
     threadStore = new ThreadStore();
   });
@@ -136,7 +136,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/callbacks/hold-ball/hold-ball-123-abc',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -167,7 +167,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/callbacks/hold-ball/hold-ball-feedback?withFeedback=1',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
 
     assert.equal(res.statusCode, 200);
@@ -178,7 +178,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
       taskId: 'hold-ball-feedback',
       threadId: 'thread-feedback',
       userId: 'test-user',
-      catId: 'opus',
+      agentId: 'opus',
     });
   });
 
@@ -191,7 +191,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/callbacks/hold-ball/feedback',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
       payload: {
         threadId: 'thread-feedback',
         taskId: 'hold-ball-stale',
@@ -207,7 +207,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
       taskId: 'hold-ball-stale',
       threadId: 'thread-feedback',
       userId: 'test-user',
-      catId: 'unknown',
+      agentId: 'unknown',
     });
   });
 
@@ -218,7 +218,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/callbacks/hold-ball/hold-ball-999-nope',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
 
     assert.equal(res.statusCode, 404);
@@ -266,7 +266,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/callbacks/hold-ball/hold-ball-sys-ok',
-      headers: { 'x-cat-cafe-user': 'any-user' },
+      headers: { 'x-agent-studio-user': 'any-user' },
     });
 
     assert.equal(res.statusCode, 200, 'system thread should be accessible to any authenticated user');
@@ -282,7 +282,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/callbacks/hold-ball/hold-ball-stolen',
-      headers: { 'x-cat-cafe-user': 'attacker' },
+      headers: { 'x-agent-studio-user': 'attacker' },
     });
 
     assert.equal(res.statusCode, 403, 'non-owner must not cancel holds in another thread');
@@ -299,7 +299,7 @@ describe('F167 Phase J AC-J1: DELETE /api/callbacks/hold-ball/:taskId', () => {
     const res = await app.inject({
       method: 'DELETE',
       url: '/api/callbacks/hold-ball/dyn-panel-123',
-      headers: { 'x-cat-cafe-user': 'test-user' },
+      headers: { 'x-agent-studio-user': 'test-user' },
     });
 
     assert.equal(res.statusCode, 404);

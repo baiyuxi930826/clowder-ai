@@ -1,26 +1,26 @@
-import type { CatId, ReviewPolicy, Roster } from '@cat-cafe/shared';
-import { createCatId } from '@cat-cafe/shared';
-import { getDefaultCatId, getReviewPolicy, getRoster } from '../../config/cat-config-loader.js';
+import type { AgentId, ReviewPolicy, Roster } from '@agent-studio/shared';
+import { createAgentId } from '@agent-studio/shared';
+import { getDefaultAgentId, getReviewPolicy, getRoster } from '../../config/agent-config-loader.js';
 
 export interface GuardianMatchOptions {
-  author: CatId;
-  reviewer: CatId;
+  author: AgentId;
+  reviewer: AgentId;
   policy?: Partial<ReviewPolicy>;
   threadActivity?: Record<string, number>;
   /**
    * Roster override (test seam). Production callers omit this and fall back to
    * the live `getRoster()`. Tests inject an explicit roster so guardian matching
-   * is hermetic to the global cat-config singleton + ambient `.cat-cafe` catalog
+   * is hermetic to the global agent-config singleton + ambient `.agent-studio` catalog
    * artifacts other concurrent test files may leave behind (F211 candidates=0 flake).
    */
   roster?: Roster;
 }
 
 export interface GuardianMatchResult {
-  guardian: CatId;
+  guardian: AgentId;
   isDegraded: boolean;
   degradeReason?: string;
-  candidates: readonly CatId[];
+  candidates: readonly AgentId[];
 }
 
 export async function resolveGuardian(options: GuardianMatchOptions): Promise<GuardianMatchResult> {
@@ -32,7 +32,7 @@ export async function resolveGuardian(options: GuardianMatchOptions): Promise<Gu
   const authorEntry = roster[authorId];
 
   if (!authorEntry) {
-    return { guardian: getDefaultCatId(), isDegraded: false, candidates: [] };
+    return { guardian: getDefaultAgentId(), isDegraded: false, candidates: [] };
   }
 
   const eligible = Object.entries(roster).filter(
@@ -54,17 +54,17 @@ export async function resolveGuardian(options: GuardianMatchOptions): Promise<Gu
       return 0;
     });
 
-  const allIds = eligible.map(([id]) => createCatId(id));
+  const allIds = eligible.map(([id]) => createAgentId(id));
 
   if (differentFamily.length > 0) {
     const sorted = sort(differentFamily);
-    return { guardian: createCatId(sorted[0][0]), isDegraded: false, candidates: allIds };
+    return { guardian: createAgentId(sorted[0][0]), isDegraded: false, candidates: allIds };
   }
 
   if (sameFamily.length > 0) {
     const sorted = sort(sameFamily);
     return {
-      guardian: createCatId(sorted[0][0]),
+      guardian: createAgentId(sorted[0][0]),
       isDegraded: true,
       degradeReason: 'No different-family guardians available',
       candidates: allIds,
@@ -72,7 +72,7 @@ export async function resolveGuardian(options: GuardianMatchOptions): Promise<Gu
   }
 
   return {
-    guardian: getDefaultCatId(),
+    guardian: getDefaultAgentId(),
     isDegraded: true,
     degradeReason: 'No guardians available',
     candidates: allIds,

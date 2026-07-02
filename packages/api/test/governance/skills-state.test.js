@@ -31,7 +31,7 @@ async function writeSyncedCapabilities(projectRoot, skillsRoot, skillIds) {
   await writeCapabilitiesConfig(projectRoot, {
     version: 2,
     skillsSync: {
-      sourceRoot: 'cat-cafe-skills',
+      sourceRoot: 'agent-studio-skills',
       sourceManifestHash: hash,
       lastSyncedAt: '2026-04-16T00:00:00Z',
     },
@@ -39,7 +39,7 @@ async function writeSyncedCapabilities(projectRoot, skillsRoot, skillIds) {
       id,
       type: 'skill',
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
     })),
   });
   return hash;
@@ -56,7 +56,7 @@ describe('Skills sync state (F228)', () => {
 
   test('writeSkillsSyncState writes capabilities.json#skillsSync without skills-state.json', async () => {
     await writeSkillsSyncState(tempDir, {
-      sourceRoot: 'cat-cafe-skills',
+      sourceRoot: 'agent-studio-skills',
       sourceManifestHash: 'sha256:abc123',
       lastSyncedAt: '2026-04-15T12:00:00Z',
     });
@@ -64,23 +64,23 @@ describe('Skills sync state (F228)', () => {
     const config = await readCapabilitiesConfig(tempDir);
     assert.equal(config?.version, 2);
     assert.deepEqual(config?.skillsSync, {
-      sourceRoot: 'cat-cafe-skills',
+      sourceRoot: 'agent-studio-skills',
       sourceManifestHash: 'sha256:abc123',
       lastSyncedAt: '2026-04-15T12:00:00Z',
     });
-    await assert.rejects(() => lstat(join(tempDir, '.cat-cafe', 'skills-state.json')), { code: 'ENOENT' });
+    await assert.rejects(() => lstat(join(tempDir, '.agent-studio', 'skills-state.json')), { code: 'ENOENT' });
   });
 
   test('readSkillsSyncState reads only capabilities.json#skillsSync', async () => {
     await writeSkillsSyncState(tempDir, {
-      sourceRoot: 'cat-cafe-skills',
+      sourceRoot: 'agent-studio-skills',
       sourceManifestHash: 'sha256:def456',
       lastSyncedAt: '2026-04-15T14:30:00Z',
     });
 
     const result = await readSkillsSyncState(tempDir);
     assert.deepEqual(result, {
-      sourceRoot: 'cat-cafe-skills',
+      sourceRoot: 'agent-studio-skills',
       sourceManifestHash: 'sha256:def456',
       lastSyncedAt: '2026-04-15T14:30:00Z',
     });
@@ -90,8 +90,8 @@ describe('Skills sync state (F228)', () => {
     await writeCapabilitiesConfig(tempDir, {
       version: 2,
       capabilities: [
-        { id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] },
-        { id: 'worktree', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] },
+        { id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] },
+        { id: 'worktree', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] },
       ],
     });
 
@@ -113,7 +113,7 @@ describe('Skills sync state (F228)', () => {
       type: 'skill',
       enabled: true,
       globalEnabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       mountPaths: [],
     });
     assert.deepEqual(byId.get('worktree'), {
@@ -121,7 +121,7 @@ describe('Skills sync state (F228)', () => {
       type: 'skill',
       enabled: false,
       globalEnabled: false,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       mountPaths: ['codex'],
     });
     // F228: New upsert with empty providers → enabled:true, mountPaths:[].
@@ -133,7 +133,7 @@ describe('Skills sync state (F228)', () => {
       type: 'skill',
       enabled: true,
       globalEnabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       mountPaths: [],
     });
   });
@@ -141,7 +141,7 @@ describe('Skills sync state (F228)', () => {
   test('updateSkillMountPaths forceDisabled sets enabled=false even when providers are empty (F228 P1)', async () => {
     await writeCapabilitiesConfig(tempDir, {
       version: 2,
-      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'cat-cafe', mountPaths: ['claude'] }],
+      capabilities: [{ id: 'debugging', type: 'skill', enabled: true, source: 'agent-studio', mountPaths: ['claude'] }],
     });
 
     // forceDisabled: true → always disable, regardless of existing state
@@ -157,7 +157,7 @@ describe('Skills sync state (F228)', () => {
       type: 'skill',
       enabled: false,
       globalEnabled: false,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       mountPaths: [],
     });
     assert.deepEqual(byId.get('tdd'), {
@@ -165,7 +165,7 @@ describe('Skills sync state (F228)', () => {
       type: 'skill',
       enabled: false,
       globalEnabled: false,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       mountPaths: [],
     });
   });
@@ -175,7 +175,7 @@ describe('Skills sync state (F228)', () => {
     // then global re-enables → forceEnabled sets enabled:true with all available mount points.
     await writeCapabilitiesConfig(tempDir, {
       version: 2,
-      capabilities: [{ id: 'tdd', type: 'skill', enabled: false, source: 'cat-cafe', mountPaths: [] }],
+      capabilities: [{ id: 'tdd', type: 'skill', enabled: false, source: 'agent-studio', mountPaths: [] }],
     });
 
     // Caller passes the active mount point list (not empty)
@@ -233,7 +233,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('computeSourceManifestHash is deterministic', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     await makeSkill(skillsRoot, 'tdd');
     await makeSkill(skillsRoot, 'worktree');
 
@@ -245,7 +245,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('computeSourceManifestHash changes when a skill is added or removed', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     await makeSkill(skillsRoot, 'tdd');
     const hash1 = await computeSourceManifestHash(skillsRoot);
 
@@ -259,7 +259,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('computeSourceManifestHash ignores dirs without SKILL.md and matches bash parity', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     for (const name of ['debugging', 'tdd', 'worktree']) {
       await makeSkill(skillsRoot, name);
     }
@@ -270,7 +270,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('listSourceSkillNames returns sorted skill names', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     await makeSkill(skillsRoot, 'worktree');
     await makeSkill(skillsRoot, 'tdd');
     await mkdir(join(skillsRoot, 'refs'));
@@ -285,7 +285,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('checkStaleness reports fresh when skillsSync hash and managed capabilities match source', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     await makeSkill(skillsRoot, 'tdd');
     await writeSyncedCapabilities(tempDir, skillsRoot, ['tdd']);
 
@@ -296,7 +296,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('checkStaleness reports added and removed skills from capabilities source entries', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     await makeSkill(skillsRoot, 'tdd');
     await writeSyncedCapabilities(tempDir, skillsRoot, ['debugging', 'tdd']);
 
@@ -308,7 +308,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('checkStaleness ignores plugin-owned skills when detecting removed source skills', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     await makeSkill(skillsRoot, 'tdd');
     const hash = await writeSyncedCapabilities(tempDir, skillsRoot, ['tdd']);
     const config = await readCapabilitiesConfig(tempDir);
@@ -316,7 +316,7 @@ describe('Skills sync state (F228)', () => {
       id: 'plugin-skill',
       type: 'skill',
       enabled: true,
-      source: 'cat-cafe',
+      source: 'agent-studio',
       pluginId: 'test-plugin',
     });
     await writeCapabilitiesConfig(tempDir, config);
@@ -330,7 +330,7 @@ describe('Skills sync state (F228)', () => {
   });
 
   test('checkStaleness reports stale when no capabilities sync state exists', async () => {
-    const skillsRoot = join(tempDir, 'cat-cafe-skills');
+    const skillsRoot = join(tempDir, 'agent-studio-skills');
     await makeSkill(skillsRoot, 'tdd');
 
     const result = await checkStaleness(tempDir, skillsRoot);

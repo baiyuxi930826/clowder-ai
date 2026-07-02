@@ -8,7 +8,7 @@ function makeEvent(type, payload, index) {
     worldId: 'w1',
     sceneId: 's1',
     type,
-    actor: { kind: 'cat', id: 'opus' },
+    actor: { kind: 'agent', id: 'opus' },
     payload,
     createdAt: '2026-04-30T12:00:00Z',
   };

@@ -88,14 +88,14 @@ describe('mergeReplaceHydrationMessages — AC-D2 IDB-origin filter', () => {
   });
 
   it('砚砚 R1 P1: stream-key richer cached IDB does NOT replace history', () => {
-    // streamKey match path: history has a callback bubble keyed by (cat:inv);
-    // cached IDB carries the same (cat:inv) but as "richer-looking" stream form.
+    // streamKey match path: history has a callback bubble keyed by (agent:inv);
+    // cached IDB carries the same (agent:inv) but as "richer-looking" stream form.
     // Without the top-of-loop cachedFrom guard this would call
     // shouldPreferCurrentMessage(msg, historyMsg) and write the cached msg verbatim.
     const history: ChatMessage[] = [
       makeMsg({
         id: 'callback-srv-1',
-        catId: 'opus',
+        agentId: 'opus',
         extra: { stream: { invocationId: 'inv-A' } },
         content: 'server callback',
         timestamp: 5000,
@@ -104,7 +104,7 @@ describe('mergeReplaceHydrationMessages — AC-D2 IDB-origin filter', () => {
     const current: ChatMessage[] = [
       makeMsg({
         id: 'msg-inv-A-opus', // different id → streamKey match wins
-        catId: 'opus',
+        agentId: 'opus',
         cachedFrom: 'idb',
         extra: { stream: { invocationId: 'inv-A' } },
         // richer payload that would normally trigger replace
@@ -131,7 +131,7 @@ describe('mergeReplaceHydrationMessages — AC-D2 IDB-origin filter', () => {
       makeMsg({
         id: 'draft-inv-stale',
         cachedFrom: 'idb',
-        catId: 'opus',
+        agentId: 'opus',
         extra: { stream: { invocationId: 'inv-stale' } },
       }),
     ];

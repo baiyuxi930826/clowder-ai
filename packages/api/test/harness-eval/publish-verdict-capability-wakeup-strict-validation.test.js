@@ -25,8 +25,8 @@ function seedRegistry() {
     `domainId: eval:capability-wakeup
 displayName: Capability Wakeup Eval
 systemThreadId: thread_eval_capability_wakeup
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus47"
   model: claude-opus-4-7
 frequency: weekly
@@ -38,7 +38,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F203
-  ownerCatId: opus-47
+  ownerAgentId: opus-47
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -50,8 +50,8 @@ sla:
     `domainId: eval:a2a
 displayName: A2A Eval
 systemThreadId: thread_eval_a2a
-evalCat:
-  catId: codex
+evalAgent:
+  agentId: codex
   handle: "@codex"
   model: gpt-5.5
 frequency: daily
@@ -63,7 +63,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F167
-  ownerCatId: codex
+  ownerAgentId: codex
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 24
@@ -87,13 +87,13 @@ function buildPacket(overrides = {}) {
     evidencePacket: {
       snapshotRefs: ['placeholder:will-be-overridden'],
       attributionRefs: ['placeholder:will-be-overridden'],
-      metricRefs: ['metric:cat.signal'],
-      sampleTraceRefs: ['trace:cat-001'],
+      metricRefs: ['metric:agent.signal'],
+      sampleTraceRefs: ['trace:agent-001'],
     },
     dailyTrend: { window: '7d', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
     rootCauseHypothesis: { summary: 'strict', confidence: 'medium', alternatives: ['alt'] },
     verdict: 'keep_observe',
-    ownerAsk: { targetFeatureId: 'F203', targetOwnerCatId: 'opus-47', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F203', targetOwnerAgentId: 'opus-47', requestedAction: 'observe' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-13T05:00:00.000Z', closureCondition: 'stable for 1 week' },
     counterarguments: ['alt'],
     ...overrides,
@@ -108,7 +108,7 @@ describe('handlePublishVerdict strict validation (PR-2 R5/R8)', () => {
       {
         packet: buildPacket({ id: 'vhp-cw-wrong-kind' }),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: { snapshotName: 'snap.yaml', attributionName: 'attr.yaml' },
       },
     );
@@ -124,7 +124,7 @@ describe('handlePublishVerdict strict validation (PR-2 R5/R8)', () => {
       {
         packet: buildPacket({ id: 'vhp-a2a-wrong-kind', domainId: 'eval:a2a' }),
         domain: 'eval:a2a',
-        catId: 'codex',
+        agentId: 'codex',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',
@@ -147,7 +147,7 @@ describe('handlePublishVerdict strict validation (PR-2 R5/R8)', () => {
       {
         packet: buildPacket({ id: 'vhp-cw-trial-ids-rejected' }),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: { kind: 'capability-wakeup-trial-ids', trialIds: ['t1', 't2'] },
       },
     );
@@ -164,7 +164,7 @@ describe('handlePublishVerdict strict validation (PR-2 R5/R8)', () => {
       {
         packet: buildPacket({ id: 'vhp-cw-no-sessions' }),
         domain: 'eval:capability-wakeup',
-        catId: 'opus-47',
+        agentId: 'opus-47',
         sourceRefs: {
           kind: 'capability-wakeup-trial-window',
           capability: 'rich-messaging',

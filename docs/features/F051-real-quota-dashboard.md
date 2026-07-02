@@ -35,7 +35,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 
 ### operator experience（2026-03-04，v2 触发）
 
-> "Maine Coon没理解我想要什么，他的小组件也还是 PWA 的组件，而且也有点丑。ClaudeBar（macOS 菜单栏，一锅端多家）可以参考这个开源项目他的做法。我是想把猫猫们的猫粮以及通知能在我们的 Hub 以及 macOS 菜单和通知中心对上。"
+> "Maine Coon没理解我想要什么，他的小组件也还是 PWA 的组件，而且也有点丑。ClaudeBar（macOS 菜单栏，一锅端多家）可以参考这个开源项目他的做法。我是想把智能体们的猫粮以及通知能在我们的 Hub 以及 macOS 菜单和通知中心对上。"
 
 > "Maine Coon的额度人家是有区隔的，你不应该笼统归因。至少要知道 Codex remote review 额度和 Codex 本地额度还有 Spark 的额度。"
 
@@ -55,7 +55,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 
 #### Ragdoll (Claude) 额度池
 
-| Pool | 数据源 | Cat Café 映射 | 调度意义 |
+| Pool | 数据源 | Agent Studio 映射 | 调度意义 |
 |------|--------|--------------|---------|
 | Session 5h | Anthropic OAuth API | `@opus` `@sonnet` 当前窗口 | 当前能聊多少 |
 | Weekly all models | Anthropic OAuth API | Ragdoll全家 | 本周总预算 |
@@ -72,7 +72,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 
 #### Maine Coon (OpenAI) 额度池 — 4 个独立池！
 
-| Pool | 官方页面标签 | Cat Café 映射 | 调度意义 |
+| Pool | 官方页面标签 | Agent Studio 映射 | 调度意义 |
 |------|-------------|--------------|---------|
 | **Codex 主额度** (5h + weekly) | "5小时使用限额" + "每周使用限额" | `@codex` 本地编码 + `@gpt52` | Maine Coon还能写多少代码（GPT-5.2 共享此池） |
 | **Codex-Spark 额度** (5h + weekly) | "GPT-5.3-Codex-Spark 5小时/每周" | `@spark` | Spark 还能用多少 |
@@ -93,7 +93,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 
 **Gemini (Google AI)**（对齐 ClaudeBar `GeminiAPIProbe`）
 
-| Pool | 数据源 | Cat Café 映射 | 调度意义 |
+| Pool | 数据源 | Agent Studio 映射 | 调度意义 |
 |------|--------|--------------|---------|
 | Per-model quotas | Google internal API | `@gemini` `@gemini25` | Gemini 各模型余量 |
 
@@ -106,7 +106,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 
 **Antigravity (Codeium IDE)**（对齐 ClaudeBar `AntigravityUsageProbe`）
 
-| Pool | 数据源 | Cat Café 映射 | 调度意义 |
+| Pool | 数据源 | Agent Studio 映射 | 调度意义 |
 |------|--------|--------------|---------|
 | Per-model quotas | 本地 Language Server (Connect Protocol RPC) | IDE 内代码补全 | 当前能用什么模型 |
 
@@ -184,7 +184,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 - **色点语义**：🟢 >50% 健康 / 🟡 20-50% 关注 / 🔴 <20% 危险 / ⬜ 未接入
 - **删除所有运维信息**：probe hint、CDP 配置、隔离浏览器警告、止血模式 → 放到开发者控制台
 - **只有一个刷新按钮**，一键刷所有，不弹 confirm
-- **按"猫猫 + 用途"分组**，不按"provider"分组 — 因为调度决策是"哪只猫能干活"
+- **按"智能体 + 用途"分组**，不按"provider"分组 — 因为调度决策是"哪只猫能干活"
 
 ### 3. macOS Menu Bar — 使用 ClaudeBar
 
@@ -197,7 +197,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 
 **我们的策略**：
 - operator直接安装 ClaudeBar 获得 macOS 菜单栏 + 原生通知
-- Cat Café Hub 专注做好"调度决策台"这个 ClaudeBar 不做的事
+- Agent Studio Hub 专注做好"调度决策台"这个 ClaudeBar 不做的事
 - 不维护 SwiftBar 脚本、不维护 Web Push 基建
 
 ### 4. 通知策略（简化）
@@ -205,8 +205,8 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 | 表面 | 方式 | 负责方 |
 |------|------|--------|
 | macOS 菜单栏 + 通知中心 | ClaudeBar 原生通知 | ClaudeBar |
-| Hub in-app | Toast / banner（你在看 Hub 时） | Cat Café |
-| 调度告警 | Hub 内额度变红时置顶提示 | Cat Café |
+| Hub in-app | Toast / banner（你在看 Hub 时） | Agent Studio |
+| 调度告警 | Hub 内额度变红时置顶提示 | Agent Studio |
 
 **砍掉**：Web Push (SW + VAPID + 订阅管理)、通知能力矩阵、设备订阅可视化。
 **原因**：macOS Web Push 不可靠（需浏览器开着），ClaudeBar 原生通知完全替代。
@@ -230,7 +230,7 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 > v1 AC-1~22 全部已完成（2026-03-03），归档到 Timeline。以下是 v2 新增。
 
 - [ ] AC-A1: 本文档需在本轮迁移后维持模板核心结构（Status/Why/What/Dependencies/Risk/Timeline）。
-- [ ] AC-v2-1: Hub 猫粮看板按"猫猫 + 用途"分组，Maine Coon至少显示 4 个独立池，Siamese显示 Gemini per-model 池 + Antigravity 池
+- [ ] AC-v2-1: Hub 猫粮看板按"智能体 + 用途"分组，Maine Coon至少显示 4 个独立池，Siamese显示 Gemini per-model 池 + Antigravity 池
 - [ ] AC-v2-2: 每个 pool 一行：色点 + 名称 + 进度条 + 百分比 + 重置时间，3 秒可读
 - [ ] AC-v2-3: 删除所有运维 UI（probe hint、CDP 配置、止血模式、通知能力矩阵）
 - [ ] AC-v2-4: 删除 SwiftBar 脚本 + `/widget/quota` 页面 + QuotaSummaryWidget 组件 + Web Push 通知基建
@@ -338,5 +338,5 @@ v1（Phase 1-5，Maine Coon实现）的核心问题：
 ## 2026-03-20 增量（社区 intake）
 
 - 吸收社区 PR `clowder-ai#145`，把按“日期 × 猫”聚合的日消耗能力带回家里
-- 后端新增 `GET /api/usage/daily`，支持 `days` / `catId` 过滤，`total.invocations` 按 record 计数，per-cat 用 `participations`
+- 后端新增 `GET /api/usage/daily`，支持 `days` / `agentId` 过滤，`total.invocations` 按 record 计数，per-agent 用 `participations`
 - Hub 的猫粮看板新增“近 7 日猫粮消耗”区域，补齐 quota board 的日级钻取视角

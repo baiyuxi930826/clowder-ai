@@ -1,14 +1,14 @@
-/** F128 user-side proposal endpoints. Cat-side propose lives in callback-propose-thread-routes.ts. */
+/** F128 user-side proposal endpoints. Agent-side propose lives in callback-propose-thread-routes.ts. */
 
-import { catIdSchema } from '@cat-cafe/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { InvocationQueue } from '../domains/cats/services/agents/invocation/InvocationQueue.js';
-import type { QueueProcessor } from '../domains/cats/services/agents/invocation/QueueProcessor.js';
-import type { AgentRouter } from '../domains/cats/services/index.js';
-import type { IMessageStore } from '../domains/cats/services/stores/ports/MessageStore.js';
-import type { IProposalStore } from '../domains/cats/services/stores/ports/ProposalStore.js';
-import type { IThreadStore, Thread } from '../domains/cats/services/stores/ports/ThreadStore.js';
+import type { InvocationQueue } from '../domains/agents/services/agents/invocation/InvocationQueue.js';
+import type { QueueProcessor } from '../domains/agents/services/agents/invocation/QueueProcessor.js';
+import type { AgentRouter } from '../domains/agents/services/index.js';
+import type { IMessageStore } from '../domains/agents/services/stores/ports/MessageStore.js';
+import type { IProposalStore } from '../domains/agents/services/stores/ports/ProposalStore.js';
+import type { IThreadStore, Thread } from '../domains/agents/services/stores/ports/ThreadStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 import { resolveUserId } from '../utils/request-identity.js';
 import { appendApprovedInitialMessage } from './proposal-approve-dispatch.js';
@@ -26,7 +26,7 @@ export interface ProposalRoutesOptions {
   /** F192: Record proposal rejection as task outcome A2 signal. */
   onProposalReject?: (input: {
     proposalId: string;
-    catId: string;
+    agentId: string;
     threadId: string;
     proposalTitle?: string;
     rejectionReason?: string;
@@ -37,7 +37,7 @@ const approveBodySchema = z
   .object({
     title: z.string().trim().min(1).max(200).optional(),
     parentThreadId: z.string().min(1).optional(),
-    preferredCats: z.array(catIdSchema()).max(10).optional(),
+    preferredAgents: z.array(agentIdSchema()).max(10).optional(),
     initialMessage: z.string().max(4000).nullable().optional(),
     // F128: let the user re-home the child thread at approve time. Validated against allowed
     // roots (validateProjectPath) — supplied-but-invalid → 400 (fail loud, never silent default).
@@ -73,7 +73,7 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header or userId query)' };
+      return { error: 'Identity required (X-Agent-Studio-User header or userId query)' };
     }
 
     const proposal = await proposalStore.get(paramsParse.data.proposalId);
@@ -126,7 +126,7 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
     const {
       finalTitle,
       finalParentThreadId,
-      finalPreferredCats,
+      finalPreferredAgents,
       finalInitialMessage,
       finalProjectPath,
       finalReportingMode,
@@ -185,18 +185,18 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
       finalProjectPath === 'default'
         ? ['子 thread 将进入未分类（projectPath=default）；请选择项目或明确保留未分类']
         : [];
-    if (finalPreferredCats.length > 0) {
+    if (finalPreferredAgents.length > 0) {
       try {
-        await threadStore.updatePreferredCats(thread.id, finalPreferredCats);
+        await threadStore.updatePreferredAgents(thread.id, finalPreferredAgents);
       } catch (err) {
-        warnings.push(`updatePreferredCats failed: ${err instanceof Error ? err.message : String(err)}`);
+        warnings.push(`updatePreferredAgents failed: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
     if (finalInitialMessage) {
       try {
         // F128 round-9 plan-based: routes pass raw user input + parent
         // metadata only; dispatch is the single owner of router resolve,
-        // parseIntent, plan computation (targetCats / intent / reporter),
+        // parseIntent, plan computation (targetAgents / intent / reporter),
         // enrichWithParentThreadHeader, and enqueue. This closes the
         // round-7/8 補锅匠 trap where enrich had to recover the parallel
         // reporter from a raw `@<token>` regex (which kept missing handle
@@ -210,10 +210,10 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
           rawInitialMessage: finalInitialMessage,
           sourceThreadId: proposal.sourceThreadId,
           sourceThreadTitle: sourceThread?.title,
-          preferredCats: finalPreferredCats,
+          preferredAgents: finalPreferredAgents,
           reportingMode: finalReportingMode,
-          // Phase AA (AC-AA4/AA5): source cat attribution + crossPost metadata
-          sourceCatId: proposal.sourceCatId,
+          // Phase AA (AC-AA4/AA5): source agent attribution + crossPost metadata
+          sourceAgentId: proposal.sourceAgentId,
           sourceInvocationId: proposal.sourceInvocationId,
           messageStore,
           router: opts.router,
@@ -252,7 +252,7 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header or userId query)' };
+      return { error: 'Identity required (X-Agent-Studio-User header or userId query)' };
     }
 
     const proposal = await proposalStore.get(paramsParse.data.proposalId);
@@ -300,7 +300,7 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
       try {
         onProposalReject({
           proposalId: proposal.proposalId,
-          catId: proposal.sourceCatId,
+          agentId: proposal.sourceAgentId,
           threadId: proposal.sourceThreadId,
           proposalTitle: proposal.title,
           rejectionReason: bodyParse.data.rejectionReason,
@@ -322,7 +322,7 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header or userId query)' };
+      return { error: 'Identity required (X-Agent-Studio-User header or userId query)' };
     }
     const proposal = await proposalStore.get(paramsParse.data.proposalId);
     if (!proposal) {
@@ -340,7 +340,7 @@ export const proposalRoutes: FastifyPluginAsync<ProposalRoutesOptions> = async (
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header or userId query)' };
+      return { error: 'Identity required (X-Agent-Studio-User header or userId query)' };
     }
     const proposals = await proposalStore.listPending(userId);
     return { proposals };

@@ -41,8 +41,8 @@ describe('resolveApiUrl', () => {
 
   // ── Cloudflare Tunnel ──
 
-  it('returns Cloudflare API when hostname is cafe.clowder-ai.com', async () => {
-    stubLocation({ hostname: 'cafe.clowder-ai.com', protocol: 'https:', port: '' });
+  it('returns Cloudflare API when hostname is studio.clowder-ai.com', async () => {
+    stubLocation({ hostname: 'studio.clowder-ai.com', protocol: 'https:', port: '' });
     const resolve = await loadResolveApiUrl();
     expect(resolve()).toBe('https://api.clowder-ai.com');
   });

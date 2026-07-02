@@ -8,7 +8,7 @@
  */
 
 import { dirname } from 'node:path';
-import { createCatId } from '@cat-cafe/shared';
+import { createAgentId } from '@agent-studio/shared';
 import { isSanctuaryRedisUrl } from './parse.js';
 import {
   KEY_DIR_MODE,
@@ -24,12 +24,12 @@ import {
  * a failure MintOutcome iff any guard rejects, else null to proceed.
  */
 async function preflightValidate(args: MintArgs, deps: MintDeps): Promise<MintOutcome | null> {
-  if (!deps.allowlist.has(args.catId)) {
+  if (!deps.allowlist.has(args.agentId)) {
     return {
       ok: false,
       dryRun: !args.execute,
-      errorCode: 'cat_not_in_allowlist',
-      message: `Cat "${args.catId}" not in cat-config.json roster (fail-closed). Available: ${[...deps.allowlist].sort().join(', ')}`,
+      errorCode: 'agent_not_in_allowlist',
+      message: `Agent "${args.agentId}" not in agent-config.json roster (fail-closed). Available: ${[...deps.allowlist].sort().join(', ')}`,
     };
   }
   if (isSanctuaryRedisUrl(args.redisUrl) && !args.iUnderstandRuntimeRedis) {
@@ -82,7 +82,7 @@ async function executeMint(args: MintArgs, deps: MintDeps): Promise<MintOutcome>
 
     let issued: { agentKeyId: string; secret: string };
     try {
-      issued = await registry.issue(createCatId(args.catId), args.userId);
+      issued = await registry.issue(createAgentId(args.agentId), args.userId);
     } catch (err) {
       return {
         ok: false,
@@ -147,7 +147,7 @@ async function executeMint(args: MintArgs, deps: MintDeps): Promise<MintOutcome>
       ok: true,
       dryRun: false,
       agentKeyId: issued.agentKeyId,
-      message: `Minted agentKeyId=${issued.agentKeyId} for catId=${args.catId} → ${args.keyFile}`,
+      message: `Minted agentKeyId=${issued.agentKeyId} for agentId=${args.agentId} → ${args.keyFile}`,
     };
   } finally {
     if (cleanup) await cleanup().catch(() => {});
@@ -167,18 +167,18 @@ export async function mintAgentKey(args: MintArgs, deps: MintDeps): Promise<Mint
 
   if (!args.execute) {
     log(
-      `[dry-run] would mint key for catId=${args.catId} userId=${args.userId} → file=${args.keyFile} (mode=0o600). Add --execute to actually mint.`,
+      `[dry-run] would mint key for agentId=${args.agentId} userId=${args.userId} → file=${args.keyFile} (mode=0o600). Add --execute to actually mint.`,
     );
     return {
       ok: true,
       dryRun: true,
-      message: `Dry-run: catId=${args.catId} key-file=${args.keyFile} (add --execute to mint)`,
+      message: `Dry-run: agentId=${args.agentId} key-file=${args.keyFile} (add --execute to mint)`,
     };
   }
 
   const outcome = await executeMint(args, deps);
   if (outcome.ok && outcome.agentKeyId) {
-    log(`[minted] catId=${args.catId} agentKeyId=${outcome.agentKeyId} → ${args.keyFile} (mode=0o600)`);
+    log(`[minted] agentId=${args.agentId} agentKeyId=${outcome.agentKeyId} → ${args.keyFile} (mode=0o600)`);
   }
   return outcome;
 }

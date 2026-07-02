@@ -1,6 +1,6 @@
 'use client';
 
-import type { VoiceChunkEvent, VoiceStreamEndEvent, VoiceStreamStartEvent } from '@cat-cafe/shared';
+import type { VoiceChunkEvent, VoiceStreamEndEvent, VoiceStreamStartEvent } from '@agent-studio/shared';
 import { useCallback, useEffect } from 'react';
 import { PlaybackManager } from '@/services/PlaybackManager';
 import { useVoiceSessionStore } from '@/stores/voiceSessionStore';
@@ -37,11 +37,11 @@ export function getPlaybackManager(): PlaybackManager {
   return getOrCreateManager();
 }
 
-function matchesActiveSession(event: { threadId: string; catId: string }): boolean {
+function matchesActiveSession(event: { threadId: string; agentId: string }): boolean {
   const { session } = useVoiceSessionStore.getState();
   if (!session?.voiceMode) return false;
   if (session.boundThreadId !== event.threadId) return false;
-  if (session.activeCatId !== event.catId) return false;
+  if (session.activeAgentId !== event.agentId) return false;
   return true;
 }
 

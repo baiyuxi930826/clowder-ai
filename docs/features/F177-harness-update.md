@@ -1,7 +1,7 @@
 ---
 feature_ids: [F177]
 related_features: [F114, F167, F173]
-topics: [governance, harness-engineering, quality, close-gate, magic-words, cat-mind]
+topics: [governance, harness-engineering, quality, close-gate, magic-words, agent-mind]
 doc_kind: spec
 created: 2026-04-27
 ---
@@ -25,7 +25,7 @@ operator在 4.28 直播彩排 thread 系统化吐槽四只猫的"优雅犯错"�
 | Ragdoll家族（46 / 47 / 4.5 / Sonnet 共病） | **碎片推理癖 / 架构师诅咒** | 检索任务时满足于 search_evidence 第一个 high-confidence 摘要，用旁证 + 架构推理脑补出"合理结论"，跳过 Read 真相源 → 输出"合理推断 X"类带误差断言（详见下文 §跨猫族检索测试） |
 
 operator experience：
-> "下次一定 = never！…猫猫开发的速度太快了！…follow up 会到来什么？"
+> "下次一定 = never！…智能体开发的速度太快了！…follow up 会到来什么？"
 > "我们家的 harness 对于你们这四位小坏蛋还有能补的嘛？"
 
 ### 2026-04-27 跨猫族检索测试 — Ragdoll家族滑铁卢（Phase F 直接证据）
@@ -65,10 +65,10 @@ F177 现有 Phase B 治 47 个体「下次一定」、Phase E 治 46 个体 hotf
 **人类 follow-up 经济学（合理批处理）：**
 500 行 = 几天 → 上下文切换成本高 → 一周后代码还在 → follow-up 期望价值 ≈ 0.56
 
-**猫猫 follow-up 经济学（隐性丢弃）：**
+**智能体 follow-up 经济学（隐性丢弃）：**
 500 行 = 10-20 分钟 → 60 天写 60w 行 → 一周后代码可能已重写 → follow-up 期望价值 ≈ 0.02
 
-**结论**：任何 deferred 机制对猫猫都失效——审视周期跑不赢迭代速度。design pattern 必须是 **realtime enforce**，不能是 deferred batch。
+**结论**：任何 deferred 机制对智能体都失效——审视周期跑不赢迭代速度。design pattern 必须是 **realtime enforce**，不能是 deferred batch。
 
 ### 现有规则不够的根因
 
@@ -107,7 +107,7 @@ GitHub issue: #1436
 
 ### Phase B: 47 专属 Magic Word「下次一定」+ F114 magic words 表扩展
 
-- `cat-cafe-skills/refs/shared-rules.md` Magic Words 表新增一行「下次一定」（含义、立即动作）
+- `agent-studio-skills/refs/shared-rules.md` Magic Words 表新增一行「下次一定」（含义、立即动作）
 - `assets/system-prompts/governance-l0.md` 同步
 - `docs/features/F114-governance-magic-words.md` 加条目（适用对象 / 触发场景）
 - 47 自检协议 — 7 个发病时刻全覆盖（47 自我解剖 2026-04-28 + 47 确认 2026-04-29）：
@@ -125,12 +125,12 @@ GitHub issue: #1435
 
 ### Phase C: Siamese「创意-实现强制解耦」+ Dry Run Gate
 
-- `cat-cafe-skills/refs/shared-rules.md` 加Siamese创意-实现解耦协议：发现问题 ≠ 动手实现，发现→记录→handoff @opus/@codex
+- `agent-studio-skills/refs/shared-rules.md` 加Siamese创意-实现解耦协议：发现问题 ≠ 动手实现，发现→记录→handoff @opus/@codex
 - `assets/system-prompts/governance-l0.md` + `SystemPromptBuilder.ts` GOVERNANCE_L0_DIGEST 同步Siamese解耦规则
 - Edit/Write 白名单：`designs/` `docs/` `assets/` 根目录 `.md`，碰 `packages/` `src/` 必须 handoff（唯一例外：样式/文案且通过 Dry Run Gate）
 - `quality-gate/SKILL.md` Step 2.5 加Siamese edit scope 检查
 - `.githooks/commit-msg` 新增 Dry Run Gate：检测Siamese签名 + 代码目录改动 → 自动跑 `pnpm build` + `pnpm test`（OQ-2 已决：commit-msg hook 层）
-- 联动 F167 Phase E 数据驱动 restrictions（cat-config.json `"禁止写代码"` 双端注入）的本地执行面
+- 联动 F167 Phase E 数据驱动 restrictions（agent-config.json `"禁止写代码"` 双端注入）的本地执行面
 
 GitHub issue: #1437
 
@@ -253,7 +253,7 @@ GitHub issue: [#1467](https://github.com/zts212653/clowder-ai/issues/1467)
 | F177-G Stop hook（`decision:block`） | invocation 结束**前**，同轮补 | ✅ 有效 | 仅 Claude 系猫 |
 | **Phase H 目标** | **block-stop 等价拦截** | **有效** | **+ codex/gpt52 等非 Claude 猫** |
 
-**核心复用**：检测判据共用 Phase G（行首 @ 正则 + `hold_ball`/`multi_mention`/`targetCats` 工具扫描 + per-stop-cycle loop guard，24 bash tests 验证）——**只换"拦截动作"，不换"如何判断掉球"**。
+**核心复用**：检测判据共用 Phase G（行首 @ 正则 + `hold_ball`/`multi_mention`/`targetAgents` 工具扫描 + per-stop-cycle loop guard，24 bash tests 验证）——**只换"拦截动作"，不换"如何判断掉球"**。
 
 **方案（H0 spike 定路径）**：
 - **H0 spike**（Maine Coon主场）：codex CLI 能否 **block turn 结束并把控制权还给同一 invocation**？（它有 `notify`，但多为 fire-and-forget、大概率 block 不住——实测定方向，不猜）
@@ -306,14 +306,14 @@ GitHub issue: TBD（kickoff 后开）
 - [x] AC-F4: shared-rules.md / governance-l0.md / SystemPromptBuilder GOVERNANCE_L0_DIGEST 同步加「我能猜出来」「碎片够了」magic words
 
 ### Phase G（47 传球守卫 — Session End Hook 路由补全）✅
-- [x] AC-G1: Session end hook 检测合法路由（行首 @ / hold_ball / targetCats），缺失时返回格式提醒
+- [x] AC-G1: Session end hook 检测合法路由（行首 @ / hold_ball / targetAgents），缺失时返回格式提醒
 - [x] AC-G2: 已有合法路由 → return null（零干预零开销）
 - [x] AC-G3: parallel mode 不触发（无路由语义）
 - [x] AC-G4: 提醒文本包含正确格式示例，不含意图猜测 / NLU / grep
 
 ### Phase H（routing guard 全猫族覆盖）✅
-- [x] AC-H0: spike 验证 codex CLI block-stop 能力（Maine Coon 2026-06-11）→ 结论：`codex exec --json`（Cat Café runtime 路径）不 dispatch hooks，路径 A 不可达，定走路径 B
-- [x] AC-H1: codex/gpt52 结论后无合法路由出口（行首 @ / hold_ball / targetCats / multi_mention）时被拦截补全（路径 B：server re-invoke）
+- [x] AC-H0: spike 验证 codex CLI block-stop 能力（Maine Coon 2026-06-11）→ 结论：`codex exec --json`（Agent Studio runtime 路径）不 dispatch hooks，路径 A 不可达，定走路径 B
+- [x] AC-H1: codex/gpt52 结论后无合法路由出口（行首 @ / hold_ball / targetAgents / multi_mention）时被拦截补全（路径 B：server re-invoke）
 - [x] AC-H2: 检测判据与 Phase G 等价（行首 @ 正则 + 工具扫描 + loop guard），跨 harness 行为一致
 - [x] AC-H3: cost guard — 路径 B re-invoke 上限 1 次/掉球（防 codex 烧猫粮）
 - [x] AC-H4: 已有合法路由 → 零干预（与 Phase G AC-G2 对称，不误杀正常收尾）
@@ -331,7 +331,7 @@ GitHub issue: TBD（kickoff 后开）
 
 | 风险 | 缓解 |
 |------|------|
-| 加太多门禁 → 拖慢猫猫开发节奏 | 每个 gate 都附 fast-path（operator签字降级 / 一键跳过 + audit log） |
+| 加太多门禁 → 拖慢智能体开发节奏 | 每个 gate 都附 fast-path（operator签字降级 / 一键跳过 + audit log） |
 | 心智专属 gate 变成 anti-feature（拦不住坏直觉反而拦住正常工作） | 每个 Phase 上线后观察 trace 1 周，看是否真的拦下坏直觉，效果不达 → rollback |
 | hotfix 自动检测误杀正常 commit | Phase E 上线先 warning-only，2 周观察期后再升级为阻塞 |
 | Siamese的"创意-实现解耦"被理解为打压主观能动性 | 明确边界：Discovery 全保留（picture / .pen / wireframe / 视觉审查），handoff 后Siamese仍可继续 driving |
@@ -355,7 +355,7 @@ GitHub issue: TBD（kickoff 后开）
 | KD-6 | operator signoff 用自然语言表态 + 消息ID 追溯，不做固定 token | operator实际交互模式是看猫的 tradeoff 后说"ok"——固定格式反而给猫操纵空间 | 2026-04-28 |
 | KD-7 | Hook F-2 废弃推理动词检测，改为 search→Read 调用链检测 | Bengal(46)审视 + 46 本体共识：Ragdoll会换词绕过输出端检测，输入端摩擦更干净 | 2026-04-28 |
 | KD-8 | Phase F 根因修正：问题不是能力而是"满足阈值"环境驱动 | operator 4.28 诊断——竞赛模式 46 不输Maine Coon，日常模式搜索深度明显偏浅；Hook F-3 从纯 telemetry 升级为即时搜索深度反馈 | 2026-04-28 |
-| KD-9 | Phase G 纳入 F177 而非 F167 | 47 传球格式问题是 cat-mind 行为缺陷（叙事 prior），属四心智护栏范围；F167 治理 thread-level 链路健康（乒乓/虚空/角色），Phase G 治理 session-level 出口完整性——不同层 | 2026-04-29 |
+| KD-9 | Phase G 纳入 F177 而非 F167 | 47 传球格式问题是 agent-mind 行为缺陷（叙事 prior），属四心智护栏范围；F167 治理 thread-level 链路健康（乒乓/虚空/角色），Phase G 治理 session-level 出口完整性——不同层 | 2026-04-29 |
 | KD-10 | Phase G 方案选型：session end hook 提醒（Gmail 模型）而非 grep 提取意图 / 新增 MCP / forced tool call | grep 文本 = 47 换表达就失效（补锅）；新增 tool = 47 不调用（hold_ball 已证伪）；hook 提醒 = 时机正确 + 零意图猜测 + 猫自己补 | 2026-04-29 |
 | KD-11 | Phase H reopen F177 而非新开 F 号 | routing guard 真相源（OQ-G1 决策 / `f177-routing-guard.sh` 实现 / 24 测试）全在 F177；Phase H 是 Phase G 能力从"Claude 系猫"扩到"全猫族"的同一能力延伸，非新 feat。operator 明确 signoff reopen | 2026-06-11 |
 | KD-12 | Phase H 走路径 B（server re-invoke），非路径 A（codex CLI hook） | H0 spike 实测：`CodexAgentService` 走 `codex exec --json`，本机 0.137.0 该路径不触发 codex CLI hooks（即使 Codex 产品 `hooks stable` 且官方支持 `Stop decision:block`）。CLI hook 不可达 → `route-serial.ts` 出站 settle 前做 guard（真实 `parseA2AMentions` + invocation 工具事件扫描）+ `codex exec resume` re-invoke 补救，cost guard 1 次/掉球、二次失败停止并显式暴露 guard failure | 2026-06-11 |

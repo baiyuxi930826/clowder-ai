@@ -112,10 +112,10 @@ export function parseTraceStoreStats(json: unknown): EvalTraceStoreStats {
 
 export async function fetchTraces(
   config: TelemetryAdapterConfig,
-  filter?: { catId?: string; limit?: number; expandLimit?: boolean },
+  filter?: { agentId?: string; limit?: number; expandLimit?: boolean },
 ): Promise<EvalTracesResponse> {
   const params = new URLSearchParams();
-  if (filter?.catId) params.set('catId', filter.catId);
+  if (filter?.agentId) params.set('agentId', filter.agentId);
   if (filter?.limit) params.set('limit', String(filter.limit));
   // F192 verdict 2026-06-17-eval-a2a-c1-sample-window-build: opt-in cap raise
   // for scheduled eval. Only emit when explicitly true — `false`/undefined

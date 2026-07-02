@@ -60,10 +60,10 @@ describe('callback-auth-telemetry integration (F174-D1)', () => {
     // Build a context with a short-TTL registry so we can exercise the
     // expired path quickly.
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const Fastify = (await import('fastify')).default;
     const registry = new InvocationRegistry({ ttlMs: 5 });
 

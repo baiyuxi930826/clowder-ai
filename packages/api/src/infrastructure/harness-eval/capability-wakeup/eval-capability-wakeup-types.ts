@@ -1,6 +1,6 @@
-import type { AuditEvent } from '../../../domains/cats/services/orchestration/EventAuditLog.js';
-import type { TranscriptEvent } from '../../../domains/cats/services/session/TranscriptReader.js';
-import type { SkillLoadedEvent, ToolEvent } from '../../../domains/cats/services/tool-usage/event-log-types.js';
+import type { AuditEvent } from '../../../domains/agents/services/orchestration/EventAuditLog.js';
+import type { TranscriptEvent } from '../../../domains/agents/services/session/TranscriptReader.js';
+import type { SkillLoadedEvent, ToolEvent } from '../../../domains/agents/services/tool-usage/event-log-types.js';
 
 export type CapabilityName = 'workspace-navigator' | 'rich-messaging' | 'browser-preview' | string;
 export type CapabilityTrialOutcome = 'negative' | 'false_positive' | 'miss';
@@ -41,7 +41,7 @@ export interface NormalizedTranscriptToolUse {
 
 export interface EvidenceScope {
   threadId: string;
-  catId: string;
+  agentId: string;
   sessionIds: string[];
   worktreeId?: string;
   windowStartMs: number;
@@ -53,7 +53,7 @@ export interface NormalizedCapabilityUsageCandidate {
   sourceId: string;
   capability: CapabilityName;
   threadId?: string;
-  catId?: string;
+  agentId?: string;
   sessionId?: string;
   worktreeId?: string;
   timestamp: number;
@@ -83,7 +83,7 @@ export interface CapabilityTrace {
   kind: 'capability';
   sessionId: string;
   threadId: string;
-  catId: string;
+  agentId: string;
   worktreeId?: string;
   family?: string;
   invocations: CapabilityInvocationTrace[];
@@ -95,7 +95,7 @@ export interface CapabilityTrace {
 export interface CapabilityTraceInput {
   sessionId: string;
   threadId: string;
-  catId: string;
+  agentId: string;
   worktreeId?: string;
   family?: string;
   transcriptEvents: TranscriptEvent[];
@@ -150,7 +150,7 @@ export interface CapabilityWakeupTrial {
   capability: CapabilityName;
   sessionId: string;
   threadId: string;
-  catId: string;
+  agentId: string;
   family?: string;
   window: {
     currentInvocationId: string;

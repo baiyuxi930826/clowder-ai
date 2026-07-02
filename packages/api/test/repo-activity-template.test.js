@@ -80,7 +80,7 @@ describe('repoActivityTemplate', () => {
       });
       const signal = { repo: 'owner/repo', since: '2026-03-27T00:00:00Z' };
       await spec.run.execute(signal, 'thread-th-1', {
-        assignedCatId: 'opus',
+        assignedAgentId: 'opus',
         deliver: deliverMock,
       });
       // Must have called GitHub API
@@ -122,7 +122,7 @@ describe('repoActivityTemplate', () => {
       });
 
       await spec.run.execute({ repo: 'owner/private-repo', since: null }, 'thread-th-token', {
-        assignedCatId: 'opus',
+        assignedAgentId: 'opus',
         deliver: deliverMock,
       });
 
@@ -146,7 +146,7 @@ describe('repoActivityTemplate', () => {
         deliveryThreadId: 'th-1',
       });
       await spec.run.execute({ repo: 'owner/repo', since: '2026-03-27T00:00:00Z' }, 'thread-th-1', {
-        assignedCatId: 'opus',
+        assignedAgentId: 'opus',
         deliver: deliverMock,
       });
       const delivered = deliverMock.mock.calls[0].arguments[0];
@@ -163,7 +163,7 @@ describe('repoActivityTemplate', () => {
       deliveryThreadId: 'th-1',
     });
     await assert.rejects(
-      () => spec.run.execute({ repo: 'owner/repo', since: null }, 'thread-th-1', { assignedCatId: null }),
+      () => spec.run.execute({ repo: 'owner/repo', since: null }, 'thread-th-1', { assignedAgentId: null }),
       /deliver not available/,
     );
   });

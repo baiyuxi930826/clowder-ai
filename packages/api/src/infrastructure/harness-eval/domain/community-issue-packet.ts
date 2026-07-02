@@ -2,7 +2,7 @@
  * F192 E-community AC-E14: Sanitized Issue Packet schema + export function.
  *
  * Enables community instances to export eval findings as deidentified
- * issue packets — strips internal thread IDs, cat identities, feature IDs,
+ * issue packets — strips internal thread IDs, agent identities, feature IDs,
  * and evidence ref strings while preserving the analytical signal (phenomenon,
  * trend, hypothesis, verdict, counterarguments).
  */
@@ -23,7 +23,7 @@ const sanitizedIssuePacketSchema = z.object({
   /** ISO 8601 timestamp when the packet was exported. */
   exportedAt: z.string().datetime({ offset: true }),
 
-  /** Identifies the Clowder AI instance that produced this packet. */
+  /** Identifies the Agent Studio instance that produced this packet. */
   sourceInstanceId: z.string().min(1),
 
   /** What happened — the core eval observation. */
@@ -99,7 +99,7 @@ const SCRUB_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/\bF\d{3}(?:\b|(?=_))/g, '[feature]'],
   // 3. Thread IDs: thread_ prefixed identifiers
   [/\bthread_[a-z0-9_]+\b/gi, '[thread]'],
-  // 4. Known Clowder AI agent identifiers (compile-time baseline)
+  // 4. Known Agent Studio agent identifiers (compile-time baseline)
   //    (?:\b|(?=_)) allows matching before underscore in compound metric names
   [
     /\b(?:opus|opus45|opus47|sonnet|codex|gpt52|gemini|gemini25|spark|antigravity|antig-opus|opencode|mini|glm|kimi|qwen|deepseek)(?:\b|(?=_))/gi,
@@ -114,7 +114,7 @@ function escapeRegex(str: string): string {
 
 /**
  * Scrub known internal patterns from a free-text string.
- * @param extraTerms Additional literal strings to scrub (e.g., specific catId
+ * @param extraTerms Additional literal strings to scrub (e.g., specific agentId
  *   extracted from the packet). Each non-empty term is word-boundary matched.
  */
 function scrubInternalPatterns(text: string, extraTerms: readonly string[] = []): string {
@@ -179,16 +179,16 @@ function applyKeyMap(record: Record<string, number>, keyMap: Map<string, string>
 
 /**
  * Transforms an internal VerdictHandoffPacket into a SanitizedIssuePacket
- * by stripping internal references (feature IDs, cat IDs, evidence ref
+ * by stripping internal references (feature IDs, agent IDs, evidence ref
  * strings) and replacing them with opaque/redacted equivalents.
  *
  * Free-text fields (phenomenon, hypothesis, requestedAction, counterarguments)
  * and structural fields (harnessComponent) are scrubbed for known internal
- * patterns (F\d{3}, thread_*, evidence refs) plus the packet's own catId.
+ * patterns (F\d{3}, thread_*, evidence refs) plus the packet's own agentId.
  */
 export function sanitizeVerdictForExport(packet: VerdictHandoffPacket, sourceInstanceId: string): SanitizedIssuePacket {
-  // Dynamic terms: scrub the specific catId from this verdict's ownerAsk
-  const extraTerms = [packet.ownerAsk.targetOwnerCatId].filter(Boolean);
+  // Dynamic terms: scrub the specific agentId from this verdict's ownerAsk
+  const extraTerms = [packet.ownerAsk.targetOwnerAgentId].filter(Boolean);
   const scrub = (text: string) => scrubInternalPatterns(text, extraTerms);
 
   return {

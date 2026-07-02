@@ -2,10 +2,10 @@
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { PushSubscriptionStore } from '../dist/domains/cats/services/stores/ports/PushSubscriptionStore.js';
+import { PushSubscriptionStore } from '../dist/domains/agents/services/stores/ports/PushSubscriptionStore.js';
 
 describe('PushNotificationService (store layer)', () => {
-  /** @type {import('../src/domains/cats/services/stores/ports/PushSubscriptionStore.js').PushSubscriptionStore} */
+  /** @type {import('../src/domains/agents/services/stores/ports/PushSubscriptionStore.js').PushSubscriptionStore} */
   let store;
 
   const sub1 = {

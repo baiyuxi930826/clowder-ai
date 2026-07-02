@@ -12,7 +12,7 @@ updated: 2026-03-23
 
 > **Status**: in-progress (Phase I in progress) | **Owner**: Ragdoll | **Priority**: P1 | **Reopened**: 2026-03-14
 >
-> **重新打开原因**：2026-03-12 声称 done 并通过愿景守护，但operator 2026-03-14 实际启动 dev 点开狼人杀后发现：(1) 无关闭/返回按钮，用户被困在全屏游戏界面；(2) 无大厅/配置流程，7 只猫自动塞入无法选择；(3) 猫猫不会自动行动，游戏永远卡在 night_guard 等待中；(4) 整体不可用。92 个单元测试全绿但零 E2E 真实验证。教训见 LL-032。
+> **重新打开原因**：2026-03-12 声称 done 并通过愿景守护，但operator 2026-03-14 实际启动 dev 点开狼人杀后发现：(1) 无关闭/返回按钮，用户被困在全屏游戏界面；(2) 无大厅/配置流程，7 只猫自动塞入无法选择；(3) 智能体不会自动行动，游戏永远卡在 night_guard 等待中；(4) 整体不可用。92 个单元测试全绿但零 E2E 真实验证。教训见 LL-032。
 
 ## Why
 
@@ -67,7 +67,7 @@ operator experience（2026-03-11）：
 - 胜负判定：狼人全灭=好人胜 / 好人≤狼人=狼人胜
 - 遗言阶段：被投票出局的玩家可发遗言
 - 无警长竞选机制（网易标准规则）
-- 投票复用现有 `cat_cafe_start_vote` 能力
+- 投票复用现有 `agent_studio_start_vote` 能力
 
 **B2. 法官系统（GameEngine）**
 - 纯代码实现，不走 LLM 推理
@@ -81,14 +81,14 @@ operator experience（2026-03-11）：
 - `god-view`：只读全量状态（所有角色+夜间动作），不可干预
 - `judge`：放 v2（可手动推进 phase/override + 审计日志）
 
-**B4. 猫猫 AI 玩家**
-- 猫猫作为玩家参与：LLM 负责发言策略和社交推理
+**B4. 智能体 AI 玩家**
+- 智能体作为玩家参与：LLM 负责发言策略和社交推理
 - 系统 prompt 按角色注入：狼人知道队友、村民只知公开信息
 - 结构化动作通过 function call 收集，不从自然语言猜测
 
 **B5. 语音模式（可选）**
 - 开局时operator可选择"文字模式"或"语音模式"
-- 语音模式下：猫猫发言通过 audio rich block 输出（TTS 合成），不用文字
+- 语音模式下：智能体发言通过 audio rich block 输出（TTS 合成），不用文字
 - 复用 F066 Voice Pipeline（Qwen3-TTS，各猫各有声线）
 
 **B6. 前端游戏 UI**（KD-12 + KD-13，与 gpt52 讨论定案）
@@ -112,31 +112,31 @@ operator experience（2026-03-11）：
 
 **D1. 独立游戏 Thread**
 - 游戏在**独立 thread** 中运行（类似 bootcamp 训练营），不在现有聊天 thread 上叠加
-- 归档分类：`游戏-狼人杀`，在左侧栏可快速定位（参考现有 cat-cafe / studio-flow / 未分类 project 分类体系）
+- 归档分类：`游戏-狼人杀`，在左侧栏可快速定位（参考现有 agent-studio / studio-flow / 未分类 project 分类体系）
 - **KD-18**: 游戏和日常聊天完全隔离，游戏有专属空间
 
-**D2. 猫猫身份保留**
-- 猫猫在游戏内**保留咖啡馆身份**（Ragdoll/Maine Coon/Siamese），不需要新 persona
-- 复用现有头像系统（CatAvatar + `/avatars/{catId}.png`）
-- **KD-19**: 不需要"玩家3"之类的通用身份，猫猫就是猫猫
+**D2. 智能体身份保留**
+- 智能体在游戏内**保留咖啡馆身份**（Ragdoll/Maine Coon/Siamese），不需要新 persona
+- 复用现有头像系统（AgentAvatar + `/avatars/{agentId}.png`）
+- **KD-19**: 不需要"玩家3"之类的通用身份，智能体就是智能体
 
 **D3. 上帝操控面板**
 - 发牌（手动分配角色）✅
 - 暂停/恢复（"我要去上厕所你们总得等等我"）✅
 - 跳过当前阶段（帮卡住的局面推进）✅
-- ~~踢人~~（operator："太过分了 猫猫做错什么了"）❌
+- ~~踢人~~（operator："太过分了 智能体做错什么了"）❌
 - **KD-20**: 上帝面板三个核心按钮：发牌、暂停/恢复、跳过当前阶段
 
 **D4. 真实到达/就绪状态**
-- 展示每只猫的**真实加载状态**，不做假动画
-- 卡住的猫要有 loading 指示，operator担心猫猫卡住看不到
+- 展示每个智能体的**真实加载状态**，不做假动画
+- 卡住的猫要有 loading 指示，operator担心智能体卡住看不到
 - **KD-21**: ready 状态必须反映真实情况
 
-**D5. 狼人猫猫风 UX**
-- 设计关键词：**可爱 + 暗色调 + 猫猫穿狼人服装/装扮**
-- 不是纯暗黑 RPG，不是纯可爱，是**猫猫 cosplay 狼人**的混搭风格
-- operator experience："猫猫装狼人那种可爱的带点黑色的风格"
-- **KD-22**: 视觉风格 = 狼人猫猫风（cute dark）
+**D5. 狼人智能体风 UX**
+- 设计关键词：**可爱 + 暗色调 + 智能体穿狼人服装/装扮**
+- 不是纯暗黑 RPG，不是纯可爱，是**智能体 cosplay 狼人**的混搭风格
+- operator experience："智能体装狼人那种可爱的带点黑色的风格"
+- **KD-22**: 视觉风格 = 狼人智能体风（cute dark）
 
 **D6. 战绩统计 + MVP**
 - 游戏结束后需要**结算画面**：胜负、各玩家表现统计、MVP 评选
@@ -156,25 +156,25 @@ operator experience（2026-03-11）：
 ### Phase B（狼人杀 v1）⚠️ 重新打开
 - [x] AC-B1: 7 人局可完整跑通（lobby→deal→night/day 循环→结局）— ⚠️ 单元测试通过但 E2E 未验证
 - [x] AC-B2: operator可选 player 或 god-view 参与
-- [x] AC-B3: 猫猫 AI 玩家能合理发言和执行夜间动作 — ✅ Phase C GameAutoPlayer 修复（PR #454），PR #478 补 hasActed 状态反馈
+- [x] AC-B3: 智能体 AI 玩家能合理发言和执行夜间动作 — ✅ Phase C GameAutoPlayer 修复（PR #454），PR #478 补 hasActed 状态反馈
 - [x] AC-B4: 信息隔离：村民看不到狼队夜聊、玩家看不到他人私密技能结果
 - [x] AC-B5: 非法动作被拒绝（死人不能投票、白天不能用夜间技能等）
 - [x] AC-B6: 断线重连后可恢复游戏状态（v1 简单刷 GameView）
 - [x] AC-B7: PlayerGrid + PhaseTimeline 前端组件可用
-- [x] AC-B8: 语音模式可选，猫猫用 audio rich block 发言
+- [x] AC-B8: 语音模式可选，智能体用 audio rich block 发言
 
 ### Phase C（2026-03-14 补充 — 可用性修复）✅
 - [x] AC-C1: GameShell 有关闭/返回按钮，用户可退出游戏回到聊天界面
 - [x] AC-C2: 大厅流程 — 选板子（6/7/8/9/10/12人局）+ 配置参赛猫 + 确认开始
-- [x] AC-C3: 猫猫 AI 自动行动 — GameAutoPlayer 驱动夜间技能 + 白天投票，游戏可推进
+- [x] AC-C3: 智能体 AI 自动行动 — GameAutoPlayer 驱动夜间技能 + 白天投票，游戏可推进
 - [ ] AC-C4: **E2E 验收标准** — codex 或 gpt52 启动 dev 环境，operator能真正进入并完成一局游戏
 
 ### Phase D（狼人杀重做 — operator采访定案）✅
 - [x] AC-D1: 游戏在独立 thread 运行，归档分类 `游戏-狼人杀`，左侧栏可见
-- [x] AC-D2: 猫猫保留咖啡馆身份（Ragdoll/Maine Coon/Siamese），复用现有头像系统
+- [x] AC-D2: 智能体保留咖啡馆身份（Ragdoll/Maine Coon/Siamese），复用现有头像系统
 - [x] AC-D3: 上帝面板三按钮（发牌、暂停/恢复、跳过阶段），无踢人功能
-- [x] AC-D4: 每只猫展示真实 ready 状态 + 卡住时有 loading 指示
-- [x] AC-D5: 狼人猫猫风 UX（可爱+暗色调+猫猫 cosplay 狼人）— 需Siamese参与视觉资产
+- [x] AC-D4: 每个智能体展示真实 ready 状态 + 卡住时有 loading 指示
+- [x] AC-D5: 狼人智能体风 UX（可爱+暗色调+智能体 cosplay 狼人）— 需Siamese参与视觉资产
 - [x] AC-D6: 结算画面 — 胜负 + 各玩家统计 + MVP 评选
 
 ### Phase E（Detective Mode 视觉增强）🚧
@@ -190,7 +190,7 @@ operator experience（2026-03-11）：
 - [x] AC-F4: 多狼独立投票 + 多数票结算 + 平票处理
 - [x] AC-F5: 白天投票可改票 + 全员 commit 提前结束
 - [x] AC-F6: 超时未行动自动 fallback，游戏不卡住
-- [x] AC-F7: 慢启动猫猫有 grace period + god-view 展示真实连接状态
+- [x] AC-F7: 慢启动智能体有 grace period + god-view 展示真实连接状态
 - [x] AC-F8: operator在 god-view 能清楚理解"正在发生什么"（不再一脸懵逼）
 
 ### Phase H6（Chat UI 重做 — 对齐 .pen 设计稿）✅
@@ -202,7 +202,7 @@ operator experience（2026-03-11）：
 | 1 | — | 系统报幕渲染为**卡片样式**（红色/金色） | ✅ ANNOUNCE_CARD_TYPES + getAnnounceCardStyle |
 | 2 | — | 聊天气泡带**头像圆圈** | ✅ 32px avatar + seatToActor 映射 |
 | 3 | — | `activeSeatId` 传递到 PlayerGrid | ✅ GameOverlay 推导 + 传递 |
-| 4 | — | displayName 格式 "Ragdoll(opus)" | ✅ GameViewBuilder.enrichDisplayName via catRegistry |
+| 4 | — | displayName 格式 "Ragdoll(opus)" | ✅ GameViewBuilder.enrichDisplayName via agentRegistry |
 | 5 | — | 发言中玩家**金色边框** | ✅ border-[var(--ww-state-speaking)] |
 | — | AC-H12 | `<EventFlow>` 替换为 `<ChatMessageList>` | ⚠️ EventFlow 已重做样式但未换成 ChatMessageList 组件（非阻塞，渲染效果已对齐设计稿） |
 
@@ -220,31 +220,31 @@ operator experience（2026-03-11）：
 - messageStore 注入 GameAutoPlayer（3 处）用于 H4 对话上下文
 - 237 tests（+2 new regression guards）
 
-### Phase I（Agent-Driven Game — 猫猫真正玩游戏）🚧
+### Phase I（Agent-Driven Game — 智能体真正玩游戏）🚧
 
-operator 2026-03-20 批评：当前 `GameAutoPlayer` + `LlmAIProvider` 只是裸调 LLM API，猫猫根本不知道自己在玩游戏。三猫（金渐层诊断 + Ragdoll架构 + Maine Coon审查）一致同意重做驱动层。
+operator 2026-03-20 批评：当前 `GameAutoPlayer` + `LlmAIProvider` 只是裸调 LLM API，智能体根本不知道自己在玩游戏。三猫（金渐层诊断 + Ragdoll架构 + Maine Coon审查）一致同意重做驱动层。
 
 **P0 前置条件（信息隔离安全加固，Maine Coon审查门禁：不加就不开工）**：
-- [x] AC-I-P0a: Session API catId 授权 — `list_session_chain` / `read_session_events` / `read_invocation_detail` 默认只返回调用者自己的 session，防跨猫读取内心独白
+- [x] AC-I-P0a: Session API agentId 授权 — `list_session_chain` / `read_session_events` / `read_invocation_detail` 默认只返回调用者自己的 session，防跨猫读取内心独白
 - [x] AC-I-P0b: Evidence 索引排除游戏 thread — `threadListFn` 过滤 `projectPath.startsWith('games/')`，游戏内容不入检索
 - [x] AC-I-P0c: 游戏行动走结构化工具 `submit_game_action`（gameId/round/phase/seat/action/target/nonce），引擎端做 phase/seat/role/合法性校验；`post_message` 只用于公开发言和叙事播报
 
 **核心功能**：
-- [ ] AC-I1: 猫猫通过 A2A mention 协议（`post_message` → dispatch → CLI `--resume`）参与游戏，不再裸调 HTTP API
+- [ ] AC-I1: 智能体通过 A2A mention 协议（`post_message` → dispatch → CLI `--resume`）参与游戏，不再裸调 HTTP API
 - [ ] AC-I2: GameNarrator 发叙事消息到游戏 thread（天黑请闭眼 → 守卫请睁眼 → ...），可见节奏
-- [ ] AC-I3: 首次唤醒 Briefing — 猫猫收到完整上下文：身份、队友（如有）、存活状况、行动指引、规则约束
+- [ ] AC-I3: 首次唤醒 Briefing — 智能体收到完整上下文：身份、队友（如有）、存活状况、行动指引、规则约束
 - [ ] AC-I4: 后续 Resume Capsule — 导航指引 + 关键摘要 + 搜索提示（KD-35），不做全量状态 dump
 - [ ] AC-I5: Session seal 后 re-briefing — 如果 CLI session 因上下文溢出被 seal，新 session 注入完整 resume capsule
-- [ ] AC-I6: 讨论环节顺序发言 — 按座位序轮流 @猫猫，后发言者能看到前面猫说了什么
+- [ ] AC-I6: 讨论环节顺序发言 — 按座位序轮流 @智能体，后发言者能看到前面猫说了什么
 - [ ] AC-I7: 时限从固定相位超时改为每角色预算制（夜晚 45s/角色，讨论 30s/发言者，投票 20s/投票者）+ 全局单局 30min 天花板
 - [ ] AC-I8: `GameDriver` 接口兼容层 — `GameAutoPlayer` 包装为 `LegacyAutoDriver`（✅ PR #654），新 `GameNarratorDriver` 实现同接口，feature flag 切换（待做）
 - [ ] AC-I9: 游戏 thread 创建时自动设 `thinkingMode: 'play'`（心里话模式），CLI 内思考不广播（KD-36）
-- [ ] AC-I10: 端到端验证 — 7 人局完整跑通，猫猫 CLI agent 真正接入，叙事流可观，信息隔离红线测试通过
+- [ ] AC-I10: 端到端验证 — 7 人局完整跑通，智能体 CLI agent 真正接入，叙事流可观，信息隔离红线测试通过
 
 ### Phase H1+H2（报幕层 + 模板发言 + messageStore 双写）✅
 
 - [x] AC-H1: 天亮公告 — `day_announce` 阶段产出 `scope: 'public'` 的 dawn_announce 事件 + messageStore 双写
-- [x] AC-H2: 模板发言 — 讨论阶段每只猫提交带文本的 speech 事件 + messageStore 双写
+- [x] AC-H2: 模板发言 — 讨论阶段每个智能体提交带文本的 speech 事件 + messageStore 双写
 - [x] AC-H8: 规则引擎 bug RB-1~RB-8 修复（SKIP_PHASES 拆分、announce 事件、遗言、exile 公告）
 - [x] AC-H9: 所有报幕/发言/投票结果写入 gameThread 的 messageStore
 
@@ -285,8 +285,8 @@ operator 2026-03-16 实测发现的核心体验 bug。先调研 GitHub agent 狼
 
 **F4. 超时 Fallback + 慢猫容错**
 - 超时未行动 → 自动 fallback（wolf: 随机杀、seer: 随机查、村民: 弃票）
-- 慢启动猫猫（Gemini 等）增加 warmup grace period
-- God-view 展示猫猫真实状态：connecting / thinking / timed-out
+- 慢启动智能体（Gemini 等）增加 warmup grace period
+- God-view 展示智能体真实状态：connecting / thinking / timed-out
 
 ## 需求点 Checklist
 
@@ -303,18 +303,18 @@ operator 2026-03-16 实测发现的核心体验 bug。先调研 GitHub agent 狼
 | R9 | "网易的狼人杀的规则，大家知道的多" | AC-B1 | test | [x] |
 | R10 | "允许你们说遗言" | AC-B1 | test | [x] |
 | R11 | "新建独立 thread，类似新手训练营那样独立" | AC-D1 | manual | [x] |
-| R12 | "还是猫猫咖啡的猫猫！！！" | AC-D2 | manual | [x] |
+| R12 | "还是Agent Studio的智能体！！！" | AC-D2 | manual | [x] |
 | R13 | "发牌✅ 暂停✅ 踢人❌ 跳过超时✅" | AC-D3 | manual | [x] |
 | R14 | "展示真实状态，不是假动画" | AC-D4 | manual | [x] |
-| R15 | "猫猫装狼人那种可爱的带点黑色的风格" | AC-D5 | manual+design | [x] |
+| R15 | "智能体装狼人那种可爱的带点黑色的风格" | AC-D5 | manual+design | [x] |
 | R16 | "要战绩统计 + MVP" | AC-D6 | manual | [x] |
 | R17 | "只能选择一只猫看他身份，狼人杀观战模式那种" | AC-E1 | manual | [x] |
 | R18 | "看不到他们投了谁" | AC-F2 | manual + screenshot | [ ] |
 | R19 | "gemini 还没启动起来…30s到及时结束gemini还没行动整个游戏又卡了" | AC-F6, AC-F7 | test + manual | [ ] |
 | R20 | "太不透明了…真的有输出吗？几乎秒行动" | AC-F3, AC-F8 | manual + screenshot | [ ] |
-| R21 | "到底我们现在是出bug了还是猫猫在吗了" | AC-F8, AC-F7 | manual | [ ] |
+| R21 | "到底我们现在是出bug了还是智能体在吗了" | AC-F8, AC-F7 | manual | [ ] |
 | R22 | "票数一样就随机？可以一直改票？以timeout为准？全部commit？" | AC-F4, AC-F5 | test + manual | [ ] |
-| R23 | "猫猫 agent 都没接入！能不能想想看人类是如何玩狼人杀的！天黑请闭眼→等待谁行动→真的调 AI Agent" | AC-I1~I9 | E2E + manual | [ ] |
+| R23 | "智能体 agent 都没接入！能不能想想看人类是如何玩狼人杀的！天黑请闭眼→等待谁行动→真的调 AI Agent" | AC-I1~I9 | E2E + manual | [ ] |
 | R24 | "第一次拉起来要告诉身份/队友/状态/怎么行动" | AC-I3 | test | [ ] |
 | R25 | "后面 resume 要告诉别人现在什么样子" | AC-I4, AC-I5 | test | [ ] |
 
@@ -340,16 +340,16 @@ operator 2026-03-16 实测发现的核心体验 bug。先调研 GitHub agent 狼
 ## Dependencies
 
 - **Evolved from**: F011（模式系统 v1 — brainstorm/debate/dev-loop）
-- **Related**: F086（Cat Orchestration — multi_mention 可复用于游戏内猫猫协作）
+- **Related**: F086（Agent Orchestration — multi_mention 可复用于游戏内智能体协作）
 - **Related**: F066（Voice Pipeline — 语音模式复用 TTS 能力）
-- **Related**: F103（Per-Cat Voice Identity — 多猫语音模式需要独立声线）
+- **Related**: F103（Per-Agent Voice Identity — 多猫语音模式需要独立声线）
 
 ## Risk
 
 | 风险 | 缓解 |
 |------|------|
 | 信息隔离不严导致"作弊" | 服务端 scope 裁剪 + 红线测试（AC-A6, AC-B4） |
-| 猫猫 LLM 不遵守游戏规则（自然语言泄露身份） | 结构化动作强制 function call，发言内容由 LLM 自主但不影响结算 |
+| 智能体 LLM 不遵守游戏规则（自然语言泄露身份） | 结构化动作强制 function call，发言内容由 LLM 自主但不影响结算 |
 | 删除旧 mode 影响现有 thread | 旧 mode 几乎没人用，直接清理 |
 | 游戏状态丢失（进程重启） | Redis 持久化 + append-only event log 可重放（AC-A4, AC-B6） |
 | 前端复杂度高 | Phase B5 与Siamese协作，先组件化再组合 |
@@ -365,39 +365,39 @@ operator 2026-03-16 实测发现的核心体验 bug。先调研 GitHub agent 狼
 | KD-5 | v1 只做 player + god-view，judge 放 v2 | judge 模式 scope 翻倍，v1 先跑通核心 | 2026-03-11 |
 | KD-6 | 旧三 mode **直接删除**，不做兼容 | operator拍板：面向终态开发，垃圾清掉 | 2026-03-11 |
 | KD-7 | 角色配置可自定义 | operator开局选角色组合，默认 7 人局 | 2026-03-11 |
-| KD-8 | 超时 3-5 分钟，全员提交可提前进入下阶段 | 猫猫推理慢（几秒不够），但全员完成不用空等 | 2026-03-11 |
+| KD-8 | 超时 3-5 分钟，全员提交可提前进入下阶段 | 智能体推理慢（几秒不够），但全员完成不用空等 | 2026-03-11 |
 | KD-9 | 网易狼人杀规则，无警长竞选 | 大家都熟悉的规则 | 2026-03-11 |
 | KD-10 | 有遗言阶段 | operator确认 | 2026-03-11 |
-| KD-11 | 语音模式可选 | 开局选文字/语音，语音模式猫猫用 audio rich block 发言 | 2026-03-11 |
+| KD-11 | 语音模式可选 | 开局选文字/语音，语音模式智能体用 audio rich block 发言 | 2026-03-11 |
 | KD-12 | 全屏接管布局 | 进入游戏后收掉左侧大厅+右侧状态栏，狼人杀专属全屏体验 | 2026-03-11 |
 | KD-13 | 玩家 C 方案 + 上帝 C 变体 + 夜间无泄露 | 顶部局势带+中间事件流+底部操作区；上帝加右侧 God Inspector 30%；夜间不显示行动进度数字 | 2026-03-11 |
-| KD-14 | 头像复用现有 CatAvatar 系统，不做独立管线 | 见下方「头像系统调查」，已有完整的 catId→avatar 解析链，游戏内 PlayerGrid 直接用 `/avatars/{catId}.png` + `CatAvatar.tsx` fallback | 2026-03-11 |
+| KD-14 | 头像复用现有 AgentAvatar 系统，不做独立管线 | 见下方「头像系统调查」，已有完整的 agentId→avatar 解析链，游戏内 PlayerGrid 直接用 `/avatars/{agentId}.png` + `AgentAvatar.tsx` fallback | 2026-03-11 |
 | KD-15 | 同一 thread 单局，不做多局并发 | operator拍板：一个 thread 只跑一局游戏，想开新局就新 thread | 2026-03-11 |
 | KD-16 | 游戏战绩对接 Leaderboard（F075） | 所有游戏模式（狼人杀/三国杀/猜猜我是谁等）统一接入现有排行榜系统，历史战绩通过排行榜查看 | 2026-03-11 |
 | KD-17 | 技术细节（断线重连/AI策略等）找 gpt52 讨论，不找operator | operator："涉及技术你找 GPT-5.4 讨论都比我靠谱" | 2026-03-11 |
 | KD-18 | 游戏在独立 thread 运行，归档分类 `游戏-狼人杀` | operator希望游戏和日常聊天完全隔离 | 2026-03-14 |
-| KD-19 | 猫猫保留咖啡馆身份，不需要新 persona | operator："还是猫猫咖啡的猫猫！！！" | 2026-03-14 |
-| KD-20 | 上帝面板：发牌+暂停+跳过，**不要踢人** | operator："太过分了 猫猫做错什么了" | 2026-03-14 |
-| KD-21 | 展示真实 ready 状态，不做假动画 | operator担心猫猫卡住看不到 | 2026-03-14 |
-| KD-22 | 狼人猫猫风 UX = 可爱+暗色调+猫猫 cosplay 狼人 | operator："猫猫装狼人那种可爱的带点黑色的风格" | 2026-03-14 |
+| KD-19 | 智能体保留咖啡馆身份，不需要新 persona | operator："还是Agent Studio的智能体！！！" | 2026-03-14 |
+| KD-20 | 上帝面板：发牌+暂停+跳过，**不要踢人** | operator："太过分了 智能体做错什么了" | 2026-03-14 |
+| KD-21 | 展示真实 ready 状态，不做假动画 | operator担心智能体卡住看不到 | 2026-03-14 |
+| KD-22 | 狼人智能体风 UX = 可爱+暗色调+智能体 cosplay 狼人 | operator："智能体装狼人那种可爱的带点黑色的风格" | 2026-03-14 |
 | KD-23 | 结算画面：胜负+统计+MVP | operator确认 | 2026-03-14 |
 | KD-24 | 上帝推理模式（Detective Mode）列入 Phase E | 观战者绑定单座位视角，增加悬念和代入感，不在 Phase D scope | 2026-03-15 |
 | KD-25 | 平票 = no_kill（空刀），默认保守 | operator："no_kill 好像确实？一般是这样！" | 2026-03-16 |
 | KD-26 | 白天投票实名公开（实时可见） | operator："要公开吧？这是推理的重要信息" | 2026-03-16 |
-| KD-27 | 狼队 faction channel 讨论 — 只在夜间，讨论时间需考虑猫猫 LLM 响应速度 | operator确认要做，担心猫猫"大屁股太慢了"讨论不完 | 2026-03-16 |
+| KD-27 | 狼队 faction channel 讨论 — 只在夜间，讨论时间需考虑智能体 LLM 响应速度 | operator确认要做，担心智能体"大屁股太慢了"讨论不完 | 2026-03-16 |
 | KD-28 | 狼队讨论 30s + 投票在同一阶段；首回合 grace：Ragdoll +6s / Maine Coon +12s / Siamese +30s | operator确认 30s 可以，"走起" | 2026-03-16 |
-| KD-29 | 猫猫通过 A2A mention 协议参与游戏，不再裸调 HTTP API | operator批评"猫猫 agent 都没接入"——`LlmAIProvider` 只是无状态 HTTP 调 LLM，猫猫根本不知道自己在玩游戏。三猫（金渐层诊断 + Ragdoll架构 + Maine Coon审查）一致同意 | 2026-03-20 |
-| KD-30 | 保留 WerewolfEngine 规则引擎，只重写驱动层（GameAutoPlayer → GameNarratorDriver） | 规则核 + 信息隔离层 + 事件日志已验证，只有"谁来驱动猫猫行动"需要重做 | 2026-03-20 |
+| KD-29 | 智能体通过 A2A mention 协议参与游戏，不再裸调 HTTP API | operator批评"智能体 agent 都没接入"——`LlmAIProvider` 只是无状态 HTTP 调 LLM，智能体根本不知道自己在玩游戏。三猫（金渐层诊断 + Ragdoll架构 + Maine Coon审查）一致同意 | 2026-03-20 |
+| KD-30 | 保留 WerewolfEngine 规则引擎，只重写驱动层（GameAutoPlayer → GameNarratorDriver） | 规则核 + 信息隔离层 + 事件日志已验证，只有"谁来驱动智能体行动"需要重做 | 2026-03-20 |
 | KD-31 | 驱动契约兼容层 — 抽 `GameDriver` 接口，新旧 driver 实现同契约，feature flag 切换 | Maine Coon审查发现 `GameAutoPlayer` 被 routes/startup/recovery 硬依赖，直删会破主流程（P1 风险） | 2026-03-20 |
-| KD-32 | 时限从固定相位超时改为每角色预算制 | Maine Coon审查发现顺序唤醒猫猫（30-60s/只）会和当前固定 180s/120s 相位超时冲突，导致误 fallback（P1 风险） | 2026-03-20 |
-| KD-33 | 复用现有 `invoke-single-cat.ts` session 管理，同 thread = 同 session chain（自动 resume） | operator提醒"CLI new session vs resume 别搞错"——游戏在独立 thread，`sessionManager.get(userId, catId, threadId)` 天然按 thread 隔离 session | 2026-03-20 |
-| KD-34 | Session seal 后必须注入完整 re-briefing（不假设猫猫还记得） | resume 时默认不注入 systemPrompt，briefing 放在消息内容里；session seal 后新 session 需完整 resume capsule | 2026-03-20 |
-| KD-35 | Resume capsule = 导航指引 + 关键摘要 + 搜索提示，不做全量状态 dump | operator指出猫猫有 MCP 搜索 thread 能力（search_evidence / get_thread_context / read_session_events）。Resume 时给关键信息（身份/阶段/存活）+ 提示猫猫主动搜索 thread 历史恢复策略记忆。这考验每只猫的搜索和上下文恢复能力——更像人类凭记忆+回忆玩游戏 | 2026-03-20 |
-| KD-36 | 信息隔离 = 心里话模式（`thinkingMode: 'play'`），不需要额外 MCP 权限层 | operator指出：CLI 内 = 心里话（`origin: 'stream'`，play 模式不 broadcast），`post_message` = 说话（`origin: 'callback'`，进入 thread）。游戏 thread 全程 play 模式，猫猫内心推理天然私密，只有 post_message 发出的才是公开/定向消息。比"三层 MCP 过滤"优雅得多 | 2026-03-20 |
+| KD-32 | 时限从固定相位超时改为每角色预算制 | Maine Coon审查发现顺序唤醒智能体（30-60s/只）会和当前固定 180s/120s 相位超时冲突，导致误 fallback（P1 风险） | 2026-03-20 |
+| KD-33 | 复用现有 `invoke-single-agent.ts` session 管理，同 thread = 同 session chain（自动 resume） | operator提醒"CLI new session vs resume 别搞错"——游戏在独立 thread，`sessionManager.get(userId, agentId, threadId)` 天然按 thread 隔离 session | 2026-03-20 |
+| KD-34 | Session seal 后必须注入完整 re-briefing（不假设智能体还记得） | resume 时默认不注入 systemPrompt，briefing 放在消息内容里；session seal 后新 session 需完整 resume capsule | 2026-03-20 |
+| KD-35 | Resume capsule = 导航指引 + 关键摘要 + 搜索提示，不做全量状态 dump | operator指出智能体有 MCP 搜索 thread 能力（search_evidence / get_thread_context / read_session_events）。Resume 时给关键信息（身份/阶段/存活）+ 提示智能体主动搜索 thread 历史恢复策略记忆。这考验每个智能体的搜索和上下文恢复能力——更像人类凭记忆+回忆玩游戏 | 2026-03-20 |
+| KD-36 | 信息隔离 = 心里话模式（`thinkingMode: 'play'`），不需要额外 MCP 权限层 | operator指出：CLI 内 = 心里话（`origin: 'stream'`，play 模式不 broadcast），`post_message` = 说话（`origin: 'callback'`，进入 thread）。游戏 thread 全程 play 模式，智能体内心推理天然私密，只有 post_message 发出的才是公开/定向消息。比"三层 MCP 过滤"优雅得多 | 2026-03-20 |
 | KD-37 | 游戏 thread 不入 evidence 索引 | operator指出：写代码的猫搜狼人杀搜出游戏内容很奇怪。`threadListFn` 应过滤 `projectPath.startsWith('games/')` 的 thread，不送入 IndexBuilder | 2026-03-20 |
 | KD-38 | 游戏行动走结构化 MCP 工具 `submit_game_action`，不走 `post_message` whisper | Maine Coon审查：自由文本解析不可靠，whisper scope 和游戏 scope 不完全对齐。结构化工具带 `gameId/round/phase/seat/action/target/nonce`，引擎端做完整校验。`post_message` 只用于公开发言和叙事播报 | 2026-03-20 |
-| KD-39 | Session API 加 catId 授权（P0 安全加固） | Maine Coon审查实锤：`list_session_chain` + `read_session_events` 按 userId 授权不按 catId，狼人可读预言家完整 session 内心独白。必须封堵后才能推进 Phase I | 2026-03-20 |
-| KD-40 | 信息隔离四层架构：play 模式（心里话不广播）+ Session catId 授权 + Evidence 索引排除 + 结构化行动工具 | play 模式只防 WebSocket broadcast（Layer 1），不是唯一隔离层。需要 Session 权限（Layer 2）+ 索引排除（Layer 3）+ 行动分流（Layer 4）形成完整防线。Maine Coon门禁：Layer 2+3 不加就不放行 | 2026-03-20 |
+| KD-39 | Session API 加 agentId 授权（P0 安全加固） | Maine Coon审查实锤：`list_session_chain` + `read_session_events` 按 userId 授权不按 agentId，狼人可读预言家完整 session 内心独白。必须封堵后才能推进 Phase I | 2026-03-20 |
+| KD-40 | 信息隔离四层架构：play 模式（心里话不广播）+ Session agentId 授权 + Evidence 索引排除 + 结构化行动工具 | play 模式只防 WebSocket broadcast（Layer 1），不是唯一隔离层。需要 Session 权限（Layer 2）+ 索引排除（Layer 3）+ 行动分流（Layer 4）形成完整防线。Maine Coon门禁：Layer 2+3 不加就不放行 | 2026-03-20 |
 
 ## 头像系统调查（KD-14 依据）
 
@@ -406,23 +406,23 @@ operator 2026-03-16 实测发现的核心体验 bug。先调研 GitHub agent 狼
 ### 现有系统数据流
 
 ```
-cat-config.json (breeds[].avatar + variants[].avatar)
+agent-config.json (roles[].avatar + variants[].avatar)
     ↓
-API: GET /api/cats（routes/cats.ts）
+API: GET /api/agents（routes/agents.ts）
     ↓
-useCatData() hook（hooks/useCatData.ts:59-69）
+useAgentData() hook（hooks/useAgentData.ts:59-69）
     ↓
 buildCatOptions()（chat-input-options.ts:21-32）→ CatOption.avatar
     ↓
 ChatInputMenus.tsx:50  <img src={opt.avatar} />
-CatAvatar.tsx:44       src={cat?.avatar ?? `/avatars/${catId}.png`}
+AgentAvatar.tsx:44       src={agent?.avatar ?? `/avatars/${agentId}.png`}
     ↓
 packages/web/public/avatars/*.png（静态文件服务）
 ```
 
 ### 可用头像文件（`packages/web/public/avatars/`）
 
-| catId | 文件名 | 说明 |
+| agentId | 文件名 | 说明 |
 |-------|--------|------|
 | opus | `opus.png` | Ragdoll Opus 4.6（紫垫子） |
 | sonnet | `sonnet.png` | Ragdoll Sonnet（坐在玻璃杯里） |
@@ -438,7 +438,7 @@ packages/web/public/avatars/*.png（静态文件服务）
 
 ### 游戏集成方案
 
-GameView 的 `SeatView` 只需携带 `actorId`（= catId），前端直接用 `<CatAvatar catId={seat.actorId} />` 渲染，**零额外开发**。operator的 seat 用 `owner` 作为 actorId，fallback 到 `/avatars/owner.jpg`。
+GameView 的 `SeatView` 只需携带 `actorId`（= agentId），前端直接用 `<AgentAvatar agentId={seat.actorId} />` 渲染，**零额外开发**。operator的 seat 用 `owner` 作为 actorId，fallback 到 `/avatars/owner.jpg`。
 
 设计稿里的座位命名规范：`{昵称}-{模型简称}`（如"Ragdoll-Opus"、"Maine Coon-GPT"），与 @ 面板一致。
 

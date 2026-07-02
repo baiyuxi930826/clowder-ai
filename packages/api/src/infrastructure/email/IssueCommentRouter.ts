@@ -5,7 +5,7 @@
  * AC-D-security: External comment bodies wrapped in [UNTRUSTED EXTERNAL CONTENT].
  * AC-C2: trackingInstructions appended when present.
  */
-import type { ConnectorSource } from '@cat-cafe/shared';
+import type { ConnectorSource } from '@agent-studio/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { ConnectorDeliveryDeps } from './deliver-connector-message.js';
 import { deliverConnectorMessage } from './deliver-connector-message.js';
@@ -32,7 +32,7 @@ export interface IssueCommentSignal {
 // ── Router ────────────────────────────────────────────────────────
 
 export type IssueCommentRouteResult =
-  | { kind: 'notified'; threadId: string; catId: string; messageId: string; content: string }
+  | { kind: 'notified'; threadId: string; agentId: string; messageId: string; content: string }
   | { kind: 'skipped'; reason: string };
 
 export interface IssueCommentRouterOptions {
@@ -49,7 +49,7 @@ export class IssueCommentRouter {
 
   async route(
     signal: IssueCommentSignal,
-    tracking: { threadId: string; catId: string; userId: string; trackingInstructions?: string },
+    tracking: { threadId: string; agentId: string; userId: string; trackingInstructions?: string },
   ): Promise<IssueCommentRouteResult> {
     if (signal.newComments.length === 0) {
       return { kind: 'skipped', reason: 'no new comments' };
@@ -67,20 +67,20 @@ export class IssueCommentRouter {
     const result = await deliverConnectorMessage(this.opts.deliveryDeps, {
       threadId: tracking.threadId,
       userId: tracking.userId,
-      catId: tracking.catId,
+      agentId: tracking.agentId,
       content,
       source,
     });
 
     this.opts.log.info(
-      `[IssueCommentRouter] ${signal.repoFullName}#${signal.issueNumber} → ${tracking.catId} ` +
+      `[IssueCommentRouter] ${signal.repoFullName}#${signal.issueNumber} → ${tracking.agentId} ` +
         `(${signal.newComments.length} comments)`,
     );
 
     return {
       kind: 'notified',
       threadId: tracking.threadId,
-      catId: tracking.catId,
+      agentId: tracking.agentId,
       messageId: result.messageId,
       content,
     };

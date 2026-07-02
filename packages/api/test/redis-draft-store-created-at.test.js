@@ -85,7 +85,7 @@ class FakeRedis {
 
 describe('RedisDraftStore createdAt migration', () => {
   it('preserves legacy updatedAt as createdAt when upserting a hash without createdAt', async () => {
-    const { RedisDraftStore } = await import('../dist/domains/cats/services/stores/redis/RedisDraftStore.js');
+    const { RedisDraftStore } = await import('../dist/domains/agents/services/stores/redis/RedisDraftStore.js');
     const redis = new FakeRedis();
     const store = new RedisDraftStore(redis, { ttlSeconds: 300 });
 
@@ -94,7 +94,7 @@ describe('RedisDraftStore createdAt migration', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-legacy',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'legacy',
       updatedAt: '1000',
     });
@@ -103,7 +103,7 @@ describe('RedisDraftStore createdAt migration', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-legacy',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'latest',
       updatedAt: 9000,
     });
@@ -113,7 +113,7 @@ describe('RedisDraftStore createdAt migration', () => {
   });
 
   it('backfills legacy updatedAt as createdAt when touching a hash without createdAt', async () => {
-    const { RedisDraftStore } = await import('../dist/domains/cats/services/stores/redis/RedisDraftStore.js');
+    const { RedisDraftStore } = await import('../dist/domains/agents/services/stores/redis/RedisDraftStore.js');
     const redis = new FakeRedis();
     const store = new RedisDraftStore(redis, { ttlSeconds: 300 });
 
@@ -122,7 +122,7 @@ describe('RedisDraftStore createdAt migration', () => {
       userId: 'user-1',
       threadId: 'thread-1',
       invocationId: 'inv-touch-only',
-      catId: 'opus',
+      agentId: 'opus',
       content: '',
       updatedAt: '1000',
     });

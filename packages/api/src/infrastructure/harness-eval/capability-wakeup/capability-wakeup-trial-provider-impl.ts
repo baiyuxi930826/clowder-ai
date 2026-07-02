@@ -1,5 +1,5 @@
-import type { TranscriptEvent } from '../../../domains/cats/services/session/TranscriptReader.js';
-import type { SkillLoadedEvent, ToolEvent } from '../../../domains/cats/services/tool-usage/event-log-types.js';
+import type { TranscriptEvent } from '../../../domains/agents/services/session/TranscriptReader.js';
+import type { SkillLoadedEvent, ToolEvent } from '../../../domains/agents/services/tool-usage/event-log-types.js';
 import { getCapabilityWakeupRules } from './capability-wakeup-rules.js';
 import type {
   CapabilityWakeupResolveScope,
@@ -18,7 +18,7 @@ import type { ClassifiedCapabilityWakeupTrial } from './eval-capability-wakeup-t
  *
  * Resolves a `CapabilityWakeupSourceSelector` to classified trials by:
  *   1. using selector.sessionIds when present, otherwise enumerating a recent runtime-session window
- *   2. resolving each sessionId → SessionRecord (threadId + catId) via sessionStore
+ *   2. resolving each sessionId → SessionRecord (threadId + agentId) via sessionStore
  *   3. reading transcript/tool/skill events via real existing ports
  *   4. buildCapabilityTrace → evaluateCapabilityWakeupTrace → classifyCapabilityWakeupTrials
  *   5. filter trial.timeSpan.startMs ∈ [windowStartMs, windowEndMs)
@@ -32,15 +32,15 @@ export interface SessionRecordReader {
   get(
     sessionId: string,
   ):
-    | Promise<{ threadId: string; catId: string; userId?: string } | null>
-    | { threadId: string; catId: string; userId?: string }
+    | Promise<{ threadId: string; agentId: string; userId?: string } | null>
+    | { threadId: string; agentId: string; userId?: string }
     | null;
 }
 
 export interface CapabilityWakeupSessionRef {
   sessionId: string;
   threadId: string | null;
-  catId: string | null;
+  agentId: string | null;
   userId?: string;
   family?: string;
 }
@@ -58,7 +58,7 @@ export interface TranscriptEventReader {
   readEvents(
     sessionId: string,
     threadId: string,
-    catId: string,
+    agentId: string,
     cursor?: { eventNo: number },
     limit?: number,
   ): Promise<{ events: TranscriptEvent[]; nextCursor?: { eventNo: number }; total: number }>;
@@ -86,7 +86,7 @@ export interface CapabilityWakeupTrialProviderImplDeps {
 
 type CapabilityWakeupResolvedSession = {
   threadId: string;
-  catId: string;
+  agentId: string;
   userId?: string;
   family?: string;
 };
@@ -136,7 +136,7 @@ export class CapabilityWakeupTrialProviderImpl implements CapabilityWakeupTrialP
     for (const sessionRef of uniqueSessionRefs) {
       const sessionId = sessionRef.sessionId;
       const session = await this.resolveSessionRecord(sessionRef, scope);
-      const transcriptEvents = await this.readAllTranscriptEvents(sessionId, session.threadId, session.catId);
+      const transcriptEvents = await this.readAllTranscriptEvents(sessionId, session.threadId, session.agentId);
       const toolEvents = await this.toolEventLog.readByThread(session.threadId);
       const skillLoadEvents = await this.skillLoadEventLog.readBySession(sessionId);
       const family = 'family' in session ? session.family : undefined;
@@ -144,7 +144,7 @@ export class CapabilityWakeupTrialProviderImpl implements CapabilityWakeupTrialP
       const trace = buildCapabilityTrace({
         sessionId,
         threadId: session.threadId,
-        catId: session.catId,
+        agentId: session.agentId,
         ...(family ? { family } : {}),
         transcriptEvents,
         toolEvents,
@@ -166,7 +166,7 @@ export class CapabilityWakeupTrialProviderImpl implements CapabilityWakeupTrialP
     scope: CapabilityWakeupResolveScope,
   ): Promise<CapabilityWakeupResolvedSession> {
     const session =
-      sessionRef.threadId !== null && sessionRef.catId !== null
+      sessionRef.threadId !== null && sessionRef.agentId !== null
         ? sessionRecordFromRef(sessionRef)
         : await Promise.resolve(this.sessionStore.get(sessionRef.sessionId));
     if (!session) {
@@ -184,7 +184,7 @@ export class CapabilityWakeupTrialProviderImpl implements CapabilityWakeupTrialP
   ): Promise<CapabilityWakeupSessionRef[]> {
     if (selector.kind !== 'capability-wakeup-trial-window') return [];
     if (selector.sessionIds && selector.sessionIds.length > 0) {
-      return selector.sessionIds.map((sessionId) => ({ sessionId, threadId: null, catId: null }));
+      return selector.sessionIds.map((sessionId) => ({ sessionId, threadId: null, agentId: null }));
     }
     if (!scope.ownerUserId) {
       throw new Error('owner_user_required: capability-wakeup window scan requires ownerUserId');
@@ -203,7 +203,7 @@ export class CapabilityWakeupTrialProviderImpl implements CapabilityWakeupTrialP
   private async readAllTranscriptEvents(
     sessionId: string,
     threadId: string,
-    catId: string,
+    agentId: string,
   ): Promise<TranscriptEvent[]> {
     const all: TranscriptEvent[] = [];
     let cursor: { eventNo: number } | undefined;
@@ -211,7 +211,7 @@ export class CapabilityWakeupTrialProviderImpl implements CapabilityWakeupTrialP
     const MAX_PAGES = 100;
     const PAGE_SIZE = 500;
     while (pages < MAX_PAGES) {
-      const result = await this.transcriptReader.readEvents(sessionId, threadId, catId, cursor, PAGE_SIZE);
+      const result = await this.transcriptReader.readEvents(sessionId, threadId, agentId, cursor, PAGE_SIZE);
       all.push(...result.events);
       if (!result.nextCursor) break;
       cursor = result.nextCursor;
@@ -233,12 +233,12 @@ function dedupeSessionRefs(refs: CapabilityWakeupSessionRef[]): CapabilityWakeup
 }
 
 function sessionRecordFromRef(ref: CapabilityWakeupSessionRef): CapabilityWakeupResolvedSession {
-  if (ref.threadId === null || ref.catId === null) {
+  if (ref.threadId === null || ref.agentId === null) {
     throw new Error(`session_not_found: ${ref.sessionId}`);
   }
   return {
     threadId: ref.threadId,
-    catId: ref.catId,
+    agentId: ref.agentId,
     ...(ref.userId ? { userId: ref.userId } : {}),
     ...(ref.family ? { family: ref.family } : {}),
   };

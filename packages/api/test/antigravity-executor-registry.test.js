@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { ExecutorRegistry } from '../dist/domains/cats/services/agents/providers/antigravity/executors/ExecutorRegistry.js';
+import { ExecutorRegistry } from '../dist/domains/agents/services/agents/providers/antigravity/executors/ExecutorRegistry.js';
 
 function createMockExecutor(toolName) {
   return {

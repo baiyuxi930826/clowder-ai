@@ -1,12 +1,12 @@
 /**
- * F079 Gap 4: Cat-initiated vote callback tests
+ * F079 Gap 4: Agent-initiated vote callback tests
  * Tests POST /api/callbacks/start-vote endpoint
  */
 
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 describe('POST /api/callbacks/start-vote', () => {
   let registry;
@@ -19,10 +19,10 @@ describe('POST /api/callbacks/start-vote', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
@@ -83,7 +83,7 @@ describe('POST /api/callbacks/start-vote', () => {
     assert.equal(body.status, 'ok');
     assert.equal(body.votingState.question, 'REST 还是 GraphQL？');
     assert.equal(body.votingState.createdBy, 'user-1', 'createdBy should be the real userId');
-    assert.equal(body.votingState.initiatedByCat, 'opus', 'initiatedByCat tracks the cat');
+    assert.equal(body.votingState.initiatedByAgent, 'opus', 'initiatedByAgent tracks the agent');
     assert.deepEqual(body.votingState.voters, ['codex', 'gemini']);
   });
 
@@ -129,7 +129,7 @@ describe('POST /api/callbacks/start-vote', () => {
     const msg = persistedMessages[0];
     assert.ok(msg.content.includes('投票请求'), 'notification should contain vote prompt');
     assert.ok(msg.content.includes('[VOTE:'), 'notification should contain VOTE example');
-    assert.equal(msg.catId, 'opus', 'catId should be the initiating cat');
+    assert.equal(msg.agentId, 'opus', 'agentId should be the initiating agent');
     assert.ok(msg.mentions.length === 2, 'should mention both voters');
   });
 
@@ -203,8 +203,8 @@ describe('POST /api/callbacks/start-vote', () => {
     assert.equal(res.statusCode, 400);
   });
 
-  // P1-1: createdBy must be userId (not catId) so closeVoteInternal persists to correct user space
-  test('createdBy is userId, initiatedByCat is catId', async () => {
+  // P1-1: createdBy must be userId (not agentId) so closeVoteInternal persists to correct user space
+  test('createdBy is userId, initiatedByAgent is agentId', async () => {
     const app = await createApp();
     const thread = threadStore.create('user-1', 'Test');
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', thread.id);
@@ -222,7 +222,7 @@ describe('POST /api/callbacks/start-vote', () => {
 
     const body = JSON.parse(res.body);
     assert.equal(body.votingState.createdBy, 'user-1', 'createdBy must be the real userId for message persistence');
-    assert.equal(body.votingState.initiatedByCat, 'opus', 'initiatedByCat should track the cat who started the vote');
+    assert.equal(body.votingState.initiatedByAgent, 'opus', 'initiatedByAgent should track the agent who started the vote');
   });
 
   // P1-2: stale invocation must not be allowed to start a vote
@@ -230,7 +230,7 @@ describe('POST /api/callbacks/start-vote', () => {
     const app = await createApp();
     const thread = threadStore.create('user-1', 'Test');
     const old = await registry.create('user-1', 'opus', thread.id);
-    // Create a newer invocation for same cat+thread, making `old` stale
+    // Create a newer invocation for same agent+thread, making `old` stale
     await registry.create('user-1', 'opus', thread.id);
 
     const res = await app.inject({
@@ -295,9 +295,9 @@ describe('POST /api/callbacks/start-vote', () => {
     assert.ok(deadline > now && deadline <= now + 121_000, 'deadline should be ~120s from now');
   });
 
-  test('dispatches voter cats via A2A when router + invocationRecordStore are provided', async () => {
+  test('dispatches voter agents via A2A when router + invocationRecordStore are provided', async () => {
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
     const dispatchedCats = [];
     const invocationQueue = new InvocationQueue();
@@ -309,12 +309,12 @@ describe('POST /api/callbacks/start-vote', () => {
       threadStore,
       router: {
         routeExecution: async function* () {
-          yield { type: 'done', catId: 'codex', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'codex', timestamp: Date.now() };
         },
       },
       invocationRecordStore: {
         create: async (opts) => {
-          dispatchedCats.push(...opts.targetCats);
+          dispatchedCats.push(...opts.targetAgents);
           return { outcome: 'created', invocationId: `inv-${Date.now()}` };
         },
         update: async () => {},
@@ -356,12 +356,12 @@ describe('POST /api/callbacks/start-vote', () => {
     const queueEntries = invocationQueue.listAutoExecute?.(thread.id) ?? [];
     // At least the queue should have been populated or fallback dispatch triggered
     const dispatched = queueEntries.length > 0 || dispatchedCats.length > 0;
-    assert.ok(dispatched, 'voter cats should be dispatched after start-vote');
+    assert.ok(dispatched, 'voter agents should be dispatched after start-vote');
   });
 
   test('voters > MAX_QUEUE_DEPTH: all enqueued (F175: agent source bypasses depth limit)', async () => {
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
     const fallbackTargets = [];
     const invocationQueue = new InvocationQueue();
@@ -373,13 +373,13 @@ describe('POST /api/callbacks/start-vote', () => {
       threadStore,
       router: {
         routeExecution: async function* () {
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       invocationRecordStore: {
         create: async (opts) => {
           // Track fallback (direct dispatch) targets — these are called AFTER queue overflow
-          fallbackTargets.push(...opts.targetCats);
+          fallbackTargets.push(...opts.targetAgents);
           return { outcome: 'created', invocationId: `inv-${Date.now()}` };
         },
         update: async () => {},
@@ -430,7 +430,7 @@ describe('POST /api/callbacks/start-vote', () => {
   // F216 AC-D5: coalesced voters must NOT be counted as missed → no direct dispatch fallback.
   test('coalesced voter does NOT trigger direct dispatch fallback (F216 AC-D5)', async () => {
     const { callbacksRoutes } = await import('../dist/routes/callbacks.js');
-    const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+    const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
     const fallbackTargets = [];
     const invocationQueue = new InvocationQueue();
@@ -441,10 +441,10 @@ describe('POST /api/callbacks/start-vote', () => {
       userId: 'user-1',
       content: 'pre-existing task for codex',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     const app = Fastify();
@@ -455,12 +455,12 @@ describe('POST /api/callbacks/start-vote', () => {
       threadStore,
       router: {
         routeExecution: async function* () {
-          yield { type: 'done', catId: 'opus', timestamp: Date.now() };
+          yield { type: 'done', agentId: 'opus', timestamp: Date.now() };
         },
       },
       invocationRecordStore: {
         create: async (opts) => {
-          fallbackTargets.push(...opts.targetCats);
+          fallbackTargets.push(...opts.targetAgents);
           return { outcome: 'created', invocationId: `inv-${Date.now()}` };
         },
         update: async () => {},
@@ -491,10 +491,10 @@ describe('POST /api/callbacks/start-vote', () => {
       userId: 'user-1',
       content: 'pre-existing task for codex',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', thread.id);

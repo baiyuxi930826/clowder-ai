@@ -79,7 +79,7 @@ export function buildCapabilityWakeupVerdictHandoff(input: {
     ...(verdict === 'build' || verdict === 'delete_sunset' ? { governance: { cvoAcceptRequired: true } } : {}),
     ownerAsk: {
       targetFeatureId: domain.handoffTargetResolver.featureId,
-      targetOwnerCatId: domain.handoffTargetResolver.ownerCatId,
+      targetOwnerAgentId: domain.handoffTargetResolver.ownerAgentId,
       requestedAction: hasMisses
         ? ownerAskFor(input.capability, dominant)
         : 'No action required; keep observing the next scheduled eval.',

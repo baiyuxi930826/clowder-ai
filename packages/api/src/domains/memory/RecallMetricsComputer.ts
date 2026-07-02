@@ -3,7 +3,7 @@ import type { ConsumedEntry, RecallCandidate } from './f200-types.js';
 
 export interface RecallMetricsReport {
   period: { fromMs: number; toMs: number; days: number };
-  filters: { catId?: string; toolName?: string };
+  filters: { agentId?: string; toolName?: string };
   totalEvents: number;
   core: {
     consumedAt3: number;
@@ -48,7 +48,7 @@ export interface AnchorMetric {
 
 interface RawRow {
   recall_id: string;
-  cat_id: string;
+  agent_id: string;
   invocation_id: string;
   tool_name: string;
   query: string;
@@ -82,12 +82,12 @@ function toAnchorMetric(row: Record<string, unknown>): AnchorMetric {
 export class RecallMetricsComputer {
   constructor(private readonly db: Database.Database) {}
 
-  computeMetrics(opts: { days?: number; catId?: string; toolName?: string } = {}): RecallMetricsReport {
+  computeMetrics(opts: { days?: number; agentId?: string; toolName?: string } = {}): RecallMetricsReport {
     const days = opts.days ?? 30;
     const toMs = Date.now();
     const fromMs = toMs - days * 86_400_000;
 
-    const rows = this.fetchRows(fromMs, opts.catId, opts.toolName);
+    const rows = this.fetchRows(fromMs, opts.agentId, opts.toolName);
     if (rows.length === 0) return this.emptyReport(fromMs, toMs, days, opts);
 
     const parsed = rows.map((r) => ({
@@ -101,7 +101,7 @@ export class RecallMetricsComputer {
 
     return {
       period: { fromMs, toMs, days },
-      filters: { catId: opts.catId, toolName: opts.toolName },
+      filters: { agentId: opts.agentId, toolName: opts.toolName },
       totalEvents: parsed.length,
       core: this.computeCore(parsed),
       extended: this.computeExtended(parsed),
@@ -219,12 +219,12 @@ export class RecallMetricsComputer {
     ).map(toAnchorMetric);
   }
 
-  private fetchRows(fromMs: number, catId?: string, toolName?: string): RawRow[] {
+  private fetchRows(fromMs: number, agentId?: string, toolName?: string): RawRow[] {
     let sql = 'SELECT * FROM recall_events WHERE timestamp >= ?';
     const params: unknown[] = [fromMs];
-    if (catId) {
-      sql += ' AND cat_id = ?';
-      params.push(catId);
+    if (agentId) {
+      sql += ' AND agent_id = ?';
+      params.push(agentId);
     }
     if (toolName) {
       sql += ' AND tool_name = ?';
@@ -415,11 +415,11 @@ export class RecallMetricsComputer {
     fromMs: number,
     toMs: number,
     days: number,
-    opts: { catId?: string; toolName?: string },
+    opts: { agentId?: string; toolName?: string },
   ): RecallMetricsReport {
     return {
       period: { fromMs, toMs, days },
-      filters: { catId: opts.catId, toolName: opts.toolName },
+      filters: { agentId: opts.agentId, toolName: opts.toolName },
       totalEvents: 0,
       core: { consumedAt3: 0, consumedMRR: 0, reformulationRate: 0, searchAbandonRate: 0 },
       extended: {

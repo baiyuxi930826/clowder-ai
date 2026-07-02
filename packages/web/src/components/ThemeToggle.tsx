@@ -1,6 +1,6 @@
 'use client';
 
-import { useCafeTheme } from '@/hooks/useCafeTheme';
+import { useStudioTheme } from '@/hooks/useStudioTheme';
 
 /** Sun icon (shown in light mode → click to go dark) */
 function SunIcon() {
@@ -47,7 +47,7 @@ function MoonIcon() {
 }
 
 export function ThemeToggle() {
-  const { resolvedTheme, toggleTheme } = useCafeTheme();
+  const { resolvedTheme, toggleTheme } = useStudioTheme();
   const isDark = resolvedTheme === 'dark';
 
   return (
@@ -55,7 +55,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="rounded-lg p-2 text-cafe-secondary hover:bg-cafe-surface-elevated transition-colors"
+      className="rounded-lg p-2 text-studio-secondary hover:bg-studio-surface-elevated transition-colors"
     >
       {isDark ? <MoonIcon /> : <SunIcon />}
     </button>

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 function createMockSocketManager() {
   return {
@@ -25,10 +25,10 @@ describe('GET /api/callbacks/get-message visibility', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
 
     registry = new InvocationRegistry();
     messageStore = new MessageStore();
@@ -61,18 +61,18 @@ describe('GET /api/callbacks/get-message visibility', () => {
     return app;
   }
 
-  test('returns 404 for whisper message not visible to calling cat (play mode)', async () => {
+  test('returns 404 for whisper message not visible to calling agent (play mode)', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
-    // Play mode thread — whisper filtering enforced for cats
+    // Play mode thread — whisper filtering enforced for agents
     const thread = threadStore.create('user-1', 'whisper test');
     threadStore.updateThinkingMode(thread.id, 'play');
 
     // Create a whisper visible only to 'codex', not 'opus'
     const whisperMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'secret whisper',
       mentions: [],
       timestamp: 1000,
@@ -101,7 +101,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     const thread = threadStore.create('user-1', 'system test');
     const sysMsg = messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'SYSTEM BADGE — internal',
       mentions: [],
       timestamp: 1000,
@@ -121,7 +121,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     const thread = threadStore.create('user-1', 'briefing test');
     const briefingMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'TOP SECRET BRIEFING',
       mentions: [],
       timestamp: 1000,
@@ -142,7 +142,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     const thread = threadStore.create('user-1', 'context test');
     const target = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'normal target',
       mentions: [],
       timestamp: 1000,
@@ -150,7 +150,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     });
     messageStore.append({
       userId: 'system',
-      catId: null,
+      agentId: null,
       content: 'SYSTEM BADGE neighbor',
       mentions: [],
       timestamp: 1001,
@@ -158,7 +158,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     });
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'TOP SECRET BRIEFING neighbor',
       mentions: [],
       timestamp: 1002,
@@ -180,10 +180,10 @@ describe('GET /api/callbacks/get-message visibility', () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
-    // Debug mode (default) — cats see everything like the user
+    // Debug mode (default) — agents see everything like the user
     const whisperMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'whisper for codex',
       mentions: [],
       timestamp: 1000,
@@ -212,7 +212,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // Message belongs to user-2
     const otherUserMsg = messageStore.append({
       userId: 'user-2',
-      catId: null,
+      agentId: null,
       content: 'other user message',
       mentions: [],
       timestamp: 1000,
@@ -237,7 +237,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
 
     const msg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'hello opus',
       mentions: ['opus'],
       timestamp: 1000,
@@ -265,7 +265,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
 
     const whisperMsg = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'whisper for opus',
       mentions: [],
       timestamp: 1000,
@@ -288,7 +288,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     assert.equal(body.message.id, whisperMsg.id);
   });
 
-  test('context excludes whispers not visible to calling cat (play mode)', async () => {
+  test('context excludes whispers not visible to calling agent (play mode)', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
@@ -299,7 +299,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // Public message (the target)
     const target = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'public target',
       mentions: [],
       timestamp: 2000,
@@ -309,7 +309,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // Whisper before target — addressed to codex, NOT opus
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'secret for codex only',
       mentions: [],
       timestamp: 1000,
@@ -321,7 +321,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // Public message after target — should appear in context
     messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'public after',
       mentions: [],
       timestamp: 3000,
@@ -341,11 +341,11 @@ describe('GET /api/callbacks/get-message visibility', () => {
     const body = JSON.parse(res.body);
     assert.ok(body.context, 'context should be present');
     const contextContents = body.context.map((m) => m.content);
-    assert.ok(!contextContents.includes('secret for codex only'), 'whisper for other cat must not appear in context');
+    assert.ok(!contextContents.includes('secret for codex only'), 'whisper for other agent must not appear in context');
     assert.ok(contextContents.includes('public after'), 'public messages should appear in context');
   });
 
-  test('returns 404 for other cat stream message in play-mode thread', async () => {
+  test('returns 404 for other agent stream message in play-mode thread', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
@@ -356,7 +356,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // codex's stream message in that thread
     const streamMsg = messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'codex stream thinking',
       mentions: [],
       timestamp: 1000,
@@ -373,7 +373,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
       },
     });
 
-    assert.equal(res.statusCode, 404, 'other cat stream message in play mode should be 404');
+    assert.equal(res.statusCode, 404, 'other agent stream message in play mode should be 404');
   });
 
   test('returns own stream message in play-mode thread', async () => {
@@ -386,7 +386,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // opus's own stream message
     const ownStream = messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'opus stream thinking',
       mentions: [],
       timestamp: 1000,
@@ -406,7 +406,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     assert.equal(res.statusCode, 200, 'own stream message should be visible');
   });
 
-  test('context excludes other cat stream messages in play-mode thread', async () => {
+  test('context excludes other agent stream messages in play-mode thread', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus');
 
@@ -416,7 +416,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // Target: user message (visible)
     const target = messageStore.append({
       userId: 'user-1',
-      catId: null,
+      agentId: null,
       content: 'user question',
       mentions: [],
       timestamp: 2000,
@@ -426,7 +426,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // codex stream in same thread — should be hidden from opus
     messageStore.append({
       userId: 'user-1',
-      catId: 'codex',
+      agentId: 'codex',
       content: 'codex secret stream',
       mentions: [],
       timestamp: 1000,
@@ -437,7 +437,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     // opus's own stream — should be visible
     messageStore.append({
       userId: 'user-1',
-      catId: 'opus',
+      agentId: 'opus',
       content: 'opus own stream',
       mentions: [],
       timestamp: 3000,
@@ -458,7 +458,7 @@ describe('GET /api/callbacks/get-message visibility', () => {
     const body = JSON.parse(res.body);
     assert.ok(body.context, 'context should be present');
     const contextContents = body.context.map((m) => m.content);
-    assert.ok(!contextContents.includes('codex secret stream'), 'other cat stream must be hidden in play mode');
+    assert.ok(!contextContents.includes('codex secret stream'), 'other agent stream must be hidden in play mode');
     assert.ok(contextContents.includes('opus own stream'), 'own stream should be visible');
   });
 });

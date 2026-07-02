@@ -5,10 +5,10 @@
 
 export {
   ensureDir,
-  getCatCafeDir,
+  getAgentStudioDir,
   getDefaultConfig,
   getSafePath,
-  initCatCafeDir,
+  initAgentStudioDir,
   isPathAllowed,
   type PathConfig,
 } from './path-validator.js';

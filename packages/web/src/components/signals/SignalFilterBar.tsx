@@ -2,7 +2,7 @@ import type React from 'react';
 import type { SignalArticleFilters } from '@/utils/signals-view';
 
 const SELECT_CLASS =
-  'h-8 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]';
+  'h-8 rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]';
 
 interface SignalFilterBarProps {
   filters: SignalArticleFilters;
@@ -25,7 +25,7 @@ export function SignalFilterBar({
     <form onSubmit={onSubmit} className="space-y-1.5 px-1 py-1">
       <div className="flex min-w-0 items-center gap-1.5 rounded-lg bg-[var(--console-field-bg)] px-2.5 h-8 transition-shadow focus-within:ring-1 focus-within:ring-[var(--console-input-stroke)]">
         <svg
-          className="h-[13px] w-[13px] shrink-0 text-cafe-muted"
+          className="h-[13px] w-[13px] shrink-0 text-studio-muted"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -43,7 +43,7 @@ export function SignalFilterBar({
             if (e.key === 'Enter' && ime.isComposing()) e.preventDefault();
           }}
           placeholder="搜索信号..."
-          className="min-w-0 flex-1 bg-transparent text-xs text-cafe-black outline-none placeholder:text-cafe-muted"
+          className="min-w-0 flex-1 bg-transparent text-xs text-studio-black outline-none placeholder:text-studio-muted"
         />
       </div>
       <div className="flex items-center gap-1.5">

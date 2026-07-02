@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import Fastify from 'fastify';
 
-const HEADERS = { 'x-cat-cafe-user': 'test-user' };
+const HEADERS = { 'x-agent-studio-user': 'test-user' };
 
 describe('GET /api/system/status', () => {
   it('requires request identity before returning system status', async () => {

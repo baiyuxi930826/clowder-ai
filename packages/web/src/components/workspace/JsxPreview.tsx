@@ -205,7 +205,7 @@ export function JsxPreview({ code, filePath, worktreeId }: JsxPreviewProps) {
 
   if (building) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-[var(--ws-editor-bg)] text-cafe-muted text-xs">
+      <div className="flex-1 flex items-center justify-center bg-[var(--ws-editor-bg)] text-studio-muted text-xs">
         Bundling JSX/TSX...
       </div>
     );
@@ -229,7 +229,7 @@ export function JsxPreview({ code, filePath, worktreeId }: JsxPreviewProps) {
       <div className="px-2 py-1 bg-[var(--semantic-info-surface)] text-[var(--semantic-info)] text-micro border-b border-[var(--semantic-info)] flex-shrink-0">
         JSX Preview (esbuild-wasm) — local imports resolved, npm packages via esm.sh
       </div>
-      <div className="flex-1 min-h-0 bg-cafe-surface">
+      <div className="flex-1 min-h-0 bg-studio-surface">
         <iframe srcDoc={html} sandbox="allow-scripts" title="JSX Preview" className="w-full h-full border-0" />
       </div>
     </div>

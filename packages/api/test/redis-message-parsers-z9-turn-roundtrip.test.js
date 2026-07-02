@@ -5,7 +5,7 @@
  * `result.stream = { invocationId: parsed.stream.invocationId }`, silently
  * dropping any other fields including `turnInvocationId`. Z9 backend stamping
  * wrote turn correctly, but Redis read path stripped it → frontend
- * `getBubbleInvocationId` falls back to parent → multi-turn same-cat under
+ * `getBubbleInvocationId` falls back to parent → multi-turn same-agent under
  * shared parent collapses to one bubble (R13/R14 alpha re-test confirmed
  * 2026-05-11 16:08~16:11 PST chengyu game by 47 + codex).
  *
@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 describe('F194 Phase Z9 hotfix — safeParseExtra preserves turnInvocationId', () => {
   it('round-trip: serialize { invocationId, turnInvocationId } → safeParseExtra preserves both', async () => {
     const { serializeExtra, safeParseExtra } = await import(
-      '../dist/domains/cats/services/stores/redis/redis-message-parsers.js'
+      '../dist/domains/agents/services/stores/redis/redis-message-parsers.js'
     );
 
     const input = {
@@ -41,7 +41,7 @@ describe('F194 Phase Z9 hotfix — safeParseExtra preserves turnInvocationId', (
   });
 
   it('backward compat: legacy serialized stream { invocationId } only → parses without turn', async () => {
-    const { safeParseExtra } = await import('../dist/domains/cats/services/stores/redis/redis-message-parsers.js');
+    const { safeParseExtra } = await import('../dist/domains/agents/services/stores/redis/redis-message-parsers.js');
 
     const legacyRaw = JSON.stringify({ stream: { invocationId: 'legacy-no-turn' } });
     const parsed = safeParseExtra(legacyRaw);
@@ -53,7 +53,7 @@ describe('F194 Phase Z9 hotfix — safeParseExtra preserves turnInvocationId', (
 
   it('round-trip with same parent + turn (first-in-chain): both fields preserved', async () => {
     const { serializeExtra, safeParseExtra } = await import(
-      '../dist/domains/cats/services/stores/redis/redis-message-parsers.js'
+      '../dist/domains/agents/services/stores/redis/redis-message-parsers.js'
     );
 
     // First-in-chain case: own === parent (per Z9 backend stamp logic).
@@ -72,7 +72,7 @@ describe('F194 Phase Z9 hotfix — safeParseExtra preserves turnInvocationId', (
 
   it('round-trip: explicit post flag survives alongside stream identity', async () => {
     const { serializeExtra, safeParseExtra } = await import(
-      '../dist/domains/cats/services/stores/redis/redis-message-parsers.js'
+      '../dist/domains/agents/services/stores/redis/redis-message-parsers.js'
     );
 
     const input = {

@@ -8,26 +8,26 @@ created: 2026-06-16
 
 # F238: Bidirectional Boundary Symmetry
 
-> **Status**: closed | **Owner**: Maine Coon/Maine Coon (@codex) + cat-cafe maintainers | **Priority**: P0 | **Source**: F237 intake blocker  
+> **Status**: closed | **Owner**: Maine Coon/Maine Coon (@codex) + agent-studio maintainers | **Priority**: P0 | **Source**: F237 intake blocker  
 > **Vision Guardian**: Siamese/gemini-3.5-flash-high 🐾 (Siamese) — 2026-06-17 ✅ RELEASE (operator assigned full verification: 33/33 tests pass, all 5 phases fully complete, reverse-sanitizer reciprocity verified, dual-repo boundary secured; co-signed by Ragdoll/claude-sonnet-4-6)
 
 ## Why
 
-F237 cannot be intaked safely while the cat-cafe <-> clowder-ai boundary policy lives in scattered regexes and hand-maintained path lists. The current outbound sync can still export home-only brand and L4 terms into clowder-ai, while inbound intake can classify L0 and prompt-template files as safe cherry-pick. This breaks the core promise of opensource-ops: community contributions must replay source intent into cat-cafe without overwriting home invariants.
+F237 cannot be intaked safely while the agent-studio <-> clowder-ai boundary policy lives in scattered regexes and hand-maintained path lists. The current outbound sync can still export home-only brand and L4 terms into clowder-ai, while inbound intake can classify L0 and prompt-template files as safe cherry-pick. This breaks the core promise of opensource-ops: community contributions must replay source intent into agent-studio without overwriting home invariants.
 
 ## Current State / 现状基线
 
-F237 Round-3 audit found a real dual-repo boundary gap while reviewing clowder-ai PR #859. The second-pass dry-run on 2026-06-16 used current cat-cafe `main` commit `5a5d41880d1b` and confirmed that `sync-to-opensource.sh --dry-run --yes` still produced home-only terms in exported public files:
+F237 Round-3 audit found a real dual-repo boundary gap while reviewing clowder-ai PR #859. The second-pass dry-run on 2026-06-16 used current agent-studio `main` commit `5a5d41880d1b` and confirmed that `sync-to-opensource.sh --dry-run --yes` still produced home-only terms in exported public files:
 
 | Surface | Evidence |
 |---------|----------|
-| PWA manifest | `packages/web/public/manifest.json` exported `Cat Café`, `猫猫`, and `三只 AI 猫猫的协作空间`. |
-| Concierge pet skin | `packages/web/public/concierge/skins/ragdoll-v1/pet.json` exported `Ragdoll v1` and `Cat Cafe default concierge skin`. |
-| L0 compiler | `scripts/compile-system-prompt-l0.mjs` exported `operator/operator`, Chinese cat-family governance, and `Cat Café MCP`. |
+| PWA manifest | `packages/web/public/manifest.json` exported `Agent Studio`, `智能体`, and `三只 AI 智能体的协作空间`. |
+| Concierge pet skin | `packages/web/public/concierge/skins/ragdoll-v1/pet.json` exported `Ragdoll v1` and `Agent Studio default concierge skin`. |
+| L0 compiler | `scripts/compile-system-prompt-l0.mjs` exported `operator/operator`, Chinese agent-family governance, and `Agent Studio MCP`. |
 | Native L0 | `assets/system-prompts/system-prompt-l0.md` exported residual `production data boundary` and `operator`. |
-| YAML roots | `sop-definitions/development.yaml` exported `Cat Cafe`, `operator`, and `operator`; `plugins/github/plugin.yaml` exported `Cat Cafe`. |
-| Desktop root | `desktop/**` retained Cat Cafe product strings in package metadata, installer, shell scripts, and splash UI. |
-| Public skills | `cat-cafe-skills/**` retained multiple home-only role and culture terms after current sanitizer rules. |
+| YAML roots | `sop-definitions/development.yaml` exported `Agent Studio`, `operator`, and `operator`; `plugins/github/plugin.yaml` exported `Agent Studio`. |
+| Desktop root | `desktop/**` retained Agent Studio product strings in package metadata, installer, shell scripts, and splash UI. |
+| Public skills | `agent-studio-skills/**` retained multiple home-only role and culture terms after current sanitizer rules. |
 
 Mock intake plan verification also confirmed these paths currently fall through to `safe-cherry-pick`: `assets/system-prompts/**`, `assets/prompt-templates/**`, `sop-definitions/**`, `guides/**`, and `desktop/**`. The root cause is structural: outbound rules, inbound classifier, pre-commit hook, test fixtures, and `opensource-ops` prose each maintain their own partial boundary lists.
 
@@ -46,7 +46,7 @@ The critical classification flips are:
 | `sop-definitions/**` | safe-cherry-pick | manual-port | Runtime SOP policy text carries operator/home terms and safety behavior. |
 | `desktop/**` | safe-cherry-pick | manual-port | Product name, installer identity, startup scripts, and support paths differ by repo. |
 | `guides/**` | safe-cherry-pick | manual-port | User-visible copy and onboarding terms are repo-branded. |
-| `cat-cafe-skills/**` | manual-port by script, prose list incomplete | manual-port + dictionary scan | Public skill export needs semantic term policy, not one-off replacements. |
+| `agent-studio-skills/**` | manual-port by script, prose list incomplete | manual-port + dictionary scan | Public skill export needs semantic term policy, not one-off replacements. |
 
 ### Phase B: Outbound Dictionary Enforcement
 
@@ -58,7 +58,7 @@ Generate or consume the same path policies inside `intake-from-opensource.sh`, `
 
 ### Phase D: Reverse Sanitizer Detect-Only V1
 
-Add a detect-only reverse sanitizer that reports public terms in cat-cafe-sensitive paths and home terms in clowder-ai exports. It must not auto-rewrite in V1.
+Add a detect-only reverse sanitizer that reports public terms in agent-studio-sensitive paths and home terms in clowder-ai exports. It must not auto-rewrite in V1.
 
 ### Phase E: Round-Trip and Eval Loop
 
@@ -74,7 +74,7 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 - [x] Inbound guard consumes the dictionary for path classification and validation. (PR #2327, Phase C)
 - [x] Reverse sanitizer detect-only V1 exists.
 - [x] CI and local hooks run dictionary-backed boundary scans. (PR #2327, Phase C — `.githooks/pre-commit` + `brand-boundary-guard.yml`)
-- [x] Round-trip and export regression tests cover JSON, MJS, YAML, L0, skills, and cat-config (77 + 33 + 36 tests, PRs #2324/#2333/#2341).
+- [x] Round-trip and export regression tests cover JSON, MJS, YAML, L0, skills, and agent-config (77 + 33 + 36 tests, PRs #2324/#2333/#2341).
 - [ ] F237 intake re-runs with F238 boundary guard in place. (F237 scope — F238 unblocks, F237 executes)
 
 ## Acceptance Criteria
@@ -85,12 +85,12 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 - [x] AC-A1: `docs/features/F238-bidirectional-boundary-symmetry.md` captures the F237 blocker, evidence baseline, scope, phases, and required six-directory classification flip.
 - [x] AC-A2: `assets/brand-dictionary.yaml` v0.1 defines term classes, directionality, path policies, exceptions, and enforcement modes.
 - [x] AC-A3: `docs/ROADMAP.md` links to the F238 spec and no longer marks the feature link as pending.
-- [x] AC-A4: `cat-cafe-skills/opensource-ops/SKILL.md` principles 12/13/22 reference `assets/brand-dictionary.yaml` as the boundary truth source.
+- [x] AC-A4: `agent-studio-skills/opensource-ops/SKILL.md` principles 12/13/22 reference `assets/brand-dictionary.yaml` as the boundary truth source.
 
 ### Phase B（Outbound Dictionary Enforcement）✅
-- [x] AC-B1: `_sanitize-rules.pl` extended to cover `.json`, `.mjs`, `.yaml/.yml` brand/L4 mappings (operator→co-creator/operator, operator→operator, production data boundary, 猫猫, Cat Cafe/Café); two-pass key quoting for JS/TS; mentionPatterns dedupe. Remaining extensions (.html/.iss/.ps1/.bat/.py/.sh) deferred — no current leaks found in those types. (PR #2324)
+- [x] AC-B1: `_sanitize-rules.pl` extended to cover `.json`, `.mjs`, `.yaml/.yml` brand/L4 mappings (operator→co-creator/operator, operator→operator, production data boundary, 智能体, Agent Studio/Café); two-pass key quoting for JS/TS; mentionPatterns dedupe. Remaining extensions (.html/.iss/.ps1/.bat/.py/.sh) deferred — no current leaks found in those types. (PR #2324)
 - [~] ~~AC-B2~~: Removed — `check:boundary-roundtrip` (AC-E1/E3) + reverse sanitizer `pnpm check` gate provide equivalent fail-closed protection in the development workflow. The sync script is a manual tool always run after `pnpm check`; in-script redundant gate adds complexity without additional protection. Reverse sanitizer can integrate into sync as a separate enhancement if needed.
-- [x] AC-B3: Regression coverage proves the current leaks are blocked: manifest, pet.json, cat-config generated roster text, native L0 residuals (production data boundary, operator), sop-definitions YAML, plugin manifest YAML, and public skill surfaces. 77 total regression tests. (PR #2324)
+- [x] AC-B3: Regression coverage proves the current leaks are blocked: manifest, pet.json, agent-config generated roster text, native L0 residuals (production data boundary, operator), sop-definitions YAML, plugin manifest YAML, and public skill surfaces. 77 total regression tests. (PR #2324)
 
 ### Phase C（Inbound Dictionary Enforcement）✅
 - [x] AC-C1: `intake-from-opensource.sh --mode=plan` classifies dictionary manual-port / brand-sensitive paths according to `path_policies`, including all six required directory flips.
@@ -100,10 +100,10 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 ### Phase D（Reverse Sanitizer Detect-Only V1）✅
 - [x] AC-D1: A detect-only reverse sanitizer reports `severity | direction | file | line/field | term id | suggestion` and exits non-zero for P0/P1 violations.
 - [x] AC-D2: JSON/YAML inputs report field paths where practical; text inputs report file/line.
-- [x] AC-D3: The tool supports outbound-export validation and inbound cat-cafe validation without auto-rewriting.
+- [x] AC-D3: The tool supports outbound-export validation and inbound agent-studio validation without auto-rewriting.
 
 ### Phase E（Round-Trip and Eval Loop）✅
-- [x] AC-E1: Round-trip fixtures cover representative files across L0, manifest, cat-config, desktop, sop-definitions, guides, and cat-cafe-skills. (Prompt templates deferred — `assets/prompt-templates/` does not exist yet; coverage extends automatically when F237 creates the directory.)
+- [x] AC-E1: Round-trip fixtures cover representative files across L0, manifest, agent-config, desktop, sop-definitions, guides, and agent-studio-skills. (Prompt templates deferred — `assets/prompt-templates/` does not exist yet; coverage extends automatically when F237 creates the directory.)
 - [x] AC-E2: Sync/intake logs emit scan counters by term class, severity, and consumed exceptions.
 - [x] AC-E3: A recurring verdict or equivalent eval records whether dictionary-backed boundary scans remain green over time.
 
@@ -121,7 +121,7 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 | Dictionary becomes another stale list | Make scripts, hook, CI, and skill prose consume or point to the same file. |
 | Over-sanitizing breaks public product concepts or code identifiers | Require explicit `exceptions` with reason and mode; fail closed for P0/P1 only. |
 | Reverse sanitizer auto-rewrites home truth incorrectly | V1 is detect-only; manual-port remains the repair action. |
-| Public skills intentionally keep some cat metaphor | Keep term classes separate: product metaphor can be whitelisted, private nicknames and operator/home terms cannot. |
+| Public skills intentionally keep some agent metaphor | Keep term classes separate: product metaphor can be whitelisted, private nicknames and operator/home terms cannot. |
 | F237 remains blocked too long | Phase A gives immediate policy anchor; B/C can be implemented in focused follow-up commits before intake. |
 
 ## Key Decisions
@@ -140,8 +140,8 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 |-------|----------|
 | Primary Users + Activation Signal | opensource-ops maintainers running outbound sync or inbound intake; activation is sync/intake/hook/CI touching dictionary-managed paths. |
 | Friction Metric | Number of boundary violations caught after review or after sync dry-run should trend to zero; false positives must be recorded by term id and path. |
-| Regression Fixture | Fixtures must include current known leaks: manifest, pet.json, compile-system-prompt-l0.mjs, cat-config, native L0, sop-definitions, desktop, plugin manifest, and public skills. |
-| Sunset Signal | Sunset only if cat-cafe and clowder-ai no longer share transformed files or if repo split is replaced by a structured package publication pipeline with equivalent boundary checks. |
+| Regression Fixture | Fixtures must include current known leaks: manifest, pet.json, compile-system-prompt-l0.mjs, agent-config, native L0, sop-definitions, desktop, plugin manifest, and public skills. |
+| Sunset Signal | Sunset only if agent-studio and clowder-ai no longer share transformed files or if repo split is replaced by a structured package publication pipeline with equivalent boundary checks. |
 
 ## Review Gate
 

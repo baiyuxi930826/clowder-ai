@@ -14,9 +14,9 @@ const mockClearAllActiveInvocations = vi.fn(() => {
   mockSetHasActiveInvocation(false);
 });
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -32,7 +32,7 @@ const storeState = {
   messages: [] as Array<{
     id: string;
     type: string;
-    catId?: string;
+    agentId?: string;
     content: string;
     isStreaming?: boolean;
     timestamp: number;
@@ -46,9 +46,9 @@ const storeState = {
   setHasActiveInvocation: mockSetHasActiveInvocation,
   clearAllActiveInvocations: mockClearAllActiveInvocations,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -124,7 +124,7 @@ describe('useAgentMessages system_info web_search', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'text',
-        catId: 'codex',
+        agentId: 'codex',
         content: 'hello',
       });
     });
@@ -141,8 +141,8 @@ describe('useAgentMessages system_info web_search', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'codex',
-        content: JSON.stringify({ type: 'web_search', catId: 'codex', count: 1 }),
+        agentId: 'codex',
+        content: JSON.stringify({ type: 'web_search', agentId: 'codex', count: 1 }),
       });
     });
 

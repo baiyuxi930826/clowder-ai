@@ -4,16 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { RichAudioBlock } from '@/stores/chat-types';
 import { apiFetch } from '@/utils/api-client';
 
-/** CSS variable-based cat colors for voice message bars */
-const CAT_VOICE_COLORS: Record<string, { bg: string; bar: string }> = {
+/** CSS variable-based agent colors for voice message bars */
+const AGENT_VOICE_COLORS: Record<string, { bg: string; bar: string }> = {
   opus: { bg: 'bg-[var(--color-opus-bg)]', bar: 'bg-[var(--color-opus-primary)]' },
   codex: { bg: 'bg-[var(--color-codex-bg)]', bar: 'bg-[var(--color-codex-primary)]' },
   gemini: { bg: 'bg-[var(--color-gemini-bg)]', bar: 'bg-[var(--color-gemini-primary)]' },
   kimi: { bg: 'bg-[var(--color-kimi-bg)]', bar: 'bg-[var(--color-kimi-primary)]' },
 };
-const DEFAULT_VOICE_COLORS = { bg: 'bg-cafe-surface-elevated', bar: 'bg-gray-400' };
+const DEFAULT_VOICE_COLORS = { bg: 'bg-studio-surface-elevated', bar: 'bg-gray-400' };
 
-export function AudioBlock({ block, catId }: { block: RichAudioBlock; catId?: string }) {
+export function AudioBlock({ block, agentId }: { block: RichAudioBlock; agentId?: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const blobUrlRef = useRef<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -102,7 +102,7 @@ export function AudioBlock({ block, catId }: { block: RichAudioBlock; catId?: st
 
   // Voice message mode — WeChat-style voice bar
   if (isVoiceMessage) {
-    const colors = (catId ? CAT_VOICE_COLORS[catId] : undefined) ?? DEFAULT_VOICE_COLORS;
+    const colors = (agentId ? AGENT_VOICE_COLORS[agentId] : undefined) ?? DEFAULT_VOICE_COLORS;
     // Bar width scales with duration: min 80px, max 200px
     const barWidth = audioDuration > 0 ? Math.min(200, Math.max(80, 80 + audioDuration * 12)) : 120;
 
@@ -164,14 +164,14 @@ export function AudioBlock({ block, catId }: { block: RichAudioBlock; catId?: st
 
           {/* Duration */}
           {audioDuration > 0 && (
-            <span className="text-xs text-cafe-secondary flex-shrink-0 tabular-nums">
+            <span className="text-xs text-studio-secondary flex-shrink-0 tabular-nums">
               {formatDuration(audioDuration)}
             </span>
           )}
         </button>
 
         {/* Voice text transcript */}
-        <div className="text-xs text-cafe-muted pl-1 max-w-[420px] whitespace-pre-wrap break-words leading-relaxed">
+        <div className="text-xs text-studio-muted pl-1 max-w-[420px] whitespace-pre-wrap break-words leading-relaxed">
           {block.text}
         </div>
 
@@ -182,10 +182,10 @@ export function AudioBlock({ block, catId }: { block: RichAudioBlock; catId?: st
 
   // Generic audio block mode (existing style)
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-cafe bg-cafe-surface-elevated px-3 py-2">
+    <div className="flex items-center gap-3 rounded-lg border border-studio bg-studio-surface-elevated px-3 py-2">
       <button
         onClick={toggle}
-        className="flex-shrink-0 w-8 h-8 rounded-full bg-conn-blue-text hover:bg-conn-blue-hover text-[var(--cafe-surface)] flex items-center justify-center transition-colors"
+        className="flex-shrink-0 w-8 h-8 rounded-full bg-conn-blue-text hover:bg-conn-blue-hover text-[var(--studio-surface)] flex items-center justify-center transition-colors"
         title={playing ? '暂停' : '播放'}
         aria-label={playing ? 'Pause' : 'Play'}
       >
@@ -202,8 +202,8 @@ export function AudioBlock({ block, catId }: { block: RichAudioBlock; catId?: st
       </button>
 
       <div className="flex-1 min-w-0">
-        {block.title && <div className="text-xs font-medium text-cafe-secondary truncate">{block.title}</div>}
-        <div className="mt-1 h-1 bg-cafe-surface rounded-full overflow-hidden">
+        {block.title && <div className="text-xs font-medium text-studio-secondary truncate">{block.title}</div>}
+        <div className="mt-1 h-1 bg-studio-surface rounded-full overflow-hidden">
           <div
             className="h-full bg-[var(--semantic-info)] rounded-full transition-[width] duration-200"
             style={{ width: `${progress * 100}%` }}
@@ -212,7 +212,7 @@ export function AudioBlock({ block, catId }: { block: RichAudioBlock; catId?: st
       </div>
 
       {audioDuration > 0 && (
-        <span className="text-micro text-cafe-muted flex-shrink-0 tabular-nums">{formatDuration(audioDuration)}</span>
+        <span className="text-micro text-studio-muted flex-shrink-0 tabular-nums">{formatDuration(audioDuration)}</span>
       )}
 
       {blobSrc && <audio ref={audioRef} src={blobSrc} preload="none" />}

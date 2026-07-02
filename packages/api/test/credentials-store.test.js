@@ -21,13 +21,13 @@ describe('credentials store', () => {
 
   beforeEach(async () => {
     globalRoot = await mkdtemp(join(tmpdir(), 'cred-store-'));
-    previousGlobalRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = globalRoot;
+    previousGlobalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = globalRoot;
   });
 
   afterEach(async () => {
-    if (previousGlobalRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-    else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
+    if (previousGlobalRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+    else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = previousGlobalRoot;
     await rm(globalRoot, { recursive: true, force: true });
   });
 
@@ -136,7 +136,7 @@ describe('credentials store', () => {
   it('handles corrupt JSON gracefully', async () => {
     const { readCredentials, resolveCredentialsPath } = await loadModule();
     const credPath = resolveCredentialsPath();
-    await mkdir(join(globalRoot, '.cat-cafe'), { recursive: true });
+    await mkdir(join(globalRoot, '.agent-studio'), { recursive: true });
     await writeFile(credPath, 'NOT VALID JSON{{{', 'utf-8');
 
     const creds = readCredentials();

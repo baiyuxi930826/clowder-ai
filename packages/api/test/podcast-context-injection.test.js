@@ -34,7 +34,7 @@ function buildCapturingDeps(callLog) {
             id: 'msg-study-1',
             threadId,
             userId: 'user-1',
-            catId: null,
+            agentId: null,
             content: '我觉得这篇文章的核心观点是分布式系统中的 CAP 定理权衡',
             mentions: [],
             timestamp: 1000,
@@ -43,7 +43,7 @@ function buildCapturingDeps(callLog) {
             id: 'msg-study-2',
             threadId,
             userId: 'user-1',
-            catId: 'opus',
+            agentId: 'opus',
             content: '确实，作者特别强调了在实际生产中，可用性通常比一致性更重要',
             mentions: [],
             timestamp: 2000,
@@ -52,7 +52,7 @@ function buildCapturingDeps(callLog) {
             id: 'msg-study-3',
             threadId,
             userId: 'user-1',
-            catId: null,
+            agentId: null,
             content: '但是金融场景下一致性不能妥协',
             mentions: [],
             timestamp: 3000,
@@ -61,7 +61,7 @@ function buildCapturingDeps(callLog) {
       },
     },
     router: {
-      async *routeExecution(_userId, message, _threadId, _userMessageId, _targetCats, _intent, _options) {
+      async *routeExecution(_userId, message, _threadId, _userMessageId, _targetAgents, _intent, _options) {
         callLog.push({
           op: 'routeExecution',
           promptReceived: message,
@@ -140,8 +140,8 @@ describe('F091 Phase 8: route assembles threadContext from study data', () => {
     assert.ok(assembleThreadContext, 'assembleThreadContext should be exported');
 
     const messages = [
-      { catId: null, content: '这篇文章讲了 CAP 定理', timestamp: 1000 },
-      { catId: 'opus', content: '对，核心在于可用性和一致性的权衡', timestamp: 2000 },
+      { agentId: null, content: '这篇文章讲了 CAP 定理', timestamp: 1000 },
+      { agentId: 'opus', content: '对，核心在于可用性和一致性的权衡', timestamp: 2000 },
     ];
 
     const studyNoteContent = '## 要点\n- CAP 定理的三个维度\n- 金融场景下一致性优先';
@@ -150,7 +150,7 @@ describe('F091 Phase 8: route assembles threadContext from study data', () => {
 
     assert.ok(typeof result === 'string', 'should return a string');
     assert.ok(result.includes('CAP 定理'), 'should include message content');
-    assert.ok(result.includes('可用性和一致性'), 'should include cat response content');
+    assert.ok(result.includes('可用性和一致性'), 'should include agent response content');
     assert.ok(result.includes('金融场景'), 'should include study note content');
     assert.ok(result.length > 0, 'should not be empty');
   });

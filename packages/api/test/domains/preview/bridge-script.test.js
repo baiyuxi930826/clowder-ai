@@ -21,7 +21,7 @@ describe('bridge-script', () => {
   });
 
   it('includes double-injection guard', () => {
-    assert.ok(BRIDGE_SCRIPT.includes('__catCafeBridge'));
+    assert.ok(BRIDGE_SCRIPT.includes('__agentStudioBridge'));
   });
 
   it('is wrapped in a script tag', () => {

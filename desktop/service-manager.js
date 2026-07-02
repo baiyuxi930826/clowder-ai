@@ -24,10 +24,10 @@ const ARCH_SEG = process.arch === 'arm64' ? 'arm64' : 'x64';
 function resolveUserDataDir() {
   if (IS_MAC) {
     const home = process.env.HOME || os.homedir();
-    return path.join(home, 'Library', 'Application Support', 'Clowder AI');
+    return path.join(home, 'Library', 'Application Support', 'Baiyuxi Agent Studio');
   }
   const localAppData = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
-  return path.join(localAppData, 'Clowder AI');
+  return path.join(localAppData, 'Baiyuxi Agent Studio');
 }
 
 // Desktop log alongside API logs in the user data directory.
@@ -182,14 +182,14 @@ class ServiceManager {
       path.join(baseDir, 'uploads'),
       // Writable project root for the API. The install dir (Program Files) is
       // read-only for non-admin users, but the API writes many files under
-      // {projectRoot}/.cat-cafe/ (cat-catalog.json, governance-registry.json,
+      // {projectRoot}/.agent-studio/ (agent-catalog.json, governance-registry.json,
       // packs/, tool-usage-archive.jsonl, accounts.json, credentials.json).
       // These paths are resolved from findMonorepoRoot(process.cwd()) and have
       // no per-path env overrides, so the API cwd must be a writable dir with
       // a pnpm-workspace.yaml marker.
       path.join(baseDir, 'data', 'redis'),
       path.join(baseDir, 'project'),
-      path.join(baseDir, 'project', '.cat-cafe'),
+      path.join(baseDir, 'project', '.agent-studio'),
     ];
     for (const d of dirs) {
       try {
@@ -212,13 +212,13 @@ class ServiceManager {
 
     // Mirror read-only install-dir resources into the project dir via symlinks.
     // Without these, findMonorepoRoot(cwd) resolves to the project dir but
-    // docs/cat-cafe-skills/packages are not under it — so API routes like
+    // docs/agent-studio-skills/packages are not under it — so API routes like
     // /api/docs, capabilities.ts skill listing, and MCP server spawning
     // (resolve(projectRoot, 'packages/mcp-server/dist/memory.js')) all fail.
     // Windows uses NTFS junctions (no admin needed, absolute paths). macOS
     // uses plain directory symlinks.
     const linkType = IS_WIN ? 'junction' : 'dir';
-    const mirrors = ['.claude', 'assets', 'cat-cafe-skills', 'docs', 'guides', 'packages', 'plugins', 'scripts'];
+    const mirrors = ['.claude', 'assets', 'agent-studio-skills', 'docs', 'guides', 'packages', 'plugins', 'scripts'];
 
     // Helper: remove a junction or symlink. On Windows, NTFS junctions are
     // directory reparse points — fs.unlinkSync calls DeleteFileW which fails
@@ -303,7 +303,7 @@ class ServiceManager {
     // launch after installer on clean machines). Removing and recreating
     // the junction resolves it — so retry once if the probe fails.
     const criticalProbes = [
-      { mirror: 'cat-cafe-skills', probe: path.join('refs', 'shared-rules.md') },
+      { mirror: 'agent-studio-skills', probe: path.join('refs', 'shared-rules.md') },
       { mirror: 'plugins', probe: path.join('github', 'plugin.yaml') },
     ];
     for (const { mirror, probe } of criticalProbes) {
@@ -331,7 +331,7 @@ class ServiceManager {
     }
 
     // scripts/ has no node_modules. compile-system-prompt-l0.mjs uses ESM
-    // `import { catRegistry } from '@cat-cafe/shared'` — Node ESM ignores
+    // `import { agentRegistry } from '@agent-studio/shared'` — Node ESM ignores
     // NODE_PATH and only walks the filesystem node_modules chain.
     // Three creation paths (first one wins):
     //   1. macOS: afterPack.js bakes the symlink into the .app bundle
@@ -375,32 +375,32 @@ class ServiceManager {
 
   async _startApi(nodeExe, userDataDir) {
     const apiEntry = path.join(this.root, 'packages', 'api', 'dist', 'index.js');
-    // Copy cat-template.json from install root to the writable project dir,
-    // and point the API at that copy via CAT_TEMPLATE_PATH. Otherwise the
-    // API's cat-config-loader derives projectRoot=dirname(templatePath) from
-    // the install location and tries to bootstrap .cat-cafe/cat-catalog.json
+    // Copy agent-template.json from install root to the writable project dir,
+    // and point the API at that copy via AGENT_TEMPLATE_PATH. Otherwise the
+    // API's agent-config-loader derives projectRoot=dirname(templatePath) from
+    // the install location and tries to bootstrap .agent-studio/agent-catalog.json
     // inside Program Files → EPERM → fallback to placeholder model names.
     const userProjectDir = path.join(userDataDir, 'project');
-    const templateSrc = path.join(this.root, 'cat-template.json');
-    const templateDst = path.join(userProjectDir, 'cat-template.json');
+    const templateSrc = path.join(this.root, 'agent-template.json');
+    const templateDst = path.join(userProjectDir, 'agent-template.json');
     try {
       if (fs.existsSync(templateSrc)) {
         const srcStat = fs.statSync(templateSrc);
         const dstStat = fs.existsSync(templateDst) ? fs.statSync(templateDst) : null;
         if (!dstStat || srcStat.mtimeMs > dstStat.mtimeMs) {
           fs.copyFileSync(templateSrc, templateDst);
-          log(`cat-template.json copied to ${templateDst}`);
+          log(`agent-template.json copied to ${templateDst}`);
         }
       } else {
-        log(`WARNING: cat-template.json missing at ${templateSrc}`);
+        log(`WARNING: agent-template.json missing at ${templateSrc}`);
       }
     } catch (err) {
-      log(`Warning: failed to mirror cat-template.json: ${err.message}`);
+      log(`Warning: failed to mirror agent-template.json: ${err.message}`);
     }
 
     const envOverrides = this._buildApiEnv(userDataDir);
     if (fs.existsSync(templateDst)) {
-      envOverrides.CAT_TEMPLATE_PATH = templateDst;
+      envOverrides.AGENT_TEMPLATE_PATH = templateDst;
     }
     // cwd must be a writable dir containing pnpm-workspace.yaml so that the
     // API's findMonorepoRoot() anchors on it, not on Program Files.
@@ -425,11 +425,11 @@ class ServiceManager {
   }
 
   async _startRedis(userDataDir) {
-    // Windows:   .cat-cafe/redis/windows/redis-server.exe
-    // macOS:     .cat-cafe/redis/darwin-{arm64|x64}/redis-server
+    // Windows:   .agent-studio/redis/windows/redis-server.exe
+    // macOS:     .agent-studio/redis/darwin-{arm64|x64}/redis-server
     // Platform+arch segment matches what build-mac.sh / Inno Setup place on disk.
     const platformSeg = IS_WIN ? 'windows' : `darwin-${ARCH_SEG}`;
-    const redisDir = path.join(this.root, '.cat-cafe', 'redis', platformSeg);
+    const redisDir = path.join(this.root, '.agent-studio', 'redis', platformSeg);
     const portableRedis = path.join(redisDir, `redis-server${EXE_SUFFIX}`);
 
     // Already running — verify it is actually Redis
@@ -588,7 +588,7 @@ class ServiceManager {
     }
 
     // In packaged desktop mode, scripts/ has no node_modules. Workspace
-    // packages like @cat-cafe/shared are only available in the pnpm-deployed
+    // packages like @agent-studio/shared are only available in the pnpm-deployed
     // packages/api/node_modules. Set NODE_PATH so subprocess scripts
     // (e.g. compile-system-prompt-l0.mjs) can resolve workspace imports.
     const apiNodeModules = path.join(this.root, 'packages', 'api', 'node_modules');

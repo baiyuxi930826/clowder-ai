@@ -4,7 +4,7 @@ import type {
   MarketplaceArtifactKind,
   MarketplaceSearchQuery,
   MarketplaceSearchResult,
-} from '@cat-cafe/shared';
+} from '@agent-studio/shared';
 
 export interface CodexCatalogEntry {
   id: string;
@@ -37,7 +37,7 @@ export class CodexMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async search(query: MarketplaceSearchQuery): Promise<MarketplaceSearchResult[]> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const q = query.query.toLowerCase();
     return catalog
       .filter(
@@ -48,7 +48,7 @@ export class CodexMarketplaceAdapter implements MarketplaceAdapter {
   }
 
   async buildInstallPlan(artifactId: string): Promise<InstallPlan> {
-    const catalog = await this.getCatalog();
+    const catalog = await this.getAgentalog();
     const entry = catalog.find((e) => e.id === artifactId);
     if (!entry) throw new Error(`Codex artifact "${artifactId}" not found`);
 
@@ -75,7 +75,7 @@ export class CodexMarketplaceAdapter implements MarketplaceAdapter {
     };
   }
 
-  private async getCatalog(): Promise<CodexCatalogEntry[]> {
+  private async getAgentalog(): Promise<CodexCatalogEntry[]> {
     if (!this.cachedCatalog) {
       this.cachedCatalog = await this.catalogLoader();
     }

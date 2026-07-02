@@ -53,7 +53,7 @@
     <rect x="233" y="432" width="520" height="44" rx="22" fill="#f9731622" stroke="#f97316" stroke-width="2"/>
   <text x="493" y="462.5" text-anchor="middle" font-size="25" font-weight="700" fill="#f97316">2. Scanner + Safety Gates</text>
     <text x="243" y="504" text-anchor="start" opacity="1" class=""><tspan x="243" dy="0" fill="#263238" font-weight="850" font-size="25">先判断能不能入库，再 chunk / embed</tspan></text>
-    <text x="243" y="546" text-anchor="start" opacity="1" class=""><tspan x="243" dy="0" fill="#263238" font-weight="700" font-size="22">CatCafeScanner / GenericRepoScanner / StructuredScanner</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">SecretScanner before chunk/embed；prompt boundary：外部 AGENTS.md 只是 evidence data</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">provenance.tier：authoritative / derived / soft_clue</tspan></text>
+    <text x="243" y="546" text-anchor="start" opacity="1" class=""><tspan x="243" dy="0" fill="#263238" font-weight="700" font-size="22">AgentStudioScanner / GenericRepoScanner / StructuredScanner</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">SecretScanner before chunk/embed；prompt boundary：外部 AGENTS.md 只是 evidence data</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">provenance.tier：authoritative / derived / soft_clue</tspan></text>
 
 
 
@@ -65,7 +65,7 @@
     <rect x="233" y="672" width="520" height="44" rx="22" fill="#2563eb22" stroke="#2563eb" stroke-width="2"/>
   <text x="493" y="702.5" text-anchor="middle" font-size="25" font-weight="700" fill="#2563eb">3. Compiled Indexes 编译层</text>
     <text x="243" y="744" text-anchor="start" opacity="1" class=""><tspan x="243" dy="0" fill="#263238" font-weight="850" font-size="25">每个域有自己的索引，坏了可从 truth source 重建</tspan></text>
-    <text x="243" y="786" text-anchor="start" opacity="1" class=""><tspan x="243" dy="0" fill="#263238" font-weight="700" font-size="22">evidence.sqlite（project:cat-cafe） · global_knowledge.sqlite（global:methods）</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">library/{collectionId}/index.sqlite（F186 多域 Collection）</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">LibraryCatalog：只存 metadata / policy / route，不存正文</tspan></text>
+    <text x="243" y="786" text-anchor="start" opacity="1" class=""><tspan x="243" dy="0" fill="#263238" font-weight="700" font-size="22">evidence.sqlite（project:agent-studio） · global_knowledge.sqlite（global:methods）</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">library/{collectionId}/index.sqlite（F186 多域 Collection）</tspan><tspan x="243" dy="26.84" fill="#263238" font-weight="700" font-size="22">LibraryCatalog：只存 metadata / policy / route，不存正文</tspan></text>
 
 
 

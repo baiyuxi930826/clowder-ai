@@ -56,11 +56,11 @@ function makeFsStub(opts: FsStubOpts): { fsOps: MintFsOps; log: FsCallLog } {
 
 function makeArgs(overrides: Partial<MintArgs> = {}): MintArgs {
   return {
-    catId: 'fable-5',
+    agentId: 'fable-5',
     redisUrl: 'redis://127.0.0.1:6398',
     execute: true,
     userId: 'default-user',
-    keyFile: '/tmp/cat-cafe-test/fable-5.secret',
+    keyFile: '/tmp/agent-studio-test/fable-5.secret',
     iUnderstandRuntimeRedis: false,
     ...overrides,
   };
@@ -75,7 +75,7 @@ interface RevokeCall {
 
 function makeProvider(
   opts: {
-    issueImpl?: (catId: unknown, userId: unknown) => Promise<{ agentKeyId: string; secret: string }>;
+    issueImpl?: (agentId: unknown, userId: unknown) => Promise<{ agentKeyId: string; secret: string }>;
     revokeImpl?: (agentKeyId: string, reason: string) => Promise<boolean>;
     revokeCalls?: RevokeCall[];
   } = {},

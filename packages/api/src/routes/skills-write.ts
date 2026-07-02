@@ -3,14 +3,14 @@
  * POST /api/skills/sync      — Re-sync all managed symlinks for a project
  * POST /api/skills/sync-skill — Re-sync a single skill (validates it exists first)
  *
- * Both routes delegate to syncProject (skill-sync-engine) for cat-cafe skills.
+ * Both routes delegate to syncProject (skill-sync-engine) for agent-studio skills.
  * Plugin skills use classifyMountPath for lightweight mount/unmount.
  */
 
 import { lstat, mkdir, rm, symlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { STANDARD_MOUNT_POINT_IDS } from '@cat-cafe/shared';
+import { STANDARD_MOUNT_POINT_IDS } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { readCapabilitiesConfig, withCapabilityLock } from '../config/capabilities/capability-orchestrator.js';
 import { requireLocalCapabilityWriteRequest } from '../config/capabilities/capability-write-guards.js';
@@ -54,13 +54,13 @@ function resolveHomeDir(): string {
 }
 
 export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = async (app, opts) => {
-  const CAT_CAFE_SKILLS_SRC = opts.skillsSourceDir ?? resolveSkillsSourceDir();
+  const AGENT_STUDIO_SKILLS_SRC = opts.skillsSourceDir ?? resolveSkillsSourceDir();
 
   app.post('/api/skills/sync', async (request, reply) => {
     const access = requireSkillsWriteAccess(request, reply);
     if (access.error) return { error: access.error };
     const body = (request.body ?? {}) as { projectPath?: string };
-    const skillsSrc = CAT_CAFE_SKILLS_SRC;
+    const skillsSrc = AGENT_STUDIO_SKILLS_SRC;
     const skillsRepoRoot = dirname(skillsSrc);
     const globalProjectRoot = opts.mainProjectRoot ?? skillsRepoRoot;
     let projectRoot = globalProjectRoot;
@@ -84,7 +84,7 @@ export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = as
       const cascadeDisabled = new Set<string>();
       const globalMountPaths = new Map<string, readonly string[]>();
       for (const cap of globalConfig?.capabilities ?? []) {
-        if (cap.type !== 'skill' || cap.source !== 'cat-cafe' || cap.pluginId) continue;
+        if (cap.type !== 'skill' || cap.source !== 'agent-studio' || cap.pluginId) continue;
         if (!(cap.globalEnabled ?? cap.enabled)) cascadeDisabled.add(cap.id);
         if (Array.isArray(cap.mountPaths)) globalMountPaths.set(cap.id, cap.mountPaths);
       }
@@ -174,7 +174,7 @@ export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = as
       return { error: 'Invalid skill name: must be lowercase letters, digits, and hyphens' };
     }
 
-    const skillsSrc = CAT_CAFE_SKILLS_SRC;
+    const skillsSrc = AGENT_STUDIO_SKILLS_SRC;
     const globalProjectRoot = opts.mainProjectRoot ?? dirname(skillsSrc);
     let projectRoot = globalProjectRoot;
     if (body.projectPath) {
@@ -188,7 +188,7 @@ export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = as
 
     if (!new Set(await listSourceSkillNames(skillsSrc)).has(body.skillName)) {
       reply.status(404);
-      return { error: `Skill '${body.skillName}' not found in Cat Cafe skills source` };
+      return { error: `Skill '${body.skillName}' not found in Agent Studio skills source` };
     }
 
     return withCapabilityLock(projectRoot, async () => {
@@ -198,7 +198,7 @@ export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = as
       const cascadeDisabled = new Set<string>();
       const globalMountPaths = new Map<string, readonly string[]>();
       for (const cap of globalConfig?.capabilities ?? []) {
-        if (cap.type !== 'skill' || cap.source !== 'cat-cafe' || cap.pluginId) continue;
+        if (cap.type !== 'skill' || cap.source !== 'agent-studio' || cap.pluginId) continue;
         if (!(cap.globalEnabled ?? cap.enabled)) cascadeDisabled.add(cap.id);
         if (Array.isArray(cap.mountPaths)) globalMountPaths.set(cap.id, cap.mountPaths);
       }
@@ -212,7 +212,7 @@ export const skillsWriteRoutes: FastifyPluginAsync<SkillsWriteRouteOptions> = as
       const updatedConfig = await readCapabilitiesConfig(projectRoot);
       const cap = updatedConfig?.capabilities.find(
         (c: { type: string; id: string; source: string; pluginId?: string }) =>
-          c.type === 'skill' && c.id === body.skillName && c.source === 'cat-cafe' && !c.pluginId,
+          c.type === 'skill' && c.id === body.skillName && c.source === 'agent-studio' && !c.pluginId,
       );
       const skillConflicts = result.conflicts.filter((c) => c.skillName === body.skillName);
       return {

@@ -7,7 +7,7 @@
  * - InvocationRegistry + callbackEnv 端到端
  * - MessageStore 读写一致性
  * - Session 管理跨调用
- * - 多猫串行链路 (isFinal, prompt chaining)
+ * - 多智能体串行链路 (isFinal, prompt chaining)
  * - MCP callback HTTP 端点与 route() 协作
  *
  * 不需要真实 CLI，总是运行。
@@ -26,13 +26,13 @@ import { fakeL0Compiler } from '../helpers/fake-l0-compiler.js';
 
 // --- Imports (from dist) ---
 
-const { ClaudeAgentService } = await import('../../dist/domains/cats/services/agents/providers/ClaudeAgentService.js');
-const { CodexAgentService } = await import('../../dist/domains/cats/services/agents/providers/CodexAgentService.js');
-const { GeminiAgentService } = await import('../../dist/domains/cats/services/agents/providers/GeminiAgentService.js');
-const { AgentRouter } = await import('../../dist/domains/cats/services/agents/routing/AgentRouter.js');
-const { InvocationRegistry } = await import('../../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
-const { MessageStore } = await import('../../dist/domains/cats/services/stores/ports/MessageStore.js');
-const { ThreadStore } = await import('../../dist/domains/cats/services/stores/ports/ThreadStore.js');
+const { ClaudeAgentService } = await import('../../dist/domains/agents/services/agents/providers/ClaudeAgentService.js');
+const { CodexAgentService } = await import('../../dist/domains/agents/services/agents/providers/CodexAgentService.js');
+const { GeminiAgentService } = await import('../../dist/domains/agents/services/agents/providers/GeminiAgentService.js');
+const { AgentRouter } = await import('../../dist/domains/agents/services/agents/routing/AgentRouter.js');
+const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
+const { ThreadStore } = await import('../../dist/domains/agents/services/stores/ports/ThreadStore.js');
 const { callbacksRoutes } = await import('../../dist/routes/callbacks.js');
 
 // --- Helpers ---
@@ -188,7 +188,7 @@ function createMockSocketManager() {
 }
 
 function installFakeCliPath() {
-  const dir = mkdtempSync(join(tmpdir(), 'cat-cafe-wiring-cli-'));
+  const dir = mkdtempSync(join(tmpdir(), 'agent-studio-wiring-cli-'));
   const writeExecutable = (name, content) => {
     const file = join(dir, name);
     writeFileSync(file, content);
@@ -218,15 +218,15 @@ let originalGeminiAdapter;
 let testGlobalConfigRoot;
 
 before(() => {
-  originalGlobalConfigRoot = process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
+  originalGlobalConfigRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
   originalHome = process.env.HOME;
   originalGeminiAdapter = process.env.GEMINI_ADAPTER;
 });
 
 beforeEach(async () => {
-  // Isolate catalog/credential writes so invoke-single-cat never touches repo-root config.
-  testGlobalConfigRoot = mkdtempSync(join(tmpdir(), 'cat-cafe-wiring-global-'));
-  process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = testGlobalConfigRoot;
+  // Isolate catalog/credential writes so invoke-single-agent never touches repo-root config.
+  testGlobalConfigRoot = mkdtempSync(join(tmpdir(), 'agent-studio-wiring-global-'));
+  process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = testGlobalConfigRoot;
   process.env.HOME = testGlobalConfigRoot;
 
   const { resetMigrationState } = await import('../../dist/config/catalog-accounts.js');
@@ -238,8 +238,8 @@ afterEach(() => {
     rmSync(testGlobalConfigRoot, { recursive: true, force: true });
     testGlobalConfigRoot = undefined;
   }
-  if (originalGlobalConfigRoot === undefined) delete process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT;
-  else process.env.CAT_CAFE_GLOBAL_CONFIG_ROOT = originalGlobalConfigRoot;
+  if (originalGlobalConfigRoot === undefined) delete process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT;
+  else process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = originalGlobalConfigRoot;
   if (originalHome === undefined) delete process.env.HOME;
   else process.env.HOME = originalHome;
   if (originalGeminiAdapter === undefined) delete process.env.GEMINI_ADAPTER;
@@ -293,9 +293,9 @@ describe('AgentRouter + Services wiring', () => {
     // Claude spawn should have been called with env containing callback vars
     assert.equal(claudeSpawn._calls.length, 1);
     const spawnOpts = claudeSpawn._calls[0].options;
-    assert.ok(spawnOpts.env.CAT_CAFE_INVOCATION_ID, 'should have invocation ID');
-    assert.ok(spawnOpts.env.CAT_CAFE_CALLBACK_TOKEN, 'should have callback token');
-    assert.ok(spawnOpts.env.CAT_CAFE_API_URL, 'should have API URL');
+    assert.ok(spawnOpts.env.AGENT_STUDIO_INVOCATION_ID, 'should have invocation ID');
+    assert.ok(spawnOpts.env.AGENT_STUDIO_CALLBACK_TOKEN, 'should have callback token');
+    assert.ok(spawnOpts.env.AGENT_STUDIO_API_URL, 'should have API URL');
   });
 
   test('passes callbackEnv to Codex service', async () => {
@@ -319,8 +319,8 @@ describe('AgentRouter + Services wiring', () => {
 
     assert.equal(codexSpawn._calls.length, 1);
     const spawnOpts = codexSpawn._calls[0].options;
-    assert.ok(spawnOpts.env.CAT_CAFE_INVOCATION_ID);
-    assert.ok(spawnOpts.env.CAT_CAFE_CALLBACK_TOKEN);
+    assert.ok(spawnOpts.env.AGENT_STUDIO_INVOCATION_ID);
+    assert.ok(spawnOpts.env.AGENT_STUDIO_CALLBACK_TOKEN);
   });
 
   test('passes callbackEnv to Gemini service', async () => {
@@ -347,8 +347,8 @@ describe('AgentRouter + Services wiring', () => {
     assert.ok(call.args.includes('stream-json'), 'gemini-cli fallback should remain NDJSON-based');
     assert.equal(call.args.includes('--print'), false, 'gemini-cli fallback must not use agy --print mode');
     const spawnOpts = geminiSpawn._calls[0].options;
-    assert.ok(spawnOpts.env.CAT_CAFE_INVOCATION_ID);
-    assert.ok(spawnOpts.env.CAT_CAFE_CALLBACK_TOKEN);
+    assert.ok(spawnOpts.env.AGENT_STUDIO_INVOCATION_ID);
+    assert.ok(spawnOpts.env.AGENT_STUDIO_CALLBACK_TOKEN);
   });
 
   test('routes Gemini through antigravity-cli plain-text adapter by default', async () => {
@@ -356,7 +356,7 @@ describe('AgentRouter + Services wiring', () => {
     const claudeSpawn = createTrackingSpawnFn(() => claudeEvents('s-1', 'hi'));
     const codexSpawn = createTrackingSpawnFn(() => codexEvents('t-1', 'hi'));
     const agySpawn = createTrackingPlainTextSpawnFn(() => ({
-      stdout: 'CAT_CAFE_AGY_ROUTE_OK\n',
+      stdout: 'AGENT_STUDIO_AGY_ROUTE_OK\n',
     }));
 
     const router = new AgentRouter(
@@ -378,7 +378,7 @@ describe('AgentRouter + Services wiring', () => {
     assert.ok(call.args.includes('--add-dir'), 'default antigravity-cli route should bind the working directory');
     assert.equal(call.args.includes('--model'), false, 'antigravity-cli must not pass unverified --model flag');
     assert.ok(
-      msgs.some((m) => m.type === 'text' && m.content === 'CAT_CAFE_AGY_ROUTE_OK'),
+      msgs.some((m) => m.type === 'text' && m.content === 'AGENT_STUDIO_AGY_ROUTE_OK'),
       'route should surface plain-text AGY stdout',
     );
     assert.equal(msgs.at(-1)?.type, 'done');
@@ -386,7 +386,7 @@ describe('AgentRouter + Services wiring', () => {
 
   // --- InvocationRegistry 接线验证 ---
 
-  test('creates unique invocation per cat in multi-mention', async () => {
+  test('creates unique invocation per agent in multi-mention', async () => {
     const claudeSpawn = createTrackingSpawnFn(() => claudeEvents('s-1', 'opus reply'));
     const codexSpawn = createTrackingSpawnFn(() => codexEvents('t-1', 'codex reply'));
     const geminiSpawn = createTrackingSpawnFn(() => geminiEvents('g-1', 'hi'));
@@ -404,12 +404,12 @@ describe('AgentRouter + Services wiring', () => {
     await collect(router.route('user-1', '@opus @codex hello'));
 
     // Collect invocation IDs from both spawns
-    const opusId = claudeSpawn._calls[0].options.env.CAT_CAFE_INVOCATION_ID;
-    const codexId = codexSpawn._calls[0].options.env.CAT_CAFE_INVOCATION_ID;
+    const opusId = claudeSpawn._calls[0].options.env.AGENT_STUDIO_INVOCATION_ID;
+    const codexId = codexSpawn._calls[0].options.env.AGENT_STUDIO_INVOCATION_ID;
 
     assert.ok(opusId, 'opus should have invocation ID');
     assert.ok(codexId, 'codex should have invocation ID');
-    assert.notEqual(opusId, codexId, 'invocation IDs should be unique per cat');
+    assert.notEqual(opusId, codexId, 'invocation IDs should be unique per agent');
   });
 
   test('invocation tokens are verifiable after route()', async () => {
@@ -431,10 +431,10 @@ describe('AgentRouter + Services wiring', () => {
 
     const env = claudeSpawn._calls[0].options.env;
     // F174 Phase A/B: verify() returns Promise<VerifyResult>
-    const result = await registry.verify(env.CAT_CAFE_INVOCATION_ID, env.CAT_CAFE_CALLBACK_TOKEN);
+    const result = await registry.verify(env.AGENT_STUDIO_INVOCATION_ID, env.AGENT_STUDIO_CALLBACK_TOKEN);
     assert.equal(result.ok, true, 'credentials should be verifiable');
     assert.equal(result.record.userId, 'user-1');
-    assert.equal(result.record.catId, 'opus');
+    assert.equal(result.record.agentId, 'opus');
   });
 
   // --- MessageStore 接线验证 ---
@@ -457,13 +457,13 @@ describe('AgentRouter + Services wiring', () => {
     await collect(router.route('user-1', 'hello world'));
 
     const recent = messageStore.getRecent(10);
-    const userMsg = recent.find((m) => m.catId === null);
+    const userMsg = recent.find((m) => m.agentId === null);
     assert.ok(userMsg, 'should store user message');
     assert.equal(userMsg.content, 'hello world');
     assert.equal(userMsg.userId, 'user-1');
   });
 
-  test('stores cat response in MessageStore', async () => {
+  test('stores agent response in MessageStore', async () => {
     const claudeSpawn = createTrackingSpawnFn(() => claudeEvents('s-1', 'opus says hi'));
     const codexSpawn = createTrackingSpawnFn(() => codexEvents('t-1', 'hi'));
     const geminiSpawn = createTrackingSpawnFn(() => geminiEvents('g-1', 'hi'));
@@ -481,8 +481,8 @@ describe('AgentRouter + Services wiring', () => {
     await collect(router.route('user-1', 'hello'));
 
     const recent = messageStore.getRecent(10);
-    const catMsg = recent.find((m) => m.catId === 'opus');
-    assert.ok(catMsg, 'should store cat response');
+    const catMsg = recent.find((m) => m.agentId === 'opus');
+    assert.ok(catMsg, 'should store agent response');
     assert.equal(catMsg.content, 'opus says hi');
   });
 
@@ -521,9 +521,9 @@ describe('AgentRouter + Services wiring', () => {
     assert.equal(secondArgs[resumeIndex + 1], 'sess-1', 'should resume session from first call');
   });
 
-  // --- Multi-cat chaining ---
+  // --- Multi-agent chaining ---
 
-  test('passes previous cat response to next cat prompt', async () => {
+  test('passes previous agent response to next agent prompt', async () => {
     const claudeSpawn = createTrackingSpawnFn(() => claudeEvents('s-1', 'cat1 reply'));
     const codexSpawn = createTrackingSpawnFn(() => codexEvents('t-1', 'codex ack'));
     const geminiSpawn = createTrackingSpawnFn(() => geminiEvents('g-1', 'hi'));
@@ -553,7 +553,7 @@ describe('AgentRouter + Services wiring', () => {
     assert.ok(prompt.includes('cat1 reply'), `codex stdin prompt should contain opus reply, got: ${prompt}`);
   });
 
-  test('yields isFinal=true only on last cat done (#execute serial)', async () => {
+  test('yields isFinal=true only on last agent done (#execute serial)', async () => {
     const claudeSpawn = createTrackingSpawnFn(() => claudeEvents('s-1', 'opus reply'));
     const codexSpawn = createTrackingSpawnFn(() => codexEvents('t-1', 'codex reply'));
     const geminiSpawn = createTrackingSpawnFn(() => geminiEvents('g-1', 'hi'));
@@ -573,8 +573,8 @@ describe('AgentRouter + Services wiring', () => {
     const doneMessages = msgs.filter((m) => m.type === 'done');
     assert.equal(doneMessages.length, 2, 'should have 2 done messages');
 
-    const opusDone = doneMessages.find((m) => m.catId === 'opus');
-    const codexDone = doneMessages.find((m) => m.catId === 'codex');
+    const opusDone = doneMessages.find((m) => m.agentId === 'opus');
+    const codexDone = doneMessages.find((m) => m.agentId === 'codex');
     assert.equal(opusDone.isFinal, false, 'opus done should not be final');
     assert.equal(codexDone.isFinal, true, 'codex done should be final');
   });
@@ -627,9 +627,9 @@ describe('MCP callback end-to-end flow', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/callbacks/post-message',
-      headers: { 'x-invocation-id': env.CAT_CAFE_INVOCATION_ID, 'x-callback-token': env.CAT_CAFE_CALLBACK_TOKEN },
+      headers: { 'x-invocation-id': env.AGENT_STUDIO_INVOCATION_ID, 'x-callback-token': env.AGENT_STUDIO_CALLBACK_TOKEN },
       payload: {
-        content: 'Callback message from cat!',
+        content: 'Callback message from agent!',
       },
     });
 
@@ -637,15 +637,15 @@ describe('MCP callback end-to-end flow', () => {
 
     // 4. Verify message was stored
     const recent = messageStore.getRecent(10);
-    const callbackMsg = recent.find((m) => m.content === 'Callback message from cat!');
+    const callbackMsg = recent.find((m) => m.content === 'Callback message from agent!');
     assert.ok(callbackMsg, 'callback message should be in store');
-    assert.equal(callbackMsg.catId, 'opus');
+    assert.equal(callbackMsg.agentId, 'opus');
     assert.equal(callbackMsg.userId, 'user-1');
 
     // 5. Verify socket broadcast
     const broadcasted = socketManager.getMessages();
     assert.ok(
-      broadcasted.some((m) => m.content === 'Callback message from cat!'),
+      broadcasted.some((m) => m.content === 'Callback message from agent!'),
       'should broadcast via socket',
     );
   });

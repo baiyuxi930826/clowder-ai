@@ -2,7 +2,7 @@
  * Session Manual Bind Tests
  * F24 Phase B / BACKLOG #72: co-creator手动绑定 CLI Session ID
  *
- * PATCH /api/threads/:threadId/sessions/:catId/bind
+ * PATCH /api/threads/:threadId/sessions/:agentId/bind
  * Body: { cliSessionId: string }
  *
  * Two modes:
@@ -10,20 +10,20 @@
  * - No active session → create new session with given cliSessionId
  */
 
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 describe('Session manual bind (unit)', () => {
   async function loadModules() {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     return { SessionChainStore };
   }
 
   const BASE_INPUT = {
     cliSessionId: 'cli-sess-old',
     threadId: 'thread-1',
-    catId: 'opus',
+    agentId: 'opus',
     userId: 'user-1',
   };
 
@@ -75,7 +75,7 @@ describe('Session manual bind (unit)', () => {
       const created = store.create({
         cliSessionId: 'cli-manual-bind',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
 
@@ -99,7 +99,7 @@ describe('Session manual bind (unit)', () => {
       const s1 = store.create({
         cliSessionId: 'cli-manual-bind',
         threadId: 'thread-1',
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
 
@@ -112,8 +112,8 @@ describe('Session manual bind (unit)', () => {
 
 describe('Session bind API route', () => {
   async function loadModules() {
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     return { SessionChainStore, ThreadStore };
   }
 
@@ -158,7 +158,7 @@ describe('Session bind API route', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: '/api/threads/nonexistent/sessions/opus/bind',
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
         payload: { cliSessionId: 'cli-new' },
       });
       assert.equal(res.statusCode, 404);
@@ -167,7 +167,7 @@ describe('Session bind API route', () => {
     }
   });
 
-  test('returns 400 for invalid catId', async () => {
+  test('returns 400 for invalid agentId', async () => {
     const { app, threadStore } = await buildApp();
     try {
       await threadStore.create('user-1', 'Test');
@@ -176,8 +176,8 @@ describe('Session bind API route', () => {
 
       const res = await app.inject({
         method: 'PATCH',
-        url: `/api/threads/${threadId}/sessions/invalid-cat/bind`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        url: `/api/threads/${threadId}/sessions/invalid-agent/bind`,
+        headers: { 'x-agent-studio-user': 'user-1' },
         payload: { cliSessionId: 'cli-new' },
       });
       assert.equal(res.statusCode, 400);
@@ -196,7 +196,7 @@ describe('Session bind API route', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${threadId}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
         payload: {},
       });
       assert.equal(res.statusCode, 400);
@@ -214,14 +214,14 @@ describe('Session bind API route', () => {
       sessionChainStore.create({
         cliSessionId: 'cli-old',
         threadId: thread.id,
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'user-1',
       });
 
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${thread.id}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
         payload: { cliSessionId: 'cli-new' },
       });
 
@@ -243,7 +243,7 @@ describe('Session bind API route', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${thread.id}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'user-1' },
+        headers: { 'x-agent-studio-user': 'user-1' },
         payload: { cliSessionId: 'cli-manual' },
       });
 
@@ -251,7 +251,7 @@ describe('Session bind API route', () => {
       const body = JSON.parse(res.payload);
       assert.equal(body.session.cliSessionId, 'cli-manual');
       assert.equal(body.session.status, 'active');
-      assert.equal(body.session.catId, 'opus');
+      assert.equal(body.session.agentId, 'opus');
       assert.equal(body.mode, 'created');
     } finally {
       await app.close();
@@ -266,7 +266,7 @@ describe('Session bind API route', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${thread.id}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'hacker' },
+        headers: { 'x-agent-studio-user': 'hacker' },
         payload: { cliSessionId: 'cli-evil' },
       });
 
@@ -284,7 +284,7 @@ describe('Session bind API route', () => {
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${thread.id}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'other-user' },
+        headers: { 'x-agent-studio-user': 'other-user' },
         payload: { cliSessionId: 'cli-system' },
       });
 
@@ -302,14 +302,14 @@ describe('Session bind API route', () => {
       sessionChainStore.create({
         cliSessionId: 'cli-owner',
         threadId: thread.id,
-        catId: 'opus',
+        agentId: 'opus',
         userId: 'owner-user',
       });
 
       const res = await app.inject({
         method: 'PATCH',
         url: `/api/threads/${thread.id}/sessions/opus/bind`,
-        headers: { 'x-cat-cafe-user': 'attacker-user' },
+        headers: { 'x-agent-studio-user': 'attacker-user' },
         payload: { cliSessionId: 'cli-evil' },
       });
 
@@ -319,22 +319,22 @@ describe('Session bind API route', () => {
     }
   });
 
-  test('supports all valid catIds', async () => {
+  test('supports all valid agentIds', async () => {
     const { app, threadStore } = await buildApp();
     try {
       const thread = await threadStore.create('user-1', 'Test');
 
-      for (const catId of ['opus', 'codex', 'gemini']) {
+      for (const agentId of ['opus', 'codex', 'gemini']) {
         const res = await app.inject({
           method: 'PATCH',
-          url: `/api/threads/${thread.id}/sessions/${catId}/bind`,
-          headers: { 'x-cat-cafe-user': 'user-1' },
-          payload: { cliSessionId: `cli-${catId}` },
+          url: `/api/threads/${thread.id}/sessions/${agentId}/bind`,
+          headers: { 'x-agent-studio-user': 'user-1' },
+          payload: { cliSessionId: `cli-${agentId}` },
         });
 
-        assert.equal(res.statusCode, 200, `Expected 200 for ${catId}`);
+        assert.equal(res.statusCode, 200, `Expected 200 for ${agentId}`);
         const body = JSON.parse(res.payload);
-        assert.equal(body.session.catId, catId);
+        assert.equal(body.session.agentId, agentId);
       }
     } finally {
       await app.close();

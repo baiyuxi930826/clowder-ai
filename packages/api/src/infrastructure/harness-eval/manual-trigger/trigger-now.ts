@@ -1,5 +1,5 @@
-import { getEvalCatOverride } from '../domain/eval-domain-override.js';
-import { buildEvalCatInvocation } from '../eval-cat-invocation.js';
+import { getEvalAgentOverride } from '../domain/eval-domain-override.js';
+import { buildEvalAgentInvocation } from '../eval-agent-invocation.js';
 import { loadDomains } from '../hub/eval-hub-read-model.js';
 import { ensureEvalDomainThreads } from '../hub/eval-hub-thread-ensure.js';
 import type { HandlerError, ManualTriggerDeps } from './types.js';
@@ -14,7 +14,7 @@ export interface TriggerNowSuccess {
   domainId: string;
   threadId: string;
   messageId: string;
-  evalCatId: string;
+  evalAgentId: string;
   invocationTriggered: true;
   /**
    * Outcome of `ConnectorInvokeTrigger.trigger()`. Only `'dispatched'` or
@@ -26,9 +26,9 @@ export interface TriggerNowSuccess {
 /**
  * F192 OQ-21: Manual eval trigger — true wake via late-bound invokeTrigger.
  *
- * Replaces abandoned PR #2091 (4.6's approach taught eval cats `git push origin
+ * Replaces abandoned PR #2091 (4.6's approach taught eval agents `git push origin
  * main` — violates §5 rule #2). New approach re-uses scheduler's invocation
- * pipeline (buildEvalCatInvocation + messageStore.append + invokeTrigger.trigger),
+ * pipeline (buildEvalAgentInvocation + messageStore.append + invokeTrigger.trigger),
  * triggered manually via API.
  *
  * Late-binding: invokeTrigger is created after eval-hub routes register (index.ts
@@ -62,14 +62,14 @@ export async function handleTriggerNow(
     };
   }
 
-  // Apply Redis evalCat override if configured (OQ-20: community users may pick a different cat).
+  // Apply Redis evalAgent override if configured (OQ-20: community users may pick a different agent).
   let effectiveDomain = domain;
   if (deps.redis) {
-    const override = await getEvalCatOverride(deps.redis, input.domainId);
+    const override = await getEvalAgentOverride(deps.redis, input.domainId);
     if (override) {
       effectiveDomain = {
         ...domain,
-        evalCat: { catId: override.catId, handle: override.handle, model: override.model },
+        evalAgent: { agentId: override.agentId, handle: override.handle, model: override.model },
       };
     }
   }
@@ -92,7 +92,7 @@ export async function handleTriggerNow(
     }
   }
 
-  const invocation = buildEvalCatInvocation(
+  const invocation = buildEvalAgentInvocation(
     {
       domain: effectiveDomain,
       trendRefs: [],
@@ -100,7 +100,7 @@ export async function handleTriggerNow(
       legacyCleanup: { status: 'not_checked' },
     },
     // cloud R5 P2 (PR-2): gate publish instructions on actual runtime support so
-    // cats don't waste a run producing a packet they can't publish (501 from
+    // agents don't waste a run producing a packet they can't publish (501 from
     // handler when generator wire skipped — e.g. cw + no Redis).
     {
       wiredPublishDomains: deps.wiredPublishDomains as
@@ -121,7 +121,7 @@ export async function handleTriggerNow(
 
   const stored = await deps.messageStore.append({
     userId: 'scheduler',
-    catId: null,
+    agentId: null,
     content,
     mentions: [],
     timestamp: Date.now(),
@@ -134,7 +134,7 @@ export async function handleTriggerNow(
   // invocation silently dropped; surface as 503.
   const outcome = await trigger.trigger(
     invocation.targetThreadId,
-    invocation.evalCat.catId,
+    invocation.evalAgent.agentId,
     input.userId,
     `Manual eval trigger: ${input.domainId}`,
     messageId,
@@ -144,7 +144,7 @@ export async function handleTriggerNow(
     return {
       status: 503,
       error: 'invocation_queue_full',
-      detail: `Eval thread ${invocation.targetThreadId} invocation queue is at capacity — the cat is busy with backlog. The message was delivered but the wake-up was NOT scheduled. Retry after the queue drains (typically a few seconds).`,
+      detail: `Eval thread ${invocation.targetThreadId} invocation queue is at capacity — the agent is busy with backlog. The message was delivered but the wake-up was NOT scheduled. Retry after the queue drains (typically a few seconds).`,
     };
   }
 
@@ -153,7 +153,7 @@ export async function handleTriggerNow(
     domainId: input.domainId,
     threadId: invocation.targetThreadId,
     messageId,
-    evalCatId: invocation.evalCat.catId,
+    evalAgentId: invocation.evalAgent.agentId,
     invocationTriggered: true,
     triggerOutcome: outcome,
   };

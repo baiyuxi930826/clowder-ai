@@ -20,14 +20,14 @@ const addSchema = z.object({
 
 const exportSchema = z.object({
   name: z.string().min(1).max(50).optional(),
-  catConfig: z.record(z.unknown()).optional(),
+  agentConfig: z.record(z.unknown()).optional(),
   sharedRulesContent: z.string().optional(),
   skillsManifestContent: z.string().optional(),
 });
 
 export interface PacksRoutesOptions {
   packLoader: PackLoader;
-  catTemplatePath?: string;
+  agentTemplatePath?: string;
   sharedRulesPath?: string;
   skillsManifestPath?: string;
 }
@@ -79,16 +79,16 @@ export const packsRoutes: FastifyPluginAsync<PacksRoutesOptions> = async (app, o
 
     const {
       name,
-      catConfig: bodyCatConfig,
+      agentConfig: bodyAgentConfig,
       sharedRulesContent: bodyRules,
       skillsManifestContent: bodySkills,
     } = parseResult.data;
 
-    // Resolve catConfig: body → cat-template file path → error
-    let catConfig = bodyCatConfig;
-    if (!catConfig && opts.catTemplatePath) {
+    // Resolve agentConfig: body → agent-template file path → error
+    let agentConfig = bodyAgentConfig;
+    if (!agentConfig && opts.agentTemplatePath) {
       try {
-        catConfig = JSON.parse(await readFile(opts.catTemplatePath, 'utf-8'));
+        agentConfig = JSON.parse(await readFile(opts.agentTemplatePath, 'utf-8'));
       } catch {
         /* file unreadable — fall through to error */
       }
@@ -114,23 +114,23 @@ export const packsRoutes: FastifyPluginAsync<PacksRoutesOptions> = async (app, o
       }
     }
 
-    if (!catConfig || !sharedRulesContent || !skillsManifestContent) {
+    if (!agentConfig || !sharedRulesContent || !skillsManifestContent) {
       reply.status(400);
-      return { error: 'Missing required data: catConfig, sharedRulesContent, skillsManifestContent' };
+      return { error: 'Missing required data: agentConfig, sharedRulesContent, skillsManifestContent' };
     }
 
-    // Validate catConfig shape before passing to exporter
-    const cc = catConfig as Record<string, unknown>;
-    if (!cc.roster || typeof cc.roster !== 'object' || !Array.isArray(cc.breeds)) {
+    // Validate agentConfig shape before passing to exporter
+    const cc = agentConfig as Record<string, unknown>;
+    if (!cc.roster || typeof cc.roster !== 'object' || !Array.isArray(cc.roles)) {
       reply.status(400);
-      return { error: 'catConfig must have roster (object) and breeds (array)' };
+      return { error: 'agentConfig must have roster (object) and roles (array)' };
     }
 
     try {
       const exporter = new PackExporter();
       const outputDir = await mkdtemp(join(tmpdir(), 'pack-export-'));
       const result = await exporter.exportPack({
-        catConfig: catConfig as unknown as Parameters<PackExporter['exportPack']>[0]['catConfig'],
+        agentConfig: agentConfig as unknown as Parameters<PackExporter['exportPack']>[0]['agentConfig'],
         sharedRulesContent,
         skillsManifestContent,
         outputDir,
@@ -146,7 +146,7 @@ export const packsRoutes: FastifyPluginAsync<PacksRoutesOptions> = async (app, o
       return { ok: true, manifest: result.manifest, warnings: result.warnings, outputDir: result.outputDir };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      // TypeError = malformed catConfig structure → client error, not server error
+      // TypeError = malformed agentConfig structure → client error, not server error
       const status = err instanceof TypeError ? 400 : 500;
       reply.status(status);
       return { ok: false, error: msg };

@@ -16,9 +16,9 @@ const mockSetStreaming = vi.fn();
 const mockSetLoading = vi.fn();
 const mockSetHasActiveInvocation = vi.fn();
 const mockSetIntentMode = vi.fn();
-const mockSetCatStatus = vi.fn();
-const mockClearCatStatuses = vi.fn();
-const mockSetCatInvocation = vi.fn();
+const mockSetAgentStatus = vi.fn();
+const mockClearAgentStatuses = vi.fn();
+const mockSetAgentInvocation = vi.fn();
 const mockSetMessageUsage = vi.fn();
 const mockRequestStreamCatchUp = vi.fn();
 const mockSetMessageMetadata = vi.fn();
@@ -28,10 +28,10 @@ const mockClearThreadActiveInvocation = vi.fn();
 const mockResetThreadInvocationState = vi.fn();
 const mockSetThreadMessageStreaming = vi.fn();
 const mockGetThreadState = vi.fn(() => ({ messages: [] }));
-const mockUpdateThreadCatStatus = vi.fn();
+const mockUpdateThreadAgentStatus = vi.fn();
 
 const storeState = {
-  messages: [] as Array<{ id: string; type: string; catId?: string; content: string; timestamp: number }>,
+  messages: [] as Array<{ id: string; type: string; agentId?: string; content: string; timestamp: number }>,
   addMessage: mockAddMessage,
   appendToMessage: mockAppendToMessage,
   appendToolEvent: mockAppendToolEvent,
@@ -40,9 +40,9 @@ const storeState = {
   setLoading: mockSetLoading,
   setHasActiveInvocation: mockSetHasActiveInvocation,
   setIntentMode: mockSetIntentMode,
-  setCatStatus: mockSetCatStatus,
-  clearCatStatuses: mockClearCatStatuses,
-  setCatInvocation: mockSetCatInvocation,
+  setAgentStatus: mockSetAgentStatus,
+  clearAgentStatuses: mockClearAgentStatuses,
+  setAgentInvocation: mockSetAgentInvocation,
   setMessageUsage: mockSetMessageUsage,
   requestStreamCatchUp: mockRequestStreamCatchUp,
   setMessageMetadata: mockSetMessageMetadata,
@@ -52,7 +52,7 @@ const storeState = {
   resetThreadInvocationState: mockResetThreadInvocationState,
   setThreadMessageStreaming: mockSetThreadMessageStreaming,
   getThreadState: mockGetThreadState,
-  updateThreadCatStatus: mockUpdateThreadCatStatus,
+  updateThreadAgentStatus: mockUpdateThreadAgentStatus,
   currentThreadId: 'thread-1',
 };
 
@@ -102,7 +102,7 @@ describe('F210-H1 agy_trajectory_progress frontend', () => {
     act(() => {
       captured?.handleAgentMessage({
         type: 'system_info',
-        catId: 'gemini',
+        agentId: 'gemini',
         content: JSON.stringify({
           type: 'agy_trajectory_progress',
           idx: 3,
@@ -114,8 +114,8 @@ describe('F210-H1 agy_trajectory_progress frontend', () => {
     });
     // H1: consumed silently — no raw-JSON system bubble spam (one per step).
     expect(mockAddMessage).not.toHaveBeenCalled();
-    // H3: 进度累积到 thread 级 catStatusDetails（折叠单行 "AGY working · N steps · latest"），不刷 bubble。
-    expect(mockUpdateThreadCatStatus).toHaveBeenCalledWith(
+    // H3: 进度累积到 thread 级 agentStatusDetails（折叠单行 "AGY working · N steps · latest"），不刷 bubble。
+    expect(mockUpdateThreadAgentStatus).toHaveBeenCalledWith(
       'thread-1',
       'gemini',
       'streaming',

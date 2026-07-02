@@ -1,24 +1,24 @@
 'use client';
 
-import type { TtsStreamRequest } from '@cat-cafe/shared';
+import type { TtsStreamRequest } from '@agent-studio/shared';
 import { useEffect, useRef } from 'react';
 import { useStreamingAudio } from '@/hooks/useStreamingAudio';
 
-const CAT_VOICE_COLORS: Record<string, { bg: string; bar: string }> = {
+const AGENT_VOICE_COLORS: Record<string, { bg: string; bar: string }> = {
   opus: { bg: 'bg-[var(--color-opus-bg)]', bar: 'bg-[var(--color-opus-primary)]' },
   codex: { bg: 'bg-[var(--color-codex-bg)]', bar: 'bg-[var(--color-codex-primary)]' },
   gemini: { bg: 'bg-[var(--color-gemini-bg)]', bar: 'bg-[var(--color-gemini-primary)]' },
   kimi: { bg: 'bg-[var(--color-kimi-bg)]', bar: 'bg-[var(--color-kimi-primary)]' },
 };
-const DEFAULT_VOICE_COLORS = { bg: 'bg-cafe-surface-elevated', bar: 'bg-gray-400' };
+const DEFAULT_VOICE_COLORS = { bg: 'bg-studio-surface-elevated', bar: 'bg-gray-400' };
 
 interface Props {
   request: TtsStreamRequest;
-  catId?: string;
+  agentId?: string;
   autoPlay?: boolean;
 }
 
-export function StreamingAudioBlock({ request, catId, autoPlay = true }: Props) {
+export function StreamingAudioBlock({ request, agentId, autoPlay = true }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const { state, start, pause, resume, stop } = useStreamingAudio();
   const startedRef = useRef(false);
@@ -46,7 +46,7 @@ export function StreamingAudioBlock({ request, catId, autoPlay = true }: Props) 
 
   const isPlaying = state.status === 'playing';
   const isLoading = state.status === 'loading';
-  const colors = (catId ? CAT_VOICE_COLORS[catId] : undefined) ?? DEFAULT_VOICE_COLORS;
+  const colors = (agentId ? AGENT_VOICE_COLORS[agentId] : undefined) ?? DEFAULT_VOICE_COLORS;
 
   const formatChunkInfo = () => {
     if (state.totalChunks <= 0) return '';
@@ -106,7 +106,7 @@ export function StreamingAudioBlock({ request, catId, autoPlay = true }: Props) 
           )}
         </span>
 
-        <div className="flex-1 h-1 bg-cafe-surface rounded-full overflow-hidden">
+        <div className="flex-1 h-1 bg-studio-surface rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-[width] duration-200 ${colors.bar}`}
             style={{ width: `${Math.min(state.progress * 100, 100)}%` }}
@@ -114,12 +114,12 @@ export function StreamingAudioBlock({ request, catId, autoPlay = true }: Props) 
         </div>
 
         {state.totalChunks > 0 && (
-          <span className="text-micro text-cafe-muted flex-shrink-0 tabular-nums">{formatChunkInfo()}</span>
+          <span className="text-micro text-studio-muted flex-shrink-0 tabular-nums">{formatChunkInfo()}</span>
         )}
       </button>
 
       {request.text && (
-        <div className="text-xs text-cafe-muted pl-1 max-w-[420px] whitespace-pre-wrap break-words leading-relaxed">
+        <div className="text-xs text-studio-muted pl-1 max-w-[420px] whitespace-pre-wrap break-words leading-relaxed">
           {request.text}
         </div>
       )}

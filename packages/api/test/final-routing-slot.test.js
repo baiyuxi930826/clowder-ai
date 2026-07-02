@@ -2,7 +2,7 @@
  * F167 Phase H AC-H1~H3/H5/H6 — final routing slot syntax validator (pure function).
  *
  * KD-24：slot 机械校验 + 零 intent 分类器。validator 只看"出口槽位语法对不对"，
- * 不推断"猫想不想传球"。命中只产 invalid_route_syntax；结构边界豁免，禁止语义豁免表。
+ * 不推断"智能体想不想传球"。命中只产 invalid_route_syntax；结构边界豁免，禁止语义豁免表。
  *
  * 此处只测纯函数；系统消息广播走 route-serial 集成路径（Task 2）。
  */
@@ -13,7 +13,7 @@ import {
   finalRoutingSlot,
   findInlineMentionsInSlot,
   validateRoutingSyntax,
-} from '../dist/domains/cats/services/agents/routing/final-routing-slot.js';
+} from '../dist/domains/agents/services/agents/routing/final-routing-slot.js';
 
 const roster = ['codex', 'opus', 'gpt52', 'gemini'];
 
@@ -110,7 +110,7 @@ describe('F167 Phase H AC-H3: validateRoutingSyntax trigger conditions', () => {
       text: '我让 @codex 看了',
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'invalid_route_syntax');
@@ -124,7 +124,7 @@ describe('F167 Phase H AC-H3: validateRoutingSyntax trigger conditions', () => {
       text: '总结我让 @codex 看过了\n\n@codex review',
       lineStartMentions: ['codex'],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');
@@ -134,19 +134,19 @@ describe('F167 Phase H AC-H3: validateRoutingSyntax trigger conditions', () => {
     const result = validateRoutingSyntax({
       text: '等 @codex 完成再继续',
       lineStartMentions: [],
-      toolNames: ['mcp__cat-cafe__cat_cafe_hold_ball'],
-      structuredTargetCats: [],
+      toolNames: ['mcp__agent-studio__agent_studio_hold_ball'],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');
   });
 
-  test('MCP targetCats routing exit suppresses invalid_route_syntax', () => {
+  test('MCP targetAgents routing exit suppresses invalid_route_syntax', () => {
     const result = validateRoutingSyntax({
       text: '让 @codex 看',
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: ['codex'],
+      structuredTargetAgents: ['codex'],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');
@@ -159,7 +159,7 @@ describe('F167 Phase H AC-H6: structural exemptions', () => {
       text: '先前我让 @codex 看过。\n\n现在继续下一步。',
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');
@@ -170,7 +170,7 @@ describe('F167 Phase H AC-H6: structural exemptions', () => {
       text: '示例调用：\n\n```\necho "@codex review"\n```',
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');
@@ -181,7 +181,7 @@ describe('F167 Phase H AC-H6: structural exemptions', () => {
       text: '> 我问过 @codex',
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');
@@ -192,7 +192,7 @@ describe('F167 Phase H AC-H6: structural exemptions', () => {
       text: '见 https://github.com/@codex/repo 的说明',
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');
@@ -203,7 +203,7 @@ describe('F167 Phase H AC-H6: structural exemptions', () => {
       text: '',
       lineStartMentions: [],
       toolNames: [],
-      structuredTargetCats: [],
+      structuredTargetAgents: [],
       rosterHandles: roster,
     });
     assert.equal(result.kind, 'ok');

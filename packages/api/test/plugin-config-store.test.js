@@ -16,7 +16,7 @@ describe('plugin-config-store', () => {
 
   beforeEach(() => {
     tmpDir = mkdtempSync(join(os.tmpdir(), 'plugin-cfg-'));
-    mkdirSync(join(tmpDir, '.cat-cafe'), { recursive: true });
+    mkdirSync(join(tmpDir, '.agent-studio'), { recursive: true });
   });
 
   after(() => {
@@ -170,7 +170,7 @@ describe('plugin-config-store', () => {
 
     writePluginConfig(tmpDir, 'perm-test', [{ name: 'TEST_PLUGIN_PERMS', value: 'secret' }]);
 
-    const configPath = join(tmpDir, '.cat-cafe', 'plugin-config', 'perm-test.json');
+    const configPath = join(tmpDir, '.agent-studio', 'plugin-config', 'perm-test.json');
     assert.ok(existsSync(configPath));
 
     const raw = readFileSync(configPath, 'utf-8');

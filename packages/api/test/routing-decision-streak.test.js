@@ -4,13 +4,13 @@ import { describe, test } from 'node:test';
 /**
  * F216 c1.1: peekStreakOnPush — pure-read streak prediction.
  *
- * The decision layer (resolveRoutingDecisions) must predict whether pushing a cat would trip the
+ * The decision layer (resolveRoutingDecisions) must predict whether pushing a agent would trip the
  * ping-pong breaker WITHOUT mutating worklistEntry.streakPair. updateStreakOnPush mutates (count++ /
  * reset) — that side effect belongs in the execution layer. peekStreakOnPush computes the same
  * verdict read-only so the decision function stays pure (砚砚 OQ3: no side effects in the decision).
  */
 
-const REG_PATH = '../dist/domains/cats/services/agents/routing/WorklistRegistry.js';
+const REG_PATH = '../dist/domains/agents/services/agents/routing/WorklistRegistry.js';
 
 function makeEntry() {
   return {

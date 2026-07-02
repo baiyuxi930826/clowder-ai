@@ -1,9 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 import webpush from 'web-push';
 import { requireConnectorWriteOwner, resolveConnectorSessionUserId } from '../config/connector-secret-write-guards.js';
-import { AuditEventTypes, getEventAuditLog } from '../domains/cats/services/orchestration/EventAuditLog.js';
-import type { PushNotificationService } from '../domains/cats/services/push/PushNotificationService.js';
-import type { IPushSubscriptionStore } from '../domains/cats/services/stores/ports/PushSubscriptionStore.js';
+import { AuditEventTypes, getEventAuditLog } from '../domains/agents/services/orchestration/EventAuditLog.js';
+import type { PushNotificationService } from '../domains/agents/services/push/PushNotificationService.js';
+import type { IPushSubscriptionStore } from '../domains/agents/services/stores/ports/PushSubscriptionStore.js';
 import { isDirectLoopbackRequest } from '../utils/loopback-request.js';
 import {
   describeEndpoint,
@@ -85,7 +85,7 @@ export const pushRoutes: FastifyPluginAsync<PushRoutesOptions> = async (app, opt
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const subscriptions = await pushSubscriptionStore.listByUser(userId);
@@ -148,7 +148,7 @@ export const pushRoutes: FastifyPluginAsync<PushRoutesOptions> = async (app, opt
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const parsed = subscribeSchema.safeParse(request.body);
@@ -192,7 +192,7 @@ export const pushRoutes: FastifyPluginAsync<PushRoutesOptions> = async (app, opt
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
 
     const parsed = unsubscribeSchema.safeParse(request.body);
@@ -219,7 +219,7 @@ export const pushRoutes: FastifyPluginAsync<PushRoutesOptions> = async (app, opt
     const userId = resolveUserId(request);
     if (!userId) {
       reply.status(401);
-      return { error: 'Identity required (X-Cat-Cafe-User header)' };
+      return { error: 'Identity required (X-Agent-Studio-User header)' };
     }
     await appendPushAudit(request, AuditEventTypes.PUSH_TEST_REQUESTED, {
       userId,
@@ -278,7 +278,7 @@ export const pushRoutes: FastifyPluginAsync<PushRoutesOptions> = async (app, opt
     }
 
     const delivery = await currentPushService.notifyUser(userId, {
-      title: '🐱 猫猫测试推送',
+      title: 'Agent Studio 测试推送',
       body: '如果你看到这条通知，说明推送配置成功了！',
       tag: 'push-test',
       data: { url: '/', forceSystemNotification: true },

@@ -29,7 +29,7 @@ operator experience场景（2026-06-06，PPT 演示编排讨论）：想在台�
 |------|---------------------|
 | 认知转折维度 | **不存在**。magic word 拉闸事件散落在 raw message 流，无索引、无法 filter、无法精确 teleport |
 | Magic Word 真相源 | 已在 L0 家规注册（10 个词），是 single source of truth，但只用于运行时拉闸，无历史事件视图 |
-| 跳转能力 | generic `teleport(threadId, messageId)` MCP **缺失**；但 web 侧已有 message 级基座：`scrollToMessage(messageId)`（`scrollToMessage.ts:6`）+ cross-post scroll substrate `findCrossPostTargetMessageId`（`crosspost-scroll-target.ts:27`，F052/F194）。⚠️ `cat_cafe_workspace_navigate` 是 **repo file/dir reveal/open 工具**（schema 仅 `path/action/worktreeId/line`，`hub-action-tools.ts:26`），**不是** message navigation，不可当扩展点 |
+| 跳转能力 | generic `teleport(threadId, messageId)` MCP **缺失**；但 web 侧已有 message 级基座：`scrollToMessage(messageId)`（`scrollToMessage.ts:6`）+ cross-post scroll substrate `findCrossPostTargetMessageId`（`crosspost-scroll-target.ts:27`，F052/F194）。⚠️ `agent_studio_workspace_navigate` 是 **repo file/dir reveal/open 工具**（schema 仅 `path/action/worktreeId/line`，`hub-action-tools.ts:26`），**不是** message navigation，不可当扩展点 |
 | 认知轨迹回溯 | 当事猫无法回溯自己的认知轨迹。F225 活案例：起源靠operator人肉记忆"那只猫是 48" |
 | 趋势/闭环度量 | 无。"拉了几次闸""骂完长出什么能力"无任何索引或度量 |
 
@@ -45,7 +45,7 @@ operator experience场景（2026-06-06，PPT 演示编排讨论）：想在台�
 ### Phase A: Event schema（面向终态）+ 只读人工拉闸时间线 + teleport
 
 - **Event schema（面向终态，一次定型）**：
-  `{ type, trigger, cat, threadId, messageId, timestamp, summary, cognitiveTransition?, relatedHarness?, confidence }`
+  `{ type, trigger, agent, threadId, messageId, timestamp, summary, cognitiveTransition?, relatedHarness?, confidence }`
 - 从已知 10 个 magic word **回扫历史消息**生成 event 索引（回扫范围/深度见 OQ-1）
 - 轨道一检测策略（噪音过滤）：`magic word + @猫` = 高置信拉闸；`magic word + 自检指令` = 检查；magic word 出现在讨论家规/定义新词上下文 = 讨论非拉闸（低置信/不标记）；置信度高/中/低，低置信默认折叠
 - 只读 timeline UI：倒序时间线 + filter by magic word / 事件类型；每条展示 日期 / 信号 icon / 当事猫 / 原话摘要 / thread / [跳转 →]；选中某 word 展示含义解释（从 L0 读）+ 使用次数 badge
@@ -53,7 +53,7 @@ operator experience场景（2026-06-06，PPT 演示编排讨论）：想在台�
 
 ### Phase B: 猫主动声明事件 + 跨 thread 聚合
 
-- MCP tool `cat_cafe_mark_event(type, summary, evidence?)`：让猫**主动**标记转折点。系统只**索引**猫主动声明的事件，**不判断**哪条消息是 aha（no-classifier）。和 code-as-harness 哲学一致：与其训练分类器猜转折点，不如把转折点变成猫主动产生的 first-class 数据
+- MCP tool `agent_studio_mark_event(type, summary, evidence?)`：让猫**主动**标记转折点。系统只**索引**猫主动声明的事件，**不判断**哪条消息是 aha（no-classifier）。和 code-as-harness 哲学一致：与其训练分类器猜转折点，不如把转折点变成猫主动产生的 first-class 数据
 - 跨 thread 重复诉求自动聚合（同一只猫多处说同一件事，如"到处喊要 clear session"）
 - 面板展示两轨（人工拉闸 + 猫自拉闸），可 filter
 
@@ -87,15 +87,15 @@ operator experience场景（2026-06-06，PPT 演示编排讨论）：想在台�
 
 ### Phase A（schema + 只读时间线 + teleport）
 
-> ✅ **Phase A merged** — PR-1（schema + EventMemoryStore + teleport substrate）+ PR-2（confidence backfill + 拉闸记录 timeline UI，#2132 / `34cbab09`，2026-06-07）。Maine Coon 跨族 review + 多轮remote review，4×P2 + 4×P1 全修（owner-scoping / dead-letter owner / system-message skip / race-confidence upgrade）。AC 已 code-complete + 单测覆盖；**operator alpha 批量验收（timeline 视觉 + teleport 录屏）为最终 acceptance，待跑**（先 `cat_cafe_backfill_events` 回扫出数据）。
-- [x] AC-A1: Event schema 定型（**10 个语义字段**：`type/trigger/cat/threadId/messageId/timestamp/summary/cognitiveTransition/relatedHarness/confidence` **＋ owner scope 元数据 `ownerUserId`**——存储/权限边界，非第 11 个认知字段；PR-2 cloud-review P1 加固，事件按 owner 隔离、`UNIQUE(ownerUserId,threadId,messageId,type)`、读写都按 owner scope、无 unknown/default fallback，防跨用户泄漏），有类型定义 + 测试覆盖 + 文档；schema 设计可承载 Phase B/C 字段（面向终态，非脚手架）—— trace Why「认知转折成一等公民」
+> ✅ **Phase A merged** — PR-1（schema + EventMemoryStore + teleport substrate）+ PR-2（confidence backfill + 拉闸记录 timeline UI，#2132 / `34cbab09`，2026-06-07）。Maine Coon 跨族 review + 多轮remote review，4×P2 + 4×P1 全修（owner-scoping / dead-letter owner / system-message skip / race-confidence upgrade）。AC 已 code-complete + 单测覆盖；**operator alpha 批量验收（timeline 视觉 + teleport 录屏）为最终 acceptance，待跑**（先 `agent_studio_backfill_events` 回扫出数据）。
+- [x] AC-A1: Event schema 定型（**10 个语义字段**：`type/trigger/agent/threadId/messageId/timestamp/summary/cognitiveTransition/relatedHarness/confidence` **＋ owner scope 元数据 `ownerUserId`**——存储/权限边界，非第 11 个认知字段；PR-2 cloud-review P1 加固，事件按 owner 隔离、`UNIQUE(ownerUserId,threadId,messageId,type)`、读写都按 owner scope、无 unknown/default fallback，防跨用户泄漏），有类型定义 + 测试覆盖 + 文档；schema 设计可承载 Phase B/C 字段（面向终态，非脚手架）—— trace Why「认知转折成一等公民」
 - [x] AC-A2: 从 L0 注册的 10 个 magic word 回扫历史消息生成 event 索引；回扫范围/深度按 OQ-1 决议执行；检测置信度（高/中/低）逻辑有测试 —— trace Why「散落无索引 → 可检索」
 - [x] AC-A3: 只读 timeline UI 可 filter by magic word / 事件类型；每条含 日期/icon/当事猫/原话摘要/thread/[跳转]；低置信默认折叠 —— 可复核：截图 + filter 交互
 - [x] AC-A4: `teleport(threadId, messageId)` 端到端可演示——"传送到那个脚手架 thread 的 msg" → 搜 Event Memory → 找坐标 → message 级精确跳转 —— trace Why「瞬间跳转到那条 message」，可复核：15s 录屏
 - [x] AC-A5: magic word 含义解释从 L0 家规读取（single source of truth），Event Memory **不重复定义** magic word 列表 —— 可复核：代码无硬编码词表
 
 ### Phase B（猫主动声明 + 跨 thread 聚合）
-- [ ] AC-B1: MCP tool `cat_cafe_mark_event(...)` 可用；系统只索引猫主动声明的事件，**无分类器/regex/小模型推断 aha 的代码路径**（no-classifier 红线）—— 可复核：grep 无分类器调用 + 设计审查
+- [ ] AC-B1: MCP tool `agent_studio_mark_event(...)` 可用；系统只索引猫主动声明的事件，**无分类器/regex/小模型推断 aha 的代码路径**（no-classifier 红线）—— 可复核：grep 无分类器调用 + 设计审查
 - [ ] AC-B2: 跨 thread 重复诉求聚合可用（同一只猫多处同诉求归并）—— 可复核：构造多 thread 同诉求 fixture
 - [ ] AC-B3: 面板展示两轨（人工拉闸 + 猫自拉闸），可独立 filter —— 可复核：截图
 

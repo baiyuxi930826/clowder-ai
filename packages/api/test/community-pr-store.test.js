@@ -5,7 +5,7 @@ let store;
 
 beforeEach(async () => {
   const { InMemoryCommunityPrStore } = await import(
-    '../dist/domains/cats/services/stores/memory/InMemoryCommunityPrStore.js'
+    '../dist/domains/agents/services/stores/memory/InMemoryCommunityPrStore.js'
   );
   store = new InMemoryCommunityPrStore();
 });

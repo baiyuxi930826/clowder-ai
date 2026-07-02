@@ -15,13 +15,13 @@ const confirmedIssue = {
   status: 'confirmed',
   threadId: 'thread_t1',
   userId: 'usr_u1',
-  catId: 'opus',
+  agentId: 'opus',
   signalType: 'cancel_burst',
   signalDetail: { cancelCount: 4, windowMs: 60000 },
   context: {
     recentMessages: [
       { role: 'user', content: 'Why does it keep asking for permission?', timestamp: 1000 },
-      { role: 'cat', content: 'I need to run the build command.', timestamp: 2000 },
+      { role: 'agent', content: 'I need to run the build command.', timestamp: 2000 },
     ],
   },
   userDescription: 'Permission prompts are too frequent during builds.',
@@ -30,8 +30,8 @@ const confirmedIssue = {
 };
 
 const defaultConfig = {
-  defaultRepo: 'clowder-ai/cat-cafe',
-  repoAllowlist: ['clowder-ai/cat-cafe'],
+  defaultRepo: 'clowder-ai/agent-studio',
+  repoAllowlist: ['clowder-ai/agent-studio'],
 };
 
 describe('F235: FrustrationIssueSourceAdapter', () => {
@@ -39,7 +39,7 @@ describe('F235: FrustrationIssueSourceAdapter', () => {
     const adapterModule = await import('../dist/domains/community/FrustrationIssueSourceAdapter.js');
     createDraftFromFrustrationIssue = adapterModule.createDraftFromFrustrationIssue;
 
-    const storeModule = await import('../dist/domains/cats/services/stores/memory/InMemoryCommunityIssueDraftStore.js');
+    const storeModule = await import('../dist/domains/agents/services/stores/memory/InMemoryCommunityIssueDraftStore.js');
     InMemoryCommunityIssueDraftStore = storeModule.InMemoryCommunityIssueDraftStore;
     store = new InMemoryCommunityIssueDraftStore();
   });
@@ -54,7 +54,7 @@ describe('F235: FrustrationIssueSourceAdapter', () => {
     assert.ok(draft.draftId.startsWith('cid_'));
     assert.equal(draft.sourceType, 'frustration_issue');
     assert.equal(draft.sourceId, 'fi_test1');
-    assert.equal(draft.targetRepo, 'clowder-ai/cat-cafe');
+    assert.equal(draft.targetRepo, 'clowder-ai/agent-studio');
     assert.equal(draft.threadId, 'thread_t1');
     assert.equal(draft.userId, 'usr_u1');
     // Title should contain something meaningful from the issue
@@ -192,14 +192,14 @@ describe('F235: FrustrationIssueSourceAdapter', () => {
     );
   });
 
-  it('adds "Reported via Clowder AI" footer', async () => {
+  it('adds "Reported via Baiyuxi Agent Studio" footer', async () => {
     const draft = await createDraftFromFrustrationIssue(confirmedIssue, {
       draftStore: store,
       config: defaultConfig,
     });
     assert.ok(
-      draft.bodyMarkdown.includes('Reported via Clowder AI') || draft.bodyMarkdown.includes('Clowder AI'),
-      'body should have Clowder AI footer',
+      draft.bodyMarkdown.includes('Reported via Baiyuxi Agent Studio') || draft.bodyMarkdown.includes('Baiyuxi Agent Studio'),
+      'body should have Baiyuxi Agent Studio footer',
     );
   });
 
@@ -218,7 +218,7 @@ describe('F235: FrustrationIssueSourceAdapter', () => {
     );
     assert.ok(
       !draft.bodyMarkdown.includes('I need to run the build command'),
-      'raw cat message content should not appear in public draft',
+      'raw agent message content should not appear in public draft',
     );
   });
 

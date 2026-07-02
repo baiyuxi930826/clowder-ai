@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const { collectDutyBriefingInput, collectZombies } = await import(
-  '../dist/domains/cats/services/duty-briefing/collectDutyBriefingInput.js'
+  '../dist/domains/agents/services/duty-briefing/collectDutyBriefingInput.js'
 );
 
 const NOW = 1_700_000_000_000;
@@ -40,7 +40,7 @@ test('collectZombies: running 无 fresh draft 且超 grace → zombie；有 fres
       id: 'inv-dead',
       threadId: 'thr-1',
       userId: 'u',
-      targetCats: ['opus-47'],
+      targetAgents: ['opus-47'],
       status: 'running',
       updatedAt: NOW - 1 * HOUR,
     },
@@ -49,7 +49,7 @@ test('collectZombies: running 无 fresh draft 且超 grace → zombie；有 fres
       id: 'inv-alive',
       threadId: 'thr-2',
       userId: 'u',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       status: 'running',
       updatedAt: NOW - 1 * HOUR,
     },
@@ -58,7 +58,7 @@ test('collectZombies: running 无 fresh draft 且超 grace → zombie；有 fres
       id: 'inv-done',
       threadId: 'thr-3',
       userId: 'u',
-      targetCats: ['sonnet'],
+      targetAgents: ['sonnet'],
       status: 'succeeded',
       updatedAt: NOW - 1 * HOUR,
     },
@@ -76,7 +76,7 @@ test('collectZombies: running 无 fresh draft 且超 grace → zombie；有 fres
   assert.equal(runningZombieCount, 1, '仅 running stale case 计入 runningZombieCount');
   assert.equal(zombies.length, 1, '只 inv-dead 是死球');
   assert.equal(zombies[0].invocationId, 'inv-dead');
-  assert.equal(zombies[0].catId, 'opus-47');
+  assert.equal(zombies[0].agentId, 'opus-47');
   assert.ok(zombies[0].recordUpdatedAt === NOW - 1 * HOUR);
 });
 
@@ -139,7 +139,7 @@ test('collectHolds（via 整合）: 过期 hold → deadBalls(hold-expired)，�
     }),
   );
   assert.equal(input.expiredHolds.length, 1, '只 1 颗过期 hold');
-  assert.equal(input.expiredHolds[0].catId, 'sonnet');
+  assert.equal(input.expiredHolds[0].agentId, 'sonnet');
   assert.equal(input.expiredHolds[0].threadId, 'thr-e');
   assert.equal(input.activeCount, 1, '1 颗活跃 hold 计入 active');
 });
@@ -168,7 +168,7 @@ test('collectHolds: 其他用户 thread 的 hold 不应泄漏到当前 owner 简
   assert.equal(input.activeCount, 0);
 });
 
-test('collectMention（via 整合）: 尾部猫@co-creator 无 operator 回应 → 候选；有 operator 回应 → 不报', async () => {
+test('collectMention（via 整合）: 尾部智能体@co-creator 无 operator 回应 → 候选；有 operator 回应 → 不报', async () => {
   const candidateDeps = mockDeps({
     threadStore: { list: async () => [{ id: 'thr-m', lastActiveAt: NOW - 1 * HOUR, title: '需要决策的 thread' }] },
     messageStore: {
@@ -176,7 +176,7 @@ test('collectMention（via 整合）: 尾部猫@co-creator 无 operator 回应 �
         {
           id: 'msg-1',
           mentionsUser: true,
-          catId: 'opus',
+          agentId: 'opus',
           content: '@co-creator 这个要不要做？',
           timestamp: NOW - 2 * HOUR,
           deliveredAt: NOW - 2 * HOUR,
@@ -188,16 +188,16 @@ test('collectMention（via 整合）: 尾部猫@co-creator 无 operator 回应 �
   const withCandidate = await collectDutyBriefingInput(candidateDeps);
   assert.equal(withCandidate.mentionCandidates.length, 1);
   assert.equal(withCandidate.mentionCandidates[0].messageId, 'msg-1');
-  assert.equal(withCandidate.mentionCandidates[0].catId, 'opus');
+  assert.equal(withCandidate.mentionCandidates[0].agentId, 'opus');
 
-  // 有 operator（catId==null）回应 → 不报
+  // 有 operator（agentId==null）回应 → 不报
   const answeredDeps = mockDeps({
     threadStore: { list: async () => [{ id: 'thr-m', lastActiveAt: NOW - 1 * HOUR, title: 't' }] },
     messageStore: {
       getByThread: async () => [
-        { id: 'msg-1', mentionsUser: true, catId: 'opus', content: '@co-creator ?', timestamp: NOW - 2 * HOUR },
+        { id: 'msg-1', mentionsUser: true, agentId: 'opus', content: '@co-creator ?', timestamp: NOW - 2 * HOUR },
       ],
-      getByThreadAfter: async () => [{ id: 'msg-2', catId: null, content: '好的' }],
+      getByThreadAfter: async () => [{ id: 'msg-2', agentId: null, content: '好的' }],
     },
   });
   const answered = await collectDutyBriefingInput(answeredDeps);
@@ -210,10 +210,10 @@ test('collectMention: system/briefing 消息不算 operator 回应，不能压�
       threadStore: { list: async () => [{ id: 'thr-m', lastActiveAt: NOW - HOUR, title: 't' }] },
       messageStore: {
         getByThread: async () => [
-          { id: 'msg-1', mentionsUser: true, catId: 'opus', content: '@co-creator ?', timestamp: NOW - 2 * HOUR },
+          { id: 'msg-1', mentionsUser: true, agentId: 'opus', content: '@co-creator ?', timestamp: NOW - 2 * HOUR },
         ],
         getByThreadAfter: async () => [
-          { id: 'msg-2', userId: 'system', catId: null, origin: 'briefing', content: '值班简报' },
+          { id: 'msg-2', userId: 'system', agentId: null, origin: 'briefing', content: '值班简报' },
         ],
       },
     }),
@@ -227,7 +227,7 @@ test('collectMention: 非近期活跃 thread（超 72h）跳过', async () => {
       threadStore: { list: async () => [{ id: 'thr-old', lastActiveAt: NOW - 100 * HOUR, title: 't' }] },
       messageStore: {
         getByThread: async () => [
-          { id: 'm', mentionsUser: true, catId: 'opus', content: '@co-creator', timestamp: NOW - 100 * HOUR },
+          { id: 'm', mentionsUser: true, agentId: 'opus', content: '@co-creator', timestamp: NOW - 100 * HOUR },
         ],
         getByThreadAfter: async () => [],
       },
@@ -255,7 +255,7 @@ test('collectVoidPasses（via 整合）: F167 C2 frictionSamples → voidPasses'
   );
   assert.equal(input.voidPasses.length, 1);
   assert.equal(input.voidPasses[0].trigger, 'verdict_reject');
-  assert.equal(input.voidPasses[0].catId, 'opus');
+  assert.equal(input.voidPasses[0].agentId, 'opus');
 });
 
 test('collectTasks: 只收 briefing owner 的 task；legacy 无 userId 仅 default-user 收', async () => {
@@ -265,7 +265,7 @@ test('collectTasks: 只收 briefing owner 的 task；legacy 无 userId 仅 defau
         id: 'a',
         threadId: 't1',
         title: 'mine',
-        ownerCatId: null,
+        ownerAgentId: null,
         status: 'blocked',
         why: '',
         updatedAt: NOW,
@@ -275,13 +275,13 @@ test('collectTasks: 只收 briefing owner 的 task；legacy 无 userId 仅 defau
         id: 'b',
         threadId: 't2',
         title: 'others',
-        ownerCatId: null,
+        ownerAgentId: null,
         status: 'blocked',
         why: '',
         updatedAt: NOW,
         userId: 'u2',
       },
-      { id: 'c', threadId: 't3', title: 'legacy', ownerCatId: null, status: 'blocked', why: '', updatedAt: NOW },
+      { id: 'c', threadId: 't3', title: 'legacy', ownerAgentId: null, status: 'blocked', why: '', updatedAt: NOW },
     ],
   };
   const own = await collectDutyBriefingInput(
@@ -317,7 +317,7 @@ test('collectZombies: 只统计 briefing owner 的 invocation records', async ()
             id: 'mine',
             threadId: 'thr-1',
             userId: 'u1',
-            targetCats: ['opus'],
+            targetAgents: ['opus'],
             status: 'running',
             updatedAt: NOW - HOUR,
           },
@@ -325,7 +325,7 @@ test('collectZombies: 只统计 briefing owner 的 invocation records', async ()
             id: 'other',
             threadId: 'thr-2',
             userId: 'u2',
-            targetCats: ['sonnet'],
+            targetAgents: ['sonnet'],
             status: 'running',
             updatedAt: NOW - HOUR,
           },
@@ -349,7 +349,7 @@ test('collectZombies: failed invocation 也进死球区（不是只看 running�
             id: 'failed-1',
             threadId: 'thr-failed',
             userId: 'u1',
-            targetCats: ['opus'],
+            targetAgents: ['opus'],
             status: 'failed',
             updatedAt: NOW - HOUR,
             error: 'spend-limit',
@@ -406,7 +406,7 @@ test('activeCount: doing task + 活跃 hold + 健康 invocation 三源相加', a
           {
             id: 't-doing',
             title: '推进中',
-            ownerCatId: 'opus',
+            ownerAgentId: 'opus',
             status: 'doing',
             why: '',
             updatedAt: NOW - 2 * HOUR,
@@ -434,7 +434,7 @@ test('activeCount: doing task + 活跃 hold + 健康 invocation 三源相加', a
             id: 'inv-ok',
             threadId: 'thr-c',
             userId: 'default-user',
-            targetCats: ['sonnet'],
+            targetAgents: ['sonnet'],
             status: 'running',
             updatedAt: NOW - 1000,
           },
@@ -456,7 +456,7 @@ test('oldestHeartbeatMs: 只有健康 invocation、无 doing task 时，仍保�
             id: 'inv-ok',
             threadId: 'thr-c',
             userId: 'default-user',
-            targetCats: ['sonnet'],
+            targetAgents: ['sonnet'],
             status: 'running',
             updatedAt: NOW - 3 * MIN,
           },
@@ -478,7 +478,7 @@ test('oldestHeartbeatMs: 有 fresh draft 时用 draft.updatedAt 而不是旧 rec
             id: 'inv-fresh',
             threadId: 'thr-c',
             userId: 'default-user',
-            targetCats: ['sonnet'],
+            targetAgents: ['sonnet'],
             status: 'running',
             updatedAt: NOW - 5 * HOUR,
           },

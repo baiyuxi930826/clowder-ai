@@ -6,11 +6,11 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import type { StoredEventMemory } from '@cat-cafe/shared';
-import { COGNITIVE_TRANSITIONS, EVENT_CONFIDENCES, EVENT_TRIGGERS } from '@cat-cafe/shared';
+import type { StoredEventMemory } from '@agent-studio/shared';
+import { COGNITIVE_TRANSITIONS, EVENT_CONFIDENCES, EVENT_TRIGGERS } from '@agent-studio/shared';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { loadCompiledGovernanceL0Sync } from '../domains/cats/services/context/governance-l0.js';
+import { loadCompiledGovernanceL0Sync } from '../domains/agents/services/context/governance-l0.js';
 import type { EventMemoryFilter, IEventMemoryStore } from '../domains/memory/EventMemoryStore.js';
 import type { BackfillMessageSource, BackfillThreadSource } from '../domains/memory/event-backfill.js';
 import { runCorpusBackfill } from '../domains/memory/event-backfill.js';
@@ -57,7 +57,7 @@ function getMagicWordMeanings(): MagicWordMeaning[] {
 /** Query params — z.coerce handles GET string → number; enums reuse shared arrays. */
 const listSchema = z.object({
   trigger: z.enum(EVENT_TRIGGERS).optional(),
-  cat: z.string().min(1).optional(),
+  agent: z.string().min(1).optional(),
   type: z.string().min(1).optional(),
   threadId: z.string().min(1).optional(),
   confidence: z.enum(EVENT_CONFIDENCES).optional(),
@@ -72,7 +72,7 @@ export interface EventsRoutesOptions {
   eventMemoryStore: IEventMemoryStore;
   /** F227: socket emitter for thread:teleport navigation events. */
   socketEmit?: (event: string, data: unknown, room: string) => void;
-  /** F227 (砚砚 R2 P1): callback auth for the MCP path (cat_cafe_teleport via
+  /** F227 (砚砚 R2 P1): callback auth for the MCP path (agent_studio_teleport via
    * callbackPost). Fastify encapsulation means a sibling plugin's hook does NOT
    * cover us — register our own in this plugin's scope. */
   callbackRegistry?: CallbackAuthRegistry;
@@ -91,7 +91,7 @@ export interface EventsListResponse {
 
 export const eventsRoutes: FastifyPluginAsync<EventsRoutesOptions> = async (app, opts) => {
   // F227 (砚砚 R2 P1): register callback auth in THIS plugin's scope so MCP
-  // callbackPost (cat_cafe_teleport) X-Invocation-Id/X-Callback-Token headers
+  // callbackPost (agent_studio_teleport) X-Invocation-Id/X-Callback-Token headers
   // actually decorate request.callbackPrincipal. Fastify encapsulation means a
   // sibling plugin's hook does not reach sibling routes.
   if (opts.callbackRegistry) {
@@ -138,7 +138,7 @@ export const eventsRoutes: FastifyPluginAsync<EventsRoutesOptions> = async (app,
   // F227 Task 4: generic teleport — POST /api/memory/teleport → socket thread:teleport.
   // Independent socket event (does NOT reuse workspace:navigate, per design gate).
   // Takes a real (threadId, messageId); the Hub switches thread + scrolls to it.
-  app.post<{ Body: { threadId?: string; messageId?: string; catId?: string } }>(
+  app.post<{ Body: { threadId?: string; messageId?: string; agentId?: string } }>(
     '/api/memory/teleport',
     async (request, reply) => {
       if (!isAuthenticated(request)) {
@@ -169,7 +169,7 @@ export const eventsRoutes: FastifyPluginAsync<EventsRoutesOptions> = async (app,
 
   // F227 Task 7: backfill historical magic-word events from the message corpus.
   // Idempotent (store atomic UNIQUE owner+coord+type) — safe to re-run and safe vs the
-  // PR-1 live path. Operator/cat-triggered (cat_cafe_backfill_events). Owner-scoped: only
+  // PR-1 live path. Operator/agent-triggered (agent_studio_backfill_events). Owner-scoped: only
   // the caller's own messages are scanned and written (cloud-review P1).
   app.post('/api/memory/events/backfill', async (request, reply) => {
     if (!isAuthenticated(request)) {

@@ -12,24 +12,24 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
   describe('buildPermissionCancelSignal', () => {
     it('builds a valid permission cancel signal from authorization deny', () => {
       const signal = buildPermissionCancelSignal({
-        toolName: 'cat_cafe_hold_ball',
+        toolName: 'agent_studio_hold_ball',
         paramsSummary: 'reason: "waiting for cloud review"',
         reason: 'wrong_direction',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc123',
         sessionId: 'session_xyz',
       });
       assert.equal(signal.type, 'permission_cancel');
-      assert.equal(signal.toolName, 'cat_cafe_hold_ball');
+      assert.equal(signal.toolName, 'agent_studio_hold_ball');
       assert.equal(signal.reason, 'wrong_direction');
-      assert.equal(signal.catId, 'opus');
+      assert.equal(signal.agentId, 'opus');
       assert.ok(signal.timestamp); // auto-generated ISO timestamp
     });
 
     it('defaults reason to skip when not provided', () => {
       const signal = buildPermissionCancelSignal({
-        toolName: 'cat_cafe_post_message',
-        catId: 'codex',
+        toolName: 'agent_studio_post_message',
+        agentId: 'codex',
         threadId: 'thread_def',
       });
       assert.equal(signal.reason, 'skip');
@@ -41,7 +41,7 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
       const signal = buildPermissionCancelSignal({
         toolName: 'edit_file',
         paramsSummary: longParams,
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc',
       });
       assert.ok(signal.paramsSummary);
@@ -53,10 +53,10 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
     it('builds a valid magic word signal', () => {
       const signal = buildMagicWordSignal({
         word: '脚手架',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc123',
-        precedingMessageSummary: 'Cat was writing temp fix',
-        followingMessageSummary: 'operator told cat to rethink',
+        precedingMessageSummary: 'Agent was writing temp fix',
+        followingMessageSummary: 'operator told agent to rethink',
       });
       assert.equal(signal.type, 'magic_word');
       assert.equal(signal.word, '脚手架');
@@ -66,7 +66,7 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
     it('works without optional summaries', () => {
       const signal = buildMagicWordSignal({
         word: '绕路了',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_xyz',
       });
       assert.equal(signal.word, '绕路了');
@@ -77,7 +77,7 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
       const longSummary = 'y'.repeat(300);
       const signal = buildMagicWordSignal({
         word: '脚手架',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_abc',
         precedingMessageSummary: longSummary,
       });
@@ -91,7 +91,7 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
       const signal = buildProposalRejectSignal({
         proposalId: 'prop_abc123',
         proposalType: 'thread',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_xyz',
         proposalTitle: 'Investigate F192 cancel signal gap',
         rejectionReason: 'Already handled in current thread',
@@ -99,7 +99,7 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
       assert.equal(signal.type, 'proposal_reject');
       assert.equal(signal.proposalId, 'prop_abc123');
       assert.equal(signal.proposalType, 'thread');
-      assert.equal(signal.catId, 'opus');
+      assert.equal(signal.agentId, 'opus');
       assert.equal(signal.threadId, 'thread_xyz');
       assert.equal(signal.proposalTitle, 'Investigate F192 cancel signal gap');
       assert.equal(signal.rejectionReason, 'Already handled in current thread');
@@ -110,7 +110,7 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
       const signal = buildProposalRejectSignal({
         proposalId: 'handoff_def456',
         proposalType: 'session_handoff',
-        catId: 'codex',
+        agentId: 'codex',
         threadId: 'thread_abc',
       });
       assert.equal(signal.type, 'proposal_reject');
@@ -125,7 +125,7 @@ describe('Task Outcome Signal Builders (F192 Phase G)', () => {
       const signal = buildProposalRejectSignal({
         proposalId: 'prop_trunc',
         proposalType: 'thread',
-        catId: 'opus',
+        agentId: 'opus',
         threadId: 'thread_trunc',
         proposalTitle: longTitle,
         rejectionReason: longReason,

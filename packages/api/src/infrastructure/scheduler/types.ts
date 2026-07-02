@@ -1,6 +1,6 @@
-import type { SchedulerLifecycleEvent, SchedulerMessageExtra, SchedulerToastPayload } from '@cat-cafe/shared';
+import type { SchedulerLifecycleEvent, SchedulerMessageExtra, SchedulerToastPayload } from '@agent-studio/shared';
 
-export type { SchedulerLifecycleEvent, SchedulerMessageExtra, SchedulerToastPayload } from '@cat-cafe/shared';
+export type { SchedulerLifecycleEvent, SchedulerMessageExtra, SchedulerToastPayload } from '@agent-studio/shared';
 
 // ─── F139: Unified Schedule Abstraction ────────────────────
 
@@ -56,7 +56,7 @@ export type ActorRole = 'memory-curator' | 'repo-watcher' | 'health-monitor';
 /** Cost tier hint for actor resolution */
 export type CostTier = 'cheap' | 'deep';
 
-/** Actor dimension (Phase 1b) — declares what kind of cat a task needs */
+/** Actor dimension (Phase 1b) — declares what kind of agent a task needs */
 export interface ActorSpec {
   role: ActorRole;
   costTier: CostTier;
@@ -109,11 +109,11 @@ export interface ScheduleLifecycleNotice {
 
 export type ScheduleLifecycleNotifier = (notice: ScheduleLifecycleNotice) => void;
 
-/** Fire-and-forget cat invocation trigger — subset of ConnectorInvokeTrigger */
+/** Fire-and-forget agent invocation trigger — subset of ConnectorInvokeTrigger */
 export interface ScheduleInvokeTrigger {
   trigger(
     threadId: string,
-    catId: string,
+    agentId: string,
     userId: string,
     message: string,
     messageId: string,
@@ -124,15 +124,15 @@ export interface ScheduleInvokeTrigger {
 
 /** Phase 1b+2: context passed to execute — carries actor resolution + context spec */
 export interface ExecuteContext {
-  /** Cat resolved by ActorResolver, or null if no actor spec / no match */
-  assignedCatId: string | null;
+  /** Agent resolved by ActorResolver, or null if no actor spec / no match */
+  assignedAgentId: string | null;
   /** Phase 2: session × materialization context, if task declares one */
   context?: ContextSpec;
   /** Phase 4: deliver message to a thread */
   deliver?: (opts: DeliverOpts) => Promise<string>;
   /** Phase 4: fetch web content with browser-automation routing */
   fetchContent?: (url: string) => Promise<FetchResult>;
-  /** Phase 4b: invoke a cat to handle a scheduled task (fire-and-forget) */
+  /** Phase 4b: invoke a agent to handle a scheduled task (fire-and-forget) */
   invokeTrigger?: ScheduleInvokeTrigger;
 }
 
@@ -140,7 +140,7 @@ export interface ExecuteContext {
  * F167 Phase M: pre-fire defer policy (scheduler-generic mechanism).
  * When the target thread is busy at fire time, the scheduler defers the once-task
  * fire (re-arm with a fresh fireAt) instead of executing — avoiding stale-wake
- * "history replay" while the cat is mid-work. hold_ball activates this; the busy
+ * "history replay" while the agent is mid-work. hold_ball activates this; the busy
  * signal is the scheduler's own mechanical occupancy check (NOT structured-callback
  * subject binding — KD-27 safe).
  */
@@ -180,7 +180,7 @@ export interface TaskSpec_P1<Signal = unknown> {
     whenNoSignal: 'drop' | 'record';
   };
   enabled: () => boolean;
-  /** Phase 1b: actor resolution — which cat capability this task needs */
+  /** Phase 1b: actor resolution — which agent capability this task needs */
   actor?: ActorSpec;
   /** Phase 2: context dimension — session × materialization */
   context?: ContextSpec;
@@ -229,8 +229,8 @@ export interface RunLedgerRow {
   signal_summary: string | null;
   duration_ms: number;
   started_at: string;
-  /** Phase 1b: which cat was assigned to handle this run */
-  assigned_cat_id: string | null;
+  /** Phase 1b: which agent was assigned to handle this run */
+  assigned_agent_id: string | null;
   /** Phase 3A: human-readable failure reason (AC-F3) */
   error_summary: string | null;
 }

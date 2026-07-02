@@ -12,7 +12,7 @@ function msg(id: string, overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
     id,
     type: 'assistant',
-    catId: 'codex',
+    agentId: 'codex',
     content: `content-${id}`,
     timestamp: 1000,
     extra: { stream: { invocationId: 'inv-1' } },

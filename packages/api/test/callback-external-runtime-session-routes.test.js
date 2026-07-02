@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import Fastify from 'fastify';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 function createMockSocketManager() {
   return {
@@ -14,7 +14,7 @@ function registrationPayload(overrides = {}) {
     runtime: 'antigravity-desktop',
     runtimeSessionId: 'cascade-route-1',
     runtimeConversationId: 'conversation-route-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     model: 'claude-opus-4-6',
     title: 'IDE direct route test',
     startedAt: 1000,
@@ -38,14 +38,14 @@ describe('Callback external runtime session registration routes', () => {
 
   beforeEach(async () => {
     const { InvocationRegistry } = await import(
-      '../dist/domains/cats/services/agents/invocation/InvocationRegistry.js'
+      '../dist/domains/agents/services/agents/invocation/InvocationRegistry.js'
     );
-    const { AgentKeyRegistry } = await import('../dist/domains/cats/services/agents/agent-key/AgentKeyRegistry.js');
-    const { MessageStore } = await import('../dist/domains/cats/services/stores/ports/MessageStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { AgentKeyRegistry } = await import('../dist/domains/agents/services/agents/agent-key/AgentKeyRegistry.js');
+    const { MessageStore } = await import('../dist/domains/agents/services/stores/ports/MessageStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
 
     invocationRegistry = new InvocationRegistry();
@@ -78,8 +78,8 @@ describe('Callback external runtime session registration routes', () => {
     return app;
   }
 
-  async function issueAgentKey(catId = 'antig-opus', userId = 'user-1') {
-    return agentKeyRegistry.issue(catId, userId);
+  async function issueAgentKey(agentId = 'antig-opus', userId = 'user-1') {
+    return agentKeyRegistry.issue(agentId, userId);
   }
 
   test('agent-key registration creates then updates the same SessionRecord', async () => {
@@ -207,7 +207,7 @@ describe('Callback external runtime session registration routes', () => {
     assert.match(failureBody.message, /audit log unavailable/);
   });
 
-  test('rejects cat spoofing and unowned explicit thread binding', async () => {
+  test('rejects agent spoofing and unowned explicit thread binding', async () => {
     const app = await createApp();
     const { secret } = await issueAgentKey();
     const ownedThread = threadStore.create('user-1', 'Owned thread');
@@ -217,7 +217,7 @@ describe('Callback external runtime session registration routes', () => {
       method: 'POST',
       url: '/api/callbacks/external-runtime-sessions/register',
       headers: { 'x-agent-key-secret': secret },
-      payload: registrationPayload({ catId: 'antigravity' }),
+      payload: registrationPayload({ agentId: 'antigravity' }),
     });
     assert.equal(spoof.statusCode, 403);
 

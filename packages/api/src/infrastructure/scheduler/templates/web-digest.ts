@@ -1,4 +1,4 @@
-import { SCHEDULER_TRIGGER_PREFIX } from '@cat-cafe/shared';
+import { SCHEDULER_TRIGGER_PREFIX } from '@agent-studio/shared';
 import type { TaskSpec_P1 } from '../types.js';
 import type { DynamicTaskParams, TaskTemplate } from './types.js';
 
@@ -13,12 +13,12 @@ export const webDigestTemplate: TaskTemplate = {
   paramSchema: {
     url: { type: 'string', required: true, description: '目标网页 URL' },
     topic: { type: 'string', required: false, description: '关注的主题关键词' },
-    targetCatId: { type: 'string', required: false, description: '唤醒哪只猫处理浏览器抓取（默认当前注册的猫）' },
+    targetAgentId: { type: 'string', required: false, description: '唤醒哪个智能体处理浏览器抓取（默认当前注册的智能体）' },
   },
   createSpec(instanceId: string, p: DynamicTaskParams): TaskSpec_P1 {
     const url = (p.params.url as string) || '';
     const topic = (p.params.topic as string) || '';
-    const targetCatId = (p.params.targetCatId as string) || null;
+    const targetAgentId = (p.params.targetAgentId as string) || null;
     const triggerUserId = (p.params.triggerUserId as string) || 'default-user';
     const threadId = p.deliveryThreadId;
     return {
@@ -44,7 +44,7 @@ export const webDigestTemplate: TaskTemplate = {
             if (!ctx.invokeTrigger) {
               throw new Error('invokeTrigger not available for browser-required digest');
             }
-            const catId = targetCatId ?? ctx.assignedCatId ?? 'opus';
+            const agentId = targetAgentId ?? ctx.assignedAgentId ?? 'opus';
             const topicLine = topic ? `\n重点关注：${topic}` : '';
             const triggerContent =
               `${SCHEDULER_TRIGGER_PREFIX} 请使用 browser-automation 抓取并汇总网页内容\n` +
@@ -57,7 +57,7 @@ export const webDigestTemplate: TaskTemplate = {
             });
             try {
               void Promise.resolve(
-                ctx.invokeTrigger.trigger(tid, catId, triggerUserId, triggerContent, messageId, undefined, {
+                ctx.invokeTrigger.trigger(tid, agentId, triggerUserId, triggerContent, messageId, undefined, {
                   reason: 'scheduled_web_digest_browser_fetch',
                   sourceCategory: 'scheduled',
                   suggestedSkill: 'browser-automation',

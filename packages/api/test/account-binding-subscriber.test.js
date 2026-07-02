@@ -33,7 +33,7 @@ describe('AccountBindingSubscriber — F136 Phase 4c', () => {
     const handle = createAccountBindingSubscriber({ onRebind: rebindFn, log });
 
     await configEventBus.emitChangeAsync({
-      source: 'cat-config',
+      source: 'agent-config',
       scope: 'domain',
       changedKeys: ['opus'],
       changeSetId: 'test-2',

@@ -8,7 +8,7 @@ function makeDigest(overrides = {}) {
   return {
     projectPath: '/projects/relay-station/awesome-app',
     threadId: 'thread-001',
-    catId: 'opus',
+    agentId: 'opus',
     missionPack: {
       mission: 'Fix the login bug',
       workItem: 'BUG-42',
@@ -44,7 +44,7 @@ describe('ExecutionDigestStore', () => {
     assert.ok(digest.id.startsWith('ed-'));
     assert.equal(digest.projectPath, '/projects/relay-station/awesome-app');
     assert.equal(digest.threadId, 'thread-001');
-    assert.equal(digest.catId, 'opus');
+    assert.equal(digest.agentId, 'opus');
     assert.equal(digest.status, 'completed');
     assert.equal(digest.filesChanged.length, 2);
   });

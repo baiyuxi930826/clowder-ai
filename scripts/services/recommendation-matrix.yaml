@@ -652,7 +652,7 @@ services:
   #
   # 当前状态：runtime (scripts/meeting-copilot/audio-service.py) 尚未在此
   # 仓库 bundle 进来——F195 会议音频采集的 Python 服务文件仍只在 home
-  # repo (cat-cafe) 里。安装脚本本身已经就绪 (audio-capture-install.{sh,ps1}
+  # repo (agent-studio) 里。安装脚本本身已经就绪 (audio-capture-install.{sh,ps1}
   # / audio-capture-server.{sh,ps1} / audio-capture-uninstall.{sh,ps1})
   # 但点击安装会因为找不到 audio-service.py 而 fail-fast。在 F195 runtime
   # port 到 clowder-ai 之前，把 audio-capture 在 modal 里标成

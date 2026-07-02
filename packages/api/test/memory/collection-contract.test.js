@@ -12,7 +12,7 @@ describe('F186 Collection contract', () => {
 
   it('CollectionManifest id format is kind:name', async () => {
     const { validateCollectionId } = await import('../../dist/domains/memory/interfaces.js');
-    assert.doesNotThrow(() => validateCollectionId('project:cat-cafe'));
+    assert.doesNotThrow(() => validateCollectionId('project:agent-studio'));
     assert.doesNotThrow(() => validateCollectionId('world:lexander'));
     assert.doesNotThrow(() => validateCollectionId('global:methods'));
     assert.throws(() => validateCollectionId('invalid-no-colon'), /format/);

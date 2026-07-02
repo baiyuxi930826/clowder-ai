@@ -43,10 +43,10 @@ export function SystemNoticeBar({ message }: SystemNoticeBarProps) {
       <div className="max-w-[85%] w-full">
         <div className="flex items-center gap-2 mb-1 px-1">
           <span className="system-notice-bar__label text-xs font-medium">{source.label}</span>
-          <span className="text-xs text-cafe-muted">{formatTime(message.timestamp)}</span>
+          <span className="text-xs text-studio-muted">{formatTime(message.timestamp)}</span>
         </div>
         <div
-          className={`system-notice-bar ${tone !== 'info' ? 'system-notice-bar--alert' : ''} rounded-2xl px-4 py-3 text-cafe-secondary`}
+          className={`system-notice-bar ${tone !== 'info' ? 'system-notice-bar--alert' : ''} rounded-2xl px-4 py-3 text-studio-secondary`}
         >
           <div className="flex items-start gap-3">
             <span className="system-notice-bar__icon leading-none mt-0.5">

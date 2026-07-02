@@ -28,16 +28,16 @@ interface CommunityPanelFiltersProps {
   onRepoChange: (repo: string) => void;
   stateFilter: string;
   onStateFilterChange: (v: string) => void;
-  catFilter: string;
-  onCatFilterChange: (v: string) => void;
+  agentFilter: string;
+  onAgentFilterChange: (v: string) => void;
   timeRange: string;
   onTimeRangeChange: (v: string) => void;
-  uniqueCats: string[];
+  uniqueAgents: string[];
   loading: boolean;
   onSync: () => void;
 }
 
-const selectClass = 'text-micro bg-cafe-surface rounded px-1.5 py-0.5 border border-cafe-subtle/30 text-cafe-secondary';
+const selectClass = 'text-micro bg-studio-surface rounded px-1.5 py-0.5 border border-studio-subtle/30 text-studio-secondary';
 
 export function CommunityPanelFilters({
   repos,
@@ -45,22 +45,22 @@ export function CommunityPanelFilters({
   onRepoChange,
   stateFilter,
   onStateFilterChange,
-  catFilter,
-  onCatFilterChange,
+  agentFilter,
+  onAgentFilterChange,
   timeRange,
   onTimeRangeChange,
-  uniqueCats,
+  uniqueAgents,
   loading,
   onSync,
 }: CommunityPanelFiltersProps) {
   return (
     <>
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-cafe-subtle/40">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-studio-subtle/40">
         <select
           data-testid="repo-filter"
           value={repo}
           onChange={(e) => onRepoChange(e.target.value)}
-          className="flex-1 text-xs bg-cafe-surface rounded px-2 py-1 border border-cafe-subtle/30 text-cafe-secondary"
+          className="flex-1 text-xs bg-studio-surface rounded px-2 py-1 border border-studio-subtle/30 text-studio-secondary"
         >
           {repos.map((r) => (
             <option key={r} value={r}>
@@ -72,13 +72,13 @@ export function CommunityPanelFilters({
           type="button"
           onClick={onSync}
           disabled={loading}
-          className="flex items-center gap-1 text-micro text-cafe-interactive/60 hover:text-cafe-interactive transition-colors disabled:opacity-50"
+          className="flex items-center gap-1 text-micro text-studio-interactive/60 hover:text-studio-interactive transition-colors disabled:opacity-50"
           title="手动同步"
         >
           <span className={loading ? 'animate-spin' : ''}>{SYNC_ICON}</span>
         </button>
       </div>
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-cafe-subtle/20">
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-studio-subtle/20">
         <select
           data-testid="issue-state-filter"
           value={stateFilter}
@@ -93,13 +93,13 @@ export function CommunityPanelFilters({
           ))}
         </select>
         <select
-          data-testid="cat-filter"
-          value={catFilter}
-          onChange={(e) => onCatFilterChange(e.target.value)}
+          data-testid="agent-filter"
+          value={agentFilter}
+          onChange={(e) => onAgentFilterChange(e.target.value)}
           className={selectClass}
         >
-          <option value="all">全部负责猫</option>
-          {uniqueCats.map((c) => (
+          <option value="all">全部负责角色</option>
+          {uniqueAgents.map((c) => (
             <option key={c} value={c}>
               @{c}
             </option>

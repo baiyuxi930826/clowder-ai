@@ -1,13 +1,13 @@
 'use client';
 
-import type { BacklogItem, BacklogStatus, CatId } from '@cat-cafe/shared';
+import type { BacklogItem, BacklogStatus, AgentId } from '@agent-studio/shared';
 import { useState } from 'react';
 
 interface ThreadSituationSummary {
   id: string;
   title?: string;
   lastActiveAt: number;
-  participants: CatId[];
+  participants: AgentId[];
   backlogItemId?: string;
 }
 
@@ -27,7 +27,7 @@ const STATUS_LABELS: Record<BacklogStatus, string> = {
 };
 
 const STATUS_COLORS: Record<BacklogStatus, string> = {
-  open: 'bg-[var(--mc-status-open-bg)] text-cafe-secondary',
+  open: 'bg-[var(--mc-status-open-bg)] text-studio-secondary',
   suggested: 'bg-[var(--mc-status-suggested-bg)] text-[var(--mc-status-suggested-text)]',
   approved: 'bg-[var(--mc-status-dispatched-bg)] text-[var(--mc-status-dispatched-text)]',
   dispatched: 'bg-[var(--mc-status-suggested-bg)] text-[var(--mc-status-suggested-text)]',
@@ -94,7 +94,7 @@ export function FeatureBirdEyePanel({ items, threadsByBacklogId, threadCountByFe
       className="rounded-2xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]"
       data-testid="mc-feature-bird-eye"
     >
-      <h2 className="mb-2 text-sm font-semibold text-cafe">Feature 鸟瞰</h2>
+      <h2 className="mb-2 text-sm font-semibold text-studio">Feature 鸟瞰</h2>
       <div className="space-y-2">
         {activeGroups.map(([tag, featureItems]) => (
           <FeatureCard
@@ -155,10 +155,10 @@ function FeatureCard({
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs font-semibold text-cafe shrink-0">{tag}</span>
-          {featureName && <span className="text-xs text-cafe-secondary truncate">{featureName}</span>}
+          <span className="text-xs font-semibold text-studio shrink-0">{tag}</span>
+          {featureName && <span className="text-xs text-studio-secondary truncate">{featureName}</span>}
         </div>
-        <span className="text-xs text-cafe-secondary shrink-0 ml-2">{featureItems.length} 项</span>
+        <span className="text-xs text-studio-secondary shrink-0 ml-2">{featureItems.length} 项</span>
       </div>
       <div className="mt-1.5 flex flex-wrap gap-1">
         {(Object.entries(counts) as [BacklogStatus, number][]).map(([status, count]) => (
@@ -170,7 +170,7 @@ function FeatureCard({
           </span>
         ))}
       </div>
-      {totalThreads > 0 && <p className="mt-1 text-xs text-cafe-secondary">{totalThreads} 个线程关联</p>}
+      {totalThreads > 0 && <p className="mt-1 text-xs text-studio-secondary">{totalThreads} 个线程关联</p>}
     </article>
   );
 }

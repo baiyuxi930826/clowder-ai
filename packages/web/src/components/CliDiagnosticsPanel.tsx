@@ -1,6 +1,6 @@
 'use client';
 
-import type { CliDiagnostics, CliErrorReasonCode } from '@cat-cafe/shared';
+import type { CliDiagnostics, CliErrorReasonCode } from '@agent-studio/shared';
 import { useState } from 'react';
 import {
   BrainIcon,
@@ -83,7 +83,7 @@ const REASON_PALETTE: Record<CliErrorReasonCode, Palette> = {
   // Tier 2 — transient, retry later
   quota_exceeded: { ...PALETTE_TRANSIENT, Icon: GaugeIcon },
   network_error: { ...PALETTE_TRANSIENT, Icon: CloudOffIcon },
-  // F212 Phase E (cloud codex P1 fix per @co-creator organic 2026-05-29): Anthropic server-side
+  // F212 Phase E (cloud codex P1 fix per owner organic 2026-05-29): Anthropic server-side
   // temporary throttling — NOT user quota. Same transient tier (retry 30-60s) but distinct
   // hourglass icon to differentiate from gauge (quota) at-a-glance.
   server_overloaded: { ...PALETTE_TRANSIENT, Icon: HourglassIcon },
@@ -94,12 +94,12 @@ const REASON_PALETTE: Record<CliErrorReasonCode, Palette> = {
   context_window_exceeded: { ...PALETTE_COGNITIVE, Icon: TextQuoteIcon },
   invalid_thinking_signature: { ...PALETTE_COGNITIVE, Icon: BrainIcon },
   // F212 Phase D: model emitted an unparseable tool call (opus-4.8 decoder drift) — CC/model-side,
-  // not a Clowder AI config issue. Cognitive tier (violet), same family as thinking-signature.
+  // not an Agent Studio config issue. Cognitive tier (violet), same family as thinking-signature.
   tool_call_parse_failed: { ...PALETTE_COGNITIVE, Icon: WrenchIcon },
   // F212 Phase G (clowder-ai#875): CLI exited cleanly but no text event was produced
   // (e.g. OpenCode + DeepSeek step_start-only stream). NOT a hard error — surface
   // structured evidence (event count/types/model/session prefix) so the user can act
-  // (换猫 / 换 model / 直接跑 CLI). System tier (slate, calm) — reasonCode lives here so
+  // (换角色 / 换 model / 直接跑 CLI). System tier (slate, calm) — reasonCode lives here so
   // the panel renders consistently even though the underlying CLI exit code is 0.
   silent_completion: { ...PALETTE_SYSTEM, Icon: UnknownReasonIcon },
 };

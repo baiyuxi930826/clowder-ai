@@ -4,7 +4,7 @@
  * F229 PR-A4: Concierge settings page — AC-A5
  *
  * Surfaces ConciergeConfig fields in the Settings shell:
- *   enabled, displayName, personaTone, dutyCatProfileId, proactivePolicy, muted, ballPosition reset.
+ *   enabled, displayName, personaTone, dutyAgentProfileId, proactivePolicy, muted, ballPosition reset.
  *
  * Backend: GET/PUT /api/concierge/config (already implemented in PR-A1).
  * Store: conciergeStore.fetchConfig/setMuted (already wired in PR-A2).
@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useCatData } from '@/hooks/useCatData';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useConciergeStore } from '@/stores/conciergeStore';
 import { apiFetch } from '@/utils/api-client';
 import { RadioOption, TextInput, ToggleSwitch } from './ConciergeSettingsParts';
@@ -27,17 +27,17 @@ interface ConciergeSettingsState {
   enabled: boolean;
   displayName: string;
   personaTone: string;
-  dutyCatProfileId: string;
+  dutyAgentProfileId: string;
   proactivePolicy: 'ambient' | 'quiet-badge';
   muted: boolean;
-  skin: 'yarn-ball' | 'ragdoll-v1';
+  skin: 'yarn-ball' | 'studio-mark-v1';
   ballPosition: { x: number; y: number } | null;
 }
 
 /** Skin ID → display label (locked chip in settings) */
 const SKIN_DISPLAY_NAMES: Record<string, string> = {
-  'yarn-ball': '🧶 毛线球',
-  'ragdoll-v1': '🐱 布偶猫 v1',
+  'yarn-ball': 'Task Board',
+  'studio-mark-v1': 'Agent Studio Mark v1',
 };
 
 // ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ const SKIN_DISPLAY_NAMES: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 export function ConciergeSettingsContent() {
-  const { cats } = useCatData();
+  const { agents } = useAgentData();
   const [state, setState] = useState<ConciergeSettingsState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,7 +69,7 @@ export function ConciergeSettingsContent() {
           useConciergeStore.setState(data.config);
         }
       } catch {
-        if (!cancelled) setError('加载前台猫配置失败');
+        if (!cancelled) setError('加载前台 Agent配置失败');
       }
     })();
     return () => {
@@ -143,13 +143,13 @@ export function ConciergeSettingsContent() {
     [revertState],
   );
 
-  // Available cats for duty cat selector.
-  // If the persisted dutyCatProfileId is no longer in the available roster,
+  // Available agents for duty agent selector.
+  // If the persisted dutyAgentProfileId is no longer in the available roster,
   // include it as a disabled "(不可用)" option so the mismatch is visible
   // and the controlled <select> doesn't silently fall back to the first item.
-  const availableCats = cats.filter((c) => c.roster?.available !== false);
-  const currentDutyCatMissing = state?.dutyCatProfileId && !availableCats.some((c) => c.id === state.dutyCatProfileId);
-  const staleDutyCat = currentDutyCatMissing ? cats.find((c) => c.id === state.dutyCatProfileId) : null;
+  const availableAgents = agents.filter((c) => c.roster?.available !== false);
+  const currentDutyAgentMissing = state?.dutyAgentProfileId && !availableAgents.some((c) => c.id === state.dutyAgentProfileId);
+  const staleDutyAgent = currentDutyAgentMissing ? agents.find((c) => c.id === state.dutyAgentProfileId) : null;
 
   if (!state) {
     return (
@@ -168,9 +168,9 @@ export function ConciergeSettingsContent() {
       )}
 
       {/* Section 1: 基本开关 */}
-      <SettingsSection title="基本设置" description="控制前台猫的显示与可用性。">
+      <SettingsSection title="基本设置" description="控制前台 Agent的显示与可用性。">
         <div className="space-y-4">
-          <SettingsField label="启用前台猫" hint="关闭后悬浮球不再显示。" inline>
+          <SettingsField label="启用前台 Agent" hint="关闭后悬浮球不再显示。" inline>
             <ToggleSwitch checked={state.enabled} disabled={saving} onChange={(v) => updateConfig({ enabled: v })} />
           </SettingsField>
 
@@ -181,7 +181,7 @@ export function ConciergeSettingsContent() {
       </SettingsSection>
 
       {/* Section 2: 皮肤 (KD-14, Phase A locked) */}
-      <SettingsSection title="皮肤" description="前台猫的外观。更多皮肤将在后续版本解锁。">
+      <SettingsSection title="皮肤" description="前台 Agent的外观。更多皮肤将在后续版本解锁。">
         <SettingsField label="当前皮肤" hint="Phase E 解锁后可切换四种皮肤。" inline>
           <span
             style={{
@@ -191,13 +191,13 @@ export function ConciergeSettingsContent() {
               padding: '0.25rem 0.75rem',
               borderRadius: '9999px',
               fontSize: 'var(--console-font-sm, 0.875rem)',
-              color: 'var(--cafe-text-secondary)',
+              color: 'var(--studio-text-secondary)',
               backgroundColor: 'var(--console-card-bg)',
-              border: '1px solid var(--cafe-border)',
+              border: '1px solid var(--studio-border)',
               opacity: 0.7,
             }}
           >
-            {SKIN_DISPLAY_NAMES[state?.skin ?? 'ragdoll-v1'] ?? state?.skin}
+            {SKIN_DISPLAY_NAMES[state?.skin ?? 'studio-mark-v1'] ?? state?.skin}
             <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" style={{ width: 12, height: 12 }}>
               <path d="M4 6V4a4 4 0 118 0v2h1a1 1 0 011 1v7a1 1 0 01-1 1H3a1 1 0 01-1-1V7a1 1 0 011-1h1zm2-2a2 2 0 114 0v2H6V4z" />
             </svg>
@@ -206,9 +206,9 @@ export function ConciergeSettingsContent() {
       </SettingsSection>
 
       {/* Section 3: 身份与人设 (KD-6) */}
-      <SettingsSection title="身份与人设" description="自定义前台猫的名字和性格基调。">
+      <SettingsSection title="身份与人设" description="自定义前台 Agent的名字和性格基调。">
         <div className="space-y-4">
-          <SettingsField label="显示名称" hint="前台猫的名字，最多 50 字。">
+          <SettingsField label="显示名称" hint="前台 Agent的名字，最多 50 字。">
             <TextInput
               value={state.displayName}
               maxLength={50}
@@ -217,7 +217,7 @@ export function ConciergeSettingsContent() {
             />
           </SettingsField>
 
-          <SettingsField label="人设基调" hint="一句话描述人设风格，会注入值班猫的 prompt。最多 200 字。">
+          <SettingsField label="人设基调" hint="一句话描述人设风格，会注入值班 Agent的 prompt。最多 200 字。">
             <TextInput
               value={state.personaTone}
               maxLength={200}
@@ -228,32 +228,32 @@ export function ConciergeSettingsContent() {
         </div>
       </SettingsSection>
 
-      {/* Section 4: 值班猫 (KD-7) */}
-      <SettingsSection title="值班猫" description="选择哪只猫猫负责前台应答。Provider-agnostic，可配置任意已注册的猫。">
+      {/* Section 4: 值班 Agent (KD-7) */}
+      <SettingsSection title="值班 Agent" description="选择哪个 Agent 负责前台应答。Provider-agnostic，可配置任意已注册的角色。">
         <div className="space-y-4">
-          <SettingsField label="值班猫" hint="前台对话由这只猫处理。">
+          <SettingsField label="值班 Agent" hint="前台对话由这个角色处理。">
             <select
-              value={state.dutyCatProfileId}
+              value={state.dutyAgentProfileId}
               disabled={saving}
-              onChange={(e) => updateConfig({ dutyCatProfileId: e.target.value })}
+              onChange={(e) => updateConfig({ dutyAgentProfileId: e.target.value })}
               className="w-full max-w-xs border focus:outline-none focus:ring-1"
               style={{
                 borderRadius: '0.5rem',
-                borderColor: 'var(--cafe-border)',
+                borderColor: 'var(--studio-border)',
                 backgroundColor: 'var(--console-card-bg)',
                 padding: '0.375rem 0.75rem',
                 fontSize: 'var(--console-font-sm, 0.875rem)',
-                color: 'var(--cafe-text)',
+                color: 'var(--studio-text)',
               }}
             >
-              {staleDutyCat && (
-                <option key={staleDutyCat.id} value={staleDutyCat.id} disabled>
-                  {staleDutyCat.displayName} ({staleDutyCat.id}) — 不可用
+              {staleDutyAgent && (
+                <option key={staleDutyAgent.id} value={staleDutyAgent.id} disabled>
+                  {staleDutyAgent.displayName} ({staleDutyAgent.id}) — 不可用
                 </option>
               )}
-              {availableCats.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.displayName} ({cat.id})
+              {availableAgents.map((agent) => (
+                <option key={agent.id} value={agent.id}>
+                  {agent.displayName} ({agent.id})
                 </option>
               ))}
             </select>
@@ -262,7 +262,7 @@ export function ConciergeSettingsContent() {
       </SettingsSection>
 
       {/* Section 5: 主动性 (OQ-4) */}
-      <SettingsSection title="主动性策略" description="控制前台猫何时主动出现。">
+      <SettingsSection title="主动性策略" description="控制前台 Agent何时主动出现。">
         <div className="space-y-3">
           <RadioOption
             name="proactivePolicy"

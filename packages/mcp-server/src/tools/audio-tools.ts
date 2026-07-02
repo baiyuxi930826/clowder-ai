@@ -4,7 +4,7 @@
  * All tools proxy to the standalone audio-service (Python, default :9881).
  */
 
-import { createMeetingContextBlock } from '@cat-cafe/shared';
+import { createMeetingContextBlock } from '@agent-studio/shared';
 import { z } from 'zod';
 import type { ToolResult } from './file-tools.js';
 import { errorResult, successResult } from './file-tools.js';
@@ -341,55 +341,55 @@ export async function handleAudioSetTalkingPoints(input: { points: string[] }): 
 
 export const audioTools = [
   {
-    name: 'cat_cafe_audio_list_sources',
+    name: 'agent_studio_audio_list_sources',
     description:
       'List available audio capture sources: running applications (for per-app ScreenCaptureKit capture) and microphone devices.',
     inputSchema: audioListSourcesInputSchema,
     handler: handleAudioListSources,
   },
   {
-    name: 'cat_cafe_audio_capture_start',
+    name: 'agent_studio_audio_capture_start',
     description:
       'Start real-time audio capture and transcription. source="app" captures a specific application\'s audio via ScreenCaptureKit (requires app_name). source="mic" captures from the system microphone. Audio is automatically chunked and transcribed via ASR.',
     inputSchema: audioCaptureStartInputSchema,
     handler: handleAudioCaptureStart,
   },
   {
-    name: 'cat_cafe_audio_capture_stop',
+    name: 'agent_studio_audio_capture_stop',
     description:
       'Stop the current audio capture session. Returns a summary with chunk count, duration, and average ASR latency.',
     inputSchema: audioCaptureStopInputSchema,
     handler: handleAudioCaptureStop,
   },
   {
-    name: 'cat_cafe_audio_capture_status',
+    name: 'agent_studio_audio_capture_status',
     description: 'Check current audio capture status: whether capturing, source type, duration, and chunk count.',
     inputSchema: audioCaptureStatusInputSchema,
     handler: handleAudioCaptureStatus,
   },
   {
-    name: 'cat_cafe_audio_read_transcript',
+    name: 'agent_studio_audio_read_transcript',
     description:
       'Read transcript from the current or most recent audio capture session. mode="raw" (default): use "latest" for N most recent lines, or "from"/"to" timestamps. mode="summary": compressed event summaries of older transcript (beyond 5-min rolling window). mode="full": summaries + recent raw lines together.',
     inputSchema: audioReadTranscriptInputSchema,
     handler: handleAudioReadTranscript,
   },
   {
-    name: 'cat_cafe_audio_enroll_speakers',
+    name: 'agent_studio_audio_enroll_speakers',
     description:
       'Enroll meeting participants for speaker attribution. Call before starting capture. The host (role="host") maps to mic source; other participants map to app/system audio. With 2 total participants, the non-host gets attributed by name. With 3+, non-host lines show "有人说" (confidence below threshold).',
     inputSchema: audioEnrollSpeakersInputSchema,
     handler: handleAudioEnrollSpeakers,
   },
   {
-    name: 'cat_cafe_audio_set_advisory_mode',
+    name: 'agent_studio_audio_set_advisory_mode',
     description:
       'Set the advisory mode for the meeting copilot. "active" enables intervention hints (questions, silence, keyword matches) in the floating transcript window. "passive" (default) disables them. Advisory mode is opt-in to prevent attention overload.',
     inputSchema: audioSetAdvisoryModeInputSchema,
     handler: handleAudioSetAdvisoryMode,
   },
   {
-    name: 'cat_cafe_audio_set_talking_points',
+    name: 'agent_studio_audio_set_talking_points',
     description:
       'Register talking points for advisory keyword matching. When advisory mode is active and transcript mentions keywords from these points, a hint appears in the floating transcript window. Points must be user-provided — never generated from transcript.',
     inputSchema: audioSetTalkingPointsInputSchema,

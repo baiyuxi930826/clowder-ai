@@ -28,7 +28,7 @@ function makeSpan({ spanId, traceId = 'trace-1', events = [], parentSpanId } = {
     traceId,
     spanId,
     ...(parentSpanId ? { parentSpanId } : {}),
-    name: 'cat_cafe.route',
+    name: 'agent_studio.route',
     startTimeMs: 0,
     endTimeMs: 0,
     durationMs: 0,

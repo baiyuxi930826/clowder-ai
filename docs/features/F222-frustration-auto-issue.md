@@ -47,7 +47,7 @@ context:
   recent_messages: [最近 5 条对话]
   error_logs: [如有]
   tool_call_history: [最近 3 个 tool call + approve/cancel]
-  cat_involved: opus
+  agent_involved: opus
 user_description: "（用户可编辑的一句话描述）"
 status: draft  # 用户预览后才提交
 ```
@@ -57,7 +57,7 @@ status: draft  # 用户预览后才提交
 ## Eval / Tracking Contract
 
 ### 1. Primary Users + Activation Signal
-- **Users**: operator（问题报告者）+ 猫猫（接单修复者）
+- **Users**: operator（问题报告者）+ 智能体（接单修复者）
 - **Activation**: 摩擦信号触发 → 弹 issue 预览卡
 
 ### 2. Friction Metric
@@ -95,8 +95,8 @@ status: draft  # 用户预览后才提交
 
 ## Known Issues (2026-06-05 operator反馈)
 
-### ~~P1: 猫猫 A2A 传球时无用户操作也弹"操作中断"~~ ✅ Fixed (PR #2105)
-- **现象**：猫猫互相传球跑 review，用户完全没操作，弹出 frustration auto-issue 卡片
+### ~~P1: 智能体 A2A 传球时无用户操作也弹"操作中断"~~ ✅ Fixed (PR #2105)
+- **现象**：智能体互相传球跑 review，用户完全没操作，弹出 frustration auto-issue 卡片
 - **根因**：F222 detector 对所有 route completion 无差别运行，不区分 user-origin vs agent-origin
 - **修复**：`frustrationAutoIssueEligible` boolean gate — user direct/retry/multi-mention = true，A2A/connector/podcast = false
 - **残留 P3**：worklist-inline A2A 在 user-origin route 内仍 eligible（理论边界，无复现，需 per-entry provenance 才能修）

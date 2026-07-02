@@ -65,7 +65,7 @@ describe('registerRoutingTracking: case.routed → issue_tracking', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.routed', 'issue:owner/repo#42', {
       ownerThreadId: 'thread-abc',
-      catId: 'cat1',
+      agentId: 'cat1',
       ownerRole: 'developer',
     });
 
@@ -76,7 +76,7 @@ describe('registerRoutingTracking: case.routed → issue_tracking', () => {
     const task = issueTasks[0];
     assert.strictEqual(task.subjectKey, 'issue:owner/repo#42');
     assert.strictEqual(task.threadId, 'thread-abc');
-    assert.strictEqual(task.ownerCatId, 'cat1');
+    assert.strictEqual(task.ownerAgentId, 'cat1');
   });
 
   it('registers pr_tracking task when case.routed for pr subjectKey', async () => {
@@ -84,7 +84,7 @@ describe('registerRoutingTracking: case.routed → issue_tracking', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.routed', 'pr:owner/repo#7', {
       ownerThreadId: 'thread-def',
-      catId: 'cat2',
+      agentId: 'cat2',
     });
 
     await registerRoutingTracking(event, taskStore);
@@ -100,7 +100,7 @@ describe('registerRoutingTracking: case.routed → issue_tracking', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.routed', 'issue:owner/repo#99', {
       ownerThreadId: 'thread-xyz',
-      catId: 'cat3',
+      agentId: 'cat3',
     });
 
     await registerRoutingTracking(event, taskStore);
@@ -115,7 +115,7 @@ describe('registerRoutingTracking: case.routed → issue_tracking', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.triaged', 'issue:owner/repo#10', {
       ownerThreadId: 'thread-123',
-      catId: 'cat1',
+      agentId: 'cat1',
     });
 
     await registerRoutingTracking(event, taskStore);
@@ -124,16 +124,16 @@ describe('registerRoutingTracking: case.routed → issue_tracking', () => {
     assert.strictEqual(allTasks.length, 0, 'non-routed events must not create tracking tasks');
   });
 
-  it('skips registration when payload lacks threadId or catId', async () => {
+  it('skips registration when payload lacks threadId or agentId', async () => {
     assert.ok(registerRoutingTracking);
     const taskStore = makeTaskStore();
-    // No ownerThreadId, no catId
+    // No ownerThreadId, no agentId
     const event = makeCommunityEvent('case.routed', 'issue:owner/repo#55', {});
 
     await registerRoutingTracking(event, taskStore);
 
     const issueTasks = await taskStore.listByKind('issue_tracking');
-    assert.strictEqual(issueTasks.length, 0, 'must not create task without threadId or catId');
+    assert.strictEqual(issueTasks.length, 0, 'must not create task without threadId or agentId');
   });
 });
 
@@ -145,7 +145,7 @@ describe('registerRoutingTracking: cursor seeding (Cloud R2 P2)', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.routed', 'issue:owner/repo#88', {
       ownerThreadId: 'thread-seeded',
-      catId: 'cat-seeded',
+      agentId: 'agent-seeded',
     });
 
     // fetchCommentCursor stub: returns current latest comment ID (42)
@@ -181,7 +181,7 @@ describe('registerRoutingTracking: cursor seeding (Cloud R2 P2)', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.routed', 'issue:owner/repo#882', {
       ownerThreadId: 'thread-seeded-delivery',
-      catId: 'cat-seeded-delivery',
+      agentId: 'agent-seeded-delivery',
     });
 
     const fetchCommentCursor = async () => 42;
@@ -203,7 +203,7 @@ describe('registerRoutingTracking: cursor seeding (Cloud R2 P2)', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.routed', 'issue:owner/repo#89', {
       ownerThreadId: 'thread-noopt',
-      catId: 'cat-noopt',
+      agentId: 'agent-noopt',
     });
 
     // No opts provided — backward-compatible
@@ -229,7 +229,7 @@ describe('registerRoutingTracking: rebuild safety', () => {
     const taskStore = makeTaskStore();
     const event = makeCommunityEvent('case.routed', 'issue:owner/repo#77', {
       ownerThreadId: 'thread-rebuild',
-      catId: 'cat-rebuild',
+      agentId: 'agent-rebuild',
     });
 
     // Simulate: first ingest → appended:true → register

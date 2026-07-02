@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { GameStatsRecorder } from '../dist/domains/cats/services/game/GameStatsRecorder.js';
+import { GameStatsRecorder } from '../dist/domains/agents/services/game/GameStatsRecorder.js';
 
 function makeFinishedRuntime(winner) {
   return {
@@ -29,12 +29,12 @@ function makeFinishedRuntime(winner) {
       winConditions: [],
     },
     seats: [
-      { seatId: 'P1', actorType: 'cat', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
+      { seatId: 'P1', actorType: 'agent', actorId: 'opus', role: 'wolf', alive: false, properties: {} },
       { seatId: 'P2', actorType: 'human', actorId: 'alice', role: 'seer', alive: true, properties: {} },
-      { seatId: 'P3', actorType: 'cat', actorId: 'codex', role: 'witch', alive: true, properties: {} },
-      { seatId: 'P4', actorType: 'cat', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
-      { seatId: 'P5', actorType: 'cat', actorId: 'sonnet', role: 'villager', alive: false, properties: {} },
-      { seatId: 'P6', actorType: 'cat', actorId: 'haiku', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P3', actorType: 'agent', actorId: 'codex', role: 'witch', alive: true, properties: {} },
+      { seatId: 'P4', actorType: 'agent', actorId: 'gemini', role: 'villager', alive: true, properties: {} },
+      { seatId: 'P5', actorType: 'agent', actorId: 'sonnet', role: 'villager', alive: false, properties: {} },
+      { seatId: 'P6', actorType: 'agent', actorId: 'haiku', role: 'villager', alive: true, properties: {} },
     ],
     currentPhase: 'finished',
     round: 3,
@@ -100,7 +100,7 @@ describe('GameStatsRecorder', () => {
     assert.equal(humanPlayer.actorType, 'human');
 
     const catPlayer = stats.players.find((p) => p.actorId === 'opus');
-    assert.equal(catPlayer.actorType, 'cat');
+    assert.equal(catPlayer.actorType, 'agent');
   });
 
   it('includes endedAt timestamp', () => {

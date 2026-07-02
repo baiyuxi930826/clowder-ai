@@ -60,7 +60,7 @@ export function ExportButton({ threadId }: { threadId: string }) {
       <button
         onClick={() => setMenuOpen((v) => !v)}
         disabled={loading}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-transparent text-cafe-secondary transition-colors hover:text-cafe-accent disabled:opacity-50 disabled:cursor-not-allowed"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-transparent text-studio-secondary transition-colors hover:text-studio-accent disabled:opacity-50 disabled:cursor-not-allowed"
         title="导出对话"
         aria-label="导出对话"
       >
@@ -68,7 +68,7 @@ export function ExportButton({ threadId }: { threadId: string }) {
           <svg
             viewBox="0 0 24 24"
             fill="none"
-            className="w-4 h-4 animate-spin text-cafe-secondary"
+            className="w-4 h-4 animate-spin text-studio-secondary"
             stroke="currentColor"
             strokeWidth="2"
           >
@@ -76,7 +76,7 @@ export function ExportButton({ threadId }: { threadId: string }) {
             <path d="M12 2a10 10 0 019.8 8" />
           </svg>
         ) : (
-          <DownloadIcon className="w-4 h-4 text-cafe-secondary" />
+          <DownloadIcon className="w-4 h-4 text-studio-secondary" />
         )}
       </button>
 
@@ -88,8 +88,8 @@ export function ExportButton({ threadId }: { threadId: string }) {
               onClick={() => handleExport(opt.format)}
               className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--console-hover-bg)] transition-colors flex items-center justify-between"
             >
-              <span className="text-cafe-black">{opt.label}</span>
-              <span className="text-xs text-cafe-muted">{opt.description}</span>
+              <span className="text-studio-black">{opt.label}</span>
+              <span className="text-xs text-studio-muted">{opt.description}</span>
             </button>
           ))}
         </div>

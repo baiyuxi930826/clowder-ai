@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 
-const { InvocationQueue } = await import('../dist/domains/cats/services/agents/invocation/InvocationQueue.js');
+const { InvocationQueue } = await import('../dist/domains/agents/services/agents/invocation/InvocationQueue.js');
 
 /** Helper: build a minimal enqueue input */
 function entry(overrides = {}) {
@@ -10,7 +10,7 @@ function entry(overrides = {}) {
     userId: 'u1',
     content: 'hello',
     source: 'user',
-    targetCats: ['opus'],
+    targetAgents: ['opus'],
     intent: 'execute',
     ...overrides,
   };
@@ -27,7 +27,7 @@ describe('InvocationQueue', () => {
 
   it('enqueue + dequeue FIFO order', () => {
     queue.enqueue(entry({ content: 'first' }));
-    queue.enqueue(entry({ content: 'second', targetCats: ['codex'] })); // different target → no merge
+    queue.enqueue(entry({ content: 'second', targetAgents: ['codex'] })); // different target → no merge
     const d1 = queue.dequeue('t1', 'u1');
     assert.equal(d1.content, 'first');
     const d2 = queue.dequeue('t1', 'u1');
@@ -67,16 +67,16 @@ describe('InvocationQueue', () => {
 
   it('enqueue returns full when at MAX_QUEUE_DEPTH', () => {
     for (let i = 0; i < 5; i++) {
-      queue.enqueue(entry({ content: `msg${i}`, targetCats: [`cat${i}`] }));
+      queue.enqueue(entry({ content: `msg${i}`, targetAgents: [`agent${i}`] }));
     }
-    const r = queue.enqueue(entry({ content: 'overflow', targetCats: ['overflow'] }));
+    const r = queue.enqueue(entry({ content: 'overflow', targetAgents: ['overflow'] }));
     assert.equal(r.outcome, 'full');
     assert.equal(r.entry, undefined);
   });
 
   it('size only counts queued entries (not processing)', () => {
-    queue.enqueue(entry({ content: 'a', targetCats: ['a'] }));
-    queue.enqueue(entry({ content: 'b', targetCats: ['b'] }));
+    queue.enqueue(entry({ content: 'a', targetAgents: ['a'] }));
+    queue.enqueue(entry({ content: 'b', targetAgents: ['b'] }));
     queue.markProcessing('t1', 'u1'); // first → processing
     assert.equal(queue.size('t1', 'u1'), 1); // only 'b' counts
   });
@@ -97,12 +97,12 @@ describe('InvocationQueue', () => {
   // ── F175: no merge — every entry is independent ──
 
   it('same-source same-target entries are independent (F175 no merge)', () => {
-    const r1 = queue.enqueue(entry({ content: '猫猫' }));
+    const r1 = queue.enqueue(entry({ content: '智能体' }));
     assert.equal(r1.outcome, 'enqueued');
     const r2 = queue.enqueue(entry({ content: '你好' }));
     assert.equal(r2.outcome, 'enqueued');
     assert.equal(queue.size('t1', 'u1'), 2);
-    assert.equal(queue.list('t1', 'u1')[0].content, '猫猫');
+    assert.equal(queue.list('t1', 'u1')[0].content, '智能体');
     assert.equal(queue.list('t1', 'u1')[1].content, '你好');
   });
 
@@ -113,9 +113,9 @@ describe('InvocationQueue', () => {
     assert.equal(queue.size('t1', 'u1'), 2);
   });
 
-  it('different-targetCats entries are independent', () => {
-    queue.enqueue(entry({ content: '@opus 你好', targetCats: ['opus'] }));
-    const r2 = queue.enqueue(entry({ content: '@codex 帮忙看看', targetCats: ['codex'] }));
+  it('different-targetAgents entries are independent', () => {
+    queue.enqueue(entry({ content: '@opus 你好', targetAgents: ['opus'] }));
+    const r2 = queue.enqueue(entry({ content: '@codex 帮忙看看', targetAgents: ['codex'] }));
     assert.equal(r2.outcome, 'enqueued');
     assert.equal(queue.size('t1', 'u1'), 2);
   });
@@ -173,8 +173,8 @@ describe('InvocationQueue', () => {
   // ── Move / reorder ──
 
   it('move up swaps entry with previous', () => {
-    queue.enqueue(entry({ content: 'a', targetCats: ['a'] }));
-    const r2 = queue.enqueue(entry({ content: 'b', targetCats: ['b'] }));
+    queue.enqueue(entry({ content: 'a', targetAgents: ['a'] }));
+    const r2 = queue.enqueue(entry({ content: 'b', targetAgents: ['b'] }));
     const moved = queue.move('t1', 'u1', r2.entry.id, 'up');
     assert.equal(moved, true);
     assert.equal(queue.list('t1', 'u1')[0].content, 'b');
@@ -182,16 +182,16 @@ describe('InvocationQueue', () => {
   });
 
   it('move down swaps entry with next', () => {
-    const r1 = queue.enqueue(entry({ content: 'a', targetCats: ['a'] }));
-    queue.enqueue(entry({ content: 'b', targetCats: ['b'] }));
+    const r1 = queue.enqueue(entry({ content: 'a', targetAgents: ['a'] }));
+    queue.enqueue(entry({ content: 'b', targetAgents: ['b'] }));
     const moved = queue.move('t1', 'u1', r1.entry.id, 'down');
     assert.equal(moved, true);
     assert.equal(queue.list('t1', 'u1')[0].content, 'b');
   });
 
   it('move returns false for processing entry', () => {
-    queue.enqueue(entry({ content: 'a', targetCats: ['a'] }));
-    queue.enqueue(entry({ content: 'b', targetCats: ['b'] }));
+    queue.enqueue(entry({ content: 'a', targetAgents: ['a'] }));
+    queue.enqueue(entry({ content: 'b', targetAgents: ['b'] }));
     const processing = queue.markProcessing('t1', 'u1');
     assert.equal(queue.move('t1', 'u1', processing.id, 'down'), false);
   });
@@ -211,7 +211,7 @@ describe('InvocationQueue', () => {
         autoExecute: true,
       }),
     );
-    const user = queue.enqueue(entry({ content: 'new user request', targetCats: ['codex'] }));
+    const user = queue.enqueue(entry({ content: 'new user request', targetAgents: ['codex'] }));
 
     assert.equal(queue.setPosition('t1', 'u1', user.entry.id, 0), true);
 
@@ -229,7 +229,7 @@ describe('InvocationQueue', () => {
         autoExecute: true,
       }),
     );
-    queue.enqueue(entry({ content: 'new user request', targetCats: ['codex'] }));
+    queue.enqueue(entry({ content: 'new user request', targetAgents: ['codex'] }));
 
     assert.equal(queue.setPosition('t1', 'u1', continuation.entry.id, 9), false);
     assert.equal(queue.move('t1', 'u1', continuation.entry.id, 'down'), false);
@@ -240,8 +240,8 @@ describe('InvocationQueue', () => {
   // ── Clear ──
 
   it('clear returns all removed entries', () => {
-    queue.enqueue(entry({ content: 'a', targetCats: ['a'] }));
-    queue.enqueue(entry({ content: 'b', targetCats: ['b'] }));
+    queue.enqueue(entry({ content: 'a', targetAgents: ['a'] }));
+    queue.enqueue(entry({ content: 'b', targetAgents: ['b'] }));
     const cleared = queue.clear('t1', 'u1');
     assert.equal(cleared.length, 2);
     assert.equal(queue.size('t1', 'u1'), 0);
@@ -368,16 +368,16 @@ describe('InvocationQueue', () => {
   // ── queuePosition ──
 
   it('enqueue returns 1-based queuePosition', () => {
-    const r1 = queue.enqueue(entry({ targetCats: ['a'] }));
+    const r1 = queue.enqueue(entry({ targetAgents: ['a'] }));
     assert.equal(r1.queuePosition, 1);
-    const r2 = queue.enqueue(entry({ targetCats: ['b'] }));
+    const r2 = queue.enqueue(entry({ targetAgents: ['b'] }));
     assert.equal(r2.queuePosition, 2);
   });
 
   // ── P1-1 fix: removeProcessed by entryId ──
 
   it('removeProcessed with wrong entryId does NOT remove', () => {
-    queue.enqueue(entry({ userId: 'u1', targetCats: ['a'] }));
+    queue.enqueue(entry({ userId: 'u1', targetAgents: ['a'] }));
     queue.markProcessing('t1', 'u1');
     // Pass wrong entryId — should NOT remove
     const removed = queue.removeProcessed('t1', 'u1', 'wrong-id');
@@ -387,7 +387,7 @@ describe('InvocationQueue', () => {
   });
 
   it('removeProcessedAcrossUsers with wrong entryId does NOT remove', () => {
-    queue.enqueue(entry({ userId: 'u1', targetCats: ['a'] }));
+    queue.enqueue(entry({ userId: 'u1', targetAgents: ['a'] }));
     queue.markProcessingAcrossUsers('t1');
     // Pass wrong entryId — should NOT remove
     const removed = queue.removeProcessedAcrossUsers('t1', 'wrong-id');
@@ -421,25 +421,25 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'stale handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     // Backdate to make it stale
     const listed = queue.list('t1', 'system');
     listed[0].createdAt = Date.now() - 120_000;
 
-    // New A2A handoff for same cat stays independent under F175, and the old entry is not pruned.
+    // New A2A handoff for same agent stays independent under F175, and the old entry is not pruned.
     const r2 = queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'fresh handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     assert.equal(r2.outcome, 'enqueued', 'F175 keeps queued entries independent instead of merging');
     assert.equal(queue.list('t1', 'system').length, 2, 'old queued agent work is still live pending work');
@@ -451,20 +451,20 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'stale',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'fresh',
       source: 'agent',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'codex',
+      callerAgentId: 'codex',
     });
     // Backdate first entry to make it stale
     const listed = queue.list('t1', 'system');
@@ -485,10 +485,10 @@ describe('InvocationQueue', () => {
         userId: 'system',
         content: `stale-${i}`,
         source: 'agent',
-        targetCats: [`cat${i}`],
+        targetAgents: [`agent${i}`],
         intent: 'execute',
         autoExecute: true,
-        callerCatId: 'opus',
+        callerAgentId: 'opus',
       });
     }
     const listed = queue.list('t1', 'system');
@@ -502,10 +502,10 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'fresh handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     assert.equal(r.outcome, 'enqueued');
     assert.equal(queue.countAgentEntriesForThread('t1'), 6);
@@ -517,10 +517,10 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'stale handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     const listed = queue.list('t1', 'system');
     listed[0].createdAt = Date.now() - InvocationQueue.STALE_QUEUED_THRESHOLD_MS - 1;
@@ -535,10 +535,10 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'stale handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     const stale = queue.list('t1', 'system');
     stale[0].createdAt = Date.now() - InvocationQueue.STALE_QUEUED_THRESHOLD_MS - 1;
@@ -553,27 +553,27 @@ describe('InvocationQueue', () => {
 
   // ── F122B: agent source + autoExecute ──
 
-  it('accepts agent source with autoExecute and callerCatId', () => {
+  it('accepts agent source with autoExecute and callerAgentId', () => {
     const result = queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'A2A handoff',
       source: 'agent',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'codex',
+      callerAgentId: 'codex',
     });
     assert.equal(result.outcome, 'enqueued');
     assert.equal(result.entry.source, 'agent');
     assert.equal(result.entry.autoExecute, true);
-    assert.equal(result.entry.callerCatId, 'codex');
+    assert.equal(result.entry.callerAgentId, 'codex');
   });
 
   it('autoExecute defaults to false when not provided', () => {
     const result = queue.enqueue(entry());
     assert.equal(result.entry.autoExecute, false);
-    assert.equal(result.entry.callerCatId, undefined);
+    assert.equal(result.entry.callerAgentId, undefined);
   });
 
   it('agent entries do not merge with user entries', () => {
@@ -583,91 +583,91 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'A2A handoff',
       source: 'agent',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'codex',
+      callerAgentId: 'codex',
     });
     // Different userId (system vs u1) → different scope key → never merge
     assert.equal(r2.outcome, 'enqueued');
   });
 
-  // ── hasQueuedAgentForCat: only checks 'queued' (callback-path dedup) ──
+  // ── hasQueuedAgentForAgent: only checks 'queued' (callback-path dedup) ──
 
-  it('hasQueuedAgentForCat returns true for queued agent entry', () => {
+  it('hasQueuedAgentForAgent returns true for queued agent entry', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'callback handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
-    assert.equal(queue.hasQueuedAgentForCat('t1', 'codex'), true);
-    assert.equal(queue.hasQueuedAgentForCat('t1', 'opus'), false);
+    assert.equal(queue.hasQueuedAgentForAgent('t1', 'codex'), true);
+    assert.equal(queue.hasQueuedAgentForAgent('t1', 'opus'), false);
   });
 
-  it('hasQueuedAgentForCat returns false for processing entries (allows new handoffs to enqueue)', () => {
+  it('hasQueuedAgentForAgent returns false for processing entries (allows new handoffs to enqueue)', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'callback handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.markProcessing('t1', 'system');
     assert.equal(
-      queue.hasQueuedAgentForCat('t1', 'codex'),
+      queue.hasQueuedAgentForAgent('t1', 'codex'),
       false,
       'processing entries must not block new callback handoffs (P1-1 fix)',
     );
   });
 
-  it('hasQueuedAgentForCat returns false for user-sourced entries', () => {
-    queue.enqueue(entry({ targetCats: ['opus'] }));
-    assert.equal(queue.hasQueuedAgentForCat('t1', 'opus'), false, 'user entries should not block A2A dedup');
+  it('hasQueuedAgentForAgent returns false for user-sourced entries', () => {
+    queue.enqueue(entry({ targetAgents: ['opus'] }));
+    assert.equal(queue.hasQueuedAgentForAgent('t1', 'opus'), false, 'user entries should not block A2A dedup');
   });
 
-  it('hasQueuedAgentForCat returns true for old queued entry (> STALE_QUEUED_THRESHOLD_MS)', () => {
+  it('hasQueuedAgentForAgent returns true for old queued entry (> STALE_QUEUED_THRESHOLD_MS)', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'callback handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     // Backdate createdAt to 2 minutes ago — well past the 60s stale threshold
     const listed = queue.list('t1', 'system');
     listed[0].createdAt = Date.now() - 120_000;
     assert.equal(
-      queue.hasQueuedAgentForCat('t1', 'codex'),
+      queue.hasQueuedAgentForAgent('t1', 'codex'),
       true,
       'old queued entry (>60s) remains valid pending work and should block duplicate A2A enqueue',
     );
   });
 
-  it('hasQueuedAgentForCat returns false after entry completes', () => {
+  it('hasQueuedAgentForAgent returns false after entry completes', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     const e = queue.markProcessing('t1', 'system');
     queue.removeProcessed('t1', 'system', e.id);
-    assert.equal(queue.hasQueuedAgentForCat('t1', 'codex'), false);
+    assert.equal(queue.hasQueuedAgentForAgent('t1', 'codex'), false);
   });
 
   it('listAutoExecute includes old queued entries older than threshold', () => {
@@ -676,20 +676,20 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'fresh',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'stale',
       source: 'agent',
-      targetCats: ['opencode'],
+      targetAgents: ['opencode'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     // list() returns shallow-copied array with reference elements — mutating
@@ -699,122 +699,122 @@ describe('InvocationQueue', () => {
 
     const autoEntries = queue.listAutoExecute('t1');
     assert.equal(autoEntries.length, 2, 'old queued autoExecute entries must remain dispatchable');
-    assert.deepEqual(autoEntries.map((entry) => entry.targetCats[0]).sort(), ['codex', 'opencode']);
+    assert.deepEqual(autoEntries.map((entry) => entry.targetAgents[0]).sort(), ['codex', 'opencode']);
   });
 
-  it('hasQueuedOrProcessingForCat treats old queued autoExecute entries as busy', () => {
+  it('hasQueuedOrProcessingForAgent treats old queued autoExecute entries as busy', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'stale but still dispatchable',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     const listed = queue.list('t1', 'system');
     listed[0].createdAt = Date.now() - InvocationQueue.STALE_QUEUED_THRESHOLD_MS - 1;
 
     assert.equal(
-      queue.hasQueuedOrProcessingForCat('t1', 'codex'),
+      queue.hasQueuedOrProcessingForAgent('t1', 'codex'),
       true,
       'busy check must match listAutoExecute: old queued autoExecute work is still dispatchable',
     );
   });
 
-  // ── hasActiveOrQueuedAgentForCat: processing + queued entries block, regardless of queued age ──
+  // ── hasActiveOrQueuedAgentForAgent: processing + queued entries block, regardless of queued age ──
 
-  it('hasActiveOrQueuedAgentForCat returns true for fresh queued entry (cross-path dedup)', () => {
+  it('hasActiveOrQueuedAgentForAgent returns true for fresh queued entry (cross-path dedup)', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex'),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'),
       true,
       'fresh queued entry must block text-scan to prevent double-trigger',
     );
   });
 
-  it('hasActiveOrQueuedAgentForCat returns true for old queued entry (> threshold)', () => {
+  it('hasActiveOrQueuedAgentForAgent returns true for old queued entry (> threshold)', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     // Simulate stale by backdating createdAt
     const q = queue.list('t1', 'system');
     q[0].createdAt = Date.now() - 120_000; // 2 minutes ago
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex'),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'),
       true,
       'old queued entry (>60s) is still pending work and must block duplicate text-scan A2A',
     );
   });
 
-  it('hasActiveOrQueuedAgentForCat returns true for processing entry (prevents text-scan double-trigger)', () => {
+  it('hasActiveOrQueuedAgentForAgent returns true for processing entry (prevents text-scan double-trigger)', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.markProcessing('t1', 'system');
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex'),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'),
       true,
       'must detect processing entries to prevent text-scan double-trigger',
     );
   });
 
-  it('hasActiveOrQueuedAgentForCat can exclude the current processing entry', () => {
+  it('hasActiveOrQueuedAgentForAgent can exclude the current processing entry', () => {
     const current = queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'current multi-target handoff',
       source: 'agent',
-      targetCats: ['opus-47', 'codex'],
+      targetAgents: ['opus-47', 'codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.markProcessing('t1', 'system');
 
-    assert.equal(queue.hasActiveOrQueuedAgentForCat('t1', 'codex'), true);
+    assert.equal(queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'), true);
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex', { excludeEntryId: current.entry.id }),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex', { excludeEntryId: current.entry.id }),
       false,
       'current route entry must not block a later same-route A2A handoff back to an already-run target',
     );
   });
 
-  it('hasActiveOrQueuedAgentForCat still blocks other pending entries when excluding current entry', () => {
+  it('hasActiveOrQueuedAgentForAgent still blocks other pending entries when excluding current entry', () => {
     const current = queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'current route',
       source: 'agent',
-      targetCats: ['opus-47', 'codex'],
+      targetAgents: ['opus-47', 'codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.markProcessing('t1', 'system');
     queue.enqueue({
@@ -822,85 +822,85 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'already queued callback handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
 
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex', { excludeEntryId: current.entry.id }),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex', { excludeEntryId: current.entry.id }),
       true,
       'a separate queued agent entry must still block duplicate text-scan A2A',
     );
   });
 
-  it('hasActiveOrQueuedAgentForCat returns false after entry completes', () => {
+  it('hasActiveOrQueuedAgentForAgent returns false after entry completes', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     const e = queue.markProcessing('t1', 'system');
     queue.removeProcessed('t1', 'system', e.id);
-    assert.equal(queue.hasActiveOrQueuedAgentForCat('t1', 'codex'), false);
+    assert.equal(queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'), false);
   });
 
-  it('hasQueuedOrProcessingForCat does not match another thread by prefix collision', () => {
+  it('hasQueuedOrProcessingForAgent does not match another thread by prefix collision', () => {
     queue.enqueue({
       threadId: 't1:child',
       userId: 'u1',
       content: 'queued in another thread',
       source: 'user',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
     });
 
     assert.equal(
-      queue.hasQueuedOrProcessingForCat('t1', 'codex'),
+      queue.hasQueuedOrProcessingForAgent('t1', 'codex'),
       false,
       'thread t1 must not inherit queued entries from thread t1:child',
     );
-    assert.equal(queue.hasQueuedOrProcessingForCat('t1:child', 'codex'), true);
+    assert.equal(queue.hasQueuedOrProcessingForAgent('t1:child', 'codex'), true);
   });
 
-  it('hasActiveOrQueuedAgentForCat still blocks for fresh processing entry (< STALE_PROCESSING_THRESHOLD)', () => {
+  it('hasActiveOrQueuedAgentForAgent still blocks for fresh processing entry (< STALE_PROCESSING_THRESHOLD)', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.markProcessing('t1', 'system');
     // Backdate processingStartedAt to 5 minutes — well within the 10-minute threshold
     const listed = queue.list('t1', 'system');
     listed[0].processingStartedAt = Date.now() - 5 * 60_000;
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex'),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'),
       true,
       'fresh processing entry (5 min) must still block text-scan dedup',
     );
   });
 
-  it('hasActiveOrQueuedAgentForCat still blocks when entry queued long ago but just started processing', () => {
+  it('hasActiveOrQueuedAgentForAgent still blocks when entry queued long ago but just started processing', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     // Backdate createdAt to 11 minutes ago (sat in queue a long time)
     const listed = queue.list('t1', 'system');
@@ -908,29 +908,29 @@ describe('InvocationQueue', () => {
     // NOW start processing — processingStartedAt should be fresh
     queue.markProcessing('t1', 'system');
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex'),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'),
       true,
       'entry queued 11 min ago but just started processing must still block (P1 regression)',
     );
   });
 
-  it('hasActiveOrQueuedAgentForCat returns false for stale processing entry (> STALE_PROCESSING_THRESHOLD)', () => {
+  it('hasActiveOrQueuedAgentForAgent returns false for stale processing entry (> STALE_PROCESSING_THRESHOLD)', () => {
     queue.enqueue({
       threadId: 't1',
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     queue.markProcessing('t1', 'system');
     // Backdate processingStartedAt to 11 minutes — beyond the 10-minute threshold
     const listed = queue.list('t1', 'system');
     listed[0].processingStartedAt = Date.now() - 11 * 60_000;
     assert.equal(
-      queue.hasActiveOrQueuedAgentForCat('t1', 'codex'),
+      queue.hasActiveOrQueuedAgentForAgent('t1', 'codex'),
       false,
       'stale processing entry (11 min) must NOT block text-scan — zombie defense',
     );
@@ -944,10 +944,10 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     assert.equal(
       queue.hasQueuedUserMessagesForThread('t1'),
@@ -979,7 +979,7 @@ describe('InvocationQueue', () => {
   // ── F185 Phase B: text-scan fairness gate must use hasQueuedNonAgentForThread ──
 
   it('hasQueuedNonAgentForThread blocks text-scan when connector entry is queued (F185-B AC-B1)', () => {
-    queue.enqueue(entry({ source: 'connector', targetCats: ['opus'] }));
+    queue.enqueue(entry({ source: 'connector', targetAgents: ['opus'] }));
     assert.equal(
       queue.hasQueuedNonAgentForThread('t1'),
       true,
@@ -988,7 +988,7 @@ describe('InvocationQueue', () => {
   });
 
   it('hasQueuedNonAgentForThread does not block when only agent entries are queued (F185-B AC-B8)', () => {
-    queue.enqueue(entry({ source: 'agent', targetCats: ['opus'], callerCatId: 'codex' }));
+    queue.enqueue(entry({ source: 'agent', targetAgents: ['opus'], callerAgentId: 'codex' }));
     assert.equal(queue.hasQueuedNonAgentForThread('t1'), false, 'pure agent queue must not trigger fairness gate');
   });
 
@@ -999,7 +999,7 @@ describe('InvocationQueue', () => {
       entry({
         source: 'agent',
         sourceCategory: 'a2a',
-        callerCatId: 'opus',
+        callerAgentId: 'opus',
         messageId: 'msg-trigger-123',
       }),
     );
@@ -1057,7 +1057,7 @@ describe('InvocationQueue', () => {
 
   it('connector messages bypass MAX_QUEUE_DEPTH (F175)', () => {
     for (let i = 0; i < 7; i++) {
-      const r = queue.enqueue(entry({ content: `msg${i}`, source: 'connector', targetCats: ['c1'] }));
+      const r = queue.enqueue(entry({ content: `msg${i}`, source: 'connector', targetAgents: ['c1'] }));
       assert.equal(r.outcome, 'enqueued', `connector entry ${i} should enqueue`);
     }
     assert.equal(queue.list('t1', 'u1').length, 7);
@@ -1065,16 +1065,16 @@ describe('InvocationQueue', () => {
 
   it('agent messages bypass MAX_QUEUE_DEPTH (F175)', () => {
     for (let i = 0; i < 7; i++) {
-      const r = queue.enqueue(entry({ content: `msg${i}`, source: 'agent', targetCats: [`c${i}`] }));
+      const r = queue.enqueue(entry({ content: `msg${i}`, source: 'agent', targetAgents: [`c${i}`] }));
       assert.equal(r.outcome, 'enqueued', `agent entry ${i} should enqueue`);
     }
   });
 
   it('user messages still limited by MAX_QUEUE_DEPTH (F175)', () => {
     for (let i = 0; i < 5; i++) {
-      queue.enqueue(entry({ content: `msg${i}`, targetCats: [`c${i}`] }));
+      queue.enqueue(entry({ content: `msg${i}`, targetAgents: [`c${i}`] }));
     }
-    const r = queue.enqueue(entry({ content: 'overflow', targetCats: ['overflow'] }));
+    const r = queue.enqueue(entry({ content: 'overflow', targetAgents: ['overflow'] }));
     assert.equal(r.outcome, 'full');
   });
 
@@ -1083,7 +1083,7 @@ describe('InvocationQueue', () => {
   it('urgent entry dequeues before normal via peekOldestAcrossUsers', () => {
     queue.enqueue(entry({ userId: 'u1', content: 'normal-first', priority: 'normal' }));
     queue.enqueue(
-      entry({ userId: 'u2', content: 'urgent-second', source: 'connector', targetCats: ['c1'], priority: 'urgent' }),
+      entry({ userId: 'u2', content: 'urgent-second', source: 'connector', targetAgents: ['c1'], priority: 'urgent' }),
     );
     const next = queue.peekOldestAcrossUsers('t1');
     assert.equal(next.content, 'urgent-second');
@@ -1093,7 +1093,7 @@ describe('InvocationQueue', () => {
   it('same priority orders by createdAt (FIFO)', () => {
     queue.enqueue(entry({ userId: 'u1', content: 'first', priority: 'normal' }));
     queue.enqueue(
-      entry({ userId: 'u2', content: 'second', source: 'connector', targetCats: ['c1'], priority: 'normal' }),
+      entry({ userId: 'u2', content: 'second', source: 'connector', targetAgents: ['c1'], priority: 'normal' }),
     );
     const next = queue.peekOldestAcrossUsers('t1');
     assert.equal(next.content, 'first');
@@ -1102,7 +1102,7 @@ describe('InvocationQueue', () => {
   it('markProcessingAcrossUsers picks urgent before normal', () => {
     queue.enqueue(entry({ userId: 'u1', content: 'normal', priority: 'normal' }));
     queue.enqueue(
-      entry({ userId: 'u2', content: 'urgent', source: 'connector', targetCats: ['c1'], priority: 'urgent' }),
+      entry({ userId: 'u2', content: 'urgent', source: 'connector', targetAgents: ['c1'], priority: 'urgent' }),
     );
     const picked = queue.markProcessingAcrossUsers('t1');
     assert.equal(picked.content, 'urgent');
@@ -1111,10 +1111,10 @@ describe('InvocationQueue', () => {
 
   it('explicit position overrides priority in dequeue', () => {
     queue.enqueue(
-      entry({ userId: 'u1', content: 'urgent-no-pos', source: 'connector', targetCats: ['c1'], priority: 'urgent' }),
+      entry({ userId: 'u1', content: 'urgent-no-pos', source: 'connector', targetAgents: ['c1'], priority: 'urgent' }),
     );
     const r = queue.enqueue(
-      entry({ userId: 'u1', content: 'normal-with-pos', targetCats: ['c2'], priority: 'normal' }),
+      entry({ userId: 'u1', content: 'normal-with-pos', targetAgents: ['c2'], priority: 'normal' }),
     );
     queue.setPosition('t1', 'u1', r.entry.id, 0);
     const next = queue.peekOldestAcrossUsers('t1');
@@ -1142,41 +1142,41 @@ describe('InvocationQueue', () => {
 
   // ── F175 Task 5: collectUserBatch ──
 
-  it('collectUserBatch collects adjacent user entries with same userId+intent+targetCats', () => {
-    queue.enqueue(entry({ content: 'a', source: 'user', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'b', source: 'user', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'c', source: 'user', targetCats: ['c1'], intent: 'execute' }));
+  it('collectUserBatch collects adjacent user entries with same userId+intent+targetAgents', () => {
+    queue.enqueue(entry({ content: 'a', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'b', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'c', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
     const batch = queue.collectUserBatch('t1', 'u1');
     assert.equal(batch.length, 3);
     assert.equal(batch.map((e) => e.content).join('\n'), 'a\nb\nc');
   });
 
   it('collectUserBatch stops at different intent', () => {
-    queue.enqueue(entry({ content: 'a', source: 'user', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'b', source: 'user', targetCats: ['c1'], intent: 'search' }));
+    queue.enqueue(entry({ content: 'a', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'b', source: 'user', targetAgents: ['c1'], intent: 'search' }));
     const batch = queue.collectUserBatch('t1', 'u1');
     assert.equal(batch.length, 1);
     assert.equal(batch[0].content, 'a');
   });
 
   it('collectUserBatch stops at connector/agent entry', () => {
-    queue.enqueue(entry({ content: 'a', source: 'user', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'b', source: 'connector', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'c', source: 'user', targetCats: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'a', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'b', source: 'connector', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'c', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
     const batch = queue.collectUserBatch('t1', 'u1');
     assert.equal(batch.length, 1);
   });
 
-  it('collectUserBatch does not batch across different targetCats', () => {
-    queue.enqueue(entry({ content: 'a', source: 'user', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'b', source: 'user', targetCats: ['c1', 'c2'], intent: 'execute' }));
+  it('collectUserBatch does not batch across different targetAgents', () => {
+    queue.enqueue(entry({ content: 'a', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'b', source: 'user', targetAgents: ['c1', 'c2'], intent: 'execute' }));
     const batch = queue.collectUserBatch('t1', 'u1');
     assert.equal(batch.length, 1);
   });
 
   it('collectUserBatch returns single-entry batch for connector source', () => {
-    queue.enqueue(entry({ content: 'a', source: 'connector', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'b', source: 'connector', targetCats: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'a', source: 'connector', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'b', source: 'connector', targetAgents: ['c1'], intent: 'execute' }));
     const batch = queue.collectUserBatch('t1', 'u1');
     assert.equal(batch.length, 1);
     assert.equal(batch[0].content, 'a');
@@ -1188,10 +1188,10 @@ describe('InvocationQueue', () => {
   });
 
   it('collectUserBatch skips processing entries and starts from first queued', () => {
-    queue.enqueue(entry({ content: 'processing', source: 'user', targetCats: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'processing', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
     queue.markProcessing('t1', 'u1');
-    queue.enqueue(entry({ content: 'a', source: 'user', targetCats: ['c1'], intent: 'execute' }));
-    queue.enqueue(entry({ content: 'b', source: 'user', targetCats: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'a', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
+    queue.enqueue(entry({ content: 'b', source: 'user', targetAgents: ['c1'], intent: 'execute' }));
     const batch = queue.collectUserBatch('t1', 'u1');
     assert.equal(batch.length, 2);
     assert.equal(batch[0].content, 'a');
@@ -1274,16 +1274,16 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
     });
     assert.equal(queue.hasQueuedNonAgentForThread('t1'), false, 'agent-only queue should not trigger fairness gate');
   });
 
   it('hasQueuedNonAgentForThread returns true when connector entry is queued', () => {
-    queue.enqueue(entry({ source: 'connector', targetCats: ['opus'] }));
+    queue.enqueue(entry({ source: 'connector', targetAgents: ['opus'] }));
     assert.equal(queue.hasQueuedNonAgentForThread('t1'), true, 'connector entry must trigger fairness gate');
   });
 
@@ -1293,7 +1293,7 @@ describe('InvocationQueue', () => {
   });
 
   it('hasQueuedNonAgentForThread ignores processing entries', () => {
-    queue.enqueue(entry({ source: 'connector', targetCats: ['opus'] }));
+    queue.enqueue(entry({ source: 'connector', targetAgents: ['opus'] }));
     queue.markProcessing('t1', 'u1');
     assert.equal(queue.hasQueuedNonAgentForThread('t1'), false, 'processing entries are already being handled');
   });
@@ -1310,10 +1310,10 @@ describe('InvocationQueue', () => {
       userId: 'system',
       content: 'A2A handoff',
       source: 'agent',
-      targetCats: ['codex'],
+      targetAgents: ['codex'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
       priority: 'urgent',
     });
     assert.equal(result.entry.priority, 'normal', 'agent entry urgent must be downgraded to normal');
@@ -1326,10 +1326,10 @@ describe('InvocationQueue', () => {
       content: 'continuation',
       source: 'agent',
       sourceCategory: 'continuation',
-      targetCats: ['opus'],
+      targetAgents: ['opus'],
       intent: 'execute',
       autoExecute: true,
-      callerCatId: 'opus',
+      callerAgentId: 'opus',
       priority: 'urgent',
     });
     assert.equal(result.entry.priority, 'urgent', 'continuation entry must keep urgent priority');
@@ -1374,28 +1374,28 @@ describe('InvocationQueue', () => {
     assert.equal(d.callerTraceContext, undefined);
   });
 
-  // findProcessingByCat (2026-06-02 Steer 抢占 tombstone support)
-  describe('findProcessingByCat', () => {
-    it('finds the processing entry targeting a cat (across users)', () => {
-      queue.enqueue(entry({ userId: 'u1', targetCats: ['opus'] }));
+  // findProcessingByAgent (2026-06-02 Steer 抢占 tombstone support)
+  describe('findProcessingByAgent', () => {
+    it('finds the processing entry targeting a agent (across users)', () => {
+      queue.enqueue(entry({ userId: 'u1', targetAgents: ['opus'] }));
       queue.markProcessing('t1', 'u1'); // → processing
-      queue.enqueue(entry({ userId: 'u2', targetCats: ['codex'] }));
+      queue.enqueue(entry({ userId: 'u2', targetAgents: ['codex'] }));
       queue.markProcessing('t1', 'u2');
-      const found = queue.findProcessingByCat('t1', 'opus');
+      const found = queue.findProcessingByAgent('t1', 'opus');
       assert.ok(found);
-      assert.equal(found.targetCats[0], 'opus');
+      assert.equal(found.targetAgents[0], 'opus');
       assert.equal(found.status, 'processing');
     });
 
-    it('returns null when the cat has no processing entry (only queued)', () => {
-      queue.enqueue(entry({ targetCats: ['opus'] })); // queued, not processing
-      assert.equal(queue.findProcessingByCat('t1', 'opus'), null);
+    it('returns null when the agent has no processing entry (only queued)', () => {
+      queue.enqueue(entry({ targetAgents: ['opus'] })); // queued, not processing
+      assert.equal(queue.findProcessingByAgent('t1', 'opus'), null);
     });
 
-    it('returns null for a different cat', () => {
-      queue.enqueue(entry({ targetCats: ['opus'] }));
+    it('returns null for a different agent', () => {
+      queue.enqueue(entry({ targetAgents: ['opus'] }));
       queue.markProcessing('t1', 'u1');
-      assert.equal(queue.findProcessingByCat('t1', 'codex'), null);
+      assert.equal(queue.findProcessingByAgent('t1', 'codex'), null);
     });
   });
 
@@ -1409,26 +1409,26 @@ describe('InvocationQueue', () => {
           userId: 'userA',
           source: 'agent',
           sourceCategory: 'a2a',
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           content: 'userA trigger',
           autoExecute: true,
         }),
       );
-      // User B's A2A entry for same cat
+      // User B's A2A entry for same agent
       queue.enqueue(
         entry({
           userId: 'userB',
           source: 'agent',
           sourceCategory: 'a2a',
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           content: 'userB trigger',
           autoExecute: true,
         }),
       );
 
-      const activeCats = new Set(['opus']);
-      const candidatesA = queue.findSubsumedA2ACandidates('t1', 'userA', activeCats);
-      const candidatesB = queue.findSubsumedA2ACandidates('t1', 'userB', activeCats);
+      const activeAgents = new Set(['opus']);
+      const candidatesA = queue.findSubsumedA2ACandidates('t1', 'userA', activeAgents);
+      const candidatesB = queue.findSubsumedA2ACandidates('t1', 'userB', activeAgents);
 
       assert.equal(candidatesA.length, 1);
       assert.equal(candidatesA[0].content, 'userA trigger');
@@ -1442,7 +1442,7 @@ describe('InvocationQueue', () => {
           userId: 'userA',
           source: 'agent',
           sourceCategory: 'a2a',
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           autoExecute: true,
         }),
       );
@@ -1451,30 +1451,30 @@ describe('InvocationQueue', () => {
           userId: 'userB',
           source: 'agent',
           sourceCategory: 'a2a',
-          targetCats: ['opus'],
+          targetAgents: ['opus'],
           autoExecute: true,
         }),
       );
 
-      const activeCats = new Set(['opus']);
+      const activeAgents = new Set(['opus']);
       // Find and consume only userA's entries
-      const candidates = queue.findSubsumedA2ACandidates('t1', 'userA', activeCats);
+      const candidates = queue.findSubsumedA2ACandidates('t1', 'userA', activeAgents);
       assert.equal(candidates.length, 1);
 
       const consumed = queue.consumeEntriesById(new Set([candidates[0].id]));
       assert.equal(consumed.length, 1);
 
       // userB's entry should still be there
-      const remainingB = queue.findSubsumedA2ACandidates('t1', 'userB', activeCats);
+      const remainingB = queue.findSubsumedA2ACandidates('t1', 'userB', activeAgents);
       assert.equal(remainingB.length, 1);
     });
 
-    it('skips entries whose targetCats are not all active', () => {
+    it('skips entries whose targetAgents are not all active', () => {
       queue.enqueue(
         entry({
           source: 'agent',
           sourceCategory: 'a2a',
-          targetCats: ['opus', 'codex'],
+          targetAgents: ['opus', 'codex'],
           autoExecute: true,
         }),
       );
@@ -1489,10 +1489,10 @@ describe('InvocationQueue', () => {
     });
 
     it('skips non-a2a entries', () => {
-      // User entry (not a2a) — different targetCats to prevent merge
-      queue.enqueue(entry({ targetCats: ['codex'] }));
+      // User entry (not a2a) — different targetAgents to prevent merge
+      queue.enqueue(entry({ targetAgents: ['codex'] }));
       // A2A entry — queued, should match
-      queue.enqueue(entry({ source: 'agent', sourceCategory: 'a2a', targetCats: ['opus'], autoExecute: true }));
+      queue.enqueue(entry({ source: 'agent', sourceCategory: 'a2a', targetAgents: ['opus'], autoExecute: true }));
 
       // Only the A2A entry matches, not the user entry
       const candidates = queue.findSubsumedA2ACandidates('t1', 'u1', new Set(['opus', 'codex']));
@@ -1502,7 +1502,7 @@ describe('InvocationQueue', () => {
 
     it('skips processing entries', () => {
       const a2aResult = queue.enqueue(
-        entry({ source: 'agent', sourceCategory: 'a2a', targetCats: ['opus'], autoExecute: true }),
+        entry({ source: 'agent', sourceCategory: 'a2a', targetAgents: ['opus'], autoExecute: true }),
       );
       queue.markProcessing('t1', 'u1', a2aResult.entry.id);
 
@@ -1511,7 +1511,7 @@ describe('InvocationQueue', () => {
     });
 
     it('returns empty for non-existent userId', () => {
-      queue.enqueue(entry({ source: 'agent', sourceCategory: 'a2a', targetCats: ['opus'], autoExecute: true }));
+      queue.enqueue(entry({ source: 'agent', sourceCategory: 'a2a', targetAgents: ['opus'], autoExecute: true }));
       const candidates = queue.findSubsumedA2ACandidates('t1', 'nonexistent', new Set(['opus']));
       assert.equal(candidates.length, 0);
     });
@@ -1522,10 +1522,10 @@ describe('InvocationQueue', () => {
   describe('#815: consumeEntriesById', () => {
     it('removes only entries with matching IDs', () => {
       const r1 = queue.enqueue(
-        entry({ source: 'agent', sourceCategory: 'a2a', targetCats: ['opus'], autoExecute: true, content: 'a' }),
+        entry({ source: 'agent', sourceCategory: 'a2a', targetAgents: ['opus'], autoExecute: true, content: 'a' }),
       );
       const r2 = queue.enqueue(
-        entry({ source: 'agent', sourceCategory: 'a2a', targetCats: ['codex'], autoExecute: true, content: 'b' }),
+        entry({ source: 'agent', sourceCategory: 'a2a', targetAgents: ['codex'], autoExecute: true, content: 'b' }),
       );
 
       const consumed = queue.consumeEntriesById(new Set([r1.entry.id]));
@@ -1539,28 +1539,28 @@ describe('InvocationQueue', () => {
     });
   });
 
-  // findProcessingByCat (2026-06-02 Steer 抢占 tombstone support)
-  describe('findProcessingByCat', () => {
-    it('finds the processing entry targeting a cat (across users)', () => {
-      queue.enqueue(entry({ userId: 'u1', targetCats: ['opus'] }));
+  // findProcessingByAgent (2026-06-02 Steer 抢占 tombstone support)
+  describe('findProcessingByAgent', () => {
+    it('finds the processing entry targeting a agent (across users)', () => {
+      queue.enqueue(entry({ userId: 'u1', targetAgents: ['opus'] }));
       queue.markProcessing('t1', 'u1'); // → processing
-      queue.enqueue(entry({ userId: 'u2', targetCats: ['codex'] }));
+      queue.enqueue(entry({ userId: 'u2', targetAgents: ['codex'] }));
       queue.markProcessing('t1', 'u2');
-      const found = queue.findProcessingByCat('t1', 'opus');
+      const found = queue.findProcessingByAgent('t1', 'opus');
       assert.ok(found);
-      assert.equal(found.targetCats[0], 'opus');
+      assert.equal(found.targetAgents[0], 'opus');
       assert.equal(found.status, 'processing');
     });
 
-    it('returns null when the cat has no processing entry (only queued)', () => {
-      queue.enqueue(entry({ targetCats: ['opus'] })); // queued, not processing
-      assert.equal(queue.findProcessingByCat('t1', 'opus'), null);
+    it('returns null when the agent has no processing entry (only queued)', () => {
+      queue.enqueue(entry({ targetAgents: ['opus'] })); // queued, not processing
+      assert.equal(queue.findProcessingByAgent('t1', 'opus'), null);
     });
 
-    it('returns null for a different cat', () => {
-      queue.enqueue(entry({ targetCats: ['opus'] }));
+    it('returns null for a different agent', () => {
+      queue.enqueue(entry({ targetAgents: ['opus'] }));
       queue.markProcessing('t1', 'u1');
-      assert.equal(queue.findProcessingByCat('t1', 'codex'), null);
+      assert.equal(queue.findProcessingByAgent('t1', 'codex'), null);
     });
   });
 });

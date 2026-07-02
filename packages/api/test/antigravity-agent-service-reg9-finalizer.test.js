@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { AntigravityAgentService } from '../dist/domains/cats/services/agents/providers/antigravity/AntigravityAgentService.js';
+import { AntigravityAgentService } from '../dist/domains/agents/services/agents/providers/antigravity/AntigravityAgentService.js';
 import { createMockBridge } from './antigravity-agent-service-test-helpers.js';
 
 function activeRecord(runtimeSessionId) {
@@ -9,9 +9,9 @@ function activeRecord(runtimeSessionId) {
     runtime: 'antigravity-desktop',
     runtimeSessionId,
     threadId: 'thread-reg9',
-    catId: 'antigravity',
-    surface: 'cat-cafe-dispatch',
-    identityHistory: [{ catId: 'antigravity', model: 'gemini-3.1-pro', from: 1000, source: 'session_init' }],
+    agentId: 'antigravity',
+    surface: 'agent-studio-dispatch',
+    identityHistory: [{ agentId: 'antigravity', model: 'gemini-3.1-pro', from: 1000, source: 'session_init' }],
     lifecycle: { state: 'active', startedAt: 1000, lastObservedAt: 2000 },
   };
 }
@@ -20,7 +20,7 @@ function storeProbe(record) {
     upsert: mock.fn(async (m) => m),
     getBySessionId: mock.fn(async () => null),
     getByRuntimeSession: mock.fn(async () => record ?? null),
-    getActiveByThreadCat: mock.fn(async () => null),
+    getActiveByThreadAgent: mock.fn(async () => null),
     listByLifecycleState: mock.fn(async () => []),
     listRecent: mock.fn(async () => []),
     updateLifecycle: mock.fn(async () => null),
@@ -32,7 +32,7 @@ describe('F211-REG9: invoke finalizer — abandoned generator must not vanish si
     const bridge = createMockBridge({ cascadeId: 'cascade-reg9' });
     const runtimeSessionStore = storeProbe(activeRecord('cascade-reg9'));
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       runtimeSessionStore,
@@ -57,7 +57,7 @@ describe('F211-REG9: invoke finalizer — abandoned generator must not vanish si
     const bridge = createMockBridge({ cascadeId: 'cascade-ok' });
     const runtimeSessionStore = storeProbe(activeRecord('cascade-ok'));
     const service = new AntigravityAgentService({
-      catId: 'antigravity',
+      agentId: 'antigravity',
       model: 'gemini-3.1-pro',
       bridge,
       runtimeSessionStore,

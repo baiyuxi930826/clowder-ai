@@ -14,10 +14,10 @@ describe('GET /api/threads/:threadId/task-progress', () => {
   let threadId;
 
   beforeEach(async () => {
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { threadsRoutes } = await import('../dist/routes/threads.js');
     const { MemoryTaskProgressStore } = await import(
-      '../dist/domains/cats/services/agents/invocation/MemoryTaskProgressStore.js'
+      '../dist/domains/agents/services/agents/invocation/MemoryTaskProgressStore.js'
     );
 
     threadStore = new ThreadStore();
@@ -33,7 +33,7 @@ describe('GET /api/threads/:threadId/task-progress', () => {
     // Populate task progress snapshot
     await taskProgressStore.setSnapshot({
       threadId,
-      catId: 'opus',
+      agentId: 'opus',
       tasks: [{ id: 't1', subject: 'Do thing', status: 'in_progress' }],
       status: 'running',
       updatedAt: Date.now(),
@@ -56,7 +56,7 @@ describe('GET /api/threads/:threadId/task-progress', () => {
     const res = await app.inject({
       method: 'GET',
       url: '/api/threads/nonexistent/task-progress',
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 404);
   });
@@ -65,7 +65,7 @@ describe('GET /api/threads/:threadId/task-progress', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads/${threadId}/task-progress`,
-      headers: { 'x-cat-cafe-user': 'eve' },
+      headers: { 'x-agent-studio-user': 'eve' },
     });
     assert.equal(res.statusCode, 403);
   });
@@ -74,7 +74,7 @@ describe('GET /api/threads/:threadId/task-progress', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads/${threadId}/task-progress`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -88,7 +88,7 @@ describe('GET /api/threads/:threadId/task-progress', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads/${threadId}/task-progress`,
-      headers: { 'x-cat-cafe-user': 'alice' },
+      headers: { 'x-agent-studio-user': 'alice' },
     });
     assert.equal(res.statusCode, 200);
     const body = JSON.parse(res.body);
@@ -99,7 +99,7 @@ describe('GET /api/threads/:threadId/task-progress', () => {
     const sysThread = threadStore.create('system', 'Default');
     await taskProgressStore.setSnapshot({
       threadId: sysThread.id,
-      catId: 'codex',
+      agentId: 'codex',
       tasks: [{ id: 's1', subject: 'System task', status: 'pending' }],
       status: 'running',
       updatedAt: Date.now(),
@@ -107,7 +107,7 @@ describe('GET /api/threads/:threadId/task-progress', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/api/threads/${sysThread.id}/task-progress`,
-      headers: { 'x-cat-cafe-user': 'anyone' },
+      headers: { 'x-agent-studio-user': 'anyone' },
     });
     assert.equal(res.statusCode, 200);
   });

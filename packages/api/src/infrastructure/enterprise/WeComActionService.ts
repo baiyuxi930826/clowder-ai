@@ -3,7 +3,7 @@
  *
  * Typed methods for enterprise operations via wecom-cli.
  * This is the governance boundary (ADR-029): audit log, error normalization.
- * All cat-facing enterprise actions go through here — never raw CLI calls.
+ * All agent-facing enterprise actions go through here — never raw CLI calls.
  *
  * ADR-029 Core Principle: ActionService is required for all external tool actions.
  */

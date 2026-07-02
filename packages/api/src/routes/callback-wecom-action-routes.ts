@@ -2,13 +2,13 @@
  * F162: WeChat Work enterprise action callback routes.
  *
  * Endpoint: POST /api/callbacks/wecom-action
- * Cat calls this via Skill → callback route → WeComActionService (ADR-029 Decision 2).
+ * Agent calls this via Skill → callback route → WeComActionService (ADR-029 Decision 2).
  * Supports individual actions and the golden chain showcase.
  */
 
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { InvocationRegistry } from '../domains/cats/services/agents/invocation/InvocationRegistry.js';
+import type { InvocationRegistry } from '../domains/agents/services/agents/invocation/InvocationRegistry.js';
 import {
   type CreateDocOpts,
   type CreateMeetingOpts,

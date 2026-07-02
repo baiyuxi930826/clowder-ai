@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 const SIDEBAR_DEFAULT_WIDTH = 240;
-const LS_KEY = 'cat-cafe:sidebarWidth';
+const LS_KEY = 'agent-studio:sidebarWidth';
 
 function readPersistedWidth(): number {
   if (typeof window === 'undefined') return SIDEBAR_DEFAULT_WIDTH;

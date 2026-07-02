@@ -29,7 +29,7 @@ export interface RawEvent {
   invocationId: string;
   sessionId: string;
   threadId: string;
-  catId: string;
+  agentId: string;
   toolName: string;
   timestamp: number;
   turnIndex: number;
@@ -43,7 +43,7 @@ export class RecallEventCorrelator {
   constructor(private readonly db: Database.Database) {
     this.insertStmt = db.prepare(`
       INSERT OR IGNORE INTO recall_events
-        (recall_id, cat_id, invocation_id, tool_name, query, mode, scope,
+        (recall_id, agent_id, invocation_id, tool_name, query, mode, scope,
          candidates_json, result_count, consumed_json, reformulated, fell_back_to_grep,
          abandoned, next_graph_resolve_after_read, token_cost, timestamp,
          shadow_ranking_json, result_set_id, attribution_clarity, thread_id)
@@ -103,12 +103,12 @@ export class RecallEventCorrelator {
       if (!MEMORY_TOOLS.has(event.toolName)) continue;
 
       const candidates = this.extractCandidates(event);
-      const sameCatWindow = this.buildWindow(events, i, event);
-      const consumed = this.findConsumed(candidates, sameCatWindow);
+      const sameAgentWindow = this.buildWindow(events, i, event);
+      const consumed = this.findConsumed(candidates, sameAgentWindow);
       const reformulated = this.isReformulated(events, i, event);
-      const fellBackToGrep = this.hasFellBackToGrep(sameCatWindow);
+      const fellBackToGrep = this.hasFellBackToGrep(sameAgentWindow);
       const abandoned = consumed.length === 0 && !reformulated;
-      const nextGraphResolveAfterRead = this.hasGraphAfterRead(sameCatWindow);
+      const nextGraphResolveAfterRead = this.hasGraphAfterRead(sameAgentWindow);
 
       const resultSetId = bundleByIndex.get(i);
       let attributionClarity: 'clean' | 'ambiguous' | undefined;
@@ -120,7 +120,7 @@ export class RecallEventCorrelator {
 
       results.push({
         recallId: randomUUID(),
-        catId: event.catId,
+        agentId: event.agentId,
         invocationId: event.invocationId,
         toolName: event.toolName as RecallEvent['toolName'],
         query: this.extractQuery(event),
@@ -159,7 +159,7 @@ export class RecallEventCorrelator {
       for (const e of items) {
         const params = [
           e.recallId,
-          e.catId,
+          e.agentId,
           e.invocationId,
           e.toolName,
           e.query,
@@ -220,16 +220,16 @@ export class RecallEventCorrelator {
 
   private buildWindow(events: RawEvent[], startIdx: number, source: RawEvent): Array<RawEvent & { distance: number }> {
     const window: Array<RawEvent & { distance: number }> = [];
-    let sameCatCount = 0;
+    let sameAgentCount = 0;
     for (let j = startIdx + 1; j < events.length; j++) {
       const e = events[j]!;
-      if (e.catId !== source.catId) continue;
+      if (e.agentId !== source.agentId) continue;
       if (e.invocationId !== source.invocationId) break;
-      sameCatCount++;
-      const withinDistance = sameCatCount <= MAX_TOOL_DISTANCE;
+      sameAgentCount++;
+      const withinDistance = sameAgentCount <= MAX_TOOL_DISTANCE;
       const withinWallClock = e.timestamp - source.timestamp <= MAX_WALL_CLOCK_MS;
       if (!withinDistance && !withinWallClock) break;
-      window.push({ ...e, distance: sameCatCount });
+      window.push({ ...e, distance: sameAgentCount });
     }
     return window;
   }
@@ -274,7 +274,7 @@ export class RecallEventCorrelator {
 
   private computeDwell(readEvent: RawEvent, window: Array<RawEvent & { distance: number }>): number | undefined {
     for (const e of window) {
-      if (e.timestamp > readEvent.timestamp && e.catId === readEvent.catId) {
+      if (e.timestamp > readEvent.timestamp && e.agentId === readEvent.agentId) {
         return e.timestamp - readEvent.timestamp;
       }
     }
@@ -284,7 +284,7 @@ export class RecallEventCorrelator {
   private isReformulated(events: RawEvent[], idx: number, source: RawEvent): boolean {
     for (let j = idx + 1; j < events.length; j++) {
       const e = events[j]!;
-      if (e.catId !== source.catId) continue;
+      if (e.agentId !== source.agentId) continue;
       if (e.invocationId !== source.invocationId) break;
       if (MEMORY_TOOLS.has(e.toolName)) return true;
       break;

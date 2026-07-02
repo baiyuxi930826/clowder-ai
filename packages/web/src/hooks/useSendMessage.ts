@@ -67,7 +67,7 @@ export function useSendMessage(activeThreadId?: string) {
       const hasImages = Boolean(images && images.length > 0);
       const isQueueSend = deliveryMode === 'queue';
 
-      // Queue sends don't reset refs — cat is still streaming
+      // Queue sends don't reset refs — agent is still streaming
       if (!isQueueSend) resetRefs();
       setUploadError(null);
       setUploadStatus(hasImages ? 'uploading' : 'idle');
@@ -87,7 +87,7 @@ export function useSendMessage(activeThreadId?: string) {
       if (replyToId && capturedReplyTarget) {
         const PREVIEW_MAX = 80;
         replyPreview = {
-          senderCatId: capturedReplyTarget.senderCatId,
+          senderAgentId: capturedReplyTarget.senderAgentId,
           content:
             capturedReplyTarget.content.length > PREVIEW_MAX
               ? capturedReplyTarget.content.slice(0, PREVIEW_MAX)
@@ -123,7 +123,7 @@ export function useSendMessage(activeThreadId?: string) {
         }
       }
 
-      // F39: Queue sends don't flip loading/invocation flags — cat is already running,
+      // F39: Queue sends don't flip loading/invocation flags — agent is already running,
       // and queue_updated WS event will surface the entry in QueuePanel.
       if (!isQueueSend) {
         if (threadId !== activeThread) {
@@ -170,8 +170,8 @@ export function useSendMessage(activeThreadId?: string) {
           if (deliveryMode) formData.append('deliveryMode', deliveryMode);
           if (whisper) {
             formData.append('visibility', whisper.visibility);
-            for (const catId of whisper.whisperTo) {
-              formData.append('whisperTo', catId);
+            for (const agentId of whisper.whisperTo) {
+              formData.append('whisperTo', agentId);
             }
           }
           if (replyToId) formData.append('replyTo', replyToId);
@@ -218,7 +218,7 @@ export function useSendMessage(activeThreadId?: string) {
         window.dispatchEvent(new CustomEvent('guide:confirm', { detail: { target: 'chat.input' } }));
       } catch (err) {
         // F39: Only clear invocation flags for normal (non-queue, non-force) sends.
-        // Queue sends never set them. Force sends target a thread where a cat is
+        // Queue sends never set them. Force sends target a thread where a agent is
         // already running — if the force request fails (network/server error), the
         // original invocation is still active; clearing flags would hide stop/queue UI.
         const shouldClearFlags = !isQueueSend && deliveryMode !== 'force';

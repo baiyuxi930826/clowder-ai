@@ -4,7 +4,7 @@
  * Replaces the zero-duration point-marker behavior of `recordToolUseSpan`
  * with real-duration spans bounded by `tool_use` start and `tool_result` end.
  *
- * Scope (KD-37): one tracker per (invocation, cat). Internal map keyed by
+ * Scope (KD-37): one tracker per (invocation, agent). Internal map keyed by
  * `toolUseId`; the tracker instance scope naturally prevents cross-invocation
  * provider-raw-id collisions.
  *
@@ -22,17 +22,17 @@
  */
 
 import { context, type Span, SpanStatusCode, trace } from '@opentelemetry/api';
-import { isMcpToolName } from '../../domains/cats/services/tool-usage/classify.js';
+import { isMcpToolName } from '../../domains/agents/services/tool-usage/classify.js';
 import { AGENT_ID, TOOL_CATEGORY, TOOL_INPUT_KEYS, TOOL_NAME } from './genai-semconv.js';
 import { recordToolUseSpan } from './span-helpers.js';
 
-const tracer = trace.getTracer('cat-cafe-api', '0.1.0');
+const tracer = trace.getTracer('agent-studio-api', '0.1.0');
 
 const MEMORY_TOOL_PREFIXES = [
-  'cat_cafe_search_evidence',
-  'cat_cafe_read_session',
-  'cat_cafe_read_invocation',
-  'cat_cafe_review_distillation',
+  'agent_studio_search_evidence',
+  'agent_studio_read_session',
+  'agent_studio_read_invocation',
+  'agent_studio_review_distillation',
 ];
 
 function classifyToolCategory(toolName: string): string | undefined {
@@ -47,7 +47,7 @@ export class ToolSpanTracker {
 
   constructor(
     private readonly invocationSpan: Span,
-    private readonly catId: string,
+    private readonly agentId: string,
   ) {}
 
   /**
@@ -65,7 +65,7 @@ export class ToolSpanTracker {
   start(toolName: string, toolUseId: string, toolInput?: Record<string, unknown>): Span | undefined {
     if (!isMcpToolName(toolName)) {
       // Delegate to shared WeakMap in span-helpers.ts (counter state unified)
-      recordToolUseSpan(this.invocationSpan, this.catId, toolName, toolInput);
+      recordToolUseSpan(this.invocationSpan, this.agentId, toolName, toolInput);
       return undefined;
     }
 
@@ -75,10 +75,10 @@ export class ToolSpanTracker {
     const parentCtx = trace.setSpan(context.active(), this.invocationSpan);
     const category = classifyToolCategory(toolName);
     const span = tracer.startSpan(
-      `cat_cafe.tool_use ${toolName}`,
+      `agent_studio.tool_use ${toolName}`,
       {
         attributes: {
-          [AGENT_ID]: this.catId,
+          [AGENT_ID]: this.agentId,
           [TOOL_NAME]: toolName,
           ...(toolInput ? { [TOOL_INPUT_KEYS]: Object.keys(toolInput).join(',') } : {}),
           ...(category ? { [TOOL_CATEGORY]: category } : {}),
@@ -134,7 +134,7 @@ export class ToolSpanTracker {
 
   /**
    * F153 Phase J Slice J-B AC-J7: peek at an open tool span's trace context without
-   * closing it. Used by the producer side (invoke-single-cat) to enrich AgentMessage
+   * closing it. Used by the producer side (invoke-single-agent) to enrich AgentMessage
    * with `toolTracing` so route-helpers persists the pointer into StoredToolEvent —
    * enabling AC-J8 hydrate-side real-duration tool span synthesis on cold start.
    *

@@ -2,7 +2,7 @@
  * TD112: Store-level assistant bubble dedup invariant
  *
  * Tests that addMessage / addMessageToThread prevent two assistant text
- * bubbles from the same (catId, invocationId) from coexisting in the store.
+ * bubbles from the same (agentId, invocationId) from coexisting in the store.
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -18,23 +18,23 @@ describe('TD112: addMessage store-level dedup', () => {
     useChatStore.setState({ messages: [], currentThreadId: 'thread-A' });
   });
 
-  it('hard rule: merges when catId + invocationId match (different msg IDs)', () => {
+  it('hard rule: merges when agentId + invocationId match (different msg IDs)', () => {
     const store = useChatStore.getState();
 
     // Stream bubble with invocationId
     store.addMessage(
       makMsg('msg-stream-1', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'stream text...',
         extra: { stream: { invocationId: 'inv-42' } },
       }),
     );
 
-    // Callback with different ID but same catId + invocationId
+    // Callback with different ID but same agentId + invocationId
     store.addMessage(
       makMsg('cb-1', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'final callback text',
         extra: { stream: { invocationId: 'inv-42' } },
@@ -49,12 +49,12 @@ describe('TD112: addMessage store-level dedup', () => {
     expect(msgs[0]!.origin).toBe('callback');
   });
 
-  it('hard rule: allows different invocationIds from same cat', () => {
+  it('hard rule: allows different invocationIds from same agent', () => {
     const store = useChatStore.getState();
 
     store.addMessage(
       makMsg('msg-1', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'first response',
         extra: { stream: { invocationId: 'inv-1' } },
@@ -62,7 +62,7 @@ describe('TD112: addMessage store-level dedup', () => {
     );
     store.addMessage(
       makMsg('msg-2', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'second response',
         extra: { stream: { invocationId: 'inv-2' } },
@@ -79,7 +79,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Stream placeholder without invocationId
     store.addMessage(
       makMsg('msg-stream-noid', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         content: 'streaming...',
         timestamp: now,
@@ -89,7 +89,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Callback arrives 3s later, no invocationId
     store.addMessage(
       makMsg('cb-noid', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: 'final text',
         timestamp: now + 3000,
@@ -108,7 +108,7 @@ describe('TD112: addMessage store-level dedup', () => {
 
     store.addMessage(
       makMsg('msg-old', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         content: 'old message',
         timestamp: now,
@@ -118,7 +118,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Callback arrives 10s later → too far, should NOT merge
     store.addMessage(
       makMsg('cb-late', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: 'late callback',
         timestamp: now + 10_000,
@@ -134,7 +134,7 @@ describe('TD112: addMessage store-level dedup', () => {
 
     store.addMessage(
       makMsg('cb-1', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: '收到，我看下',
         timestamp: now,
@@ -144,7 +144,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Another callback within 8s — should NOT merge (both are callback)
     store.addMessage(
       makMsg('cb-2', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: '收到，我看下另一个问题',
         timestamp: now + 2000,
@@ -160,7 +160,7 @@ describe('TD112: addMessage store-level dedup', () => {
 
     store.addMessage(
       makMsg('msg-public', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         content: 'public stream',
         visibility: 'public',
@@ -170,7 +170,7 @@ describe('TD112: addMessage store-level dedup', () => {
 
     store.addMessage(
       makMsg('cb-whisper', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: 'whisper callback',
         visibility: 'whisper',
@@ -187,7 +187,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Stream inv-1, then stream inv-2 (different invocations)
     store.addMessage(
       makMsg('stream-1', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'first invocation',
         extra: { stream: { invocationId: 'inv-1' } },
@@ -195,7 +195,7 @@ describe('TD112: addMessage store-level dedup', () => {
     );
     store.addMessage(
       makMsg('stream-2', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'second invocation',
         extra: { stream: { invocationId: 'inv-2' } },
@@ -205,7 +205,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Callback for inv-1 arrives AFTER inv-2's stream — must scan past inv-2
     store.addMessage(
       makMsg('cb-inv1', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'callback for first',
         extra: { stream: { invocationId: 'inv-1' } },
@@ -227,7 +227,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // 1. Callback with inv-1
     store.addMessage(
       makMsg('cb-first', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'first callback',
         extra: { stream: { invocationId: 'inv-1' } },
@@ -237,7 +237,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // 2. Stream without invocationId (newer)
     store.addMessage(
       makMsg('stream-noid', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'invocationless stream',
         timestamp: now + 1000,
@@ -247,7 +247,7 @@ describe('TD112: addMessage store-level dedup', () => {
     //    NOT into #2 (bridge rule)
     store.addMessage(
       makMsg('cb-second', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'second callback for inv-1',
         extra: { stream: { invocationId: 'inv-1' } },
@@ -272,7 +272,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Stream placeholder created before invocation_created (no invocationId)
     store.addMessage(
       makMsg('stream-noid', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'streaming...',
         timestamp: now,
@@ -284,7 +284,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // Hook layer handles legitimate late-bind merges; store must not override.
     store.addMessage(
       makMsg('cb-with-id', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'final text',
         extra: { stream: { invocationId: 'inv-late' } },
@@ -304,7 +304,7 @@ describe('TD112: addMessage store-level dedup', () => {
 
     store.addMessage(
       makMsg('old-stream', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'old',
         timestamp: now,
@@ -313,7 +313,7 @@ describe('TD112: addMessage store-level dedup', () => {
 
     store.addMessage(
       makMsg('late-cb', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'late',
         extra: { stream: { invocationId: 'inv-x' } },
@@ -331,17 +331,17 @@ describe('TD112: addMessage store-level dedup', () => {
     // 1. Stream placeholder (no invocationId)
     store.addMessage(
       makMsg('stream-noid', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'streaming...',
         replyTo: 'u1',
         timestamp: now,
       }),
     );
-    // 2. Callback from same cat (has invocationId — blocked from soft bridge)
+    // 2. Callback from same agent (has invocationId — blocked from soft bridge)
     store.addMessage(
       makMsg('cb-unrelated', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'unrelated response',
         extra: { stream: { invocationId: 'inv-b' } },
@@ -352,7 +352,7 @@ describe('TD112: addMessage store-level dedup', () => {
     // 3. Another callback with invocationId — also blocked from soft bridge
     store.addMessage(
       makMsg('cb-target', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'final for stream',
         extra: { stream: { invocationId: 'inv-a' } },
@@ -378,8 +378,8 @@ describe('TD112: addMessage store-level dedup', () => {
 
   it('still deduplicates by exact ID', () => {
     const store = useChatStore.getState();
-    store.addMessage(makMsg('same-id', { catId: 'opus' }));
-    store.addMessage(makMsg('same-id', { catId: 'opus' }));
+    store.addMessage(makMsg('same-id', { agentId: 'opus' }));
+    store.addMessage(makMsg('same-id', { agentId: 'opus' }));
     expect(useChatStore.getState().messages).toHaveLength(1);
   });
 });
@@ -399,7 +399,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-B',
       makMsg('bg-stream', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         content: 'stream...',
         extra: { stream: { invocationId: 'inv-99' } },
@@ -408,7 +408,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-B',
       makMsg('bg-cb', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         content: 'final',
         extra: { stream: { invocationId: 'inv-99' } },
@@ -426,7 +426,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-A',
       makMsg('active-stream', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'stream',
         content: 'streaming...',
         extra: { stream: { invocationId: 'inv-77' } },
@@ -435,7 +435,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-A',
       makMsg('active-cb', {
-        catId: 'opus',
+        agentId: 'opus',
         origin: 'callback',
         content: 'done!',
         extra: { stream: { invocationId: 'inv-77' } },
@@ -453,7 +453,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-B',
       makMsg('bg-s', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         extra: { stream: { invocationId: 'inv-100' } },
       }),
@@ -462,7 +462,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-B',
       makMsg('bg-c', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         extra: { stream: { invocationId: 'inv-100' } },
       }),
@@ -478,7 +478,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-B',
       makMsg('bg-no-mention', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'stream',
         extra: { stream: { invocationId: 'inv-mention' } },
       }),
@@ -488,7 +488,7 @@ describe('TD112: addMessageToThread store-level dedup', () => {
     store.addMessageToThread(
       'thread-B',
       makMsg('bg-mention', {
-        catId: 'gpt52',
+        agentId: 'gpt52',
         origin: 'callback',
         mentionsUser: true,
         extra: { stream: { invocationId: 'inv-mention' } },

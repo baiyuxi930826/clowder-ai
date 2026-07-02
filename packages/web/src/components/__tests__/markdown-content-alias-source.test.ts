@@ -9,12 +9,12 @@ describe('MarkdownContent alias source', () => {
     const { refreshMentionData } = await import('@/lib/mention-highlight');
     const { MarkdownContent } = await import('@/components/MarkdownContent');
 
-    // Populate mention data with dynamic cat info (simulates /api/cats fetch)
+    // Populate mention data with dynamic agent info (simulates /api/agents fetch)
     refreshMentionData([
       {
         id: 'opus',
-        displayName: '布偶猫',
-        mentionPatterns: ['@opus', '@布偶猫', '@测试布偶别名'],
+        displayName: 'Lead Architect',
+        mentionPatterns: ['@opus', '@Lead Architect', '@测试布偶别名'],
         color: { primary: '#9B7EBD', secondary: '#C8B6E2' },
         clientId: 'anthropic',
         defaultModel: 'test-model',

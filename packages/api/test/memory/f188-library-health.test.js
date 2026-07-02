@@ -51,7 +51,7 @@ describe('F188 Phase B: computeLibraryHealth', () => {
       assert.equal(result.staleAnchors.count, 0, 'valid file should not be reported as stale');
     });
 
-    it('does not false-positive when source_path is relative to docsRoot (CatCafeScanner layout)', () => {
+    it('does not false-positive when source_path is relative to docsRoot (AgentStudioScanner layout)', () => {
       const repoRoot = tmpDocsRoot();
       const docsRoot = join(repoRoot, 'docs');
       mkdirSync(join(docsRoot, 'features'), { recursive: true });
@@ -64,7 +64,7 @@ describe('F188 Phase B: computeLibraryHealth', () => {
       ).run();
 
       const result = computeLibraryHealth(db, { repoRoot, docsRoot, markers: [] });
-      assert.equal(result.staleAnchors.count, 0, 'CatCafeScanner path should not be reported as stale');
+      assert.equal(result.staleAnchors.count, 0, 'AgentStudioScanner path should not be reported as stale');
     });
 
     it('excludes thread and session entries from stale check (non-file-backed)', () => {

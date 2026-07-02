@@ -4,7 +4,7 @@
  *
  * Verifies all canonical sources (CLAUDE.md / AGENTS.md / GEMINI.md /
  * OPENCODE.md) contain the three-entry routing partial. Prevents the
- * pre-Phase F state where only CLAUDE.md was updated and other cats'
+ * pre-Phase F state where only CLAUDE.md was updated and other agents'
  * canonical sources still pointed to search_evidence one-trick.
  */
 
@@ -28,24 +28,24 @@ const BRIEF_CANONICAL_SOURCES = ['OPENCODE.md'];
 
 const FULL_REQUIRED_PHRASES = [
   '三入口',
-  'cat_cafe_graph_resolve',
-  'cat_cafe_list_recent',
-  'cat_cafe_search_evidence',
+  'agent_studio_graph_resolve',
+  'agent_studio_list_recent',
+  'agent_studio_search_evidence',
   'memory-routing-partial',
 ];
 
 const BRIEF_REQUIRED_PHRASES = ['graph_resolve', 'list_recent', 'search_evidence', 'memory-routing-partial'];
 
-const PARTIAL_PATH = 'cat-cafe-skills/refs/memory-routing-partial.md';
+const PARTIAL_PATH = 'agent-studio-skills/refs/memory-routing-partial.md';
 
 describe('F188 Phase F — harness-mismatch-canonical-sources fixture', () => {
   test('partial source-of-truth exists', () => {
     const full = join(ROOT, PARTIAL_PATH);
     assert.ok(existsSync(full), `partial missing: ${PARTIAL_PATH}`);
     const content = readFileSync(full, 'utf-8');
-    assert.ok(content.includes('cat_cafe_graph_resolve'));
-    assert.ok(content.includes('cat_cafe_list_recent'));
-    assert.ok(content.includes('cat_cafe_search_evidence'));
+    assert.ok(content.includes('agent_studio_graph_resolve'));
+    assert.ok(content.includes('agent_studio_list_recent'));
+    assert.ok(content.includes('agent_studio_search_evidence'));
   });
 
   for (const file of FULL_CANONICAL_SOURCES) {
@@ -67,13 +67,13 @@ describe('F188 Phase F — harness-mismatch-canonical-sources fixture', () => {
   }
 
   test('memory-navigation skill registered in manifest', () => {
-    const manifest = readFileSync(join(ROOT, 'cat-cafe-skills/manifest.yaml'), 'utf-8');
+    const manifest = readFileSync(join(ROOT, 'agent-studio-skills/manifest.yaml'), 'utf-8');
     assert.ok(manifest.includes('memory-navigation:'), 'manifest missing memory-navigation entry');
     assert.ok(manifest.includes('F188 Phase F'), 'manifest entry should reference F188 Phase F');
   });
 
   test('memory-navigation SKILL.md exists with key sections', () => {
-    const skill = readFileSync(join(ROOT, 'cat-cafe-skills/memory-navigation/SKILL.md'), 'utf-8');
+    const skill = readFileSync(join(ROOT, 'agent-studio-skills/memory-navigation/SKILL.md'), 'utf-8');
     assert.ok(skill.includes('When to load'));
     assert.ok(skill.includes('三入口决策树'));
     assert.ok(skill.includes('噪音控制'));

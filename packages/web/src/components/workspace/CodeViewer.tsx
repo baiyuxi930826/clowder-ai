@@ -8,7 +8,7 @@ import { basicSetup, EditorView } from 'codemirror';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChatStore } from '@/stores/chatStore';
 
-const cafeTheme = EditorView.theme(
+const studioTheme = EditorView.theme(
   {
     '&': { backgroundColor: 'var(--ws-editor-bg)', color: 'var(--ws-editor-fg)' },
     '.cm-gutters': {
@@ -108,7 +108,7 @@ export function CodeViewer({
       extensions: [
         basicSetup,
         lang,
-        cafeTheme,
+        studioTheme,
         EditorView.editable.of(editable),
         EditorState.readOnly.of(!editable),
         EditorView.updateListener.of((update) => {
@@ -216,7 +216,7 @@ export function CodeViewer({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--semantic-success)] text-[var(--cafe-surface)] text-xs font-medium shadow-lg hover:bg-conn-green-text disabled:opacity-50 transition-colors z-10 animate-fade-in"
+          className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--semantic-success)] text-[var(--studio-surface)] text-xs font-medium shadow-lg hover:bg-conn-green-text disabled:opacity-50 transition-colors z-10 animate-fade-in"
           title="保存 (Cmd+S)"
         >
           {saving ? '保存中...' : '保存'}
@@ -227,7 +227,7 @@ export function CodeViewer({
         <button
           type="button"
           onClick={handleAddToChat}
-          className="absolute top-2 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cafe-accent text-[var(--cafe-surface)] text-xs font-medium shadow-lg hover:bg-cafe-interactive transition-colors z-10 animate-fade-in"
+          className="absolute top-2 right-3 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-studio-accent text-[var(--studio-surface)] text-xs font-medium shadow-lg hover:bg-studio-interactive transition-colors z-10 animate-fade-in"
           title="引用到聊天"
         >
           <AddToChatIcon />

@@ -25,7 +25,7 @@ const LEGACY_EXCLUSIONS = [
   'claude-settings-hooks\\.test',
   'game-store\\.test',
   'test/memory/',
-  'cross-cat-context\\.test',
+  'cross-agent-context\\.test',
   'thread-wiring\\.test',
   'integration/wiring\\.test',
   'antigravity-cdp-client\\.test',

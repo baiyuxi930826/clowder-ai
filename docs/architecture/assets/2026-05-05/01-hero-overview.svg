@@ -28,7 +28,7 @@
   <path d="M0,70 C420,10 760,95 1120,42 C1440,-4 1660,42 2100,16 L2100,0 L0,0 Z" fill="#f8efe0" opacity="0.8"/>
   
   
-  <text x="900" y="70" text-anchor="middle" opacity="1" class="title"><tspan x="900" dy="0" fill="#263238" font-weight="850" font-size="48">Cat Cafe 产品全景：不同引擎看同一件事</tspan></text>
+  <text x="900" y="70" text-anchor="middle" opacity="1" class="title"><tspan x="900" dy="0" fill="#263238" font-weight="850" font-size="48">Agent Studio 产品全景：不同引擎看同一件事</tspan></text>
   <text x="900" y="112" text-anchor="middle" opacity="1" class=""><tspan x="900" dy="0" fill="#667085" font-weight="600" font-size="24">AI 团队不是岗位分工表；跨厂商多样性是结构性质量来源</tspan></text>
 
   

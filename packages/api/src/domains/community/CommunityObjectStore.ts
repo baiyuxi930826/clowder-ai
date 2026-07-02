@@ -8,8 +8,8 @@
  * TTL is never set (铁律 #5 / LL-048 — user-traceable state is persistent).
  */
 
-import type { CommunityObjectProjection } from '@cat-cafe/shared';
-import type { RedisClient } from '@cat-cafe/shared/utils';
+import type { CommunityObjectProjection } from '@agent-studio/shared';
+import type { RedisClient } from '@agent-studio/shared/utils';
 import { CommunityKeys } from './community-keys.js';
 
 export interface ICommunityObjectStore {

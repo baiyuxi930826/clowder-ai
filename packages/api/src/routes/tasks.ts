@@ -8,11 +8,11 @@
  * DELETE /api/tasks/:id     → 删除 (204)
  */
 
-import type { CatId, CreateTaskInput, UpdateTaskInput } from '@cat-cafe/shared';
-import { catIdSchema } from '@cat-cafe/shared';
+import type { AgentId, CreateTaskInput, UpdateTaskInput } from '@agent-studio/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { ITaskStore } from '../domains/cats/services/stores/ports/TaskStore.js';
+import type { ITaskStore } from '../domains/agents/services/stores/ports/TaskStore.js';
 import type { SocketManager } from '../infrastructure/websocket/index.js';
 
 export interface TasksRoutesOptions {
@@ -22,21 +22,21 @@ export interface TasksRoutesOptions {
 
 const VALID_STATUSES = ['todo', 'doing', 'blocked', 'done'] as const;
 
-/** createdBy accepts any registered catId OR 'user' */
-const createdBySchema = z.union([catIdSchema(), z.literal('user')]);
+/** createdBy accepts any registered agentId OR 'user' */
+const createdBySchema = z.union([agentIdSchema(), z.literal('user')]);
 
 const createSchema = z.object({
   threadId: z.string().min(1),
   title: z.string().min(1).max(200),
   why: z.string().max(1000).default(''),
   createdBy: createdBySchema,
-  ownerCatId: catIdSchema().nullable().optional(),
+  ownerAgentId: agentIdSchema().nullable().optional(),
 });
 
 const updateSchema = z
   .object({
     title: z.string().min(1).max(200).optional(),
-    ownerCatId: catIdSchema().nullable().optional(),
+    ownerAgentId: agentIdSchema().nullable().optional(),
     status: z.enum(VALID_STATUSES).optional(),
     why: z.string().max(1000).optional(),
   })
@@ -44,16 +44,16 @@ const updateSchema = z
     message: 'At least one field must be provided',
   });
 
-/** Build CreateTaskInput from zod output (bridges string→CatId branded types) */
+/** Build CreateTaskInput from zod output (bridges string→AgentId branded types) */
 function toCreateInput(data: z.infer<typeof createSchema>): CreateTaskInput {
   const input: CreateTaskInput = {
     threadId: data.threadId,
     title: data.title,
     why: data.why,
-    createdBy: data.createdBy as CatId | 'user',
+    createdBy: data.createdBy as AgentId | 'user',
   };
-  if (data.ownerCatId != null) {
-    return { ...input, ownerCatId: data.ownerCatId as CatId };
+  if (data.ownerAgentId != null) {
+    return { ...input, ownerAgentId: data.ownerAgentId as AgentId };
   }
   return input;
 }
@@ -64,7 +64,7 @@ function toUpdateInput(data: z.infer<typeof updateSchema>): UpdateTaskInput {
   if (data.title !== undefined) input.title = data.title;
   if (data.status !== undefined) input.status = data.status;
   if (data.why !== undefined) input.why = data.why;
-  if (data.ownerCatId !== undefined) input.ownerCatId = data.ownerCatId as CatId | null;
+  if (data.ownerAgentId !== undefined) input.ownerAgentId = data.ownerAgentId as AgentId | null;
   return input;
 }
 

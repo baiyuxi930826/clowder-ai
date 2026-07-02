@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 
-import { DEFAULT_MOUNT_RULES } from '@cat-cafe/shared';
+import { DEFAULT_MOUNT_RULES } from '@agent-studio/shared';
 import { checkGlobal, checkProject } from '../../dist/skills/drift-detector.js';
 import { listSourceSkillNames } from '../../dist/utils/skill-source.js';
 
@@ -64,7 +64,7 @@ describe('DriftDetector (F228 Phase 2)', () => {
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), 'drift-detector-'));
     projectRoot = join(tempDir, 'project');
-    skillsSource = join(tempDir, 'cat-cafe-skills');
+    skillsSource = join(tempDir, 'agent-studio-skills');
     await mkdir(projectRoot, { recursive: true });
     await mkdir(skillsSource, { recursive: true });
   });
@@ -140,7 +140,7 @@ describe('DriftDetector (F228 Phase 2)', () => {
         kimi: { ...DEFAULT_MOUNT_RULES.mountPoints.kimi, enabled: false },
       },
     };
-    const skillsAlias = join(tempDir, 'cat-cafe-skills-alias');
+    const skillsAlias = join(tempDir, 'agent-studio-skills-alias');
     await symlink(skillsSource, skillsAlias);
     const dir = join(projectRoot, '.claude/skills');
     await mkdir(dir, { recursive: true });

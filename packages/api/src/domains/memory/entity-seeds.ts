@@ -3,8 +3,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CatCafeConfig, CatConfig } from '@cat-cafe/shared';
-import { loadCatConfig, toAllCatConfigs } from '../../config/cat-config-loader.js';
+import type { AgentStudioConfig, AgentConfig } from '@agent-studio/shared';
+import { loadAgentConfig, toAllAgentConfigs } from '../../config/agent-config-loader.js';
 import { normalizeEntityAlias } from './EntityRegistry.js';
 import type { EntityProvenance, EntityRecord, EntityType } from './interfaces.js';
 
@@ -14,7 +14,7 @@ const DEFAULT_ENTITY_SEED_PATH = resolve(
   'config/entity-seeds.json',
 );
 
-const ENTITY_TYPES = new Set<EntityType>(['person', 'cat', 'feature', 'concept', 'external']);
+const ENTITY_TYPES = new Set<EntityType>(['person', 'agent', 'feature', 'concept', 'external']);
 
 interface EntitySeedFile {
   version: 1;
@@ -24,7 +24,7 @@ interface EntitySeedFile {
 export interface EntitySeedOptions {
   explicitSeedPath?: string;
   includeRoster?: boolean;
-  catConfig?: CatCafeConfig;
+  agentConfig?: AgentStudioConfig;
 }
 
 export function getDefaultEntitySeedPath(): string {
@@ -37,7 +37,7 @@ export function loadEntitySeeds(options: EntitySeedOptions = {}): EntityRecord[]
   const roster =
     options.includeRoster === false
       ? []
-      : buildRosterEntitySeeds(options.catConfig ?? loadCatConfig()).filter(
+      : buildRosterEntitySeeds(options.agentConfig ?? loadAgentConfig()).filter(
           (entity) => !explicitIds.has(entity.entityId),
         );
   return [...explicit, ...roster];
@@ -59,19 +59,19 @@ export function loadExplicitEntitySeeds(seedPath: string): EntityRecord[] {
   return seedFile.entities.map((entity, index) => validateEntitySeed(entity, resolvedPath, index));
 }
 
-export function buildRosterEntitySeeds(config: CatCafeConfig): EntityRecord[] {
-  const cats = toAllCatConfigs(config);
-  const entries = Object.entries(cats);
+export function buildRosterEntitySeeds(config: AgentStudioConfig): EntityRecord[] {
+  const agents = toAllAgentConfigs(config);
+  const entries = Object.entries(agents);
   const sharedNicknames = findSharedNicknameNorms(entries);
-  return entries.map(([catId, cat]) => ({
-    entityId: `cat:${catId}`,
-    type: 'cat',
-    canonicalName: buildCatCanonicalName(catId, cat, sharedNicknames),
-    aliases: buildCatAliases(catId, cat, sharedNicknames),
+  return entries.map(([agentId, agent]) => ({
+    entityId: `agent:${agentId}`,
+    type: 'agent',
+    canonicalName: buildAgentCanonicalName(agentId, agent, sharedNicknames),
+    aliases: buildAgentAliases(agentId, agent, sharedNicknames),
     provenance: [
       {
         source: 'F032 roster',
-        anchor: 'cat-template.json',
+        anchor: 'agent-template.json',
         note: 'One-way roster to F209 entity registry retrieval anchor; never written back to roster.',
         date: '2026-05-23',
       },
@@ -133,38 +133,38 @@ function validateProvenance(
   };
 }
 
-function buildCatAliases(catId: string, cat: CatConfig, sharedNicknames: Set<string>): string[] {
-  const bareMentionAliases = cat.mentionPatterns.map((pattern) => pattern.replace(/^@+/, ''));
+function buildAgentAliases(agentId: string, agent: AgentConfig, sharedNicknames: Set<string>): string[] {
+  const bareMentionAliases = agent.mentionPatterns.map((pattern) => pattern.replace(/^@+/, ''));
   const aliases = [
-    catId,
-    `@${catId}`,
-    catSpecificAlias(cat.name, cat, sharedNicknames),
-    catSpecificAlias(cat.displayName, cat, sharedNicknames),
-    catSpecificAlias(cat.nickname, cat, sharedNicknames),
-    ...cat.mentionPatterns,
-    ...bareMentionAliases.map((alias) => catSpecificAlias(alias, cat, sharedNicknames)),
+    agentId,
+    `@${agentId}`,
+    agentSpecificAlias(agent.name, agent, sharedNicknames),
+    agentSpecificAlias(agent.displayName, agent, sharedNicknames),
+    agentSpecificAlias(agent.nickname, agent, sharedNicknames),
+    ...agent.mentionPatterns,
+    ...bareMentionAliases.map((alias) => agentSpecificAlias(alias, agent, sharedNicknames)),
   ];
   return uniqueNonEmpty(aliases);
 }
 
-function buildCatCanonicalName(catId: string, cat: CatConfig, sharedNicknames: Set<string>): string {
+function buildAgentCanonicalName(agentId: string, agent: AgentConfig, sharedNicknames: Set<string>): string {
   return (
-    catSpecificAlias(cat.name, cat, sharedNicknames) ?? catSpecificAlias(cat.displayName, cat, sharedNicknames) ?? catId
+    agentSpecificAlias(agent.name, agent, sharedNicknames) ?? agentSpecificAlias(agent.displayName, agent, sharedNicknames) ?? agentId
   );
 }
 
-function catSpecificAlias(value: string | undefined, cat: CatConfig, sharedNicknames: Set<string>): string | undefined {
+function agentSpecificAlias(value: string | undefined, agent: AgentConfig, sharedNicknames: Set<string>): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) return undefined;
-  if (trimmed === cat.breedId || trimmed === cat.breedDisplayName || trimmed === cat.variantLabel) return undefined;
+  if (trimmed === agent.roleId || trimmed === agent.roleDisplayName || trimmed === agent.variantLabel) return undefined;
   if (sharedNicknames.has(normalizeEntityAlias(trimmed))) return undefined;
   return trimmed;
 }
 
-function findSharedNicknameNorms(entries: Array<[string, CatConfig]>): Set<string> {
+function findSharedNicknameNorms(entries: Array<[string, AgentConfig]>): Set<string> {
   const counts = new Map<string, number>();
-  for (const [, cat] of entries) {
-    const nickname = cat.nickname?.trim();
+  for (const [, agent] of entries) {
+    const nickname = agent.nickname?.trim();
     if (!nickname) continue;
     const norm = normalizeEntityAlias(nickname);
     counts.set(norm, (counts.get(norm) ?? 0) + 1);

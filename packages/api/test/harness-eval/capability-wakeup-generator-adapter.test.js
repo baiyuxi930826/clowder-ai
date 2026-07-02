@@ -25,8 +25,8 @@ function seedDomainRegistry(harnessFeedbackRoot) {
     `domainId: eval:capability-wakeup
 displayName: Capability Wakeup Eval
 systemThreadId: thread_eval_capability_wakeup
-evalCat:
-  catId: opus-47
+evalAgent:
+  agentId: opus-47
   handle: "@opus47"
   model: claude-opus-4-7
 frequency: weekly
@@ -41,7 +41,7 @@ threadPolicy:
 legacyScheduledTaskIds: []
 handoffTargetResolver:
   featureId: F203
-  ownerCatId: opus-47
+  ownerAgentId: opus-47
   threadLookup: feature-thread
 sla:
   acknowledgeHours: 48
@@ -60,13 +60,13 @@ function buildSubmittedPacket(overrides = {}) {
     evidencePacket: {
       snapshotRefs: ['placeholder:will-be-overridden'],
       attributionRefs: ['placeholder:will-be-overridden'],
-      metricRefs: ['metric:cat.signal'],
-      sampleTraceRefs: ['trace:cat-001'],
+      metricRefs: ['metric:agent.signal'],
+      sampleTraceRefs: ['trace:agent-001'],
     },
     dailyTrend: { window: '7d', current: { a: 1 }, baseline: { a: 1 }, threshold: { a: 5 }, direction: 'flat' },
     rootCauseHypothesis: { summary: 'cw test', confidence: 'medium', alternatives: ['alt'] },
     verdict: 'keep_observe',
-    ownerAsk: { targetFeatureId: 'F203', targetOwnerCatId: 'opus47', requestedAction: 'observe' },
+    ownerAsk: { targetFeatureId: 'F203', targetOwnerAgentId: 'opus47', requestedAction: 'observe' },
     acceptanceReevalPlan: { nextEvalAt: '2026-06-13T05:00:00.000Z', closureCondition: 'stable for 1 week' },
     counterarguments: ['alternative interpretation'],
     ...overrides,
@@ -79,7 +79,7 @@ function buildClassifiedTrial(overrides = {}) {
     capability: 'rich-messaging',
     sessionId: 'session-1',
     threadId: 'thread-1',
-    catId: 'gpt52',
+    agentId: 'gpt52',
     window: { currentInvocationId: 'inv-1', nextInvocationId: 'inv-2', invocationIndex: 0 },
     eventNoSpan: { start: 0, end: 1 },
     timeSpan: { startMs: 1780000000000, endMs: 1780000000001 },

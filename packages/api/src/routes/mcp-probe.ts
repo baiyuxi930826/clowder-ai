@@ -5,7 +5,7 @@
  * connection + tool metadata for the Capability Center UI.
  */
 
-import type { CapabilityEntry, McpToolInfo } from '@cat-cafe/shared';
+import type { CapabilityEntry, McpToolInfo } from '@agent-studio/shared';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type { StdioServerParameters } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -128,7 +128,7 @@ export async function probeMcpCapability(
   if (env && Object.keys(env).length > 0) serverParams.env = env;
 
   const transport = new StdioClientTransport(serverParams);
-  const client = new Client({ name: 'cat-cafe-capability-probe', version: '0.1.0' }, { capabilities: {} });
+  const client = new Client({ name: 'agent-studio-capability-probe', version: '0.1.0' }, { capabilities: {} });
 
   try {
     await withTimeout(client.connect(transport), remainingTimeout(deadlineMs));

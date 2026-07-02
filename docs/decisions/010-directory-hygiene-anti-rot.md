@@ -13,7 +13,7 @@ created: 2026-02-26
 
 ## 背景
 
-2026-02-13 operator发现 `packages/api/src/domains/cats/services/` 堆积 70 个 .ts 文件，6 种不同职责混在一个扁平目录里。`docs/` 也有 270 个文件，从未系统归档。
+2026-02-13 operator发现 `packages/api/src/domains/agents/services/` 堆积 70 个 .ts 文件，6 种不同职责混在一个扁平目录里。`docs/` 也有 270 个文件，从未系统归档。
 
 根因：增量开发无决策压力 + 无早期报警机制 + 代码规范只管文件大小不管目录大小。
 
@@ -78,11 +78,11 @@ AI 新增文件时必须：
 ### 目录重构方案：方案 A（就地整理）
 
 ```
-domains/cats/services/
+domains/agents/services/
 ├── agents/
 │   ├── providers/       # ClaudeAgentService, CodexAgentService, GeminiAgentService
 │   ├── routing/         # AgentRouter, route-strategies
-│   └── invocation/      # invoke-single-cat, stream-merge, InvocationTracker
+│   └── invocation/      # invoke-single-agent, stream-merge, InvocationTracker
 ├── stores/
 │   ├── ports/           # Store 接口 (MessageStore, ThreadStore...)
 │   ├── redis/           # Redis 实现 + keys
@@ -110,7 +110,7 @@ docs/
 │   └── 2026-02/
 ├── decisions/           # ADR（已有，不动）
 ├── phases/              # Phase 设计文档（不动）
-├── tasks/               # 猫猫任务表（不动）
+├── tasks/               # 智能体任务表（不动）
 └── README.md            # 导航入口
 ```
 

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { isCliTimeoutError } = await import('../dist/domains/cats/services/agents/invocation/invoke-helpers.js');
+const { isCliTimeoutError } = await import('../dist/domains/agents/services/agents/invocation/invoke-helpers.js');
 
 test('isCliTimeoutError matches 响应超时 pattern', () => {
-  assert.ok(isCliTimeoutError('缅因猫 CLI 响应超时 (300s)'));
-  assert.ok(isCliTimeoutError('布偶猫 CLI 响应超时 (1800s)'));
-  assert.ok(isCliTimeoutError('暹罗猫 CLI 响应超时 (300s, 未收到首帧)'));
+  assert.ok(isCliTimeoutError('Code Reviewer CLI 响应超时 (300s)'));
+  assert.ok(isCliTimeoutError('Lead Architect CLI 响应超时 (1800s)'));
+  assert.ok(isCliTimeoutError('Frontend Designer CLI 响应超时 (300s, 未收到首帧)'));
   assert.ok(isCliTimeoutError('DARE CLI 响应超时 (300s)'));
   assert.ok(isCliTimeoutError('opencode CLI 响应超时 (600s, 未收到首帧)'));
 });

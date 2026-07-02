@@ -18,15 +18,15 @@ import type {
   EventMemoryRecord,
   EventTrigger,
   StoredEventMemory,
-} from '@cat-cafe/shared';
-import { generateEventId, isEventMemoryRecord, isValidOwnerUserId } from '@cat-cafe/shared';
+} from '@agent-studio/shared';
+import { generateEventId, isEventMemoryRecord, isValidOwnerUserId } from '@agent-studio/shared';
 import Database from 'better-sqlite3';
 
 export interface EventMemoryFilter {
   /** Owner scope (cloud-review P1): restrict to one cocreator's events. */
   ownerUserId?: string;
   trigger?: EventTrigger;
-  cat?: string;
+  agent?: string;
   type?: string;
   threadId?: string;
   confidence?: EventConfidence;
@@ -104,7 +104,7 @@ export class EventMemoryStore implements IEventMemoryStore {
         eventId TEXT PRIMARY KEY,
         type TEXT NOT NULL,
         trigger_type TEXT NOT NULL,
-        cat TEXT NOT NULL,
+        agent TEXT NOT NULL,
         threadId TEXT NOT NULL,
         messageId TEXT NOT NULL,
         timestamp INTEGER NOT NULL,
@@ -169,14 +169,14 @@ export class EventMemoryStore implements IEventMemoryStore {
     const info = db
       .prepare(
         `INSERT OR IGNORE INTO event_memory
-          (eventId, type, trigger_type, cat, ownerUserId, threadId, messageId, timestamp, summary, cognitiveTransition, relatedHarness, confidence)
+          (eventId, type, trigger_type, agent, ownerUserId, threadId, messageId, timestamp, summary, cognitiveTransition, relatedHarness, confidence)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         eventId,
         record.type,
         record.trigger,
-        record.cat,
+        record.agent,
         ownerUserId,
         record.threadId,
         record.messageId,
@@ -196,14 +196,14 @@ export class EventMemoryStore implements IEventMemoryStore {
     // lower/equal confidence leaves the existing row untouched (idempotent).
     db.prepare(
       `UPDATE event_memory
-          SET confidence = ?, trigger_type = ?, cat = ?, summary = ?, cognitiveTransition = ?, relatedHarness = ?
+          SET confidence = ?, trigger_type = ?, agent = ?, summary = ?, cognitiveTransition = ?, relatedHarness = ?
         WHERE ownerUserId = ? AND threadId = ? AND messageId = ? AND type = ?
           AND (CASE ? WHEN 'high' THEN 3 WHEN 'mid' THEN 2 ELSE 1 END)
             > (CASE confidence WHEN 'high' THEN 3 WHEN 'mid' THEN 2 ELSE 1 END)`,
     ).run(
       record.confidence,
       record.trigger,
-      record.cat,
+      record.agent,
       record.summary,
       record.cognitiveTransition,
       record.relatedHarness === null ? null : JSON.stringify(record.relatedHarness),
@@ -244,7 +244,7 @@ export class EventMemoryStore implements IEventMemoryStore {
     };
     eq('ownerUserId', filter.ownerUserId);
     eq('trigger_type', filter.trigger);
-    eq('cat', filter.cat);
+    eq('agent', filter.agent);
     eq('type', filter.type);
     eq('threadId', filter.threadId);
     eq('confidence', filter.confidence);
@@ -319,7 +319,7 @@ export class EventMemoryStore implements IEventMemoryStore {
       ownerUserId: row.ownerUserId as string,
       type: row.type as string,
       trigger: row.trigger_type as EventTrigger,
-      cat: row.cat as string,
+      agent: row.agent as string,
       threadId: row.threadId as string,
       messageId: row.messageId as string,
       timestamp: row.timestamp as number,

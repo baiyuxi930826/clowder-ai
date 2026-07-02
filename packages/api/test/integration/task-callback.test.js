@@ -7,12 +7,12 @@
 
 import assert from 'node:assert/strict';
 import { before, beforeEach, describe, test } from 'node:test';
-import '../helpers/setup-cat-registry.js';
+import '../helpers/setup-agent-registry.js';
 import Fastify from 'fastify';
 
-const { InvocationRegistry } = await import('../../dist/domains/cats/services/agents/invocation/InvocationRegistry.js');
-const { TaskStore } = await import('../../dist/domains/cats/services/stores/ports/TaskStore.js');
-const { MessageStore } = await import('../../dist/domains/cats/services/stores/ports/MessageStore.js');
+const { InvocationRegistry } = await import('../../dist/domains/agents/services/agents/invocation/InvocationRegistry.js');
+const { TaskStore } = await import('../../dist/domains/agents/services/stores/ports/TaskStore.js');
+const { MessageStore } = await import('../../dist/domains/agents/services/stores/ports/MessageStore.js');
 const { callbacksRoutes } = await import('../../dist/routes/callbacks.js');
 
 function createMockSocketManager() {
@@ -66,7 +66,7 @@ describe('Task Callback Integration', () => {
       title: 'Test task',
       why: 'Testing',
       createdBy: 'user',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     const response = await app.inject({
@@ -108,7 +108,7 @@ describe('Task Callback Integration', () => {
     assert.equal(response.statusCode, 401);
   });
 
-  test('MCP update-task rejects task owned by another cat', async () => {
+  test('MCP update-task rejects task owned by another agent', async () => {
     const app = await createApp();
 
     // Invocation for codex
@@ -120,7 +120,7 @@ describe('Task Callback Integration', () => {
       title: 'Opus task',
       why: 'Testing',
       createdBy: 'user',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     const response = await app.inject({
@@ -175,7 +175,7 @@ describe('Task Callback Integration', () => {
       title: 'Task in another thread',
       why: 'Cross-thread test',
       createdBy: 'user',
-      ownerCatId: 'opus',
+      ownerAgentId: 'opus',
     });
 
     const response = await app.inject({
@@ -192,7 +192,7 @@ describe('Task Callback Integration', () => {
     assert.match(response.json().error, /different thread/);
   });
 
-  // --- F160: cat_cafe_create_task ---
+  // --- F160: agent_studio_create_task ---
 
   test('MCP create-task succeeds with valid input', async () => {
     const app = await createApp();
@@ -259,7 +259,7 @@ describe('Task Callback Integration', () => {
     assert.equal(response.json().task.kind, 'work', 'kind must be forced to work regardless of input');
   });
 
-  test('MCP create-task with ownerCatId', async () => {
+  test('MCP create-task with ownerAgentId', async () => {
     const app = await createApp();
     const { invocationId, callbackToken } = await registry.create('user-1', 'opus', 'thread-1');
 
@@ -271,12 +271,12 @@ describe('Task Callback Integration', () => {
         callbackToken,
         title: 'Review docs',
         why: 'Needs fresh eyes',
-        ownerCatId: 'codex',
+        ownerAgentId: 'codex',
       },
     });
 
     assert.equal(response.statusCode, 201);
-    assert.equal(response.json().task.ownerCatId, 'codex');
+    assert.equal(response.json().task.ownerAgentId, 'codex');
   });
 
   test('MCP create-task rejects empty title', async () => {

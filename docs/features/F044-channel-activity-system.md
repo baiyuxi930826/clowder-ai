@@ -13,7 +13,7 @@ created: 2026-02-27
 
 ## Why
 
-operator希望猫猫们能够组成战队（如Ragdoll战队 vs Maine Coon战队）进行内部讨论，支持多种协作/游戏场景：
+operator希望智能体们能够组成战队（如Ragdoll战队 vs Maine Coon战队）进行内部讨论，支持多种协作/游戏场景：
 
 - **狼人杀**：需要夜晚私聊、白天公开、法官上帝视角
 - **辩论会**：正反方各有休息室，公开辩论场
@@ -21,7 +21,7 @@ operator希望猫猫们能够组成战队（如Ragdoll战队 vs Maine Coon战队
 - **领袖选举**：政见公开、投票私密
 
 当前架构缺失：
-1. 猫猫之间的私聊通道
+1. 智能体之间的私聊通道
 2. 动态组队能力
 3. operator角色的运行时绑定（法官/玩家/主持/辩手）
 4. 跨频道引用的权限控制
@@ -30,7 +30,7 @@ operator希望猫猫们能够组成战队（如Ragdoll战队 vs Maine Coon战队
 
 ## 五猫讨论纪要（2026-02-27）
 
-> 讨论链接：[[thread-id]](cat-cafe://thread/mm4uyww7va6y8k15)
+> 讨论链接：[[thread-id]](agent-studio://thread/mm4uyww7va6y8k15)
 > 参与者：opus-45（发起）、codex、sonnet、opus（4.6）、operator
 
 ### 关键分歧与决策
@@ -100,7 +100,7 @@ Thread (现有)
   │     └── historyVisibility: 'all' | 'since-join'
   │
   └── ChannelMembership (新增：成员关系)
-  │     ├── memberId: CatId | 'user'
+  │     ├── memberId: AgentId | 'user'
   │     └── joinedAt: Date
   │
   └── VisibilityResolver (新增：单一权限判定入口)
@@ -114,7 +114,7 @@ Thread (现有)
 
 ### 数据模型（Phase 1）
 
-> **更新 (2026-03-07)**：采纳 gpt52 建议，将 `members: CatId[]` 拆为独立 `ChannelMembership` 实体，
+> **更新 (2026-03-07)**：采纳 gpt52 建议，将 `members: AgentId[]` 拆为独立 `ChannelMembership` 实体，
 > 支持 joinedAt（历史可见性 since-join）、加入/退出事件审计、per-member read state 扩展。
 
 ```typescript
@@ -128,14 +128,14 @@ interface Channel {
   memberSource?: 'faction:ragdoll' | 'faction:maine-coon' | 'faction:siamese'  // dynamic 时
   quotable: boolean               // 是否允许被引用到其他频道
   historyVisibility: 'all' | 'since-join'  // OQ-2 的配置入口
-  createdBy: CatId | 'user'
+  createdBy: AgentId | 'user'
   createdAt: Date
 }
 
 // 频道成员（独立实体，不是 flat array）
 interface ChannelMembership {
   channelId: string
-  memberId: CatId | 'user'       // 'user' = operator主动参与
+  memberId: AgentId | 'user'       // 'user' = operator主动参与
   joinedAt: Date                  // 用于 historyVisibility: 'since-join'
   role?: 'owner' | 'member'      // 预留，Phase 1 默认 'member'
 }
@@ -155,10 +155,10 @@ interface Message {
 // 单一权限判定入口，所有读路径都走这里
 interface VisibilityResolver {
   // 核心判定：viewer 能否看到 targetMessage？
-  canView(viewer: CatId | 'user', message: Message): boolean
+  canView(viewer: AgentId | 'user', message: Message): boolean
 
   // 批量过滤：用于 ContextAssembler、search 等
-  filterVisible(viewer: CatId | 'user', messages: Message[]): Message[]
+  filterVisible(viewer: AgentId | 'user', messages: Message[]): Message[]
 }
 ```
 
@@ -167,7 +167,7 @@ interface VisibilityResolver {
 | 路径 | 说明 | 现有 feat |
 |------|------|-----------|
 | ContextAssembler | 上下文组装，per-viewer 消息过滤 | F065 已重构 |
-| Message Search | `cat_cafe_search_messages` / Hindsight recall | — |
+| Message Search | `agent_studio_search_messages` / Hindsight recall | — |
 | Mention Routing | @mention 是否允许跨频道 | — |
 | Unread Aggregation | per-channel 未读计算 | F069 |
 | Quote Rendering | 跨频道引用的权限渲染 | — |
@@ -206,7 +206,7 @@ interface ActivityRole {
 │ 💬私聊    @opus-codex: 私下聊一下                          │
 │                                                            │
 │  ─── operator视角：默认看全部，可按标签过滤 ───               │
-│  ─── 猫猫视角：只看 public + 有权限的频道 ───              │
+│  ─── 智能体视角：只看 public + 有权限的频道 ───              │
 │                                                            │
 └────────────────────────────────────────────────────────────┘
 ```
@@ -265,7 +265,7 @@ grep/search 要过滤无权限消息，否则私密内容可能被搜索命中
 - **Related**: 无
 
 > **更新：2026-03-07** — 全量影响分析 + gpt52 review
-> 原始讨论：[[thread-id]](cat-cafe://thread/mm4uyww7va6y8k15)
+> 原始讨论：[[thread-id]](agent-studio://thread/mm4uyww7va6y8k15)
 
 ### 原定依赖（2026-02-27，已过时）
 
@@ -299,7 +299,7 @@ grep/search 要过滤无权限消息，否则私密内容可能被搜索命中
 |---------|------|------|
 | **F045 Activity System** | 未立项 | 游戏规则引擎，建在 Channel 之上 |
 | **F037 Agent Swarm** | in-progress | Swarm 内部讨论需要 Channel 能力 |
-| **F075 猫猫排行榜** | spec | 可能按 Channel 维度统计互动 |
+| **F075 智能体排行榜** | spec | 可能按 Channel 维度统计互动 |
 
 **建议开发顺序**：F073 先稳定 SystemPromptBuilder → **F044** → F045 → F037
 
@@ -323,7 +323,7 @@ grep/search 要过滤无权限消息，否则私密内容可能被搜索命中
 - F044 加 `channelId` 是增量，需确保兼容
 
 **4. 搜索接口需要 Channel ACL**
-- `cat_cafe_search_messages` / `cat_cafe_session_search` 等 MCP 工具需要按 viewer 过滤
+- `agent_studio_search_messages` / `agent_studio_session_search` 等 MCP 工具需要按 viewer 过滤
 - 包括 Hindsight recall 搜索也要过滤
 
 ---

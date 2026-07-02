@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import './helpers/setup-cat-registry.js';
+import './helpers/setup-agent-registry.js';
 
 async function loadModule() {
-  return import('../dist/domains/cats/services/runtime-session/ExternalRuntimeSessionRegistration.js');
+  return import('../dist/domains/agents/services/runtime-session/ExternalRuntimeSessionRegistration.js');
 }
 
 const agentKeyPrincipal = {
   kind: 'agent_key',
   agentKeyId: 'ak_test',
   userId: 'user-1',
-  catId: 'antig-opus',
+  agentId: 'antig-opus',
   scope: 'user-bound',
 };
 
@@ -19,7 +19,7 @@ const invocationPrincipal = {
   invocationId: 'inv-1',
   threadId: 'thread-1',
   userId: 'user-1',
-  catId: 'antig-opus',
+  agentId: 'antig-opus',
 };
 
 function validInput(overrides = {}) {
@@ -27,7 +27,7 @@ function validInput(overrides = {}) {
     runtime: 'antigravity-desktop',
     runtimeSessionId: 'cascade-1',
     runtimeConversationId: 'conversation-1',
-    catId: 'antig-opus',
+    agentId: 'antig-opus',
     model: 'claude-opus-4-6',
     title: 'IDE direct debugging',
     startedAt: 1000,
@@ -57,7 +57,7 @@ describe('External runtime session registration', () => {
     assert.equal(normalized.runtime, 'antigravity-desktop');
     assert.equal(normalized.runtimeSessionId, 'cascade-1');
     assert.equal(normalized.runtimeConversationId, 'conversation-1');
-    assert.equal(normalized.catId, 'antig-opus');
+    assert.equal(normalized.agentId, 'antig-opus');
     assert.equal(normalized.model, 'claude-opus-4-6');
     assert.equal(normalized.startedAt, 1000);
     assert.equal(normalized.lastObservedAt, 1000, 'omitted lastObservedAt should default to startedAt');
@@ -80,15 +80,15 @@ describe('External runtime session registration', () => {
     );
   });
 
-  test('rejects cat spoofing against the agent-key principal', async () => {
+  test('rejects agent spoofing against the agent-key principal', async () => {
     const { normalizeExternalRuntimeSessionRegistration } = await loadModule();
 
     assert.throws(
       () =>
-        normalizeExternalRuntimeSessionRegistration(validInput({ catId: 'antigravity' }), agentKeyPrincipal, {
+        normalizeExternalRuntimeSessionRegistration(validInput({ agentId: 'antigravity' }), agentKeyPrincipal, {
           now: 2000,
         }),
-      /payload catId must match agent-key principal/,
+      /payload agentId must match agent-key principal/,
     );
   });
 
@@ -118,16 +118,16 @@ describe('External runtime session registration', () => {
     );
   });
 
-  test('rejects unregistered cats and invalid thread binding shape', async () => {
+  test('rejects unregistered agents and invalid thread binding shape', async () => {
     const { normalizeExternalRuntimeSessionRegistration } = await loadModule();
-    const unknownCatPrincipal = { ...agentKeyPrincipal, catId: 'ghost-cat' };
+    const unknownAgentPrincipal = { ...agentKeyPrincipal, agentId: 'ghost-agent' };
 
     assert.throws(
       () =>
-        normalizeExternalRuntimeSessionRegistration(validInput({ catId: 'ghost-cat' }), unknownCatPrincipal, {
+        normalizeExternalRuntimeSessionRegistration(validInput({ agentId: 'ghost-agent' }), unknownAgentPrincipal, {
           now: 2000,
         }),
-      /invalid catId/,
+      /invalid agentId/,
     );
     assert.throws(
       () =>
@@ -144,12 +144,12 @@ describe('External runtime session registration', () => {
 
   test('registers an orphan IDE-direct session under the external runtime anchor', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     const { ThreadStore, buildExternalRuntimeAnchorThreadId } = await import(
-      '../dist/domains/cats/services/stores/ports/ThreadStore.js'
+      '../dist/domains/agents/services/stores/ports/ThreadStore.js'
     );
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -180,7 +180,7 @@ describe('External runtime session registration', () => {
     assert.equal(metadata.runtimeConversationId, 'conversation-1');
     assert.deepEqual(metadata.identityHistory, [
       {
-        catId: 'antig-opus',
+        agentId: 'antig-opus',
         model: 'claude-opus-4-6',
         from: 1000,
         source: 'external_registration',
@@ -192,12 +192,12 @@ describe('External runtime session registration', () => {
 
   test('allows explicit IDE-direct binding to the shared default thread', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     const { ThreadStore, DEFAULT_THREAD_ID } = await import(
-      '../dist/domains/cats/services/stores/ports/ThreadStore.js'
+      '../dist/domains/agents/services/stores/ports/ThreadStore.js'
     );
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -235,10 +235,10 @@ describe('External runtime session registration', () => {
 
   test('preserves an existing thread binding when a later registration omits binding', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -286,10 +286,10 @@ describe('External runtime session registration', () => {
 
   test('updates existing runtime metadata without duplicating the SessionRecord', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -332,17 +332,17 @@ describe('External runtime session registration', () => {
     assert.equal(metadata.externalRegistration.title, 'Retitled IDE session');
     assert.equal(metadata.externalRegistration.provenance.ideWindowId, 'ide-window-2');
     assert.deepEqual(
-      metadata.identityHistory.map(({ catId, model, from, to, source }) => ({ catId, model, from, to, source })),
+      metadata.identityHistory.map(({ agentId, model, from, to, source }) => ({ agentId, model, from, to, source })),
       [
         {
-          catId: 'antig-opus',
+          agentId: 'antig-opus',
           model: 'claude-opus-4-6',
           from: 1000,
           to: 3000,
           source: 'external_registration',
         },
         {
-          catId: 'antig-opus',
+          agentId: 'antig-opus',
           model: 'claude-opus-4-7',
           from: 3000,
           to: undefined,
@@ -354,10 +354,10 @@ describe('External runtime session registration', () => {
 
   test('preserves optional external registration fields on sparse heartbeat updates', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -399,10 +399,10 @@ describe('External runtime session registration', () => {
 
   test('preserves newer lifecycle state when an out-of-order heartbeat arrives', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -435,10 +435,10 @@ describe('External runtime session registration', () => {
 
   test('serializes concurrent first registrations for the same runtime session', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const threadStore = new ThreadStore();
@@ -488,10 +488,10 @@ describe('External runtime session registration', () => {
 
   test('reopens a reused SessionRecord after a transient metadata upsert failure', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const threadStore = new ThreadStore();
@@ -547,12 +547,12 @@ describe('External runtime session registration', () => {
     assert.equal(metadata.lifecycle.lastObservedAt, 3000);
   });
 
-  test('rejects later registrations that try to change the existing SessionRecord cat', async () => {
+  test('rejects later registrations that try to change the existing SessionRecord agent', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -560,7 +560,7 @@ describe('External runtime session registration', () => {
     const antigravityPrincipal = {
       ...agentKeyPrincipal,
       agentKeyId: 'ak_gemini',
-      catId: 'antigravity',
+      agentId: 'antigravity',
     };
 
     const first = await registerExternalRuntimeSession(validInput(), agentKeyPrincipal, {
@@ -574,7 +574,7 @@ describe('External runtime session registration', () => {
       () =>
         registerExternalRuntimeSession(
           validInput({
-            catId: 'antigravity',
+            agentId: 'antigravity',
             model: 'gemini-3.1-pro',
             lastObservedAt: 3000,
           }),
@@ -590,22 +590,22 @@ describe('External runtime session registration', () => {
     );
 
     const sessionRecord = sessionChainStore.get(first.sessionId);
-    assert.equal(sessionRecord.catId, 'antig-opus');
+    assert.equal(sessionRecord.agentId, 'antig-opus');
     const metadata = runtimeSessionStore.getByRuntimeSession('antigravity-desktop', 'cascade-1');
-    assert.equal(metadata.catId, 'antig-opus');
+    assert.equal(metadata.agentId, 'antig-opus');
     assert.equal(metadata.lifecycle.lastObservedAt, 1000);
     assert.deepEqual(
-      metadata.identityHistory.map(({ catId, model }) => ({ catId, model })),
-      [{ catId: 'antig-opus', model: 'claude-opus-4-6' }],
+      metadata.identityHistory.map(({ agentId, model }) => ({ agentId, model })),
+      [{ agentId: 'antig-opus', model: 'claude-opus-4-6' }],
     );
   });
 
   test('rejects later registrations that try to change the existing runtime session user', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();
@@ -643,10 +643,10 @@ describe('External runtime session registration', () => {
 
   test('rejects later registrations that try to move an existing runtime binding', async () => {
     const { registerExternalRuntimeSession } = await loadModule();
-    const { SessionChainStore } = await import('../dist/domains/cats/services/stores/ports/SessionChainStore.js');
-    const { ThreadStore } = await import('../dist/domains/cats/services/stores/ports/ThreadStore.js');
+    const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
+    const { ThreadStore } = await import('../dist/domains/agents/services/stores/ports/ThreadStore.js');
     const { RuntimeSessionStore } = await import(
-      '../dist/domains/cats/services/runtime-session/RuntimeSessionStore.js'
+      '../dist/domains/agents/services/runtime-session/RuntimeSessionStore.js'
     );
     const sessionChainStore = new SessionChainStore();
     const runtimeSessionStore = new RuntimeSessionStore();

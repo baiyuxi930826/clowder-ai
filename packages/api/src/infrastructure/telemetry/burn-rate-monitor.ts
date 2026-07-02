@@ -122,7 +122,7 @@ export class BurnRateMonitor {
       alerts.push({ metric: 'p95_latency_s', currentValue: p95, threshold: t.p95LatencyS });
     }
 
-    const active = metrics['cat_cafe_active_invocations'] ?? null;
+    const active = metrics['agent_studio_active_invocations'] ?? null;
     if (active !== null && active > t.activeInvocations) {
       alerts.push({ metric: 'active_invocations', currentValue: active, threshold: t.activeInvocations });
     }
@@ -134,7 +134,7 @@ export class BurnRateMonitor {
     let okTotal = 0;
     let errorTotal = 0;
     for (const [key, value] of Object.entries(metrics)) {
-      if (!key.startsWith('cat_cafe_invocation_completed')) continue;
+      if (!key.startsWith('agent_studio_invocation_completed')) continue;
       if (key.includes('status="ok"')) okTotal += value;
       else if (key.includes('status="error"')) errorTotal += value;
     }
@@ -147,7 +147,7 @@ export class BurnRateMonitor {
     // Only use summary quantile — histogram bucket values are cumulative counts,
     // not latency seconds. Using le="120" count as seconds would cause false alerts.
     for (const [key, value] of Object.entries(metrics)) {
-      if (key.startsWith('cat_cafe_cat_response_duration') && key.includes('quantile="0.95"')) {
+      if (key.startsWith('agent_studio_agent_response_duration') && key.includes('quantile="0.95"')) {
         return value;
       }
     }

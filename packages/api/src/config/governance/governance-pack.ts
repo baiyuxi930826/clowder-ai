@@ -1,7 +1,7 @@
 /**
  * F070: Portable Governance Pack — content definitions
  *
- * Defines the managed block content for Clowder AI itself and for
+ * Defines the managed block content for Agent Studio itself and for
  * external project CLAUDE.md/AGENTS.md/GEMINI.md/KIMI.md files.
  *
  * Port values are read from environment variables at runtime,
@@ -12,8 +12,8 @@ import { createHash } from 'node:crypto';
 
 export const GOVERNANCE_PACK_VERSION = '1.4.1';
 
-export const MANAGED_BLOCK_START = '<!-- CAT-CAFE-GOVERNANCE-START -->';
-export const MANAGED_BLOCK_END = '<!-- CAT-CAFE-GOVERNANCE-END -->';
+export const MANAGED_BLOCK_START = '<!-- AGENT-STUDIO-GOVERNANCE-START -->';
+export const MANAGED_BLOCK_END = '<!-- AGENT-STUDIO-GOVERNANCE-END -->';
 
 export type GovernanceManagedBlockContext = 'self' | 'external';
 
@@ -29,7 +29,7 @@ interface RuntimePorts {
  *
  *  NOTE: This makes the governance block (and its checksum) env-sensitive.
  *  Same git SHA with different env vars produces different checksums/content.
- *  External caches assuming "same cat-cafe version → same governance block"
+ *  External caches assuming "same agent-studio version → same governance block"
  *  must account for this — use checksum as cache key, not version alone. */
 function getRuntimePorts(): RuntimePorts {
   // Home defaults: frontend 3001 / API 3002 (sanitizer transforms `?? '3003'` → `?? '3003'`,
@@ -44,7 +44,7 @@ function getRuntimePorts(): RuntimePorts {
 
 function getPortConstraint(context: GovernanceManagedBlockContext, ports: RuntimePorts): string {
   if (context === 'external') {
-    return `- **Clowder AI runtime ports**: frontend ${ports.frontendPort} and API ${ports.apiPort} are reserved by Clowder AI. Avoid using these ports for this project's dev servers.`;
+    return `- **Baiyuxi Agent Studio runtime ports**: frontend ${ports.frontendPort} and API ${ports.apiPort} are reserved by Baiyuxi Agent Studio. Avoid using these ports for this project's dev servers.`;
   }
 
   return `- **Public local defaults**: use frontend ${ports.frontendPort} and API ${ports.apiPort} to avoid colliding with another local runtime.`;
@@ -53,20 +53,20 @@ function getPortConstraint(context: GovernanceManagedBlockContext, ports: Runtim
 function getHardConstraints(context: GovernanceManagedBlockContext = 'self'): string {
   const ports = getRuntimePorts();
 
-  return `## Clowder AI Governance Rules (Auto-managed)
+  return `## Agent Studio Governance Rules (Auto-managed)
 
 ### Hard Constraints (immutable)
 ${getPortConstraint(context, ports)}
-- **Redis port ${ports.redisPort}** is Clowder AI's production Redis. Never connect to it from external projects. Use ${ports.redisDevPort} for dev/test.
+- **Redis port ${ports.redisPort}** is Agent Studio's production Redis. Never connect to it from external projects. Use ${ports.redisDevPort} for dev/test.
 - **No self-review**: The same individual cannot review their own code. Cross-family review preferred.
-- **Identity is constant**: Never impersonate another cat. Identity is a hard constraint.
+- **Identity is constant**: Never impersonate another agent. Identity is a hard constraint.
 
 ### Collaboration Standards
 - A2A handoff uses five-tuple: What / Why / Tradeoff / Open Questions / Next Action
 - Vision Guardian: Read original requirements before starting. AC completion ≠ feature complete.
 - Review flow: quality-gate → request-review → receive-review → merge-gate
-- Skills are available via symlinked cat-cafe-skills/ — load the relevant skill before each workflow step
-- Shared rules: See cat-cafe-skills/refs/shared-rules.md for full collaboration contract
+- Skills are available via symlinked agent-studio-skills/ — load the relevant skill before each workflow step
+- Shared rules: See agent-studio-skills/refs/shared-rules.md for full collaboration contract
 
 ### Quality Discipline (overrides "try simplest approach first")
 - **Bug: find root cause before fixing**. No guess-and-patch. Steps: reproduce → logs → call chain → confirm root cause → fix

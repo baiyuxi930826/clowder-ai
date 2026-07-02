@@ -31,10 +31,10 @@ describe('environment detector — shape & sanity', () => {
     assert.equal(p.gpu, 'apple');
   });
 
-  test('disk probe uses CAT_CAFE_HOME parent filesystem before the directory exists', () => {
-    const root = mkdtempSync(join(tmpdir(), 'cat-cafe-home-probe-'));
+  test('disk probe uses AGENT_STUDIO_HOME parent filesystem before the directory exists', () => {
+    const root = mkdtempSync(join(tmpdir(), 'agent-studio-home-probe-'));
     try {
-      const missingHome = join(root, 'nested', '.cat-cafe');
+      const missingHome = join(root, 'nested', '.agent-studio');
       assert.equal(resolveDiskProbePath(missingHome, [tmpdir()]), root);
     } finally {
       rmSync(root, { recursive: true, force: true });

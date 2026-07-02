@@ -1,6 +1,6 @@
 'use client';
 
-import type { IntentCard, RiskSignal } from '@cat-cafe/shared';
+import type { IntentCard, RiskSignal } from '@agent-studio/shared';
 import { useCallback, useState } from 'react';
 import { apiFetch } from '@/utils/api-client';
 
@@ -85,14 +85,14 @@ export function RiskPanel({ projectId, cards }: RiskPanelProps) {
       {/* Header + Run button */}
       <div className="flex items-center justify-between rounded-xl bg-[var(--console-card-bg)] px-4 py-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)]">
         <div>
-          <div className="text-sm font-semibold text-cafe">風險預警</div>
-          <div className="text-micro text-cafe-secondary">对全部 Intent Cards 运行风险检测</div>
+          <div className="text-sm font-semibold text-studio">風險預警</div>
+          <div className="text-micro text-studio-secondary">对全部 Intent Cards 运行风险检测</div>
         </div>
         <button
           type="button"
           onClick={() => void runDetection()}
           disabled={detecting || cards.length === 0}
-          className="rounded-lg bg-[var(--mc-accent)] px-4 py-1.5 text-xs font-medium text-[var(--cafe-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
+          className="rounded-lg bg-[var(--mc-accent)] px-4 py-1.5 text-xs font-medium text-[var(--studio-surface)] hover:bg-[var(--mc-accent-hover)] disabled:opacity-40"
         >
           {detecting ? '检测中...' : 'Run Detection'}
         </button>
@@ -102,18 +102,18 @@ export function RiskPanel({ projectId, cards }: RiskPanelProps) {
       {summary && (
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)] text-center">
-            <div className="text-lg font-bold text-cafe">{summary.totalCards}</div>
-            <div className="text-micro font-medium text-cafe-secondary">Total Cards</div>
+            <div className="text-lg font-bold text-studio">{summary.totalCards}</div>
+            <div className="text-micro font-medium text-studio-secondary">Total Cards</div>
           </div>
           <div className="rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)] text-center">
             <div className="text-lg font-bold text-[var(--mc-risk-critical)]">{summary.cardsWithRisks}</div>
-            <div className="text-micro font-medium text-cafe-secondary">Cards w/ Risks</div>
+            <div className="text-micro font-medium text-studio-secondary">Cards w/ Risks</div>
           </div>
           <div className="rounded-xl bg-[var(--console-card-bg)] p-3 shadow-[0_8px_22px_rgba(43,33,26,0.04)] text-center">
-            <div className="text-lg font-bold text-cafe">
+            <div className="text-lg font-bold text-studio">
               {Object.values(summary.signals).reduce((a, b) => a + b, 0)}
             </div>
-            <div className="text-micro font-medium text-cafe-secondary">Total Signals</div>
+            <div className="text-micro font-medium text-studio-secondary">Total Signals</div>
           </div>
         </div>
       )}
@@ -128,15 +128,15 @@ export function RiskPanel({ projectId, cards }: RiskPanelProps) {
           >
             <div className="mb-2 flex items-center gap-2">
               <span
-                className="rounded-full px-2 py-0.5 text-micro font-medium text-[var(--cafe-surface)]"
+                className="rounded-full px-2 py-0.5 text-micro font-medium text-[var(--studio-surface)]"
                 style={{ backgroundColor: SEVERITY_COLORS[severity] }}
               >
                 {severity}
               </span>
-              <span className="text-xs font-semibold text-cafe">
+              <span className="text-xs font-semibold text-studio">
                 {RISK_LABELS[signal as RiskSignal] ?? signal.replace(/_/g, ' ')}
               </span>
-              <span className="text-micro text-cafe-secondary">({signalCards.length})</span>
+              <span className="text-micro text-studio-secondary">({signalCards.length})</span>
             </div>
             <div className="space-y-1">
               {signalCards.map((card) => (
@@ -144,8 +144,8 @@ export function RiskPanel({ projectId, cards }: RiskPanelProps) {
                   key={card.id}
                   className="flex items-center gap-2 rounded bg-[var(--console-hover-bg)] px-2 py-1 text-xs"
                 >
-                  <span className="shrink-0 font-mono text-micro text-cafe-secondary">{card.id.slice(0, 8)}</span>
-                  <span className="truncate text-cafe">{card.goal || '—'}</span>
+                  <span className="shrink-0 font-mono text-micro text-studio-secondary">{card.id.slice(0, 8)}</span>
+                  <span className="truncate text-studio">{card.goal || '—'}</span>
                 </div>
               ))}
             </div>
@@ -155,7 +155,7 @@ export function RiskPanel({ projectId, cards }: RiskPanelProps) {
 
       {/* Empty state */}
       {!summary && !detecting && (
-        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-cafe-secondary">
+        <div className="rounded-lg bg-[var(--console-shell-bg)] p-6 text-center text-xs text-studio-secondary">
           点击 &ldquo;Run Detection&rdquo; 开始风险检测
         </div>
       )}

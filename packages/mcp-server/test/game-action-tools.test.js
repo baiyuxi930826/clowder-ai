@@ -7,10 +7,10 @@ describe('game action MCP tool observability', () => {
 
   beforeEach(() => {
     originalEnv = { ...process.env };
-    process.env.CAT_CAFE_API_URL = 'http://127.0.0.1:3004';
-    process.env.CAT_CAFE_USER_ID = 'user-1';
-    process.env.CAT_CAFE_CAT_ID = 'opencode';
-    process.env.CAT_CAFE_INVOCATION_ID = 'inv-game-123';
+    process.env.AGENT_STUDIO_API_URL = 'http://127.0.0.1:3004';
+    process.env.AGENT_STUDIO_USER_ID = 'user-1';
+    process.env.AGENT_STUDIO_CAT_ID = 'opencode';
+    process.env.AGENT_STUDIO_INVOCATION_ID = 'inv-game-123';
     originalFetch = globalThis.fetch;
   });
 
@@ -22,7 +22,7 @@ describe('game action MCP tool observability', () => {
     globalThis.fetch = originalFetch;
   });
 
-  test('handleSubmitGameAction sends cat and invocation correlation headers', async () => {
+  test('handleSubmitGameAction sends agent and invocation correlation headers', async () => {
     const { handleSubmitGameAction } = await import('../dist/tools/game-action-tools.js');
 
     let capturedOptions;
@@ -46,8 +46,8 @@ describe('game action MCP tool observability', () => {
     });
 
     assert.equal(result.isError, undefined);
-    assert.equal(capturedOptions.headers['x-cat-cafe-user'], 'user-1');
-    assert.equal(capturedOptions.headers['x-cat-id'], 'opencode');
+    assert.equal(capturedOptions.headers['x-agent-studio-user'], 'user-1');
+    assert.equal(capturedOptions.headers['x-agent-id'], 'opencode');
     assert.equal(capturedOptions.headers['x-callback-invocation-id'], 'inv-game-123');
   });
 });

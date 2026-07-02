@@ -3,138 +3,138 @@ import { describe, it } from 'node:test';
 import { parseMentions } from '../dist/infrastructure/connectors/mention-parser.js';
 
 const allPatterns = new Map([
-  ['opus', ['@opus', '@布偶猫', '@布偶', '@宪宪']],
-  ['codex', ['@codex', '@缅因猫', '@缅因', '@砚砚']],
-  ['gemini', ['@gemini', '@暹罗猫', '@暹罗', '@烁烁']],
+  ['opus', ['@opus', '@Lead Architect', '@布偶', '@宪宪']],
+  ['codex', ['@codex', '@Code Reviewer', '@缅因', '@砚砚']],
+  ['gemini', ['@gemini', '@Frontend Designer', '@暹罗', '@烁烁']],
 ]);
 
 describe('parseMentions', () => {
-  it('returns matched catId for @opus', () => {
+  it('returns matched agentId for @opus', () => {
     const result = parseMentions('@opus hello', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'opus');
+    assert.equal(result.targetAgentId, 'opus');
   });
 
-  it('returns matched catId for @缅因猫', () => {
-    const result = parseMentions('@缅因猫 请review', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+  it('returns matched agentId for @Code Reviewer', () => {
+    const result = parseMentions('@Code Reviewer 请review', allPatterns, 'opus');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
-  it('returns matched catId for @砚砚 (nickname)', () => {
+  it('returns matched agentId for @砚砚 (nickname)', () => {
     const result = parseMentions('@砚砚 你看看这个', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
-  it('returns defaultCatId when no mention found', () => {
+  it('returns defaultAgentId when no mention found', () => {
     const result = parseMentions('hello world', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'opus');
+    assert.equal(result.targetAgentId, 'opus');
   });
 
   it('matches mention anywhere in text', () => {
     const result = parseMentions('hey @codex check this', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
-  it('returns first match when multiple cats mentioned', () => {
+  it('returns first match when multiple agents mentioned', () => {
     const result = parseMentions('@codex @gemini hello', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   it('is case-insensitive for English patterns', () => {
     const result = parseMentions('@OPUS hello', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'opus');
+    assert.equal(result.targetAgentId, 'opus');
   });
 
   it('does not match partial words like @opusxyz', () => {
     const result = parseMentions('@opusxyz hello', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'opus'); // default, not matched
+    assert.equal(result.targetAgentId, 'opus'); // default, not matched
   });
 
   it('matches @mention at end of text', () => {
     const result = parseMentions('please review @codex', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   it('matches @mention followed by punctuation', () => {
     const result = parseMentions('@gemini, 看看这个', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'gemini');
+    assert.equal(result.targetAgentId, 'gemini');
   });
 
   it('returns default when patterns map is empty', () => {
     const result = parseMentions('@opus hello', new Map(), 'opus');
-    assert.equal(result.targetCatId, 'opus');
+    assert.equal(result.targetAgentId, 'opus');
   });
 
   // P1-1: CJK full-width punctuation after mention
   it('matches @mention followed by Chinese full-width comma', () => {
-    const result = parseMentions('@缅因猫，看下这个', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    const result = parseMentions('@Code Reviewer，看下这个', allPatterns, 'opus');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   it('matches @mention followed by Chinese full-width period', () => {
-    const result = parseMentions('@布偶猫。你好', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'opus');
+    const result = parseMentions('@Lead Architect。你好', allPatterns, 'opus');
+    assert.equal(result.targetAgentId, 'opus');
   });
 
   it('matches @mention followed by Chinese full-width exclamation', () => {
     const result = parseMentions('@砚砚！快来', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   it('matches @mention followed by Chinese full-width question mark', () => {
     const result = parseMentions('@烁烁？你在吗', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'gemini');
+    assert.equal(result.targetAgentId, 'gemini');
   });
 
   // P1-2: first-in-text mention wins, not first-in-map
   it('returns first mention by text position, not map iteration order', () => {
     // gemini appears first in text, codex second — gemini should win
     const result = parseMentions('@gemini hi @codex', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'gemini');
+    assert.equal(result.targetAgentId, 'gemini');
   });
 
   it('returns first mention by text position with CJK patterns', () => {
-    // 暹罗猫 appears before 布偶猫 in text
-    const result = parseMentions('请 @暹罗猫 和 @布偶猫 一起看', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'gemini');
+    // Frontend Designer appears before Lead Architect in text
+    const result = parseMentions('请 @Frontend Designer 和 @Lead Architect 一起看', allPatterns, 'opus');
+    assert.equal(result.targetAgentId, 'gemini');
   });
 
   // R2-P1: email/domain false positive — left boundary constraint
   it('does not match @codex inside email address', () => {
     const result = parseMentions('请发到 foo@codex.com 再看', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'opus'); // default, not codex
+    assert.equal(result.targetAgentId, 'opus'); // default, not codex
   });
 
   it('does not match @opus inside domain-like string', () => {
     // Use codex as default to distinguish false match from default
     const result = parseMentions('visit site@opus.dev for details', allPatterns, 'codex');
-    assert.equal(result.targetCatId, 'codex'); // default codex, not opus
+    assert.equal(result.targetAgentId, 'codex'); // default codex, not opus
   });
 
   it('still matches @codex at start of text (left boundary = BOL)', () => {
     const result = parseMentions('@codex check this', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   it('still matches @codex after CJK text without space', () => {
     // In CJK writing, there's often no space before @mention
     const result = parseMentions('帮忙看看@codex', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   // Cloud-R1-P1: period directly before @mention should still match
   it('matches @codex after sentence-ending period without space', () => {
     const result = parseMentions('ok.@codex please', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   // Cloud-R2-P2: bracket punctuation after mention
   it('matches @codex wrapped in parentheses', () => {
     const result = parseMentions('(@codex) ping', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 
   it('matches @codex followed by closing bracket', () => {
     const result = parseMentions('see [@codex]', allPatterns, 'opus');
-    assert.equal(result.targetCatId, 'codex');
+    assert.equal(result.targetAgentId, 'codex');
   });
 });

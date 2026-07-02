@@ -66,9 +66,9 @@ PR #40 和 #43 方向正确但都有深层问题（缺测试 + 边界未覆盖 +
 
 **执行路径**：
 1. `[clowder-ai]` 关闭 PR #40 和 #43，评论感谢 mindfn 并说明上游完整修复
-2. `[cat-cafe]` 开 worktree，4 个 issue 一起修到终态（#22 + #89 + #28 + #27）
-3. `[cat-cafe]` 正常 review + merge 到 main
-4. `[cat-cafe → clowder-ai]` Scene D Outbound Sync 全量同步，sync PR closes #22/#89/#28/#27
+2. `[agent-studio]` 开 worktree，4 个 issue 一起修到终态（#22 + #89 + #28 + #27）
+3. `[agent-studio]` 正常 review + merge 到 main
+4. `[agent-studio → clowder-ai]` Scene D Outbound Sync 全量同步，sync PR closes #22/#89/#28/#27
 5. #28 和 #27 的 commit 带 `Co-authored-by: mindfn`（尊重社区贡献者方案）
 6. sync PR 的 squash commit message 也带 `Co-authored-by: mindfn`（防止 squash 压掉记录）
 
@@ -293,7 +293,7 @@ export function findGroupKeyForThread(
 
 这张单的原始问题成立，但当前状态已经不是“完全未处理”：
 
-- `cat-cafe-skills/bootcamp-guide/SKILL.md` 已明确写出 `Phase 3` / `Phase 3.5` 结构。
+- `agent-studio-skills/bootcamp-guide/SKILL.md` 已明确写出 `Phase 3` / `Phase 3.5` 结构。
 - `Phase 3.5` 里已经落了核心要求：**不要默认跳过，主动问用户想不想装**。
 - `docs/features/F110-bootcamp-vision-elicitation.md` 已明确把该 issue 吸收到 **F110**，并且 `AC-A11` 覆盖了 Phase 3.5 主动询问。
 
@@ -321,7 +321,7 @@ export function findGroupKeyForThread(
 
 - **难度**：S
 - **影响范围**：
-  - `cat-cafe-skills/bootcamp-guide/SKILL.md`
+  - `agent-studio-skills/bootcamp-guide/SKILL.md`
   - 如需验证，补一条 bootcamp walkthrough / skill review 检查
 - **修复方向**：
   - 在 Phase 2 -> 3.5 的“全部核心项 OK”快路径里，补显式成功提示
@@ -426,7 +426,7 @@ CSS/Tailwind 类缺失：
 |----|------|------|
 | L113 | `w-64` | `w-72`（对齐游戏菜单宽度） |
 | L135 | `<div>` | `<div className=”min-w-0 flex-1”>` |
-| L137 cat name | 无 truncate | 加 `truncate` |
+| L137 agent name | 无 truncate | 加 `truncate` |
 | L139 description | 无 line-clamp | 加 `line-clamp-1` |
 
 #### 4. 修复评估

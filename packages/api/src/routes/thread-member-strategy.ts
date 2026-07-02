@@ -1,5 +1,5 @@
 /**
- * #921: PATCH /api/threads/:id/members/:catId/session-strategy
+ * #921: PATCH /api/threads/:id/members/:agentId/session-strategy
  *
  * Expose the per-member session strategy (resume / reborn) that was
  * implemented in PR #834 / #836 but lacked an API surface.
@@ -8,7 +8,7 @@
  * PATCH sets or clears it.
  */
 
-import { catIdSchema } from '@cat-cafe/shared';
+import { agentIdSchema } from '@agent-studio/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { canAccessThread, isSharedDefaultThread } from '../domains/guides/guide-state-access.js';
@@ -23,12 +23,12 @@ export interface ThreadMemberStrategyRouteOptions {
     get(id: string): { id: string; createdBy: string } | null | Promise<{ id: string; createdBy: string } | null>;
     updateMemberSessionStrategy(
       threadId: string,
-      catId: string,
+      agentId: string,
       strategy: 'resume' | 'reborn' | null,
     ): void | Promise<void>;
     getMemberSessionStrategy?(
       threadId: string,
-      catId: string,
+      agentId: string,
       userId: string,
     ): 'resume' | 'reborn' | undefined | Promise<'resume' | 'reborn' | undefined>;
   };
@@ -37,9 +37,9 @@ export interface ThreadMemberStrategyRouteOptions {
 export const threadMemberStrategyRoutes: FastifyPluginAsync<ThreadMemberStrategyRouteOptions> = async (app, opts) => {
   const { threadStore } = opts;
 
-  // GET /api/threads/:id/members/:catId/session-strategy
-  app.get<{ Params: { id: string; catId: string } }>(
-    '/api/threads/:id/members/:catId/session-strategy',
+  // GET /api/threads/:id/members/:agentId/session-strategy
+  app.get<{ Params: { id: string; agentId: string } }>(
+    '/api/threads/:id/members/:agentId/session-strategy',
     async (request, reply) => {
       const userId = resolveHeaderUserId(request);
       if (!userId) {
@@ -47,11 +47,11 @@ export const threadMemberStrategyRoutes: FastifyPluginAsync<ThreadMemberStrategy
         return { error: 'Identity required' };
       }
 
-      const { id, catId } = request.params;
-      const catParsed = catIdSchema().safeParse(catId);
-      if (!catParsed.success) {
+      const { id, agentId } = request.params;
+      const agentParsed = agentIdSchema().safeParse(agentId);
+      if (!agentParsed.success) {
         reply.status(400);
-        return { error: 'Invalid catId' };
+        return { error: 'Invalid agentId' };
       }
 
       const thread = await threadStore.get(id);
@@ -69,16 +69,16 @@ export const threadMemberStrategyRoutes: FastifyPluginAsync<ThreadMemberStrategy
       }
 
       const current = threadStore.getMemberSessionStrategy
-        ? await threadStore.getMemberSessionStrategy(id, catId, userId)
+        ? await threadStore.getMemberSessionStrategy(id, agentId, userId)
         : undefined;
 
-      return { threadId: id, catId, strategy: current ?? 'resume' };
+      return { threadId: id, agentId, strategy: current ?? 'resume' };
     },
   );
 
-  // PATCH /api/threads/:id/members/:catId/session-strategy
-  app.patch<{ Params: { id: string; catId: string } }>(
-    '/api/threads/:id/members/:catId/session-strategy',
+  // PATCH /api/threads/:id/members/:agentId/session-strategy
+  app.patch<{ Params: { id: string; agentId: string } }>(
+    '/api/threads/:id/members/:agentId/session-strategy',
     async (request, reply) => {
       const userId = resolveHeaderUserId(request);
       if (!userId) {
@@ -86,11 +86,11 @@ export const threadMemberStrategyRoutes: FastifyPluginAsync<ThreadMemberStrategy
         return { error: 'Identity required' };
       }
 
-      const { id, catId } = request.params;
-      const catParsed = catIdSchema().safeParse(catId);
-      if (!catParsed.success) {
+      const { id, agentId } = request.params;
+      const agentParsed = agentIdSchema().safeParse(agentId);
+      if (!agentParsed.success) {
         reply.status(400);
-        return { error: 'Invalid catId' };
+        return { error: 'Invalid agentId' };
       }
 
       const parsed = strategySchema.safeParse(request.body);
@@ -108,16 +108,16 @@ export const threadMemberStrategyRoutes: FastifyPluginAsync<ThreadMemberStrategy
         reply.status(403);
         return { error: 'Access denied' };
       }
-      // Shared default thread stores strategy by thread+cat only (not per-user),
+      // Shared default thread stores strategy by thread+agent only (not per-user),
       // so allowing writes here would leak one user's preference to all others.
       if (isSharedDefaultThread(thread)) {
         reply.status(400);
         return { error: 'Session strategy cannot be set on the shared default thread' };
       }
 
-      await threadStore.updateMemberSessionStrategy(id, catId, parsed.data.strategy);
+      await threadStore.updateMemberSessionStrategy(id, agentId, parsed.data.strategy);
 
-      return { ok: true, threadId: id, catId, strategy: parsed.data.strategy ?? 'resume' };
+      return { ok: true, threadId: id, agentId, strategy: parsed.data.strategy ?? 'resume' };
     },
   );
 };

@@ -1,17 +1,17 @@
 /**
  * F225 软层: context-management-hint module — build + render + DELIVER the
- * cat-facing warn hint.
+ * agent-facing warn hint.
  *
  * Delivery is the crux (cloud review P1): a `system_info` output never reaches
- * the cat (routing only feeds `text` into previousResponses; ContextAssembler
+ * the agent (routing only feeds `text` into previousResponses; ContextAssembler
  * excludes userId='system'). So the hint must ride the prompt-injection channel —
- * queued on the warn turn, taken back as a prompt prefix on the cat's next turn.
+ * queued on the warn turn, taken back as a prompt prefix on the agent's next turn.
  */
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
 
 async function loadModule() {
-  return import('../dist/domains/cats/services/agents/invocation/context-management-hint.js');
+  return import('../dist/domains/agents/services/agents/invocation/context-management-hint.js');
 }
 
 describe('context-management-hint (F225 soft layer)', () => {
@@ -37,10 +37,10 @@ describe('context-management-hint (F225 soft layer)', () => {
     assert.match(text, /warn/);
     assert.match(text, /exact_token/);
     assert.match(text, /3/, 'compressionCount surfaced as drift anchor');
-    assert.match(text, /context-self-management/, 'points the cat to the skill');
+    assert.match(text, /context-self-management/, 'points the agent to the skill');
   });
 
-  // The reviewer's P1: the hint must actually reach the cat. It rides the
+  // The reviewer's P1: the hint must actually reach the agent. It rides the
   // prompt-injection channel (queue on warn turn → take as prompt prefix next turn).
   describe('pending delivery (queue → take = the prompt-injection channel)', () => {
     afterEach(async () => {
@@ -52,7 +52,7 @@ describe('context-management-hint (F225 soft layer)', () => {
       const { queueContextHint, takeContextHintPrefix } = await loadModule();
       queueContextHint('u:codex:t1', { severity: 'warn', fillConfidence: 'exact_token', compressionCount: 1 });
       const prefix = takeContextHintPrefix('u:codex:t1');
-      assert.ok(prefix && prefix.includes('context_management_hint'), 'cat-facing prefix is delivered');
+      assert.ok(prefix && prefix.includes('context_management_hint'), 'agent-facing prefix is delivered');
     });
 
     test('consumed once — second take returns null (no infinite re-injection)', async () => {
@@ -62,7 +62,7 @@ describe('context-management-hint (F225 soft layer)', () => {
       assert.equal(takeContextHintPrefix('u:codex:t1'), null, 'cleared after delivery');
     });
 
-    test('keyed per (user,cat,thread) — other key returns null', async () => {
+    test('keyed per (user,agent,thread) — other key returns null', async () => {
       const { queueContextHint, takeContextHintPrefix } = await loadModule();
       queueContextHint('u:codex:t1', { severity: 'warn', fillConfidence: 'exact_token', compressionCount: 0 });
       assert.equal(takeContextHintPrefix('u:codex:t2'), null, 'no cross-thread leakage');

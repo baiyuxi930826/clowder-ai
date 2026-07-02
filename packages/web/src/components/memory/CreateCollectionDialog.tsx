@@ -96,15 +96,15 @@ export function CreateCollectionDialog({ onClose, onCreated }: { onClose: () => 
         onSubmit={handleSubmit}
         className="bg-[var(--console-card-bg)] rounded-xl shadow-lg p-6 w-full max-w-md space-y-4"
       >
-        <h3 className="font-semibold text-sm text-cafe">新建集合</h3>
+        <h3 className="font-semibold text-sm text-studio">新建集合</h3>
         {error && <div className="text-xs text-conn-red-text bg-conn-red-bg rounded-lg p-2">{error}</div>}
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-xs text-cafe-secondary">
+          <label className="text-xs text-studio-secondary">
             类型
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value)}
-              className="mt-1 block w-full rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 py-1.5 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+              className="mt-1 block w-full rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 py-1.5 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
             >
               {COLLECTION_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -113,29 +113,29 @@ export function CreateCollectionDialog({ onClose, onCreated }: { onClose: () => 
               ))}
             </select>
           </label>
-          <label className="text-xs text-cafe-secondary">
+          <label className="text-xs text-studio-secondary">
             名称
             <input
               value={name}
               onChange={(e) => setName(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
               placeholder="finance"
-              className="mt-1 block w-full appearance-none rounded-lg bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+              className="mt-1 block w-full appearance-none rounded-lg bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
               required
             />
           </label>
         </div>
-        <label className="text-xs text-cafe-secondary block">
+        <label className="text-xs text-studio-secondary block">
           显示名称
           <input
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Personal Finance"
-            className="mt-1 block w-full appearance-none rounded-lg bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+            className="mt-1 block w-full appearance-none rounded-lg bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
             required
           />
         </label>
-        <label className="text-xs text-cafe-secondary block">
-          根路径 <span className="text-cafe-tertiary">（留空则使用托管存储）</span>
+        <label className="text-xs text-studio-secondary block">
+          根路径 <span className="text-studio-tertiary">（留空则使用托管存储）</span>
           <input
             value={root}
             onChange={(e) => {
@@ -143,15 +143,15 @@ export function CreateCollectionDialog({ onClose, onCreated }: { onClose: () => 
               setDryRun(null);
             }}
             placeholder="/home/user/finance"
-            className="mt-1 block w-full appearance-none rounded-lg bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+            className="mt-1 block w-full appearance-none rounded-lg bg-[var(--console-field-bg)] px-2 py-1.5 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
           />
         </label>
-        <label className="text-xs text-cafe-secondary block">
+        <label className="text-xs text-studio-secondary block">
           敏感级别
           <select
             value={sensitivity}
             onChange={(e) => setSensitivity(e.target.value)}
-            className="mt-1 block w-full rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 py-1.5 text-xs text-cafe-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+            className="mt-1 block w-full rounded-lg bg-[var(--console-field-bg)] pl-2 pr-6 py-1.5 text-xs text-studio-secondary outline-none transition focus:ring-1 focus:ring-[var(--console-input-stroke)]"
           >
             {SENSITIVITIES.map((s) => (
               <option key={s} value={s}>
@@ -162,8 +162,8 @@ export function CreateCollectionDialog({ onClose, onCreated }: { onClose: () => 
         </label>
         {dryRun && (
           <div className="text-xs rounded-lg bg-[var(--console-field-bg)] p-3 space-y-1" data-testid="dry-run-preview">
-            <div className="font-medium text-cafe">扫描预览</div>
-            <div className="text-cafe-secondary">
+            <div className="font-medium text-studio">扫描预览</div>
+            <div className="text-studio-secondary">
               {dryRun.totalFiles} 个文件（{dryRun.markdownFiles} 个 Markdown）
             </div>
             {dryRun.secretFindings > 0 && (
@@ -177,7 +177,7 @@ export function CreateCollectionDialog({ onClose, onCreated }: { onClose: () => 
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 text-xs text-cafe-secondary rounded-lg bg-[var(--console-card-bg)] shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)]"
+            className="px-3 py-1.5 text-xs text-studio-secondary rounded-lg bg-[var(--console-card-bg)] shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)]"
           >
             取消
           </button>
@@ -186,7 +186,7 @@ export function CreateCollectionDialog({ onClose, onCreated }: { onClose: () => 
               type="button"
               onClick={handleDryRun}
               disabled={dryRunLoading || !name || !displayName}
-              className="px-3 py-1.5 text-xs text-cafe-secondary rounded-lg bg-[var(--console-card-bg)] shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
+              className="px-3 py-1.5 text-xs text-studio-secondary rounded-lg bg-[var(--console-card-bg)] shadow-[0_1px_3px_rgba(43,33,26,0.06)] hover:bg-[var(--console-hover-bg)] disabled:opacity-50"
               data-testid="dry-run-btn"
             >
               {dryRunLoading ? '扫描中...' : '预览扫描'}
@@ -195,7 +195,7 @@ export function CreateCollectionDialog({ onClose, onCreated }: { onClose: () => 
           <button
             type="submit"
             disabled={submitting || !name || !displayName || (canDryRun && !confirmed)}
-            className="px-3 py-1.5 text-xs text-[var(--cafe-surface)] bg-cafe-accent rounded-lg hover:bg-cafe-interactive disabled:opacity-50"
+            className="px-3 py-1.5 text-xs text-[var(--studio-surface)] bg-studio-accent rounded-lg hover:bg-studio-interactive disabled:opacity-50"
           >
             {submitting ? '创建中...' : confirmed ? '创建' : '预览并创建'}
           </button>

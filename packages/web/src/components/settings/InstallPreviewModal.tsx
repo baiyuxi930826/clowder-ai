@@ -98,22 +98,22 @@ function formatRequirement(req: ResourceRequirement): string {
 function EnvSummary({ profile }: { profile: EnvironmentProfile }) {
   return (
     <div className="rounded-lg bg-[var(--console-field-bg)] px-4 py-3 space-y-1">
-      <p className="text-micro font-semibold uppercase tracking-wider text-cafe-muted">检测到的环境</p>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-cafe-secondary">
+      <p className="text-micro font-semibold uppercase tracking-wider text-studio-muted">检测到的环境</p>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-studio-secondary">
         <span>
-          <span className="text-cafe font-medium">系统:</span> {OS_LABEL[profile.os]} {profile.arch}
+          <span className="text-studio font-medium">系统:</span> {OS_LABEL[profile.os]} {profile.arch}
         </span>
         <span>
-          <span className="text-cafe font-medium">GPU:</span> {GPU_LABEL[profile.gpu]}
+          <span className="text-studio font-medium">GPU:</span> {GPU_LABEL[profile.gpu]}
         </span>
         <span>
-          <span className="text-cafe font-medium">内存:</span> {profile.ramGb}GB
+          <span className="text-studio font-medium">内存:</span> {profile.ramGb}GB
         </span>
         <span>
-          <span className="text-cafe font-medium">可用磁盘:</span> {profile.diskFreeGb}GB
+          <span className="text-studio font-medium">可用磁盘:</span> {profile.diskFreeGb}GB
         </span>
         <span className="col-span-2">
-          <span className="text-cafe font-medium">Python:</span>{' '}
+          <span className="text-studio font-medium">Python:</span>{' '}
           {profile.pythonVersion ? `${profile.pythonVersion} (${PYTHON_ARCH_LABEL[profile.pythonArch]})` : '未检测到'}
         </span>
       </div>
@@ -125,12 +125,12 @@ function UnsupportedPanel({ info }: { info: UnsupportedReason }) {
   return (
     <div className="rounded-lg border border-conn-red-border bg-conn-red-bg/40 px-4 py-3 space-y-2">
       <p className="text-micro font-semibold uppercase tracking-wider text-conn-red-text">当前环境暂不支持</p>
-      <p className="text-sm text-cafe">{info.reason}</p>
-      <div className="rounded bg-cafe-surface px-3 py-2 space-y-1">
-        <p className="text-xs text-cafe">
+      <p className="text-sm text-studio">{info.reason}</p>
+      <div className="rounded bg-studio-surface px-3 py-2 space-y-1">
+        <p className="text-xs text-studio">
           <span className="font-medium">操作建议:</span> {info.userAction}
         </p>
-        <p className="text-micro text-cafe-muted">{info.retryHint}</p>
+        <p className="text-micro text-studio-muted">{info.retryHint}</p>
       </div>
     </div>
   );
@@ -152,7 +152,7 @@ function ModelSelector(props: ModelSelectorProps) {
   const { models, recommendedName, selectedModel, useCustom, customModel, customModelHint } = props;
   return (
     <div className="rounded-lg bg-[var(--console-field-bg)] px-4 py-3 space-y-2">
-      <p className="text-micro font-semibold uppercase tracking-wider text-cafe-muted">模型选择</p>
+      <p className="text-micro font-semibold uppercase tracking-wider text-studio-muted">模型选择</p>
       <div className="space-y-1.5">
         {models.map((m) => {
           const isRecommended = m.name === recommendedName;
@@ -172,22 +172,22 @@ function ModelSelector(props: ModelSelectorProps) {
                   props.onSelect(m.name);
                   props.onToggleCustom(false);
                 }}
-                className="mt-1 accent-[var(--color-cafe-accent)]"
+                className="mt-1 accent-[var(--color-studio-accent)]"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <p className="text-sm font-medium text-cafe truncate">{m.name.split('/').pop()}</p>
+                  <p className="text-sm font-medium text-studio truncate">{m.name.split('/').pop()}</p>
                   {isRecommended && (
                     <span className="text-micro px-1.5 py-0.5 rounded bg-conn-emerald-bg text-conn-emerald-text">
                       推荐
                     </span>
                   )}
                 </div>
-                <p className="text-micro text-cafe-muted">
+                <p className="text-micro text-studio-muted">
                   {m.size} · {formatRequirement(m.requirements)}
                 </p>
-                <p className="text-micro text-cafe-muted">{m.description}</p>
-                {m.performance && <p className="text-micro text-cafe-muted italic">{m.performance}</p>}
+                <p className="text-micro text-studio-muted">{m.description}</p>
+                {m.performance && <p className="text-micro text-studio-muted italic">{m.performance}</p>}
               </div>
             </label>
           );
@@ -202,10 +202,10 @@ function ModelSelector(props: ModelSelectorProps) {
             name="model"
             checked={useCustom}
             onChange={() => props.onToggleCustom(true)}
-            className="mt-1 accent-[var(--color-cafe-accent)]"
+            className="mt-1 accent-[var(--color-studio-accent)]"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-cafe">自定义模型</p>
+            <p className="text-sm font-medium text-studio">自定义模型</p>
             {useCustom && (
               <>
                 <input
@@ -217,12 +217,12 @@ function ModelSelector(props: ModelSelectorProps) {
                 />
                 {customModelHint && (
                   <div className="mt-1 space-y-0.5">
-                    <p className="text-micro text-cafe-muted leading-relaxed">
-                      <span className="font-semibold text-cafe">格式要求：</span>
+                    <p className="text-micro text-studio-muted leading-relaxed">
+                      <span className="font-semibold text-studio">格式要求：</span>
                       {customModelHint.requirement}
                     </p>
-                    <p className="text-micro text-cafe-muted leading-relaxed">
-                      <span className="font-semibold text-cafe">示例：</span>
+                    <p className="text-micro text-studio-muted leading-relaxed">
+                      <span className="font-semibold text-studio">示例：</span>
                       {customModelHint.example}
                     </p>
                     {customModelHint.unsupported && (
@@ -375,7 +375,7 @@ export function InstallPreviewModal({
       onClick={onCancel}
     >
       <div
-        className="bg-cafe-surface rounded-2xl border border-[var(--cafe-border)] shadow-xl p-6 max-w-md w-full mx-4 max-h-[85vh] overflow-y-auto"
+        className="bg-studio-surface rounded-2xl border border-[var(--studio-border)] shadow-xl p-6 max-w-md w-full mx-4 max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -395,7 +395,7 @@ export function InstallPreviewModal({
 
         <div className="space-y-3">
           {loading && (
-            <div className="rounded-lg bg-[var(--console-field-bg)] px-4 py-6 text-center text-sm text-cafe-muted">
+            <div className="rounded-lg bg-[var(--console-field-bg)] px-4 py-6 text-center text-sm text-studio-muted">
               检测环境中…
             </div>
           )}
@@ -426,9 +426,9 @@ export function InstallPreviewModal({
 
           {rec && !isUnsupported && allModels.length === 0 && (
             <div className="rounded-lg bg-[var(--console-field-bg)] px-4 py-3 space-y-1.5">
-              <p className="text-micro font-semibold uppercase tracking-wider text-cafe-muted">模型选择</p>
-              <p className="text-sm font-medium text-cafe">无需模型</p>
-              <p className="text-xs text-cafe-secondary">
+              <p className="text-micro font-semibold uppercase tracking-wider text-studio-muted">模型选择</p>
+              <p className="text-sm font-medium text-studio">无需模型</p>
+              <p className="text-xs text-studio-secondary">
                 此服务只安装运行时依赖，不下载或选择模型。
                 {serviceId === 'audio-capture' ? '语音识别模型请在 Whisper 服务中选择。' : ''}
               </p>
@@ -439,7 +439,7 @@ export function InstallPreviewModal({
             <div className="rounded-lg border border-conn-amber-border bg-conn-amber-bg/40 px-4 py-3 space-y-1">
               <p className="text-micro font-semibold uppercase tracking-wider text-conn-amber-text">注意事项</p>
               {rec.notes.map((c) => (
-                <p key={c} className="text-xs text-cafe-secondary">
+                <p key={c} className="text-xs text-studio-secondary">
                   · {c}
                 </p>
               ))}
@@ -448,7 +448,7 @@ export function InstallPreviewModal({
 
           {!isUnsupported && (
             <div className="rounded-lg bg-[var(--console-field-bg)] px-4 py-3 space-y-1.5">
-              <p className="text-micro font-semibold uppercase tracking-wider text-cafe-muted">服务端口</p>
+              <p className="text-micro font-semibold uppercase tracking-wider text-studio-muted">服务端口</p>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -460,7 +460,7 @@ export function InstallPreviewModal({
                   className="w-32 border border-[var(--console-border-soft)] rounded-md px-2 py-1 text-xs bg-[var(--console-card-bg)] focus:outline-none focus:ring-1 focus:ring-conn-sky-ring"
                 />
                 {suggestedPort && !portError && (
-                  <span className="text-micro text-cafe-muted">
+                  <span className="text-micro text-studio-muted">
                     系统已为你扫描到可用端口 {suggestedPort}，留空则使用该值
                   </span>
                 )}
@@ -470,17 +470,17 @@ export function InstallPreviewModal({
           )}
 
           {estimatedMinutes && !isUnsupported && !isReconfigure && (
-            <p className="text-micro text-cafe-muted">预计耗时 ~{estimatedMinutes} 分钟（取决于网络速度）</p>
+            <p className="text-micro text-studio-muted">预计耗时 ~{estimatedMinutes} 分钟（取决于网络速度）</p>
           )}
 
           {isReconfigure && !isUnsupported && (
-            <p className="text-micro text-cafe-muted">
+            <p className="text-micro text-studio-muted">
               修改不会重建虚拟环境；端口仅写入配置，下次启用生效；切换模型会重新下载，但不重装依赖。
             </p>
           )}
 
           {!isUnsupported && (
-            <p className="text-micro text-cafe-muted">
+            <p className="text-micro text-studio-muted">
               网络受限 / 内网 / 离线？{' '}
               <a
                 href="/api/services/docs/offline-install"

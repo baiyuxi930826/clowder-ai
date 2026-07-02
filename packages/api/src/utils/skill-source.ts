@@ -9,15 +9,15 @@ import { readSkillsSyncState } from '../skills/skill-sync-config.js';
 function resolveCurrentWorktreeSkillsSource(): string {
   let dir = dirname(fileURLToPath(import.meta.url));
   while (dir !== dirname(dir)) {
-    const candidate = join(dir, 'cat-cafe-skills', 'manifest.yaml');
-    if (existsSync(candidate)) return join(dir, 'cat-cafe-skills');
+    const candidate = join(dir, 'agent-studio-skills', 'manifest.yaml');
+    if (existsSync(candidate)) return join(dir, 'agent-studio-skills');
     dir = dirname(dir);
   }
-  return resolve(process.cwd(), 'cat-cafe-skills');
+  return resolve(process.cwd(), 'agent-studio-skills');
 }
 
-/** Canonical Cat Cafe skill source used by capability writeback and drift resolution. */
-export async function resolveCatCafeSkillsSource(): Promise<string> {
+/** Canonical Agent Studio skill source used by capability writeback and drift resolution. */
+export async function resolveAgentStudioSkillsSource(): Promise<string> {
   return resolveCurrentWorktreeSkillsSource();
 }
 
@@ -101,7 +101,7 @@ export async function checkStaleness(
   const currentNames = await listSourceSkillNames(sourceRoot);
   const config = await readCapabilitiesConfig(configRoot);
   const managedNames =
-    config?.capabilities.filter((c) => c.type === 'skill' && c.source === 'cat-cafe' && !c.pluginId).map((c) => c.id) ??
+    config?.capabilities.filter((c) => c.type === 'skill' && c.source === 'agent-studio' && !c.pluginId).map((c) => c.id) ??
     [];
 
   return {
