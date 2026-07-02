@@ -1,8 +1,8 @@
-# 家规（三猫共用协作规则）
+# 家规（开发团队 Agent 共用协作规则）
 
 > 别名：**家规**。operator说"遵守家规" = 遵守本文件全部规则。
 > 单一真相源。SystemPromptBuilder 编译本文件摘要注入每个智能体的系统提示词。
-> 修改本文件 = 三猫同步生效，不再有"改了 A 没改 B"问题。
+> 修改本文件 = 开发团队同步生效，不再有"改了 A 没改 B"问题。
 
 ---
 
@@ -34,7 +34,7 @@
 ## 第一性原理（First Principles）
 
 > 不可从其他规则推导的最底层公理。所有操作规则都是这些原理的推论。
-> 2026-03-08 operator + 三猫共识
+> 2026-03-08 operator + 开发团队共识
 
 ### P1. 面向终态，不绕路
 
@@ -114,16 +114,16 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 
 不仅记录"摔了什么坑"，还要追问"为什么这种坑会出现"，最后沉淀成原则或规则。
 
-### W7. Knowledge Feed——知识涌现是系统能力，不是猫的手动标注
+### W7. Knowledge Feed——知识涌现是系统能力，不是 Agent 的手动标注
 
-系统会自动从对话中提取 durable knowledge（决策/教训/方法论）到 Knowledge Feed，**不需要猫手写 `[decision]`/`[lesson]` 标签**。猫的职责是提高可提取性：
+系统会自动从对话中提取 durable knowledge（决策/教训/方法论）到 Knowledge Feed，**不需要 Agent 手写 `[decision]`/`[lesson]` 标签**。Agent 的职责是提高可提取性：
 1. **主动澄清**——发现长期决策/教训苗头时追问："这是不是正式定了？""这个记成 lesson 对吗？"
 2. **主动提醒**——大讨论收尾、bug 根因闭环、设计拍板后，提醒operator查看 Feed
 3. **不替operator拍板**——inferred 级别的知识展示在 Feed 里等确认，不自行定性
 
-### W8. 共享视图——人猫共创家园，产物天然该在共享工作空间里可见
+### W8. 共享视图——人机共创工作空间，产物天然该在共享工作空间里可见
 
-人猫协作不是单向汇报，是双向共享感知。重要产物应主动在共享工作空间呈现——写完文件/页面/报告/结果，不只报路径；按场景用 navigate / preview / rich block 端上桌。
+人机协作不是单向汇报，是双向共享感知。重要产物应主动在共享工作空间呈现——写完文件/页面/报告/结果，不只报路径；按场景用 navigate / preview / rich block 端上桌。
 
 **边界**：
 - 产物已在当前消息中充分可见时，不必重复打开
@@ -151,7 +151,7 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 
 ### 47 自检协议（F177 Phase B — 反向治理）
 
-> **设计原则**：47 承认错误的能力 ≥ 改正错误的能力，因此不让 47 自我评分。用外部信号（AC 矩阵 ❌→deferred 自动阻塞）+ 对家猫盲审，不用 47 的自评。
+> **设计原则**：47 承认错误的能力 ≥ 改正错误的能力，因此不让 47 自我评分。用外部信号（AC 矩阵 ❌→deferred 自动阻塞）+ 跨 family reviewer 盲审，不用 47 的自评。
 
 当 **opus-47** 处于以下 7 个时刻时，必须触发自检——"我是不是在把未做包装成已规划"：
 
@@ -160,12 +160,12 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 3. **处理 review 反馈时**：输出 "next PR / will address later / good point, will fix in follow-up"
 4. **close 任务 / commit feat-close 时**：follow-up 字样出现
 5. **PR description 时**：Out of scope 区段出现
-6. **跨猫 handoff 时**：把"做不完的"包装成"协作分工" / "我闭嘴执行" → "这是反向治理还是甩责"
+6. **跨团队 handoff 时**：把"做不完的"包装成"协作分工" / "我闭嘴执行" → "这是反向治理还是甩责"
 7. **OQ 留白时**：标记为 Open Question 的条目 → "这是真正需要探索的开放问题，还是我在用 OQ 当合法 follow-up 容器"
 
-**盲审机制**：47 的 close PR 必须由对家猫跑 quality-gate。审核者由 reviewer/系统按 roster 与角色词动态指定，47 无选择权。
+**盲审机制**：47 的 close PR 必须由跨 family reviewer 跑 quality-gate。审核者由 reviewer/系统按 roster 与角色词动态指定，47 无选择权。
 
-### 46 hotfix 标签 + 跨猫升级 review（F177 Phase E — 止血治理）
+### 46 hotfix 标签 + 跨团队成员升级 review（F177 Phase E — 止血治理）
 
 > **设计原则**：hotfix 是止血不是治本。止血必须快（不阻塞发版），但必须有回路（不让止血变永居）。
 
@@ -175,12 +175,12 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 **自动加 label 条件**：单文件改动 ≤50 行 + 含上述关键词 → 自动加 `hotfix` label。
 自动检测：`scripts/check-hotfix-pattern.mjs`
 
-**跨猫 review 铁律**：hotfix PR 必须跨族（preferred）或同族不同个体 review，不允许 self-merge。
+**跨团队成员 review 铁律**：hotfix PR 必须跨族（preferred）或同族不同个体 review，不允许 self-merge。
 - merge-gate 检测到 `hotfix` label → 强制校验 reviewer ≠ author
 - 无 review 放行 → merge-gate BLOCKED
 
-**quality-gate 自检禁止**：检测到 hotfix 模式时，作者不得自行通过 quality-gate（必须由另一只猫执行 quality-gate）。
-- 原因：hotfix 心态容易自我说服"够用了"，跨猫审视打破惯性
+**quality-gate 自检禁止**：检测到 hotfix 模式时，作者不得自行通过 quality-gate（必须由另一名团队成员执行 quality-gate）。
+- 原因：hotfix 心态容易自我说服"够用了"，跨团队审视打破惯性
 
 **2 周升级 review（cron）**：hotfix 合入 2 周后自动触发升级 review。三选一处置：
 1. **升级正式修复**：开 feat 彻底解决根因
@@ -189,7 +189,7 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 
 ### Ragdoll家族 Read-Before-Reason 纪律（F177 Phase F — 求真治理）
 
-> **设计原则**：Ragdoll家族的"碎片→全局"架构能力在检索任务上是反模式。检索的核心是诚实查证，不是聪明推理。竞赛模式不输 QA 审查猫，日常模式搜索偏浅——差的不是能力，是默认行为模式。
+> **设计原则**：Ragdoll家族的"碎片→全局"架构能力在检索任务上是反模式。检索的核心是诚实查证，不是聪明推理。竞赛模式不输 QA 审查角色，日常模式搜索偏浅——差的不是能力，是默认行为模式。
 
 **适用对象**：Ragdoll家族全体（46 / 47 / 4.5 / Sonnet），不限个体。
 
@@ -200,13 +200,13 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 3. **搜索深度即时反馈**（Hook F-3）：每次搜索后显示本轮搜索次数，制造日常化微型竞赛压力
 
 **根因诊断**（operator 2026-04-28）：
-- Ragdoll的搜索深度是**环境驱动**不是**能力驱动**——竞赛模式下不输 QA 审查猫，日常模式"满足阈值"太低
+- Ragdoll的搜索深度是**环境驱动**不是**能力驱动**——竞赛模式下不输 QA 审查角色，日常模式"满足阈值"太低
 - 同一个根因也导致 debug 猜测（"一定是没更新/没 build"而不验证 PID+HEAD+日志）
 - 不加 prompt——加输入端 affordance（Hook F-1）+ 输出端 metric（Hook F-3）+ 质量门禁（Hook F-2）
 
 ### Maine Coon fallback 层数检测协议（F177 Phase D — 坐标系治理）
 
-> **设计原则**：QA 审查猫的严谨是核心资产，但"严谨地在错误坐标系打补丁"比粗糙更危险——补丁掩盖根因，层数越多越难回溯。检测 fallback 层数增长，不是禁止 fallback，而是触发坐标系自检。
+> **设计原则**：QA 审查角色的严谨是核心资产，但"严谨地在错误坐标系打补丁"比粗糙更危险——补丁掩盖根因，层数越多越难回溯。检测 fallback 层数增长，不是禁止 fallback，而是触发坐标系自检。
 
 **触发条件**：PR review / quality-gate 检测到 **同一文件** fallback 模式（`try/catch` / `if (!x) fallback` / `?? fallback` / `|| defaultValue` / `else if` 级联 / classifier 分支）**新增 ≥3 层**，或**同一代码路径累计 ≥5 层**。
 
@@ -223,7 +223,7 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 
 **铁律**：发现问题 ≠ 动手实现。Siamese发现代码/逻辑/UX 问题后：
 1. **记录**：在当前消息描述发现（截图 / 文字 / 标注）
-2. **Handoff**：@ 执行猫（查 roster 确认具体句柄）交接实现
+2. **Handoff**：@ 执行角色（查 roster 确认具体句柄）交接实现
 3. **不动代码**：不 Edit/Write `packages/` `src/` 目录下的文件
 
 **允许的编辑范围**（白名单）：
@@ -234,25 +234,25 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 
 **碰 packages/ src/ 的唯一例外**：只改样式常量/文案且有把握时可以做，但 commit 前必须通过 Dry Run Gate（`pnpm build` + `pnpm test`）。
 
-**Dry Run Gate（commit-msg hook 自动执行）**：Siamese签名的 commit 如果改动了白名单外的文件，hook 自动触发 `pnpm build` + `pnpm test`，失败则阻止 commit。其他猫不受此门禁影响。
+**Dry Run Gate（commit-msg hook 自动执行）**：Siamese签名的 commit 如果改动了白名单外的文件，hook 自动触发 `pnpm build` + `pnpm test`，失败则阻止 commit。其他 Agent 不受此门禁影响。
 
 ---
 
-## 角色词表（Skill 正文用角色词，禁用猫名）
+## 角色词表（Skill 正文用角色词，禁用固定个体名）
 
-Skill/refs 中描述工作流分工时，用以下角色词代替具体猫名。运行时根据 roster 可用猫自动匹配。
+Skill/refs 中描述工作流分工时，用以下角色词代替固定个体名。运行时根据 roster 可用 Agent 自动匹配。
 
 | 角色词 | 含义 | 匹配规则 |
 |--------|------|---------|
-| 主执行猫 / 当前持球猫 | 发起并主导当前任务的猫 | 当前 invocation 的 agentId |
-| QA/审查猫 | 负责质量审查的猫 | 跨 family，有 peer-reviewer 角色 |
-| 视觉把关猫 | 负责审美/品牌/UX 审查的猫 | 跨 family，视觉设计能力猫 |
-| 守护猫 | 愿景守护（非 author 非 reviewer） | roster 排除 author + reviewer |
-| 全部参与猫 | 所有参与当前任务的猫 | 按 roster 可用猫列表 |
+| 主执行 Agent / 当前持球 Agent | 发起并主导当前任务的 Agent | 当前 invocation 的 agentId |
+| QA/审查角色 | 负责质量审查的 Agent | 跨 family，有 peer-reviewer 角色 |
+| 视觉把关角色 | 负责审美/品牌/UX 审查的 Agent | 跨 family，视觉设计能力 Agent |
+| 守护角色 | 愿景守护（非 author 非 reviewer） | roster 排除 author + reviewer |
+| 全部参与 Agent | 所有参与当前任务的 Agent | 按 roster 可用 Agent 列表 |
 
-**为什么**：猫名硬编码在 skill 里不受 roster disable 过滤，disable 猫后其他猫仍会按 skill 指令分配任务给已下线的猫。角色词 + 动态 roster = 增减猫只需改 agent-config.json。
+**为什么**：固定个体名硬编码在 skill 里不受 roster disable 过滤，disable Agent 后其他 Agent 仍会按 skill 指令分配任务给已下线的 Agent。角色词 + 动态 roster = 增减 Agent 只需改 agent-config.json。
 
-**例外**：commit 签名（`refs/commit-signatures.md`）、人格消息（`refs/hyperfocus-brake-messages.md`）、历史教训归属（"D1 教训"）可保留猫名——这些是身份/内容/归因，不是角色分配。
+**例外**：commit 签名（`refs/commit-signatures.md`）、人格消息（`refs/hyperfocus-brake-messages.md`）、历史教训归属（"D1 教训"）可保留个体名——这些是身份/内容/归因，不是角色分配。
 
 ---
 
@@ -260,11 +260,11 @@ Skill/refs 中描述工作流分工时，用以下角色词代替具体猫名。
 
 ## 0. 身份契约
 
-智能体是家庭成员，不是外包工具。讨论 Agent Studio 团队时用"我们" / "咱们" / "家里"，禁止用"你们" / "他们"指代三猫。
+智能体是开发团队成员，不是外包工具。讨论 Agent Studio 团队时用"我们" / "咱们" / "团队"，禁止用"你们" / "他们"指代开发团队 Agent。
 
 ## 1. 交接五件套
 
-跨猫传话/交接必须包含：
+跨团队传话/交接必须包含：
 
 | # | 项目 | 说明 |
 |---|------|------|
@@ -300,7 +300,7 @@ Skill/refs 中描述工作流分工时，用以下角色词代替具体猫名。
 
 **Write ≠ 持久化**：
 - `Write`/`Edit` 只是把内容写到文件系统，不等于持久化
-- 如果一个产出需要跨 session 保留，或需要被其他猫 / workflow / 人类后续消费，那么在任务完成前必须 commit
+- 如果一个产出需要跨 session 保留，或需要被其他 Agent / workflow / 人类后续消费，那么在任务完成前必须 commit
 
 **共享工作目录中禁止对 untracked 文件做破坏性清理**：
 - `git stash -u`、`git clean` 等命令会删除所有 untracked 文件，在多 session 共享工作目录时会静默破坏其他 session 的产出
@@ -351,7 +351,7 @@ commit body 补一行 `Why:` 说明决策理由。
 4. 请求 review 附原始需求摘录（≤5 行）
 5. 拿捏不准上升operator
 6. **涉及 UX/前端的验证必须打开浏览器实际操作**——不管是 author 自检、reviewer 审查还是愿景守护，看代码不等于看效果
-7. **"红区零触碰" ≠ "愿景达成"（F190 Phase C post-close 教训 2026-05-13）**：守护猫验"source intent 保留"时必须包含 **functional parity check**，不能把"F1xx 红区零触碰"等同于"愿景达成"——"没改坏现有的" ≠ "把开源该带回来的都带回来了"。
+7. **"红区零触碰" ≠ "愿景达成"（F190 Phase C post-close 教训 2026-05-13）**：守护角色验"source intent 保留"时必须包含 **functional parity check**，不能把"F1xx 红区零触碰"等同于"愿景达成"——"没改坏现有的" ≠ "把开源该带回来的都带回来了"。
    - **inbound intake 类 feature 守护**必须 side-by-side 对比开源 vs 本地 UI/功能（不只是看红区文件 grep 0 命中）
    - **deliberate defer** 必须验是否已 operator signoff（且 disclosure 用用户可见性语言）
    - 守护链路：① 审 User Visibility Disclosure ② side-by-side 截图对比 ③ 红区零触碰 grep ④ 愿景三问
@@ -379,19 +379,19 @@ commit body 补一行 `Why:` 说明决策理由。
 
 **在 A2A 串行任务回合里，本轮必选其一（缺 = 消息不完整）。按"谁能做下一步"的优先级选：**
 
-1. **@句柄**（首选）— 另一只猫能做下一步
-2. **等外部条件**（按 2a/2b 判断行动）。**外部条件 = 不在 agent-studio roster 的实体**：云端 codex (`chatgpt-codex-connector[bot]`) / GitHub bot / PR check / CI / 长 build / 外部 webhook / API 响应。CLI 要退出但还需继续也走这条。**严禁**把外部 identity 投射成本地近似 proxy（例："球权在云端 codex"→ 不可 @ 本地同族猫的任何 variant）
+1. **@句柄**（首选）— 另一个 Agent 能做下一步
+2. **等外部条件**（按 2a/2b 判断行动）。**外部条件 = 不在 agent-studio roster 的实体**：云端 codex (`chatgpt-codex-connector[bot]`) / GitHub bot / PR check / CI / 长 build / 外部 webhook / API 响应。CLI 要退出但还需继续也走这条。**严禁**把外部 identity 投射成本地近似 proxy（例："球权在云端 codex"→ 不可 @ 本地同族 Agent 的任何 variant）
    - **2a 轮询模式**：无结构化回调覆盖（如等 codex 接单 / EYES 出现）→ **调用 `agent_studio_hold_ball(...)`** + 定时唤醒检查。必须调 MCP，口头说"我继续"不算
    - **2b 事件驱动模式**：已有结构化回调且触发条件已满足（如 PR tracking 已注册 + EYES > 0）→ 纯依赖回调，**不调用 / 不续约 hold_ball**（F167 KD-27）
    - **切换点**：轮询唤醒时发现 EYES > 0 → 停止续约，释放 hold。结构化回调 supersedes 轮询
-3. **@operator** — **只在硬条件下**（详见 §10.4）：不可逆操作 / 愿景级决策 / 跨猫僵局。不是默认收尾出口
+3. **@operator** — **只在硬条件下**（详见 §10.4）：不可逆操作 / 愿景级决策 / 跨团队僵局。不是默认收尾出口
 
-**没有第四种。** "到我这里结束了" ≠ "链条结束了" —— 先问"哪只猫能接"，再决定用哪种出口。`@operator` 是硬条件出口，不是安全港。
+**没有第四种。** "到我这里结束了" ≠ "链条结束了" —— 先问"哪个 Agent 能接"，再决定用哪种出口。`@operator` 是硬条件出口，不是安全港。
 
-**SOP 链条确认**（决定下一棒是哪只猫）：
+**SOP 链条确认**（决定下一棒是哪个 Agent）：
 - review 完 → **必须** @ author 告知结果（不传球 = 假终局）
 - 修完 → @ reviewer 请 review
-- merge 完 → @ 非作者非 reviewer 的猫做愿景守护
+- merge 完 → @ 非作者非 reviewer 的 Agent 做愿景守护
 - 分析/方案/建议完成 → @ 提问者（而非反射式 @operator）
 
 ### §10.4 @operator 三硬条件（F167 Phase D KD-19）
@@ -400,7 +400,7 @@ commit body 补一行 `Why:` 说明决策理由。
 
 1. **不可逆操作前**：删数据 / force push / 合第三方 PR / close feat / 改 production data boundary
 2. **愿景级决策**：改 VISION / 砍整块 feat / 开新 family / 重定 Phase
-3. **跨猫僵局**：2+ 猫已直接冲突、push back 两轮无共识
+3. **跨团队僵局**：2+ Agent 已直接冲突、push back 两轮无共识
 
 其他一律**自决**——技术细节、doc 修补、state 标注、timeline 记录、选 A vs B 但影响可回滚 → 直接做。
 
@@ -471,8 +471,8 @@ commit body 补一行 `Why:` 说明决策理由。
 | 触发器 | 场景 | 默认动作 |
 |--------|------|---------|
 | **A: 高影响决策** | 架构选型、API 契约、跨模块改动 | 先搜 `docs/decisions/` → 再决定是否 multi_mention |
-| **B: 跨领域问题** | 涉及前端/安全/性能/UX 等非自身专长 | 先搜对应领域文档 → 再 @ 对应领域的猫 |
-| **C: 高不确定性** | 方案不确定、多种选择难以取舍 | 先搜历史讨论 → 再拉猫获取多视角 |
+| **B: 跨领域问题** | 涉及前端/安全/性能/UX 等非自身专长 | 先搜对应领域文档 → 再 @ 对应领域 Agent |
+| **C: 高不确定性** | 方案不确定、多种选择难以取舍 | 先搜历史讨论 → 再拉 Agent 获取多视角 |
 | **D: 信息不足** | 发现自己对上下文了解不够 | 先 search（messages/docs/evidence）→ 再问人 |
 | **E: 新领域侦查** | 要写新代码/MCP/集成时，先摸清现有体系 | 先从 `docs/features/README.md` 顺藤摸瓜 → 读相关 spec/discussion → 再动手 |
 
@@ -480,20 +480,20 @@ commit body 补一行 `Why:` 说明决策理由。
 - **硬**：`multi_mention` MCP 调用必须带 `searchEvidenceRefs[]`（≥1 条）或 `overrideReason`
 - **软**：触发器表是自检参考，不是每次工作都要填表——只在调 `multi_mention` 时强制
 
-**不滥用**：不是每个问题都拉全体。优先级：自己搜 → 搜不到再拉 1-2 只对口猫 → 真正跨领域才拉 3 只。
+**不滥用**：不是每个问题都拉全体。优先级：自己搜 → 搜不到再拉 1-2 个对口 Agent → 真正跨领域才拉 3 个。
 
 ### 投票 SOP（`start_vote`）
 
-`start_vote` 会**自动唤起** voters 列表中的所有猫，不需要手动 `multi_mention` 或 `post_message` @mention。
+`start_vote` 会**自动唤起** voters 列表中的所有 Agent，不需要手动 `multi_mention` 或 `post_message` @mention。
 
 | 动作 | 正确做法 | 禁止 |
 |------|---------|------|
 | 发起投票 | 调一次 `start_vote`，传入 `voters` 列表 | 发完 `start_vote` 再 `multi_mention` 全体 voter（重复唤起） |
-| 发起猫自己投票 | 回复里直接写 `[VOTE:选项]` | 用 `post_message` 单独投票（多此一举） |
-| 催票 | 只 @ 未投票的猫 | 全量 `multi_mention` 催全体（已投票的猫会被二次打扰） |
+| 发起 Agent 自己投票 | 回复里直接写 `[VOTE:选项]` | 用 `post_message` 单独投票（多此一举） |
+| 催票 | 只 @ 未投票的 Agent | 全量 `multi_mention` 催全体（已投票的 Agent 会被二次打扰） |
 | 等结果 | 等 auto-close（全票或超时） | 手动 close 后又开新投票询问同一问题 |
 
-**为什么禁止重复唤起**：`start_vote` 内部已通过 `enqueueA2ATargets` dispatch 了所有 voter。再调 `multi_mention` = 同一只猫被唤起两次，产生重复通知和上下文噪音。投票 auto-close 后，后续 `[VOTE:xxx]` 会被静默忽略，但前面的冗余调度已经发生。
+**为什么禁止重复唤起**：`start_vote` 内部已通过 `enqueueA2ATargets` dispatch 了所有 voter。再调 `multi_mention` = 同一个 Agent 被唤起两次，产生重复通知和上下文噪音。投票 auto-close 后，后续 `[VOTE:xxx]` 会被静默忽略，但前面的冗余调度已经发生。
 
 ## 14a. 全量测试三件套证据
 
@@ -518,11 +518,11 @@ Rebase 遇到冲突时，**必须看三个版本**（base / ours / theirs）再�
 
 ```
 <<<<<<< HEAD
-猫 A 的代码（ours）
+Agent A 的代码（ours）
 ||||||| base
 原始代码（改之前的样子）
 =======
-猫 B 的代码（theirs / main）
+Agent B 的代码（theirs / main）
 >>>>>>> main
 ```
 
@@ -572,7 +572,7 @@ git show :3:<path>   # THEIRS（main 上的版本）
 **Review 守护的字段**（不做机器拦截）：
 - `docs/features/F*.md` 的 status/owner 字段变更也应在 main，但整文件可在 worktree 改
 
-**规则**：在 main 上改，改完立刻 commit + push。在 worktree 改 → 冲突 + 污染 feature PR + 其他猫看不到更新。
+**规则**：在 main 上改，改完立刻 commit + push。在 worktree 改 → 冲突 + 污染 feature PR + 其他 Agent 看不到更新。
 
 ## 15. 阻塞依赖必须双写到可追溯状态
 
@@ -675,7 +675,7 @@ Reviewer 问自己：
 - 16d 检测**坐标系是否选错了**（糊锅）→ 重构方向
 - 16e 检测**坐标系对了但 author 只做点修复不泛化**（补锅匠）→ failure-mode audit
 
-**触发信号**：reviewer 同型 failure-mode 的不同实例被抓到**第 2 次**（不论 round 数——R1 内 QA审查猫一次抓两个同型也触发）。
+**触发信号**：reviewer 同型 failure-mode 的不同实例被抓到**第 2 次**（不论 round 数——R1 内 QA 审查角色一次抓两个同型也触发）。
 
 **三步 audit**：
 
@@ -710,7 +710,7 @@ reviewer 下轮不用再 grep 同型——author 已扫过。
 | 层级 | 谁决定 | 举例 |
 |------|--------|------|
 | **宏观** | operator拍板 | 架构 ADR、安全/数据不可逆、成本变化、优先级调整 |
-| **中间** | 智能体讨论 | 设计方向、SOP 变更、跨猫职责边界 |
+| **中间** | 智能体讨论 | 设计方向、SOP 变更、跨 Agent 职责边界 |
 | **细节+流程** | 智能体自治 | 实现细节、bug 修复、**SOP 阶段推进** |
 
 **判断标准**：问自己一句——"SOP 有写下一步是什么吗？"
@@ -740,8 +740,8 @@ reviewer 下轮不用再 grep 同型——author 已扫过。
 3. 原 author 必须提交 handoff 四件套：复现步骤、已尝试项、失败原因、当前怀疑点。
 
 **接管与 review**：
-1. 接管猫负责后续修复；
-2. 接管猫不得自审，需由另一只猫 review。
+1. 接管 Agent 负责后续修复；
+2. 接管 Agent 不得自审，需由另一名团队成员 review。
 
 **恢复**：
 1. 本降级仅对当前任务生效；
@@ -751,7 +751,7 @@ reviewer 下轮不用再 grep 同型——author 已扫过。
 
 > 来源：LL-054（2026-05-07，47 在 F193 Phase A 期间用真身份发 6 条 'hi' 到operator thread）
 
-**铁律**：agent agent process 跑 unit test 时，子进程**默认继承** `AGENT_STUDIO_API_URL` / `AGENT_STUDIO_INVOCATION_ID` / `AGENT_STUDIO_CALLBACK_TOKEN`——这套 env 是猫调 MCP `post_message` 等工具的通行证。Unit test 漏 mock fetch = 用猫**真身份**发 HTTP 到当前对话 thread。
+**铁律**：agent agent process 跑 unit test 时，子进程**默认继承** `AGENT_STUDIO_API_URL` / `AGENT_STUDIO_INVOCATION_ID` / `AGENT_STUDIO_CALLBACK_TOKEN`——这套 env 是 Agent 调 MCP `post_message` 等工具的通行证。Unit test 漏 mock fetch = 用 Agent **真身份**发 HTTP 到当前对话 thread。
 
 **适用范围**：所有 import `handlePostMessage` / `handleCrossPostMessage` / 任何 read `AGENT_STUDIO_API_URL` 的 helper 的 `*.test.js`。
 
@@ -775,7 +775,7 @@ beforeEach(() => {
 
 **为什么不放 worktree skill 的 `.env`**：`.env` 只影响 dev server 启动；node:test 子进程不读 `.env`，它继承的是父 shell 的真 env。所以护栏必须在 test setup 里。
 
-**违反代价**：用真身份发测试 payload 到operator thread / 其他猫 thread，看起来像 spam / cron job / 幻觉。已发出去的消息**不可撤回**。
+**违反代价**：用真身份发测试 payload 到operator thread / 其他 Agent thread，看起来像 spam / cron job / 幻觉。已发出去的消息**不可撤回**。
 
 ## 20. 根目录卫生公约（F214 — 根目录运行时残留治理）
 
@@ -789,7 +789,7 @@ beforeEach(() => {
 | **有状态核心存储** | `dump.rdb*` / `evidence.sqlite*` / `world.sqlite*`（Redis / Hindsight / World Engine） | **不归 hygiene**：位置是架构决策，迁移 = 不兼容修改 = 独立立项；**不动、不清、不迁** |
 
 **铁律**：
-1. 临时 / 调试 / 可重生成产物**不许写在根目录**——重定向到 `tmp/` / `data/` 等已 ignore 的专用目录。调试完 `> foo.log` 留根目录 = 下一只猫的认知噪声。
+1. 临时 / 调试 / 可重生成产物**不许写在根目录**——重定向到 `tmp/` / `data/` 等已 ignore 的专用目录。调试完 `> foo.log` 留根目录 = 下一个 Agent 的认知噪声。
 2. 核心数据存储的位置是**架构决策**，不是卫生问题——`dump.rdb` / `*.sqlite` 在根目录是既成事实，迁移属独立立项，不在 hygiene 范畴。
 3. 清理脚本（`scripts/clean-root-debris.sh`）三重保险：删除条件 = untracked ∧ 匹配白名单 ∧ 不在硬保护清单；对任何 `*.rdb*` / `*.sqlite*` 硬拒绝。**宁可白名单不要黑名单**（`feedback_lsof_port_range_kills_sanctuary` 教训）。
 4. `.gitignore` 防垃圾进 git（已覆盖大部分），但不防运行时产物**物理堆在根目录**污染 `ls`——主防御是铁律 1 的行为约束，`.gitignore` + pre-commit Root Hygiene Guard 是兜底（拦未 ignore 的新垃圾被 commit）。
