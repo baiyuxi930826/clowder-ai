@@ -82,7 +82,10 @@ export function HubLeaderboardTab() {
       {error && (
         <p
           className="text-sm rounded-lg px-3 py-2"
-          style={{ color: 'var(--studio-accent)', background: 'color-mix(in srgb, var(--studio-accent) 10%, transparent)' }}
+          style={{
+            color: 'var(--studio-accent)',
+            background: 'color-mix(in srgb, var(--studio-accent) 10%, transparent)',
+          }}
         >
           {error}
         </p>
@@ -98,7 +101,7 @@ export function HubLeaderboardTab() {
           {/* Hero — Most Beloved */}
           <SectionCard title="本周之星">
             <p className="text-compact" style={{ color: 'var(--studio-text-muted)' }}>
-              Who is the most beloved feline?
+              本周被提及最多的团队成员
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               {top3.map((agent) => (

@@ -34,13 +34,21 @@ import { pushThreadRouteWithHistory } from './ThreadSidebar/thread-navigation';
 import { TimeoutDiagnosticsPanel } from './TimeoutDiagnosticsPanel';
 import { TtsPlayButton } from './TtsPlayButton';
 
-const BREED_STYLES: Record<string, { radius: string; font?: string }> = {
+const ROLE_STYLES: Record<string, { radius: string; font?: string }> = {
+  'architecture-development': { radius: 'rounded-2xl rounded-bl-sm' },
+  'code-review': { radius: 'rounded-2xl rounded-br-sm', font: 'font-mono' },
+  'frontend-visual': { radius: 'rounded-2xl rounded-tr-sm' },
+  'research-docs': { radius: 'rounded-xl rounded-tl-sm' },
+  // Legacy role ids are retained for old messages/catalogs.
   'lead-architect': { radius: 'rounded-2xl rounded-bl-sm' },
   'code-reviewer': { radius: 'rounded-2xl rounded-br-sm', font: 'font-mono' },
   'frontend-designer': { radius: 'rounded-2xl rounded-tr-sm' },
   'runtime-engineer': { radius: 'rounded-lg rounded-tl-sm', font: 'font-mono' },
+  'tooling-engineer': { radius: 'rounded-lg rounded-tl-sm', font: 'font-mono' },
+  'visual-qa': { radius: 'rounded-2xl rounded-tr-sm' },
+  moonshot: { radius: 'rounded-xl rounded-tl-sm' },
 };
-const DEFAULT_BREED_STYLE = { radius: 'rounded-2xl' };
+const DEFAULT_ROLE_STYLE = { radius: 'rounded-2xl' };
 
 /* agentSlug helper moved to '@/lib/agent-slug' so other components can share it. */
 const SCHEDULER_ACCENT_BADGE_CLASS =
@@ -111,7 +119,7 @@ export function ChatMessage({
   const agentData = message.agentId ? getAgentById(message.agentId) : undefined;
   const agentStyle = agentData
     ? (() => {
-        const role = BREED_STYLES[agentData.roleId ?? ''] ?? DEFAULT_BREED_STYLE;
+        const role = ROLE_STYLES[agentData.roleId ?? ''] ?? DEFAULT_ROLE_STYLE;
         const label = formatAgentName(agentData);
         const isCallback = message.origin === 'callback';
         /* F056: Route bubble background through CSS vars so the OKLCH Tuner
@@ -179,7 +187,9 @@ export function ChatMessage({
       return candidate.id < message.id;
     });
 
-  const direction = agentData ? parseDirection(message, () => ({ toAgent: getMentionToAgent(), re: getMentionRe() })) : null;
+  const direction = agentData
+    ? parseDirection(message, () => ({ toAgent: getMentionToAgent(), re: getMentionRe() }))
+    : null;
 
   const isStreamOrigin = message.origin === 'stream';
   // F194 Phase Z11 follow-up: ordinary post_msg speech is projected as a
@@ -558,7 +568,9 @@ export function ChatMessage({
        * undefined (e.g. stream messages without resolved agentId). */
       wrapperClassName="group agent-persona-derived"
       wrapperStyle={
-        agentStyle ? ({ '--msg-hue': agentStyle.msgHue, '--msg-chroma': agentStyle.msgChroma } as CSSProperties) : undefined
+        agentStyle
+          ? ({ '--msg-hue': agentStyle.msgHue, '--msg-chroma': agentStyle.msgChroma } as CSSProperties)
+          : undefined
       }
       bubbleRadius={agentStyle ? agentStyle.radius : 'rounded-2xl'}
       bubbleClassName={agentStyle ? (agentStyle.font ?? '') : 'bg-studio-surface'}
@@ -587,7 +599,7 @@ export function ChatMessage({
               : resolveBubbleExpanded(currentThread?.bubbleThinking, globalBubbleDefaults.thinking)
           }
           expandInExport={false}
-          breedColor={agentData?.color.primary}
+          accentColor={agentData?.color.primary}
         />
       )}
       {hasCliBlock && (
@@ -600,7 +612,7 @@ export function ChatMessage({
               ? false
               : resolveBubbleExpanded(currentThread?.bubbleCli, globalBubbleDefaults.cliOutput)
           }
-          breedColor={agentData?.color.primary}
+          accentColor={agentData?.color.primary}
         />
       )}
       {message.extra?.rich?.blocks && message.extra.rich.blocks.length > 0 && (

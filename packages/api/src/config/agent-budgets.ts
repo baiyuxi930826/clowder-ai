@@ -3,9 +3,9 @@
  * 优先级: 环境变量 > 解析后的运行时智能体配置 > 硬编码默认值
  *
  * 环境变量 (最高优先级, 覆盖单个字段):
- *   AGENT_OPUS_MAX_PROMPT_TOKENS   → Lead Architect prompt token 上限
- *   AGENT_CODEX_MAX_PROMPT_TOKENS  → Code Reviewer prompt token 上限
- *   AGENT_GEMINI_MAX_PROMPT_TOKENS → Frontend Designer prompt token 上限
+ *   AGENT_OPUS_MAX_PROMPT_TOKENS   → 架构与开发 prompt token 上限
+ *   AGENT_CODEX_MAX_PROMPT_TOKENS  → 代码审查 prompt token 上限
+ *   AGENT_GEMINI_MAX_PROMPT_TOKENS → 前端与视觉 prompt token 上限
  *   MAX_PROMPT_TOKENS            → 全局默认 token (fallback)
  *
  * 或修改 repo 根 `agent-template.json` / 运行时 `.agent-studio/agent-catalog.json`
@@ -13,8 +13,8 @@
 
 import type { ContextBudget } from '@agent-studio/shared';
 import { agentRegistry } from '@agent-studio/shared';
-import { resolveRoleId } from './role-resolver.js';
 import { getAllAgentIdsFromConfig, getDefaultVariant, loadAgentConfig } from './agent-config-loader.js';
+import { resolveRoleId } from './role-resolver.js';
 
 const BUDGET_ENV_KEYS = {
   opus: 'AGENT_OPUS_MAX_PROMPT_TOKENS',
@@ -33,11 +33,65 @@ const BUDGET_ENV_KEYS = {
 const DEFAULT_BUDGETS: Record<string, ContextBudget> = {
   // Keep these in sync with project agent-template defaults so
   // missing/invalid config doesn't silently regress budgets.
-  'lead-architect': { maxPromptTokens: 180000, maxContextTokens: 160000, maxMessages: 200, maxContentLengthPerMsg: 100000 },
-  'code-reviewer': { maxPromptTokens: 240000, maxContextTokens: 216000, maxMessages: 200, maxContentLengthPerMsg: 100000 },
-  'frontend-designer': { maxPromptTokens: 350000, maxContextTokens: 300000, maxMessages: 300, maxContentLengthPerMsg: 100000 },
+  'architecture-development': {
+    maxPromptTokens: 180000,
+    maxContextTokens: 160000,
+    maxMessages: 200,
+    maxContentLengthPerMsg: 100000,
+  },
+  'code-review': {
+    maxPromptTokens: 240000,
+    maxContextTokens: 216000,
+    maxMessages: 200,
+    maxContentLengthPerMsg: 100000,
+  },
+  'frontend-visual': {
+    maxPromptTokens: 350000,
+    maxContextTokens: 300000,
+    maxMessages: 300,
+    maxContentLengthPerMsg: 100000,
+  },
+  'research-docs': {
+    maxPromptTokens: 240000,
+    maxContextTokens: 216000,
+    maxMessages: 200,
+    maxContentLengthPerMsg: 100000,
+  },
+  // Legacy role ids are retained as compatibility fallbacks for old catalogs.
+  'lead-architect': {
+    maxPromptTokens: 180000,
+    maxContextTokens: 160000,
+    maxMessages: 200,
+    maxContentLengthPerMsg: 100000,
+  },
+  'code-reviewer': {
+    maxPromptTokens: 240000,
+    maxContextTokens: 216000,
+    maxMessages: 200,
+    maxContentLengthPerMsg: 100000,
+  },
+  'frontend-designer': {
+    maxPromptTokens: 350000,
+    maxContextTokens: 300000,
+    maxMessages: 300,
+    maxContentLengthPerMsg: 100000,
+  },
+  'runtime-engineer': {
+    maxPromptTokens: 120000,
+    maxContextTokens: 100000,
+    maxMessages: 100,
+    maxContentLengthPerMsg: 100000,
+  },
+  'tooling-engineer': {
+    maxPromptTokens: 180000,
+    maxContextTokens: 160000,
+    maxMessages: 200,
+    maxContentLengthPerMsg: 100000,
+  },
+  'visual-qa': { maxPromptTokens: 350000, maxContextTokens: 300000, maxMessages: 300, maxContentLengthPerMsg: 100000 },
+  moonshot: { maxPromptTokens: 240000, maxContextTokens: 216000, maxMessages: 200, maxContentLengthPerMsg: 100000 },
   // Spark is a known built-in variant with a smaller context window than the
-  // code-reviewer role default; keep it stable even if runtime config loading fails.
+  // code-review role default; keep it stable even if runtime config loading fails.
   spark: { maxPromptTokens: 64000, maxContextTokens: 40000, maxMessages: 100, maxContentLengthPerMsg: 100000 },
 };
 
@@ -60,9 +114,9 @@ function loadBudgetsFromJson(): Record<string, ContextBudget> {
     cachedJsonBudgets = {};
     for (const role of config.roles) {
       const defaultVariant = getDefaultVariant(role);
-      const breedBudget = defaultVariant.contextBudget;
-      if (breedBudget) {
-        cachedJsonBudgets[role.agentId] = breedBudget;
+      const roleBudget = defaultVariant.contextBudget;
+      if (roleBudget) {
+        cachedJsonBudgets[role.agentId] = roleBudget;
       }
 
       // F32-b: variants are independent agents (sonnet, opus-45, gpt52, spark, gemini25).
@@ -70,7 +124,7 @@ function loadBudgetsFromJson(): Record<string, ContextBudget> {
       // role default budget when not explicitly specified.
       for (const variant of role.variants) {
         if (!variant.agentId) continue;
-        const effective = variant.contextBudget ?? breedBudget;
+        const effective = variant.contextBudget ?? roleBudget;
         if (effective) {
           cachedJsonBudgets[variant.agentId] = effective;
         }

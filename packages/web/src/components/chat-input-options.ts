@@ -38,27 +38,27 @@ const STATIC_GROUP_MENTIONS: AgentOption[] = [
 
 /** Build role-scoped group mention options (e.g. @全体Lead Architect) from agent data.
  *  Only generates options for roles with 2+ available agents. */
-function buildBreedGroupOptions(agents: AgentData[]): AgentOption[] {
-  const breedMap = new Map<string, { displayName: string; color: string; count: number }>();
+function buildRoleGroupOptions(agents: AgentData[]): AgentOption[] {
+  const roleMap = new Map<string, { displayName: string; color: string; count: number }>();
   for (const agent of agents) {
     if (!agent.roleId || !isAvailable(agent)) continue;
-    const existing = breedMap.get(agent.roleId);
+    const existing = roleMap.get(agent.roleId);
     if (existing) {
       existing.count++;
     } else {
-      breedMap.set(agent.roleId, {
+      roleMap.set(agent.roleId, {
         displayName: agent.roleDisplayName ?? agent.displayName,
         color: agentColorVar(agent.id, 'primary'),
         count: 1,
       });
     }
   }
-  return [...breedMap.entries()]
+  return [...roleMap.entries()]
     .filter(([, info]) => info.count >= 2)
     .map(([roleId, info]) => ({
       id: `role:${roleId}`,
       label: `@全体${info.displayName}`,
-      desc: `${info.displayName}全体 (${info.count}只)`,
+      desc: `${info.displayName}全体 (${info.count}个)`,
       insert: `@全体${info.displayName} `,
       color: info.color,
       avatar: '',
@@ -78,7 +78,7 @@ function isAvailable(agent: AgentData): boolean {
 }
 
 export function buildAgentOptions(agents: AgentData[]): AgentOption[] {
-  const breedGroups = buildBreedGroupOptions(agents);
+  const roleGroups = buildRoleGroupOptions(agents);
   const individuals = agents
     .filter((agent) => agent.mentionPatterns.length > 0 && isAvailable(agent))
     .map((agent) => ({
@@ -92,7 +92,7 @@ export function buildAgentOptions(agents: AgentData[]): AgentOption[] {
   // Group mentions (@thread, @all, @全体xx角色) are low-frequency — put them
   // at the bottom so individual agents occupy the prime visible slots.
   // Users can still reach groups via arrow-up or by typing the filter text.
-  return [...individuals, ...STATIC_GROUP_MENTIONS, ...breedGroups];
+  return [...individuals, ...STATIC_GROUP_MENTIONS, ...roleGroups];
 }
 
 /** Build whisper target options from dynamic agent data.

@@ -61,14 +61,14 @@ export function ThinkingContent({
   label = 'Thinking',
   defaultExpanded = false,
   expandInExport = true,
-  breedColor,
+  accentColor,
 }: {
   content: string;
   className?: string;
   label?: string;
   defaultExpanded?: boolean;
   expandInExport?: boolean;
-  breedColor?: string;
+  accentColor?: string;
 }) {
   const isExport =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('export') === 'true';
@@ -105,8 +105,8 @@ export function ThinkingContent({
         className="w-full flex items-center gap-2 text-xs font-mono transition-colors"
         style={{ padding: '8px 12px', backgroundColor: 'var(--agent-msg-inset)' }}
       >
-        <span style={{ color: breedColor || 'var(--agent-msg-inset-text)' }}>
-          <ThinkingChevron expanded={expanded} color={breedColor} />
+        <span style={{ color: accentColor || 'var(--agent-msg-inset-text)' }}>
+          <ThinkingChevron expanded={expanded} color={accentColor} />
         </span>
         <BrainIcon />
         <span className="font-medium" style={{ color: 'var(--agent-msg-inset-text)' }}>

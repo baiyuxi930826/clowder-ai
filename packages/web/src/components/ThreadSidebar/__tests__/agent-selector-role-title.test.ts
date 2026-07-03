@@ -43,14 +43,14 @@ const leadArchitectVariants: AgentData[] = [
   },
 ];
 
-const breedMap = new Map<string, AgentData[]>([['lead-architect', leadArchitectVariants]]);
+const roleMap = new Map<string, AgentData[]>([['lead-architect', leadArchitectVariants]]);
 
 vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
     agents: leadArchitectVariants,
     isLoading: false,
     getAgentById: (id: string) => leadArchitectVariants.find((c) => c.id === id),
-    getAgentsByRole: () => breedMap,
+    getAgentsByRole: () => roleMap,
   }),
   formatAgentName: (agent: { displayName: string; variantLabel?: string }) =>
     agent.variantLabel ? `${agent.displayName}（${agent.variantLabel}）` : agent.displayName,

@@ -247,7 +247,10 @@ function ToolRow({
       {/* Detail — hidden by default, shown on click */}
       {hasResult && !rowExpanded && <ChevronIcon expanded={false} />}
       {rowExpanded && hasResult && event.detail && (
-        <div className="w-full mt-1 pl-7 whitespace-pre-wrap text-micro" style={{ color: 'var(--agent-msg-inset-text)' }}>
+        <div
+          className="w-full mt-1 pl-7 whitespace-pre-wrap text-micro"
+          style={{ color: 'var(--agent-msg-inset-text)' }}
+        >
           {event.detail}
         </div>
       )}
@@ -336,7 +339,7 @@ interface CliOutputBlockProps {
   status: CliStatus;
   thinkingMode?: 'debug' | 'play';
   defaultExpanded?: boolean;
-  breedColor?: string;
+  accentColor?: string;
 }
 
 export function CliOutputBlock({
@@ -344,7 +347,7 @@ export function CliOutputBlock({
   status,
   thinkingMode,
   defaultExpanded = false,
-  breedColor,
+  accentColor,
 }: CliOutputBlockProps) {
   const isExport =
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('export') === 'true';
@@ -393,7 +396,7 @@ export function CliOutputBlock({
   const toolResults = events.filter((e) => e.kind === 'tool_result');
   const textEvents = events.filter((e) => e.kind === 'text');
   const lastToolId = status === 'streaming' ? [...events].reverse().find((e) => e.kind === 'tool_use')?.id : undefined;
-  const accent = breedColor || UNKNOWN_AGENT_COLOR.primary;
+  const accent = accentColor || UNKNOWN_AGENT_COLOR.primary;
 
   const handleToggle = () => {
     userInteracted.current = true;

@@ -329,6 +329,9 @@ importers:
       next-themes:
         specifier: ^0.4.6
         version: 0.4.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      onnxruntime-web:
+        specifier: 1.24.3
+        version: 1.24.3
       phaser:
         specifier: ^3.90.0
         version: 3.90.0

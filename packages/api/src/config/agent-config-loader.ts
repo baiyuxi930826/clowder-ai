@@ -8,11 +8,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
-  AgentRole,
-  AgentStudioConfig,
   AgentConfig,
   AgentFeatures,
   AgentId,
+  AgentRole,
+  AgentStudioConfig,
   AgentVariant,
   CoCreatorConfig,
   ContextBudget,
@@ -20,7 +20,7 @@ import type {
   ReviewPolicy,
   Roster,
 } from '@agent-studio/shared';
-import { type ClientId, agentRegistry, createAgentId, normalizeCliEffortForProvider } from '@agent-studio/shared';
+import { agentRegistry, type ClientId, createAgentId, normalizeCliEffortForProvider } from '@agent-studio/shared';
 import { z } from 'zod';
 import { createModuleLogger } from '../infrastructure/logger.js';
 import { bootstrapAgentCatalog, readAgentCatalogRaw, resolveAgentCatalogPath } from './agent-catalog-store.js';
@@ -35,7 +35,11 @@ const log = createModuleLogger('agent-config');
  * not the repo root. Resolve relative to this file instead to keep behavior
  * stable across different launch directories.
  */
-const DEFAULT_AGENT_TEMPLATE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..', 'agent-template.json');
+const DEFAULT_AGENT_TEMPLATE_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  '../../../..',
+  'agent-template.json',
+);
 
 const cliConfigSchema = z.object({
   command: z.string().min(1),
@@ -318,14 +322,14 @@ function mergeById(base: HasId[], overlay: HasId[]): HasId[] {
   return result;
 }
 
-type BreedWithResolvedAgentIds = HasId & {
+type RoleWithResolvedAgentIds = HasId & {
   agentId?: string;
   variants?: Array<{
     agentId?: string;
   }>;
 };
 
-function collectResolvedAgentIds(roles: BreedWithResolvedAgentIds[]): Set<string> {
+function collectResolvedAgentIds(roles: RoleWithResolvedAgentIds[]): Set<string> {
   const agentIds = new Set<string>();
   for (const role of roles) {
     if (role.agentId) agentIds.add(role.agentId);
@@ -354,20 +358,20 @@ function mergeTemplateWithCatalog(templatePath: string): string | null {
   // #772: Template-only roles must not leak into runtime.
   // When a catalog exists, only catalog roles are runtime members.
   // roles: [] (bootstrap state) means "no roles" — all template roles are menu data only.
-  const catalogBreeds = Array.isArray(catalogJson.roles) ? (catalogJson.roles as BreedWithResolvedAgentIds[]) : [];
-  const catalogRoleIds = new Set(catalogBreeds.map((role) => role.id));
+  const catalogRoles = Array.isArray(catalogJson.roles) ? (catalogJson.roles as RoleWithResolvedAgentIds[]) : [];
+  const catalogRoleIds = new Set(catalogRoles.map((role) => role.id));
   if (Array.isArray(merged.roles)) {
-    merged.roles = (merged.roles as BreedWithResolvedAgentIds[]).filter((role) => catalogRoleIds.has(role.id));
+    merged.roles = (merged.roles as RoleWithResolvedAgentIds[]).filter((role) => catalogRoleIds.has(role.id));
   }
   const runtimeAgentIds = Array.isArray(merged.roles)
-    ? collectResolvedAgentIds(merged.roles as BreedWithResolvedAgentIds[])
+    ? collectResolvedAgentIds(merged.roles as RoleWithResolvedAgentIds[])
     : new Set<string>();
 
   // Prune roster entries for template-only roles — preserve variant, owner,
-  // and other catalog-added entries. Runs even when catalogBreeds is empty
+  // and other catalog-added entries. Runs even when catalogRoles is empty
   // (bootstrap writes roles:[] + owner roster; template roster must not leak).
-  const baseBreeds = Array.isArray(baseJson.roles) ? (baseJson.roles as BreedWithResolvedAgentIds[]) : [];
-  const templateOnlyAgentIds = collectResolvedAgentIds(baseBreeds.filter((role) => !catalogRoleIds.has(role.id)));
+  const baseRoles = Array.isArray(baseJson.roles) ? (baseJson.roles as RoleWithResolvedAgentIds[]) : [];
+  const templateOnlyAgentIds = collectResolvedAgentIds(baseRoles.filter((role) => !catalogRoleIds.has(role.id)));
   for (const runtimeAgentId of runtimeAgentIds) templateOnlyAgentIds.delete(runtimeAgentId);
   if (templateOnlyAgentIds.size > 0 && merged.roster && typeof merged.roster === 'object') {
     for (const key of Object.keys(merged.roster as Record<string, unknown>)) {
@@ -563,9 +567,12 @@ export function getAllAgentIdsFromConfig(): readonly string[] {
 /**
  * Find a role by checking mention patterns against text.
  * F32-b P4c: Uses longest-match-first to avoid prefix collisions
- * (e.g. `@布偶sonnet` must match Sonnet variant, not role-level `@布偶`).
+ * (e.g. `@架构sonnet` must match Sonnet variant, not role-level `@架构`).
  */
-export function findBreedByMention(config: AgentStudioConfig, text: string): { role: AgentRole; agentId: AgentId } | undefined {
+export function findRoleByMention(
+  config: AgentStudioConfig,
+  text: string,
+): { role: AgentRole; agentId: AgentId } | undefined {
   const lower = text.toLowerCase();
 
   // Collect all patterns with their resolution targets
@@ -620,7 +627,7 @@ function getCachedConfig(): AgentStudioConfig | null {
  * Build an index mapping every agentId (including variant-level) to its parent role.
  * Used by isSessionChainEnabled() to correctly resolve features for variants.
  */
-export function buildAgentIdToBreedIndex(config: AgentStudioConfig): Map<string, AgentRole> {
+export function buildAgentIdToRoleIndex(config: AgentStudioConfig): Map<string, AgentRole> {
   const index = new Map<string, AgentRole>();
   for (const role of config.roles) {
     for (const variant of role.variants) {
@@ -632,8 +639,8 @@ export function buildAgentIdToBreedIndex(config: AgentStudioConfig): Map<string,
 }
 
 // Cache bound to config reference — rebuilt if different config is passed (e.g. tests)
-let _agentIdToBreed: Map<string, AgentRole> | null = null;
-let _agentIdToBreedSource: AgentStudioConfig | null = null;
+let _agentIdToRole: Map<string, AgentRole> | null = null;
+let _agentIdToRoleSource: AgentStudioConfig | null = null;
 
 /**
  * Check if F24 session chain is enabled for a agent.
@@ -676,12 +683,12 @@ export function getConfigSessionStrategy(
   const cfg = config ?? getCachedConfig();
   if (!cfg) return undefined;
 
-  if (!_agentIdToBreed || _agentIdToBreedSource !== cfg) {
-    _agentIdToBreed = buildAgentIdToBreedIndex(cfg);
-    _agentIdToBreedSource = cfg;
+  if (!_agentIdToRole || _agentIdToRoleSource !== cfg) {
+    _agentIdToRole = buildAgentIdToRoleIndex(cfg);
+    _agentIdToRoleSource = cfg;
   }
 
-  const role = _agentIdToBreed.get(agentId);
+  const role = _agentIdToRole.get(agentId);
   if (!role) return undefined;
 
   // features.sessionStrategy is Zod-validated at load time
@@ -696,12 +703,12 @@ export function getMissionHubSelfClaimScope(agentId: string, config?: AgentStudi
   const cfg = config ?? getCachedConfig();
   if (!cfg) return DEFAULT_MISSION_HUB_SELF_CLAIM_SCOPE;
 
-  if (!_agentIdToBreed || _agentIdToBreedSource !== cfg) {
-    _agentIdToBreed = buildAgentIdToBreedIndex(cfg);
-    _agentIdToBreedSource = cfg;
+  if (!_agentIdToRole || _agentIdToRoleSource !== cfg) {
+    _agentIdToRole = buildAgentIdToRoleIndex(cfg);
+    _agentIdToRoleSource = cfg;
   }
 
-  const role = _agentIdToBreed.get(agentId);
+  const role = _agentIdToRole.get(agentId);
   if (!role) return DEFAULT_MISSION_HUB_SELF_CLAIM_SCOPE;
 
   return role.features?.missionHub?.selfClaimScope ?? DEFAULT_MISSION_HUB_SELF_CLAIM_SCOPE;
@@ -720,12 +727,12 @@ function isKnownAvailableDefaultAgent(agentId: string): boolean {
     return agentRegistry.getAllIds().length === 0 || agentRegistry.has(id);
   }
 
-  if (!_agentIdToBreed || _agentIdToBreedSource !== config) {
-    _agentIdToBreed = buildAgentIdToBreedIndex(config);
-    _agentIdToBreedSource = config;
+  if (!_agentIdToRole || _agentIdToRoleSource !== config) {
+    _agentIdToRole = buildAgentIdToRoleIndex(config);
+    _agentIdToRoleSource = config;
   }
 
-  return _agentIdToBreed.has(agentId) && isAgentAvailable(agentId, config);
+  return _agentIdToRole.has(agentId) && isAgentAvailable(agentId, config);
 }
 
 /**
@@ -749,11 +756,11 @@ export function getDefaultAgentId(): AgentId {
   if (_defaultAgentId) return _defaultAgentId;
 
   const config = getCachedConfig();
-  const firstBreed = config?.roles[0];
-  if (firstBreed) {
-    const defaultVariant = firstBreed.variants.find((v) => v.id === firstBreed.defaultVariantId);
+  const firstRole = config?.roles[0];
+  if (firstRole) {
+    const defaultVariant = firstRole.variants.find((v) => v.id === firstRole.defaultVariantId);
     // variant has independent agentId → use it; otherwise inherit role's
-    _defaultAgentId = createAgentId(defaultVariant?.agentId ?? firstBreed.agentId);
+    _defaultAgentId = createAgentId(defaultVariant?.agentId ?? firstRole.agentId);
     return _defaultAgentId;
   }
 
@@ -808,7 +815,11 @@ export type CliEffortLevel = 'low' | 'medium' | 'high' | 'max' | 'xhigh';
  *   codex (openai):     'xhigh'
  *   others:             'high'
  */
-export function getAgentEffort(agentId: string, config?: AgentStudioConfig, fallbackProvider?: ClientId): CliEffortLevel {
+export function getAgentEffort(
+  agentId: string,
+  config?: AgentStudioConfig,
+  fallbackProvider?: ClientId,
+): CliEffortLevel {
   const cfg = config ?? getCachedConfig();
   if (!cfg) {
     const normalized = normalizeCliEffortForProvider(fallbackProvider ?? 'anthropic', undefined);
@@ -908,8 +919,8 @@ export function getAcpConfig(agentId: string): AcpVariantConfig | undefined {
 export function _resetCachedConfig(): void {
   _cachedConfig = null;
   _configLoadFailed = false;
-  _agentIdToBreed = null;
-  _agentIdToBreedSource = null;
+  _agentIdToRole = null;
+  _agentIdToRoleSource = null;
   _agentIdToVariant = null;
   _agentIdToVariantSource = null;
   _defaultAgentId = null;

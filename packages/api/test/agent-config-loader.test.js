@@ -11,11 +11,11 @@ const {
   getDefaultVariant,
   toFlatConfigs,
   toAllAgentConfigs,
-  findBreedByMention,
+  findRoleByMention,
   isSessionChainEnabled,
   getMissionHubSelfClaimScope,
   getDefaultAgentId,
-  buildAgentIdToBreedIndex,
+  buildAgentIdToRoleIndex,
   getAgentEffort,
   getAcpConfig,
   getAgentFamily,
@@ -169,6 +169,93 @@ describe('agent-config-loader', () => {
 
         const migrated = JSON.parse(readFileSync(join(runtimeDir, 'agent-catalog.json'), 'utf-8'));
         assert.equal(migrated.roles[1].id, 'creative-frontend-designer');
+      } finally {
+        if (saved === undefined) {
+          delete process.env.AGENT_TEMPLATE_PATH;
+        } else {
+          process.env.AGENT_TEMPLATE_PATH = saved;
+        }
+      }
+    });
+
+    it('migrates legacy runtime catalog roles into the simplified four-role families', () => {
+      const projectDir = mkdtempSync(join(tmpdir(), 'agent-template-simplified-roles-'));
+      const templatePath = join(projectDir, 'agent-template.json');
+      const runtimeDir = join(projectDir, '.agent-studio');
+      mkdirSync(runtimeDir, { recursive: true });
+
+      const repoTemplatePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
+      writeFileSync(templatePath, readFileSync(repoTemplatePath, 'utf-8'));
+
+      const makeLegacyRole = (id, agentId, variantId, clientId, mention) => ({
+        id,
+        agentId,
+        name: id,
+        displayName: id,
+        avatar: `/avatars/${agentId}.png`,
+        color: { primary: '#111111', secondary: '#eeeeee' },
+        mentionPatterns: [mention],
+        roleDescription: `${id} role`,
+        defaultVariantId: variantId,
+        variants: [
+          {
+            id: variantId,
+            clientId,
+            defaultModel: 'gpt-5.4',
+            mcpSupport: true,
+          },
+        ],
+      });
+      const oldCatalog = {
+        version: 2,
+        roles: [
+          makeLegacyRole('lead-architect', 'opus', 'opus-default', 'anthropic', '@opus'),
+          makeLegacyRole('runtime-engineer', 'dare', 'dare-default', 'dare', '@dare'),
+          makeLegacyRole('code-reviewer', 'codex', 'codex-default', 'openai', '@codex'),
+          makeLegacyRole('frontend-designer', 'gemini', 'gemini-default', 'google', '@gemini'),
+          makeLegacyRole('moonshot', 'kimi', 'kimi-default', 'kimi', '@kimi'),
+        ],
+        roster: {
+          opus: { family: 'lead-architect', roles: ['architect'], lead: true, available: true, evaluation: 'legacy' },
+          dare: { family: 'runtime-engineer', roles: ['coding'], lead: true, available: true, evaluation: 'legacy' },
+          codex: {
+            family: 'code-reviewer',
+            roles: ['peer-reviewer'],
+            lead: true,
+            available: true,
+            evaluation: 'legacy',
+          },
+          gemini: {
+            family: 'frontend-designer',
+            roles: ['designer'],
+            lead: true,
+            available: true,
+            evaluation: 'legacy',
+          },
+          kimi: { family: 'moonshot', roles: ['research'], lead: true, available: true, evaluation: 'legacy' },
+        },
+        reviewPolicy: {
+          requireDifferentFamily: true,
+          preferActiveInThread: true,
+          preferLead: true,
+          excludeUnavailable: true,
+        },
+      };
+      writeFileSync(join(runtimeDir, 'agent-catalog.json'), JSON.stringify(oldCatalog, null, 2));
+
+      const saved = process.env.AGENT_TEMPLATE_PATH;
+      process.env.AGENT_TEMPLATE_PATH = templatePath;
+      try {
+        const config = loadAgentConfig();
+        const roleIds = config.roles.map((role) => role.id);
+        assert.deepEqual(roleIds, ['architecture-development', 'code-review', 'frontend-visual', 'research-docs']);
+        const all = toAllAgentConfigs(config);
+        assert.equal(all.opus.roleId, 'architecture-development');
+        assert.equal(all.dare.roleId, 'architecture-development');
+        assert.equal(all.codex.roleId, 'code-review');
+        assert.equal(all.gemini.roleId, 'frontend-visual');
+        assert.equal(all.kimi.roleId, 'research-docs');
+        assert.equal(config.roster.dare.family, 'architecture-development');
       } finally {
         if (saved === undefined) {
           delete process.env.AGENT_TEMPLATE_PATH;
@@ -503,11 +590,11 @@ describe('agent-config-loader', () => {
     });
   });
 
-  describe('findBreedByMention', () => {
+  describe('findRoleByMention', () => {
     it('finds role by mention pattern', () => {
       const path = writeTempConfig(validConfig());
       const config = loadAgentConfig(path);
-      const result = findBreedByMention(config, '你好 @Lead Architect 帮我看看');
+      const result = findRoleByMention(config, '你好 @Lead Architect 帮我看看');
       assert.ok(result);
       assert.equal(result.role.id, 'lead-architect');
     });
@@ -515,7 +602,7 @@ describe('agent-config-loader', () => {
     it('is case-insensitive', () => {
       const path = writeTempConfig(validConfig());
       const config = loadAgentConfig(path);
-      const result = findBreedByMention(config, 'Hello @OPUS');
+      const result = findRoleByMention(config, 'Hello @OPUS');
       assert.ok(result);
       assert.equal(result.role.id, 'lead-architect');
     });
@@ -523,31 +610,31 @@ describe('agent-config-loader', () => {
     it('returns undefined when no match', () => {
       const path = writeTempConfig(validConfig());
       const config = loadAgentConfig(path);
-      const result = findBreedByMention(config, '你好世界');
+      const result = findRoleByMention(config, '你好世界');
       assert.equal(result, undefined);
     });
 
     it('longest-match-first: variant pattern wins over role prefix (R28 regression)', () => {
-      // @布偶45 must match opus-45 variant, not role-level @布偶
+      // @架构45 must match opus-45 variant, not role-level @架构
       const cfg = multiVariantConfig();
-      cfg.roles[0].variants[1].mentionPatterns = ['@opus-45', '@布偶45'];
-      cfg.roles[0].mentionPatterns = ['@opus', '@Lead Architect', '@布偶'];
+      cfg.roles[0].variants[1].mentionPatterns = ['@opus-45', '@架构45'];
+      cfg.roles[0].mentionPatterns = ['@opus', '@Lead Architect', '@架构'];
       const config2 = loadAgentConfig(writeTempConfig(cfg));
-      const result = findBreedByMention(config2, '@布偶45 帮忙');
+      const result = findRoleByMention(config2, '@架构45 帮忙');
       assert.ok(result);
       assert.equal(String(result.agentId), 'opus-45');
     });
 
-    it('longest-match-first: project config @布偶sonnet resolves to sonnet', () => {
+    it('longest-match-first: project config @架构sonnet resolves to sonnet', () => {
       const config = loadAgentConfig();
-      const result = findBreedByMention(config, '@布偶sonnet 帮忙');
+      const result = findRoleByMention(config, '@架构sonnet 帮忙');
       assert.ok(result);
       assert.equal(String(result.agentId), 'sonnet');
     });
 
     it('role-level short pattern still works when no prefix collision', () => {
       const config = loadAgentConfig();
-      const result = findBreedByMention(config, '@布偶 帮忙');
+      const result = findRoleByMention(config, '@架构 帮忙');
       assert.ok(result);
       assert.equal(String(result.agentId), 'opus');
     });
@@ -839,10 +926,10 @@ describe('F32-b: toAllAgentConfigs (multi-variant)', () => {
   });
 });
 
-describe('F32-b: buildAgentIdToBreedIndex', () => {
+describe('F32-b: buildAgentIdToRoleIndex', () => {
   it('maps variant agentIds to parent role', () => {
     const config = loadAgentConfig(writeTempConfig(multiVariantConfig()));
-    const index = buildAgentIdToBreedIndex(config);
+    const index = buildAgentIdToRoleIndex(config);
     assert.equal(index.get('opus').id, 'lead-architect');
     assert.equal(index.get('opus-45').id, 'lead-architect');
     assert.equal(index.get('gemini').id, 'frontend-designer');
@@ -1048,14 +1135,14 @@ describe('getAgentEffort', () => {
 describe('F32-b P4c: Sonnet variant in project config', () => {
   it('project agent-template.json loads with Sonnet variant', () => {
     const config = loadAgentConfig();
-    const leadArchitect = config.roles.find((b) => b.id === 'lead-architect');
-    assert.ok(leadArchitect, 'lead-architect role exists');
-    const sonnetVariant = leadArchitect.variants.find((v) => v.id === 'opus-sonnet');
+    const architectureDevelopment = config.roles.find((b) => b.id === 'architecture-development');
+    assert.ok(architectureDevelopment, 'architecture-development role exists');
+    const sonnetVariant = architectureDevelopment.variants.find((v) => v.id === 'opus-sonnet');
     assert.ok(sonnetVariant, 'opus-sonnet variant exists');
     assert.equal(sonnetVariant.agentId, 'sonnet');
     assert.equal(sonnetVariant.variantLabel, 'Sonnet');
     assert.equal(sonnetVariant.clientId, 'anthropic');
-    assert.equal(sonnetVariant.defaultModel, 'claude-sonnet-4-6');
+    assert.equal(sonnetVariant.defaultModel, 'gpt-5.4');
   });
 
   it('Sonnet expands to independent agent with correct overrides', () => {
@@ -1063,12 +1150,12 @@ describe('F32-b P4c: Sonnet variant in project config', () => {
     const all = toAllAgentConfigs(config);
     const sonnet = all.sonnet;
     assert.ok(sonnet, 'sonnet agent config exists');
-    assert.equal(sonnet.roleId, 'lead-architect');
-    assert.equal(sonnet.displayName, 'Lead Architect');
+    assert.equal(sonnet.roleId, 'architecture-development');
+    assert.equal(sonnet.displayName, '架构与开发 Sonnet');
     assert.equal(sonnet.variantLabel, 'Sonnet');
     assert.equal(sonnet.isDefaultVariant, false);
     assert.deepEqual(sonnet.color, { primary: '#B39DDB', secondary: '#EDE7F6' });
-    assert.deepEqual(sonnet.mentionPatterns, ['@sonnet', '@布偶sonnet']);
+    assert.deepEqual(sonnet.mentionPatterns, ['@sonnet', '@architect-sonnet', '@架构师sonnet']);
   });
 
   it('Sonnet does not share avatar/color with default opus', () => {
@@ -1078,15 +1165,15 @@ describe('F32-b P4c: Sonnet variant in project config', () => {
     assert.notDeepEqual(all.sonnet.color, all.opus.color);
   });
 
-  it('Fable 5 expands as a Ragdoll variant with its own model, avatar, and mentions', () => {
+  it('Fable 5 expands as an architecture-development variant with its own model, avatar, and mentions', () => {
     const config = loadAgentConfig();
     const all = toAllAgentConfigs(config);
     const fable = all['fable-5'];
     assert.ok(fable, 'fable-5 agent config exists');
-    assert.equal(fable.roleId, 'lead-architect');
-    assert.equal(fable.defaultModel, 'claude-fable-5');
+    assert.equal(fable.roleId, 'architecture-development');
+    assert.equal(fable.defaultModel, 'gpt-5.4');
     assert.equal(fable.avatar, '/avatars/claude-fable-5.png');
-    assert.deepEqual(fable.mentionPatterns, ['@fable5', '@fable-5', '@claude-fable-5', '@宪宪5', '@Lead Architect5']);
+    assert.deepEqual(fable.mentionPatterns, ['@fable5', '@fable-5', '@architecture-writer', '@架构写作']);
   });
 
   it('total agent count is 16 (opus + sonnet + opus-45 + opus-47 + fable-5 + codex + gpt52 + spark + gemini + gemini25 + gemini35 + kimi + dare + antigravity + antig-opus + opencode)', () => {
@@ -1107,12 +1194,13 @@ describe('F32-b P4c: Sonnet variant in project config', () => {
     assert.ok(all.spark); // F032 Phase E: new agent added
     assert.ok(all.gemini);
     assert.ok(all.gemini25);
-    assert.ok(all.gemini35); // Gemini 3.5 Flash standalone role
-    assert.ok(all.kimi); // Kimi CLI agent (moonshot)
-    assert.ok(all.dare); // F050: DARE external agent (runtime-engineer)
-    assert.ok(all.antigravity); // F061: Bengal agent (Antigravity CDP bridge)
-    assert.ok(all['antig-opus']); // F061: Bengal agent Claude variant
+    assert.ok(all.gemini35); // Gemini 3.5 Flash frontend-visual variant
+    assert.ok(all.kimi); // Kimi CLI agent (research-docs)
+    assert.ok(all.dare); // F050: DARE external agent (architecture-development)
+    assert.ok(all.antigravity); // F061: Antigravity visual evidence bridge
+    assert.ok(all['antig-opus']); // F061: Antigravity Claude variant
     assert.ok(all.opencode); // F105: OpenCode external agent
+    assert.equal(new Set(Object.values(all).map((agent) => agent.roleId)).size, 4);
   });
 
   it('antigravity variants have no cli config (F061 Bridge replaces CDP)', () => {
@@ -1304,7 +1392,10 @@ describe('#772: template roles must not leak into runtime', () => {
   }
 
   it('no duplicate agentId when runtime catalog has same agentId as template role', () => {
-    const templateBreeds = [makeBreed('lead-architect', 'opus', ['@opus']), makeBreed('moonshot', 'kimi', ['@moonshot-kimi'])];
+    const templateBreeds = [
+      makeBreed('lead-architect', 'opus', ['@opus']),
+      makeBreed('moonshot', 'kimi', ['@moonshot-kimi']),
+    ];
     const catalogBreeds = [makeBreed('user-kimi', 'kimi', ['@kimi'])];
     const { templatePath } = setupProjectDir(templateBreeds, catalogBreeds);
 
@@ -1345,7 +1436,11 @@ describe('#772: template roles must not leak into runtime', () => {
     try {
       const config = loadAgentConfig();
       assert.deepEqual(config.roster.kimi?.roles, ['peer-reviewer'], 'catalog kimi roster entry must survive prune');
-      assert.equal(getAgentFamily('kimi', config), 'user-family', 'family should resolve from the catalog roster entry');
+      assert.equal(
+        getAgentFamily('kimi', config),
+        'user-family',
+        'family should resolve from the catalog roster entry',
+      );
     } finally {
       if (saved === undefined) delete process.env.CAT_TEMPLATE_PATH;
       else process.env.CAT_TEMPLATE_PATH = saved;
@@ -1411,11 +1506,23 @@ describe('#772: template roles must not leak into runtime', () => {
       templateBreeds,
       catalogBreeds,
       {
-        opus: { family: 'lead-architect', roles: ['architect'], lead: true, available: true, evaluation: 'template-opus' },
+        opus: {
+          family: 'lead-architect',
+          roles: ['architect'],
+          lead: true,
+          available: true,
+          evaluation: 'template-opus',
+        },
         sonnet: { family: 'shadow', roles: ['writer'], lead: false, available: true, evaluation: 'template-shadow' },
       },
       {
-        opus: { family: 'lead-architect', roles: ['architect'], lead: true, available: true, evaluation: 'catalog-opus' },
+        opus: {
+          family: 'lead-architect',
+          roles: ['architect'],
+          lead: true,
+          available: true,
+          evaluation: 'catalog-opus',
+        },
         sonnet: {
           family: 'lead-architect',
           roles: ['peer-reviewer'],
@@ -1527,7 +1634,13 @@ describe('#772: template roles must not leak into runtime', () => {
       templateBreeds,
       catalogBreeds,
       {
-        opus: { family: 'lead-architect', roles: ['architect'], lead: true, available: true, evaluation: 'template-opus' },
+        opus: {
+          family: 'lead-architect',
+          roles: ['architect'],
+          lead: true,
+          available: true,
+          evaluation: 'template-opus',
+        },
         shadow: { family: 'shadow', roles: ['writer'], lead: false, available: true, evaluation: 'template-shadow' },
         'shadow-sonnet': {
           family: 'shadow',
@@ -1538,7 +1651,13 @@ describe('#772: template roles must not leak into runtime', () => {
         },
       },
       {
-        opus: { family: 'lead-architect', roles: ['architect'], lead: true, available: true, evaluation: 'catalog-opus' },
+        opus: {
+          family: 'lead-architect',
+          roles: ['architect'],
+          lead: true,
+          available: true,
+          evaluation: 'catalog-opus',
+        },
       },
     );
 
@@ -1557,7 +1676,10 @@ describe('#772: template roles must not leak into runtime', () => {
   });
 
   it('template-only roles are excluded when runtime catalog exists', () => {
-    const templateBreeds = [makeBreed('lead-architect', 'opus', ['@opus']), makeBreed('moonshot', 'kimi', ['@moonshot-kimi'])];
+    const templateBreeds = [
+      makeBreed('lead-architect', 'opus', ['@opus']),
+      makeBreed('moonshot', 'kimi', ['@moonshot-kimi']),
+    ];
     const catalogBreeds = [makeBreed('lead-architect', 'opus', ['@opus'])];
     const { templatePath } = setupProjectDir(templateBreeds, catalogBreeds);
 

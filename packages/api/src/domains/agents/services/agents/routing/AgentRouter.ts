@@ -869,7 +869,7 @@ export class AgentRouter {
     return fallback ? [fallback] : routableCandidates;
   }
 
-  /** Normalize speech patterns like "at 布偶" → "@布偶" */
+  /** Normalize speech patterns like "at 架构" → "@架构" */
   private normalizeSpeechMentions(message: string): string {
     return message.replace(this.speechMentionRe, (_match, prefix: string, mention: string) => `${prefix}@${mention}`);
   }
@@ -986,21 +986,21 @@ export class AgentRouter {
 
     // Role-scoped patterns: @全体{displayName} and @all-{roleId}
     const allConfigs = agentConfigRegistry.getAllConfigs();
-    const breedMap = new Map<string, { displayName: string; agentIds: AgentId[] }>();
+    const roleMap = new Map<string, { displayName: string; agentIds: AgentId[] }>();
     for (const [agentId, config] of Object.entries(allConfigs)) {
       if (!config.roleId) continue;
       if (!Object.hasOwn(this.services, agentId)) continue;
-      const existing = breedMap.get(config.roleId);
+      const existing = roleMap.get(config.roleId);
       if (existing) {
         existing.agentIds.push(agentId as AgentId);
       } else {
-        breedMap.set(config.roleId, {
+        roleMap.set(config.roleId, {
           displayName: config.roleDisplayName ?? config.displayName,
           agentIds: [agentId as AgentId],
         });
       }
     }
-    for (const [roleId, info] of breedMap) {
+    for (const [roleId, info] of roleMap) {
       const agentIds = info.agentIds;
       patterns.push({ pattern: `@全体${info.displayName}`, resolve: async () => this.filterRoutableAgents(agentIds) });
       patterns.push({ pattern: `@all-${roleId}`, resolve: async () => this.filterRoutableAgents(agentIds) });
@@ -1294,7 +1294,12 @@ export class AgentRouter {
     message: string,
     threadId?: string,
     options?: { persist?: boolean },
-  ): Promise<{ targetAgents: AgentId[]; intent: IntentResult; hasMentions: boolean; routing_warnings: AgentRoutingError[] }> {
+  ): Promise<{
+    targetAgents: AgentId[];
+    intent: IntentResult;
+    hasMentions: boolean;
+    routing_warnings: AgentRoutingError[];
+  }> {
     const resolvedThreadId = threadId ?? DEFAULT_THREAD_ID;
     // Capture both valid mentions AND routing_warnings (for disabled/not-found agents).
     // routing_warnings lets callers (e.g. messages.ts) surface explicit feedback when

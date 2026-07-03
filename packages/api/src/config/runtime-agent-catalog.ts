@@ -1,9 +1,9 @@
 import { mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type {
+  AgentColor,
   AgentRole,
   AgentStudioConfig,
-  AgentColor,
   AgentVariant,
   CliConfig,
   ClientId,
@@ -84,8 +84,8 @@ export interface RuntimeCoCreatorUpdate {
   color?: AgentColor | null;
 }
 
-interface BreedVariantLocation {
-  breedIndex: number;
+interface RoleVariantLocation {
+  roleIndex: number;
   variantIndex: number;
   role: AgentRole;
   variant: AgentVariant;
@@ -177,13 +177,13 @@ function writeAndValidateCatalog(projectRoot: string, catalog: unknown): AgentSt
   return validatePersistedCatalog(projectRoot);
 }
 
-function findBreedVariant(catalog: AgentStudioConfig, agentId: string): BreedVariantLocation | null {
-  for (const [breedIndex, role] of catalog.roles.entries()) {
+function findRoleVariant(catalog: AgentStudioConfig, agentId: string): RoleVariantLocation | null {
+  for (const [roleIndex, role] of catalog.roles.entries()) {
     for (const [variantIndex, variant] of role.variants.entries()) {
       const resolvedAgentId = variant.agentId ?? role.agentId;
       if (resolvedAgentId !== agentId) continue;
       return {
-        breedIndex,
+        roleIndex,
         variantIndex,
         role,
         variant,
@@ -195,7 +195,7 @@ function findBreedVariant(catalog: AgentStudioConfig, agentId: string): BreedVar
   return null;
 }
 
-function createBreedFromInput(input: RuntimeAgentInput): AgentRole {
+function createRoleFromInput(input: RuntimeAgentInput): AgentRole {
   const variantId = `${input.agentId}-default`;
   return {
     id: input.roleId?.trim() || input.agentId,
@@ -265,18 +265,18 @@ export function readRuntimeAgentCatalog(projectRoot: string): AgentStudioConfig 
 
 export function createRuntimeAgent(projectRoot: string, input: RuntimeAgentInput): AgentStudioConfig {
   const catalog = cloneCatalog(readOrBootstrapCatalog(projectRoot));
-  if (findBreedVariant(catalog as unknown as AgentStudioConfig, input.agentId)) {
+  if (findRoleVariant(catalog as unknown as AgentStudioConfig, input.agentId)) {
     throw new Error(`Agent "${input.agentId}" already exists in runtime catalog`);
   }
-  const nextBreed = createBreedFromInput(input) as unknown as Record<string, any>;
-  catalog.roles = [...catalog.roles, nextBreed];
+  const nextRole = createRoleFromInput(input) as unknown as Record<string, any>;
+  catalog.roles = [...catalog.roles, nextRole];
   if (catalog.version === 2) {
     catalog.roster = {
       ...catalog.roster,
       [input.agentId]: buildDefaultRuntimeRosterEntry(
         input.agentId,
-        String(nextBreed.id ?? input.agentId),
-        String(nextBreed.displayName ?? nextBreed.name ?? input.agentId),
+        String(nextRole.id ?? input.agentId),
+        String(nextRole.displayName ?? nextRole.name ?? input.agentId),
         true,
       ),
     };
@@ -286,12 +286,12 @@ export function createRuntimeAgent(projectRoot: string, input: RuntimeAgentInput
 
 export function updateRuntimeAgent(projectRoot: string, agentId: string, patch: RuntimeAgentUpdate): AgentStudioConfig {
   const catalog = cloneCatalog(readOrBootstrapCatalog(projectRoot));
-  const located = findBreedVariant(catalog as unknown as AgentStudioConfig, agentId);
+  const located = findRoleVariant(catalog as unknown as AgentStudioConfig, agentId);
   if (!located) {
     throw new Error(`Agent "${agentId}" not found in runtime catalog`);
   }
 
-  const role = catalog.roles[located.breedIndex] as Record<string, any>;
+  const role = catalog.roles[located.roleIndex] as Record<string, any>;
   const variant = role.variants[located.variantIndex] as Record<string, any>;
 
   if (patch.name !== undefined) role.name = patch.name;
@@ -514,13 +514,13 @@ export function updateRuntimeCoCreator(projectRoot: string, patch: RuntimeCoCrea
 
 export function deleteRuntimeAgent(projectRoot: string, agentId: string): AgentStudioConfig {
   const catalog = cloneCatalog(readOrBootstrapCatalog(projectRoot));
-  const located = findBreedVariant(catalog as unknown as AgentStudioConfig, agentId);
+  const located = findRoleVariant(catalog as unknown as AgentStudioConfig, agentId);
   if (!located) {
     throw new Error(`Agent "${agentId}" not found in runtime catalog`);
   }
-  const role = catalog.roles[located.breedIndex] as Record<string, any>;
+  const role = catalog.roles[located.roleIndex] as Record<string, any>;
   if (role.variants.length === 1) {
-    catalog.roles = catalog.roles.filter((_: unknown, index: number) => index !== located.breedIndex);
+    catalog.roles = catalog.roles.filter((_: unknown, index: number) => index !== located.roleIndex);
   } else {
     role.variants = role.variants.filter((_: unknown, index: number) => index !== located.variantIndex);
     if (located.isDefaultVariant) {

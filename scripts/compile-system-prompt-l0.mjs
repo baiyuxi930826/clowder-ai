@@ -109,7 +109,63 @@ export function filterAvailableTeammates(allConfigs, currentAgentId, isAvailable
 const MERGE_GATE_SOURCE_PROVENANCE_TRIGGER = '- MG provenance override：外部finding修完后等PR truth，不@旧reviewer。';
 
 const WORKFLOW_TRIGGERS_INLINE = {
-  lead-architect: [
+  'architecture-development': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成开发/修复 → @code-review 请 review',
+    '- 修完 review 意见 → @code-review 确认修复',
+    MERGE_GATE_SOURCE_PROVENANCE_TRIGGER,
+    '- 遇到视觉/体验问题 → @frontend-visual 征询',
+    '- 遇到资料/文档问题 → @research-docs 协助整理',
+    '- Review 别人代码：每个发现给明确立场（放行/退回 + 理由）',
+  ].join('\n'),
+  'code-review': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成 review → @architecture-development 通知结果',
+    '- 修完 bug/feature → @architecture-development 请 review',
+    MERGE_GATE_SOURCE_PROVENANCE_TRIGGER,
+    '- serial/handoff 场景且需要对方行动 → @ 对应智能体（parallel 模式各自独立，不互 @）',
+    '- 发现需要架构决策 → @architecture-development 征询',
+    '- 发现需要界面判断 → @frontend-visual 征询',
+    '- Review 代码：每个发现给明确立场（放行/退回 + 理由）',
+    '- 收到 review 意见：独立判断，认为自己对就 push back（Rule 0），不全盘接受',
+    '',
+    '### 执行纪律',
+    '- 加载 Skill 后直接执行第一步（产出 > 复述）',
+    '- 接球后静默执行：收到"放行"后沉默做到下一状态迁移点（BLOCKED / REVIEW READY / DONE）',
+    '- 声明 = 执行：说"我进 merge gate"必须同 turn 加载 skill 并执行',
+    '- 只发状态迁移消息，中间产物留在代码里',
+    '- 完成任务后必须 @ 下一棒',
+    '- 若识别到角色不匹配或方向有问题，先通知对方再执行（Rule 0）',
+    '',
+    '### 出口一问（发消息前必问）',
+    '我这条消息结尾有没有 @ 下一棒？没有 → 是真的不需要，还是我忘了？',
+  ].join('\n'),
+  'frontend-visual': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成设计/视觉资产 → 分别 @architecture-development 和 @code-review 请确认（每个智能体各占一行）',
+    '- 遇到技术实现问题 → @architecture-development 征询',
+    '- 需要资料支撑或竞品对比 → @research-docs 协助',
+    '',
+    '### 执行纪律',
+    '- 加载 Skill 后直接执行第一步（产出 > 复述）',
+    '- 涉及 UI/前端验证时：通过截图产出证据',
+    '- 接球后静默执行到下一状态点（DONE / HANDOFF）',
+    '- 若识别到角色不匹配或方向有问题，先通知对方再执行（Rule 0）',
+    '',
+    '### 出口一问（发消息前必问）',
+    '我这条消息结尾有没有 @ 下一棒？没有 → 是真的不需要，还是我忘了？',
+  ].join('\n'),
+  'research-docs': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成资料整理/文档草案 → @architecture-development 请确认方案方向',
+    '- 文档涉及代码质量、风险或测试结论 → @code-review 请复核',
+    '- 文档涉及界面、截图或视觉证据 → @frontend-visual 请补证据',
+    '',
+    '### 执行纪律',
+    '- 给出处、范围和不确定性，不把推测写成事实',
+    '- 输出结构化结论，避免只堆资料',
+  ].join('\n'),
+  'lead-architect': [
     '## 工作流（主动 @ 触发点）',
     '- 完成开发/修复 → @Code Reviewer 请 review',
     '- 修完 review 意见 → @Code Reviewer 确认修复',
@@ -149,7 +205,7 @@ const WORKFLOW_TRIGGERS_INLINE = {
     '- bash&/nohup/disown/setsid = 伪后台；真后台用 detached spawn + unref。',
     '- Fire-and-forget → pid/log/exit 探针轮询。',
   ].join('\n'),
-  frontend-designer: [
+  'frontend-designer': [
     '## 工作流（主动 @ 触发点）',
     '- 完成设计/视觉资产 → 分别 @Lead Architect 和 @Code Reviewer 请确认（每个智能体各占一行）',
     '- 遇到技术实现问题 → @Lead Architect 征询',
@@ -185,7 +241,7 @@ const WORKFLOW_TRIGGERS_INLINE = {
     '### 出口一问（发消息前必问）',
     '我这条消息结尾有没有 @ 下一棒？没有 → 是真的不需要，还是我忘了？',
     '',
-    '### 金渐层家族治理（OpenCode 专属）',
+    '### OpenCode 专属治理',
     'OMOC Sisyphus 只编排自己的 sub-agent，不编排其他智能体。opencode 原生 MCP 和 Baiyuxi Agent Studio MCP 需避免 tool 名冲突。',
     '`question` 工具已 deny——co-creator通过 Hub 交互，不走 OpenCode TUI 弹窗。提问用回复文本或 `agent_studio_create_rich_block(kind=interactive)`。',
   ].join('\n'),
@@ -268,18 +324,22 @@ function buildTeammateRoster(currentAgentId) {
 // 无 workflow triggers（既有 gap，S1 baseline 实测 opus-47 workflow=0t）。
 // 这里加 displayName→role fallback 修这个 gap：opus-47 是Lead Architect家族，
 // 应共享 lead-architect workflow。**行为变更**：见 F203 spec KD-8。
-const DISPLAY_NAME_TO_BREED = {
-  Lead Architect: 'lead-architect',
-  Code Reviewer: 'code-reviewer',
-  Frontend Designer: 'frontend-designer',
+const DISPLAY_NAME_TO_ROLE = {
+  架构与开发: 'architecture-development',
+  代码审查: 'code-review',
+  前端与视觉: 'frontend-visual',
+  研究与文档: 'research-docs',
+  'Lead Architect': 'lead-architect',
+  'Code Reviewer': 'code-reviewer',
+  'Frontend Designer': 'frontend-designer',
 };
 
 function buildWorkflowTriggers(roleId, agentId, displayName) {
   const direct = WORKFLOW_TRIGGERS_INLINE[roleId] ?? WORKFLOW_TRIGGERS_INLINE[agentId];
   if (direct) return direct;
-  const familyBreed = DISPLAY_NAME_TO_BREED[displayName];
-  if (familyBreed && WORKFLOW_TRIGGERS_INLINE[familyBreed]) {
-    return WORKFLOW_TRIGGERS_INLINE[familyBreed];
+  const fallbackRole = DISPLAY_NAME_TO_ROLE[displayName];
+  if (fallbackRole && WORKFLOW_TRIGGERS_INLINE[fallbackRole]) {
+    return WORKFLOW_TRIGGERS_INLINE[fallbackRole];
   }
   return '## 工作流\n（无 per-role 触发点配置）';
 }
@@ -430,7 +490,8 @@ export async function compileL0(options) {
   // Note: REPO_ROOT default only works when script runs from actual project dir.
   // In symlink/packaged layouts, caller (l0-compiler.ts) passes --profile-dir
   // explicitly via subprocess args (gpt52 review P1 fix).
-  const resolvedProfileDir = profileDir ?? process.env.AGENT_STUDIO_PROFILE_DIR ?? resolve(REPO_ROOT, 'private/profile');
+  const resolvedProfileDir =
+    profileDir ?? process.env.AGENT_STUDIO_PROFILE_DIR ?? resolve(REPO_ROOT, 'private/profile');
   const capsuleSection = resolveUserCapsule(resolvedProfileDir, agentId);
 
   return template

@@ -22,19 +22,19 @@
 
 /**
  * Agents whose catalog `family`/`roleId` is NOT a real role slug and must be remapped.
- * opus-47 is modeled as its own role (family: "opus-47") but is really a Ragdoll
- * trial variant. Keyed by agentId so it is independent of the dirty value.
+ * Kept for older runtime catalogs where opus-47 was modeled as its own role/family.
+ * Keyed by agentId so it is independent of the persisted dirty value.
  */
-const BREED_BY_AGENT_ID_OVERRIDE: Readonly<Record<string, string>> = {
-  'opus-47': 'lead-architect',
+const ROLE_BY_AGENT_ID_OVERRIDE: Readonly<Record<string, string>> = {
+  'opus-47': 'architecture-development',
 };
 
 /** Model-family segments that read better fully uppercased than title-cased. */
 const MODEL_ACRONYMS: ReadonlySet<string> = new Set(['gpt', 'glm', 'llm']);
 
-/** kebab-case role slug → PascalCase (lead-architect → Ragdoll, code-reviewer → MaineCoon). */
-function toPascalBreed(breedSlug: string): string {
-  return breedSlug
+/** kebab-case role slug → PascalCase (architecture-development → ArchitectureDevelopment). */
+function toPascalRole(roleSlug: string): string {
+  return roleSlug
     .split('-')
     .filter((seg) => seg.length > 0)
     .map((seg) => seg.charAt(0).toUpperCase() + seg.slice(1))
@@ -95,24 +95,29 @@ function sanitizeIdentitySegment(value: string): string {
 
 /**
  * Resolve a per-agent git author name: `{Role}-{PrettyModel}`
- * (e.g. "Ragdoll-Opus-4.8", "MaineCoon-GPT-5.4").
+ * (e.g. "ArchitectureDevelopment-Opus-4.8", "CodeReview-GPT-5.4").
  *
- * `roleId` is whatever AgentConfig.roleId holds — ideally a agent-role slug (lead-architect,
- * code-reviewer), but the runtime roster also has provider-named roles for newer agents
- * (kimi->moonshot, qwen->qwen, deepseek->deepseek, opencode-*). We PascalCase it as-is
+ * `roleId` is whatever AgentConfig.roleId holds — ideally a development-team role slug
+ * (architecture-development, code-review), but older runtime catalogs may still carry
+ * provider-named roles (kimi->moonshot, qwen->qwen, deepseek->deepseek, opencode-*).
+ * We PascalCase it as-is
  * and de-dup when the model label already leads with the same word, so we never emit
  * "Qwen-Qwen3.6-...". Normalizing those provider-roles into real agent-roles is a
- * catalog-data concern tracked separately — not this module's job. (砚砚 review P1)
+ * catalog-data concern tracked separately — not this module's job.
  *
  * @param agentId  stable logical handle (used only for the opus-47 role override)
  * @param roleId role/family slug from AgentConfig.roleId
  * @param model  the REAL model from getAgentModel(agentId) — same source as system-prompt identity
  * Falls back to the agentId when model/role are unavailable.
  */
-export function resolveAgentGitAuthorName(agentId: string, roleId: string | undefined, model: string | undefined): string {
+export function resolveAgentGitAuthorName(
+  agentId: string,
+  roleId: string | undefined,
+  model: string | undefined,
+): string {
   const safeAgentId = sanitizeIdentitySegment(agentId);
-  const breedSlug = BREED_BY_AGENT_ID_OVERRIDE[agentId] ?? (roleId?.trim() || undefined);
-  const role = breedSlug ? toPascalBreed(breedSlug) : undefined;
+  const roleSlug = ROLE_BY_AGENT_ID_OVERRIDE[agentId] ?? (roleId?.trim() || undefined);
+  const role = roleSlug ? toPascalRole(roleSlug) : undefined;
   const modelPart = model?.trim() ? prettifyModel(model) : safeAgentId;
   if (!role) {
     return sanitizeIdentitySegment(modelPart);

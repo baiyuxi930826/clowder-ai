@@ -53,7 +53,7 @@ interface FirstPrinciplesCheck {
 export interface StagingItem {
   id: string;
   title: string;
-  /** "shared" or a role name (lead-architect / code-reviewer / frontend-designer / tooling-engineer) */
+  /** "shared" or a role name (architecture-development / code-review / frontend-visual / research-docs) */
   family: string;
   source: string;
   added_at: string;

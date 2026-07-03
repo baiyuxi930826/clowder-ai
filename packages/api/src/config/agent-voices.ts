@@ -20,8 +20,8 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { VoiceConfig } from '@agent-studio/shared';
 import { agentRegistry } from '@agent-studio/shared';
 import { getDefaultUploadDir } from '../utils/upload-paths.js';
-import { resolveRoleId } from './role-resolver.js';
 import { getAllAgentIdsFromConfig, loadAgentConfig } from './agent-config-loader.js';
+import { resolveRoleId } from './role-resolver.js';
 
 const VOICE_ENV_KEYS = {
   opus: 'AGENT_OPUS_TTS_VOICE',
@@ -84,13 +84,41 @@ export function resolveRefAudioPath(refAudio: string, characterBaseDir: string):
  * F066 E-type unified scheme: Qwen3-TTS Base clone with Genshin character refs.
  * voice IDs are Kokoro-compatible (zm_yunjian) for mlx-audio fallback;
  * clone mode (qwen3-clone provider) ignores voice and uses refAudio instead.
- *   宪宪 → 流浪者 (Wanderer): 调皮狡黠、得意戏弄
- *   砚砚 → 魈 (Xiao): 傲娇冰山、表面严厉实际关心
- *   烁烁 → 班尼特 (Bennett): 阳光开心、充满热情兴奋
+ *   架构与开发 → 流浪者 (Wanderer): 调皮狡黠、得意戏弄
+ *   代码审查 → 魈 (Xiao): 傲娇冰山、表面严厉实际关心
+ *   前端与视觉 → 班尼特 (Bennett): 阳光开心、充满热情兴奋
  */
 function buildDefaultVoices(): Record<string, VoiceConfig> {
   const base = genshinVoiceDir();
   return {
+    'architecture-development': {
+      voice: 'zm_yunjian',
+      langCode: 'zh',
+      speed: 1.0,
+      refAudio: join(base, '流浪者/vo_wanderer_dialog_greetingMorning.wav'),
+      refText: '快醒醒，太阳要晒屁股咯。哈，你不会以为我会这么叫你起床吧？',
+      instruct: '用一个调皮狡黠的少年语气说话，带着得意和戏弄',
+      temperature: 0.3,
+    },
+    'code-review': {
+      voice: 'zm_yunjian',
+      langCode: 'zh',
+      speed: 1.0,
+      refAudio: join(base, '魈/vo_xiao_dialog_close2.wav'),
+      refText: '别被污染，我不会留情的。我是说，既然是你，你应该能够保持坚定。',
+      instruct: '用一个傲娇冰山少年的语气说话，表面严厉实际关心',
+      temperature: 0.3,
+    },
+    'frontend-visual': {
+      voice: 'zm_yunjian',
+      langCode: 'zh',
+      speed: 1.0,
+      refAudio: join(base, '班尼特/vo_bennett_dialog_greetingNight.wav'),
+      refText: '晚上好！今天的冒险怎么样？',
+      instruct: '用一个超级阳光开心的小男孩语气说话，充满热情和兴奋',
+      temperature: 0.3,
+    },
+    // Legacy role ids are retained as compatibility fallbacks for old catalogs.
     'lead-architect': {
       voice: 'zm_yunjian',
       langCode: 'zh',

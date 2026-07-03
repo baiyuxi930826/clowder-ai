@@ -5,7 +5,13 @@
  * 纯函数，无副作用。读取 agentRegistry 生成身份上下文。
  */
 
-import type { AgentConfig, AgentId, CompiledPackBlocks, ConciergeConfig, WorldContextEnvelope } from '@agent-studio/shared';
+import type {
+  AgentConfig,
+  AgentId,
+  CompiledPackBlocks,
+  ConciergeConfig,
+  WorldContextEnvelope,
+} from '@agent-studio/shared';
 import { agentRegistry } from '@agent-studio/shared';
 import {
   agentHasRole,
@@ -353,6 +359,62 @@ export function getGovernanceDigest(): string {
 const MERGE_GATE_SOURCE_PROVENANCE_TRIGGER = '- MG provenance override：外部finding修完后等PR truth，不@旧reviewer。';
 
 const WORKFLOW_TRIGGERS: Record<string, string> = {
+  'architecture-development': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成开发/修复 → @code-review 请 review',
+    '- 修完 review 意见 → @code-review 确认修复',
+    MERGE_GATE_SOURCE_PROVENANCE_TRIGGER,
+    '- 遇到视觉/体验问题 → @frontend-visual 征询',
+    '- 遇到资料/文档问题 → @research-docs 协助整理',
+    '- Review 别人代码：每个发现给明确立场（放行/退回 + 理由）',
+  ].join('\n'),
+  'code-review': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成 review → @architecture-development 通知结果',
+    '- 修完 bug/feature → @architecture-development 请 review',
+    MERGE_GATE_SOURCE_PROVENANCE_TRIGGER,
+    '- serial/handoff 场景且需要对方行动 → @ 对应智能体（parallel 模式各自独立，不互 @）',
+    '- 发现需要架构决策 → @architecture-development 征询',
+    '- 发现需要界面判断 → @frontend-visual 征询',
+    '- Review 代码：每个发现给明确立场（放行/退回 + 理由）',
+    '- 收到 review 意见：独立判断，认为自己对就 push back（Rule 0），不全盘接受',
+    '',
+    '### 执行纪律',
+    '- 加载 Skill 后直接执行第一步（产出 > 复述）',
+    '- 接球后静默执行：收到"放行"后沉默做到下一状态迁移点（BLOCKED / REVIEW READY / DONE）',
+    '- 声明 = 执行：说"我进 merge gate"必须同 turn 加载 skill 并执行',
+    '- 只发状态迁移消息，中间产物留在代码里',
+    '- 完成任务后必须 @ 下一棒',
+    '- 若识别到角色不匹配或方向有问题，先通知对方再执行（Rule 0）',
+    '',
+    '### 出口一问（发消息前必问）',
+    '我这条消息结尾有没有 @ 下一棒？没有 → 是真的不需要，还是我忘了？',
+  ].join('\n'),
+  'frontend-visual': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成设计/视觉资产 → 分别 @architecture-development 和 @code-review 请确认（每个智能体各占一行）',
+    '- 遇到技术实现问题 → @architecture-development 征询',
+    '- 需要资料支撑或竞品对比 → @research-docs 协助',
+    '',
+    '### 执行纪律',
+    '- 加载 Skill 后直接执行第一步（产出 > 复述）',
+    '- 涉及 UI/前端验证时：通过截图产出证据',
+    '- 接球后静默执行到下一状态点（DONE / HANDOFF）',
+    '- 若识别到角色不匹配或方向有问题，先通知对方再执行（Rule 0）',
+    '',
+    '### 出口一问（发消息前必问）',
+    '我这条消息结尾有没有 @ 下一棒？没有 → 是真的不需要，还是我忘了？',
+  ].join('\n'),
+  'research-docs': [
+    '## 工作流（主动 @ 触发点）',
+    '- 完成资料整理/文档草案 → @architecture-development 请确认方案方向',
+    '- 文档涉及代码质量、风险或测试结论 → @code-review 请复核',
+    '- 文档涉及界面、截图或视觉证据 → @frontend-visual 请补证据',
+    '',
+    '### 执行纪律',
+    '- 给出处、范围和不确定性，不把推测写成事实',
+    '- 输出结构化结论，避免只堆资料',
+  ].join('\n'),
   'lead-architect': [
     '## 工作流（主动 @ 触发点）',
     '- 完成开发/修复 → @Code Reviewer 请 review',
@@ -413,7 +475,7 @@ const WORKFLOW_TRIGGERS: Record<string, string> = {
     '### 出口一问（发消息前必问）',
     '我这条消息结尾有没有 @ 下一棒？没有 → 是真的不需要，还是我忘了？',
     '',
-    '### 金渐层家族治理（OpenCode 专属）',
+    '### OpenCode 专属治理',
     'OMOC Sisyphus 只编排自己的 sub-agent，不编排其他 Agent。opencode 原生 MCP 和 Agent Studio MCP 需避免 tool 名冲突。',
     '`question` 工具已 deny——co-creator通过 Hub 交互，不走 OpenCode TUI 弹窗。提问用回复文本或 `agent_studio_create_rich_block(kind=interactive)`。',
   ].join('\n'),
@@ -522,7 +584,10 @@ export function buildStaticIdentity(agentId: AgentId, options?: StaticIdentityOp
   // push back / retreat (instead of accepting and failing). Data-driven from
   // agent-config.restrictions — no harness gate, the agent self-regulates.
   if (config.restrictions && config.restrictions.length > 0) {
-    lines.push(`你的硬限制：${config.restrictions.join('、')}。被 @ 做这类任务时请 push back 或退回给 @ 你的智能体。`, '');
+    lines.push(
+      `你的硬限制：${config.restrictions.join('、')}。被 @ 做这类任务时请 push back 或退回给 @ 你的智能体。`,
+      '',
+    );
   }
 
   // F129: Pack masks — role overlay (never changes core identity, see KD-3)
@@ -725,7 +790,10 @@ export function buildInvocationContext(context: InvocationContext): string {
   }
   // Mode context
   if (context.mode === 'serial' && context.chainIndex != null && context.chainTotal != null) {
-    lines.push(`当前模式：你是第 ${context.chainIndex}/${context.chainTotal} 只被召唤的智能体，请注意前面智能体的回复。`, '');
+    lines.push(
+      `当前模式：你是第 ${context.chainIndex}/${context.chainTotal} 只被召唤的智能体，请注意前面智能体的回复。`,
+      '',
+    );
   } else if (context.mode === 'parallel') {
     lines.push(
       '当前模式：并行模式——独立思考。你和队友各自独立回答同一问题，给出你自己的观点。',

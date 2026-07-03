@@ -38,6 +38,7 @@
     "mermaid": "^11.15.0",
     "next": "^14.1.0",
     "next-themes": "^0.4.6",
+    "onnxruntime-web": "1.24.3",
     "phaser": "^3.90.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

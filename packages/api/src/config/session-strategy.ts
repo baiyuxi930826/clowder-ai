@@ -7,7 +7,7 @@
  *   - hybrid: allow N compressions, then seal (hook-capable providers only)
  *
  * Lookup order (Phase 3):
- *   test override → runtime override (Redis, per-variant) → resolved agent config (role) → STRATEGY_BY_BREED → provider default → global default
+ *   test override → runtime override (Redis, per-variant) → resolved agent config (role) → STRATEGY_BY_ROLE → provider default → global default
  *
  * Phase 2: seal-thresholds.ts merged into this file; runtime config integration added.
  * Phase 3: Runtime override via Redis + settings UI.
@@ -16,8 +16,8 @@
 import type { ContextHealthConfig, SessionStrategyConfig, StrategyAction } from '@agent-studio/shared';
 import { agentRegistry } from '@agent-studio/shared';
 import { createModuleLogger } from '../infrastructure/logger.js';
-import { resolveRoleId } from './role-resolver.js';
 import { getConfigSessionStrategy } from './agent-config-loader.js';
+import { resolveRoleId } from './role-resolver.js';
 import { getRuntimeOverride } from './session-strategy-overrides.js';
 
 const log = createModuleLogger('session-strategy');
@@ -64,7 +64,7 @@ const DEFAULT_STRATEGY_BY_PROVIDER: Record<string, SessionStrategyConfig> = {
 };
 
 /** roleId-keyed overrides (same role's variants share strategy) */
-const STRATEGY_BY_BREED: Record<string, Partial<SessionStrategyConfig>> = {
+const STRATEGY_BY_ROLE: Record<string, Partial<SessionStrategyConfig>> = {
   // Example: lead-architect hybrid — allow 1 compression then handoff
   // lead-architect: {
   //   strategy: 'hybrid',
@@ -94,7 +94,7 @@ export function _clearTestStrategyOverrides(): void {
 // ── Lookup ──
 
 /** Source of the effective strategy config — tells the UI where the value came from. */
-export type StrategySource = 'runtime_override' | 'config_file' | 'breed_code' | 'provider_default' | 'global_default';
+export type StrategySource = 'runtime_override' | 'config_file' | 'role_code' | 'provider_default' | 'global_default';
 
 /**
  * Get session strategy config for a agent.
@@ -103,7 +103,7 @@ export type StrategySource = 'runtime_override' | 'config_file' | 'breed_code' |
  * 1. Test override (testing only)
  * 2. Runtime override (Redis, per-variant) — Phase 3 UI writes here
  * 3. Resolved agent config features.sessionStrategy (Phase 2: config-driven, role level)
- * 4. STRATEGY_BY_BREED code override
+ * 4. STRATEGY_BY_ROLE code override
  * 5. Provider default → global default
  */
 export function getSessionStrategy(agentName: string): SessionStrategyConfig {
@@ -157,9 +157,9 @@ function resolveFallbackStrategy(agentName: string): {
 
   // Code-level roleId override
   const roleId = resolveRoleId(agentName);
-  const breedOverride = (roleId ? STRATEGY_BY_BREED[roleId] : undefined) ?? STRATEGY_BY_BREED[agentName];
-  if (breedOverride) {
-    return { effective: mergeStrategyConfig(base, breedOverride), source: 'breed_code' };
+  const roleOverride = (roleId ? STRATEGY_BY_ROLE[roleId] : undefined) ?? STRATEGY_BY_ROLE[agentName];
+  if (roleOverride) {
+    return { effective: mergeStrategyConfig(base, roleOverride), source: 'role_code' };
   }
 
   // Provider default or global default
