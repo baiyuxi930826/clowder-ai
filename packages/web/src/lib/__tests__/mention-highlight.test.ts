@@ -30,9 +30,9 @@ describe('mention highlight cache', () => {
       }),
       makeAgent({
         id: 'lead-architect',
-        displayName: 'Ethan（架构与开发）',
+        displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@lead-architect', '@Ethan（架构与开发）'],
+        mentionPatterns: ['@lead-architect', '@Ethan（任务主控与实现）'],
         roster: { family: 'lead-architect', roles: ['architect'], lead: true, available: true, evaluation: '' },
       }),
     ];
@@ -45,7 +45,7 @@ describe('mention highlight cache', () => {
     expect(toAgent['火花智能体']).toBeUndefined();
     // Available agent included
     expect(toAgent['lead-architect']).toBe('lead-architect');
-    expect(toAgent['Ethan（架构与开发）']).toBe('lead-architect');
+    expect(toAgent['Ethan（任务主控与实现）']).toBe('lead-architect');
 
     const re = getMentionRe();
     re.lastIndex = 0;

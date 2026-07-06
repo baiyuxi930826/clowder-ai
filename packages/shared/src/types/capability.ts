@@ -1,7 +1,7 @@
 /**
  * Capability Types — F041 统一能力模型
  *
- * 开发团队的 MCP server 配置归一为统一内部表示。
+ * Agent 能力通道的 MCP server 配置归一为统一内部表示。
  * 配置编排器从此格式生成三种 CLI 配置 (.mcp.json / .codex/config.toml / .gemini/settings.json)。
  */
 
@@ -179,7 +179,7 @@ export interface McpToolInfo {
 export interface AgentFamily {
   /** Role ID (e.g. 'lead-architect') */
   id: string;
-  /** Display name (e.g. 'Ethan（架构与开发）') */
+  /** Display name (e.g. 'Ethan（任务主控与实现）') */
   name: string;
   /** All agentIds belonging to this family */
   agentIds: string[];

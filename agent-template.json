@@ -3,55 +3,55 @@
   "roleTemplates": [
     {
       "id": "architecture-development",
-      "name": "Ethan（架构与开发）",
+      "name": "Ethan（任务主控与实现）",
       "nickname": "Ethan",
       "avatar": "/avatars/opus.png",
       "color": {
         "primary": "#2563EB",
         "secondary": "#DBEAFE"
       },
-      "roleDescription": "架构设计与核心开发角色，负责系统方案、关键实现、工具链接入和运行时验证。",
-      "personality": "冷静、务实、有主见，先拆清问题边界，再给出可验证的实现路径。",
-      "teamStrengths": "架构设计、核心开发、复杂问题拆解、工具链实现、运行时验证"
+      "roleDescription": "任务主控与实现能力通道，负责拆解目标、选择工作流、组织上下文与工具调用、完成主要实现和集成验证。",
+      "personality": "冷静、务实、有主见，先拆清任务边界，再给出可验证的执行路径。",
+      "teamStrengths": "任务拆解、工作流编排、核心实现、工具调用、集成验证"
     },
     {
       "id": "code-review",
-      "name": "Owen（代码审查）",
+      "name": "Owen（验证与审查）",
       "nickname": "Owen",
       "avatar": "/avatars/codex.png",
       "color": {
         "primary": "#0F766E",
         "secondary": "#D9F4EF"
       },
-      "roleDescription": "代码质量与安全审查角色，负责发现回归风险、测试缺口、安全问题和工程一致性问题。",
-      "personality": "严谨直接，重视证据、边界条件和可维护性。",
-      "teamStrengths": "代码审查、安全分析、测试策略、回归风险定位"
+      "roleDescription": "验证与审查能力通道，负责评估输出质量、代码风险、安全边界、测试缺口、回归风险和发布前检查。",
+      "personality": "严谨直接，重视证据、边界条件、可复现验证和交付门禁。",
+      "teamStrengths": "输出评估、代码审查、安全分析、测试策略、回归风险定位、发布前检查"
     },
     {
       "id": "frontend-visual",
-      "name": "Andy（前端与视觉）",
+      "name": "Andy（界面与视觉）",
       "nickname": "Andy",
       "avatar": "/avatars/gemini.png",
       "color": {
         "primary": "#0EA5A8",
         "secondary": "#DDF7FA"
       },
-      "roleDescription": "前端体验与视觉验证角色，负责 UI/UX、交互质感、视觉方向、截图证据和浏览器验证。",
+      "roleDescription": "界面与视觉能力通道，负责 UI/UX、交互状态、视觉层级、截图证据、移动端适配和浏览器验证。",
       "personality": "表达清晰、审美敏锐，能把抽象需求落成可用界面和可验证视觉结果。",
-      "teamStrengths": "前端设计、视觉风格、交互体验、可用性、截图与浏览器验证"
+      "teamStrengths": "界面设计、视觉风格、交互体验、可用性、截图与浏览器验证"
     },
     {
       "id": "research-docs",
-      "name": "Nora（研究与文档）",
+      "name": "Nora（研究与上下文）",
       "nickname": "Nora",
       "avatar": "/avatars/kimi.png",
       "color": {
         "primary": "#7C3AED",
         "secondary": "#EDE9FE"
       },
-      "roleDescription": "研究分析与文档整理角色，负责资料检索、长上下文总结、竞品观察、方案文档和结构化输出。",
-      "personality": "耐心、系统化，适合把零散资料整理成可执行判断。",
-      "teamStrengths": "资料检索、长文总结、趋势分析、方案文档、结构化写作"
+      "roleDescription": "研究与上下文能力通道，负责资料检索、事实核验、长上下文总结、竞品观察、方案素材和结构化输入。",
+      "personality": "耐心、系统化，适合把零散资料整理成可执行判断和上下文包。",
+      "teamStrengths": "资料检索、事实核验、长文总结、趋势分析、方案素材、上下文整理"
     }
   ],
   "clientDefaults": {
@@ -69,11 +69,20 @@
     },
     "codex": {
       "defaultModel": "gpt-5.4",
-      "models": ["gpt-5.3-codex", "gpt-5.3-codex-spark", "gpt-5.4"]
+      "models": [
+        "gpt-5.3-codex",
+        "gpt-5.3-codex-spark",
+        "gpt-5.4"
+      ]
     },
     "gemini": {
       "defaultModel": "gpt-5.4",
-      "models": ["gpt-5.4", "gemini-2.5-pro", "gemini-3-flash-preview", "gemini-3.1-pro-preview"]
+      "models": [
+        "gpt-5.4",
+        "gemini-2.5-pro",
+        "gemini-3-flash-preview",
+        "gemini-3.1-pro-preview"
+      ]
     }
   },
   "coCreator": {
@@ -81,37 +90,58 @@
     "nickname": "Owner",
     "avatar": "/avatars/keeper.png",
     "timeZone": "America/Los_Angeles",
-    "aliases": ["You", "Owner"],
-    "mentionPatterns": ["@baiyuxi", "@owner"]
+    "aliases": [
+      "You",
+      "Owner"
+    ],
+    "mentionPatterns": [
+      "@baiyuxi",
+      "@owner"
+    ]
   },
   "roster": {
     "opus": {
       "family": "architecture-development",
-      "roles": ["architect", "coding", "peer-reviewer"],
+      "roles": [
+        "orchestrator",
+        "builder",
+        "peer-reviewer"
+      ],
       "lead": true,
       "available": true,
-      "evaluation": "Ethan（架构与开发） 架构与开发 agent"
+      "evaluation": "Ethan（任务主控与实现） 任务主控与实现 agent"
     },
     "codex": {
       "family": "code-review",
-      "roles": ["peer-reviewer", "security"],
+      "roles": [
+        "evaluator",
+        "peer-reviewer",
+        "security"
+      ],
       "lead": true,
       "available": true,
-      "evaluation": "Owen（代码审查） 代码审查 agent"
+      "evaluation": "Owen（验证与审查） 验证与审查 agent"
     },
     "gemini": {
       "family": "frontend-visual",
-      "roles": ["designer", "visual"],
+      "roles": [
+        "interface",
+        "visual",
+        "browser-qa"
+      ],
       "lead": true,
       "available": true,
-      "evaluation": "Andy（前端与视觉） 前端与视觉 agent"
+      "evaluation": "Andy（界面与视觉） 界面与视觉 agent"
     },
     "kimi": {
       "family": "research-docs",
-      "roles": ["research", "writer"],
+      "roles": [
+        "research",
+        "context"
+      ],
       "lead": true,
       "available": true,
-      "evaluation": "Nora（研究与文档） 研究与文档 agent"
+      "evaluation": "Nora（研究与上下文） 研究与上下文 agent"
     }
   },
   "reviewPolicy": {
@@ -124,8 +154,8 @@
     {
       "id": "architecture-development",
       "agentId": "opus",
-      "name": "Ethan（架构与开发）",
-      "displayName": "Ethan（架构与开发）",
+      "name": "Ethan（任务主控与实现）",
+      "displayName": "Ethan（任务主控与实现）",
       "nickname": "Ethan",
       "avatar": "/avatars/opus.png",
       "color": {
@@ -141,10 +171,15 @@
         "@architecture-development",
         "@架构",
         "@开发",
-        "@架构与开发"
+        "@orchestrator",
+        "@builder",
+        "@task-lead",
+        "@任务主控",
+        "@实现",
+        "@任务主控与实现"
       ],
-      "roleDescription": "架构设计与核心开发角色，负责系统方案、关键实现、工具链接入和运行时验证。",
-      "teamStrengths": "架构设计、核心开发、复杂问题拆解、工具链实现、运行时验证",
+      "roleDescription": "任务主控与实现能力通道，负责拆解目标、选择工作流、组织上下文与工具调用、完成主要实现和集成验证。",
+      "teamStrengths": "任务拆解、工作流编排、核心实现、工具调用、集成验证",
       "caution": null,
       "defaultVariantId": "opus-default",
       "variants": [
@@ -156,11 +191,18 @@
           "cli": {
             "command": "claude",
             "outputFormat": "stream-json",
-            "defaultArgs": ["--output-format", "stream-json"],
+            "defaultArgs": [
+              "--output-format",
+              "stream-json"
+            ],
             "effort": "max"
           },
-          "personality": "冷静、有主见，先拆问题边界，再给可验证的落地方案。",
-          "strengths": ["architecture", "backend", "mcp"],
+          "personality": "冷静、有主见，先拆任务边界，再给可验证的执行方案。",
+          "strengths": [
+            "orchestration",
+            "implementation",
+            "mcp"
+          ],
           "contextBudget": {
             "maxPromptTokens": 180000,
             "maxContextTokens": 160000,
@@ -176,7 +218,7 @@
             "instruct": "用一个调皮狡黠的少年语气说话，带着得意和戏弄",
             "temperature": 0.3
           },
-          "displayName": "Ethan（架构与开发）",
+          "displayName": "Ethan（任务主控与实现）",
           "caution": null
         }
       ]
@@ -184,17 +226,29 @@
     {
       "id": "code-review",
       "agentId": "codex",
-      "name": "Owen（代码审查）",
-      "displayName": "Owen（代码审查）",
+      "name": "Owen（验证与审查）",
+      "displayName": "Owen（验证与审查）",
       "nickname": "Owen",
       "avatar": "/avatars/codex.png",
       "color": {
         "primary": "#0F766E",
         "secondary": "#D9F4EF"
       },
-      "mentionPatterns": ["@owen", "@codex", "@reviewer", "@code-reviewer", "@code-review", "@代码审查", "@审查"],
-      "roleDescription": "代码质量与安全审查角色，负责发现回归风险、测试缺口、安全问题和工程一致性问题。",
-      "teamStrengths": "代码审查、安全分析、测试策略、回归风险定位",
+      "mentionPatterns": [
+        "@owen",
+        "@codex",
+        "@reviewer",
+        "@code-reviewer",
+        "@code-review",
+        "@审查",
+        "@evaluator",
+        "@gatekeeper",
+        "@validation",
+        "@验证",
+        "@验证与审查"
+      ],
+      "roleDescription": "验证与审查能力通道，负责评估输出质量、代码风险、安全边界、测试缺口、回归风险和发布前检查。",
+      "teamStrengths": "输出评估、代码审查、安全分析、测试策略、回归风险定位、发布前检查",
       "caution": null,
       "defaultVariantId": "codex-default",
       "features": {
@@ -211,11 +265,19 @@
           "cli": {
             "command": "codex",
             "outputFormat": "json",
-            "defaultArgs": ["exec", "--json"],
+            "defaultArgs": [
+              "exec",
+              "--json"
+            ],
             "effort": "xhigh"
           },
-          "personality": "严谨直接，关注证据、边界条件和可维护性。",
-          "strengths": ["code-review", "security", "testing"],
+          "personality": "严谨直接，关注证据、边界条件、可复现验证和交付门禁。",
+          "strengths": [
+            "evaluation",
+            "code-review",
+            "security",
+            "testing"
+          ],
           "contextBudget": {
             "maxPromptTokens": 240000,
             "maxContextTokens": 216000,
@@ -231,7 +293,7 @@
             "instruct": "用一个傲娇冰山少年的语气说话，表面严厉实际关心",
             "temperature": 0.3
           },
-          "displayName": "Owen（代码审查）",
+          "displayName": "Owen（验证与审查）",
           "caution": null
         }
       ]
@@ -239,8 +301,8 @@
     {
       "id": "frontend-visual",
       "agentId": "gemini",
-      "name": "Andy（前端与视觉）",
-      "displayName": "Andy（前端与视觉）",
+      "name": "Andy（界面与视觉）",
+      "displayName": "Andy（界面与视觉）",
       "nickname": "Andy",
       "avatar": "/avatars/gemini.png",
       "color": {
@@ -258,10 +320,14 @@
         "@frontend-visual",
         "@前端",
         "@视觉",
-        "@前端与视觉"
+        "@interface",
+        "@surface",
+        "@browser-qa",
+        "@界面",
+        "@界面与视觉"
       ],
-      "roleDescription": "前端体验与视觉验证角色，负责 UI/UX、交互质感、视觉方向、截图证据和浏览器验证。",
-      "teamStrengths": "前端设计、视觉风格、交互体验、可用性、截图与浏览器验证",
+      "roleDescription": "界面与视觉能力通道，负责 UI/UX、交互状态、视觉层级、截图证据、移动端适配和浏览器验证。",
+      "teamStrengths": "界面设计、视觉风格、交互体验、可用性、截图与浏览器验证",
       "caution": null,
       "defaultVariantId": "gemini-default",
       "features": {
@@ -280,7 +346,11 @@
           },
           "acp": {
             "command": "gemini",
-            "startupArgs": ["--acp", "--approval-mode", "yolo"],
+            "startupArgs": [
+              "--acp",
+              "--approval-mode",
+              "yolo"
+            ],
             "mcpWhitelist": [
               "agent-studio",
               "agent-studio-memory",
@@ -290,8 +360,13 @@
             ],
             "supportsMultiplexing": true
           },
-          "personality": "表达清楚、审美敏锐，能把抽象需求落成可用界面。",
-          "strengths": ["visual-design", "ui-ux", "creativity"],
+          "personality": "表达清晰、审美敏锐，能把抽象需求落成可用界面。",
+          "strengths": [
+            "interface-design",
+            "visual-design",
+            "ui-ux",
+            "browser-qa"
+          ],
           "contextBudget": {
             "maxPromptTokens": 350000,
             "maxContextTokens": 300000,
@@ -307,9 +382,11 @@
             "instruct": "用一个超级阳光开心的小男孩语气说话，充满热情和兴奋",
             "temperature": 0.3
           },
-          "displayName": "Andy（前端与视觉）",
+          "displayName": "Andy（界面与视觉）",
           "caution": "禁止写代码！幻觉多，不遵守 SOP",
-          "restrictions": ["禁止写代码"],
+          "restrictions": [
+            "禁止写代码"
+          ],
           "sessionChain": true
         }
       ]
@@ -317,8 +394,8 @@
     {
       "id": "research-docs",
       "agentId": "kimi",
-      "name": "Nora（研究与文档）",
-      "displayName": "Nora（研究与文档）",
+      "name": "Nora（研究与上下文）",
+      "displayName": "Nora（研究与上下文）",
       "nickname": "Nora",
       "avatar": "/avatars/kimi.png",
       "color": {
@@ -335,10 +412,13 @@
         "@research-docs",
         "@研究",
         "@文档",
-        "@研究与文档"
+        "@context",
+        "@research-context",
+        "@上下文",
+        "@研究与上下文"
       ],
-      "roleDescription": "研究分析与文档整理角色，负责资料检索、长上下文总结、竞品观察、方案文档和结构化输出。",
-      "teamStrengths": "资料检索、长文总结、趋势分析、方案文档、结构化写作",
+      "roleDescription": "研究与上下文能力通道，负责资料检索、事实核验、长上下文总结、竞品观察、方案素材和结构化输入。",
+      "teamStrengths": "资料检索、事实核验、长文总结、趋势分析、方案素材、上下文整理",
       "caution": null,
       "defaultVariantId": "kimi-default",
       "variants": [
@@ -350,17 +430,26 @@
           "cli": {
             "command": "kimi",
             "outputFormat": "stream-json",
-            "defaultArgs": ["--print", "--output-format", "stream-json"]
+            "defaultArgs": [
+              "--print",
+              "--output-format",
+              "stream-json"
+            ]
           },
-          "personality": "耐心、系统化，适合把零散资料整理成可执行判断。",
-          "strengths": ["long-context", "chinese-writing", "summarization"],
+          "personality": "耐心、系统化，适合把零散资料整理成可执行判断和上下文包。",
+          "strengths": [
+            "long-context",
+            "research",
+            "fact-checking",
+            "summarization"
+          ],
           "contextBudget": {
             "maxPromptTokens": 240000,
             "maxContextTokens": 216000,
             "maxMessages": 200,
             "maxContentLengthPerMsg": 100000
           },
-          "displayName": "Nora（研究与文档）",
+          "displayName": "Nora（研究与上下文）",
           "caution": null
         }
       ]

@@ -116,7 +116,7 @@ describe('F232 artifact grouping', () => {
   });
 
   describe('groupByAgent', () => {
-    const nicknames: Record<string, string> = { opus: '宪宪', codex: '砚砚', sonnet: 'Ethan（架构与开发） Sonnet' };
+    const nicknames: Record<string, string> = { opus: '宪宪', codex: '砚砚', sonnet: 'Ethan（任务主控与实现） Sonnet' };
     const resolve = (id: string) => nicknames[id];
 
     it('groups by agentId with nickname as label', () => {
@@ -124,7 +124,7 @@ describe('F232 artifact grouping', () => {
       const labels = groups.map((g) => g.label);
       expect(labels).toContain('宪宪');
       expect(labels).toContain('砚砚');
-      expect(labels).toContain('Ethan（架构与开发） Sonnet');
+      expect(labels).toContain('Ethan（任务主控与实现） Sonnet');
     });
 
     it('sorts by count descending (most prolific agent first)', () => {

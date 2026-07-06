@@ -14,10 +14,10 @@ const MAX_DOTS = 18;
 type AgentLookup = (id: string) => AgentData | undefined;
 
 const FALLBACK_AGENT_META: Record<string, { label: string; color: string }> = {
-  opus: { label: 'Ethan（架构与开发）', color: AGENT_COLORS.opus.primary },
-  codex: { label: 'Owen（代码审查）', color: AGENT_COLORS.codex.primary },
-  gemini: { label: 'Andy（前端与视觉）', color: AGENT_COLORS.gemini.primary },
-  kimi: { label: 'Nora（研究与文档）', color: AGENT_COLORS.kimi.primary },
+  opus: { label: 'Ethan（任务主控与实现）', color: AGENT_COLORS.opus.primary },
+  codex: { label: 'Owen（验证与审查）', color: AGENT_COLORS.codex.primary },
+  gemini: { label: 'Andy（界面与视觉）', color: AGENT_COLORS.gemini.primary },
+  kimi: { label: 'Nora（研究与上下文）', color: AGENT_COLORS.kimi.primary },
 };
 
 function resolveFallbackAgentMeta(agentId: string): { baseId: string; label: string; color: string } | undefined {

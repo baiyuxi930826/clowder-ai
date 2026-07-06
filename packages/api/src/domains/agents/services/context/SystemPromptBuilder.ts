@@ -234,7 +234,7 @@ function pickDisplayNameMention(config: AgentConfig): string | null {
 
 function pickDisplayNameOrVariantMention(id: string, config: AgentConfig): string {
   // Do not synthesize @displayName unless the registry actually routes it.
-  // Example: opus-47 shares displayName="Ethan（架构与开发）" but only registers @opus-47.
+  // Example: opus-47 shares displayName="Ethan（任务主控与实现）" but only registers @opus-47.
   return pickDisplayNameMention(config) ?? pickVariantMention(id, config);
 }
 
@@ -283,7 +283,7 @@ function buildCallableMentions(currentAgentId: AgentId): CallableMentionsResult 
 function formatHandleFreeLabel(agentId: string, config: AgentConfig | undefined): string {
   if (!config) return agentId;
   // F167 identity anti-spoofing: carry variantLabel when present to disambiguate same-role variants
-  // (e.g. "Ethan（架构与开发）(opus)"), preventing A2A handoff identity confusion.
+  // (e.g. "Ethan（任务主控与实现）(opus)"), preventing A2A handoff identity confusion.
   const variantPart = config.variantLabel ? ` ${config.variantLabel}` : '';
   return `${config.displayName}${variantPart}(${agentId})`;
 }
@@ -441,7 +441,7 @@ function buildTeammateRoster(currentAgentId: AgentId): string | null {
 
   return [
     '## 队友名册',
-    '| Agent 角色 | @mention · 当前模型 | 擅长 | 注意 |',
+    '| Agent 能力通道 | @mention · 当前模型 | 擅长 | 注意 |',
     '|------|---------|------|------|',
     ...rows,
   ].join('\n');
@@ -489,7 +489,7 @@ export function buildStaticIdentity(agentId: AgentId, options?: StaticIdentityOp
     ? `${config.displayName}/${config.nickname}（${config.name}）`
     : `${config.displayName}（${config.name}）`;
   lines.push(
-    `你是 ${nameLabel}，由 ${providerLabel} 提供的开发团队 Agent。`,
+    `你是 ${nameLabel}，由 ${providerLabel} 提供的 Agent 能力通道。`,
     ...(config.nickname ? [`昵称 "${config.nickname}" 的由来见 docs/stories/agent-names/。`] : []),
     `角色：${config.roleDescription}`,
     `性格：${config.personality}`,

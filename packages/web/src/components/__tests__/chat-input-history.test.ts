@@ -32,9 +32,9 @@ vi.mock('@/hooks/useAgentData', () => ({
     agents: [
       {
         id: 'opus',
-        displayName: 'Ethan（架构与开发）',
+        displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-        mentionPatterns: ['Ethan（架构与开发）'],
+        mentionPatterns: ['Ethan（任务主控与实现）'],
         clientId: 'anthropic',
         defaultModel: 'opus',
         avatar: '/a.png',
@@ -235,7 +235,7 @@ describe('ChatInput history completion', () => {
     // Mention menu should be gone
     const mentionMenuAfter = container.querySelectorAll('[class*="absolute bottom-full"]');
     // Only the search modal should be positioned absolute, not the mention menu
-    const hasMentionMenu = Array.from(mentionMenuAfter).some((el) => el.textContent?.includes('Ethan（架构与开发）'));
+    const hasMentionMenu = Array.from(mentionMenuAfter).some((el) => el.textContent?.includes('Ethan（任务主控与实现）'));
     expect(hasMentionMenu).toBe(false);
   });
 
@@ -255,10 +255,10 @@ describe('ChatInput history completion', () => {
 
     // Now type @ to trigger mention — this changes input programmatically
     act(() => {
-      typeInto(getTextarea(), '@Ethan（架构与开发） ');
+      typeInto(getTextarea(), '@Ethan（任务主控与实现） ');
     });
     const ghostAfter = container.querySelector('[data-testid="ghost-suggestion"]');
-    // Ghost should be gone — no history entry starts with "@Ethan（架构与开发） "
+    // Ghost should be gone — no history entry starts with "@Ethan（任务主控与实现） "
     expect(ghostAfter).toBeNull();
   });
 

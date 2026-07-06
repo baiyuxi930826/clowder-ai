@@ -4,10 +4,10 @@ import { useState } from 'react';
 import type { AuthPendingRequest, RespondScope } from '@/hooks/useAuthorization';
 
 const AGENT_LABELS: Record<string, string> = {
-  opus: '架构与开发',
-  codex: '代码审查',
-  gemini: '前端与视觉',
-  kimi: '研究与文档',
+  opus: '任务主控与实现',
+  codex: '验证与审查',
+  gemini: '界面与视觉',
+  kimi: '研究与上下文',
 };
 
 /**

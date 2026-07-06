@@ -1,7 +1,7 @@
 /**
  * Agent Role & Variant Types
- * Role+Variant 两层 schema：Role 是Agent 角色（布偶/缅因/暹罗），
- * Variant 是同一Agent 角色下的不同模型/配置。
+ * Role+Variant 两层 schema：Role 是 Agent 能力通道（Ethan/Owen/Andy/Nora），
+ * Variant 是同一能力通道下的不同模型/配置。
  *
  * Phase 3.5: 每 Role 有 1 个 default Variant
  * Phase 4-F: 支持多 Variant（多版本智能体召唤）
@@ -147,7 +147,7 @@ export type MissionHubSelfClaimScope = 'disabled' | 'once' | 'thread' | 'global'
 export interface AgentRole {
   readonly id: string; // 'lead-architect', 'code-reviewer', 'frontend-designer'
   readonly agentId: AgentId;
-  readonly name: string; // 'Ethan（架构与开发）'
+  readonly name: string; // 'Ethan（任务主控与实现）'
   readonly displayName: string;
   /** Nickname given by co-creator. See docs/stories/agent-names/ */
   readonly nickname?: string;

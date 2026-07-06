@@ -41,8 +41,8 @@ describe('mergeTermEntries', () => {
   });
 
   it('works end-to-end with correctTranscription', () => {
-    const entries = mergeTermEntries([{ from: '测试智能体', to: 'Ethan（架构与开发）' }]);
+    const entries = mergeTermEntries([{ from: '测试智能体', to: 'Ethan（任务主控与实现）' }]);
     const result = correctTranscription('嗯那个测试智能体帮我看看', entries);
-    expect(result).toBe('Ethan（架构与开发）帮我看看');
+    expect(result).toBe('Ethan（任务主控与实现）帮我看看');
   });
 });

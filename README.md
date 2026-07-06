@@ -1,15 +1,15 @@
 # Baiyuxi Agent Studio
 
-Baiyuxi Agent Studio is my personal multi-agent development workspace. It coordinates four configurable AI roles for architecture and development, code review, frontend and visual work, and research documentation.
+Baiyuxi Agent Studio is my personal multi-agent workspace. It coordinates four configurable capability channels: task orchestration and implementation, validation and review, interface and visual work, and research context.
 
-The project is built for my own development workflow: local-first operation, durable thread history, project memory, role-based routing, and practical verification inside a single desktop-oriented workspace.
+The project is built for my own development workflow: local-first operation, durable thread history, project memory, channel-based routing, and practical verification inside a single desktop-oriented workspace.
 
-## Agent Roles
+## Agent Capability Channels
 
-- **Ethan（架构与开发）** - system design, core implementation, tooling integration, and runtime verification.
-- **Owen（代码审查）** - review, security, tests, regressions, and maintainability.
-- **Andy（前端与视觉）** - UI/UX, visual language, interaction polish, screenshots, and browser checks.
-- **Nora（研究与文档）** - research, long-context summaries, documentation, and structured analysis.
+- **Ethan（任务主控与实现）** - task breakdown, workflow orchestration, implementation, tool use, and integration checks.
+- **Owen（验证与审查）** - output evaluation, review, security, tests, regressions, and release gates.
+- **Andy（界面与视觉）** - UI/UX, visual language, interaction states, screenshots, and browser checks.
+- **Nora（研究与上下文）** - research, fact checking, long-context summaries, source material, and structured context.
 
 ## What It Does
 
@@ -43,7 +43,7 @@ pnpm --filter @agent-studio/web run dev
 pnpm --filter @agent-studio/web exec tsc --noEmit --pretty false
 ```
 
-The internal workspace package names still use the historical package scope for compatibility. Public product copy and agent roles are owned and maintained as Baiyuxi Agent Studio.
+The internal workspace package names still use the historical package scope for compatibility. Public product copy and agent capability channels are owned and maintained as Baiyuxi Agent Studio.
 
 ## Repository
 

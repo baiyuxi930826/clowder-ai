@@ -67,9 +67,9 @@ export const ENV_CATEGORIES: Record<EnvCategory, string> = {
   cli: 'CLI',
   proxy: 'Anthropic 代理网关',
   connector: '平台接入 (Telegram/飞书)',
-  codex: 'Owen（代码审查） (Codex)',
-  dare: 'Ethan（架构与开发） (Dare)',
-  gemini: 'Andy（前端与视觉） (Gemini)',
+  codex: 'Owen（验证与审查） (Codex)',
+  dare: 'Ethan（任务主控与实现） (Dare)',
+  gemini: 'Andy（界面与视觉） (Gemini)',
   kimi: 'Kimi',
   tts: '语音合成 (TTS)',
   stt: '语音识别 (STT)',
@@ -80,7 +80,7 @@ export const ENV_CATEGORIES: Record<EnvCategory, string> = {
   evidence: 'F102 记忆系统',
   quota: '额度监控',
   telemetry: '可观测性 (OTel)',
-  antigravity: 'Andy（前端与视觉） (Antigravity)',
+  antigravity: 'Andy（界面与视觉） (Antigravity)',
   audio: '会中实时智囊 (F195)',
 };
 
@@ -564,7 +564,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_OPUS_MAX_PROMPT_CHARS',
     defaultValue: '150000',
-    description: 'Ethan（架构与开发） prompt 上限',
+    description: 'Ethan（任务主控与实现） prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
@@ -572,7 +572,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_CODEX_MAX_PROMPT_CHARS',
     defaultValue: '80000',
-    description: 'Owen（代码审查） prompt 上限',
+    description: 'Owen（验证与审查） prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
@@ -580,7 +580,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_GEMINI_MAX_PROMPT_CHARS',
     defaultValue: '150000',
-    description: 'Andy（前端与视觉） prompt 上限',
+    description: 'Andy（界面与视觉） prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
@@ -1151,21 +1151,21 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_CODEX_SANDBOX_MODE',
     defaultValue: 'danger-full-access',
-    description: 'Owen（代码审查）沙箱模式',
+    description: 'Owen（验证与审查）沙箱模式',
     category: 'codex',
     sensitive: false,
   },
   {
     name: 'AGENT_CODEX_APPROVAL_POLICY',
     defaultValue: 'on-request',
-    description: 'Owen（代码审查）审批策略',
+    description: 'Owen（验证与审查）审批策略',
     category: 'codex',
     sensitive: false,
   },
   {
     name: 'CODEX_AUTH_MODE',
     defaultValue: 'oauth',
-    description: 'Owen（代码审查）认证方式 (oauth/api_key)',
+    description: 'Owen（验证与审查）认证方式 (oauth/api_key)',
     category: 'codex',
     sensitive: false,
   },
@@ -1181,7 +1181,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'DARE_ADAPTER',
     defaultValue: 'openrouter',
-    description: 'Ethan（架构与开发）适配器',
+    description: 'Ethan（任务主控与实现）适配器',
     category: 'dare',
     sensitive: false,
     hubVisible: false,
@@ -1207,7 +1207,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'GEMINI_ADAPTER',
     defaultValue: 'antigravity-cli',
-    description: 'Andy（前端与视觉）适配器 (antigravity-cli/gemini-cli/antigravity)',
+    description: 'Andy（界面与视觉）适配器 (antigravity-cli/gemini-cli/antigravity)',
     category: 'gemini',
     sensitive: false,
   },

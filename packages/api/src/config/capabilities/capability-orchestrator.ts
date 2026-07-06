@@ -3,7 +3,7 @@
  *
  * 读取 `.agent-studio/capabilities.json` 唯一真相源，
  * 结合 agentRegistry 的 provider 映射，
- * 生成开发团队 CLI 的 MCP 配置文件。
+ * 生成 Agent 能力通道 CLI 的 MCP 配置文件。
  *
  * 首次运行时自动从现有 CLI 配置中发现外部 MCP 服务器，
  * 连同 Agent Studio 自有 MCP 一起写入 capabilities.json。
@@ -743,7 +743,7 @@ function buildAgentStudioSplitMcpDescriptors(binaryRoot: string): McpServerDescr
       source: 'agent-studio',
     },
     {
-      // F193 Phase C: limb tools get their own namespace (Ethan（架构与开发）专属能力).
+      // F193 Phase C: limb tools get their own namespace (Ethan（任务主控与实现）专属能力).
       name: 'agent-studio-limb',
       command: 'node',
       args: [resolve(binaryRoot, 'packages/mcp-server/dist/limb.js')],

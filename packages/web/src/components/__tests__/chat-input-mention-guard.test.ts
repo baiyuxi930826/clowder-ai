@@ -45,9 +45,9 @@ function buildAgentsWithPatterns() {
   return [
     {
       id: 'opus',
-      displayName: 'Ethan（架构与开发）',
+      displayName: 'Ethan（任务主控与实现）',
       color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-      mentionPatterns: ['布偶', 'Ethan（架构与开发）', 'opus'],
+      mentionPatterns: ['布偶', 'Ethan（任务主控与实现）', 'opus'],
       clientId: 'anthropic',
       defaultModel: 'opus',
       avatar: '/a.png',
@@ -56,9 +56,9 @@ function buildAgentsWithPatterns() {
     },
     {
       id: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
-      mentionPatterns: ['缅因', 'Owen（代码审查）', 'codex'],
+      mentionPatterns: ['缅因', 'Owen（验证与审查）', 'codex'],
       clientId: 'openai',
       defaultModel: 'codex',
       avatar: '/b.png',
@@ -72,7 +72,7 @@ function buildAgentsNoPatterns() {
   return [
     {
       id: 'opus',
-      displayName: 'Ethan（架构与开发）',
+      displayName: 'Ethan（任务主控与实现）',
       color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
       mentionPatterns: [] as string[],
       clientId: 'anthropic',
@@ -175,17 +175,17 @@ describe('ChatInput mention menu guards', () => {
   });
 
   it('ArrowDown past last item wraps to 0 and Enter still works', () => {
-    // 4 options: Ethan（架构与开发）, Owen（代码审查） (individuals), @thread, @all (groups).
+    // 4 options: Ethan（任务主控与实现）, Owen（验证与审查） (individuals), @thread, @all (groups).
     // Default selectedIdx = 0 (first individual, groups are at bottom).
     render();
 
     typeInTextarea('@');
     expect(container.querySelectorAll('.w-64').length).toBe(1);
 
-    // ArrowDown once from idx 2 → idx 3 (Owen（代码审查）)
+    // ArrowDown once from idx 2 → idx 3 (Owen（验证与审查）)
     pressKey('ArrowDown');
 
-    // Enter should insert Owen（代码审查）
+    // Enter should insert Owen（验证与审查）
     pressKey('Enter');
 
     const ta = getTextarea();

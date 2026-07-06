@@ -409,8 +409,8 @@ export async function scanProviderSkillDirs(plans: SkillScanPlan[]): Promise<{
 }
 /** Known MCP server descriptions */
 const MCP_DESCRIPTIONS: Record<string, string> = {
-  'agent-studio-collab': '开发团队协作工具 — 消息、上下文、任务、权限等（协作核心）',
-  'agent-studio-memory': '开发团队记忆工具 — 证据检索、反思、会话链回放',
+  'agent-studio-collab': 'Agent 能力协作工具 — 消息、上下文、任务、权限等（协作核心）',
+  'agent-studio-memory': 'Agent 记忆工具 — 证据检索、反思、会话链回放',
   'agent-studio-signals': '信号猎手工具 — inbox 检索、搜索、摘要',
   'agent-studio-finance': '金融事实工具 — 只读查询基金与宏观数据，返回 source/asOf/confidence/snapshot_id',
 };

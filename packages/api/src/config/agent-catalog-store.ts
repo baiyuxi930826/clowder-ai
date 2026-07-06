@@ -81,48 +81,70 @@ const SIMPLIFIED_ROLE_METADATA: Record<
     roleDescription: string;
     teamStrengths: string;
     defaultVariantId: string;
+    defaultEvaluation: string;
     features?: Record<string, unknown>;
   }
 > = {
   'architecture-development': {
     agentId: 'opus',
-    name: '架构与开发',
-    nickname: '架构开发',
+    name: 'Ethan（任务主控与实现）',
+    nickname: 'Ethan',
     avatar: '/avatars/opus.png',
     color: { primary: '#2563EB', secondary: '#DBEAFE' },
     mentionPatterns: [
+      '@ethan',
       '@opus',
       '@architect',
       '@lead-architect',
       '@dev',
       '@architecture-development',
+      '@orchestrator',
+      '@builder',
+      '@task-lead',
       '@架构',
       '@开发',
-      '@架构与开发',
+      '@任务主控',
+      '@实现',
+      '@任务主控与实现',
     ],
-    roleDescription: '架构设计与核心开发角色，负责系统方案、关键实现、工具链接入和运行时验证。',
-    teamStrengths: '架构设计、核心开发、复杂问题拆解、工具链实现、运行时验证',
+    roleDescription: '任务主控与实现能力通道，负责拆解目标、选择工作流、组织上下文与工具调用、完成主要实现和集成验证。',
+    teamStrengths: '任务拆解、工作流编排、核心实现、工具调用、集成验证',
     defaultVariantId: 'opus-default',
+    defaultEvaluation: 'Ethan（任务主控与实现） 任务主控与实现 agent',
   },
   'code-review': {
     agentId: 'codex',
-    name: '代码审查',
-    nickname: '审查',
+    name: 'Owen（验证与审查）',
+    nickname: 'Owen',
     avatar: '/avatars/codex.png',
     color: { primary: '#0F766E', secondary: '#D9F4EF' },
-    mentionPatterns: ['@codex', '@reviewer', '@code-reviewer', '@code-review', '@代码审查', '@审查'],
-    roleDescription: '代码质量与安全审查角色，负责发现回归风险、测试缺口、安全问题和工程一致性问题。',
-    teamStrengths: '代码审查、安全分析、测试策略、回归风险定位',
+    mentionPatterns: [
+      '@owen',
+      '@codex',
+      '@reviewer',
+      '@code-reviewer',
+      '@code-review',
+      '@evaluator',
+      '@gatekeeper',
+      '@validation',
+      '@审查',
+      '@验证',
+      '@验证与审查',
+    ],
+    roleDescription: '验证与审查能力通道，负责评估输出质量、代码风险、安全边界、测试缺口、回归风险和发布前检查。',
+    teamStrengths: '输出评估、代码审查、安全分析、测试策略、回归风险定位、发布前检查',
     defaultVariantId: 'codex-default',
+    defaultEvaluation: 'Owen（验证与审查） 验证与审查 agent',
     features: { missionHub: { selfClaimScope: 'disabled' } },
   },
   'frontend-visual': {
     agentId: 'gemini',
-    name: '前端与视觉',
-    nickname: '前端视觉',
+    name: 'Andy（界面与视觉）',
+    nickname: 'Andy',
     avatar: '/avatars/gemini.png',
     color: { primary: '#0EA5A8', secondary: '#DDF7FA' },
     mentionPatterns: [
+      '@andy',
       '@gemini',
       '@frontend',
       '@frontend-designer',
@@ -130,35 +152,45 @@ const SIMPLIFIED_ROLE_METADATA: Record<
       '@ui',
       '@visual',
       '@frontend-visual',
+      '@interface',
+      '@surface',
+      '@browser-qa',
       '@前端',
       '@视觉',
-      '@前端与视觉',
+      '@界面',
+      '@界面与视觉',
     ],
-    roleDescription: '前端体验与视觉验证角色，负责 UI/UX、交互质感、视觉方向、截图证据和浏览器验证。',
-    teamStrengths: '前端设计、视觉风格、交互体验、可用性、截图与浏览器验证',
+    roleDescription: '界面与视觉能力通道，负责 UI/UX、交互状态、视觉层级、截图证据、移动端适配和浏览器验证。',
+    teamStrengths: '界面设计、视觉风格、交互体验、可用性、截图与浏览器验证',
     defaultVariantId: 'gemini-default',
+    defaultEvaluation: 'Andy（界面与视觉） 界面与视觉 agent',
     features: { sessionChain: true },
   },
   'research-docs': {
     agentId: 'kimi',
-    name: '研究与文档',
-    nickname: '研究文档',
+    name: 'Nora（研究与上下文）',
+    nickname: 'Nora',
     avatar: '/avatars/kimi.png',
     color: { primary: '#7C3AED', secondary: '#EDE9FE' },
     mentionPatterns: [
+      '@nora',
       '@kimi',
       '@moonshot',
       '@research',
       '@analyst',
       '@docs',
       '@research-docs',
+      '@context',
+      '@research-context',
       '@研究',
       '@文档',
-      '@研究与文档',
+      '@上下文',
+      '@研究与上下文',
     ],
-    roleDescription: '研究分析与文档整理角色，负责资料检索、长上下文总结、竞品观察、方案文档和结构化输出。',
-    teamStrengths: '资料检索、长文总结、趋势分析、方案文档、结构化写作',
+    roleDescription: '研究与上下文能力通道，负责资料检索、事实核验、长上下文总结、竞品观察、方案素材和结构化输入。',
+    teamStrengths: '资料检索、事实核验、长文总结、趋势分析、方案素材、上下文整理',
     defaultVariantId: 'kimi-default',
+    defaultEvaluation: 'Nora（研究与上下文） 研究与上下文 agent',
   },
 };
 
@@ -172,11 +204,18 @@ const PRIMARY_SIMPLIFIED_SOURCE_ROLE: Record<string, string> = {
 const SIMPLIFIED_LEAD_AGENT_IDS = new Set(['opus', 'codex', 'gemini', 'kimi']);
 
 const SIMPLIFIED_DEFAULT_ROSTER_ROLES: Record<string, string[]> = {
-  opus: ['architect', 'coding', 'peer-reviewer'],
-  codex: ['peer-reviewer', 'security'],
-  gemini: ['designer', 'visual'],
-  kimi: ['research', 'writer'],
+  opus: ['orchestrator', 'builder', 'peer-reviewer'],
+  codex: ['evaluator', 'peer-reviewer', 'security'],
+  gemini: ['interface', 'visual', 'browser-qa'],
+  kimi: ['research', 'context'],
 };
+
+const LEGACY_SIMPLIFIED_EVALUATION_RE = /架构与开发|代码审查|前端与视觉|研究与文档|架构开发|前端视觉|研究文档/;
+
+function resolveSimplifiedRosterEvaluation(existing: unknown, fallback: string): string {
+  if (typeof existing !== 'string' || existing.trim().length === 0) return fallback;
+  return LEGACY_SIMPLIFIED_EVALUATION_RE.test(existing) ? fallback : existing;
+}
 
 function shouldMigrateToSimplifiedRoles(
   catalog: AgentStudioConfig,
@@ -354,7 +393,7 @@ function migrateCatalogRoleFamilies(
             : (SIMPLIFIED_DEFAULT_ROSTER_ROLES[agentId] ?? ['assistant']),
         lead: SIMPLIFIED_LEAD_AGENT_IDS.has(agentId),
         available: existing?.available ?? true,
-        evaluation: existing?.evaluation ?? `${meta?.name ?? family} role`,
+        evaluation: resolveSimplifiedRosterEvaluation(existing?.evaluation, meta.defaultEvaluation),
       };
     }
     writableNext.roster = roster;

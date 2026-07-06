@@ -16,7 +16,7 @@ describe('MarkdownContent mention highlighting', () => {
     refreshMentionData([
       {
         id: 'codex',
-        displayName: 'Owen（代码审查）',
+        displayName: 'Owen（验证与审查）',
         color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
         mentionPatterns: ['@砚砚', '@codex'],
         clientId: 'openai',
@@ -27,7 +27,7 @@ describe('MarkdownContent mention highlighting', () => {
       },
       {
         id: 'opus',
-        displayName: 'Ethan（架构与开发）',
+        displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
         mentionPatterns: ['@宪宪', '@opus'],
         clientId: 'anthropic',
@@ -38,7 +38,7 @@ describe('MarkdownContent mention highlighting', () => {
       },
       {
         id: 'gemini',
-        displayName: 'Andy（前端与视觉）',
+        displayName: 'Andy（界面与视觉）',
         color: { primary: '#5B9BD5', secondary: '#E6F2FF' },
         mentionPatterns: ['@frontend-designer', '@gemini'],
         clientId: 'google',

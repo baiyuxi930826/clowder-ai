@@ -16,10 +16,10 @@ vi.mock('@/utils/api-client', () => ({
 const TEST_CATS = [
   {
     id: 'opus',
-    displayName: 'Ethan（架构与开发）',
+    displayName: 'Ethan（任务主控与实现）',
     nickname: '宪宪',
     roleId: 'lead-architect',
-    roleDisplayName: 'Ethan（架构与开发）',
+    roleDisplayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['@opus'],
     clientId: 'anthropic',
@@ -30,10 +30,10 @@ const TEST_CATS = [
   },
   {
     id: 'codex',
-    displayName: 'Owen（代码审查）',
+    displayName: 'Owen（验证与审查）',
     nickname: '砚砚',
     roleId: 'code-reviewer',
-    roleDisplayName: 'Owen（代码审查）',
+    roleDisplayName: 'Owen（验证与审查）',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
     mentionPatterns: ['@codex'],
     clientId: 'openai',
@@ -114,8 +114,8 @@ describe('ThreadAgentSettings', () => {
     });
 
     // Popover should now be open — AgentSelector renders agent chips from /api/agents data
-    // Find and click the Ethan（架构与开发） chip
-    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（架构与开发）'));
+    // Find and click the Ethan（任务主控与实现） chip
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
     expect(agentChip).toBeTruthy();
     act(() => {
       agentChip?.click();
@@ -162,7 +162,7 @@ describe('ThreadAgentSettings', () => {
     });
 
     // Select a agent
-    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（架构与开发）'));
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
     act(() => {
       agentChip?.click();
     });
@@ -192,7 +192,7 @@ describe('ThreadAgentSettings', () => {
     });
 
     // Select a agent
-    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（架构与开发）'));
+    const agentChip = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
     act(() => {
       agentChip?.click();
     });

@@ -5,7 +5,7 @@
  * A2A support: after each agent completes, its response is checked for @mentions.
  * If a mention is detected and depth allows, the mentioned agent is appended to the
  * worklist — extending the chain within the SAME function call. This preserves
- * previousResponses continuity and correct isFinal semantics (Owen（代码审查） P1-1, P1-2).
+ * previousResponses continuity and correct isFinal semantics (Owen（验证与审查） P1-1, P1-2).
  *
  * A2A only triggers here in routeSerial; routeParallel never chains (MVP safety boundary).
  */
@@ -1794,7 +1794,7 @@ export async function* routeSerial(
           }
         }
 
-        // A2A mention detection (Owen（代码审查） P1-3: only after full text accumulated)
+        // A2A mention detection (Owen（验证与审查） P1-3: only after full text accumulated)
         // Line-start @mention = always actionable (no keyword gate)
         a2aMentions = parseA2AMentions(storedContent, agentId);
 
@@ -2221,7 +2221,7 @@ export async function* routeSerial(
         const callbackAlreadyStored = callbackPostConfirmed;
 
         // Store with actual mentions — degrade on failure to ensure done reaches frontend
-        // (Owen（代码审查） review P1-2: Redis failure must not block done yield)
+        // (Owen（验证与审查） review P1-2: Redis failure must not block done yield)
         let storedMsgId: string | undefined;
         let triagePlanIdsToLink: string[] = [];
         try {
@@ -2828,7 +2828,7 @@ export async function* routeSerial(
           const pendingAgent = worklist[wi]!;
           if (wi < targetAgents.length) continue; // Skip original targets — not A2A
 
-          // === A2A_HANDOFF 审计 (fire-and-forget, Owen（代码审查） review P2-3) ===
+          // === A2A_HANDOFF 审计 (fire-and-forget, Owen（验证与审查） review P2-3) ===
           const auditLog = getEventAuditLog();
           auditLog
             .append({
@@ -3082,7 +3082,7 @@ export async function* routeSerial(
         const pendingAgent = worklist[wi]!;
         if (wi < targetAgents.length) continue; // Skip original targets — not A2A
 
-        // === A2A_HANDOFF 审计 (fire-and-forget, Owen（代码审查） review P2-3) ===
+        // === A2A_HANDOFF 审计 (fire-and-forget, Owen（验证与审查） review P2-3) ===
         const auditLog = getEventAuditLog();
         auditLog
           .append({
@@ -3280,7 +3280,7 @@ export async function* routeSerial(
       }
 
       // Yield buffered done with correct isFinal (evaluated AFTER worklist may have grown)
-      // MUST always reach here regardless of append success (Owen（代码审查） review P1-2)
+      // MUST always reach here regardless of append success (Owen（验证与审查） review P1-2)
       // F194 Phase Z9 砚砚 R1 P1-1: stamp ownInvocationId on done if not already set.
       if (doneMsg) {
         const isFinal = index === worklist.length - 1;
@@ -3329,7 +3329,7 @@ export async function* routeSerial(
     }
 
     // F27: Always unregister worklist, even on error/abort.
-    // Pass owner ref so preempting new invocation's worklist is not deleted (Owen（代码审查） R1 P1-1)
+    // Pass owner ref so preempting new invocation's worklist is not deleted (Owen（验证与审查） R1 P1-1)
     unregisterWorklist(threadId, worklistEntry, options.parentInvocationId);
 
     // done-guarantee safety net: If loop exited without yielding a final done

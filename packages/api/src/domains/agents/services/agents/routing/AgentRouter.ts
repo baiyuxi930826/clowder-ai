@@ -6,7 +6,7 @@
  * - 有 @ 提及时路由到指定智能体 + 更新对话参与者
  * - 无 @ 提及时路由到最近回复的智能体 (F078)
  * - 群组 mention: @all/@全体, @全体{role}, @thread/@本帖 (F078)
- * - 无参与者的新对话默认路由到Ethan（架构与开发） (opus)
+ * - 无参与者的新对话默认路由到Ethan（任务主控与实现） (opus)
  * - 支持中英文提及模式
  * - ideate intent + 多智能体 → 并行独立思考 (routeParallel)
  * - execute intent 或单智能体 → 串行执行 (routeSerial)
@@ -1026,7 +1026,7 @@ export class AgentRouter {
       },
     });
 
-    // Sort longest-first to avoid prefix collisions (@全体Ethan（架构与开发） before @全体)
+    // Sort longest-first to avoid prefix collisions (@全体Ethan（任务主控与实现） before @全体)
     patterns.sort((a, b) => b.pattern.length - a.pattern.length);
 
     for (const { pattern, resolve } of patterns) {

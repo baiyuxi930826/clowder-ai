@@ -17,7 +17,7 @@ vi.mock('@/utils/api-client', () => ({
 // ── Stub hooks used by ChatMessage ──
 vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({ agents: [], isLoading: false, getAgentById: () => undefined, getAgentsByRole: () => new Map() }),
-  formatAgentName: () => 'Ethan（架构与开发）',
+  formatAgentName: () => 'Ethan（任务主控与实现）',
 }));
 vi.mock('@/hooks/useTts', () => ({
   useTts: () => ({ state: 'idle', synthesize: vi.fn(), activeMessageId: null }),
@@ -90,7 +90,7 @@ describe('F045: ThinkingContent thinkingMode toggle', () => {
 
   const getAgentById = vi.fn(() => ({
     id: 'opus',
-    displayName: 'Ethan（架构与开发）',
+    displayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
     roleId: 'lead-architect',
     clientId: 'anthropic',

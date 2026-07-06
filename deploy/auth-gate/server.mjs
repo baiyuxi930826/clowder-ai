@@ -389,13 +389,13 @@ function loginPage(req) {
   <main>
     <section class="studio-copy" aria-label="Baiyuxi Agent Studio">
       <div class="brand"><span class="mark" aria-hidden="true">BX</span><span>Baiyuxi Agent Studio</span></div>
-      <h1>Developer Team Console</h1>
-      <p class="lead">个人开发团队工作台入口，面向架构开发、代码审查、前端视觉、研究文档四个角色协同。</p>
-      <div class="role-strip" aria-label="团队角色">
-        <div class="role" style="--tone: #2563eb"><strong>Ethan</strong><span>架构与开发</span></div>
-        <div class="role" style="--tone: #0f766e"><strong>Owen</strong><span>代码审查</span></div>
-        <div class="role" style="--tone: #0ea5a8"><strong>Andy</strong><span>前端与视觉</span></div>
-        <div class="role" style="--tone: #7c3aed"><strong>Nora</strong><span>研究与文档</span></div>
+      <h1>Agent Capability Console</h1>
+      <p class="lead">个人 Agent 工作台入口，面向任务主控与实现、验证与审查、界面与视觉、研究与上下文四个能力通道协同。</p>
+      <div class="role-strip" aria-label="Agent 能力通道">
+        <div class="role" style="--tone: #2563eb"><strong>Ethan</strong><span>任务主控与实现</span></div>
+        <div class="role" style="--tone: #0f766e"><strong>Owen</strong><span>验证与审查</span></div>
+        <div class="role" style="--tone: #0ea5a8"><strong>Andy</strong><span>界面与视觉</span></div>
+        <div class="role" style="--tone: #7c3aed"><strong>Nora</strong><span>研究与上下文</span></div>
       </div>
     </section>
 

@@ -25,9 +25,9 @@ export type { L0PromptsBlock, PromptConsumptionInfo, RuleFile } from './RulesPro
 export { ConsumptionLegend, L0PromptsSection, RuleFileCard, shouldShowL0Section } from './RulesPromptsParts';
 
 const PROVIDER_LABELS: Record<string, string> = {
-  claude: 'Ethan（架构与开发） (Claude)',
-  codex: 'Owen（代码审查） (Codex)',
-  gemini: 'Ethan（架构与开发） (Gemini)',
+  claude: 'Ethan（任务主控与实现） (Claude)',
+  codex: 'Owen（验证与审查） (Codex)',
+  gemini: 'Andy（界面与视觉） (Gemini)',
 };
 
 export function RulesPromptsContent() {
@@ -92,7 +92,7 @@ export function RulesPromptsContent() {
 
       <SettingsSection
         title="模型指南"
-        description="每个角色的角色定义和模型特定约束"
+        description="每个能力通道的定义和模型特定约束"
         badge={<SettingsBadge tone="slate">{data.providerGuides.length} guides</SettingsBadge>}
       >
         <div className="space-y-3">

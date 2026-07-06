@@ -43,7 +43,7 @@ export function makeA2AHandoffMessage(overrides: Partial<ChatMessage> = {}): Cha
     id: 'a2a-1781577100000-codex-1',
     type: 'system',
     variant: 'info',
-    content: 'Owen（代码审查） → Ethan（架构与开发） → Owen（代码审查）',
+    content: 'Owen（验证与审查） → Ethan（任务主控与实现） → Owen（验证与审查）',
     timestamp: 1781577100000,
     extra: {
       systemKind: 'a2a_routing',

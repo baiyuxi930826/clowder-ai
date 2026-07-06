@@ -241,7 +241,7 @@ export function registerWorklist(
  * Unregister worklist for an invocation. Called by routeSerial on exit.
  * Owner check: only removes if the stored entry matches the caller's entry.
  * This prevents a preempting new invocation's worklist from being deleted
- * by the old invocation's finally block. (Owen（代码审查） R1 P1-1)
+ * by the old invocation's finally block. (Owen（验证与审查） R1 P1-1)
  */
 export function unregisterWorklist(threadId: string, owner?: WorklistEntry, parentInvocationId?: string): void {
   const key = registryKey(threadId, parentInvocationId);

@@ -2,7 +2,7 @@
  * Authorization Manager
  * Agent 授权系统核心 — 规则匹配 + pending 队列 + inFlightWaiters
  *
- * 两层设计（Owen（代码审查） review P1-3 要求）:
+ * 两层设计（Owen（验证与审查） review P1-3 要求）:
  * - 持久化层: PendingRequestStore (Redis/内存) + RuleStore + AuditStore
  * - 运行时层: inFlightWaiters (Map<requestId, {resolve, timer}>) — 不可序列化
  */

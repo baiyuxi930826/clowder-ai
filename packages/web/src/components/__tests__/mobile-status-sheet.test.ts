@@ -9,7 +9,7 @@ import { useChatStore } from '@/stores/chatStore';
 const TEST_CATS = [
   {
     id: 'opus',
-    displayName: 'Ethan（架构与开发）',
+    displayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['@opus'],
     clientId: 'anthropic',
@@ -20,7 +20,7 @@ const TEST_CATS = [
   },
   {
     id: 'codex',
-    displayName: 'Owen（代码审查）',
+    displayName: 'Owen（验证与审查）',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
     mentionPatterns: ['@codex'],
     clientId: 'openai',
@@ -118,8 +118,8 @@ describe('MobileStatusSheet', () => {
     act(() => {
       root.render(React.createElement(MobileStatusSheet, props));
     });
-    expect(container.textContent).toContain('Ethan（架构与开发）');
-    expect(container.textContent).toContain('Owen（代码审查）');
+    expect(container.textContent).toContain('Ethan（任务主控与实现）');
+    expect(container.textContent).toContain('Owen（验证与审查）');
   });
 
   it('AC-Z15 R7: ideate mode preserves targetAgents UNION on mobile sheet (cloud Codex P2)', () => {
@@ -144,8 +144,8 @@ describe('MobileStatusSheet', () => {
 
     // GREEN after R7: ideate UNION → 两个角色都在
     // RED before R7: slot-first → 只剩 opus
-    expect(container.textContent).toContain('Ethan（架构与开发）');
-    expect(container.textContent).toContain('Owen（代码审查）');
+    expect(container.textContent).toContain('Ethan（任务主控与实现）');
+    expect(container.textContent).toContain('Owen（验证与审查）');
   });
 
   it('prefers activeInvocations over stale targetAgents when provided', () => {
@@ -165,7 +165,7 @@ describe('MobileStatusSheet', () => {
     });
 
     expect(container.textContent).toContain('dare');
-    expect(container.textContent).not.toContain('Owen（代码审查）');
+    expect(container.textContent).not.toContain('Owen（验证与审查）');
   });
 
   it('shows close button that calls onClose', () => {
@@ -230,7 +230,7 @@ describe('MobileStatusSheet', () => {
     });
 
     expect(container.textContent).toContain('当前调用');
-    expect(container.textContent).toContain('Ethan（架构与开发）');
-    expect(container.textContent).toContain('Owen（代码审查）');
+    expect(container.textContent).toContain('Ethan（任务主控与实现）');
+    expect(container.textContent).toContain('Owen（验证与审查）');
   });
 });

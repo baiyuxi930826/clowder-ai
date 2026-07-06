@@ -297,7 +297,7 @@ export class ClaudeBgCarrierService implements AgentService {
       // daemon-spawned claude process reverted to default permission mode →
       // every tool call prompted inside the detached daemon TTY (invisible
       // from web UI) → invocations hung. Realized when co-creator flipped
-      // AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon in runtime andEthan（架构与开发） agents stalled
+      // AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon in runtime andEthan（任务主控与实现） agents stalled
       // on first Bash call. Parity-keep with ClaudeAgentService PERMISSION_MODE.
       args.push('--permission-mode', 'bypassPermissions');
 
@@ -334,7 +334,7 @@ export class ClaudeBgCarrierService implements AgentService {
         // F198 Step-4 (2026-05-14, alpha-evidence): daemon `--bg` discovers
         // cwd `.mcp.json` walking up the tree. WITHOUT this flag, claude
         // would LOAD discovered servers ALONGSIDE our injected agent-studio MCP
-        // → unpredictable tool surface for canaryEthan（架构与开发） sessions. WITH it,
+        // → unpredictable tool surface for canaryEthan（任务主控与实现） sessions. WITH it,
         // only our explicit --mcp-config is used at runtime.
         //
         // NOTE: this flag does NOT bypass the `.mcp.json` approval UX gate

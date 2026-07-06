@@ -19,8 +19,8 @@ export const QUEST_TASKS = [
   {
     id: 'FRQ-1',
     icon: '🎲',
-    label: 'Agent 角色卡',
-    description: '每天随机介绍一个开发团队 Agent，含职责和协作建议 (~5分钟)',
+    label: 'Agent 能力通道卡',
+    description: '每天随机介绍一个能力通道，含适用场景和协作建议 (~5分钟)',
     difficulty: 1,
   },
   {
@@ -34,7 +34,7 @@ export const QUEST_TASKS = [
     id: 'FRQ-3',
     icon: '📝',
     label: 'Hello Agent Studio',
-    description: '创建一个欢迎页面，展示你的 AI 团队 (~3分钟)',
+    description: '创建一个欢迎页面，展示你的 Agent 能力通道 (~3分钟)',
     difficulty: 1,
   },
 ] as const;
@@ -51,7 +51,7 @@ export function buildQuestTaskSelectionBlock(questThreadId: string) {
     v: 1 as const,
     interactiveType: 'card-grid' as const,
     title: '选择你的首个任务',
-    description: '挑一个简单的任务，让你的 Agent 团队大展身手！',
+    description: '挑一个简单的任务，让你的 Agent 能力通道大展身手！',
     options: QUEST_TASKS.map((task) => ({
       id: task.id,
       label: task.label,
@@ -74,7 +74,7 @@ export function buildErrorEncounteredBlock(agentName: string) {
     v: 1 as const,
     interactiveType: 'confirm' as const,
     title: `${agentName} 好像遇到了一点问题...`,
-    description: '单独工作时犯错很正常！在真实团队里，我们会让另一个 Agent 来 review 和监督。要不要再加一个 Agent？',
+    description: '单一路径容易漏问题。要不要再加入一个能力通道做验证和补位？',
     options: [
       { id: 'add-second-agent', label: '好！再加一个 Agent', emoji: '🛠️' },
       { id: 'skip', label: '先跳过', emoji: '⏭️' },
@@ -100,11 +100,11 @@ export function buildCompletionBlock() {
     title: '恭喜！你已经掌握了多 Agent 协作的基本技能',
     description: [
       '你学会了：',
-      '- 从模板创建 Agent 成员',
+      '- 从模板创建 Agent 能力通道',
       '- 用 @mention 指派任务',
-      '- 让多个 Agent 协作和互相监督',
+      '- 让多个 Agent 能力通道协作和互相监督',
       '',
-      '前往 Console 可以添加更多 Agent、修改配置，打造你的专属开发团队！',
+      '前往 Console 可以添加更多 Agent、修改配置，打造你的专属能力通道工作台！',
     ].join('\n'),
     actions: [
       { id: 'go-console', label: '前往 Console', url: '/hub' },

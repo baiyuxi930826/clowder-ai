@@ -46,7 +46,7 @@ describe('F118 TimeoutDiagnosticsPanel (AC-C3)', () => {
     act(() => {
       root.render(
         React.createElement(TimeoutDiagnosticsPanel, {
-          errorMessage: 'Owen（代码审查） CLI 响应超时 (1800s)',
+          errorMessage: 'Owen（验证与审查） CLI 响应超时 (1800s)',
           diagnostics: diag,
         }),
       );

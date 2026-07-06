@@ -923,8 +923,8 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                 <p className="text-base font-semibold text-studio-secondary mb-1">欢迎来到 Baiyuxi Agent Studio</p>
                 <p className="text-sm text-studio-muted break-words" suppressHydrationWarning>
                   {agents.length > 0
-                    ? '输入 @ethan 或 @owen 邀请开发团队角色开始协作'
-                    : '还没有可用成员，先通过新手教程创建第一个开发角色'}
+                    ? '输入 @ethan 或 @owen 邀请能力通道开始协作'
+                    : '还没有可用成员，先通过新手教程创建第一个能力通道'}
                 </p>
                 {showSetupCard && govStatus && (
                     <div className="mt-6">
@@ -1047,7 +1047,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
 
           {isResearchMode && (
             <div className="mx-4 mb-2 rounded-lg border border-[var(--semantic-success)] bg-[var(--semantic-success-surface)] px-3 py-2 text-xs text-conn-emerald-text">
-              多角色研究模式 - 文章上下文已注入。请输入研究问题，系统会自动调用 multi_mention 邀请其他开发角色参与分析。
+              多通道研究模式 - 文章上下文已注入。请输入研究问题，系统会自动调用 multi_mention 邀请其他能力通道参与分析。
             </div>
           )}
           <div
@@ -1219,7 +1219,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
             >
               <h3 className="text-lg font-semibold text-studio">开始 Agent 新手教程？</h3>
               <p className="mt-2 text-sm text-studio-secondary">
-                当前还没有可用成员。我们可以先带你创建第一个开发角色，再开始首个协作任务。
+                当前还没有可用成员。我们可以先带你创建第一个能力通道，再开始首个协作任务。
               </p>
               <div className="mt-5 flex justify-end gap-3">
                 <button

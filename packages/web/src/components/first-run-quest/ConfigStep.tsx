@@ -217,7 +217,7 @@ export function ConfigStep({ client, clientId, onComplete }: ConfigStepProps) {
             : 'cursor-not-allowed bg-studio-surface text-studio-muted'
         }`}
       >
-        {canProceed ? '创建开发角色' : '请先完成连接测试'}
+        {canProceed ? '创建能力通道' : '请先完成连接测试'}
       </button>
 
       <UnifiedAuthModal

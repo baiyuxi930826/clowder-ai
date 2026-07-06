@@ -37,7 +37,7 @@ export interface L0PromptsBlock {
 }
 
 export const FILE_LABELS: Record<string, string> = {
-  'agent-studio-skills/refs/shared-rules.md': '家规（开发团队共用协作规则）',
+  'agent-studio-skills/refs/shared-rules.md': '家规（Agent 能力通道共用协作规则）',
   'docs/SOP.md': '运维 SOP',
 };
 

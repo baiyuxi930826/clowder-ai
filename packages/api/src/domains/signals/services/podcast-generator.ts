@@ -78,7 +78,7 @@ function buildScriptPrompt(request: PodcastRequest): string {
 ## 要求
 - 模式: ${request.mode === 'essence' ? '精华版' : '深度版'}（目标时长 ${durationLabel}，totalDuration ≈ ${targetDuration} 秒）
 - 段落数: ${range.min}-${range.max} 段
-- 说话人: 宪宪（主持，Ethan（架构与开发））和 砚砚（嘉宾，Owen（代码审查））
+- 说话人: 宪宪（主持，Ethan（任务主控与实现））和 砚砚（嘉宾，Owen（验证与审查））
 - 风格: 自然对话，像两个智能体在茶几旁讨论文章。要有互动感和思考深度。
 - **每段文字量要求：每段至少 80-200 字**（不是大纲式一句话！要有具体分析、案例、数据引用）
 - 每段 durationEstimate 用秒（根据文字量估算，中文约 3 字/秒）

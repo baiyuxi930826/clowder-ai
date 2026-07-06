@@ -201,9 +201,9 @@ function buildConfigFiles(projectRoot: string) {
     { name: '.env', path: `${projectRoot}/.env`, desc: '可编辑环境变量真相源（不含认证凭证）', isDir: false },
     { name: '.env.local', path: `${projectRoot}/.env.local`, desc: '本地环境变量覆盖', isDir: false },
     { name: 'start-dev.sh', path: `${projectRoot}/scripts/start-dev.sh`, desc: '开发启动脚本', isDir: false },
-    { name: 'CLAUDE.md', path: `${projectRoot}/CLAUDE.md`, desc: 'Ethan（架构与开发）项目指引', isDir: false },
-    { name: 'AGENTS.md', path: `${projectRoot}/AGENTS.md`, desc: 'Owen（代码审查）项目指引', isDir: false },
-    { name: 'GEMINI.md', path: `${projectRoot}/GEMINI.md`, desc: 'Ethan（架构与开发）项目指引', isDir: false },
+    { name: 'CLAUDE.md', path: `${projectRoot}/CLAUDE.md`, desc: 'Ethan（任务主控与实现）项目指引', isDir: false },
+    { name: 'AGENTS.md', path: `${projectRoot}/AGENTS.md`, desc: 'Owen（验证与审查）项目指引', isDir: false },
+    { name: 'GEMINI.md', path: `${projectRoot}/GEMINI.md`, desc: 'Andy（界面与视觉）项目指引', isDir: false },
   ];
 }
 

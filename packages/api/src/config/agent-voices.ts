@@ -84,9 +84,9 @@ export function resolveRefAudioPath(refAudio: string, characterBaseDir: string):
  * F066 E-type unified scheme: Qwen3-TTS Base clone with Genshin character refs.
  * voice IDs are Kokoro-compatible (zm_yunjian) for mlx-audio fallback;
  * clone mode (qwen3-clone provider) ignores voice and uses refAudio instead.
- *   架构与开发 → 流浪者 (Wanderer): 调皮狡黠、得意戏弄
+ *   任务主控与实现 → 流浪者 (Wanderer): 调皮狡黠、得意戏弄
  *   代码审查 → 魈 (Xiao): 傲娇冰山、表面严厉实际关心
- *   前端与视觉 → 班尼特 (Bennett): 阳光开心、充满热情兴奋
+ *   界面与视觉 → 班尼特 (Bennett): 阳光开心、充满热情兴奋
  */
 function buildDefaultVoices(): Record<string, VoiceConfig> {
   const base = genshinVoiceDir();

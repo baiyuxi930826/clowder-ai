@@ -3,9 +3,9 @@
  * 优先级: 环境变量 > 解析后的运行时智能体配置 > 硬编码默认值
  *
  * 环境变量 (最高优先级, 覆盖单个字段):
- *   AGENT_OPUS_MAX_PROMPT_TOKENS   → 架构与开发 prompt token 上限
+ *   AGENT_OPUS_MAX_PROMPT_TOKENS   → 任务主控与实现 prompt token 上限
  *   AGENT_CODEX_MAX_PROMPT_TOKENS  → 代码审查 prompt token 上限
- *   AGENT_GEMINI_MAX_PROMPT_TOKENS → 前端与视觉 prompt token 上限
+ *   AGENT_GEMINI_MAX_PROMPT_TOKENS → 界面与视觉 prompt token 上限
  *   MAX_PROMPT_TOKENS            → 全局默认 token (fallback)
  *
  * 或修改 repo 根 `agent-template.json` / 运行时 `.agent-studio/agent-catalog.json`

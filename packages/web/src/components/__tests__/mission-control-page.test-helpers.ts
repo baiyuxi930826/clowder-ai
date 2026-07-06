@@ -157,7 +157,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
         agents: [
           {
             id: 'codex',
-            displayName: 'Owen（代码审查）',
+            displayName: 'Owen（验证与审查）',
             nickname: '砚砚',
             color: { primary: '#4B5563', secondary: '#E5E7EB' },
             mentionPatterns: ['@codex'],
@@ -474,7 +474,7 @@ export function createMissionControlMockBackend(): MissionControlMockBackend {
       return mockResponse(200, {
         featureId: featureId.toUpperCase(),
         status: 'in-progress',
-        owner: 'Ethan（架构与开发）',
+        owner: 'Ethan（任务主控与实现）',
         phases: [
           {
             id: 'A',

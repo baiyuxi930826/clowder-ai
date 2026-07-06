@@ -2,7 +2,7 @@
 
 const QUEST_STEP_LABELS: Record<string, string> = {
   'quest-0-welcome': '欢迎',
-  'quest-1-create-first-agent': '创建开发角色',
+  'quest-1-create-first-agent': '创建能力通道',
   'quest-2-agent-intro': 'Agent自我介绍',
   'quest-3-task-select': '选择任务',
   'quest-4-task-running': '执行任务中',

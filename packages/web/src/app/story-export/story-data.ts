@@ -1,5 +1,5 @@
 /**
- * F054: Story Export - development-team review highlights.
+ * F054: Story Export - capability-channel review highlights.
  *
  * Each story card contains a title, optional subtitle, and messages rendered
  * with the same visual style as real ChatMessage bubbles.
@@ -40,20 +40,20 @@ export const AGENT_STYLES: Record<
   }
 > = {
   opus: {
-    displayName: 'Ethan（架构与开发）',
+    displayName: 'Ethan（任务主控与实现）',
     avatar: '/avatars/opus.png',
     ...AGENT_COLORS.opus,
     bubbleRadius: 'rounded-2xl rounded-bl-sm',
   },
   codex: {
-    displayName: 'Owen（代码审查）',
+    displayName: 'Owen（验证与审查）',
     avatar: '/avatars/codex.png',
     ...AGENT_COLORS.codex,
     bubbleRadius: 'rounded-2xl rounded-br-sm',
     font: 'font-mono',
   },
   gemini: {
-    displayName: 'Andy（前端与视觉）',
+    displayName: 'Andy（界面与视觉）',
     avatar: '/avatars/gemini.png',
     ...AGENT_COLORS.gemini,
     bubbleRadius: 'rounded-2xl rounded-tr-sm',
@@ -69,7 +69,7 @@ export const AGENT_STYLES: Record<
 export const STORY_CARDS: StoryCard[] = [
   {
     title: '从想法到可执行计划',
-    subtitle: 'Baiyuxi Agent Studio 的开发团队协作样例',
+    subtitle: 'Baiyuxi Agent Studio 的能力通道协作样例',
     messages: [
       {
         speaker: 'user',
@@ -85,30 +85,30 @@ export const STORY_CARDS: StoryCard[] = [
       {
         speaker: 'codex',
         content:
-          '验收建议：主界面不再出现旧品牌和宠物化称呼，运行时 catalog 使用开发角色，README 和贡献说明指向 Baiyuxi。',
+          '验收建议：主界面不再出现旧品牌和宠物化称呼，运行时 catalog 使用能力通道，README 和贡献说明指向 Baiyuxi。',
         badge: { text: '验收', color: 'green' },
       },
     ],
   },
   {
     title: '角色命名收敛',
-    subtitle: '从拟人昵称改为开发团队岗位',
+    subtitle: '从拟人昵称改为能力通道',
     messages: [
       {
         speaker: 'opus',
-        content: 'Ethan（架构与开发） 负责方案边界、架构取舍和跨模块一致性。',
+        content: 'Ethan（任务主控与实现） 负责方案边界、架构取舍和跨模块一致性。',
       },
       {
         speaker: 'codex',
-        content: 'Owen（代码审查） 负责缺陷、回归风险、安全边界和测试缺口。',
+        content: 'Owen（验证与审查） 负责缺陷、回归风险、安全边界和测试缺口。',
       },
       {
         speaker: 'gemini',
-        content: 'Andy（前端与视觉） 负责界面节奏、视觉层级、交互状态和移动端适配。',
+        content: 'Andy（界面与视觉） 负责界面节奏、视觉层级、交互状态和移动端适配。',
       },
       {
         speaker: 'user',
-        content: '这样更像一个开发团队。保留模型能力差异，但不要再靠动物设定表达角色。',
+        content: '这样更像一组能力通道。保留模型能力差异，但不要再靠动物设定表达 Agent。',
         annotation: '用户决策',
       },
     ],
@@ -132,7 +132,7 @@ export const STORY_CARDS: StoryCard[] = [
       {
         speaker: 'opus',
         content:
-          '最终交付要通过 TypeScript、harness smoke 和浏览器检查。只要用户能打开应用，第一眼就应该看到 Baiyuxi 的开发团队工作台。',
+          '最终交付要通过 TypeScript、harness smoke 和浏览器检查。只要用户能打开应用，第一眼就应该看到 Baiyuxi 的 Agent 能力工作台。',
         badge: { text: '交付', color: 'green' },
       },
     ],

@@ -15,7 +15,7 @@ describe('F075 leaderboard avatar pipeline', () => {
       React.createElement(AgentHeroCard, {
         agent: {
           agentId: 'gpt52',
-          displayName: 'Owen（代码审查）',
+          displayName: 'Owen（验证与审查）',
           count: 829,
           rank: 3,
         },
@@ -33,7 +33,7 @@ describe('F075 leaderboard avatar pipeline', () => {
         items: [
           {
             agentId: 'gpt52',
-            displayName: 'Owen（代码审查）',
+            displayName: 'Owen（验证与审查）',
             count: 3,
             rank: 1,
           },
@@ -47,7 +47,7 @@ describe('F075 leaderboard avatar pipeline', () => {
         entries: [
           {
             agentId: 'gpt52',
-            displayName: 'Owen（代码审查）',
+            displayName: 'Owen（验证与审查）',
             label: '社死王',
             description: '被co-creator吐槽',
             count: 2,

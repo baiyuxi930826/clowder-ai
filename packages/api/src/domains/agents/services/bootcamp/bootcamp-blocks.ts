@@ -23,46 +23,46 @@ export interface BootcampInteractiveBlock {
   messageTemplate?: string;
 }
 
-/** Phase 0: Agent selection — user picks their lead guide role */
+/** Phase 0: Agent selection — user picks their lead capability channel */
 export const agentSelectionBlock: BootcampInteractiveBlock = {
   id: 'bootcamp-agent-select',
   kind: 'interactive',
   v: 1,
   interactiveType: 'card-grid',
-  title: '选一个 Agent 角色当你的主引导！',
-  description: '其他开发团队 Agent 也会在需要时加入协作',
+  title: '选一个 Agent 能力通道当你的主引导！',
+  description: '其他能力通道也会在需要时加入协作',
   options: [
     {
       id: 'opus',
       icon: 'architecture',
-      label: 'Ethan（架构与开发）',
-      description: '负责方案拆解、系统边界和长期演进',
-      group: '选择你的引导 Agent',
+      label: 'Ethan（任务主控与实现）',
+      description: '负责目标拆解、工作流编排、主要实现和集成验证',
+      group: '选择你的引导通道',
     },
     {
       id: 'codex',
       icon: 'code',
-      label: 'Owen（代码审查）',
-      description: '负责代码质量、安全风险和回归检查',
-      group: '选择你的引导 Agent',
+      label: 'Owen（验证与审查）',
+      description: '负责输出评估、风险检查、测试缺口和交付门禁',
+      group: '选择你的引导通道',
     },
     {
       id: 'gemini',
       icon: 'palette',
-      label: 'Andy（前端与视觉）',
-      description: '负责界面风格、交互细节和视觉一致性',
-      group: '选择你的引导 Agent',
+      label: 'Andy（界面与视觉）',
+      description: '负责界面风格、交互状态、视觉层级和浏览器验证',
+      group: '选择你的引导通道',
     },
     {
       id: 'kimi',
       icon: 'search',
-      label: 'Nora（研究与文档）',
-      description: '负责资料整理、方案文档和结构化分析',
-      group: '选择你的引导 Agent',
+      label: 'Nora（研究与上下文）',
+      description: '负责资料检索、事实核验、长上下文整理和方案素材',
+      group: '选择你的引导通道',
     },
   ],
   allowRandom: true,
-  messageTemplate: '我选 {selection} 当我的引导 Agent！',
+  messageTemplate: '我选 {selection} 当我的引导通道！',
 };
 
 /** Phase 4: Task selection — user picks a bootcamp project */
@@ -79,16 +79,16 @@ export const taskSelectionBlock: BootcampInteractiveBlock = {
     {
       id: 'Q1',
       icon: 'dice',
-      label: 'Agent 角色卡',
-      description: '每日随机协作角色 ~30min',
+      label: 'Agent 能力通道卡',
+      description: '每日随机协作通道 ~30min',
       level: 1,
       group: 'Lv.1 好玩上手',
     },
     {
       id: 'Q2',
       icon: 'star',
-      label: '团队协作风格',
-      description: '三角色协作建议 ~30min',
+      label: '通道协作风格',
+      description: '四通道协作建议 ~30min',
       level: 1,
       group: 'Lv.1 好玩上手',
     },

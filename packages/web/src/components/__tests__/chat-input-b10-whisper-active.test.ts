@@ -26,7 +26,7 @@ vi.mock('@/hooks/useAgentData', () => ({
     agents: [
       {
         id: 'opus',
-        displayName: 'Ethan（架构与开发）',
+        displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
         mentionPatterns: ['布偶', 'opus'],
         clientId: 'anthropic',
@@ -37,7 +37,7 @@ vi.mock('@/hooks/useAgentData', () => ({
       },
       {
         id: 'codex',
-        displayName: 'Owen（代码审查）',
+        displayName: 'Owen（验证与审查）',
         color: { primary: '#4CAF50', secondary: '#C8E6C9' },
         mentionPatterns: ['缅因', 'codex'],
         clientId: 'openai',
@@ -99,8 +99,8 @@ describe('F122B AC-B10: whisper mode + executing agents', () => {
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const opusChip = chips.find((b) => b.textContent?.includes('Ethan（架构与开发）'));
-    const codexChip = chips.find((b) => b.textContent?.includes('Owen（代码审查）'));
+    const opusChip = chips.find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Owen（验证与审查）'));
 
     expect(opusChip).toBeDefined();
     expect(codexChip).toBeDefined();
@@ -117,8 +117,8 @@ describe('F122B AC-B10: whisper mode + executing agents', () => {
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const opusChip = chips.find((b) => b.textContent?.includes('Ethan（架构与开发）'));
-    const codexChip = chips.find((b) => b.textContent?.includes('Owen（代码审查）'));
+    const opusChip = chips.find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Owen（验证与审查）'));
 
     // opus (executing) should NOT be selected and is disabled
     expect(opusChip?.className).toContain('cursor-not-allowed');
@@ -136,7 +136,7 @@ describe('F122B AC-B10: whisper mode + executing agents', () => {
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const codexChip = chips.find((b) => b.textContent?.includes('Owen（代码审查）'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Owen（验证与审查）'));
     expect(codexChip?.textContent).toContain('执行中');
   });
 
@@ -166,7 +166,7 @@ describe('F122B AC-B10: whisper mode + executing agents', () => {
 
     // Manually select codex (idle) — simulates user clicking the chip
     const chips = getWhisperChips();
-    const codexChip = chips.find((b) => b.textContent?.includes('Owen（代码审查）'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Owen（验证与审查）'));
     act(() => codexChip?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
 
     // After selecting idle agent: should show whisper placeholder, not queue
@@ -195,7 +195,7 @@ describe('F122B AC-B10: whisper mode + executing agents', () => {
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const codexChip = chips.find((b) => b.textContent?.includes('Owen（代码审查）'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Owen（验证与审查）'));
     // codex is idle but should NOT be auto-selected
     expect(codexChip?.disabled).toBe(false);
     expect(codexChip?.className.split(/\s+/)).not.toContain('bg-studio-surface-elevated');
@@ -211,8 +211,8 @@ describe('F122B AC-B10: whisper mode + executing agents', () => {
     enterWhisperMode();
 
     const chips = getWhisperChips();
-    const opusChip = chips.find((b) => b.textContent?.includes('Ethan（架构与开发）'));
-    const codexChip = chips.find((b) => b.textContent?.includes('Owen（代码审查）'));
+    const opusChip = chips.find((b) => b.textContent?.includes('Ethan（任务主控与实现）'));
+    const codexChip = chips.find((b) => b.textContent?.includes('Owen（验证与审查）'));
 
     expect(opusChip?.disabled).toBe(true);
     expect(codexChip?.disabled).toBe(false);

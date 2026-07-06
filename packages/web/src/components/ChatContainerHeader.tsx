@@ -177,7 +177,7 @@ export function ThreadIndicator({ threadId }: { threadId: string }) {
   }, []);
 
   if (threadId === 'default') {
-    return <p className="text-xs text-studio-secondary">大厅 · 个人开发团队工作台</p>;
+    return <p className="text-xs text-studio-secondary">大厅 · 个人 Agent 能力工作台</p>;
   }
 
   // 'default' is a sentinel for threads without a real projectPath — match exact value, not basename

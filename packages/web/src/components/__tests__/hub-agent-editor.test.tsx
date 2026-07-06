@@ -175,8 +175,8 @@ describe('HubAgentEditor', () => {
   it('buildAgentPayload keeps name in PATCH payload when editing an existing agent', () => {
     const form: HubAgentEditorFormState = {
       agentId: 'runtime-codex',
-      name: '运行时Owen（代码审查）',
-      displayName: '运行时Owen（代码审查）',
+      name: '运行时Owen（验证与审查）',
+      displayName: '运行时Owen（验证与审查）',
       variantLabel: 'GPT-5.5',
       nickname: '',
       avatar: '/avatars/codex.png',
@@ -205,7 +205,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'openai',
       defaultModel: 'gpt-5.4',
       color: { primary: '#16a34a', secondary: '#bbf7d0' },
@@ -215,15 +215,15 @@ describe('HubAgentEditor', () => {
     } as AgentData;
 
     const payload = buildAgentPayload(form, existingAgent) as Record<string, unknown>;
-    expect(payload.name).toBe('运行时Owen（代码审查）');
+    expect(payload.name).toBe('运行时Owen（验证与审查）');
     expect(payload.variantLabel).toBe('GPT-5.5');
   });
 
   it('buildAgentPayload recomputes mcpSupport when client changes on existing agent', () => {
     const baseForm: HubAgentEditorFormState = {
       agentId: 'runtime-codex',
-      name: '运行时Owen（代码审查）',
-      displayName: '运行时Owen（代码审查）',
+      name: '运行时Owen（验证与审查）',
+      displayName: '运行时Owen（验证与审查）',
       variantLabel: '',
       nickname: '',
       avatar: '/avatars/codex.png',
@@ -252,7 +252,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'antigravity',
       defaultModel: 'gemini-bridge',
       color: { primary: '#16a34a', secondary: '#bbf7d0' },
@@ -309,8 +309,8 @@ describe('HubAgentEditor', () => {
   it('buildAgentPayload keeps structured cli.effort separate from raw cliConfigArgs', () => {
     const form = {
       agentId: 'runtime-codex',
-      name: '运行时Owen（代码审查）',
-      displayName: '运行时Owen（代码审查）',
+      name: '运行时Owen（验证与审查）',
+      displayName: '运行时Owen（验证与审查）',
       nickname: '',
       avatar: '/avatars/codex.png',
       colorPrimary: '#16a34a',
@@ -1271,7 +1271,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'openai',
       accountRef: 'codex-oauth',
       defaultModel: 'gpt-5.3-codex-spark',
@@ -1356,7 +1356,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'openai',
       accountRef: 'codex-oauth',
       defaultModel: 'gpt-5.4',
@@ -1515,7 +1515,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'openai',
       defaultModel: 'gpt-5.4',
       color: { primary: '#5B8C5A', secondary: '#D4E6D3' },
@@ -1788,7 +1788,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
       defaultModel: 'gpt-5.4',
@@ -1866,7 +1866,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
       defaultModel: 'gpt-5.4',
@@ -1948,7 +1948,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'runtime-codex',
       name: 'runtime-codex',
-      displayName: '运行时Owen（代码审查）',
+      displayName: '运行时Owen（验证与审查）',
       clientId: 'openai',
       accountRef: 'codex-oauth',
       defaultModel: 'gpt-5.4',
@@ -2172,8 +2172,8 @@ describe('HubAgentEditor', () => {
   it('does not show delete action inside editor for any member type', async () => {
     const existingAgent: AgentData = {
       id: 'codex',
-      name: 'Owen（代码审查）',
-      displayName: 'Owen（代码审查）',
+      name: 'Owen（验证与审查）',
+      displayName: 'Owen（验证与审查）',
       clientId: 'openai',
       defaultModel: 'gpt-5.4',
       color: { primary: '#5B8C5A', secondary: '#D4E6D3' },
@@ -2213,13 +2213,13 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'codex',
       name: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       nickname: '砚砚',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
       defaultModel: 'gpt-5.4',
       color: { primary: '#5B8C5A', secondary: '#D4E6D3' },
-      mentionPatterns: ['@codex', '@Owen（代码审查）'],
+      mentionPatterns: ['@codex', '@Owen（验证与审查）'],
       avatar: '/avatars/codex.png',
       roleDescription: 'review',
       personality: 'rigorous',
@@ -2273,7 +2273,7 @@ describe('HubAgentEditor', () => {
             agents: [
               {
                 agentId: 'codex',
-                displayName: 'Owen（代码审查）',
+                displayName: 'Owen（验证与审查）',
                 provider: 'openai',
                 effective: {
                   strategy: 'compress',
@@ -2434,12 +2434,12 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'codex',
       name: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
       defaultModel: 'gpt-5.4',
       color: { primary: '#5B8C5A', secondary: '#D4E6D3' },
-      mentionPatterns: ['@codex', '@Owen（代码审查）'],
+      mentionPatterns: ['@codex', '@Owen（验证与审查）'],
       avatar: '/avatars/codex.png',
       roleDescription: 'review',
       sessionChain: true,
@@ -2481,7 +2481,7 @@ describe('HubAgentEditor', () => {
             agents: [
               {
                 agentId: 'codex',
-                displayName: 'Owen（代码审查）',
+                displayName: 'Owen（验证与审查）',
                 provider: 'openai',
                 effective: {
                   strategy: 'compress',
@@ -2746,7 +2746,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'codex',
       name: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
       defaultModel: 'gpt-5.4',
@@ -2834,7 +2834,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'codex',
       name: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       nickname: '旧昵称',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
@@ -2925,7 +2925,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'codex',
       name: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       nickname: '旧昵称',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
@@ -3027,7 +3027,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'codex',
       name: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       nickname: '旧昵称',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
@@ -3069,7 +3069,7 @@ describe('HubAgentEditor', () => {
             agents: [
               {
                 agentId: 'codex',
-                displayName: 'Owen（代码审查）',
+                displayName: 'Owen（验证与审查）',
                 provider: 'openai',
                 effective: {
                   strategy: 'compress',
@@ -3176,7 +3176,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'codex',
       name: 'codex',
-      displayName: 'Owen（代码审查）',
+      displayName: 'Owen（验证与审查）',
       nickname: '旧昵称',
       clientId: 'openai',
       accountRef: 'codex-sponsor',
@@ -3217,7 +3217,7 @@ describe('HubAgentEditor', () => {
             agents: [
               {
                 agentId: 'codex',
-                displayName: 'Owen（代码审查）',
+                displayName: 'Owen（验证与审查）',
                 provider: 'openai',
                 effective: {
                   strategy: 'compress',

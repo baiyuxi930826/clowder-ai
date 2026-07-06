@@ -210,13 +210,13 @@ export function FirstRunQuestWizard({ open, onClose, onCreated }: FirstRunQuestW
           {step === 'creating' && (
             <div className="flex flex-col items-center py-12">
               <div className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-conn-amber-ring border-t-amber-600" />
-              <p className="text-sm text-studio-muted">正在创建你的第一个开发角色...</p>
+              <p className="text-sm text-studio-muted">正在创建你的第一个能力通道...</p>
             </div>
           )}
           {step === 'done' && (
             <div className="flex flex-col items-center py-12">
               <div className="mb-3 text-4xl">🎉</div>
-              <p className="text-base font-semibold text-studio">开发角色已就位！</p>
+              <p className="text-base font-semibold text-studio">能力通道已就位！</p>
               <p className="mt-1 text-sm text-studio-muted">正在跳转到教程线程...</p>
             </div>
           )}

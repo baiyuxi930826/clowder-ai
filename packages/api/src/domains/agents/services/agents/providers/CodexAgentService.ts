@@ -1,6 +1,6 @@
 /**
  * Codex Agent Service
- * 使用 Codex CLI 子进程调用Owen（代码审查） (Codex)
+ * 使用 Codex CLI 子进程调用Owen（验证与审查） (Codex)
  *
  * CLI 调用方式:
  *   codex exec --json --sandbox danger-full-access --add-dir .git --config approval_policy="on-request" "prompt"
@@ -1188,7 +1188,7 @@ export class CodexAgentService implements AgentService {
           yield {
             type: 'error',
             agentId: this.agentId,
-            error: `Owen（代码审查） CLI 响应超时 (${Math.round(event.timeoutMs / 1000)}s${event.firstEventAt == null ? ', 未收到首帧' : ''})`,
+            error: `Owen（验证与审查） CLI 响应超时 (${Math.round(event.timeoutMs / 1000)}s${event.firstEventAt == null ? ', 未收到首帧' : ''})`,
             // F212 Phase A (云端 codex P2): timeout cliDiagnostics 也透传到 metadata.
             metadata: event.cliDiagnostics ? { ...metadata, cliDiagnostics: event.cliDiagnostics } : metadata,
             timestamp: Date.now(),

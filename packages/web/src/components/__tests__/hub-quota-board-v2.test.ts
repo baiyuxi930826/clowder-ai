@@ -15,7 +15,7 @@ import type { QuotaResponse } from './quota-test-fixtures';
 const MOCK_CATS = [
   {
     id: 'opus',
-    displayName: 'Ethan（架构与开发）',
+    displayName: 'Ethan（任务主控与实现）',
     nickname: '宪宪',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['@opus'],
@@ -28,7 +28,7 @@ const MOCK_CATS = [
   },
   {
     id: 'codex',
-    displayName: 'Owen（代码审查）',
+    displayName: 'Owen（验证与审查）',
     nickname: '砚砚',
     color: { primary: '#5B8C5A', secondary: '#D4E6D3' },
     mentionPatterns: ['@codex'],
@@ -41,7 +41,7 @@ const MOCK_CATS = [
   },
   {
     id: 'spark',
-    displayName: 'Owen（代码审查）',
+    displayName: 'Owen（验证与审查）',
     nickname: 'Spark',
     color: { primary: '#5B8C5A', secondary: '#D4E6D3' },
     mentionPatterns: ['@spark'],
@@ -54,7 +54,7 @@ const MOCK_CATS = [
   },
   {
     id: 'gemini25',
-    displayName: 'Andy（前端与视觉）',
+    displayName: 'Andy（界面与视觉）',
     nickname: 'Gemini 2.5',
     color: { primary: '#EAA54B', secondary: '#F8E7C7' },
     mentionPatterns: ['@gemini25'],
@@ -67,8 +67,8 @@ const MOCK_CATS = [
   },
   {
     id: 'antigravity',
-    displayName: 'Andy（前端与视觉）',
-    nickname: 'Andy（前端与视觉）',
+    displayName: 'Andy（界面与视觉）',
+    nickname: 'Andy（界面与视觉）',
     color: { primary: '#C97A35', secondary: '#F5E4D0' },
     mentionPatterns: ['@antigravity'],
     clientId: 'antigravity',
@@ -307,8 +307,8 @@ describe('HubQuotaBoardTab — account pool grouping', () => {
     expect(container.textContent).not.toContain('Claude 订阅');
     expect(container.textContent).not.toContain('Codex 订阅');
     expect(container.textContent).not.toContain('Gemini 订阅');
-    expect(container.textContent).not.toContain('Owen（代码审查） Codex + GPT-5.2');
-    expect(container.textContent).not.toContain('Owen（代码审查） 代码审查');
+    expect(container.textContent).not.toContain('Owen（验证与审查） Codex + GPT-5.2');
+    expect(container.textContent).not.toContain('Owen（验证与审查） 代码审查');
   });
 
   it('attributes unbound openai agents to the active openai profile pool', async () => {

@@ -5,9 +5,9 @@ import type { AgentData } from '@/hooks/useAgentData';
 const FAKE_CATS: AgentData[] = [
   {
     id: 'gemini',
-    displayName: 'Andy（前端与视觉）',
+    displayName: 'Andy（界面与视觉）',
     color: { primary: '#5B9BD5', secondary: '#D6E9F8' },
-    mentionPatterns: ['暹罗', 'Andy（前端与视觉）', 'gemini'],
+    mentionPatterns: ['暹罗', 'Andy（界面与视觉）', 'gemini'],
     clientId: 'google',
     defaultModel: 'gemini-3-pro',
     avatar: '/avatars/gemini.png',
@@ -20,7 +20,7 @@ const MIXED_CATS: AgentData[] = [
   ...FAKE_CATS,
   {
     id: 'opus-fast',
-    displayName: 'Ethan（架构与开发）(快)',
+    displayName: 'Ethan（任务主控与实现）(快)',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: [],
     clientId: 'anthropic',
@@ -50,11 +50,11 @@ const MIXED_CATS: AgentData[] = [
 ];
 
 describe('chat input mention option labels', () => {
-  it('uses official Andy（前端与视觉） label/insert for gemini option', () => {
+  it('uses official Andy（界面与视觉） label/insert for gemini option', () => {
     const options = buildAgentOptions(FAKE_CATS);
     const geminiOption = options.find((opt) => opt.id === 'gemini');
     expect(geminiOption).toBeDefined();
-    expect(geminiOption?.label).toBe('@Andy（前端与视觉）');
+    expect(geminiOption?.label).toBe('@Andy（界面与视觉）');
     expect(geminiOption?.insert).toBe('@暹罗 ');
   });
 
@@ -62,7 +62,7 @@ describe('chat input mention option labels', () => {
     const options = buildAgentOptions(FAKE_CATS);
     const gemini = options.find((opt) => opt.id === 'gemini');
     expect(gemini?.insert).toBe('@暹罗 ');
-    expect(gemini?.insert).not.toBe('@Andy（前端与视觉） ');
+    expect(gemini?.insert).not.toBe('@Andy（界面与视觉） ');
     expect(gemini?.insert).not.toBe('@gemini ');
   });
 });
@@ -97,7 +97,7 @@ describe('buildAgentOptions vs buildWhisperOptions split', () => {
     expect(options).toHaveLength(2);
     const fast = options.find((o) => o.id === 'opus-fast');
     expect(fast).toBeDefined();
-    expect(fast?.label).toBe('@Ethan（架构与开发）(快)');
+    expect(fast?.label).toBe('@Ethan（任务主控与实现）(快)');
     expect(fast?.insert).toBe(''); // no mentionPatterns → empty insert
     expect(options.map((option) => option.id)).not.toContain('spark');
   });

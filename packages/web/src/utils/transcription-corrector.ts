@@ -70,7 +70,7 @@ export function refreshSpeechAliases(agents: Array<{ mentionPatterns: string[] }
 
 /**
  * Normalize voice-recognized mention prefix:
- * "at 砚砚" / "艾特 宪宪" → "@砚砚" / "@宪宪"
+ * "at owen" / "艾特 ethan" → "@owen" / "@ethan"
  */
 export function normalizeSpeechMentions(text: string): string {
   return text.replace(_speechMentionPattern, (_match, prefix: string, alias: string) => `${prefix}@${alias}`);

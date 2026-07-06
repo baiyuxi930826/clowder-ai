@@ -20,8 +20,8 @@ vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
     getAgentById: (id: string) => {
       const agents: Record<string, { id: string; displayName: string }> = {
-        kimi: { id: 'kimi', displayName: 'Nora（研究与文档）' },
-        opus: { id: 'opus', displayName: 'Ethan（架构与开发）' },
+        kimi: { id: 'kimi', displayName: 'Nora（研究与上下文）' },
+        opus: { id: 'opus', displayName: 'Ethan（任务主控与实现）' },
       };
       return agents[id];
     },
@@ -197,7 +197,7 @@ describe('SessionEventsViewer', () => {
 
     expect(container.innerHTML).toContain('bg-kimi-light');
     expect(container.innerHTML).toContain('text-kimi-dark');
-    expect(container.textContent).toContain('Nora（研究与文档）');
+    expect(container.textContent).toContain('Nora（研究与上下文）');
     expect(container.innerHTML).not.toContain('bg-purple-50');
     expect(container.innerHTML).not.toContain('text-purple-800');
   });

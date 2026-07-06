@@ -1,5 +1,5 @@
 /**
- * MCP Config Adapters — F041 开发团队 CLI 配置读写
+ * MCP Config Adapters — F041 Agent 能力通道 CLI 配置读写
  *
  * 读写三种 MCP 配置格式，归一化为 McpServerDescriptor 内部模型。
  *

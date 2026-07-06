@@ -1133,7 +1133,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     // use the parent (outer) id, so callback aligns to it.
     const effectiveInvId = effectiveInvocationId(actor);
 
-    // Stale callback guard (cloud Codex P1 + Owen（代码审查） R3): reject callbacks from
+    // Stale callback guard (cloud Codex P1 + Owen（验证与审查） R3): reject callbacks from
     // preempted invocations. A newer invocation for the same thread+agent supersedes.
     // Return 200 + stale_ignored to avoid retry storms from the dying CLI process.
     if (!(await registry.isLatest(invocationId))) {

@@ -6,7 +6,7 @@ import { RightStatusPanel, type RightStatusPanelProps } from '@/components/Right
 const TEST_CATS = [
   {
     id: 'opus',
-    displayName: 'Ethan（架构与开发）',
+    displayName: 'Ethan（任务主控与实现）',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['@opus'],
     clientId: 'anthropic',
@@ -17,7 +17,7 @@ const TEST_CATS = [
   },
   {
     id: 'codex',
-    displayName: 'Owen（代码审查）',
+    displayName: 'Owen（验证与审查）',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
     mentionPatterns: ['@codex'],
     clientId: 'openai',
@@ -70,8 +70,8 @@ describe('RightStatusPanel', () => {
     expect(html).toContain('执行');
     expect(html).toContain('角色状态');
     expect(html).toContain('消息统计');
-    expect(html).toContain('Ethan（架构与开发）');
-    expect(html).toContain('Owen（代码审查）');
+    expect(html).toContain('Ethan（任务主控与实现）');
+    expect(html).toContain('Owen（验证与审查）');
     expect(html).toContain('12');
   });
 
@@ -102,8 +102,8 @@ describe('RightStatusPanel', () => {
 
     // GREEN after R7: ideate UNION → 两个角色都在
     // RED before R7: slot-first → 只剩 opus，codex 卡片掉了
-    expect(html).toContain('Ethan（架构与开发）');
-    expect(html).toContain('Owen（代码审查）');
+    expect(html).toContain('Ethan（任务主控与实现）');
+    expect(html).toContain('Owen（验证与审查）');
   });
 
   it('prefers activeInvocations over stale targetAgents when provided by ChatContainer', () => {
@@ -127,7 +127,7 @@ describe('RightStatusPanel', () => {
     });
 
     expect(html).toContain('dare');
-    expect(html).not.toContain('Owen（代码审查）');
+    expect(html).not.toContain('Owen（验证与审查）');
   });
 
   it('shows "空闲" when no target agents', () => {
@@ -177,7 +177,7 @@ describe('RightStatusPanel', () => {
     // IDs are now behind a collapsible toggle (default collapsed in SSR)
     expect(html).toContain('▸ IDs');
     // The agent name and invocation section still render
-    expect(html).toContain('Owen（代码审查）');
+    expect(html).toContain('Owen（验证与审查）');
   });
 
   it('shows history agents that are not in current targetAgents', () => {
@@ -201,7 +201,7 @@ describe('RightStatusPanel', () => {
 
     expect(html).toContain('角色状态');
     expect(html).toContain('历史参与');
-    expect(html).toContain('Ethan（架构与开发）');
+    expect(html).toContain('Ethan（任务主控与实现）');
   });
 
   it('shows non-target agent in 角色状态 when it has task progress', () => {
@@ -231,7 +231,7 @@ describe('RightStatusPanel', () => {
     });
 
     expect(html).toContain('角色状态');
-    expect(html).toContain('Owen（代码审查）');
+    expect(html).toContain('Owen（验证与审查）');
     // F055: task progress now in Agent祟祟 panel, not in 角色状态
     expect(html).toContain('Agent祟祟');
     expect(html).toContain('Reviewing PR');
@@ -264,7 +264,7 @@ describe('RightStatusPanel', () => {
     });
 
     expect(html).toContain('角色状态');
-    expect(html).toContain('Ethan（架构与开发）');
+    expect(html).toContain('Ethan（任务主控与实现）');
     // F055: completed plan folds in Agent祟祟
     expect(html).toContain('Agent祟祟');
     expect(html).toContain('已完成 (1)');
@@ -297,7 +297,7 @@ describe('RightStatusPanel', () => {
     });
 
     expect(html).toContain('Agent祟祟');
-    expect(html).toContain('Owen（代码审查）');
+    expect(html).toContain('Owen（验证与审查）');
     expect(html).toContain('已中断');
     expect(html).toContain('继续');
   });

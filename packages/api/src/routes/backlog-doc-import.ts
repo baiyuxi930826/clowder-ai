@@ -82,7 +82,7 @@ export function parseActiveFeaturesFromBacklog(markdown: string): BacklogFeature
       id,
       name: cells[nameCol]?.trim() ?? '',
       status: cells[statusCol]?.trim() ?? 'idea',
-      owner: cells[ownerCol]?.trim() ?? '开发团队',
+      owner: cells[ownerCol]?.trim() ?? 'Baiyuxi',
       ...(link ? { link } : {}),
     });
   }
@@ -174,10 +174,10 @@ export function parseFeatureDocName(markdown: string): string | null {
   return match?.[1]?.trim() ?? null;
 }
 
-/** Extract owner from `> **Owner**: 开发团队` */
+/** Extract owner from `> **Owner**: Baiyuxi` */
 export function parseFeatureDocOwner(markdown: string): string {
   const match = markdown.match(/>\s*\*\*Owner\*\*:\s*(.+)/i);
-  return match?.[1]?.trim() ?? '开发团队';
+  return match?.[1]?.trim() ?? 'Baiyuxi';
 }
 
 function extractFeatureIds(text: string): string[] {

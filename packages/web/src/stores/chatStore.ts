@@ -460,7 +460,7 @@ function fireOwnerMentionNotification(msg: ChatMessage) {
   }
   const agents = getCachedAgents();
   const agentData = agents.find((c) => c.id === msg.agentId);
-  const agentName = agentData?.displayName ?? msg.agentId ?? '开发角色';
+  const agentName = agentData?.displayName ?? msg.agentId ?? '能力通道';
   const preview = typeof msg.content === 'string' ? msg.content.replace(/\n/g, ' ').slice(0, 120) : '';
   new Notification(`${agentName} @ 了你`, {
     body: preview,

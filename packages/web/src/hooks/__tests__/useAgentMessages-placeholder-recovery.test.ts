@@ -395,7 +395,7 @@ describe('useAgentMessages placeholder recovery', () => {
         content: '收到，我来处理',
         origin: 'stream',
         replyTo: 'msg-parent-1',
-        replyPreview: { senderAgentId: 'opus', content: '@Owen（代码审查） 帮忙看一下' },
+        replyPreview: { senderAgentId: 'opus', content: '@Owen（验证与审查） 帮忙看一下' },
       });
     });
 

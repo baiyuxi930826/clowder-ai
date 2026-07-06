@@ -14,10 +14,10 @@ interface ToolUsageReport {
 }
 
 const AGENT_LABELS: Record<string, string> = {
-  opus: 'Ethan（架构与开发）',
-  codex: 'Owen（代码审查）',
-  gemini: 'Andy（前端与视觉）',
-  kimi: 'Nora（研究与文档）',
+  opus: 'Ethan（任务主控与实现）',
+  codex: 'Owen（验证与审查）',
+  gemini: 'Andy（界面与视觉）',
+  kimi: 'Nora（研究与上下文）',
 };
 
 /* Dataviz tokens defined in console-tokens.css (--dataviz-*), derived from chart palette.

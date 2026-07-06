@@ -71,7 +71,7 @@ export const ALL_ACHIEVEMENTS: ReadonlyMap<string, AchievementDef> = new Map(
 
 /** operator level thresholds */
 const CVO_LEVELS = [
-  { level: 1, title: '实习 Agent', description: '刚入职的开发角色', threshold: 0 },
+  { level: 1, title: '实习 Agent', description: '刚启用的能力通道', threshold: 0 },
   { level: 2, title: '正式员工', description: '能独立完成任务', threshold: 2 },
   { level: 3, title: '高级工程师', description: '技术骨干', threshold: 4 },
   { level: 4, title: '技术专家', description: '架构级能力', threshold: 6 },
