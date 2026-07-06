@@ -695,7 +695,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
   let openCodeRuntimeConfigPath: string | undefined;
   const hostProjectRoot = findMonorepoRoot(process.cwd());
 
-  // === AGENT_INVOKED 审计 (fire-and-forget, Code Reviewer review P2-3) ===
+  // === AGENT_INVOKED 审计 (fire-and-forget, Owen（代码审查） review P2-3) ===
   auditLog
     .append({
       type: AuditEventTypes.AGENT_INVOKED,
@@ -3113,7 +3113,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
     invocationSpan.setStatus({ code: SpanStatusCode.ERROR, message: err instanceof Error ? err.message : String(err) });
     emitOtelLog('ERROR', 'invocation_error', { [AGENT_ID]: agentId, [STATUS]: 'error' }, invocationSpan);
 
-    // === AGENT_ERROR 审计 (fire-and-forget, Code Reviewer review P2-3) ===
+    // === AGENT_ERROR 审计 (fire-and-forget, Owen（代码审查） review P2-3) ===
     const durationMs = Date.now() - startTime;
     auditLog
       .append({

@@ -10,11 +10,14 @@ import { getConfigSessionStrategy, isSessionChainEnabled } from '../../../../../
 import { createModuleLogger } from '../../../../../infrastructure/logger.js';
 import {
   ROUTE_HAS_A2A_HANDOFF,
-  ROUTE_TOTAL_CATS_INVOKED,
+  ROUTE_TOTAL_AGENTS_INVOKED,
   ROUTE_TOTAL_TOKENS,
 } from '../../../../../infrastructure/telemetry/genai-semconv.js';
 import { estimateTokens } from '../../../../../utils/token-counter.js';
-import { conciergeContextForAgent, prepareConciergeContext } from '../../../../concierge/ConciergeRoutingInterceptor.js';
+import {
+  conciergeContextForAgent,
+  prepareConciergeContext,
+} from '../../../../concierge/ConciergeRoutingInterceptor.js';
 import {
   buildConciergeActions,
   extractTriagePlanIdsFromActions,
@@ -46,7 +49,11 @@ import { getVoiceBlockSynthesizer } from '../../tts/VoiceBlockSynthesizer.js';
 import type { AgentMessage, AgentMessageType, MessageMetadata } from '../../types.js';
 import { buildCapsuleFromRouteState } from '../invocation/CollaborationContinuityCapsule.js';
 import { invokeSingleAgent } from '../invocation/invoke-single-agent.js';
-import { buildMcpCallbackInstructions, isNativeMcpAvailable, needsMcpInjection } from '../invocation/McpPromptInjector.js';
+import {
+  buildMcpCallbackInstructions,
+  isNativeMcpAvailable,
+  needsMcpInjection,
+} from '../invocation/McpPromptInjector.js';
 import { getRichBlockBuffer } from '../invocation/RichBlockBuffer.js';
 import { mergeStreams } from '../invocation/stream-merge.js';
 import { resolveDefaultClaudeMcpServerPath } from '../providers/ClaudeAgentService.js';
@@ -669,7 +676,8 @@ export async function* routeParallel(
         // #267: errors before abort are real provider failures; errors after abort are cleanup
         // F-parallel-cancel: judge abort with THIS agent's own signal, not the shared one —
         // else canceling one concurrent agent mislabels a sibling's real error as cleanup.
-        if (!(signalForAgent?.(effectiveMsg.agentId) ?? signal)?.aborted) agentHadProviderError.add(effectiveMsg.agentId);
+        if (!(signalForAgent?.(effectiveMsg.agentId) ?? signal)?.aborted)
+          agentHadProviderError.add(effectiveMsg.agentId);
         if (effectiveMsg.error) {
           const prev = agentErrorText.get(effectiveMsg.agentId) ?? '';
           agentErrorText.set(effectiveMsg.agentId, `${prev}${prev ? '\n' : ''}${effectiveMsg.error}`);
@@ -1534,7 +1542,7 @@ export async function* routeParallel(
 
   // F153: Set route aggregate attributes on the parent route span
   if (options.routeSpan) {
-    options.routeSpan.setAttribute(ROUTE_TOTAL_CATS_INVOKED, completedCount);
+    options.routeSpan.setAttribute(ROUTE_TOTAL_AGENTS_INVOKED, completedCount);
     options.routeSpan.setAttribute(ROUTE_TOTAL_TOKENS, routeTotalTokens);
     // Parallel routes never produce A2A handoffs (MVP safety boundary)
     options.routeSpan.setAttribute(ROUTE_HAS_A2A_HANDOFF, false);

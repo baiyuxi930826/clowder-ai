@@ -240,11 +240,11 @@ export async function sessionTranscriptRoutes(
     // P0a enforcement: when x-agent-id header is present, force-filter to caller's own sessions only
     // Prevents game-playing agents from searching other agents' session content (KD-39)
     const callerAgentId = request.headers['x-agent-id'] as string | undefined;
-    const catsArr = callerAgentId ? [callerAgentId] : agents?.split(',').filter(Boolean);
+    const agentFilterArr = callerAgentId ? [callerAgentId] : agents?.split(',').filter(Boolean);
     const sessionIdsArr = sessionIds?.split(',').filter(Boolean);
 
     const hits = await transcriptReader.search(threadId, q, {
-      ...(catsArr ? { agents: catsArr } : {}),
+      ...(agentFilterArr ? { agents: agentFilterArr } : {}),
       ...(sessionIdsArr ? { sessionIds: sessionIdsArr } : {}),
       ...(limit !== undefined ? { limit } : {}),
       ...(scope ? { scope } : {}),

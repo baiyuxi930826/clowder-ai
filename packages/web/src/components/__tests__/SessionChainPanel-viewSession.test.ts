@@ -31,7 +31,7 @@ vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
     getAgentById: (id: string) => {
       const agents: Record<string, { id: string; displayName: string }> = {
-        opus: { id: 'opus', displayName: 'Lead Architect' },
+        opus: { id: 'opus', displayName: 'Ethan（架构与开发）' },
       };
       return agents[id];
     },

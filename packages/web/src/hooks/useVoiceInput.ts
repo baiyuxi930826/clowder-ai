@@ -24,7 +24,7 @@ const DEFAULT_LLM_POSTPROCESS_URL = normalizeLoopbackUrl(
 );
 
 const DEFAULT_PROMPT =
-  '这是 Baiyuxi Agent Studio 开发团队 agent 工作台的对话。Lead Architect 使用 Claude Opus，Code Reviewer 使用 Codex。' +
+  '这是 Baiyuxi Agent Studio 开发团队 agent 工作台的对话。Ethan（架构与开发） 使用 Claude Opus，Owen（代码审查） 使用 Codex。' +
   'Baiyuxi 经常说：帮我看看、开个 worktree、跑一下测试、review 一下、rebase 到 main。' +
   '技术栈：MCP, Redis, Fastify, TypeScript, Whisper, NDJSON, Zustand, WebSocket, ' +
   'InvocationRecord, Hindsight, Codex, Gemini, Claude, Opus, Sonnet, Haiku, ADR, Lua, CAS。';

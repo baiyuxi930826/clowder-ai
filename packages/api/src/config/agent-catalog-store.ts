@@ -35,6 +35,7 @@ function writeFileAtomic(filePath: string, content: string): void {
 const CLIENT_ID_VALUES = new Set(['anthropic', 'openai', 'google', 'kimi', 'dare', 'antigravity', 'opencode', 'a2a']);
 
 const SIMPLIFIED_ROLE_IDS = new Set(['architecture-development', 'code-review', 'frontend-visual', 'research-docs']);
+const SIMPLIFIED_ROLE_ORDER = ['architecture-development', 'code-review', 'frontend-visual', 'research-docs'] as const;
 
 const LEGACY_ROLE_TO_SIMPLIFIED_ROLE: Record<string, string> = {
   'lead-architect': 'architecture-development',
@@ -168,61 +169,12 @@ const PRIMARY_SIMPLIFIED_SOURCE_ROLE: Record<string, string> = {
   'research-docs': 'moonshot',
 };
 
-const SIMPLIFIED_VARIANT_DISPLAY_NAMES: Record<string, string> = {
-  'opus-default': '架构与开发',
-  'opus-sonnet': '架构与开发 Sonnet',
-  'opus-45': '架构与开发 Opus 4.5',
-  'opus-47-default': '架构与开发 Opus 4.7',
-  'fable-5': '架构与开发 Fable 5',
-  'dare-default': '架构与开发 Runtime',
-  'opencode-default': '架构与开发 OpenCode',
-  'codex-default': '代码审查',
-  'codex-gpt52': '代码审查 GPT-5.4',
-  'codex-spark': '代码审查 Spark',
-  'gemini-default': '前端与视觉',
-  'gemini-25': '前端与视觉 Gemini 3.5',
-  'gemini35-default': '前端与视觉 Gemini 3.5 Flash',
-  'antigravity-gemini': '前端与视觉 Visual QA',
-  'antigravity-claude': '前端与视觉 QA Opus',
-  'kimi-default': '研究与文档',
-};
-
-const LEGACY_VARIANT_DISPLAY_NAMES = new Set([
-  'Lead Architect',
-  'Lead Architect Sonnet',
-  'Principal Architect',
-  'Architecture Writer',
-  'Runtime Engineer',
-  'Tooling Engineer',
-  'Code Reviewer',
-  'Code Reviewer GPT-5.4',
-  'Fast Coder Spark',
-  'Frontend Designer',
-  'Frontend Designer 2.5',
-  'Creative Frontend Designer',
-  'Visual QA Agent',
-  'Visual QA Architect',
-  'Research Analyst',
-]);
-
 const SIMPLIFIED_LEAD_AGENT_IDS = new Set(['opus', 'codex', 'gemini', 'kimi']);
 
 const SIMPLIFIED_DEFAULT_ROSTER_ROLES: Record<string, string[]> = {
   opus: ['architect', 'coding', 'peer-reviewer'],
-  sonnet: ['architect', 'coding'],
-  'opus-45': ['architect', 'analysis'],
-  'opus-47': ['architect', 'analysis', 'peer-reviewer'],
-  'fable-5': ['architect', 'writer'],
-  dare: ['coding', 'runtime-validation'],
-  opencode: ['coding', 'tooling'],
   codex: ['peer-reviewer', 'security'],
-  gpt52: ['peer-reviewer', 'security'],
-  spark: ['coding', 'peer-reviewer'],
   gemini: ['designer', 'visual'],
-  gemini25: ['designer', 'triage'],
-  gemini35: ['designer', 'creative', 'visual'],
-  antigravity: ['visual', 'browser-agent'],
-  'antig-opus': ['visual', 'browser-agent', 'peer-reviewer'],
   kimi: ['research', 'writer'],
 };
 
@@ -236,12 +188,6 @@ function shouldMigrateToSimplifiedRoles(
   return (catalog.roles as unknown as Array<{ id?: unknown }>).some((role) => {
     return typeof role.id === 'string' && SIMPLIFIED_ROLE_IDS.has(role.id);
   });
-}
-
-function uniqueStrings(values: readonly unknown[]): string[] {
-  return Array.from(
-    new Set(values.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)),
-  );
 }
 
 function resolveVariantAgentId(role: Record<string, unknown>, variant: Record<string, unknown>): string | undefined {
@@ -269,40 +215,13 @@ function normalizeSimplifiedVariant(
 ): Record<string, unknown> {
   const meta = SIMPLIFIED_ROLE_METADATA[targetRoleId];
   const variant = structuredClone(sourceVariant);
-  const agentId = resolveVariantAgentId(sourceRole, variant);
-  if (meta && agentId && agentId !== meta.agentId) {
-    variant.agentId = agentId;
-  }
-
-  const variantId = typeof variant.id === 'string' ? variant.id : undefined;
-  const migratedDisplayName = variantId ? SIMPLIFIED_VARIANT_DISPLAY_NAMES[variantId] : undefined;
-  if (
-    migratedDisplayName &&
-    (typeof variant.displayName !== 'string' || LEGACY_VARIANT_DISPLAY_NAMES.has(variant.displayName))
-  ) {
-    variant.displayName = migratedDisplayName;
-  }
-
-  const sourceRoleId = typeof sourceRole.id === 'string' ? sourceRole.id : undefined;
-  const isPrimarySource =
-    sourceRoleId === PRIMARY_SIMPLIFIED_SOURCE_ROLE[targetRoleId] || sourceRoleId === targetRoleId;
-  if (!isPrimarySource) {
-    if (!Array.isArray(variant.mentionPatterns) && Array.isArray(sourceRole.mentionPatterns)) {
-      variant.mentionPatterns = uniqueStrings(sourceRole.mentionPatterns);
-    }
-    if (typeof variant.avatar !== 'string' && typeof sourceRole.avatar === 'string') {
-      variant.avatar = sourceRole.avatar;
-    }
-    if (variant.color === undefined && sourceRole.color !== undefined) {
-      variant.color = sourceRole.color;
-    }
-    if (typeof variant.roleDescription !== 'string' && typeof sourceRole.roleDescription === 'string') {
-      variant.roleDescription = sourceRole.roleDescription;
-    }
-    if (typeof variant.teamStrengths !== 'string' && typeof sourceRole.teamStrengths === 'string') {
-      variant.teamStrengths = sourceRole.teamStrengths;
-    }
-  }
+  variant.id = meta.defaultVariantId;
+  variant.displayName = meta.name;
+  delete variant.agentId;
+  delete variant.variantLabel;
+  delete variant.mentionPatterns;
+  delete variant.avatar;
+  delete variant.color;
 
   if (variant.caution === undefined && sourceRole.caution !== undefined) {
     variant.caution = sourceRole.caution;
@@ -315,6 +234,37 @@ function normalizeSimplifiedVariant(
     variant.sessionChain = features.sessionChain;
   }
   return variant;
+}
+
+function resolveSimplifiedVariantTargetRoleId(
+  role: Record<string, unknown>,
+  variant: Record<string, unknown>,
+): string | undefined {
+  const agentId = resolveVariantAgentId(role, variant);
+  if (agentId && LEGACY_AGENT_TO_SIMPLIFIED_ROLE[agentId]) return LEGACY_AGENT_TO_SIMPLIFIED_ROLE[agentId];
+  return resolveSimplifiedRoleId(role);
+}
+
+function scoreSimplifiedVariantCandidate(
+  sourceRole: Record<string, unknown>,
+  sourceVariant: Record<string, unknown>,
+  targetRoleId: string,
+  order: number,
+): number {
+  const meta = SIMPLIFIED_ROLE_METADATA[targetRoleId];
+  const sourceRoleId = typeof sourceRole.id === 'string' ? sourceRole.id : undefined;
+  const sourceAgentId = resolveVariantAgentId(sourceRole, sourceVariant);
+  const sourceVariantId = typeof sourceVariant.id === 'string' ? sourceVariant.id : undefined;
+  const sourceDefaultVariantId =
+    typeof sourceRole.defaultVariantId === 'string' ? sourceRole.defaultVariantId : undefined;
+
+  let score = 0;
+  if (sourceRoleId === targetRoleId) score += 1000;
+  if (sourceAgentId === meta.agentId) score += 500;
+  if (sourceVariantId === meta.defaultVariantId) score += 200;
+  if (sourceRoleId === PRIMARY_SIMPLIFIED_SOURCE_ROLE[targetRoleId]) score += 100;
+  if (sourceVariantId && sourceVariantId === sourceDefaultVariantId) score += 20;
+  return score * 10000 - order;
 }
 
 function createSimplifiedRole(targetRoleId: string): Record<string, unknown> {
@@ -346,41 +296,36 @@ function migrateCatalogRoleFamilies(
     return { catalog, dirty: false };
   }
 
-  let dirty = false;
+  const before = JSON.stringify(catalog);
   const next = structuredClone(catalog) as AgentStudioConfig;
-  const groupedRoles = new Map<string, Record<string, unknown>>();
-  const orderedRoles: Record<string, unknown>[] = [];
+  const candidateByRole = new Map<
+    string,
+    { role: Record<string, unknown>; variant: Record<string, unknown>; score: number }
+  >();
+  let candidateOrder = 0;
 
   for (const role of next.roles as unknown as Record<string, unknown>[]) {
-    const targetRoleId = resolveSimplifiedRoleId(role);
-    if (!targetRoleId) {
-      orderedRoles.push(role);
-      continue;
-    }
-
-    dirty = true;
-    let targetRole = groupedRoles.get(targetRoleId);
-    if (!targetRole) {
-      targetRole = createSimplifiedRole(targetRoleId);
-      groupedRoles.set(targetRoleId, targetRole);
-      orderedRoles.push(targetRole);
-    }
-
-    const targetVariants = targetRole.variants as Record<string, unknown>[];
     const variants = Array.isArray(role.variants) ? (role.variants as Record<string, unknown>[]) : [];
     for (const variant of variants) {
-      targetVariants.push(normalizeSimplifiedVariant(role, variant, targetRoleId));
+      const targetRoleId = resolveSimplifiedVariantTargetRoleId(role, variant);
+      if (!targetRoleId) continue;
+      const score = scoreSimplifiedVariantCandidate(role, variant, targetRoleId, candidateOrder++);
+      const existing = candidateByRole.get(targetRoleId);
+      if (!existing || score > existing.score) {
+        candidateByRole.set(targetRoleId, { role, variant, score });
+      }
     }
   }
 
-  for (const role of orderedRoles) {
-    const variants = Array.isArray(role.variants) ? (role.variants as Record<string, unknown>[]) : [];
-    const defaultVariantId = typeof role.defaultVariantId === 'string' ? role.defaultVariantId : undefined;
-    if (!defaultVariantId || !variants.some((variant) => variant.id === defaultVariantId)) {
-      const firstVariantId = typeof variants[0]?.id === 'string' ? variants[0].id : undefined;
-      if (firstVariantId) role.defaultVariantId = firstVariantId;
-    }
+  const orderedRoles: Record<string, unknown>[] = [];
+  for (const targetRoleId of SIMPLIFIED_ROLE_ORDER) {
+    const candidate = candidateByRole.get(targetRoleId);
+    if (!candidate) continue;
+    const targetRole = createSimplifiedRole(targetRoleId);
+    targetRole.variants = [normalizeSimplifiedVariant(candidate.role, candidate.variant, targetRoleId)];
+    orderedRoles.push(targetRole);
   }
+
   const writableNext = next as unknown as {
     roles: AgentStudioConfig['roles'];
     roster?: Record<string, RosterEntry>;
@@ -388,21 +333,19 @@ function migrateCatalogRoleFamilies(
   writableNext.roles = orderedRoles as unknown as AgentStudioConfig['roles'];
 
   if ('roster' in writableNext) {
-    const roster = { ...(writableNext.roster as Record<string, RosterEntry>) };
-    const roleFamilyByAgentId = new Map<string, string>();
-    for (const role of next.roles as unknown as Record<string, unknown>[]) {
-      const roleId = typeof role.id === 'string' ? role.id : undefined;
-      if (!roleId) continue;
-      const variants = Array.isArray(role.variants) ? (role.variants as Record<string, unknown>[]) : [];
-      for (const variant of variants) {
-        const agentId = resolveVariantAgentId(role, variant);
-        if (agentId) roleFamilyByAgentId.set(agentId, roleId);
-      }
+    const previousRoster = { ...(writableNext.roster as Record<string, RosterEntry>) };
+    const roster: Record<string, RosterEntry> = {};
+
+    if (previousRoster[OWNER_ROSTER_KEY]) {
+      roster[OWNER_ROSTER_KEY] = previousRoster[OWNER_ROSTER_KEY];
     }
 
-    for (const [agentId, family] of roleFamilyByAgentId) {
-      const existing = roster[agentId];
+    for (const role of orderedRoles) {
+      const family = typeof role.id === 'string' ? role.id : undefined;
+      if (!family) continue;
       const meta = SIMPLIFIED_ROLE_METADATA[family];
+      const agentId = meta.agentId;
+      const existing = previousRoster[agentId];
       roster[agentId] = {
         family,
         roles:
@@ -411,21 +354,13 @@ function migrateCatalogRoleFamilies(
             : (SIMPLIFIED_DEFAULT_ROSTER_ROLES[agentId] ?? ['assistant']),
         lead: SIMPLIFIED_LEAD_AGENT_IDS.has(agentId),
         available: existing?.available ?? true,
-        evaluation: existing?.evaluation ?? `${meta?.name ?? family} ${agentId} 模型变体`,
+        evaluation: existing?.evaluation ?? `${meta?.name ?? family} role`,
       };
-    }
-
-    for (const [agentId, entry] of Object.entries(roster)) {
-      const targetFamily =
-        LEGACY_ROLE_TO_SIMPLIFIED_ROLE[entry.family] ?? LEGACY_AGENT_TO_SIMPLIFIED_ROLE[entry.family];
-      if (targetFamily) {
-        roster[agentId] = { ...entry, family: targetFamily, lead: SIMPLIFIED_LEAD_AGENT_IDS.has(agentId) };
-      }
     }
     writableNext.roster = roster;
   }
 
-  return { catalog: next, dirty };
+  return { catalog: next, dirty: JSON.stringify(next) !== before };
 }
 
 /**

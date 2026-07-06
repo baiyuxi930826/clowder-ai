@@ -38,7 +38,7 @@ describe('F194 Phase Z9 AC-Z24 — buildProjectionDiagnostic', () => {
   });
 
   it('R13 reproduction: same parent + missing turn → projection key collapses to parent', () => {
-    // co-creator catch："Lead Architect1+Lead Architect3 合并, Code Reviewer2+Code Reviewer4 合并"
+    // co-creator catch："Ethan（架构与开发）1+Ethan（架构与开发）3 合并, Owen（代码审查）2+Owen（代码审查）4 合并"
     // 诊断 thread_mp0o2lf7d2gu5j3y 真实形态：3 个跨 agent-turn record 共享 parent，全部 turnInvocationId=null
     const records: ChatMessage[] = [
       {

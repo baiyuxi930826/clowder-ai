@@ -1,6 +1,6 @@
 /**
  * Claude Agent Service
- * 使用 Claude CLI 子进程调用Lead Architect (Opus)
+ * 使用 Claude CLI 子进程调用Ethan（架构与开发） (Opus)
  *
  * CLI 调用方式:
  *   claude -p "..." --output-format stream-json --verbose
@@ -609,7 +609,7 @@ export class ClaudeAgentService implements AgentService {
           yield {
             type: 'error',
             agentId: this.agentId,
-            error: `Lead Architect CLI 响应超时 (${Math.round(event.timeoutMs / 1000)}s${event.firstEventAt == null ? ', 未收到首帧' : ''})`,
+            error: `Ethan（架构与开发） CLI 响应超时 (${Math.round(event.timeoutMs / 1000)}s${event.firstEventAt == null ? ', 未收到首帧' : ''})`,
             // F212 Phase A (云端 codex P2): timeout cliDiagnostics 也透传到 metadata.
             metadata: event.cliDiagnostics ? { ...metadata, cliDiagnostics: event.cliDiagnostics } : metadata,
             timestamp: Date.now(),

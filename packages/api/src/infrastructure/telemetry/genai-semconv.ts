@@ -35,7 +35,7 @@ export const TOOL_CATEGORY = 'tool.category';
 
 // --- Routing decision span attributes ---
 export const ROUTING_STRATEGY = 'agent_studio.routing.strategy';
-export const ROUTING_TARGET_CATS = 'agent_studio.routing.target_cats';
+export const ROUTING_TARGET_AGENTS = 'agent_studio.routing.target_agents';
 export const ROUTING_INTENT = 'agent_studio.routing.intent';
 
 // --- F174 Phase D1: callback auth failure attributes ---
@@ -43,7 +43,7 @@ export const CALLBACK_TOOL = 'callback.tool';
 export const CALLBACK_REASON = 'callback.reason';
 
 // --- Route aggregate attributes (set at route completion) ---
-export const ROUTE_TOTAL_CATS_INVOKED = 'route.total_cats_invoked';
+export const ROUTE_TOTAL_AGENTS_INVOKED = 'route.total_agents_invoked';
 export const ROUTE_TOTAL_TOKENS = 'route.total_tokens';
 export const ROUTE_HAS_A2A_HANDOFF = 'route.has_a2a_handoff';
 

@@ -24,7 +24,7 @@ export const GREP_STORY_CARDS: StoryCard[] = [
   },
   {
     title: '从脑科学到调试模型',
-    subtitle: 'Code Reviewer 用检索系统类比解释现象',
+    subtitle: 'Owen（代码审查） 用检索系统类比解释现象',
     messages: [
       {
         speaker: 'codex',

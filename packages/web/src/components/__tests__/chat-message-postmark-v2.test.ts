@@ -70,7 +70,7 @@ describe('ChatMessage Postmark v2 source pill', () => {
 
     const getAgentById = vi.fn(() => ({
       id: 'gpt52',
-      displayName: 'Code Reviewer',
+      displayName: 'Owen（代码审查）',
       variantLabel: 'GPT-5.2',
       roleId: 'code-reviewer',
       clientId: 'openai',
@@ -91,8 +91,8 @@ describe('ChatMessage Postmark v2 source pill', () => {
     );
     expect(pill).toBeTruthy();
     expect(pill?.textContent).toContain('📮');
-    // sender label: variantLabel is 'GPT-5.2', so agentStyle.label = 'Code Reviewer（GPT-5.2）'
-    expect(pill?.textContent).toContain('Code Reviewer（GPT-5.2）');
+    // sender label: variantLabel is 'GPT-5.2', so agentStyle.label = 'Owen（代码审查）（GPT-5.2）'
+    expect(pill?.textContent).toContain('Owen（代码审查）（GPT-5.2）');
     expect(pill?.getAttribute('title')).toBe(sourceThreadId);
     expect(pill?.className).toContain('bg-studio-surface');
     expect(pill?.className).toContain('border-studio');
@@ -130,7 +130,7 @@ describe('ChatMessage Postmark v2 source pill', () => {
 
     const getAgentById = vi.fn(() => ({
       id: 'gpt52',
-      displayName: 'Code Reviewer',
+      displayName: 'Owen（代码审查）',
       variantLabel: 'GPT-5.2',
       roleId: 'code-reviewer',
       clientId: 'openai',

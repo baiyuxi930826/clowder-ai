@@ -60,7 +60,7 @@ describe('ChatMessage author precedence', () => {
       if (id !== 'gpt52') return undefined;
       return {
         id: 'gpt52',
-        displayName: 'Code Reviewer',
+        displayName: 'Owen（代码审查）',
         nickname: '砚砚',
         variantLabel: 'GPT-5.2',
         color: { primary: '#5B8C5A', secondary: '#E6F2E6' },
@@ -93,7 +93,7 @@ describe('ChatMessage author precedence', () => {
     });
 
     expect(container.textContent).toContain('cross-posted review');
-    expect(container.textContent).toContain('Code Reviewer（GPT-5.2）');
+    expect(container.textContent).toContain('Owen（代码审查）（GPT-5.2）');
     expect(container.textContent).not.toContain('co-creator');
   });
 
@@ -103,7 +103,7 @@ describe('ChatMessage author precedence', () => {
       if (id !== 'codex') return undefined;
       return {
         id: 'codex',
-        displayName: 'Code Reviewer',
+        displayName: 'Owen（代码审查）',
         nickname: '砚砚',
         color: { primary: '#5B8C5A', secondary: '#E6F2E6' },
         mentionPatterns: [],
@@ -134,8 +134,8 @@ describe('ChatMessage author precedence', () => {
       );
     });
 
-    expect(container.textContent).toContain('Code Reviewer');
-    expect(container.textContent).not.toContain('Code Reviewer（Codex）');
+    expect(container.textContent).toContain('Owen（代码审查）');
+    expect(container.textContent).not.toContain('Owen（代码审查）（Codex）');
   });
 
   it('uses configured co-creator name and avatar for plain user messages', async () => {
@@ -169,7 +169,7 @@ describe('ChatMessage author precedence', () => {
       if (id !== 'gpt52') return undefined;
       return {
         id: 'gpt52',
-        displayName: 'Code Reviewer',
+        displayName: 'Owen（代码审查）',
         nickname: '砚砚',
         variantLabel: 'GPT-5.4',
         color: { primary: '#5B8C5A', secondary: '#E6F2E6' },

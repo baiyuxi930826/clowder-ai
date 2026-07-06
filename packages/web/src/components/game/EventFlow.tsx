@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 interface EventFlowProps {
   events: GameEvent[];
-  /** Map actorId → enriched display name (e.g. "Lead Architect(opus)") for chat bubbles */
+  /** Map actorId → enriched display name (e.g. "Ethan（架构与开发）(opus)") for chat bubbles */
   agentDisplayNames?: Record<string, string>;
   /** Map seatId → actorId (e.g. "P1" → "opus") for resolving speech events */
   seatToActor?: Record<string, string>;

@@ -7,7 +7,7 @@
  * :root CSS vars + generates full --color-{agentId}-* derivation rules for
  * ALL agents dynamically. No static per-agent CSS rules needed.
  *
- * agent.id at runtime is the resolved agentId (e.g. "opus", "codex", "sonnet"),
+ * agent.id at runtime is the resolved agentId (e.g. "opus", "codex", "gemini"),
  * NOT the template variant id (e.g. "opus-default"). Resolution happens in
  * agent-config-loader.ts: `variant.agentId ?? role.agentId`.
  *

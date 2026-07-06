@@ -79,8 +79,8 @@ describe('MessageNavigator', () => {
     // base colors come from useAgentData (populated by /api/agents)
     expect(html).toContain('#9B7EBD');
     expect(html).toContain('#5B8C5A');
-    expect(html).toContain('跳转到 Lead Architect（opus-45） 的消息');
-    expect(html).toContain('跳转到 Code Reviewer（spark） 的消息');
+    expect(html).toContain('跳转到 Ethan（架构与开发）（opus-45） 的消息');
+    expect(html).toContain('跳转到 Owen（代码审查）（spark） 的消息');
   });
 
   it('resolves non-hyphen variant agentIds during fallback', () => {
@@ -97,16 +97,16 @@ describe('MessageNavigator', () => {
     expect(html).toContain('#9B7EBD'); // opus
     expect(html).toContain('#5B9BD5'); // gemini
 
-    expect(html).toContain('跳转到 Code Reviewer（gpt52） 的消息');
-    expect(html).toContain('跳转到 Lead Architect（sonnet） 的消息');
-    expect(html).toContain('跳转到 Frontend Designer（gemini25） 的消息');
+    expect(html).toContain('跳转到 Owen（代码审查）（gpt52） 的消息');
+    expect(html).toContain('跳转到 Ethan（架构与开发）（sonnet） 的消息');
+    expect(html).toContain('跳转到 Andy（前端与视觉）（gemini25） 的消息');
   });
 
   it('treats messages with agentId as assistant even when type is user', () => {
     const msgs = [makeMsg('m1', 'user'), makeMsg('m2', 'user', 'gpt52'), makeMsg('m3', 'assistant', 'codex')];
     const html = render(msgs);
 
-    expect(html).toContain('跳转到 Code Reviewer（gpt52） 的消息');
+    expect(html).toContain('跳转到 Owen（代码审查）（gpt52） 的消息');
 
     const ownerLabels = html.match(/跳转到 始皇帝 的消息/g) ?? [];
     expect(ownerLabels.length).toBe(1);
@@ -117,15 +117,15 @@ describe('MessageNavigator', () => {
     const html = render(msgs);
 
     expect(html).toContain('#D4A76A');
-    expect(html).toContain('跳转到 Runtime Engineer 的消息');
-    expect(html).toContain('跳转到 Runtime Engineer（dare-agent） 的消息');
+    expect(html).toContain('跳转到 Ethan（架构与开发） 的消息');
+    expect(html).toContain('跳转到 Ethan（架构与开发）（dare-agent） 的消息');
   });
 
   it('applies kimi fallback colors and labels before /api/agents loads', () => {
     const msgs = [makeMsg('m1', 'user'), makeMsg('m2', 'assistant', 'kimi'), makeMsg('m3', 'assistant', 'codex')];
     const html = render(msgs);
 
-    expect(html).toContain('跳转到 Research Analyst 的消息');
+    expect(html).toContain('跳转到 Nora（研究与文档） 的消息');
   });
 
   it('includes accessibility labels', () => {
@@ -133,7 +133,7 @@ describe('MessageNavigator', () => {
     const html = render(msgs);
 
     expect(html).toContain('跳转到 始皇帝 的消息');
-    expect(html).toContain('跳转到 Code Reviewer 的消息');
+    expect(html).toContain('跳转到 Owen（代码审查） 的消息');
   });
 
   it('samples at fixed intervals when messages exceed MAX_DOTS (18)', () => {

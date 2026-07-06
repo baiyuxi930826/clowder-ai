@@ -803,14 +803,14 @@ async function resolveLatestTurnByAgent(
 ): Promise<Map<string, string>> {
   const latestTurnByAgent = new Map<string, string>();
   if (!getLatestTurnInvocationId) return latestTurnByAgent;
-  const catsToResolve = new Set<string>();
+  const agentsToResolve = new Set<string>();
   for (const children of parentToFreshChildren.values()) {
     for (const child of children) {
       const agent = child.draft.agentId;
-      if (agent) catsToResolve.add(agent);
+      if (agent) agentsToResolve.add(agent);
     }
   }
-  for (const agent of catsToResolve) {
+  for (const agent of agentsToResolve) {
     try {
       const latestId = await Promise.resolve(getLatestTurnInvocationId(threadId, agent));
       if (latestId) latestTurnByAgent.set(agent, latestId);
@@ -1063,7 +1063,11 @@ export async function getThreadLiveInvocations(
     freshDraftWindowMs,
     deps.getTurnInvocation,
   );
-  const latestTurnByAgent = await resolveLatestTurnByAgent(parentToFreshChildren, threadId, deps.getLatestTurnInvocationId);
+  const latestTurnByAgent = await resolveLatestTurnByAgent(
+    parentToFreshChildren,
+    threadId,
+    deps.getLatestTurnInvocationId,
+  );
 
   const passDeps: NamespacePassDeps = {
     threadId,

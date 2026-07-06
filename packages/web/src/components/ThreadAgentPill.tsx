@@ -37,7 +37,7 @@ interface ThreadAgentPillProps {
   threadId: string;
 }
 
-const NO_PREFERRED_CATS: string[] = [];
+const NO_PREFERRED_AGENTS: string[] = [];
 
 /** F154 Phase B — Shows preferred agent in thread header, click to open AgentSelector popover. */
 export function ThreadAgentPill({ threadId }: ThreadAgentPillProps) {
@@ -53,7 +53,7 @@ export function ThreadAgentPill({ threadId }: ThreadAgentPillProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const thread = threads.find((t) => t.id === threadId);
-  const preferredAgents: string[] = thread?.preferredAgents ?? NO_PREFERRED_CATS;
+  const preferredAgents: string[] = thread?.preferredAgents ?? NO_PREFERRED_AGENTS;
 
   // Sync local selection when prop changes or popover closes; clear stale error on reopen
   useEffect(() => {

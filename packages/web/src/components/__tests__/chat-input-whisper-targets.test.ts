@@ -31,9 +31,9 @@ vi.mock('@/hooks/useAgentData', () => ({
     agents: [
       {
         id: 'opus',
-        displayName: 'Lead Architect',
+        displayName: 'Ethan（架构与开发）',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-        mentionPatterns: ['布偶', 'Lead Architect', 'opus'],
+        mentionPatterns: ['布偶', 'Ethan（架构与开发）', 'opus'],
         clientId: 'anthropic',
         defaultModel: 'opus',
         avatar: '/a.png',
@@ -42,7 +42,7 @@ vi.mock('@/hooks/useAgentData', () => ({
       },
       {
         id: 'opus-fast',
-        displayName: 'Lead Architect(快)',
+        displayName: 'Ethan（架构与开发）(快)',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
         mentionPatterns: [],
         clientId: 'anthropic',
@@ -102,8 +102,8 @@ describe('ChatInput whisper targets with empty mentionPatterns', () => {
     const selectorRows = [...popup!.querySelectorAll('button')];
     const rowTexts = selectorRows.map((b) => b.textContent);
 
-    expect(rowTexts.some((t) => t?.includes('Lead Architect'))).toBe(true);
-    expect(rowTexts.some((t) => t?.includes('Lead Architect(快)'))).toBe(true);
+    expect(rowTexts.some((t) => t?.includes('Ethan（架构与开发）'))).toBe(true);
+    expect(rowTexts.some((t) => t?.includes('Ethan（架构与开发）(快)'))).toBe(true);
   });
 
   it('can toggle a whisper target with empty mentionPatterns', () => {
@@ -118,7 +118,7 @@ describe('ChatInput whisper targets with empty mentionPatterns', () => {
     // Find the opus-fast row in the floating popup
     const popup = container.querySelector('.absolute.bottom-full')!;
     const getRows = () => [...popup.querySelectorAll('button')];
-    let fastBtn = getRows().find((b) => b.textContent?.includes('Lead Architect(快)'));
+    let fastBtn = getRows().find((b) => b.textContent?.includes('Ethan（架构与开发）(快)'));
     expect(fastBtn).toBeDefined();
 
     // F108B P1-1: default is NO agents selected — no elevated background
@@ -126,17 +126,17 @@ describe('ChatInput whisper targets with empty mentionPatterns', () => {
 
     // mousedown to select — should show elevated background
     act(() => fastBtn?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
-    fastBtn = getRows().find((b) => b.textContent?.includes('Lead Architect(快)'));
+    fastBtn = getRows().find((b) => b.textContent?.includes('Ethan（架构与开发）(快)'));
     expect(fastBtn?.className.split(/\s+/)).toContain('bg-studio-surface-elevated');
 
     // mousedown to deselect
     act(() => fastBtn?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
-    fastBtn = getRows().find((b) => b.textContent?.includes('Lead Architect(快)'));
+    fastBtn = getRows().find((b) => b.textContent?.includes('Ethan（架构与开发）(快)'));
     expect(fastBtn?.className.split(/\s+/)).not.toContain('bg-studio-surface-elevated');
 
     // mousedown again to re-select
     act(() => fastBtn?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
-    fastBtn = getRows().find((b) => b.textContent?.includes('Lead Architect(快)'));
+    fastBtn = getRows().find((b) => b.textContent?.includes('Ethan（架构与开发）(快)'));
     expect(fastBtn?.className.split(/\s+/)).toContain('bg-studio-surface-elevated');
   });
 });

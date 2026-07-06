@@ -39,7 +39,7 @@ const SAMPLE_L0: L0PromptsBlock = {
   compiledByAgent: [
     {
       agentId: 'opus-47',
-      displayName: 'Lead Architect Opus 4.7',
+      displayName: 'Ethan（架构与开发） Opus 4.7',
       compiled: 'compiled-for-opus-47',
       error: null,
       consumption: {
@@ -51,7 +51,7 @@ const SAMPLE_L0: L0PromptsBlock = {
     },
     {
       agentId: 'codex',
-      displayName: 'Code Reviewer GPT-5.5(codex)',
+      displayName: 'Owen（代码审查） GPT-5.5(codex)',
       compiled: 'compiled-for-codex',
       error: null,
       consumption: {
@@ -86,8 +86,8 @@ describe('L0PromptsSection (F203 Phase F)', () => {
     const html = renderToStaticMarkup(<L0PromptsSection l0Prompts={SAMPLE_L0} onPreview={() => {}} />);
     expect(html).toContain('L0 系统提示词');
     expect(html).toContain('assets/system-prompts/system-prompt-l0.md');
-    expect(html).toContain('Lead Architect Opus 4.7');
-    expect(html).toContain('Code Reviewer GPT-5.5(codex)');
+    expect(html).toContain('Ethan（架构与开发） Opus 4.7');
+    expect(html).toContain('Owen（代码审查） GPT-5.5(codex)');
     expect(html).toContain('Broken Agent');
   });
 

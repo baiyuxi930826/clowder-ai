@@ -397,7 +397,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
         agentId: 'codex',
-        content: 'Code Reviewer → Lead Architect',
+        content: 'Owen（代码审查） → Ethan（架构与开发）',
         invocationId: 'inv-root',
         targetAgentId: 'opus',
         timestamp: 123999,
@@ -431,7 +431,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
         agentId: 'codex',
-        content: 'Code Reviewer → Lead Architect',
+        content: 'Owen（代码审查） → Ethan（架构与开发）',
         targetAgentId: 'opus',
         timestamp: 123999,
       } as never);
@@ -460,7 +460,7 @@ describe('useAgentMessages system_info invocation_created', () => {
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
         agentId: 'codex',
-        content: 'Code Reviewer → Lead Architect',
+        content: 'Owen（代码审查） → Ethan（架构与开发）',
         invocationId: 'inv-root',
         targetAgentId: 'opus',
         timestamp: 123999,

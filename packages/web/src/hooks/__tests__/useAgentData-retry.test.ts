@@ -26,10 +26,10 @@ import { _resetAgentDataCache, useAgentData } from '@/hooks/useAgentData';
 const API_CATS = [
   {
     id: 'opus',
-    displayName: 'Lead Architect',
+    displayName: 'Ethan（架构与开发）',
     nickname: '宪宪',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-    mentionPatterns: ['@布偶', '@Lead Architect', '@opus'],
+    mentionPatterns: ['@布偶', '@Ethan（架构与开发）', '@opus'],
     roleId: 'lead-architect',
     clientId: 'anthropic',
     defaultModel: 'claude-opus-4',
@@ -47,10 +47,10 @@ const API_CATS = [
   },
   {
     id: 'codex',
-    displayName: 'Code Reviewer',
+    displayName: 'Owen（代码审查）',
     nickname: '砚砚',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
-    mentionPatterns: ['@缅因', '@Code Reviewer', '@codex'],
+    mentionPatterns: ['@缅因', '@Owen（代码审查）', '@codex'],
     roleId: 'code-reviewer',
     clientId: 'openai',
     defaultModel: 'codex-mini',
@@ -181,7 +181,7 @@ describe('useAgentData retry mechanism', () => {
     const initialAgents = [
       {
         id: 'opus',
-        displayName: 'Lead Architect',
+        displayName: 'Ethan（架构与开发）',
         mentionPatterns: ['@opus'],
         clientId: 'anthropic',
         defaultModel: 'claude-opus-4',
@@ -196,7 +196,7 @@ describe('useAgentData retry mechanism', () => {
       ...initialAgents,
       {
         id: 'codex',
-        displayName: 'Code Reviewer',
+        displayName: 'Owen（代码审查）',
         mentionPatterns: ['@codex'],
         clientId: 'openai',
         defaultModel: 'gpt-5.4',

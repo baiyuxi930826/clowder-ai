@@ -7,9 +7,7 @@ const AGENT_BG_COLORS: Record<string, string> = {
   opus: 'var(--color-opus-primary)',
   codex: 'var(--color-codex-primary)',
   gemini: 'var(--color-gemini-primary)',
-  gpt52: 'var(--color-gpt52-primary)',
-  'opus-45': 'var(--color-opus-45-primary)',
-  sonnet: 'var(--color-sonnet-primary)',
+  kimi: 'var(--color-kimi-primary)',
 };
 
 const WARN_COLOR = 'var(--semantic-warning)';

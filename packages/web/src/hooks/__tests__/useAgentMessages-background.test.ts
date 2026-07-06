@@ -1169,7 +1169,7 @@ describe('background thread socket handling', () => {
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'mode_switch_proposal',
-          proposedBy: 'Code Reviewer',
+          proposedBy: 'Owen（代码审查）',
           proposedMode: 'execute',
         }),
         timestamp: now,
@@ -1194,7 +1194,7 @@ describe('background thread socket handling', () => {
         threadId: 'thread-bg',
         content: JSON.stringify({
           type: 'a2a_followup_available',
-          mentions: [{ agentId: 'opus', mentionedBy: 'Code Reviewer' }],
+          mentions: [{ agentId: 'opus', mentionedBy: 'Owen（代码审查）' }],
         }),
         timestamp: now + 2,
       });
@@ -1204,7 +1204,7 @@ describe('background thread socket handling', () => {
       expect(ts.messages[0]?.variant).toBe('info');
       expect(ts.messages[1]?.variant).toBe('info');
       expect(ts.messages[2]?.variant).toBe('a2a_followup');
-      expect(ts.messages[2]?.content).toContain('Code Reviewer @了 opus');
+      expect(ts.messages[2]?.content).toContain('Owen（代码审查） @了 opus');
     });
 
     it('consumes invocation_usage system_info into thread invocation + message metadata (no raw JSON message)', () => {

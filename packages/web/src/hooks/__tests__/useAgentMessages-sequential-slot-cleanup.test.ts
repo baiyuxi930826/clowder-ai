@@ -3,7 +3,7 @@
  * when it finishes, even if isFinal=false (meaning more agents are coming).
  *
  * Root cause: removeActiveInvocation was gated by `if (msg.isFinal)`, so non-final
- * agents (e.g. Code Reviewer finishing before Lead Architect starts) never had their slots removed,
+ * agents (e.g. Owen（代码审查） finishing before Ethan（架构与开发） starts) never had their slots removed,
  * causing ThreadExecutionBar to show "执行中" until F5 refresh.
  *
  * Fix: slot removal runs on every done(), isFinal only gates global state cleanup.

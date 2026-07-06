@@ -14,18 +14,10 @@ interface ToolUsageReport {
 }
 
 const AGENT_LABELS: Record<string, string> = {
-  opus: 'Lead Architect Opus',
-  sonnet: 'Lead Architect Sonnet',
-  'opus-45': 'Lead Architect Opus 4.5',
-  codex: 'Code Reviewer Codex',
-  gpt52: 'Code Reviewer GPT-5.4',
-  spark: 'Code Reviewer Spark',
-  gemini: 'Frontend Designer Gemini',
-  gemini25: 'Frontend Designer Gemini 2.5',
-  dare: 'Runtime Engineer',
-  antigravity: 'Visual QA Agent',
-  'antig-opus': 'Visual QA Agent Opus',
-  opencode: '金渐层',
+  opus: 'Ethan（架构与开发）',
+  codex: 'Owen（代码审查）',
+  gemini: 'Andy（前端与视觉）',
+  kimi: 'Nora（研究与文档）',
 };
 
 /* Dataviz tokens defined in console-tokens.css (--dataviz-*), derived from chart palette.

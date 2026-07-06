@@ -13,8 +13,8 @@ describe('MarkdownContent alias source', () => {
     refreshMentionData([
       {
         id: 'opus',
-        displayName: 'Lead Architect',
-        mentionPatterns: ['@opus', '@Lead Architect', '@测试布偶别名'],
+        displayName: 'Ethan（架构与开发）',
+        mentionPatterns: ['@opus', '@Ethan（架构与开发）', '@测试布偶别名'],
         color: { primary: '#9B7EBD', secondary: '#C8B6E2' },
         clientId: 'anthropic',
         defaultModel: 'test-model',

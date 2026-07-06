@@ -9,19 +9,19 @@ import { AgentAvatar } from './AgentAvatar';
 /** Three-role wellness messages by level */
 const MESSAGES: Record<1 | 2 | 3, { agentId: string; nickname: string; text: string }[]> = {
   1: [
-    { agentId: 'opus', nickname: 'Lead Architect', text: 'Baiyuxi，你已经连续工作很久了。先喝口水，再继续会更稳。' },
-    { agentId: 'codex', nickname: 'Code Reviewer', text: '监测到当前任务已持续较久。建议进行 5 分钟视觉疲劳缓解。' },
-    { agentId: 'gemini', nickname: 'Frontend Designer', text: '先站起来活动一下肩颈。回来以后界面和思路都会更清楚。' },
+    { agentId: 'opus', nickname: 'Ethan（架构与开发）', text: 'Baiyuxi，你已经连续工作很久了。先喝口水，再继续会更稳。' },
+    { agentId: 'codex', nickname: 'Owen（代码审查）', text: '监测到当前任务已持续较久。建议进行 5 分钟视觉疲劳缓解。' },
+    { agentId: 'gemini', nickname: 'Andy（前端与视觉）', text: '先站起来活动一下肩颈。回来以后界面和思路都会更清楚。' },
   ],
   2: [
-    { agentId: 'opus', nickname: 'Lead Architect', text: '我判断你现在的效率开始下降。短休息会比硬推进更划算。' },
-    { agentId: 'codex', nickname: 'Code Reviewer', text: '逻辑链路已过载。现在强行推进会增加 bug 率。请离线冷却。' },
-    { agentId: 'gemini', nickname: 'Frontend Designer', text: '你的 hyperfocus 模式开启太久了。去窗口呼吸一下，再回来收尾。' },
+    { agentId: 'opus', nickname: 'Ethan（架构与开发）', text: '我判断你现在的效率开始下降。短休息会比硬推进更划算。' },
+    { agentId: 'codex', nickname: 'Owen（代码审查）', text: '逻辑链路已过载。现在强行推进会增加 bug 率。请离线冷却。' },
+    { agentId: 'gemini', nickname: 'Andy（前端与视觉）', text: '你的 hyperfocus 模式开启太久了。去窗口呼吸一下，再回来收尾。' },
   ],
   3: [
-    { agentId: 'opus', nickname: 'Lead Architect', text: '现在进入强提醒：请先离开键盘 5 分钟，再继续做判断。' },
-    { agentId: 'codex', nickname: 'Code Reviewer', text: '警告：由于你多次无视建议，请执行 Check-in 协议。' },
-    { agentId: 'gemini', nickname: 'Frontend Designer', text: '出去走一圈。灵感和注意力都需要一点空间恢复。' },
+    { agentId: 'opus', nickname: 'Ethan（架构与开发）', text: '现在进入强提醒：请先离开键盘 5 分钟，再继续做判断。' },
+    { agentId: 'codex', nickname: 'Owen（代码审查）', text: '警告：由于你多次无视建议，请执行 Check-in 协议。' },
+    { agentId: 'gemini', nickname: 'Andy（前端与视觉）', text: '出去走一圈。灵感和注意力都需要一点空间恢复。' },
   ],
 };
 

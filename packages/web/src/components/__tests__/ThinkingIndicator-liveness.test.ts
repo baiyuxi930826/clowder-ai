@@ -7,7 +7,7 @@ const mockCancelInvocation = vi.fn();
 // Mock useAgentData
 vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
-    getAgentById: (id: string) => (id === 'codex' ? { displayName: 'Code Reviewer (Codex)', agentId: 'codex' } : null),
+    getAgentById: (id: string) => (id === 'codex' ? { displayName: 'Owen（代码审查） (Codex)', agentId: 'codex' } : null),
   }),
 }));
 

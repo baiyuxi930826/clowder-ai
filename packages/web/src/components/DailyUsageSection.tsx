@@ -40,7 +40,7 @@ function formatTokens(n: number): string {
 
 /**
  * Issue #845: derive label from runtime agentRegistry (via useAgentData) instead of a
- * hardcoded table. Prefers "{roleDisplayName} {variantLabel}" (e.g. "Lead Architect 4.6"),
+ * hardcoded table. Prefers "{roleDisplayName} {variantLabel}" (e.g. "Ethan（架构与开发） 4.6"),
  * falls back to displayName, then raw agentId. Avoids the previous drift where
  * `gpt52` was labeled "GPT-5.4" but actually ran `gpt-5.5`.
  */

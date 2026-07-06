@@ -66,7 +66,7 @@ describe('FirstRunQuestWizard', () => {
           templates: [
             {
               id: 'opus',
-              name: 'Lead Architect',
+              name: 'Ethan（架构与开发）',
               nickname: '宪宪',
               avatar: '/avatars/opus.png',
               color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
@@ -86,7 +86,7 @@ describe('FirstRunQuestWizard', () => {
 
     // FirstRunQuestWizard uses createPortal to document.body
     expect(document.body.textContent).toContain('选择角色模板');
-    expect(document.body.textContent).toContain('Lead Architect');
+    expect(document.body.textContent).toContain('Ethan（架构与开发）');
     expect(document.body.textContent).toContain('宪宪');
   });
 
@@ -137,7 +137,7 @@ describe('FirstRunQuestWizard', () => {
           templates: [
             {
               id: 'lead-architect',
-              name: 'Lead Architect',
+              name: 'Ethan（架构与开发）',
               nickname: '宪宪',
               avatar: '/avatars/opus.png',
               color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
@@ -184,7 +184,7 @@ describe('FirstRunQuestWizard', () => {
       }
       if (url === '/api/agents' && init?.method === 'POST') {
         catsPayload = JSON.parse(String(init.body)) as Record<string, unknown>;
-        return jsonResponse({ agent: { id: 'lead-architect-test', displayName: 'Lead Architect' } });
+        return jsonResponse({ agent: { id: 'lead-architect-test', displayName: 'Ethan（架构与开发）' } });
       }
       if (url === '/api/threads' && init?.method === 'POST') {
         return jsonResponse({ id: 'thread-test-123' });
@@ -203,7 +203,7 @@ describe('FirstRunQuestWizard', () => {
     // Step 1: select template
     // FirstRunQuestWizard uses createPortal to document.body
     const templateButton = Array.from(document.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Lead Architect'),
+      b.textContent?.includes('Ethan（架构与开发）'),
     );
     expect(templateButton).toBeTruthy();
     await act(async () => {

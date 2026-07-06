@@ -67,9 +67,9 @@ export const ENV_CATEGORIES: Record<EnvCategory, string> = {
   cli: 'CLI',
   proxy: 'Anthropic 代理网关',
   connector: '平台接入 (Telegram/飞书)',
-  codex: 'Code Reviewer (Codex)',
-  dare: 'Runtime Engineer (Dare)',
-  gemini: 'Frontend Designer (Gemini)',
+  codex: 'Owen（代码审查） (Codex)',
+  dare: 'Ethan（架构与开发） (Dare)',
+  gemini: 'Andy（前端与视觉） (Gemini)',
   kimi: 'Kimi',
   tts: '语音合成 (TTS)',
   stt: '语音识别 (STT)',
@@ -80,7 +80,7 @@ export const ENV_CATEGORIES: Record<EnvCategory, string> = {
   evidence: 'F102 记忆系统',
   quota: '额度监控',
   telemetry: '可观测性 (OTel)',
-  antigravity: 'Visual QA Agent (Antigravity)',
+  antigravity: 'Andy（前端与视觉） (Antigravity)',
   audio: '会中实时智囊 (F195)',
 };
 
@@ -564,7 +564,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_OPUS_MAX_PROMPT_CHARS',
     defaultValue: '150000',
-    description: 'Lead Architect prompt 上限',
+    description: 'Ethan（架构与开发） prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
@@ -572,7 +572,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_CODEX_MAX_PROMPT_CHARS',
     defaultValue: '80000',
-    description: 'Code Reviewer prompt 上限',
+    description: 'Owen（代码审查） prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
@@ -580,7 +580,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_GEMINI_MAX_PROMPT_CHARS',
     defaultValue: '150000',
-    description: 'Frontend Designer prompt 上限',
+    description: 'Andy（前端与视觉） prompt 上限',
     category: 'budget',
     sensitive: false,
     hubVisible: false,
@@ -1151,21 +1151,21 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'AGENT_CODEX_SANDBOX_MODE',
     defaultValue: 'danger-full-access',
-    description: 'Code Reviewer沙箱模式',
+    description: 'Owen（代码审查）沙箱模式',
     category: 'codex',
     sensitive: false,
   },
   {
     name: 'AGENT_CODEX_APPROVAL_POLICY',
     defaultValue: 'on-request',
-    description: 'Code Reviewer审批策略',
+    description: 'Owen（代码审查）审批策略',
     category: 'codex',
     sensitive: false,
   },
   {
     name: 'CODEX_AUTH_MODE',
     defaultValue: 'oauth',
-    description: 'Code Reviewer认证方式 (oauth/api_key)',
+    description: 'Owen（代码审查）认证方式 (oauth/api_key)',
     category: 'codex',
     sensitive: false,
   },
@@ -1178,8 +1178,22 @@ export const ENV_VARS: EnvDefinition[] = [
   },
 
   // --- dare ---
-  { name: 'DARE_ADAPTER', defaultValue: 'openrouter', description: 'Runtime Engineer适配器', category: 'dare', sensitive: false },
-  { name: 'DARE_PATH', defaultValue: '(未设置)', description: 'Dare CLI 路径', category: 'dare', sensitive: false },
+  {
+    name: 'DARE_ADAPTER',
+    defaultValue: 'openrouter',
+    description: 'Ethan（架构与开发）适配器',
+    category: 'dare',
+    sensitive: false,
+    hubVisible: false,
+  },
+  {
+    name: 'DARE_PATH',
+    defaultValue: '(未设置)',
+    description: 'Dare CLI 路径',
+    category: 'dare',
+    sensitive: false,
+    hubVisible: false,
+  },
 
   // --- gemini ---
   {
@@ -1193,7 +1207,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'GEMINI_ADAPTER',
     defaultValue: 'antigravity-cli',
-    description: 'Frontend Designer适配器 (antigravity-cli/gemini-cli/antigravity)',
+    description: 'Andy（前端与视觉）适配器 (antigravity-cli/gemini-cli/antigravity)',
     category: 'gemini',
     sensitive: false,
   },
@@ -1742,6 +1756,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'Antigravity Language Server ConnectRPC 端口（覆盖自动发现）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_CSRF_TOKEN',
@@ -1749,6 +1764,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'Antigravity Language Server CSRF Token（覆盖自动发现）',
     category: 'antigravity',
     sensitive: true,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_TLS',
@@ -1756,6 +1772,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'Antigravity ConnectRPC 是否使用 TLS（默认 true）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_AUTO_APPROVE',
@@ -1763,6 +1780,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'YOLO 模式：自动批准 Antigravity 待审批交互（设 false 关闭）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_AUTO_RESUME',
@@ -1770,6 +1788,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'AC-G6 自动续跑：按 resume tier 在 fresh cascade 注入 resumeContext（设 false 关闭）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_YOLO_RUN_COMMAND',
@@ -1778,6 +1797,7 @@ export const ENV_VARS: EnvDefinition[] = [
       'YOLO 模式：run_command 即使 SafeToAutoRun=false/missing 也走 native execution + writeback（设 false 回退 approval_pending）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_RUN_COMMAND_TIMEOUT_MS',
@@ -1785,6 +1805,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: '受控 YOLO run_command 单次原生命令执行超时（毫秒，1..3600000）；无效值回退默认值',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_TRACE_RAW',
@@ -1792,6 +1813,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: '设为 1 启用 Antigravity 原始轨迹 dump（rpc raw response + step shape snapshot）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'ANTIGRAVITY_NATIVE_EXECUTOR',
@@ -1799,6 +1821,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: '设为 0 关闭 Antigravity 原生 executeAndPush（回落到通用 submit 路径）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'AGENT_STUDIO_RIPGREP_PATH',
@@ -1806,6 +1829,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'Antigravity grep_search native executor 的 ripgrep 二进制路径覆盖（异常部署/调试用）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
     runtimeEditable: false,
   },
   {
@@ -1814,6 +1838,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'MCP Server 只读模式：跳过 post_message 等写操作工具注册（Antigravity 持久 MCP 用）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
   },
   {
     name: 'AGENT_STUDIO_RUNTIME_SESSION_SEAL_REAPER_INTERVAL_MS',
@@ -1821,6 +1846,7 @@ export const ENV_VARS: EnvDefinition[] = [
     description: 'F211 runtime session pending seal reaper 轮询间隔（毫秒，启动时读取）',
     category: 'antigravity',
     sensitive: false,
+    hubVisible: false,
     runtimeEditable: false,
   },
   // --- audio (F195 会中实时智囊) ---

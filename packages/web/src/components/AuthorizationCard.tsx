@@ -4,11 +4,10 @@ import { useState } from 'react';
 import type { AuthPendingRequest, RespondScope } from '@/hooks/useAuthorization';
 
 const AGENT_LABELS: Record<string, string> = {
-  opus: 'Lead Architect',
-  codex: 'Code Reviewer',
-  gemini: 'Frontend Designer',
-  kimi: 'Research Analyst',
-  dare: 'Runtime Engineer',
+  opus: '架构与开发',
+  codex: '代码审查',
+  gemini: '前端与视觉',
+  kimi: '研究与文档',
 };
 
 /**
@@ -44,7 +43,8 @@ export function AuthorizationCard({ request, onRespond }: AuthorizationCardProps
         <span className="text-conn-amber-text mt-0.5 text-lg">🔐</span>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium text-studio">
-            {agentLabel} 请求权限: <code className="text-xs bg-conn-amber-bg px-1 py-0.5 rounded">{request.action}</code>
+            {agentLabel} 请求权限:{' '}
+            <code className="text-xs bg-conn-amber-bg px-1 py-0.5 rounded">{request.action}</code>
           </div>
           <p className="text-xs text-studio-secondary mt-1">{request.reason}</p>
           {request.context && <p className="text-xs text-studio-secondary mt-1 italic">{request.context}</p>}

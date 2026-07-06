@@ -124,7 +124,7 @@ export default function F11ReviewShowcase() {
       <div className="sticky top-0 z-10 border-b border-studio-subtle bg-studio-surface/90 px-6 py-4 backdrop-blur-sm">
         <div className="mx-auto max-w-3xl">
           <h1 className="text-2xl font-bold text-studio">F11 Mode System Review Log</h1>
-          <p className="mt-1 text-sm text-studio-secondary">Lead Architect 与 Code Reviewer 的跨角色验收样例</p>
+          <p className="mt-1 text-sm text-studio-secondary">Ethan（架构与开发） 与 Owen（代码审查） 的跨角色验收样例</p>
         </div>
       </div>
 

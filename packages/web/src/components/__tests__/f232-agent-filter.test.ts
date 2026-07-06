@@ -35,7 +35,7 @@ const ARTIFACTS_WITH_NULL: GlobalArtifactDTO[] = [
 
 describe('F232 agent filter', () => {
   describe('extractAgentChips', () => {
-    const resolve = (id: string) => ({ opus: '宪宪', codex: '砚砚', sonnet: 'Lead Architect Sonnet' })[id];
+    const resolve = (id: string) => ({ opus: '宪宪', codex: '砚砚', sonnet: 'Ethan（架构与开发） Sonnet' })[id];
 
     it('returns unique agents sorted by count descending', () => {
       const chips = extractAgentChips(ARTIFACTS, resolve);

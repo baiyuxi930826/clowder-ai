@@ -13,23 +13,11 @@ const MAX_DOTS = 18;
 
 type AgentLookup = (id: string) => AgentData | undefined;
 
-// Some variants use non-hyphen agentIds (e.g. gpt52/sonnet/spark/gemini25 in the runtime agent config).
-// During the brief pre-/api/agents state, the agent list may be empty,
-// so we map these variant ids to a base agent for color/name consistency.
-const VARIANT_BASE_FALLBACK: Record<string, string> = {
-  gpt52: 'codex',
-  spark: 'codex',
-  sonnet: 'opus',
-  gemini25: 'gemini',
-  'dare-agent': 'dare',
-};
-
 const FALLBACK_AGENT_META: Record<string, { label: string; color: string }> = {
-  opus: { label: 'Lead Architect', color: AGENT_COLORS.opus.primary },
-  codex: { label: 'Code Reviewer', color: AGENT_COLORS.codex.primary },
-  gemini: { label: 'Frontend Designer', color: AGENT_COLORS.gemini.primary },
-  kimi: { label: 'Research Analyst', color: AGENT_COLORS.kimi.primary },
-  dare: { label: 'Runtime Engineer', color: AGENT_COLORS.dare.primary },
+  opus: { label: 'Ethan（架构与开发）', color: AGENT_COLORS.opus.primary },
+  codex: { label: 'Owen（代码审查）', color: AGENT_COLORS.codex.primary },
+  gemini: { label: 'Andy（前端与视觉）', color: AGENT_COLORS.gemini.primary },
+  kimi: { label: 'Nora（研究与文档）', color: AGENT_COLORS.kimi.primary },
 };
 
 function resolveFallbackAgentMeta(agentId: string): { baseId: string; label: string; color: string } | undefined {
@@ -42,11 +30,6 @@ function resolveFallbackAgentMeta(agentId: string): { baseId: string; label: str
     return { baseId: base, ...FALLBACK_AGENT_META[base] };
   }
 
-  const mappedBase = VARIANT_BASE_FALLBACK[normalizedId];
-  if (mappedBase && FALLBACK_AGENT_META[mappedBase]) {
-    return { baseId: mappedBase, ...FALLBACK_AGENT_META[mappedBase] };
-  }
-
   return undefined;
 }
 
@@ -54,11 +37,8 @@ function resolveAgentById(getAgentById: AgentLookup, agentId: string): AgentData
   const normalizedId = agentId.toLowerCase();
   const direct = getAgentById(normalizedId);
   if (direct) return direct;
-  // F32-b P4: tolerate multi-variant ids (e.g. opus-45) even before /api/agents loads
   const base = normalizedId.split('-')[0];
   if (base && base !== normalizedId) return getAgentById(base);
-  const mappedBase = VARIANT_BASE_FALLBACK[normalizedId];
-  if (mappedBase) return getAgentById(mappedBase);
   return undefined;
 }
 

@@ -6,7 +6,7 @@
  * - 有 @ 提及时路由到指定智能体 + 更新对话参与者
  * - 无 @ 提及时路由到最近回复的智能体 (F078)
  * - 群组 mention: @all/@全体, @全体{role}, @thread/@本帖 (F078)
- * - 无参与者的新对话默认路由到Lead Architect (opus)
+ * - 无参与者的新对话默认路由到Ethan（架构与开发） (opus)
  * - 支持中英文提及模式
  * - ideate intent + 多智能体 → 并行独立思考 (routeParallel)
  * - execute intent 或单智能体 → 串行执行 (routeSerial)
@@ -28,7 +28,7 @@ import type { CallerTraceContext } from '../../../../../infrastructure/telemetry
 import {
   ROUTING_INTENT,
   ROUTING_STRATEGY,
-  ROUTING_TARGET_CATS,
+  ROUTING_TARGET_AGENTS,
 } from '../../../../../infrastructure/telemetry/genai-semconv.js';
 import type { IntentResult } from '../../context/IntentParser.js';
 import { parseIntent, ROUTE_CONTROL_TAGS, stripIntentTags } from '../../context/IntentParser.js';
@@ -1026,7 +1026,7 @@ export class AgentRouter {
       },
     });
 
-    // Sort longest-first to avoid prefix collisions (@全体Lead Architect before @全体)
+    // Sort longest-first to avoid prefix collisions (@全体Ethan（架构与开发） before @全体)
     patterns.sort((a, b) => b.pattern.length - a.pattern.length);
 
     for (const { pattern, resolve } of patterns) {
@@ -1335,7 +1335,7 @@ export class AgentRouter {
 
     const routeSpan = routeTracer.startSpan('agent_studio.route', {
       attributes: {
-        [ROUTING_TARGET_CATS]: (targetAgents as string[]).join(','),
+        [ROUTING_TARGET_AGENTS]: (targetAgents as string[]).join(','),
         [ROUTING_INTENT]: intent.intent,
         [ROUTING_STRATEGY]: strategy,
       },
@@ -1505,7 +1505,7 @@ export class AgentRouter {
       'agent_studio.route',
       {
         attributes: {
-          [ROUTING_TARGET_CATS]: (targetAgents as string[]).join(','),
+          [ROUTING_TARGET_AGENTS]: (targetAgents as string[]).join(','),
           [ROUTING_INTENT]: intent.intent,
           [ROUTING_STRATEGY]: strategy,
           ...(options?.parentInvocationId ? { invocationId: options.parentInvocationId } : {}),

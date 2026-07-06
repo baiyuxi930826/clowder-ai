@@ -14,7 +14,7 @@ import { TIER2_COMMUNITY_SOURCES } from './sources-tier2-community.js';
  *  - sources-tier2-community.ts — OSS, bloggers, VC, aggregators
  *
  * Full provenance:
- *  - Code Reviewer调研: docs/archive/2026-02/research/signal-hunter.md
+ *  - Owen（代码审查）调研: docs/archive/2026-02/research/signal-hunter.md
  *  - 集成讨论: docs/archive/2026-02/discussions/2026-02-12-signal-hunter-upgrade/README.md
  *  - Gap 审计: docs/plans/2026-02-20-f21-signal-sources-gap.md
  */

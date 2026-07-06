@@ -249,13 +249,19 @@ describe('agent-config-loader', () => {
         const config = loadAgentConfig();
         const roleIds = config.roles.map((role) => role.id);
         assert.deepEqual(roleIds, ['architecture-development', 'code-review', 'frontend-visual', 'research-docs']);
+        assert.deepEqual(
+          config.roles.map((role) => role.variants.length),
+          [1, 1, 1, 1],
+          'each simplified role keeps exactly one configurable model slot',
+        );
         const all = toAllAgentConfigs(config);
+        assert.deepEqual(Object.keys(all).sort(), ['codex', 'gemini', 'kimi', 'opus']);
         assert.equal(all.opus.roleId, 'architecture-development');
-        assert.equal(all.dare.roleId, 'architecture-development');
         assert.equal(all.codex.roleId, 'code-review');
         assert.equal(all.gemini.roleId, 'frontend-visual');
         assert.equal(all.kimi.roleId, 'research-docs');
-        assert.equal(config.roster.dare.family, 'architecture-development');
+        assert.equal(all.dare, undefined);
+        assert.equal(config.roster.dare, undefined);
       } finally {
         if (saved === undefined) {
           delete process.env.AGENT_TEMPLATE_PATH;
@@ -625,11 +631,11 @@ describe('agent-config-loader', () => {
       assert.equal(String(result.agentId), 'opus-45');
     });
 
-    it('longest-match-first: project config @架构sonnet resolves to sonnet', () => {
+    it('project config role alias resolves to the architecture-development slot', () => {
       const config = loadAgentConfig();
-      const result = findRoleByMention(config, '@架构sonnet 帮忙');
+      const result = findRoleByMention(config, '@architecture-development help');
       assert.ok(result);
-      assert.equal(String(result.agentId), 'sonnet');
+      assert.equal(String(result.agentId), 'opus');
     });
 
     it('role-level short pattern still works when no prefix collision', () => {
@@ -665,20 +671,10 @@ describe('agent-config-loader', () => {
       assert.equal(isSessionChainEnabled('unknown-agent', config), true);
     });
 
-    it('opencode role has sessionChain enabled in real agent-template.json (clowder#915)', () => {
-      // clowder#915 root cause 1: opencode role had `features.sessionChain: false`,
-      // so the entire chain → seal → continuation → handoff infrastructure never spun
-      // up. Even though strategy fallback to GLOBAL_DEFAULT (handoff @ 0.75/0.85) was
-      // "correct", with sessionChain disabled the strategy could not execute and
-      // opencode hung when context filled.
-      // Guard the actual repo agent-template.json against re-introduction of this.
+    it('project config exposes the simplified four development-team agents', () => {
       const repoTemplate = resolve(import.meta.dirname, '../../../agent-template.json');
       const config = loadAgentConfig(repoTemplate);
-      assert.equal(
-        isSessionChainEnabled('opencode', config),
-        true,
-        'opencode role must have sessionChain enabled or context-fill handoff never fires (clowder#915)',
-      );
+      assert.deepEqual(Object.keys(toAllAgentConfigs(config)).sort(), ['codex', 'gemini', 'kimi', 'opus']);
     });
 
     it('prefers variant.sessionChain override over role-level setting', () => {
@@ -706,11 +702,12 @@ describe('agent-config-loader', () => {
       assert.equal(isSessionChainEnabled('codex', config), true);
     });
 
-    it('project config keeps antigravity session chain enabled for both variants', () => {
+    it('project config does not expose retired frontend-visual variants', () => {
       const templatePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../agent-template.json');
       const config = loadAgentConfig(templatePath);
-      assert.equal(isSessionChainEnabled('antigravity', config), true);
-      assert.equal(isSessionChainEnabled('antig-opus', config), true);
+      const all = toAllAgentConfigs(config);
+      assert.equal(all.antigravity, undefined);
+      assert.equal(all['antig-opus'], undefined);
     });
 
     it('accepts features with empty object (all defaults)', () => {
@@ -1132,90 +1129,42 @@ describe('getAgentEffort', () => {
     assert.equal(getAgentEffort('opus', config), 'xhigh');
   });
 });
-describe('F32-b P4c: Sonnet variant in project config', () => {
-  it('project agent-template.json loads with Sonnet variant', () => {
-    const config = loadAgentConfig();
-    const architectureDevelopment = config.roles.find((b) => b.id === 'architecture-development');
-    assert.ok(architectureDevelopment, 'architecture-development role exists');
-    const sonnetVariant = architectureDevelopment.variants.find((v) => v.id === 'opus-sonnet');
-    assert.ok(sonnetVariant, 'opus-sonnet variant exists');
-    assert.equal(sonnetVariant.agentId, 'sonnet');
-    assert.equal(sonnetVariant.variantLabel, 'Sonnet');
-    assert.equal(sonnetVariant.clientId, 'anthropic');
-    assert.equal(sonnetVariant.defaultModel, 'gpt-5.4');
+describe('project agent-template simplified development team', () => {
+  it('project agent-template.json exposes four roles with one configurable model slot each', () => {
+    const templatePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
+    const config = loadAgentConfig(templatePath);
+    assert.deepEqual(
+      config.roles.map((role) => role.id),
+      ['architecture-development', 'code-review', 'frontend-visual', 'research-docs'],
+    );
+    assert.deepEqual(
+      config.roles.map((role) => role.variants.length),
+      [1, 1, 1, 1],
+    );
   });
 
-  it('Sonnet expands to independent agent with correct overrides', () => {
-    const config = loadAgentConfig();
-    const all = toAllAgentConfigs(config);
-    const sonnet = all.sonnet;
-    assert.ok(sonnet, 'sonnet agent config exists');
-    assert.equal(sonnet.roleId, 'architecture-development');
-    assert.equal(sonnet.displayName, '架构与开发 Sonnet');
-    assert.equal(sonnet.variantLabel, 'Sonnet');
-    assert.equal(sonnet.isDefaultVariant, false);
-    assert.deepEqual(sonnet.color, { primary: '#B39DDB', secondary: '#EDE7F6' });
-    assert.deepEqual(sonnet.mentionPatterns, ['@sonnet', '@architect-sonnet', '@架构师sonnet']);
-  });
-
-  it('Sonnet does not share avatar/color with default opus', () => {
-    const config = loadAgentConfig();
-    const all = toAllAgentConfigs(config);
-    // Sonnet has its own color
-    assert.notDeepEqual(all.sonnet.color, all.opus.color);
-  });
-
-  it('Fable 5 expands as an architecture-development variant with its own model, avatar, and mentions', () => {
-    const config = loadAgentConfig();
-    const all = toAllAgentConfigs(config);
-    const fable = all['fable-5'];
-    assert.ok(fable, 'fable-5 agent config exists');
-    assert.equal(fable.roleId, 'architecture-development');
-    assert.equal(fable.defaultModel, 'gpt-5.4');
-    assert.equal(fable.avatar, '/avatars/claude-fable-5.png');
-    assert.deepEqual(fable.mentionPatterns, ['@fable5', '@fable-5', '@architecture-writer', '@架构写作']);
-  });
-
-  it('total agent count is 16 (opus + sonnet + opus-45 + opus-47 + fable-5 + codex + gpt52 + spark + gemini + gemini25 + gemini35 + kimi + dare + antigravity + antig-opus + opencode)', () => {
-    // Use template directly to avoid catalog overlay pollution from earlier tests
-    const templatePath =
-      process.env.CAT_TEMPLATE_PATH ??
-      resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
+  it('total agent count is 4 and retired model variants are not independent agents', () => {
+    const templatePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
     const config = loadAgentConfig(templatePath);
     const all = toAllAgentConfigs(config);
-    assert.equal(Object.keys(all).length, 16);
-    assert.ok(all.opus);
-    assert.ok(all.sonnet);
-    assert.ok(all['opus-45']);
-    assert.ok(all['opus-47']);
-    assert.ok(all['fable-5']);
-    assert.ok(all.codex);
-    assert.ok(all.gpt52);
-    assert.ok(all.spark); // F032 Phase E: new agent added
-    assert.ok(all.gemini);
-    assert.ok(all.gemini25);
-    assert.ok(all.gemini35); // Gemini 3.5 Flash frontend-visual variant
-    assert.ok(all.kimi); // Kimi CLI agent (research-docs)
-    assert.ok(all.dare); // F050: DARE external agent (architecture-development)
-    assert.ok(all.antigravity); // F061: Antigravity visual evidence bridge
-    assert.ok(all['antig-opus']); // F061: Antigravity Claude variant
-    assert.ok(all.opencode); // F105: OpenCode external agent
+    assert.deepEqual(Object.keys(all).sort(), ['codex', 'gemini', 'kimi', 'opus']);
+    for (const retiredAgentId of [
+      'sonnet',
+      'opus-45',
+      'opus-47',
+      'fable-5',
+      'dare',
+      'opencode',
+      'gpt52',
+      'spark',
+      'gemini25',
+      'gemini35',
+      'antigravity',
+      'antig-opus',
+    ]) {
+      assert.equal(all[retiredAgentId], undefined, retiredAgentId + ' should not be a separate configurable agent');
+    }
     assert.equal(new Set(Object.values(all).map((agent) => agent.roleId)).size, 4);
-  });
-
-  it('antigravity variants have no cli config (F061 Bridge replaces CDP)', () => {
-    const config = loadAgentConfig();
-    const all = toAllAgentConfigs(config);
-    // F061 Phase 2: CLI/CDP removed, Bridge handles communication
-    assert.equal(all.antigravity.cli, undefined);
-    assert.equal(all['antig-opus'].cli, undefined);
-  });
-
-  it('antigravity variants advertise MCP support through managed Antigravity config', () => {
-    const config = loadAgentConfig();
-    const all = toAllAgentConfigs(config);
-    assert.equal(all.antigravity.mcpSupport, true);
-    assert.equal(all['antig-opus'].mcpSupport, true);
   });
 });
 
@@ -1262,22 +1211,15 @@ describe('F-Ground-3: caution null semantics', () => {
   });
 });
 
-describe('GPT-5.2 variant mention aliases in project config', () => {
-  it('includes @gpt5.2 and @gpt-5.2 for gpt52 variant', () => {
-    const config = loadAgentConfig();
+describe('code-review role mention aliases in project config', () => {
+  it('includes role-level aliases for the code-review agent', () => {
+    const templatePath = resolve(dirname(fileURLToPath(import.meta.url)), '../../..', 'agent-template.json');
+    const config = loadAgentConfig(templatePath);
     const all = toAllAgentConfigs(config);
-    const gpt52 = all.gpt52;
-    assert.ok(gpt52, 'gpt52 agent config exists');
-    assert.ok(gpt52.mentionPatterns.includes('@gpt5.2'));
-    assert.ok(gpt52.mentionPatterns.includes('@gpt-5.2'));
-  });
-
-  it('includes stable @gpt alias for gpt52 variant', () => {
-    const config = loadAgentConfig();
-    const all = toAllAgentConfigs(config);
-    const gpt52 = all.gpt52;
-    assert.ok(gpt52, 'gpt52 agent config exists');
-    assert.ok(gpt52.mentionPatterns.includes('@gpt'));
+    const codeReview = all.codex;
+    assert.ok(codeReview, 'code-review agent config exists');
+    assert.ok(codeReview.mentionPatterns.includes('@code-review'));
+    assert.ok(codeReview.mentionPatterns.includes('@reviewer'));
   });
 });
 

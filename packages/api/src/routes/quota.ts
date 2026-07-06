@@ -609,7 +609,7 @@ function buildCodexSummaryPlatform(): QuotaSummaryPlatform {
   if (codexCache.error) {
     return {
       id: 'codex',
-      label: 'Code Reviewer (Codex + GPT-5.2)',
+      label: 'Owen（代码审查） (Codex)',
       displayPercent: null,
       displayKind: null,
       utilizationPercent: null,
@@ -622,7 +622,7 @@ function buildCodexSummaryPlatform(): QuotaSummaryPlatform {
   if (!primary) {
     return {
       id: 'codex',
-      label: 'Code Reviewer (Codex + GPT-5.2)',
+      label: 'Owen（代码审查） (Codex)',
       displayPercent: null,
       displayKind: null,
       utilizationPercent: null,
@@ -634,7 +634,7 @@ function buildCodexSummaryPlatform(): QuotaSummaryPlatform {
   const utilization = toUtilizationPercent(primary);
   return {
     id: 'codex',
-    label: 'Code Reviewer (Codex + GPT-5.2)',
+    label: 'Owen（代码审查） (Codex)',
     displayPercent: normalizePercent(primary.usedPercent),
     displayKind: primary.percentKind ?? 'used',
     utilizationPercent: utilization,
@@ -648,7 +648,7 @@ function buildClaudeSummaryPlatform(): QuotaSummaryPlatform {
   if (claudeCache.error) {
     return {
       id: 'claude',
-      label: 'Lead Architect (Claude)',
+      label: 'Ethan（架构与开发） (Claude)',
       displayPercent: null,
       displayKind: null,
       utilizationPercent: null,
@@ -663,7 +663,7 @@ function buildClaudeSummaryPlatform(): QuotaSummaryPlatform {
     const utilization = toUtilizationPercent(primary);
     return {
       id: 'claude',
-      label: 'Lead Architect (Claude)',
+      label: 'Ethan（架构与开发） (Claude)',
       displayPercent: normalizePercent(primary.usedPercent),
       displayKind: primary.percentKind ?? 'used',
       utilizationPercent: utilization,
@@ -675,7 +675,7 @@ function buildClaudeSummaryPlatform(): QuotaSummaryPlatform {
   if (claudeCache.activeBlock) {
     return {
       id: 'claude',
-      label: 'Lead Architect (Claude)',
+      label: 'Ethan（架构与开发） (Claude)',
       displayPercent: null,
       displayKind: null,
       utilizationPercent: null,
@@ -686,7 +686,7 @@ function buildClaudeSummaryPlatform(): QuotaSummaryPlatform {
   }
   return {
     id: 'claude',
-    label: 'Lead Architect (Claude)',
+    label: 'Ethan（架构与开发） (Claude)',
     displayPercent: null,
     displayKind: null,
     utilizationPercent: null,
@@ -700,7 +700,7 @@ function buildAntigravitySummaryPlatform(): QuotaSummaryPlatform {
   if (antigravityCache.error) {
     return {
       id: 'antigravity',
-      label: 'Frontend Designer (Antigravity)',
+      label: 'Andy（前端与视觉）',
       displayPercent: null,
       displayKind: null,
       utilizationPercent: null,
@@ -713,19 +713,19 @@ function buildAntigravitySummaryPlatform(): QuotaSummaryPlatform {
   if (!primary) {
     return {
       id: 'antigravity',
-      label: 'Frontend Designer (Antigravity)',
+      label: 'Andy（前端与视觉）',
       displayPercent: null,
       displayKind: null,
       utilizationPercent: null,
       status: 'pending',
-      note: 'Frontend Designer额度待获取。',
+      note: 'Andy（前端与视觉）额度待获取。',
       lastChecked: antigravityCache.lastChecked,
     };
   }
   const utilization = toUtilizationPercent(primary);
   return {
     id: 'antigravity',
-    label: 'Frontend Designer (Antigravity)',
+    label: 'Andy（前端与视觉）',
     displayPercent: normalizePercent(primary.usedPercent),
     displayKind: primary.percentKind ?? 'used',
     utilizationPercent: utilization,
@@ -821,12 +821,12 @@ export function buildQuotaSummary(env: NodeJS.ProcessEnv = process.env): QuotaSu
   }
 
   if (codex.status === 'error') {
-    reasons.push(`Code Reviewer额度异常：${codex.note}`);
+    reasons.push(`Owen（代码审查）额度异常：${codex.note}`);
     level = 'high';
   }
 
   if (claude.status === 'error') {
-    reasons.push(`Lead Architect额度异常：${claude.note}`);
+    reasons.push(`Ethan（架构与开发）额度异常：${claude.note}`);
     level = 'high';
   }
 

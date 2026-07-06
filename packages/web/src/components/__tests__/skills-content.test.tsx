@@ -87,7 +87,7 @@ const capabilitiesPayload = {
       triggers: ['看页面效果'],
     },
   ],
-  agentFamilies: [{ id: 'lead-architect', name: 'Lead Architect族', agentIds: ['opus', 'codex'] }],
+  agentFamilies: [{ id: 'lead-architect', name: 'Ethan（架构与开发）族', agentIds: ['opus', 'codex'] }],
   projectPath: '/home/user/agent-studio',
 };
 

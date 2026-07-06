@@ -19,9 +19,9 @@ const CONFIG: ConfigData & {
     color: { primary: '#E29578', secondary: '#FFE4D6' },
   },
   agents: {
-    opus: { displayName: 'Lead Architect', clientId: 'anthropic', model: 'claude-opus-4-5-20250214', mcpSupport: true },
-    codex: { displayName: 'Code Reviewer', clientId: 'openai', model: 'codex-2025-03', mcpSupport: false },
-    antigravity: { displayName: 'Visual QA Agent', clientId: 'antigravity', model: 'gemini-bridge', mcpSupport: true },
+    opus: { displayName: 'Ethan（架构与开发）', clientId: 'anthropic', model: 'claude-opus-4-5-20250214', mcpSupport: true },
+    codex: { displayName: 'Owen（代码审查）', clientId: 'openai', model: 'codex-2025-03', mcpSupport: false },
+    antigravity: { displayName: 'Andy（前端与视觉）', clientId: 'antigravity', model: 'gemini-bridge', mcpSupport: true },
   },
   perAgentBudgets: {
     opus: { maxPromptTokens: 150000, maxContextTokens: 200000, maxMessages: 50, maxContentLengthPerMsg: 64000 },
@@ -35,14 +35,14 @@ const CONFIG: ConfigData & {
 const CATS: AgentData[] = [
   {
     id: 'opus',
-    displayName: 'Lead Architect Opus',
-    roleDisplayName: 'Lead Architect',
+    displayName: 'Ethan（架构与开发） Opus',
+    roleDisplayName: 'Ethan（架构与开发）',
     nickname: '宪宪',
     clientId: 'anthropic',
     accountRef: 'claude',
     defaultModel: 'claude-opus-4-5',
     color: { primary: '#6366f1', secondary: '#818cf8' },
-    mentionPatterns: ['@opus', '@Lead Architect'],
+    mentionPatterns: ['@opus', '@Ethan（架构与开发）'],
     avatar: '',
     roleDescription: '',
     personality: '',
@@ -56,14 +56,14 @@ const CATS: AgentData[] = [
   },
   {
     id: 'codex',
-    displayName: 'Code Reviewer Codex',
-    roleDisplayName: 'Code Reviewer',
+    displayName: 'Owen（代码审查） Codex',
+    roleDisplayName: 'Owen（代码审查）',
     nickname: '砚砚',
     clientId: 'openai',
     accountRef: 'sponsor1',
     defaultModel: 'codex',
     color: { primary: '#22c55e', secondary: '#4ade80' },
-    mentionPatterns: ['@codex', '@Code Reviewer'],
+    mentionPatterns: ['@codex', '@Owen（代码审查）'],
     avatar: '',
     roleDescription: '',
     personality: '',
@@ -77,14 +77,14 @@ const CATS: AgentData[] = [
   },
   {
     id: 'antigravity',
-    displayName: 'Visual QA Agent Antigravity',
-    roleDisplayName: 'Visual QA Agent',
+    displayName: 'Andy（前端与视觉） Antigravity',
+    roleDisplayName: 'Andy（前端与视觉）',
     nickname: '阿吉',
     clientId: 'antigravity',
     defaultModel: 'gemini-bridge',
     commandArgs: ['npx', 'antigravity', '--bridge'],
     color: { primary: '#f59e0b', secondary: '#fcd34d' },
-    mentionPatterns: ['@antigravity', '@Visual QA Agent'],
+    mentionPatterns: ['@antigravity', '@Andy（前端与视觉）'],
     avatar: '',
     roleDescription: '',
     personality: '',
@@ -113,21 +113,21 @@ describe('AgentOverviewTab', () => {
     expect(html).toContain('Owner');
     expect(html).toContain('#E29578');
     expect(html).toContain('/avatars/owner-custom.png');
-    expect(html.indexOf('Co-worker')).toBeLessThan(html.indexOf('Lead Architect · 宪宪'));
+    expect(html.indexOf('Co-worker')).toBeLessThan(html.indexOf('Ethan（架构与开发） · 宪宪'));
     expect(html).toContain('全部');
     expect(html).toContain('CLI（OAuth）');
     expect(html).toContain('CLI（配置）');
     expect(html).toContain('已停用');
-    expect(html.indexOf('+ 添加成员')).toBeLessThan(html.indexOf('Lead Architect · 宪宪'));
-    expect(html).toContain('Lead Architect · 宪宪');
-    expect(html).toContain('Code Reviewer · 砚砚');
-    expect(html).toContain('Visual QA Agent · 阿吉');
+    expect(html.indexOf('+ 添加成员')).toBeLessThan(html.indexOf('Ethan（架构与开发） · 宪宪'));
+    expect(html).toContain('Ethan（架构与开发） · 宪宪');
+    expect(html).toContain('Owen（代码审查） · 砚砚');
+    expect(html).toContain('Andy（前端与视觉） · 阿吉');
     expect(html).toContain('CLI（OAuth）账号');
     expect(html).toContain('CLI（配置） · sponsor1');
     expect(html).toContain('已启用');
     expect(html).toContain('停用成员');
     expect(html).toContain('启用成员');
-    expect(html).toContain('@Lead Architect');
+    expect(html).toContain('@Ethan（架构与开发）');
     expect(html).toContain('只能编辑，不能新增或删除');
     expect(html).toContain('点击卡片进入成员配置');
     expect(html).toContain('gemini-bridge');
@@ -164,7 +164,7 @@ describe('AgentOverviewTab', () => {
 
     expect(guideTarget).toBeTruthy();
     expect(guideTarget?.getAttribute('role')).toBe('button');
-    expect(guideTarget?.textContent).toContain('Lead Architect · 宪宪');
+    expect(guideTarget?.textContent).toContain('Ethan（架构与开发） · 宪宪');
   });
 });
 

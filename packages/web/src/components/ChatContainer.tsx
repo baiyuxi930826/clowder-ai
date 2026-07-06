@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAgentData } from '@/hooks/useAgentData';
 import { useAgentHookHealth } from '@/hooks/useAgentHookHealth';
 import { useAgentMessages } from '@/hooks/useAgentMessages';
 import { useAuthorization } from '@/hooks/useAuthorization';
-import { useAgentData } from '@/hooks/useAgentData';
 import { useChatHistory } from '@/hooks/useChatHistory';
 import { useChatSocketCallbacks } from '@/hooks/useChatSocketCallbacks';
 import { useCoCreatorConfig } from '@/hooks/useCoCreatorConfig';
@@ -52,8 +52,8 @@ import { useFirstProjectPreviewAutoOpen } from './first-run-quest/useFirstProjec
 import { GameOverlayConnector } from './game/GameOverlayConnector';
 import { HubAgentEditor } from './HubAgentEditor';
 import { HubCoCreatorEditor } from './HubCoCreatorEditor';
-import { BootcampIcon } from './icons/BootcampIcon';
 import { AgentStudioLogo } from './icons/AgentStudioLogo';
+import { BootcampIcon } from './icons/BootcampIcon';
 import { MessageActions } from './MessageActions';
 import { MessageNavigator } from './MessageNavigator';
 import { MobileStatusSheet } from './MobileStatusSheet';
@@ -922,7 +922,9 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                 <AgentStudioLogo className="w-12 h-12 mx-auto mb-4" />
                 <p className="text-lg text-studio-secondary mb-1">欢迎来到 Baiyuxi Agent Studio</p>
                 <p className="text-sm text-studio-muted" suppressHydrationWarning>
-                  {agents.length > 0 ? '输入 @architect 或 @codex 邀请开发团队角色开始协作' : '还没有可用成员，先通过新手教程创建第一个开发角色'}
+                  {agents.length > 0
+                    ? '输入 @ethan 或 @owen 邀请开发团队角色开始协作'
+                    : '还没有可用成员，先通过新手教程创建第一个开发角色'}
                 </p>
                 {showSetupCard && govStatus && (
                   <div className="mt-6 text-left">

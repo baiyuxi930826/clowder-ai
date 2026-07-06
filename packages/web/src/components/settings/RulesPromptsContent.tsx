@@ -25,9 +25,9 @@ export type { L0PromptsBlock, PromptConsumptionInfo, RuleFile } from './RulesPro
 export { ConsumptionLegend, L0PromptsSection, RuleFileCard, shouldShowL0Section } from './RulesPromptsParts';
 
 const PROVIDER_LABELS: Record<string, string> = {
-  claude: 'Lead Architect (Claude)',
-  codex: 'Code Reviewer (Codex)',
-  gemini: 'Frontend Designer (Gemini)',
+  claude: 'Ethan（架构与开发） (Claude)',
+  codex: 'Owen（代码审查） (Codex)',
+  gemini: 'Ethan（架构与开发） (Gemini)',
 };
 
 export function RulesPromptsContent() {

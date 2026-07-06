@@ -743,7 +743,7 @@ function buildAgentStudioSplitMcpDescriptors(binaryRoot: string): McpServerDescr
       source: 'agent-studio',
     },
     {
-      // F193 Phase C: limb tools get their own namespace (Lead Architect专属能力).
+      // F193 Phase C: limb tools get their own namespace (Ethan（架构与开发）专属能力).
       name: 'agent-studio-limb',
       command: 'node',
       args: [resolve(binaryRoot, 'packages/mcp-server/dist/limb.js')],

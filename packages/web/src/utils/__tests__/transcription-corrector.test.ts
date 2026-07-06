@@ -50,17 +50,17 @@ describe('applyTermDictionary', () => {
   });
 
   it('corrects agent names (proven misrecognitions)', () => {
-    expect(applyTermDictionary('免因智能体帮我review')).toBe('Code Reviewer帮我review');
-    expect(applyTermDictionary('面因智能体说')).toBe('Code Reviewer说');
-    expect(applyTermDictionary('棉因智能体')).toBe('Code Reviewer');
-    expect(applyTermDictionary('绵因智能体')).toBe('Code Reviewer');
-    expect(applyTermDictionary('免疫智能体')).toBe('Code Reviewer');
-    expect(applyTermDictionary('先罗智能体')).toBe('Frontend Designer');
-    expect(applyTermDictionary('仙罗智能体')).toBe('Frontend Designer');
+    expect(applyTermDictionary('免因智能体帮我review')).toBe('Owen（代码审查）帮我review');
+    expect(applyTermDictionary('面因智能体说')).toBe('Owen（代码审查）说');
+    expect(applyTermDictionary('棉因智能体')).toBe('Owen（代码审查）');
+    expect(applyTermDictionary('绵因智能体')).toBe('Owen（代码审查）');
+    expect(applyTermDictionary('免疫智能体')).toBe('Owen（代码审查）');
+    expect(applyTermDictionary('先罗智能体')).toBe('Andy（前端与视觉）');
+    expect(applyTermDictionary('仙罗智能体')).toBe('Andy（前端与视觉）');
     expect(applyTermDictionary('产屎官')).toBe('co-creator');
     expect(applyTermDictionary('铲史官')).toBe('co-creator');
     expect(applyTermDictionary('铲是官')).toBe('co-creator');
-    expect(applyTermDictionary('不偶智能体很可爱')).toBe('Lead Architect很可爱');
+    expect(applyTermDictionary('不偶智能体很可爱')).toBe('Ethan（架构与开发）很可爱');
   });
 
   it('corrects nickname homophones (砚砚 yàn variants)', () => {
@@ -189,7 +189,7 @@ describe('correctTranscription', () => {
 
   it('handles realistic voice input with agent names', () => {
     const input = '嗯让免因智能体帮我 review 一下那个克劳德的 web socket 代码';
-    const expected = '让Code Reviewer帮我 review 一下 Claude的 WebSocket 代码';
+    const expected = '让Owen（代码审查）帮我 review 一下 Claude的 WebSocket 代码';
     expect(correctTranscription(input)).toBe(expected);
   });
 

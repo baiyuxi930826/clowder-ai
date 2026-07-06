@@ -170,7 +170,7 @@ export function DirectoryPickerModal({
     return () => document.removeEventListener('keydown', handler);
   }, [onCancel]);
 
-  const [catsExpanded, setAgentsExpanded] = useState(false);
+  const [agentsExpanded, setAgentsExpanded] = useState(false);
   const agentSummary = selectedAgents.length > 0 ? `已选 ${selectedAgents.length} 个角色` : '';
 
   return (
@@ -314,11 +314,11 @@ export function DirectoryPickerModal({
             onClick={() => setAgentsExpanded((v) => !v)}
             className="flex items-center gap-1 text-xs text-studio-secondary hover:text-studio-secondary transition-colors ml-auto"
           >
-            <span>{catsExpanded ? '收起角色选择' : '选角色'}</span>
+            <span>{agentsExpanded ? '收起角色选择' : '选角色'}</span>
             {agentSummary && <span className="text-studio-accent">({agentSummary})</span>}
             <svg
               aria-hidden="true"
-              className={`w-3 h-3 transition-transform ${catsExpanded ? 'rotate-180' : ''}`}
+              className={`w-3 h-3 transition-transform ${agentsExpanded ? 'rotate-180' : ''}`}
               viewBox="0 0 20 20"
               fill="currentColor"
             >
@@ -332,7 +332,7 @@ export function DirectoryPickerModal({
         </div>
 
         {/* ── Agent selector (collapsed by default, hidden when browser is open) ── */}
-        {catsExpanded && !showBrowser && (
+        {agentsExpanded && !showBrowser && (
           <div className="px-5 py-2 border-t border-studio-subtle overflow-y-auto max-h-[40vh]">
             <AgentSelector selectedAgents={selectedAgents} onSelectionChange={setSelectedAgents} />
             {/* F33: Session binding */}
@@ -359,7 +359,9 @@ export function DirectoryPickerModal({
                 </button>
                 {bindExpanded && (
                   <div className="mt-1.5 space-y-2">
-                    <p className="text-micro text-studio-muted">粘贴 Claude Code / Codex 的 Session ID，创建后自动绑定</p>
+                    <p className="text-micro text-studio-muted">
+                      粘贴 Claude Code / Codex 的 Session ID，创建后自动绑定
+                    </p>
                     {selectedAgents.map((agentId) => {
                       const agent = getAgentById(agentId);
                       const label = agent ? formatAgentName(agent) : agentId;

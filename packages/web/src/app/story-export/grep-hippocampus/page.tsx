@@ -138,7 +138,7 @@ export default function GrepHippocampusStoryPage() {
       {/* Header */}
       <div className="bg-studio-surface border-b border-studio py-6 text-center">
         <h1 className="text-2xl font-bold text-studio">记忆检索调试案例</h1>
-        <p className="text-sm text-studio-secondary mt-1">Code Reviewer 把一次卡词问题拆成可观察的检索链路</p>
+        <p className="text-sm text-studio-secondary mt-1">Owen（代码审查） 把一次卡词问题拆成可观察的检索链路</p>
         <p className="text-xs text-studio-muted mt-2">Baiyuxi Agent Studio · 2026.06</p>
       </div>
 

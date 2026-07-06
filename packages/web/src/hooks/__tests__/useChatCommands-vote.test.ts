@@ -33,8 +33,8 @@ vi.mock('@/utils/api-client', () => ({
 vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
     agents: [
-      { id: 'opus', displayName: 'Lead Architect', mentionPatterns: ['@opus'] },
-      { id: 'codex', displayName: 'Code Reviewer', mentionPatterns: ['@codex'] },
+      { id: 'opus', displayName: 'Ethan（架构与开发）', mentionPatterns: ['@opus'] },
+      { id: 'codex', displayName: 'Owen（代码审查）', mentionPatterns: ['@codex'] },
     ],
     getAgentById: () => undefined,
     getAgentsByRole: () => new Map(),

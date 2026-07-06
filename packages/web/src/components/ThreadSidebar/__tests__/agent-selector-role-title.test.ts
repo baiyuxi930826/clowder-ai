@@ -3,7 +3,7 @@
  * role-level display name, not the first variant's displayName.
  *
  * When a variant overrides displayName, the group heading should still read
- * "Lead Architect家族" (from roleDisplayName), NOT "宪宪专用智能体家族" (from variant displayName).
+ * "Ethan（架构与开发）家族" (from roleDisplayName), NOT "宪宪专用智能体家族" (from variant displayName).
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -17,7 +17,7 @@ const leadArchitectVariants: AgentData[] = [
     displayName: '定制布偶', // ← variant-level override, NOT the role name
     color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
     roleId: 'lead-architect',
-    roleDisplayName: 'Lead Architect', // ← role-level name
+    roleDisplayName: 'Ethan（架构与开发）', // ← role-level name
     clientId: 'anthropic',
     defaultModel: 'claude-sonnet-4-5-20250929',
     avatar: '/avatars/opus.png',
@@ -29,10 +29,10 @@ const leadArchitectVariants: AgentData[] = [
   },
   {
     id: 'opus',
-    displayName: 'Lead Architect',
+    displayName: 'Ethan（架构与开发）',
     color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
     roleId: 'lead-architect',
-    roleDisplayName: 'Lead Architect',
+    roleDisplayName: 'Ethan（架构与开发）',
     clientId: 'anthropic',
     defaultModel: 'claude-sonnet-4-5-20250929',
     avatar: '/avatars/opus.png',
@@ -92,7 +92,7 @@ describe('AgentSelector role group title (R24 P2-2)', () => {
     // Group title text should contain the role name, NOT the first variant's override
     const groupTitle = container.querySelector('.text-micro');
     expect(groupTitle).toBeTruthy();
-    expect(groupTitle?.textContent).toContain('Lead Architect家族');
+    expect(groupTitle?.textContent).toContain('Ethan（架构与开发）家族');
     expect(groupTitle?.textContent).not.toContain('定制布偶家族');
   });
 

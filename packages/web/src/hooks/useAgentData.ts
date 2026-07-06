@@ -107,10 +107,10 @@ async function fetchAgentOrder(): Promise<string[]> {
 
 async function fetchAgents(): Promise<FetchResult> {
   try {
-    const [catsRes, orderIds] = await Promise.all([apiFetch('/api/agents'), fetchAgentOrder()]);
+    const [agentsRes, orderIds] = await Promise.all([apiFetch('/api/agents'), fetchAgentOrder()]);
     _agentOrder = orderIds;
-    if (!catsRes.ok) return { agents: [], fromApi: false };
-    const data = await catsRes.json();
+    if (!agentsRes.ok) return { agents: [], fromApi: false };
+    const data = await agentsRes.json();
     const normalized = Array.isArray(data?.agents) ? normalizeAgents(data.agents) : null;
     return { agents: normalized ? sortAgentsByOrder(normalized, _agentOrder) : [], fromApi: normalized !== null };
   } catch {

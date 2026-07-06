@@ -85,7 +85,9 @@ async function probeAgentsAvailability(): Promise<ConnectionLevel> {
   try {
     const res = await apiFetch('/api/agents');
     if (!res.ok) return 'degraded';
-    const data = (await res.json().catch(() => null)) as { agents?: Array<{ roster?: { available?: boolean } }> } | null;
+    const data = (await res.json().catch(() => null)) as {
+      agents?: Array<{ roster?: { available?: boolean } }>;
+    } | null;
     const agents = Array.isArray(data?.agents) ? data.agents : [];
     if (agents.length === 0) return 'degraded';
     const hasRoutableAgent = agents.some((agent) => agent?.roster?.available !== false);
@@ -140,7 +142,7 @@ export function useConnectionStatus(socketConnected?: boolean | null): Connectio
   const runProbe = useCallback(async () => {
     if (browserOfflineForcesDown) return;
     if (!probesEnabled) return;
-    const [apiLevel, readyLevel, catsLevel] = await Promise.all([
+    const [apiLevel, readyLevel, agentsLevel] = await Promise.all([
       probePublicEndpoint('/api/health'),
       probePublicEndpoint('/api/ready'),
       probeAgentsAvailability(),
@@ -148,7 +150,7 @@ export function useConnectionStatus(socketConnected?: boolean | null): Connectio
     if (!mountedRef.current) return;
 
     applyWithFailureThreshold(apiLevel, apiFailureCountRef, setApi);
-    applyWithFailureThreshold(mergeUpstreamSignal(readyLevel, catsLevel), upstreamFailureCountRef, setUpstream);
+    applyWithFailureThreshold(mergeUpstreamSignal(readyLevel, agentsLevel), upstreamFailureCountRef, setUpstream);
     setCheckedAt(Date.now());
   }, [applyWithFailureThreshold, browserOfflineForcesDown, probesEnabled]);
 

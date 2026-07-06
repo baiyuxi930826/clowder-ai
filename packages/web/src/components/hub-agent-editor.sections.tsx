@@ -509,7 +509,7 @@ export function RoutingSection({
         aria-label="Aliases"
         value={form.mentionPatterns}
         onChange={(event) => onChange({ mentionPatterns: event.target.value })}
-        placeholder="@codex, @Code Reviewer"
+        placeholder="@owen, @code-review"
         className="sr-only"
       />
     </SectionCard>

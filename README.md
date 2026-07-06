@@ -1,23 +1,20 @@
 # Baiyuxi Agent Studio
 
-Baiyuxi Agent Studio is my personal multi-agent development workspace. It coordinates specialized AI roles for architecture, code review, frontend design, runtime execution, visual QA, tooling, and research.
+Baiyuxi Agent Studio is my personal multi-agent development workspace. It coordinates four configurable AI roles for architecture and development, code review, frontend and visual work, and research documentation.
 
 The project is built for my own development workflow: local-first operation, durable thread history, project memory, role-based routing, and practical verification inside a single desktop-oriented workspace.
 
 ## Agent Roles
 
-- **Lead Architect** - system design, technical direction, and core implementation.
-- **Code Reviewer** - review, security, tests, regressions, and maintainability.
-- **Frontend Designer** - UI/UX, visual language, design systems, and interaction polish.
-- **Runtime Engineer** - deterministic execution, audit trails, and reproducible workflows.
-- **Visual QA Agent** - screenshots, browser automation, visual evidence, and regression checks.
-- **Tooling Engineer** - provider integration, LSP workflows, and open tooling.
-- **Research Analyst** - long-context research, summaries, and strategy notes.
+- **Ethan（架构与开发）** - system design, core implementation, tooling integration, and runtime verification.
+- **Owen（代码审查）** - review, security, tests, regressions, and maintainability.
+- **Andy（前端与视觉）** - UI/UX, visual language, interaction polish, screenshots, and browser checks.
+- **Nora（研究与文档）** - research, long-context summaries, documentation, and structured analysis.
 
 ## What It Does
 
 - Runs multi-agent development conversations with project-aware memory.
-- Routes work by explicit mentions such as `@architect`, `@reviewer`, `@frontend`, and `@visual-qa`.
+- Routes work by explicit mentions such as `@ethan`, `@owen`, `@andy`, and `@nora`.
 - Keeps artifacts, tasks, schedules, execution status, and workspace files in one UI.
 - Supports local runtime hooks so agents can recall project context and run close-out checks.
 - Provides Mission Control, Memory, Signals, Settings, and Workspace panels for repeated engineering work.

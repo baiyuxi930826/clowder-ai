@@ -14,12 +14,12 @@ import { createModuleLogger } from '../../../../../infrastructure/logger.js';
 const log = createModuleLogger('delivery-cursor-store');
 
 const MAX_CURSORS = 5000;
-const FALLBACK_CATS: readonly AgentId[] = [createAgentId('opus'), createAgentId('codex'), createAgentId('gemini')];
+const FALLBACK_AGENT_IDS: readonly AgentId[] = [createAgentId('opus'), createAgentId('codex'), createAgentId('gemini')];
 
 /** Get all agent IDs dynamically from registry, with static fallback */
 function getAllAgents(): readonly AgentId[] {
   const ids = agentRegistry.getAllIds();
-  return ids.length > 0 ? ids.map((id) => createAgentId(id)) : FALLBACK_CATS;
+  return ids.length > 0 ? ids.map((id) => createAgentId(id)) : FALLBACK_AGENT_IDS;
 }
 
 function cursorKey(userId: string, agentId: AgentId, threadId: string): string {

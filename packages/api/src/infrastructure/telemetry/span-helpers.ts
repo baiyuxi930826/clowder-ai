@@ -13,7 +13,7 @@ import {
   GENAI_SYSTEM,
   ROUTING_INTENT,
   ROUTING_STRATEGY,
-  ROUTING_TARGET_CATS,
+  ROUTING_TARGET_AGENTS,
   TOOL_CATEGORY,
   TOOL_INPUT_KEYS,
   TOOL_NAME,
@@ -158,7 +158,7 @@ export function recordRoutingDecision(
   intent: string,
   strategy: 'parallel' | 'serial',
 ): void {
-  invocationSpan.setAttribute(ROUTING_TARGET_CATS, targetAgents.join(','));
+  invocationSpan.setAttribute(ROUTING_TARGET_AGENTS, targetAgents.join(','));
   invocationSpan.setAttribute(ROUTING_INTENT, intent);
   invocationSpan.setAttribute(ROUTING_STRATEGY, strategy);
 }

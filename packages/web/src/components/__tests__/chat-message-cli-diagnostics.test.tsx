@@ -56,7 +56,7 @@ vi.mock('@/components/TtsPlayButton', () => ({ TtsPlayButton: () => null }));
 const opusAgent = (): AgentData =>
   ({
     id: 'opus',
-    displayName: 'Lead Architect',
+    displayName: 'Ethan（架构与开发）',
     roleId: 'lead-architect',
     color: { primary: '#FFD700', secondary: '#FFF8DC' },
   }) as unknown as AgentData;

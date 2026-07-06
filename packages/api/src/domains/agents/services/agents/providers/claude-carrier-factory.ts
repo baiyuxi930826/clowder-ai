@@ -104,14 +104,14 @@ function resolveTargetTier(env: Record<string, string | undefined>): CarrierTier
 // ─── Main factory (Phase D upgrade) ───
 
 /**
- * Construct the appropriate Claude carrier for aLead Architect agent invocation.
+ * Construct the appropriate Claude carrier for aEthan（架构与开发） agent invocation.
  *
  * Phase D upgrade: consults health state to skip degraded tiers.
  * If the target tier (from env) is degraded, walks the chain to the next healthy tier.
  * Returns a FallbackCarrierWrapper that handles in-invocation retry on quota/structural
  * failures and monitors yielded errors for future degradation.
  *
- * @param agentId — whichLead Architect instance (opus / sonnet / opus-45 / opus-47)
+ * @param agentId — whichEthan（架构与开发） instance (opus / sonnet / opus-45 / opus-47)
  * @param env — env vars (defaults to process.env; pass override in tests).
  * @returns FallbackCarrierWrapper that proxies the selected carrier.
  */

@@ -184,7 +184,7 @@ describe('useAgentMessages bubble merge prevention (Bug B)', () => {
         captured?.handleAgentMessage({
           type: 'a2a_handoff',
           agentId: 'codex',
-          content: 'Lead Architect → Code Reviewer',
+          content: 'Ethan（架构与开发） → Owen（代码审查）',
           invocationId: 'inv-handoff',
           targetAgentId: 'opus-47',
           timestamp: SERVER_TS,
@@ -195,7 +195,7 @@ describe('useAgentMessages bubble merge prevention (Bug B)', () => {
     }
 
     // Find the synthesized system message
-    const sysMsg = storeState.messages.find((m) => m.type === 'system' && m.content === 'Lead Architect → Code Reviewer');
+    const sysMsg = storeState.messages.find((m) => m.type === 'system' && m.content === 'Ethan（架构与开发） → Owen（代码审查）');
     expect(sysMsg, 'a2a_handoff must produce a system message via addMessage').toBeTruthy();
     expect(sysMsg!.timestamp, 'message timestamp must equal SERVER timestamp, not Date.now()').toBe(SERVER_TS);
     expect(sysMsg!.extra?.systemKind, 'systemKind=a2a_routing marker must be present').toBe('a2a_routing');
@@ -227,13 +227,13 @@ describe('useAgentMessages bubble merge prevention (Bug B)', () => {
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
         agentId: 'codex',
-        content: 'Lead Architect → Code Reviewer',
+        content: 'Ethan（架构与开发） → Owen（代码审查）',
         timestamp: SAME_MS,
       });
       captured?.handleAgentMessage({
         type: 'a2a_handoff',
         agentId: 'codex',
-        content: 'Lead Architect → Frontend Designer',
+        content: 'Ethan（架构与开发） → Andy（前端与视觉）',
         timestamp: SAME_MS,
       });
     });

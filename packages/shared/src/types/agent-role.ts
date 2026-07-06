@@ -147,7 +147,7 @@ export type MissionHubSelfClaimScope = 'disabled' | 'once' | 'thread' | 'global'
 export interface AgentRole {
   readonly id: string; // 'lead-architect', 'code-reviewer', 'frontend-designer'
   readonly agentId: AgentId;
-  readonly name: string; // 'Lead Architect'
+  readonly name: string; // 'Ethan（架构与开发）'
   readonly displayName: string;
   /** Nickname given by co-creator. See docs/stories/agent-names/ */
   readonly nickname?: string;

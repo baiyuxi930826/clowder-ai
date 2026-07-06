@@ -139,7 +139,7 @@ export class InvocationRegistry {
   /**
    * Check if an invocationId is the latest for its thread+agent slot.
    * Stale callbacks from preempted invocations return false.
-   * (Cloud Codex P1 + Code Reviewer R3 suggestion)
+   * (Cloud Codex P1 + Owen（代码审查） R3 suggestion)
    */
   async isLatest(invocationId: string): Promise<boolean> {
     return this.backend.isLatest(invocationId);

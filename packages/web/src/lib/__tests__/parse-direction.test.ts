@@ -4,9 +4,9 @@ import { parseDirection } from '../parse-direction';
 // Minimal mock: alias (lowercase, no @) → agentId
 const mockToAgent: Record<string, string> = {
   opus: 'opus',
-  'Lead Architect': 'opus',
+  'Ethan（架构与开发）': 'opus',
   codex: 'codex',
-  'Code Reviewer': 'codex',
+  'Owen（代码审查）': 'codex',
   gpt52: 'gpt52',
 };
 
@@ -41,7 +41,7 @@ describe('parseDirection', () => {
   });
 
   it('deduplicates same agent from different aliases', () => {
-    const msg = { origin: 'callback' as const, content: '@codex @Code Reviewer' };
+    const msg = { origin: 'callback' as const, content: '@codex @Owen（代码审查）' };
     expect(parseDirection(msg, getMocks)).toEqual({
       type: 'mention',
       targets: ['codex'],

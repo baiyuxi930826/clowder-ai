@@ -102,20 +102,16 @@ const ROLE_INLINE_STYLES: Record<string, React.CSSProperties> = {
   user: { backgroundColor: 'color-mix(in oklch, var(--color-studio-accent) 10%, transparent)' },
 };
 
-const ASSISTANT_STYLE_BY_CAT: Record<string, string> = {
+const ASSISTANT_STYLE_BY_AGENT: Record<string, string> = {
   opus: 'bg-opus-light text-opus-dark',
   codex: 'bg-codex-light text-codex-dark',
   gemini: 'bg-gemini-light text-gemini-dark',
   kimi: 'bg-kimi-light text-kimi-dark',
-  dare: 'bg-dare-light text-dare-dark',
-  gpt52: 'bg-conn-emerald-bg text-conn-emerald-text',
-  'opus-45': 'bg-conn-purple-bg text-[var(--color-opus-primary)]',
-  sonnet: 'bg-conn-purple-bg text-[var(--color-opus-primary)]',
 };
 
 function assistantRoleStyle(agentId?: string): string {
   if (!agentId) return 'bg-studio-surface-elevated text-studio-secondary';
-  return ASSISTANT_STYLE_BY_CAT[agentId] ?? 'bg-studio-surface-elevated text-studio-secondary';
+  return ASSISTANT_STYLE_BY_AGENT[agentId] ?? 'bg-studio-surface-elevated text-studio-secondary';
 }
 
 export function SessionEventsViewer({ sessionId, agentId, onClose }: SessionEventsViewerProps) {

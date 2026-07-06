@@ -612,7 +612,7 @@ async function _executePostMessage(input: {
     const hint =
       `\n\n💡 Tip: ${reasonHint}如果你想 @其他智能体，` +
       '不需要用这个 MCP tool——直接在你的回复文本里另起一行写 @Agent 名称 即可' +
-      '（例如另起一行写 @Code Reviewer），系统会自动检测并触发。';
+      '（例如另起一行写 @Owen（代码审查）），系统会自动检测并触发。';
     return errorResult(original + hint);
   }
 
@@ -917,7 +917,7 @@ export async function handleCrossPostMessage(input: {
   // `1. ` etc.) and check if it starts with '@'. Closing 砚砚 review round 2
   // P1: a naive /^@\w/m would (a) reject markdown-prefixed routing
   // (`- @codex` / `> @codex`) — which the server parser and SystemPromptBuilder
-  // both treat as legitimate — and (b) reject non-ASCII handles like `@Code Reviewer`
+  // both treat as legitimate — and (b) reject non-ASCII handles like `@Owen（代码审查）`
   // (\w only matches [a-zA-Z0-9_]). Server-side analyzeA2AMentions remains
   // the authoritative parser — this is just an early reject for client
   // ergonomics + closing the agent-key API-layer gap.

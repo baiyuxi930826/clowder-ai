@@ -36,7 +36,7 @@ const STATIC_GROUP_MENTIONS: AgentOption[] = [
   },
 ];
 
-/** Build role-scoped group mention options (e.g. @全体Lead Architect) from agent data.
+/** Build role-scoped group mention options (e.g. @全体Ethan（架构与开发）) from agent data.
  *  Only generates options for roles with 2+ available agents. */
 function buildRoleGroupOptions(agents: AgentData[]): AgentOption[] {
   const roleMap = new Map<string, { displayName: string; color: string; count: number }>();

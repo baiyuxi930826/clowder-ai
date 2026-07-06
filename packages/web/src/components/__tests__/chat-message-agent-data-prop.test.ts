@@ -72,7 +72,7 @@ describe('ChatMessage getAgentById prop injection (R24 P2-1)', () => {
     const { ChatMessage } = await import('@/components/ChatMessage');
     const getAgentById = vi.fn(() => ({
       id: 'opus',
-      displayName: 'Lead Architect',
+      displayName: 'Ethan（架构与开发）',
       color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
       roleId: 'lead-architect',
       clientId: 'anthropic',

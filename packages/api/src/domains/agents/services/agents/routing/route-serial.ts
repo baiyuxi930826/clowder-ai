@@ -5,7 +5,7 @@
  * A2A support: after each agent completes, its response is checked for @mentions.
  * If a mention is detected and depth allows, the mentioned agent is appended to the
  * worklist — extending the chain within the SAME function call. This preserves
- * previousResponses continuity and correct isFinal semantics (Code Reviewer P1-1, P1-2).
+ * previousResponses continuity and correct isFinal semantics (Owen（代码审查） P1-1, P1-2).
  *
  * A2A only triggers here in routeSerial; routeParallel never chains (MVP safety boundary).
  */
@@ -28,7 +28,7 @@ import {
   AGENT_ID,
   type CallerTraceContext,
   ROUTE_HAS_A2A_HANDOFF,
-  ROUTE_TOTAL_CATS_INVOKED,
+  ROUTE_TOTAL_AGENTS_INVOKED,
   ROUTE_TOTAL_TOKENS,
   THREAD_SYSTEM_KIND,
   TRIGGER,
@@ -54,7 +54,10 @@ import { detectUserMention } from '../../../../../routes/user-mention.js';
 import { estimateTokens } from '../../../../../utils/token-counter.js';
 import type { IBallCustodyIngest } from '../../../../ball-custody/BallCustodyIngest.js';
 import { buildHandedEvent, buildVoidPassEvent } from '../../../../ball-custody/ball-custody-events.js';
-import { conciergeContextForAgent, prepareConciergeContext } from '../../../../concierge/ConciergeRoutingInterceptor.js';
+import {
+  conciergeContextForAgent,
+  prepareConciergeContext,
+} from '../../../../concierge/ConciergeRoutingInterceptor.js';
 import {
   buildConciergeActions,
   extractTriagePlanIdsFromActions,
@@ -93,7 +96,11 @@ import { getVoiceBlockSynthesizer } from '../../tts/VoiceBlockSynthesizer.js';
 import type { AgentMessage, AgentMessageType, MessageMetadata } from '../../types.js';
 import { buildCapsuleFromRouteState } from '../invocation/CollaborationContinuityCapsule.js';
 import { invokeSingleAgent } from '../invocation/invoke-single-agent.js';
-import { buildMcpCallbackInstructions, isNativeMcpAvailable, needsMcpInjection } from '../invocation/McpPromptInjector.js';
+import {
+  buildMcpCallbackInstructions,
+  isNativeMcpAvailable,
+  needsMcpInjection,
+} from '../invocation/McpPromptInjector.js';
 import { getRichBlockBuffer } from '../invocation/RichBlockBuffer.js';
 import { resolveDefaultClaudeMcpServerPath } from '../providers/ClaudeAgentService.js';
 import { detectInlineActionMentionsWithShadow, getMaxA2ADepth, parseA2AMentions } from '../routing/a2a-mentions.js';
@@ -564,7 +571,10 @@ export async function* routeSerial(
       let mentionRoutingFeedback = null;
       if (deps.invocationDeps.threadStore) {
         try {
-          mentionRoutingFeedback = await deps.invocationDeps.threadStore.consumeMentionRoutingFeedback(threadId, agentId);
+          mentionRoutingFeedback = await deps.invocationDeps.threadStore.consumeMentionRoutingFeedback(
+            threadId,
+            agentId,
+          );
         } catch (feedbackErr) {
           log.warn({ agentId: agentId as string, err: feedbackErr }, 'consumeMentionRoutingFeedback failed');
         }
@@ -1784,7 +1794,7 @@ export async function* routeSerial(
           }
         }
 
-        // A2A mention detection (Code Reviewer P1-3: only after full text accumulated)
+        // A2A mention detection (Owen（代码审查） P1-3: only after full text accumulated)
         // Line-start @mention = always actionable (no keyword gate)
         a2aMentions = parseA2AMentions(storedContent, agentId);
 
@@ -2024,7 +2034,8 @@ export async function* routeSerial(
               userId: 'system',
               agentId: null,
               threadId,
-              content: '[球权提醒]: 结论后直接传球，不要停在结论 — 末尾加一行行首 @句柄 或调用 `agent_studio_hold_ball`。',
+              content:
+                '[球权提醒]: 结论后直接传球，不要停在结论 — 末尾加一行行首 @句柄 或调用 `agent_studio_hold_ball`。',
               mentions: [],
               timestamp: Date.now(),
               source: hintSource,
@@ -2210,7 +2221,7 @@ export async function* routeSerial(
         const callbackAlreadyStored = callbackPostConfirmed;
 
         // Store with actual mentions — degrade on failure to ensure done reaches frontend
-        // (Code Reviewer review P1-2: Redis failure must not block done yield)
+        // (Owen（代码审查） review P1-2: Redis failure must not block done yield)
         let storedMsgId: string | undefined;
         let triagePlanIdsToLink: string[] = [];
         try {
@@ -2817,7 +2828,7 @@ export async function* routeSerial(
           const pendingAgent = worklist[wi]!;
           if (wi < targetAgents.length) continue; // Skip original targets — not A2A
 
-          // === A2A_HANDOFF 审计 (fire-and-forget, Code Reviewer review P2-3) ===
+          // === A2A_HANDOFF 审计 (fire-and-forget, Owen（代码审查） review P2-3) ===
           const auditLog = getEventAuditLog();
           auditLog
             .append({
@@ -3071,7 +3082,7 @@ export async function* routeSerial(
         const pendingAgent = worklist[wi]!;
         if (wi < targetAgents.length) continue; // Skip original targets — not A2A
 
-        // === A2A_HANDOFF 审计 (fire-and-forget, Code Reviewer review P2-3) ===
+        // === A2A_HANDOFF 审计 (fire-and-forget, Owen（代码审查） review P2-3) ===
         const auditLog = getEventAuditLog();
         auditLog
           .append({
@@ -3269,7 +3280,7 @@ export async function* routeSerial(
       }
 
       // Yield buffered done with correct isFinal (evaluated AFTER worklist may have grown)
-      // MUST always reach here regardless of append success (Code Reviewer review P1-2)
+      // MUST always reach here regardless of append success (Owen（代码审查） review P1-2)
       // F194 Phase Z9 砚砚 R1 P1-1: stamp ownInvocationId on done if not already set.
       if (doneMsg) {
         const isFinal = index === worklist.length - 1;
@@ -3288,7 +3299,7 @@ export async function* routeSerial(
   } finally {
     // F153: Set route aggregate attributes on the parent route span
     if (options.routeSpan) {
-      options.routeSpan.setAttribute(ROUTE_TOTAL_CATS_INVOKED, index);
+      options.routeSpan.setAttribute(ROUTE_TOTAL_AGENTS_INVOKED, index);
       options.routeSpan.setAttribute(ROUTE_TOTAL_TOKENS, routeTotalTokens);
       options.routeSpan.setAttribute(ROUTE_HAS_A2A_HANDOFF, worklist.length > targetAgents.length);
     }
@@ -3318,7 +3329,7 @@ export async function* routeSerial(
     }
 
     // F27: Always unregister worklist, even on error/abort.
-    // Pass owner ref so preempting new invocation's worklist is not deleted (Code Reviewer R1 P1-1)
+    // Pass owner ref so preempting new invocation's worklist is not deleted (Owen（代码审查） R1 P1-1)
     unregisterWorklist(threadId, worklistEntry, options.parentInvocationId);
 
     // done-guarantee safety net: If loop exited without yielding a final done

@@ -14,7 +14,7 @@ vi.mock('@/hooks/useAgentData', () => ({
   useAgentData: () => ({
     getAgentById: (id: string) => ({
       id,
-      displayName: id === 'opus' ? 'Lead Architect（Opus 4.7）' : id,
+      displayName: id === 'opus' ? 'Ethan（架构与开发）（Opus 4.7）' : id,
       color: { primary: '#9B7EBD' },
     }),
   }),
@@ -98,7 +98,7 @@ describe('thread-scoped liveness chrome', () => {
     });
 
     expect(container.textContent).toContain('执行中');
-    expect(container.textContent).toContain('Lead Architect（Opus 4.7）');
+    expect(container.textContent).toContain('Ethan（架构与开发）（Opus 4.7）');
   });
 
   it('ThreadExecutionBar cancel uses the requested thread id', async () => {
@@ -149,6 +149,6 @@ describe('thread-scoped liveness chrome', () => {
       root.render(React.createElement(ThinkingIndicator, { threadId: 'thread-b' }));
     });
 
-    expect(container.textContent).toContain('Lead Architect（Opus 4.7） 启动中');
+    expect(container.textContent).toContain('Ethan（架构与开发）（Opus 4.7） 启动中');
   });
 });

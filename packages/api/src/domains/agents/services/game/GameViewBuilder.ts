@@ -171,7 +171,7 @@ export class GameViewBuilder {
   }
 
   /** H6: Enrich actorId to "role(actorId)" format.
-   *  e.g. "opus" → "Lead Architect(opus)", "codex" → "Code Reviewer(codex)" */
+   *  e.g. "opus" → "Ethan（架构与开发）(opus)", "codex" → "Owen（代码审查）(codex)" */
   private static enrichDisplayName(actorId: string): string {
     const entry = agentRegistry.tryGet(actorId);
     if (!entry) return actorId;

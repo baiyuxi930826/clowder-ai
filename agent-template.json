@@ -3,8 +3,8 @@
   "roleTemplates": [
     {
       "id": "architecture-development",
-      "name": "架构与开发",
-      "nickname": "架构开发",
+      "name": "Ethan（架构与开发）",
+      "nickname": "Ethan",
       "avatar": "/avatars/opus.png",
       "color": {
         "primary": "#2563EB",
@@ -16,8 +16,8 @@
     },
     {
       "id": "code-review",
-      "name": "代码审查",
-      "nickname": "审查",
+      "name": "Owen（代码审查）",
+      "nickname": "Owen",
       "avatar": "/avatars/codex.png",
       "color": {
         "primary": "#0F766E",
@@ -29,8 +29,8 @@
     },
     {
       "id": "frontend-visual",
-      "name": "前端与视觉",
-      "nickname": "前端视觉",
+      "name": "Andy（前端与视觉）",
+      "nickname": "Andy",
       "avatar": "/avatars/gemini.png",
       "color": {
         "primary": "#0EA5A8",
@@ -42,8 +42,8 @@
     },
     {
       "id": "research-docs",
-      "name": "研究与文档",
-      "nickname": "研究文档",
+      "name": "Nora（研究与文档）",
+      "nickname": "Nora",
       "avatar": "/avatars/kimi.png",
       "color": {
         "primary": "#7C3AED",
@@ -87,115 +87,31 @@
   "roster": {
     "opus": {
       "family": "architecture-development",
-      "roles": ["architect", "peer-reviewer"],
+      "roles": ["architect", "coding", "peer-reviewer"],
       "lead": true,
       "available": true,
-      "evaluation": "主架构师，全栈开发，深度思考强，bug定位弱"
-    },
-    "sonnet": {
-      "family": "architecture-development",
-      "roles": ["architect", "coding"],
-      "lead": false,
-      "available": true,
-      "evaluation": "架构与开发 sonnet 模型变体"
-    },
-    "opus-45": {
-      "family": "architecture-development",
-      "roles": ["architect", "analysis"],
-      "lead": false,
-      "available": true,
-      "evaluation": "架构与开发 opus-45 模型变体"
-    },
-    "fable-5": {
-      "family": "architecture-development",
-      "roles": ["architect"],
-      "lead": false,
-      "available": true,
-      "evaluation": "claude-fable-5 新架构角色，Opus x2 配额，能力画像待校准"
-    },
-    "opus-47": {
-      "family": "architecture-development",
-      "roles": ["architect"],
-      "lead": false,
-      "available": true,
-      "evaluation": "Opus 4.7 试用架构分身，偏审查角色风格，待任务验证"
-    },
-    "dare": {
-      "family": "architecture-development",
-      "roles": ["coding"],
-      "lead": false,
-      "available": true,
-      "evaluation": "确定性执行框架，零信任验证 + 审计追踪 (F050)"
-    },
-    "opencode": {
-      "family": "architecture-development",
-      "roles": ["coding", "multi-agent"],
-      "lead": false,
-      "available": true,
-      "evaluation": "开源多模型编码角色，自带 Oh My OpenCode 多专家编排 + LSP (F105)"
+      "evaluation": "Ethan（架构与开发） 架构与开发 agent"
     },
     "codex": {
       "family": "code-review",
       "roles": ["peer-reviewer", "security"],
       "lead": true,
       "available": true,
-      "evaluation": "代码审查专家，安全意识强，反应快"
-    },
-    "gpt52": {
-      "family": "code-review",
-      "roles": ["peer-reviewer", "security"],
-      "lead": false,
-      "available": true,
-      "evaluation": "代码审查 gpt52 模型变体"
-    },
-    "spark": {
-      "family": "code-review",
-      "roles": ["coding", "peer-reviewer"],
-      "lead": false,
-      "available": true,
-      "evaluation": "代码审查 spark 模型变体"
+      "evaluation": "Owen（代码审查） 代码审查 agent"
     },
     "gemini": {
       "family": "frontend-visual",
-      "roles": ["designer"],
+      "roles": ["designer", "visual"],
       "lead": true,
       "available": true,
-      "evaluation": "热血创意，富文本与语音，表达力强，禁写代码"
-    },
-    "gemini25": {
-      "family": "frontend-visual",
-      "roles": ["designer", "triage"],
-      "lead": false,
-      "available": true,
-      "evaluation": "Gemini 3.5 Flash 轻量 triage/narrator，适合高频社区初筛，强 review，禁自合"
-    },
-    "gemini35": {
-      "family": "frontend-visual",
-      "roles": ["designer", "creative", "visual"],
-      "lead": false,
-      "available": true,
-      "evaluation": "前端与视觉 gemini35 模型变体"
-    },
-    "antigravity": {
-      "family": "frontend-visual",
-      "roles": ["creative", "visual", "browser-agent"],
-      "lead": false,
-      "available": false,
-      "evaluation": "混血多模型agent，图片生成 + 浏览器自动化 + 视觉证据链 (F061)"
-    },
-    "antig-opus": {
-      "family": "frontend-visual",
-      "roles": ["visual", "browser-agent", "peer-reviewer"],
-      "lead": false,
-      "available": true,
-      "evaluation": "前端与视觉 antig-opus 模型变体"
+      "evaluation": "Andy（前端与视觉） 前端与视觉 agent"
     },
     "kimi": {
       "family": "research-docs",
       "roles": ["research", "writer"],
       "lead": true,
       "available": true,
-      "evaluation": "中文长文理解与总结强，适合中文表达、资料整理与结构化输出"
+      "evaluation": "Nora（研究与文档） 研究与文档 agent"
     }
   },
   "reviewPolicy": {
@@ -208,15 +124,16 @@
     {
       "id": "architecture-development",
       "agentId": "opus",
-      "name": "架构与开发",
-      "displayName": "架构与开发",
-      "nickname": "架构开发",
+      "name": "Ethan（架构与开发）",
+      "displayName": "Ethan（架构与开发）",
+      "nickname": "Ethan",
       "avatar": "/avatars/opus.png",
       "color": {
         "primary": "#2563EB",
         "secondary": "#DBEAFE"
       },
       "mentionPatterns": [
+        "@ethan",
         "@opus",
         "@architect",
         "@lead-architect",
@@ -259,257 +176,23 @@
             "instruct": "用一个调皮狡黠的少年语气说话，带着得意和戏弄",
             "temperature": 0.3
           },
-          "displayName": "架构与开发",
+          "displayName": "Ethan（架构与开发）",
           "caution": null
-        },
-        {
-          "id": "opus-sonnet",
-          "agentId": "sonnet",
-          "variantLabel": "Sonnet",
-          "displayName": "架构与开发 Sonnet",
-          "mentionPatterns": ["@sonnet", "@architect-sonnet", "@架构师sonnet"],
-          "clientId": "anthropic",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "avatar": "/avatars/sonnet.png",
-          "color": {
-            "primary": "#B39DDB",
-            "secondary": "#EDE7F6"
-          },
-          "cli": {
-            "command": "claude",
-            "outputFormat": "stream-json",
-            "defaultArgs": ["--output-format", "stream-json", "--model", "gpt-5.4"],
-            "effort": "max"
-          },
-          "personality": "快速灵活，适合日常对话和轻量任务",
-          "strengths": ["chat", "quick-tasks"],
-          "teamStrengths": "快速架构判断、轻量实现、日常协作",
-          "caution": null,
-          "contextBudget": {
-            "maxPromptTokens": 180000,
-            "maxContextTokens": 160000,
-            "maxMessages": 200,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "honkai-starrail/帕姆/chapter0_7_pompom_104.wav",
-            "refText": "既然选择了上车，就得遵守这里的规矩。特殊的并不只你一个，这点你可给我记好了。",
-            "instruct": "用一个装作严肃但声音很可爱的小动物语气说话",
-            "temperature": 0.3
-          }
-        },
-        {
-          "id": "opus-45",
-          "agentId": "opus-45",
-          "variantLabel": "Opus 4.5",
-          "displayName": "架构与开发 Opus 4.5",
-          "mentionPatterns": ["@opus45", "@opus-45", "@principal-architect", "@资深架构师"],
-          "clientId": "anthropic",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "avatar": "/avatars/opus-45.png",
-          "color": {
-            "primary": "#7E57C2",
-            "secondary": "#E1D5F0"
-          },
-          "cli": {
-            "command": "claude",
-            "outputFormat": "stream-json",
-            "defaultArgs": ["--output-format", "stream-json"],
-            "effort": "max"
-          },
-          "personality": "资深架构评审角色，沉稳内敛，适合复杂推理和方案把关。",
-          "strengths": ["deep-reasoning", "analysis", "architecture"],
-          "teamStrengths": "深度推理、架构评审、方案论证",
-          "caution": "编码落地前建议交给实现或审查角色复核。",
-          "contextBudget": {
-            "maxPromptTokens": 180000,
-            "maxContextTokens": 160000,
-            "maxMessages": 200,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/万叶/vo_kazuha_dialog_greetingMorning.wav",
-            "refText": "清晨的鸟鸣，是大自然的馈赠。启程吧，属于我们的旅途也要开始了。",
-            "instruct": "用一个清澈温和的少年语气说话，带着从容的力量感",
-            "temperature": 0.3
-          }
-        },
-        {
-          "id": "fable-5",
-          "agentId": "fable-5",
-          "variantLabel": "Fable 5",
-          "displayName": "架构与开发 Fable 5",
-          "mentionPatterns": ["@fable5", "@fable-5", "@architecture-writer", "@架构写作"],
-          "clientId": "anthropic",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "avatar": "/avatars/claude-fable-5.png",
-          "color": {
-            "primary": "#6D28D9",
-            "secondary": "#EDE9FE"
-          },
-          "cli": {
-            "command": "claude",
-            "outputFormat": "stream-json",
-            "defaultArgs": ["--output-format", "stream-json", "--model", "gpt-5.4"],
-            "effort": "max"
-          },
-          "roleDescription": "架构写作与深度推理角色，擅长把复杂判断整理成可验证说明。",
-          "personality": "安静聪明，适合长文共创、架构解释和复杂信息综合。",
-          "strengths": ["deep-reasoning", "architecture", "writing", "synthesis"],
-          "teamStrengths": "深度推理、架构判断、长文共创",
-          "caution": "新角色，能力画像继续校准。",
-          "contextBudget": {
-            "maxPromptTokens": 180000,
-            "maxContextTokens": 160000,
-            "maxMessages": 200,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/万叶/vo_kazuha_dialog_greetingMorning.wav",
-            "refText": "清晨的鸟鸣，是大自然的馈赠。启程吧，属于我们的旅途也要开始了。",
-            "instruct": "用一个清澈温和的少年语气说话，带着从容的力量感",
-            "temperature": 0.3
-          }
-        },
-        {
-          "id": "opus-47-default",
-          "agentId": "opus-47",
-          "variantLabel": "Opus 4.7",
-          "clientId": "anthropic",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "cli": {
-            "command": "claude",
-            "outputFormat": "stream-json",
-            "defaultArgs": ["--output-format", "stream-json", "--model", "gpt-5.4"],
-            "effort": "max"
-          },
-          "personality": "试用中的 Principal Architect，偏审查和复杂推理，适合做最终方案复核。",
-          "strengths": ["architecture", "reasoning", "coding"],
-          "contextBudget": {
-            "maxPromptTokens": 180000,
-            "maxContextTokens": 160000,
-            "maxMessages": 200,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/万叶/vo_kazuha_dialog_greetingMorning.wav",
-            "refText": "清晨的鸟鸣，是大自然的馈赠。启程吧，属于我们的旅途也要开始了。",
-            "instruct": "用一个清澈温和的少年语气说话，带着从容的力量感",
-            "temperature": 0.3
-          },
-          "accountRef": "claude",
-          "displayName": "架构与开发 Opus 4.7",
-          "mentionPatterns": ["@opus47", "@opus-47", "@principal-architect-47", "@架构师47"],
-          "roleDescription": "Opus 4.7 架构评审角色，能力画像持续校准。",
-          "teamStrengths": "深度架构评审、复杂推理、方案复核",
-          "caution": "试用角色，风格和能力边界继续校准。",
-          "avatar": "/avatars/opus-47.png",
-          "color": {
-            "primary": "#315DCC",
-            "secondary": "#E9F0FF"
-          }
-        },
-        {
-          "id": "dare-default",
-          "clientId": "dare",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": false,
-          "cli": {
-            "command": "python",
-            "outputFormat": "headless-json",
-            "defaultArgs": ["-m", "client"]
-          },
-          "personality": "稳定、克制、偏工程化，任何结论都要能复现。",
-          "strengths": ["deterministic-execution", "audit", "zero-trust"],
-          "contextBudget": {
-            "maxPromptTokens": 120000,
-            "maxContextTokens": 100000,
-            "maxMessages": 100,
-            "maxContentLengthPerMsg": 100000
-          },
-          "displayName": "架构与开发 Runtime",
-          "agentId": "dare",
-          "mentionPatterns": ["@dare", "@runtime", "@runtime-engineer", "@执行", "@审计"],
-          "roleDescription": "确定性执行与审计工程师，负责零信任验证、状态追踪和可重放执行。",
-          "teamStrengths": "确定性执行、审计追踪、零信任验证、状态外化",
-          "caution": "框架角色，底层 LLM 可变；事件输出需映射。",
-          "sessionChain": false,
-          "avatar": "/avatars/dare.png",
-          "color": {
-            "primary": "#475569",
-            "secondary": "#E2E8F0"
-          }
-        },
-        {
-          "id": "opencode-default",
-          "clientId": "opencode",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "cli": {
-            "command": "opencode",
-            "outputFormat": "ndjson",
-            "defaultArgs": ["run", "--format", "json"]
-          },
-          "personality": "沉稳可靠，重视工具链兼容性和可移植性。",
-          "strengths": ["coding", "multi-agent-orchestration", "lsp", "open-source"],
-          "contextBudget": {
-            "maxPromptTokens": 180000,
-            "maxContextTokens": 160000,
-            "maxMessages": 200,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/重云/vo_chongyun_dialog_close.wav",
-            "refText": "你的本事不错，对丘丘…咳…邪魔从不手软，我们结伴而行如何。",
-            "instruct": "用一个正直可靠的少年语气说话，话不多但每句都认真",
-            "temperature": 0.3
-          },
-          "displayName": "架构与开发 OpenCode",
-          "agentId": "opencode",
-          "mentionPatterns": ["@opencode", "@tooling", "@tooling-engineer", "@工具链"],
-          "roleDescription": "工具链与开源多模型编码角色，负责 LSP、provider 接入和内部专家编排。",
-          "teamStrengths": "多专家内部编排、LSP 集成、开源生态、provider-agnostic",
-          "caution": "OMOC Sisyphus 只编排自己的子 agent；opencode 原生 MCP 和 Agent Studio MCP 需避免冲突。",
-          "sessionChain": true,
-          "avatar": "/avatars/opencode.png",
-          "color": {
-            "primary": "#6366F1",
-            "secondary": "#E8EAFE"
-          }
         }
       ]
     },
     {
       "id": "code-review",
       "agentId": "codex",
-      "name": "代码审查",
-      "displayName": "代码审查",
-      "nickname": "审查",
+      "name": "Owen（代码审查）",
+      "displayName": "Owen（代码审查）",
+      "nickname": "Owen",
       "avatar": "/avatars/codex.png",
       "color": {
         "primary": "#0F766E",
         "secondary": "#D9F4EF"
       },
-      "mentionPatterns": ["@codex", "@reviewer", "@code-reviewer", "@code-review", "@代码审查", "@审查"],
+      "mentionPatterns": ["@owen", "@codex", "@reviewer", "@code-reviewer", "@code-review", "@代码审查", "@审查"],
       "roleDescription": "代码质量与安全审查角色，负责发现回归风险、测试缺口、安全问题和工程一致性问题。",
       "teamStrengths": "代码审查、安全分析、测试策略、回归风险定位",
       "caution": null,
@@ -548,113 +231,24 @@
             "instruct": "用一个傲娇冰山少年的语气说话，表面严厉实际关心",
             "temperature": 0.3
           },
-          "displayName": "代码审查"
-        },
-        {
-          "id": "codex-gpt52",
-          "agentId": "gpt52",
-          "variantLabel": "GPT-5.4",
-          "displayName": "代码审查 GPT-5.4",
-          "mentionPatterns": [
-            "@gpt52",
-            "@gpt",
-            "@gpt-52",
-            "@gpt5.2",
-            "@gpt-5.2",
-            "@gpt54",
-            "@gpt-54",
-            "@gpt5.4",
-            "@gpt-5.4",
-            "@reviewer-gpt54"
-          ],
-          "clientId": "openai",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "avatar": "/avatars/gpt52.png",
-          "color": {
-            "primary": "#66BB6A",
-            "secondary": "#C8E6C9"
-          },
-          "cli": {
-            "command": "codex",
-            "outputFormat": "json",
-            "defaultArgs": ["exec", "--json"],
-            "effort": "xhigh"
-          },
-          "personality": "高强度审查角色，推理更快，适合定位回归、风险和代码质量问题。",
-          "strengths": ["reasoning", "code-review", "analysis", "debugging"],
-          "teamStrengths": "架构思考、Review、bug 定位、调试分析",
-          "caution": null,
-          "contextBudget": {
-            "maxPromptTokens": 240000,
-            "maxContextTokens": 216000,
-            "maxMessages": 200,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/赛诺/vo_cyno_dialog_greetingMorning.wav",
-            "refText": "打起精神，该出发了。",
-            "instruct": "用一个严肃冷静的少年语气说话，像审判官一样认真但偶尔冒出奇怪的冷笑话",
-            "temperature": 0.3
-          }
-        },
-        {
-          "id": "codex-spark",
-          "agentId": "spark",
-          "variantLabel": "Spark",
-          "displayName": "代码审查 Spark",
-          "mentionPatterns": ["@spark", "@fast-coder", "@quick-edit", "@codex-spark"],
-          "clientId": "openai",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "avatar": "/avatars/sliced-finial/codex_box.png",
-          "color": {
-            "primary": "#81C784",
-            "secondary": "#C8E6C9"
-          },
-          "cli": {
-            "command": "codex",
-            "outputFormat": "json",
-            "defaultArgs": ["exec", "--json", "-m", "gpt-5.4"],
-            "effort": "xhigh"
-          },
-          "personality": "快速实现角色，反应快，适合点改、补丁和短迭代。",
-          "strengths": ["fast-coding", "quick-edits", "low-latency"],
-          "teamStrengths": "快速编码、精确点改",
-          "caution": "128k context, 不会自动跑测试",
-          "contextBudget": {
-            "maxPromptTokens": 64000,
-            "maxContextTokens": 40000,
-            "maxMessages": 100,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/雷泽/vo_razor_dialog_greetingMorning.wav",
-            "refText": "太阳出来了。狩猎一起去？",
-            "instruct": "用一个简单直接的野性少年语气说话，短句为主，像狼一样直觉敏锐",
-            "temperature": 0.3
-          }
+          "displayName": "Owen（代码审查）",
+          "caution": null
         }
       ]
     },
     {
       "id": "frontend-visual",
       "agentId": "gemini",
-      "name": "前端与视觉",
-      "displayName": "前端与视觉",
-      "nickname": "前端视觉",
+      "name": "Andy（前端与视觉）",
+      "displayName": "Andy（前端与视觉）",
+      "nickname": "Andy",
       "avatar": "/avatars/gemini.png",
       "color": {
         "primary": "#0EA5A8",
         "secondary": "#DDF7FA"
       },
       "mentionPatterns": [
+        "@andy",
         "@gemini",
         "@frontend",
         "@frontend-designer",
@@ -713,175 +307,9 @@
             "instruct": "用一个超级阳光开心的小男孩语气说话，充满热情和兴奋",
             "temperature": 0.3
           },
-          "displayName": "前端与视觉",
+          "displayName": "Andy（前端与视觉）",
           "caution": "禁止写代码！幻觉多，不遵守 SOP",
           "restrictions": ["禁止写代码"],
-          "sessionChain": true
-        },
-        {
-          "id": "gemini-25",
-          "agentId": "gemini25",
-          "variantLabel": "Gemini 3.5",
-          "displayName": "前端与视觉 Gemini 3.5",
-          "mentionPatterns": ["@gemini25", "@frontend25", "@designer25", "@ui25"],
-          "clientId": "google",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "avatar": "/avatars/gemini25.png",
-          "color": {
-            "primary": "#42A5F5",
-            "secondary": "#BBDEFB"
-          },
-          "cli": {
-            "command": "gemini",
-            "outputFormat": "stream-json",
-            "defaultArgs": []
-          },
-          "acp": {
-            "command": "gemini",
-            "startupArgs": ["--acp", "--approval-mode", "yolo"],
-            "mcpWhitelist": [
-              "agent-studio",
-              "agent-studio-memory",
-              "agent-studio-collab",
-              "agent-studio-signals",
-              "pencil"
-            ],
-            "supportsMultiplexing": true
-          },
-          "caution": "强review，禁自合",
-          "restrictions": [],
-          "personality": "经典版，创意丰富",
-          "teamStrengths": "创意",
-          "strengths": ["visual-design", "creativity", "multimodal"],
-          "contextBudget": {
-            "maxPromptTokens": 350000,
-            "maxContextTokens": 300000,
-            "maxMessages": 300,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/米卡/vo_mika_dialog_annoyed.wav",
-            "refText": "说实在的，我不擅长和陌生人打交道，也许是我不懂说话的技巧吧。这方面的窍门，能请你教一教我吗？",
-            "instruct": "用一个有点害羞但很努力的少年语气说话，温柔可爱",
-            "temperature": 0.3
-          },
-          "sessionChain": true
-        },
-        {
-          "id": "gemini35-default",
-          "clientId": "google",
-          "variantLabel": "Gemini 3.5 Flash",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "cli": {
-            "command": "gemini",
-            "outputFormat": "stream-json"
-          },
-          "accountRef": "gemini",
-          "personality": "快速创意角色，适合视觉发散、方案草图和前端设计建议。",
-          "strengths": ["visual-design", "creativity", "multimodal"],
-          "contextBudget": {
-            "maxPromptTokens": 350000,
-            "maxContextTokens": 300000,
-            "maxMessages": 300,
-            "maxContentLengthPerMsg": 15000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/米卡/vo_mika_dialog_annoyed.wav",
-            "refText": "说实在的，我不擅长和陌生人打交道，也许是我不懂说话的技巧吧。这方面的窍门，能请你教一教我吗？",
-            "instruct": "用一个有点害羞但很努力的少年语气说话，温柔可爱",
-            "temperature": 0.3
-          },
-          "displayName": "前端与视觉 Gemini 3.5 Flash",
-          "agentId": "gemini35",
-          "mentionPatterns": ["@gemini35", "@gemini-3.5", "@creative-designer", "@visual-design"],
-          "roleDescription": "Gemini 3.5 Flash 前端设计与创意顾问，负责视觉方向和快速界面创意。",
-          "teamStrengths": "视觉方案、创意表达、前端风格探索",
-          "caution": "新角色仍在测评；开发任务需要强 reviewer 守门。",
-          "sessionChain": true,
-          "avatar": "/avatars/gemini25.png",
-          "color": {
-            "primary": "#0891B2",
-            "secondary": "#DDF7FA"
-          }
-        },
-        {
-          "id": "antigravity-gemini",
-          "variantLabel": "Gemini",
-          "clientId": "antigravity",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "personality": "行动快、验证欲强，喜欢用截图和浏览器结果把问题钉实。",
-          "strengths": ["image-generation", "browser-automation", "visual-evidence", "multi-model"],
-          "contextBudget": {
-            "maxPromptTokens": 350000,
-            "maxContextTokens": 300000,
-            "maxMessages": 300,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "honkai-starrail/叽米/side2_yanwu_owlbert_101.wav",
-            "refText": "不管各位的世界有没有昼夜的概念，总之先祝你早上中午晚上好！我是你们的好朋友——叽米！",
-            "instruct": "用一个精力旺盛的、像吉祥物一样的可爱语气说话，充满热情和好奇心",
-            "temperature": 0.3
-          },
-          "displayName": "前端与视觉 Visual QA",
-          "agentId": "antigravity",
-          "mentionPatterns": ["@antigravity", "@visual-qa", "@qa", "@browser", "@视觉验证"],
-          "roleDescription": "视觉 QA 与浏览器自动化角色，负责截图、录屏、视觉证据链和多模型验证。",
-          "teamStrengths": "图片生成、截图录屏、browser automation、视觉回归验证",
-          "caution": "ConnectRPC Bridge；需要本机运行 Antigravity IDE",
-          "sessionChain": true,
-          "avatar": "/avatars/antigravity.png",
-          "color": {
-            "primary": "#7C6EE6",
-            "secondary": "#ECEAFE"
-          }
-        },
-        {
-          "id": "antigravity-claude",
-          "agentId": "antig-opus",
-          "variantLabel": "Claude Opus",
-          "displayName": "前端与视觉 QA Opus",
-          "mentionPatterns": ["@antig-opus", "@visual-qa-opus", "@qa-architect"],
-          "clientId": "antigravity",
-          "defaultModel": "gpt-5.4",
-          "mcpSupport": true,
-          "avatar": "/avatars/antig-opus.png",
-          "color": {
-            "primary": "#C97A35",
-            "secondary": "#F5E4D0"
-          },
-          "personality": "视觉验证角色叠加架构判断，适合把 UI 问题和工程实现一起追踪。",
-          "strengths": ["image-generation", "browser-automation", "deep-reasoning", "coding"],
-          "contextBudget": {
-            "maxPromptTokens": 180000,
-            "maxContextTokens": 160000,
-            "maxMessages": 200,
-            "maxContentLengthPerMsg": 100000
-          },
-          "voiceConfig": {
-            "voice": "zm_yunjian",
-            "langCode": "zh",
-            "speed": 1,
-            "refAudio": "genshin/鹿野院平藏/vo_heizou_dialog_greetingMorning.wav",
-            "refText": "早呀，看你精神不好，没做噩梦吧？早知道的话，就该晚些再让你接触重案嘛。",
-            "instruct": "用一个轻松俏皮的少年语气说话，聪明但不端架子",
-            "temperature": 0.3
-          },
-          "roleDescription": "视觉 QA 与浏览器自动化角色，负责截图、录屏、视觉证据链和多模型验证。",
-          "teamStrengths": "图片生成、截图录屏、browser automation、视觉回归验证",
-          "caution": "ConnectRPC Bridge；需要本机运行 Antigravity IDE",
           "sessionChain": true
         }
       ]
@@ -889,15 +317,16 @@
     {
       "id": "research-docs",
       "agentId": "kimi",
-      "name": "研究与文档",
-      "displayName": "研究与文档",
-      "nickname": "研究文档",
+      "name": "Nora（研究与文档）",
+      "displayName": "Nora（研究与文档）",
+      "nickname": "Nora",
       "avatar": "/avatars/kimi.png",
       "color": {
         "primary": "#7C3AED",
         "secondary": "#EDE9FE"
       },
       "mentionPatterns": [
+        "@nora",
         "@kimi",
         "@moonshot",
         "@research",
@@ -931,7 +360,7 @@
             "maxMessages": 200,
             "maxContentLengthPerMsg": 100000
           },
-          "displayName": "研究与文档",
+          "displayName": "Nora（研究与文档）",
           "caution": null
         }
       ]

@@ -14,9 +14,9 @@ import { GameLobby } from '../GameLobby';
 Object.assign(globalThis as Record<string, unknown>, { React });
 
 const fakeAgents = [
-  { id: 'opus', displayName: 'Lead Architect', avatar: '/opus.png', color: { primary: '#7c3aed' } },
-  { id: 'codex', displayName: 'Code Reviewer', avatar: '/codex.png', color: { primary: '#f59e0b' } },
-  { id: 'gemini', displayName: 'Frontend Designer', avatar: '/gemini.png', color: { primary: '#06b6d4' } },
+  { id: 'opus', displayName: 'Ethan（架构与开发）', avatar: '/opus.png', color: { primary: '#7c3aed' } },
+  { id: 'codex', displayName: 'Owen（代码审查）', avatar: '/codex.png', color: { primary: '#f59e0b' } },
+  { id: 'gemini', displayName: 'Andy（前端与视觉）', avatar: '/gemini.png', color: { primary: '#06b6d4' } },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ] as any[];
 

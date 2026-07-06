@@ -3,7 +3,7 @@
 /**
  * F229 ConciergeBall — Agent 前台入口（Layer 1）
  *
- * V1 (P0): 替换 emoji → Lead Architect PNG sprite
+ * V1 (P0): 替换 emoji → concierge PNG sprite
  * V2 (P0): 全部颜色从 OKLCH token 来，零 Tailwind 原生色
  * V3 (P1): 方圆形底座 72×72 + 角色图 64×64 + 状态指示点
  * V4 (P1): idle 态呼吸动画（4s 慢呼吸，reduced-motion 降级）

@@ -40,20 +40,20 @@ export const AGENT_STYLES: Record<
   }
 > = {
   opus: {
-    displayName: 'Lead Architect',
+    displayName: 'Ethan（架构与开发）',
     avatar: '/avatars/opus.png',
     ...AGENT_COLORS.opus,
     bubbleRadius: 'rounded-2xl rounded-bl-sm',
   },
   codex: {
-    displayName: 'Code Reviewer',
+    displayName: 'Owen（代码审查）',
     avatar: '/avatars/codex.png',
     ...AGENT_COLORS.codex,
     bubbleRadius: 'rounded-2xl rounded-br-sm',
     font: 'font-mono',
   },
   gemini: {
-    displayName: 'Frontend Designer',
+    displayName: 'Andy（前端与视觉）',
     avatar: '/avatars/gemini.png',
     ...AGENT_COLORS.gemini,
     bubbleRadius: 'rounded-2xl rounded-tr-sm',
@@ -96,15 +96,15 @@ export const STORY_CARDS: StoryCard[] = [
     messages: [
       {
         speaker: 'opus',
-        content: 'Lead Architect 负责方案边界、架构取舍和跨模块一致性。',
+        content: 'Ethan（架构与开发） 负责方案边界、架构取舍和跨模块一致性。',
       },
       {
         speaker: 'codex',
-        content: 'Code Reviewer 负责缺陷、回归风险、安全边界和测试缺口。',
+        content: 'Owen（代码审查） 负责缺陷、回归风险、安全边界和测试缺口。',
       },
       {
         speaker: 'gemini',
-        content: 'Frontend Designer 负责界面节奏、视觉层级、交互状态和移动端适配。',
+        content: 'Andy（前端与视觉） 负责界面节奏、视觉层级、交互状态和移动端适配。',
       },
       {
         speaker: 'user',

@@ -14,7 +14,7 @@ import type { AgentData } from '@/hooks/useAgentData';
 const MANY_CATS: AgentData[] = [
   {
     id: 'opus',
-    displayName: 'Lead Architect',
+    displayName: 'Ethan（架构与开发）',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['布偶', 'opus'],
     clientId: 'anthropic',
@@ -25,7 +25,7 @@ const MANY_CATS: AgentData[] = [
   },
   {
     id: 'codex',
-    displayName: 'Code Reviewer',
+    displayName: 'Owen（代码审查）',
     color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
     mentionPatterns: ['缅因', 'codex'],
     clientId: 'openai',
@@ -36,7 +36,7 @@ const MANY_CATS: AgentData[] = [
   },
   {
     id: 'gemini',
-    displayName: 'Frontend Designer',
+    displayName: 'Andy（前端与视觉）',
     color: { primary: '#5B9BD5', secondary: '#D6E9F8' },
     mentionPatterns: ['暹罗', 'gemini'],
     clientId: 'google',
@@ -47,7 +47,7 @@ const MANY_CATS: AgentData[] = [
   },
   {
     id: 'sonnet',
-    displayName: 'Lead Architect',
+    displayName: 'Ethan（架构与开发）',
     variantLabel: 'Sonnet',
     color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
     mentionPatterns: ['sonnet'],

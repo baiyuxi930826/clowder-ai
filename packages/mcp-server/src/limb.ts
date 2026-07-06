@@ -3,7 +3,7 @@
 /**
  * Baiyuxi Agent Studio MCP Server — Limb Surface
  *
- * 只暴露Lead Architect专属能力（pair-approve / pair-list / invoke）。
+ * 只暴露Ethan（架构与开发）专属能力（pair-approve / pair-list / invoke）。
  *
  * F193 Phase C: split-only 配置归一后，limb tools 不再 piggyback 在
  * all-in-one `agent-studio` server 上，而是有独立 namespace。
@@ -27,7 +27,7 @@ function createBaseServer(name: string): McpServer {
 
 /**
  * Create a Limb MCP server instance with limb tools
- * (Lead Architect pair-approve / pair-list / invoke) registered.
+ * (Ethan（架构与开发） pair-approve / pair-list / invoke) registered.
  */
 export function createLimbServer(): McpServer {
   const server = createBaseServer('agent-studio-limb-mcp');

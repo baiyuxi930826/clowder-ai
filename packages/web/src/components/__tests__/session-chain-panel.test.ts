@@ -32,15 +32,15 @@ vi.mock('../ContextHealthBar', () => ({
 // useAgentData stub — mirrors agent-config.json so SessionChainPanel can pull
 // border/badge colors from agent.color.primary instead of a hardcoded table.
 const MOCK_CATS: Record<string, { id: string; displayName: string; color: { primary: string; secondary: string } }> = {
-  opus: { id: 'opus', displayName: 'Lead Architect', color: { primary: '#9B7EBD', secondary: '#E8DFF5' } },
-  codex: { id: 'codex', displayName: 'Code Reviewer', color: { primary: '#5B8C5A', secondary: '#D4E6D3' } },
-  gemini: { id: 'gemini', displayName: 'Frontend Designer', color: { primary: '#4A90E2', secondary: '#D8E6F8' } },
-  kimi: { id: 'kimi', displayName: 'Research Analyst', color: { primary: '#4B5563', secondary: '#E5E7EB' } },
-  dare: { id: 'dare', displayName: 'Runtime Engineer', color: { primary: '#FFB300', secondary: '#FFE082' } },
-  gpt52: { id: 'gpt52', displayName: 'Code Reviewer', color: { primary: '#66BB6A', secondary: '#C8E6C9' } },
-  'opus-45': { id: 'opus-45', displayName: 'Lead Architect', color: { primary: '#7E57C2', secondary: '#E1D5F0' } },
-  'opus-47': { id: 'opus-47', displayName: 'Lead Architect', color: { primary: '#7B1FA2', secondary: '#E1BEE7' } },
-  sonnet: { id: 'sonnet', displayName: 'Lead Architect', color: { primary: '#B39DDB', secondary: '#EDE7F6' } },
+  opus: { id: 'opus', displayName: 'Ethan（架构与开发）', color: { primary: '#9B7EBD', secondary: '#E8DFF5' } },
+  codex: { id: 'codex', displayName: 'Owen（代码审查）', color: { primary: '#5B8C5A', secondary: '#D4E6D3' } },
+  gemini: { id: 'gemini', displayName: 'Andy（前端与视觉）', color: { primary: '#4A90E2', secondary: '#D8E6F8' } },
+  kimi: { id: 'kimi', displayName: 'Nora（研究与文档）', color: { primary: '#4B5563', secondary: '#E5E7EB' } },
+  dare: { id: 'dare', displayName: 'Ethan（架构与开发）', color: { primary: '#FFB300', secondary: '#FFE082' } },
+  gpt52: { id: 'gpt52', displayName: 'Owen（代码审查）', color: { primary: '#66BB6A', secondary: '#C8E6C9' } },
+  'opus-45': { id: 'opus-45', displayName: 'Ethan（架构与开发）', color: { primary: '#7E57C2', secondary: '#E1D5F0' } },
+  'opus-47': { id: 'opus-47', displayName: 'Ethan（架构与开发）', color: { primary: '#7B1FA2', secondary: '#E1BEE7' } },
+  sonnet: { id: 'sonnet', displayName: 'Ethan（架构与开发）', color: { primary: '#B39DDB', secondary: '#EDE7F6' } },
 };
 
 vi.mock('@/hooks/useAgentData', () => ({
@@ -272,7 +272,7 @@ describe('F24: SessionChainPanel', () => {
     renderPanel('thread-1');
     await flushFetch();
     expect(container.textContent).toContain('Session #3');
-    expect(container.textContent).toContain('Lead Architect');
+    expect(container.textContent).toContain('Ethan（架构与开发）');
     expect(container.textContent).toContain('Active');
     expect(container.textContent).toContain('8 msgs');
     // Session ID should be visible (truncated) with copy title
@@ -432,7 +432,7 @@ describe('F24: SessionChainPanel', () => {
     ]);
     renderPanel('thread-1');
     await flushFetch();
-    expect(container.textContent).toContain('Research Analyst');
+    expect(container.textContent).toContain('Nora（研究与文档）');
   });
 
   it('shows post-compact safety alert when sessionSealed is true', async () => {
@@ -722,7 +722,7 @@ describe('F24: SessionChainPanel', () => {
     await flushFetch();
 
     // New data visible, old data gone
-    expect(container.textContent).toContain('Code Reviewer');
+    expect(container.textContent).toContain('Owen（代码审查）');
     expect(container.textContent).toContain('1 total');
   });
 
@@ -754,7 +754,7 @@ describe('F24: SessionChainPanel', () => {
     renderPanel('thread-2');
     await flushFetch();
     expect(container.textContent).toContain('Session #6');
-    expect(container.textContent).toContain('Code Reviewer');
+    expect(container.textContent).toContain('Owen（代码审查）');
 
     renderPanel('thread-1');
     await flushFetch();
@@ -791,7 +791,7 @@ describe('F24: SessionChainPanel', () => {
     const badge = container.querySelector(
       '[data-testid="session-badge-active"][data-agent-id="codex"]',
     ) as HTMLElement | null;
-    expect(badge?.textContent).toContain('Code Reviewer');
+    expect(badge?.textContent).toContain('Owen（代码审查）');
     // F056: badge colors are oklch-derived from primary hex (secondary removed)
     expect(badge!.style.backgroundColor).toMatch(/oklch\(/);
     expect(badge!.style.color).toMatch(/oklch\(/);

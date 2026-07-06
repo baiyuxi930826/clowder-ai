@@ -20,7 +20,7 @@ vi.mock('@/utils/api-client', () => ({
             agents: [
               {
                 id: 'opus',
-                displayName: 'Lead Architect',
+                displayName: 'Ethan（架构与开发）',
                 color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
                 mentionPatterns: ['@opus'],
                 clientId: 'anthropic',
@@ -31,7 +31,7 @@ vi.mock('@/utils/api-client', () => ({
               },
               {
                 id: 'codex',
-                displayName: 'Code Reviewer',
+                displayName: 'Owen（代码审查）',
                 color: { primary: '#4CAF50', secondary: '#C8E6C9' },
                 mentionPatterns: ['@codex'],
                 clientId: 'openai',
@@ -84,8 +84,8 @@ describe('ThreadExecutionBar (F122B AC-B8 + B8/B9 polish)', () => {
 
     const text = container.textContent ?? '';
     expect(text).toContain('执行中');
-    // Should show display name (Lead Architect) not raw agentId (opus)
-    expect(text).toContain('Lead Architect');
+    // Should show display name (Ethan（架构与开发）) not raw agentId (opus)
+    expect(text).toContain('Ethan（架构与开发）');
     expect(text).toMatch(/0:0[0-9]/);
   });
 
@@ -100,8 +100,8 @@ describe('ThreadExecutionBar (F122B AC-B8 + B8/B9 polish)', () => {
     await act(async () => root.render(React.createElement(ThreadExecutionBar)));
 
     const text = container.textContent ?? '';
-    expect(text).toContain('Lead Architect');
-    expect(text).toContain('Code Reviewer');
+    expect(text).toContain('Ethan（架构与开发）');
+    expect(text).toContain('Owen（代码审查）');
   });
 
   it('uses dynamic agent color from agent-config (not hardcoded)', async () => {
@@ -129,7 +129,7 @@ describe('ThreadExecutionBar (F122B AC-B8 + B8/B9 polish)', () => {
     await act(async () => root.render(React.createElement(ThreadExecutionBar)));
 
     const text = container.textContent ?? '';
-    const nameCount = (text.match(/Lead Architect/g) ?? []).length;
+    const nameCount = (text.match(/Ethan（架构与开发）/g) ?? []).length;
     expect(nameCount).toBe(1);
   });
 
@@ -158,7 +158,7 @@ describe('ThreadExecutionBar (F122B AC-B8 + B8/B9 polish)', () => {
     await act(async () => root.render(React.createElement(ThreadExecutionBar)));
 
     const text = container.textContent ?? '';
-    expect(text).toContain('Code Reviewer');
+    expect(text).toContain('Owen（代码审查）');
     expect(text).not.toContain('0:00');
   });
 });

@@ -26,7 +26,7 @@ const EMPTY_MESSAGES: readonly ChatMessage[] = Object.freeze([]);
 const EMPTY_AGENT_STATUSES: Readonly<Record<string, AgentStatusType>> = Object.freeze({});
 const EMPTY_ACTIVE_INVOCATIONS: Readonly<Record<string, { agentId: string; mode: string; startedAt?: number }>> =
   Object.freeze({});
-const EMPTY_TARGET_CATS: readonly string[] = Object.freeze([]);
+const EMPTY_TARGET_AGENTS: readonly string[] = Object.freeze([]);
 const EMPTY_AGENT_INVOCATIONS: Readonly<Record<string, AgentInvocationInfo>> = Object.freeze({});
 
 export interface ThreadLiveness {
@@ -47,7 +47,7 @@ const DEFAULT_LIVENESS: ThreadLiveness = {
   activeInvocations: EMPTY_ACTIVE_INVOCATIONS as Record<string, { agentId: string; mode: string; startedAt?: number }>,
   agentInvocations: EMPTY_AGENT_INVOCATIONS as Record<string, AgentInvocationInfo>,
   intentMode: null,
-  targetAgents: EMPTY_TARGET_CATS as string[],
+  targetAgents: EMPTY_TARGET_AGENTS as string[],
 };
 
 /** Pure selector — returns the messages array for a thread, preferring the

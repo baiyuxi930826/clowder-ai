@@ -77,7 +77,7 @@ export function HubClaudeRescueSection() {
         setError(message);
         addToast({
           type: 'error',
-          title: 'Lead Architect救援失败',
+          title: 'Ethan（架构与开发）救援失败',
           message,
           duration: 5000,
         });
@@ -87,10 +87,10 @@ export function HubClaudeRescueSection() {
       setLastRun(body);
       addToast({
         type: body.rescuedCount > 0 ? 'success' : 'info',
-        title: body.rescuedCount > 0 ? 'Lead Architect已救活' : 'Lead Architect无需救活',
+        title: body.rescuedCount > 0 ? 'Ethan（架构与开发）已救活' : 'Ethan（架构与开发）无需救活',
         message:
           body.rescuedCount > 0
-            ? `救活 ${body.rescuedCount} 只Lead Architect，跳过 ${body.skippedCount} 只。`
+            ? `救活 ${body.rescuedCount} 只Ethan（架构与开发），跳过 ${body.skippedCount} 只。`
             : '没有需要动刀的坏 session。',
         duration: 3500,
       });
@@ -99,7 +99,7 @@ export function HubClaudeRescueSection() {
       setError('网络错误');
       addToast({
         type: 'error',
-        title: 'Lead Architect救援失败',
+        title: 'Ethan（架构与开发）救援失败',
         message: '网络错误',
         duration: 5000,
       });
@@ -112,7 +112,7 @@ export function HubClaudeRescueSection() {
     <section className="rounded-lg border border-conn-amber-ring bg-conn-amber-bg/70 p-3 space-y-3">
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-3">
-          <h4 className="text-xs font-semibold text-conn-amber-text">Lead Architect救援中心</h4>
+          <h4 className="text-xs font-semibold text-conn-amber-text">Ethan（架构与开发）救援中心</h4>
           <button
             type="button"
             onClick={() => {
@@ -139,7 +139,7 @@ export function HubClaudeRescueSection() {
 
       {lastRun && (
         <div className="rounded-lg border border-[var(--semantic-success)] bg-[var(--semantic-success-surface)] px-3 py-2 text-xs text-conn-emerald-text space-y-1">
-          <p className="font-medium">刚刚救活 {lastRun.rescuedCount} 只Lead Architect</p>
+          <p className="font-medium">刚刚救活 {lastRun.rescuedCount} 只Ethan（架构与开发）</p>
           <p>
             跳过 {lastRun.skippedCount} 只，处理 {lastRun.results.length} 个 session。
           </p>
@@ -149,12 +149,12 @@ export function HubClaudeRescueSection() {
       {loading ? (
         <p className="text-xs text-conn-amber-text">扫描中...</p>
       ) : sessions.length === 0 ? (
-        <p className="text-xs text-conn-amber-text">暂未发现坏掉的Lead Architect session</p>
+        <p className="text-xs text-conn-amber-text">暂未发现坏掉的Ethan（架构与开发） session</p>
       ) : (
         <div className="space-y-3">
           <div className="space-y-1">
             <p className="text-xs font-medium text-conn-amber-text">
-              检测到 {sessions.length} 只Lead Architect session 需要救援
+              检测到 {sessions.length} 只Ethan（架构与开发） session 需要救援
             </p>
             <p className="text-xs text-conn-amber-text">先勾选要动刀的 session，再执行一键救活。</p>
           </div>
@@ -192,7 +192,7 @@ export function HubClaudeRescueSection() {
             disabled={rescuing || selectedTargets.length === 0}
             className="px-3 py-1.5 rounded bg-[var(--semantic-warning)] text-[var(--studio-surface)] text-xs hover:opacity-90 disabled:opacity-50"
           >
-            {rescuing ? '救援中...' : `一键救活 ${selectedTargets.length} 只Lead Architect`}
+            {rescuing ? '救援中...' : `一键救活 ${selectedTargets.length} 只Ethan（架构与开发）`}
           </button>
         </div>
       )}

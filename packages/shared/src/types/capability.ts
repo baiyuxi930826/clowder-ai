@@ -179,7 +179,7 @@ export interface McpToolInfo {
 export interface AgentFamily {
   /** Role ID (e.g. 'lead-architect') */
   id: string;
-  /** Display name (e.g. 'Lead Architect') */
+  /** Display name (e.g. 'Ethan（架构与开发）') */
   name: string;
   /** All agentIds belonging to this family */
   agentIds: string[];

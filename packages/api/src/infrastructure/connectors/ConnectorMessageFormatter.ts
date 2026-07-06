@@ -25,7 +25,7 @@ export const DEFAULT_QUICK_ACTIONS: readonly CardAction[] = [
 ];
 
 export interface MessageEnvelope {
-  /** Agent identity line, e.g. "Lead Architect" */
+  /** Agent identity line, e.g. "Ethan（架构与开发）" */
   readonly header: string;
   /** Thread context, e.g. "T12 飞书登录bug排查 · F088" */
   readonly subtitle: string;

@@ -176,11 +176,11 @@ describe('EventFlow', () => {
         payload: { seatId: 'P1', actorId: 'opus', text: 'P2太可疑了' },
       }),
     ];
-    const html = render(events, { opus: 'Lead Architect(opus)' });
+    const html = render(events, { opus: 'Ethan（架构与开发）(opus)' });
     expect(html).toContain('data-testid="chat-bubble"');
     expect(html).toContain('心声');
     expect(html).toContain('P2太可疑了');
-    expect(html).toContain('Lead Architect(opus)');
+    expect(html).toContain('Ethan（架构与开发）(opus)');
   });
 
   // --- P2 fix: displayName fallback ---
