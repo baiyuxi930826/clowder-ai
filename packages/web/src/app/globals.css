@@ -21,9 +21,7 @@ body {
     Roboto,
     sans-serif;
   color: var(--text-primary);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--bg-app) 92%, white 8%) 0%, var(--bg-app) 34rem),
-    var(--bg-app);
+  background: var(--bg-app);
   letter-spacing: 0;
 }
 

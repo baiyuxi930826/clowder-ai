@@ -135,11 +135,12 @@ function PinnedSections({ pinned, onNav }: { pinned: readonly string[]; onNav: (
             key={sec.id}
             type="button"
             onClick={() => onNav(`/settings?s=${sec.id}&standalone=1`)}
-            className={`flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
+            className={`console-activity-button flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
               active
                 ? 'bg-[var(--console-rail-active)] shadow-[var(--console-rail-shadow)]'
                 : 'hover:bg-[var(--console-rail-item)] hover:shadow-[var(--console-rail-shadow)]'
             }`}
+            data-active={active}
             title={sec.label}
             aria-current={active ? 'page' : undefined}
           >
@@ -172,11 +173,12 @@ function SettingsButton({ pathname, onNav }: { pathname: string; onNav: (path: s
     <button
       type="button"
       onClick={() => onNav('/settings')}
-      className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
+      className={`console-activity-button relative flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
         isSettings
           ? 'bg-[var(--console-rail-active)] shadow-[var(--console-rail-shadow)]'
           : 'hover:bg-[var(--console-rail-item)] hover:shadow-[var(--console-rail-shadow)]'
       }`}
+      data-active={isSettings}
       title={showBadge ? `设置 · MCP Callback Auth 24h ${unviewed} 次未查看失败` : '设置'}
       aria-current={isSettings ? 'page' : undefined}
       data-guide-id="hub.trigger"
@@ -230,11 +232,12 @@ function PresentationRailToggle() {
     <button
       type="button"
       onClick={() => minimizeFloat(!minimized)}
-      className={`flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
+      className={`console-activity-button flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
         minimized
           ? 'hover:bg-[var(--console-rail-item)] hover:shadow-[var(--console-rail-shadow)]'
           : 'bg-[var(--console-rail-active)] shadow-[var(--console-rail-shadow)]'
       }`}
+      data-active={!minimized}
       title={minimized ? '召回演示浮窗（还原讲稿）' : '收起演示浮窗'}
       data-testid="presentation-rail-toggle"
     >
@@ -258,7 +261,7 @@ export function ActivityBar({ className }: ActivityBarProps) {
 
   return (
     <nav
-      className={`flex w-[52px] flex-shrink-0 flex-col items-center gap-1.5 py-2.5 px-[6px] bg-[var(--console-rail-bg)] ${className ?? ''}`}
+      className={`console-activity-rail flex w-[52px] flex-shrink-0 flex-col items-center gap-1.5 py-2.5 px-[6px] bg-[var(--console-rail-bg)] ${className ?? ''}`}
       aria-label="主导航"
     >
       {NAV_ITEMS.map((item) => {
@@ -269,11 +272,12 @@ export function ActivityBar({ className }: ActivityBarProps) {
             key={item.id}
             type="button"
             onClick={() => handleNav(item.path)}
-            className={`flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
+            className={`console-activity-button flex h-10 w-10 items-center justify-center rounded-lg transition-all ${
               active
                 ? 'bg-[var(--console-rail-active)] shadow-[var(--console-rail-shadow)]'
                 : 'hover:bg-[var(--console-rail-item)] hover:shadow-[var(--console-rail-shadow)]'
             }`}
+            data-active={active}
             title={item.label}
             aria-current={active ? 'page' : undefined}
             data-guide-id={`nav.${item.id}`}
@@ -296,7 +300,7 @@ export function ActivityBar({ className }: ActivityBarProps) {
           fallback={
             <button
               type="button"
-              className="flex h-10 w-10 items-center justify-center rounded-lg transition-all"
+              className="console-activity-button flex h-10 w-10 items-center justify-center rounded-lg transition-all"
               title="设置"
               data-guide-id="hub.trigger"
             >

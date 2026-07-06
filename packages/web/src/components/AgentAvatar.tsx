@@ -77,7 +77,7 @@ export function AgentAvatar({
         }}
       >
         {imgError ? (
-          <span className="text-[10px] font-semibold text-studio-muted">
+          <span className="text-micro font-semibold text-studio-muted">
             {(agent?.displayName ?? agentId).slice(0, 2).toUpperCase()}
           </span>
         ) : (

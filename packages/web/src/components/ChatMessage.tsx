@@ -35,20 +35,20 @@ import { TimeoutDiagnosticsPanel } from './TimeoutDiagnosticsPanel';
 import { TtsPlayButton } from './TtsPlayButton';
 
 const ROLE_STYLES: Record<string, { radius: string; font?: string }> = {
-  'architecture-development': { radius: 'rounded-2xl rounded-bl-sm' },
-  'code-review': { radius: 'rounded-2xl rounded-br-sm', font: 'font-mono' },
-  'frontend-visual': { radius: 'rounded-2xl rounded-tr-sm' },
-  'research-docs': { radius: 'rounded-xl rounded-tl-sm' },
+  'architecture-development': { radius: 'rounded-lg rounded-bl-sm' },
+  'code-review': { radius: 'rounded-lg rounded-br-sm', font: 'font-mono' },
+  'frontend-visual': { radius: 'rounded-lg rounded-tr-sm' },
+  'research-docs': { radius: 'rounded-lg rounded-tl-sm' },
   // Legacy role ids are retained for old messages/catalogs.
-  'lead-architect': { radius: 'rounded-2xl rounded-bl-sm' },
-  'code-reviewer': { radius: 'rounded-2xl rounded-br-sm', font: 'font-mono' },
-  'frontend-designer': { radius: 'rounded-2xl rounded-tr-sm' },
+  'lead-architect': { radius: 'rounded-lg rounded-bl-sm' },
+  'code-reviewer': { radius: 'rounded-lg rounded-br-sm', font: 'font-mono' },
+  'frontend-designer': { radius: 'rounded-lg rounded-tr-sm' },
   'runtime-engineer': { radius: 'rounded-lg rounded-tl-sm', font: 'font-mono' },
   'tooling-engineer': { radius: 'rounded-lg rounded-tl-sm', font: 'font-mono' },
-  'visual-qa': { radius: 'rounded-2xl rounded-tr-sm' },
-  moonshot: { radius: 'rounded-xl rounded-tl-sm' },
+  'visual-qa': { radius: 'rounded-lg rounded-tr-sm' },
+  moonshot: { radius: 'rounded-lg rounded-tl-sm' },
 };
-const DEFAULT_ROLE_STYLE = { radius: 'rounded-2xl' };
+const DEFAULT_ROLE_STYLE = { radius: 'rounded-lg' };
 
 /* agentSlug helper moved to '@/lib/agent-slug' so other components can share it. */
 const SCHEDULER_ACCENT_BADGE_CLASS =
@@ -432,7 +432,7 @@ export function ChatMessage({
         header={userHeader}
         wrapperClassName="group agent-persona-derived"
         wrapperStyle={{ '--msg-hue': coCreatorMsgHue, '--msg-chroma': coCreatorMsgChroma } as CSSProperties}
-        bubbleRadius="rounded-2xl rounded-br-sm"
+        bubbleRadius="rounded-lg rounded-br-sm"
         bubbleClassName={
           whisperActive
             ? 'bg-semantic-warning-surface text-semantic-warning border border-dashed border-semantic-warning'
@@ -572,7 +572,7 @@ export function ChatMessage({
           ? ({ '--msg-hue': agentStyle.msgHue, '--msg-chroma': agentStyle.msgChroma } as CSSProperties)
           : undefined
       }
-      bubbleRadius={agentStyle ? agentStyle.radius : 'rounded-2xl'}
+      bubbleRadius={agentStyle ? agentStyle.radius : 'rounded-lg'}
       bubbleClassName={agentStyle ? (agentStyle.font ?? '') : 'bg-studio-surface'}
       bubbleStyle={
         agentStyle

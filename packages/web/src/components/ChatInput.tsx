@@ -642,7 +642,7 @@ export function ChatInput({
   }, [activeMenu, closeMenus]);
 
   return (
-    <div className="relative bg-[var(--console-shell-bg)] safe-area-bottom">
+    <div className="relative console-composer bg-[var(--console-shell-bg)] safe-area-bottom">
       {/* F39: Queue status bar — visible when agent is running */}
       {hasActiveInvocation && (
         <div data-testid="active-invocation-banner" className="px-4 pt-2 flex items-center gap-2">
@@ -754,15 +754,14 @@ export function ChatInput({
         />
       )}
 
-      <div className="flex gap-2 items-center p-4 pt-2" data-testid="chat-input-composer-row">
+      <div className="flex gap-2 items-center px-4 py-3 md:px-5" data-testid="chat-input-composer-row">
         {/* Mobile: + toggle button */}
         <button
           onClick={() => setMobileToolbar((v) => !v)}
-          className={`p-3 rounded-xl transition-all md:hidden ${
-            mobileToolbar
-              ? 'text-studio-accent bg-studio-surface-sunken rotate-45'
-              : 'text-studio-muted hover:text-studio-accent hover:bg-studio-surface'
+          className={`console-icon-button inline-flex transition-all md:hidden ${
+            mobileToolbar ? 'rotate-45' : 'text-studio-muted'
           }`}
+          data-active={mobileToolbar}
           aria-label="展开工具栏"
         >
           <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
@@ -778,7 +777,7 @@ export function ChatInput({
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled || sendTemporarilyDisabled || images.length >= 5}
-          className="hidden md:block p-3 rounded-xl text-studio-muted hover:text-studio-accent hover:bg-studio-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="console-icon-button hidden md:inline-flex disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           aria-label="Attach images"
         >
           <AttachIcon className="w-5 h-5" />
@@ -787,11 +786,10 @@ export function ChatInput({
         <button
           onClick={handleWhisperToggle}
           disabled={disabled || sendTemporarilyDisabled}
-          className={`hidden md:block p-3 rounded-xl transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
-            whisperMode
-              ? 'text-studio-accent bg-accent-50'
-              : 'text-studio-muted hover:text-studio-accent hover:bg-studio-surface'
+          className={`console-icon-button hidden md:inline-flex transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+            whisperMode ? 'text-studio-accent' : 'text-studio-muted'
           }`}
+          data-active={whisperMode}
           aria-label="Whisper mode"
           title="悄悄话模式"
         >
@@ -808,7 +806,7 @@ export function ChatInput({
           ref={gameBtnRef}
           onClick={handleGameClick}
           disabled={disabled || sendTemporarilyDisabled}
-          className="hidden md:block p-3 rounded-xl text-studio-muted hover:text-studio-accent hover:bg-studio-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="console-icon-button hidden md:inline-flex disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           aria-label="Game mode"
           title="游戏模式"
         >
@@ -817,7 +815,7 @@ export function ChatInput({
           </svg>
         </button>
 
-        <div className="flex-1 relative" data-bootcamp-step="chat-input" data-guide-id="chat.input">
+        <div className="flex-1 min-w-0 relative" data-bootcamp-step="chat-input" data-guide-id="chat.input">
           <textarea
             ref={textareaRef}
             value={input}
@@ -833,7 +831,7 @@ export function ChatInput({
                   ? '继续输入，消息会排队...'
                   : '输入消息... (@ 邀请 Agent)'
             }
-            className={`w-full resize-none rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 placeholder:text-studio-muted ${
+            className={`console-chat-textarea w-full min-w-0 resize-none rounded-lg border p-3 text-sm focus:outline-none focus:ring-2 placeholder:text-studio-muted ${
               whisperMode
                 ? 'border-studio-accent/30 bg-accent-50/50 focus:ring-studio-accent'
                 : 'border-[var(--console-border-soft)] bg-transparent focus:bg-[var(--console-card-bg)] focus:ring-[var(--console-input-stroke)]'
@@ -844,7 +842,7 @@ export function ChatInput({
           {ghostSuggestion && !pathCompletion.isOpen && (
             <div
               data-testid="ghost-suggestion"
-              className="absolute inset-0 pointer-events-none p-3 text-sm whitespace-pre-wrap break-words overflow-hidden rounded-xl"
+              className="absolute inset-0 pointer-events-none p-3 text-sm whitespace-pre-wrap break-words overflow-hidden rounded-lg"
               aria-hidden="true"
             >
               <span className="invisible">{input}</span>
@@ -853,17 +851,19 @@ export function ChatInput({
           )}
         </div>
 
-        <ChatInputActionButton
-          onTranscript={handleTranscript}
-          onSend={handleSend}
-          onStop={onStop}
-          onQueueSend={handleQueueSend}
-          onForceSend={handleForceSend}
-          disabled={disabled}
-          sendDisabled={sendTemporarilyDisabled}
-          hasActiveInvocation={whisperTargetsAllIdle ? false : hasActiveInvocation}
-          hasText={!!input.trim()}
-        />
+        <div className="shrink-0">
+          <ChatInputActionButton
+            onTranscript={handleTranscript}
+            onSend={handleSend}
+            onStop={onStop}
+            onQueueSend={handleQueueSend}
+            onForceSend={handleForceSend}
+            disabled={disabled}
+            sendDisabled={sendTemporarilyDisabled}
+            hasActiveInvocation={whisperTargetsAllIdle ? false : hasActiveInvocation}
+            hasText={!!input.trim()}
+          />
+        </div>
       </div>
 
       {showHistorySearch && (

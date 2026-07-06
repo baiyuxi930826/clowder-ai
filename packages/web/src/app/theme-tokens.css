@@ -21,10 +21,10 @@
    * --surface-hue 控制页面底色色调（独立于 accent，KD-34）。
    * 当前品牌从 warm studio 转向 cool devtool，保留 studio alias 仅作兼容层。
    * ============================================================ */
-  --accent-hue: 232; /* product blue — 品牌主色旋钮 */
-  --accent-chroma: 0.13;
-  --surface-hue: 250; /* cool neutral — 页面底色旋钮，独立于 accent（KD-34） */
-  --brand-agent-studio-pink: oklch(0.56 var(--accent-chroma) var(--accent-hue)); /* legacy logo alias */
+  --accent-hue: 220; /* product blue — 品牌主色旋钮 */
+  --accent-chroma: 0.14;
+  --surface-hue: 246; /* cool neutral — 页面底色旋钮，独立于 accent（KD-34） */
+  --brand-agent-studio-pink: oklch(0.54 var(--accent-chroma) var(--accent-hue)); /* legacy logo alias */
 }
 
 /* ============================================================
@@ -107,10 +107,10 @@
    *   surface  #F6EFE7 ThreadSidebar / RightPanel
    *   elevated #FCFAF8 Chat 主区
    *   canvas   #FFFDFB Card 浮起 */
-  --studio-surface-sunken: oklch(0.94 0.008 var(--surface-hue));
-  --studio-surface: oklch(0.965 0.006 var(--surface-hue));
-  --studio-surface-elevated: oklch(0.985 0.004 var(--surface-hue));
-  --studio-surface-canvas: oklch(0.995 0.002 var(--surface-hue));
+  --studio-surface-sunken: oklch(0.925 0.01 var(--surface-hue));
+  --studio-surface: oklch(0.955 0.008 var(--surface-hue));
+  --studio-surface-elevated: oklch(0.978 0.006 var(--surface-hue));
+  --studio-surface-canvas: oklch(0.995 0.003 var(--surface-hue));
 
   /* --- Studio semantic shortcuts（映射到 Neutral / App Accent / Semantic） --- */
   --studio-text: var(--neutral-900);
@@ -125,9 +125,9 @@
   --studio-interactive: var(--neutral-700);
 
   /* --- Elevation 阴影（light: 单层黑阴影） --- */
-  --shadow-elevation-1: 0 1px 2px oklch(0 0 0 / 0.06);
-  --shadow-elevation-2: 0 4px 10px oklch(0 0 0 / 0.1);
-  --shadow-elevation-3: 0 14px 28px oklch(0 0 0 / 0.15);
+  --shadow-elevation-1: 0 1px 0 oklch(0.24 0.03 246 / 0.08);
+  --shadow-elevation-2: 0 8px 18px oklch(0.24 0.03 246 / 0.1);
+  --shadow-elevation-3: 0 18px 38px oklch(0.24 0.03 246 / 0.14);
 
   /* --- Scrim 三档（modal / drawer / lightbox 后的 dim layer） --- */
   --scrim-light: oklch(0 0 0 / 0.2);
@@ -152,9 +152,9 @@
  * ============================================================ */
 [data-theme="dark"] {
   /* Dark accent/surface hue/chroma — cool devtool */
-  --accent-hue: 225;
-  --accent-chroma: 0.09;
-  --surface-hue: 250;
+  --accent-hue: 216;
+  --accent-chroma: 0.1;
+  --surface-hue: 246;
 
   /* --- 1. Neutral 11档（dark: L 反转） --- */
   --neutral-50: oklch(0.13 0.012 255);
@@ -230,10 +230,10 @@
    * sunken=0.36 / surface=0.28 / elevated=0.21 / canvas=0.24
    * Chroma = base chroma × 0.15 (0.0022/0.0018/0.0008/0.0004).
    * 空间映射见 console-tokens.css（light/dark 统一，不再镜像） */
-  --studio-surface-sunken: oklch(0.34 0.012 var(--surface-hue));
-  --studio-surface: oklch(0.27 0.011 var(--surface-hue));
-  --studio-surface-elevated: oklch(0.2 0.01 var(--surface-hue));
-  --studio-surface-canvas: oklch(0.24 0.009 var(--surface-hue));
+  --studio-surface-sunken: oklch(0.18 0.014 var(--surface-hue));
+  --studio-surface: oklch(0.225 0.012 var(--surface-hue));
+  --studio-surface-elevated: oklch(0.145 0.012 var(--surface-hue));
+  --studio-surface-canvas: oklch(0.255 0.011 var(--surface-hue));
 
   /* --- Studio semantic shortcuts dark（重新映射 Neutral） --- */
   --studio-text: var(--neutral-900);
@@ -248,9 +248,9 @@
   --studio-interactive: var(--neutral-700);
 
   /* --- Elevation 阴影（dark: inset 高光 + 深外阴影） --- */
-  --shadow-elevation-1: 0 1px 2px oklch(0 0 0 / 0.5), inset 0 1px 0 oklch(1 0 0 / 0.1);
-  --shadow-elevation-2: 0 6px 14px oklch(0 0 0 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.14);
-  --shadow-elevation-3: 0 16px 32px oklch(0 0 0 / 0.65), inset 0 1px 0 oklch(1 0 0 / 0.18);
+  --shadow-elevation-1: 0 1px 0 oklch(0 0 0 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --shadow-elevation-2: 0 10px 24px oklch(0 0 0 / 0.42), inset 0 1px 0 oklch(1 0 0 / 0.1);
+  --shadow-elevation-3: 0 22px 46px oklch(0 0 0 / 0.5), inset 0 1px 0 oklch(1 0 0 / 0.12);
 
   /* --- Scrim（dark: 加深） --- */
   --scrim-light: oklch(0 0 0 / 0.4);

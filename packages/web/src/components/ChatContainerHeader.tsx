@@ -37,15 +37,15 @@ export function ChatContainerHeader({
   defaultAgentId,
 }: ChatContainerHeaderProps) {
   return (
-    <header className="safe-area-top">
-      <div className="px-5 py-3 flex items-center gap-2">
+    <header className="safe-area-top console-topbar">
+      <div className="px-4 md:px-5 h-14 flex items-center gap-2">
         <button
           onClick={onToggleSidebar}
-          className="p-1 rounded-lg hover:bg-[var(--console-hover-bg)] transition-colors mr-1"
+          className="console-icon-button inline-flex mr-1 transition-colors"
           title={sidebarOpen ? '收起侧栏' : '展开侧栏'}
           aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         >
-          <svg className="w-5 h-5 text-studio-secondary" viewBox="0 0 20 20" fill="currentColor">
+          <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
             <path
               fillRule="evenodd"
               d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
@@ -53,9 +53,9 @@ export function ChatContainerHeader({
             />
           </svg>
         </button>
-        <AgentStudioLogo className="h-10 w-10" />
+        <AgentStudioLogo className="h-8 w-8" />
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-studio-black">Baiyuxi Agent Studio</h1>
+          <h1 className="text-sm font-semibold text-studio-black">Baiyuxi Agent Studio</h1>
           <div className="flex items-center gap-2 min-w-0">
             <ThreadIndicator threadId={threadId} />
             {/* F198 Phase C AC-C5: Daemon active indicator */}
@@ -79,11 +79,11 @@ export function ChatContainerHeader({
         {/* Mobile/tablet: status sheet trigger */}
         <button
           onClick={onOpenMobileStatus}
-          className="p-1 rounded-lg hover:bg-[var(--console-hover-bg)] transition-colors ml-1 lg:hidden"
+          className="console-icon-button inline-flex ml-1 transition-colors lg:hidden"
           title="打开状态面板"
           aria-label="打开状态面板"
         >
-          <svg className="w-5 h-5 text-studio-secondary" viewBox="0 0 20 20" fill="currentColor">
+          <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
             <path
               fillRule="evenodd"
               d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
@@ -253,9 +253,10 @@ function PanelToggle({
     <button
       type="button"
       onClick={onToggleStatusPanel}
-      className={`p-1 rounded-lg transition-colors ml-1 hidden lg:block ${
+      className={`console-icon-button ml-1 hidden transition-colors lg:inline-flex ${
         statusPanelOpen ? 'text-studio-accent' : 'text-studio-secondary hover:text-studio-accent'
       }`}
+      data-active={statusPanelOpen}
       aria-label={statusPanelOpen ? '收起面板' : '打开面板'}
       title={statusPanelOpen ? '收起面板' : '打开面板'}
     >

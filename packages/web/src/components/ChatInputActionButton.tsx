@@ -105,7 +105,7 @@ export function ChatInputActionButton({
       {hasActiveInvocation && !disabled && onStop && (
         <button
           onClick={() => onStop()}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-conn-red-text text-[var(--studio-surface)] transition-colors hover:bg-conn-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-conn-red-text/40"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-conn-red-text text-[var(--studio-surface)] transition-colors hover:bg-conn-red-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-conn-red-text/40"
           title="停止生成"
           aria-label="Stop generation"
         >
@@ -120,7 +120,7 @@ export function ChatInputActionButton({
         /* Backward compat: when explicitly disabled during active invocation, Stop is the only primary action */
         <button
           onClick={() => onStop()}
-          className="p-3 rounded-xl bg-conn-red-text text-[var(--studio-surface)] hover:bg-conn-red-hover transition-colors"
+          className="p-3 rounded-lg bg-conn-red-text text-[var(--studio-surface)] hover:bg-conn-red-hover transition-colors"
           title="停止生成"
           aria-label="Stop generation"
         >
@@ -131,7 +131,7 @@ export function ChatInputActionButton({
       ) : voice.state === 'recording' ? (
         <button
           onClick={voice.stopRecording}
-          className="p-3 rounded-xl bg-conn-red-text text-[var(--studio-surface)] hover:bg-conn-red-hover transition-colors animate-pulse"
+          className="p-3 rounded-lg bg-conn-red-text text-[var(--studio-surface)] hover:bg-conn-red-hover transition-colors animate-pulse"
           title="停止录音"
           aria-label="Stop recording"
         >
@@ -140,7 +140,7 @@ export function ChatInputActionButton({
       ) : voice.state === 'transcribing' ? (
         <button
           disabled
-          className="p-3 rounded-xl bg-studio-surface-sunken text-studio-muted cursor-wait"
+          className="p-3 rounded-lg bg-studio-surface-sunken text-studio-muted cursor-wait"
           title="转写中"
           aria-label="Transcribing"
         >
@@ -152,7 +152,7 @@ export function ChatInputActionButton({
           <button
             onClick={onQueueSend}
             disabled={isSendDisabled}
-            className="p-3 rounded-xl bg-[var(--color-cocreator-primary)] text-[var(--studio-surface)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="p-3 rounded-lg bg-[var(--color-cocreator-primary)] text-[var(--studio-surface)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             aria-label="排队发送"
             title="排队发送 — Agent 空闲后处理"
           >
@@ -180,7 +180,7 @@ export function ChatInputActionButton({
         <button
           onClick={onSend}
           disabled={isSendDisabled}
-          className="p-3 rounded-xl bg-studio-accent text-[var(--studio-surface)] hover:bg-studio-interactive disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-3 rounded-lg bg-studio-accent text-[var(--studio-surface)] hover:bg-studio-interactive disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           title="发送消息"
           aria-label="Send message"
         >
@@ -190,7 +190,7 @@ export function ChatInputActionButton({
         <button
           onClick={voice.startRecording}
           disabled={disabled}
-          className="p-3 rounded-xl text-studio-muted hover:text-studio-accent hover:bg-studio-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="p-3 rounded-lg text-studio-muted hover:text-studio-accent hover:bg-studio-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           aria-label="Start voice input (⌥V)"
           title="语音输入 (⌥V)"
         >

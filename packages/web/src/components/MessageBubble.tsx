@@ -28,8 +28,8 @@ interface MessageBubbleProps {
   footer?: ReactNode;
   /** left = agent/connector (default), right = owner. */
   align?: 'left' | 'right';
-  /** Bubble corner radius class (default: 'rounded-2xl').
-   *  Agent bubbles use role-specific variants like 'rounded-2xl rounded-bl-sm'. */
+  /** Bubble corner radius class (default: 'rounded-lg').
+   *  Agent bubbles use role-specific variants like 'rounded-lg rounded-bl-sm'. */
   bubbleRadius?: string;
   /** Extra CSS classes on bubble body div (role font, whisper border, etc.). */
   bubbleClassName?: string;
@@ -51,7 +51,7 @@ export function MessageBubble({
   children,
   footer,
   align = 'left',
-  bubbleRadius = 'rounded-2xl',
+  bubbleRadius = 'rounded-lg',
   bubbleClassName = '',
   bubbleStyle,
   wrapperClassName = '',
@@ -71,7 +71,7 @@ export function MessageBubble({
       <div className={`${resolvedMaxWidth} min-w-0`}>
         {header}
         <div
-          className={`px-4 py-3 transition-transform hover:-translate-y-0.5 overflow-hidden ${bubbleRadius} ${bubbleClassName}`.trim()}
+          className={`console-message-bubble px-4 py-3 transition-transform overflow-hidden ${bubbleRadius} ${bubbleClassName}`.trim()}
           style={bubbleStyle}
         >
           {children}

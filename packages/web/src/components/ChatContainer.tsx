@@ -887,7 +887,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
           <main
             ref={scrollContainerRef}
             onScroll={handleScroll}
-            className="h-full overflow-y-auto p-4"
+            className="h-full overflow-y-auto px-4 py-5 md:px-6"
             data-guide-id="bootcamp.preview-result"
             data-bootcamp-host="chat-messages"
             data-chat-container
@@ -918,16 +918,16 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
               <div className="text-center py-3 text-xs text-studio-muted">没有更多消息了</div>
             )}
             {messages.length === 0 && !isLoadingHistory ? (
-              <div className="text-center mt-20">
-                <AgentStudioLogo className="w-12 h-12 mx-auto mb-4" />
-                <p className="text-lg text-studio-secondary mb-1">欢迎来到 Baiyuxi Agent Studio</p>
-                <p className="text-sm text-studio-muted" suppressHydrationWarning>
+              <div className="console-empty-state mx-auto mt-16 w-full max-w-xl px-6 py-7">
+                <AgentStudioLogo className="w-10 h-10 mb-4" />
+                <p className="text-base font-semibold text-studio-secondary mb-1">欢迎来到 Baiyuxi Agent Studio</p>
+                <p className="text-sm text-studio-muted break-words" suppressHydrationWarning>
                   {agents.length > 0
                     ? '输入 @ethan 或 @owen 邀请开发团队角色开始协作'
                     : '还没有可用成员，先通过新手教程创建第一个开发角色'}
                 </p>
                 {showSetupCard && govStatus && (
-                  <div className="mt-6 text-left">
+                    <div className="mt-6">
                     <ProjectSetupCard
                       key={threadId}
                       projectPath={currentProjectPath}
@@ -951,7 +951,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                   currentProjectPath &&
                   currentProjectPath !== 'default' &&
                   currentProjectPath !== 'lobby' && (
-                    <div className="mt-4 text-left">
+                    <div className="mt-4">
                       <BootstrapOrchestrator
                         projectPath={currentProjectPath}
                         indexState={indexState}
@@ -978,7 +978,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                       <button
                         type="button"
                         onClick={() => setShowBootcampList(true)}
-                        className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
+                        className="mt-6 inline-flex max-w-full items-center gap-2 px-4 py-2 rounded-lg border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
                         data-testid="empty-state-bootcamp-list"
                       >
                         <BootcampIcon className="w-4 h-4" />
@@ -990,7 +990,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                     <button
                       type="button"
                       onClick={() => setShowBootcampList(true)}
-                      className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
+                      className="mt-6 inline-flex max-w-full items-center gap-2 px-4 py-2 rounded-lg border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
                       data-testid="empty-state-bootcamp"
                     >
                       <BootcampIcon className="w-4 h-4" />

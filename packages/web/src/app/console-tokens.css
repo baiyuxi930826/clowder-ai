@@ -16,32 +16,32 @@
    *   elevated (层3·抬升) → Chat 主区
    *   canvas   (层4·浮出) → Card 浮起
    * Light/Dark 统一映射，不再镜像（铲屎官 2026-05-28 改版）。 */
-  --console-shell-bg: var(--studio-surface-elevated);
-  --console-panel-bg: var(--studio-surface);
+  --console-shell-bg: color-mix(in oklch, var(--studio-surface-elevated) 84%, var(--studio-surface-sunken) 16%);
+  --console-panel-bg: color-mix(in oklch, var(--studio-surface) 92%, var(--studio-surface-sunken) 8%);
   --console-card-bg: var(--studio-surface-canvas);
   /* Search/trash derive from base (层2) with fixed darker offset, NOT from sunken.
    * This decouples them from the sunken slider — they track the thread panel. */
-  --console-card-soft-bg: color-mix(in oklch, var(--studio-surface), black 5%);
+  --console-card-soft-bg: color-mix(in oklch, var(--studio-surface), black 3%);
   --console-code-bg: var(--studio-surface-sunken);
-  --console-pill-bg: var(--studio-surface);
+  --console-pill-bg: color-mix(in oklch, var(--studio-surface) 88%, var(--studio-surface-canvas) 12%);
   --console-field-bg: var(--studio-surface);
-  --console-rail-bg: var(--studio-surface-sunken);
-  --console-rail-item: var(--studio-surface);
-  --console-rail-active: var(--studio-surface-elevated);
-  --console-hover-bg: color-mix(in srgb, var(--studio-accent) 8%, var(--studio-surface) 92%);
-  --console-active-bg: color-mix(in srgb, var(--studio-accent) 14%, var(--studio-surface) 86%);
+  --console-rail-bg: color-mix(in oklch, var(--studio-surface-sunken) 92%, black 8%);
+  --console-rail-item: color-mix(in oklch, var(--studio-surface) 88%, var(--studio-surface-sunken) 12%);
+  --console-rail-active: color-mix(in srgb, var(--studio-accent) 10%, var(--console-card-bg) 90%);
+  --console-hover-bg: color-mix(in srgb, var(--studio-accent) 9%, transparent);
+  --console-active-bg: color-mix(in srgb, var(--studio-accent) 15%, var(--console-card-bg) 85%);
   --console-modal-close-bg: var(--studio-surface);
   --console-persistence-bg: var(--semantic-warning-surface);
 
   /* ============ Borders ============ */
-  --console-border-soft: var(--studio-border-subtle);
-  --console-border-strong: var(--studio-border);
+  --console-border-soft: color-mix(in srgb, var(--studio-border-subtle) 78%, var(--studio-text) 12%);
+  --console-border-strong: color-mix(in srgb, var(--studio-border) 72%, var(--studio-text) 24%);
   --console-diag-border: oklch(0.58 0.12 225 / 0.2);
 
   /* ============ Shadows — elevation tokens（dark mode 自动 inset 高光） ============ */
   --console-shadow-soft: var(--shadow-elevation-1);
   /* Rail (ActivityBar) active/hover lift — wider/softer than elevation-1, cool-tinted */
-  --console-rail-shadow: 0 5px 14px oklch(0.22 0.03 235 / 0.08);
+  --console-rail-shadow: inset -1px 0 0 color-mix(in srgb, var(--console-border-soft) 72%, transparent);
 
   /* ============ Accents ============ */
   --console-input-stroke: var(--accent-400);

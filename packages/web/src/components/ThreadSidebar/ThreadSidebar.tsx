@@ -720,8 +720,8 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
 
   return (
     <>
-      <aside className={`${sidebarWidthClass} bg-[var(--console-panel-bg)] flex flex-col h-full`}>
-        <div className="px-3 pt-3 pb-2 flex items-center justify-between">
+      <aside className={`console-sidebar ${sidebarWidthClass} bg-[var(--console-panel-bg)] flex flex-col h-full`}>
+        <div className="console-sidebar-header px-3 pt-3 pb-2 flex items-center justify-between">
           <span className="text-sm font-semibold text-studio-black">对话</span>
           <div className="flex items-center gap-1.5">
             <button
@@ -758,7 +758,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="搜索对话、项目或 ID..."
-              className="flex-1 min-w-0 rounded-lg bg-[var(--console-card-soft-bg)] px-2.5 py-1.5 text-xs text-studio-secondary placeholder:text-studio-muted focus:outline-none focus:ring-1 focus:ring-[var(--console-input-stroke)]"
+              className="flex-1 min-w-0 rounded-md bg-[var(--console-card-soft-bg)] px-2.5 py-1.5 text-xs text-studio-secondary ring-1 ring-[var(--console-border-soft)] placeholder:text-studio-muted focus:outline-none focus:ring-1 focus:ring-[var(--console-input-stroke)]"
             />
             {unreadIds.size > 0 && (
               <button
@@ -981,7 +981,7 @@ export function ThreadSidebar({ onClose, className }: ThreadSidebarProps) {
           <button
             type="button"
             onClick={handleToggleTrash}
-            className="flex w-full items-center gap-2 h-9 px-2.5 rounded-xl bg-[var(--console-card-soft-bg)] text-xs text-studio-secondary hover:text-studio-accent transition-colors"
+            className="flex w-full items-center gap-2 h-9 px-2.5 rounded-lg bg-[var(--console-card-soft-bg)] text-xs text-studio-secondary hover:bg-[var(--console-hover-bg)] hover:text-studio-accent transition-colors"
             data-testid="trash-bin-toggle"
           >
             <svg
