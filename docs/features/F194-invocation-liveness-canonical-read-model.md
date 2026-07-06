@@ -8,11 +8,11 @@ created: 2026-05-07
 
 # F194: Invocation Liveness Canonical Read Model — 后端 invocation 活性真相源收口
 
-> **Status**: done | **Completed**: 2026-05-12 | **Owner**: Ragdoll/Opus-47 (Z8/Z9/Z10 author) + Maine Coon/Maine Coon (Z5/Z6/Z7 author + Z8/Z9/Z10 reviewer) | **Priority**: P1
+> **Status**: done | **Completed**: 2026-05-12 | **Owner**: Ethan/Opus-47 (Z8/Z9/Z10 author) + Owen/Owen (Z5/Z6/Z7 author + Z8/Z9/Z10 reviewer) | **Priority**: P1
 >
 >
 >
-> Reviewer: Maine Coon/Maine Coon (GPT-5.5)。立项基于 2026-05-07 thread `[thread-id]` post-close diagnosis（F183 close 之后operator报告"现在活跃的线程气泡都是裂的"，Maine Coon只读诊断捕到 `/api/messages` 与 `/api/threads/:threadId/queue` 对同一 thread 的 liveness 判定矛盾）。Architecture cell：`docs/architecture/ownership/cells/runtime-invocation-state` (待建/复用)。Map delta：none — 复用既有 `domains/agents/services/agents/invocation/` 边界，本 feat 在该 cell 内新增 read-model helper，不改 ownership map。
+> Reviewer: Owen/Owen (GPT-5.5)。立项基于 2026-05-07 thread `[thread-id]` post-close diagnosis（F183 close 之后operator报告"现在活跃的线程气泡都是裂的"，Owen只读诊断捕到 `/api/messages` 与 `/api/threads/:threadId/queue` 对同一 thread 的 liveness 判定矛盾）。Architecture cell：`docs/architecture/ownership/cells/runtime-invocation-state` (待建/复用)。Map delta：none — 复用既有 `domains/agents/services/agents/invocation/` 边界，本 feat 在该 cell 内新增 read-model helper，不改 ownership map。
 
 ## Why
 
@@ -20,11 +20,11 @@ created: 2026-05-07
 
 > "我发现现在 f184 183 改完之后好像气泡还是有问题…说实话只要是现在活跃的线程他们气泡都是裂的你好像可以自己去找个活跃的线程看？ 然后和我讲讲为什么捏？"
 >
-> "可以哦 你可以在 f183 记录一下这个 issue 和你的修复方案？然后找Ragdoll 46 或者 47 你看看谁合适讨论看看如何解决？ 因为这里太代码细节了 我对代码没你们了解 大概看了一下你的方向我觉得 ok"
+> "可以哦 你可以在 f183 记录一下这个 issue 和你的修复方案？然后找Ethan 46 或者 47 你看看谁合适讨论看看如何解决？ 因为这里太代码细节了 我对代码没你们了解 大概看了一下你的方向我觉得 ok"
 
-### 现场症状（Maine Coon只读诊断）
+### 现场症状（Owen只读诊断）
 
-F183 全 phase merged 后，operator报告 active thread 气泡仍偶发裂成两条。Maine Coon在 3 个不同 thread 都采到同一型号 split-brain：
+F183 全 phase merged 后，operator报告 active thread 气泡仍偶发裂成两条。Owen在 3 个不同 thread 都采到同一型号 split-brain：
 
 - `[thread-id]`: `/api/messages` 返回 `draft-4a31dc69-…`/`draft-ffaa19de-…`，`/api/threads/:threadId/queue` 返回 `activeInvocations: []`
 - `[thread-id]`: `/api/messages` 返回 `draft-3270e743-…`，queue endpoint 返回 `activeInvocations: []`
@@ -44,7 +44,7 @@ PR #1586 已修了一类局部 identity gap（local invocationless live bubble �
 
 `messages.ts:1407-1465` 的 draft merge 已经用 `recordActive || trackerActive` 双源 gate（F173 hotfix3 加的）。`queue.ts:108` 的 `activeInvocations` 只看 `invocationTracker.getActiveSlots(threadId)`。两边判定规则不一致 → 同一 invocation 在 messages 路径被认为 live、在 queue 路径被认为 idle。前端拿到两份打架的 truth，无论怎么 reconcile 都会出现裂气泡。
 
-Maine Coon现场最像的失败路径：**API 进程重启过 → tracker 清空但 RedisInvocationRecordStore.status 还停在 'running'（进程崩溃时没机会 markDone）→ messages.ts gate 通过 `recordActive=true` 返回 live draft，queue.ts 因 tracker 空返回 `activeInvocations: []`**。F048 Phase A 的 startup sweep 已经处理了启动那一刻的 zombie，但有 race window，且不覆盖运行时新发生的（例如执行链跨进程／回调窗口期）残留。
+Owen现场最像的失败路径：**API 进程重启过 → tracker 清空但 RedisInvocationRecordStore.status 还停在 'running'（进程崩溃时没机会 markDone）→ messages.ts gate 通过 `recordActive=true` 返回 live draft，queue.ts 因 tracker 空返回 `activeInvocations: []`**。F048 Phase A 的 startup sweep 已经处理了启动那一刻的 zombie，但有 race window，且不覆盖运行时新发生的（例如执行链跨进程／回调窗口期）残留。
 
 ### 不能只在前端补丁
 
@@ -120,7 +120,7 @@ async function getThreadLiveInvocations(
 ): Promise<LivenessReadResult>;
 ```
 
-### Canonical 判定规则（Maine Coon push back + R1 P1-1/P1-2 + R2 P1 后版本）
+### Canonical 判定规则（Owen push back + R1 P1-1/P1-2 + R2 P1 后版本）
 
 #### 决策表（按 candidate=(record?, draft?) 分类）
 
@@ -157,13 +157,13 @@ async function getThreadLiveInvocations(
 
 > **Single bundled phase（operator ack 2026-05-08）**：原 4-phase 拆分（A/B/C/D 各一）调整为 **2-phase 拆分**——Phase A 已独立 merged（PR #1592, squash `4b5edfdd2`）；**消费方迁移 + zombie cleanup + diagnostic + alpha 全部合并为单一 Phase B (Bundle)** 一锅端做完一锅端 review。spec 真相源直接反映"single bundle"，避免子 step 之间的 review iteration 碎片化（详见 KD-12）。
 >
-> ⚠️ Phase B merged (PR #1603, squash `5c1ab366`) 但 **alpha runtime acceptance 失败**：operator 2026-05-09 03:35 实测气泡仍裂。Maine Coon 04:51 拍板：F194 没 close，进 Phase Z 修 namespace 模型缺口（read-side helper 把 parent recordStore invocation 与 per-agent-turn registry invocation 当成同 namespace），Z 阶段不 close 不准 alpha 通过。
+> ⚠️ Phase B merged (PR #1603, squash `5c1ab366`) 但 **alpha runtime acceptance 失败**：operator 2026-05-09 03:35 实测气泡仍裂。Owen 04:51 拍板：F194 没 close，进 Phase Z 修 namespace 模型缺口（read-side helper 把 parent recordStore invocation 与 per-agent-turn registry invocation 当成同 namespace），Z 阶段不 close 不准 alpha 通过。
 
 ### Phase Z: Namespace-aware canonical read model（alpha runtime acceptance failure recovery）
 
 > **Why this phase exists**：Phase B alpha 验收失败暴露 F194 一开始就坐在错坐标系上做的判断——`recordStore.invocationId`（parent，整条 multi-agent 链共享）与 `draftStore/tracker.invocationId`（child，per-agent-turn）不在同一 namespace，但 helper 把它们当一个空间处理。导致：parent record 还在跑（chain 未结束）+ 当前 agent turn 有 fresh draft + 它们 invocationId 不同 → helper 把它们当作两个 ghost identity → /queue dedup 取最早 startedAt（parent）→ slot 计时陈旧但内容是新的 → "气泡裂"。
 >
-> Maine Coon 2026-05-09 04:51 直接拍板（rejecting both A=全量统一 namespace 和 C=helper 加 hotfix rule）：**走 B = canonical read model 加 namespace awareness，draft/tracker/formal-message 的现有 stamping 不动，helper 学会 parent↔child 映射**。
+> Owen 2026-05-09 04:51 直接拍板（rejecting both A=全量统一 namespace 和 C=helper 加 hotfix rule）：**走 B = canonical read model 加 namespace awareness，draft/tracker/formal-message 的现有 stamping 不动，helper 学会 parent↔child 映射**。
 
 **namespace model（KD-21 spec'd）**：
 
@@ -200,25 +200,25 @@ tracker (agent-level only)
 - AC-Z1~Z5 入 spec
 - bug-report 链入 Links
 
-**Z2 — RED tests 四类（先红，Maine Coon R1 P2 加 parallel）**：
+**Z2 — RED tests 四类（先红，Owen R1 P2 加 parallel）**：
 - Z2-α: parent recordStore invocation P1 status=running + 同 thread 同 agent 有 child fresh draft（child registry id ≠ parent record id，但 `child.parentInvocationId == parent.id`）+ tracker slot present → helper 输出 1 个 active source=`parent+child+tracker`，startedAt 优先取 child draft/turn 时间不取 parent.updatedAt
-- Z2-β: 同 α 但 tracker missing → helper 输出 1 个 degraded active source=`parent+child-draft`，依然算 live（**不能因为 tracker 丢就漏掉合法恢复，Maine Coon R1 P1-2**）
-- Z2-γ: parent record 已经 emit 过 formal message（即使 multi-agent chain 中途）+ 该 parent 没活 child draft + 同 agent tracker slot 已被新 parent record 占用（通过 `getLatestTurnInvocationId` 反向定位） + **没有** `hasParentRouteCompleted(parent.id)` 信号 → helper **不**做 instant succeeded（Maine Coon R1 P1-3：formal message 不能当 chainDone 证据），只 suppress ghost slot + 输出 namespace diagnostic event；这条 record 留给 producer Z4 finally 处理或后续 zombie sweep
-- Z2-δ: route-parallel 场景（Maine Coon R1 P2）— 同 parent 串多 agent（opus + codex）各自有活 child draft，每个 agent 独立映射；helper 输出 2 个 active（agentId opus + codex），不互相挤掉；不同 parent 但同 agentId 时取 latest turn 的 parent
+- Z2-β: 同 α 但 tracker missing → helper 输出 1 个 degraded active source=`parent+child-draft`，依然算 live（**不能因为 tracker 丢就漏掉合法恢复，Owen R1 P1-2**）
+- Z2-γ: parent record 已经 emit 过 formal message（即使 multi-agent chain 中途）+ 该 parent 没活 child draft + 同 agent tracker slot 已被新 parent record 占用（通过 `getLatestTurnInvocationId` 反向定位） + **没有** `hasParentRouteCompleted(parent.id)` 信号 → helper **不**做 instant succeeded（Owen R1 P1-3：formal message 不能当 chainDone 证据），只 suppress ghost slot + 输出 namespace diagnostic event；这条 record 留给 producer Z4 finally 处理或后续 zombie sweep
+- Z2-δ: route-parallel 场景（Owen R1 P2）— 同 parent 串多 agent（opus + codex）各自有活 child draft，每个 agent 独立映射；helper 输出 2 个 active（agentId opus + codex），不互相挤掉；不同 parent 但同 agentId 时取 latest turn 的 parent
 
-**Z3 — Helper namespace-aware 实现（Maine Coon R1 P1-1 修正：dep 不能黑盒 boolean）**：
+**Z3 — Helper namespace-aware 实现（Owen R1 P1-1 修正：dep 不能黑盒 boolean）**：
 - 新增 dep（read-only，复用 InvocationRegistry 既有能力，验证 `parentInvocationId` 字段已存在 + `getLatestId(threadId, agentId)` 已存在）：
   - `getTurnInvocation(invocationId): Promise<{ parentInvocationId, threadId, agentId, createdAt } | null>` — 包装 `registry.getRecord(invocationId)`
   - `getLatestTurnInvocationId(threadId, agentId): Promise<string | null>` — 包装 `registry.getLatestId`
 - helper 入口先 build namespace index：遍历 `getDrafts()` 返回的 drafts，对每个 draft 通过 `getTurnInvocation(draft.invocationId)` 拿 parentInvocationId，构 `parentToChildren: Map<parentRecordId, Array<{childTurnId, draft, turnCreatedAt}>>`
-- helper `tryRecordGraceOrZombie` 加前置（按Maine Coon R1 P1-2 修正）：
+- helper `tryRecordGraceOrZombie` 加前置（按Owen R1 P1-2 修正）：
   - parent record running + parent 有 mapped child fresh draft + tracker slot present → active source=`parent+child+tracker` startedAt=earliest child turn createdAt（**P1-2: tracker present 也保留 parent classification，不退到 child-only**）
   - parent record running + parent 有 mapped child fresh draft + tracker slot missing → degraded active source=`parent+child-draft` startedAt=earliest child turn createdAt（**P1-2: tracker 丢不漏 live**）
   - parent record running + 无 mapped child draft + 同 agentId tracker slot 已被其他 parent 占用（`getLatestTurnInvocationId(thread, agent)` 反查 parentInvocationId ≠ self）+ **本 parent 自己**没 emit formal message → instant zombie failed（agent slot reused + 没产出 = dead）
-  - parent record running + 无 mapped child draft + 同 agentId tracker slot 已让位 + 本 parent **emit 过** formal message → 不 instant succeeded（**Maine Coon R1 P1-3 否决**），只 suppress ghost slot + 输出 namespace diagnostic event；succeeded 终态由 Z4 producer finally 决定，read-side 不背锅
+  - parent record running + 无 mapped child draft + 同 agentId tracker slot 已让位 + 本 parent **emit 过** formal message → 不 instant succeeded（**Owen R1 P1-3 否决**），只 suppress ghost slot + 输出 namespace diagnostic event；succeeded 终态由 Z4 producer finally 决定，read-side 不背锅
 - 同 thread+agent 输出最多 1 个 UI slot（dedup by agentId 现有规则继续生效，但 startedAt 来源换成 child turn createdAt 优先）
 
-**Z4 — Producer defensive try/finally（CAS-aware，Maine Coon R1 P1-3 修正：read-side 不擅自终态化）**：
+**Z4 — Producer defensive try/finally（CAS-aware，Owen R1 P1-3 修正：read-side 不擅自终态化）**：
 - `routes/messages.ts` background async 的最外层 finally：
   - 用本 reqId scope 的 `invocationRecordStore.get(parentId)` 拿当前 status；若已经 terminal（CAS 守护），跳过
   - 若仍 running：**新增 dep `hasParentRouteCompleted(parentId)`**（routeExecution 自己设置一个 in-memory map：start 时 set('pending')，正常 done 时 set('succeeded')，error 时 set('failed')；finally 里读这个 map 决定 succeeded 还是 failed），CAS expectedStatus=running 写终态
@@ -229,9 +229,9 @@ tracker (agent-level only)
 **Z5 — Runtime regression + alpha + 愿景守护**：
 - 整合测试用 fastify 真启动 + 真 Redis（test:redis isolation）+ 真 streaming mock，复现 Z2-α/β/γ
 - alpha 通道（`pnpm alpha:start` 6398 隔离）实测：复现 thread + 多轮 multi-agent 串联，气泡不再裂
-- 愿景守护：非作者非 reviewer 猫（Siamese / Bengal）拉一遍 alpha，对照operator experience出对照表
+- 愿景守护：非作者非 reviewer 智能体（Andy / Andy）拉一遍 alpha，对照operator experience出对照表
 
-**Z 阶段必须三层都过 + alpha 证据齐备 才能 close F194**——Maine Coon hard gate（spec 之外不接受 partial close）。
+**Z 阶段必须三层都过 + alpha 证据齐备 才能 close F194**——Owen hard gate（spec 之外不接受 partial close）。
 
 **B1 — 双消费方迁移（messages + queue）**：
 - `messages.ts:1407-1465` 现有 inline `recordActive || trackerActive` gate 迁移到 helper（保留现有过滤行为：active drafts 只保留 helper 认为 live 的，但接受 `degraded` flag）
@@ -251,7 +251,7 @@ tracker (agent-level only)
 **B4 — API regression + alpha 验收**：
 - API regression（route-level paired tests）：构造三类 split-brain 场景，断言 `/api/messages` 与 `/api/threads/:threadId/queue` 返回一致
 - alpha 通道实测：record+tracker missing+fresh draft 场景验证 degraded 暴露；record+tracker missing+no fresh draft+age 超阈值场景验证 zombie cleanup
-- 愿景守护：非作者非 reviewer 的猫确认"裂气泡"症状在 active thread 不再复现
+- 愿景守护：非作者非 reviewer 的智能体确认"裂气泡"症状在 active thread 不再复现
 
 ## Acceptance Criteria
 
@@ -283,17 +283,17 @@ tracker (agent-level only)
 - [x] AC-B13: fallback frequency metric — messages/queue callsite catch 路径写 `kind: 'liveness_fallback'` + endpoint 字段；onLog event 也用 `feature: 'F194'` 标记（不覆盖 helper.source）便于查询
 - [x] AC-B14: ~~alpha 实测：active thread 在正常 stream 期间无 `liveness_degraded` 噪音~~ **superseded by Phase Z series** — Phase B alpha 失败后进 Phase Z，原 B14 测试场景被 Z9/Z10 alpha 完全覆盖。operator 2026-05-12 "用了一下午没发现啥问题"
 - [x] AC-B15: ~~alpha 实测：构造 record+tracker missing 场景~~ **superseded by Phase Z series** — 同 B14，Z9 backend stamp + Z8 统一投影从根因解决
-- [x] AC-B16: 愿景守护：非作者非 reviewer 猫输出对照表 ✅ Ragdoll/Opus-46 2026-05-12 独立审计 14/14 operator需求全部代码验证通过（thread message `0001778558166649-000147-9d1b9a59`）
+- [x] AC-B16: 愿景守护：非作者非 reviewer 智能体输出对照表 ✅ Ethan/Opus-46 2026-05-12 独立审计 14/14 operator需求全部代码验证通过（thread message `0001778558166649-000147-9d1b9a59`）
 
 ### Phase Z（namespace-aware canonical read model + alpha 复测）
 
 - [x] AC-Z1: spec 落地 namespace model（KD-21）：parent recordStore invocation vs per-agent-turn registry invocation 在 helper / store / draft / tracker / formal message 各层的语义边界写清楚 ✅ PR #1614 (commit `7443d049e`)
-- [x] AC-Z2: helper 加 namespace-aware dep（**Maine Coon R1 P1-1 修正：结构化数据不黑盒 boolean**）：`getTurnInvocation(invocationId): {parentInvocationId, threadId, agentId, createdAt} | null` + `getLatestTurnInvocationId(threadId, agentId): string | null`（复用 registry 既有 parentInvocationId 字段 + getLatestId）。Helper 四类前置规则（**Maine Coon R1 P1-2/P1-3 修正**）：(α) parent running + mapped child fresh draft + tracker present → 1 active source=`parent+child+tracker` startedAt=earliest child turn createdAt；(β) 同 α 但 tracker missing → 1 degraded active source=`parent+child-draft`；(γ) parent running + 无 child draft + 同 agent slot 已被新 parent 占用 + 本 parent **没** emit formal message → instant zombie failed；(γ') 同 γ 但本 parent emit 过 formal message → **不**做 instant succeeded（formal message 不能当 chainDone 证据），仅 suppress ghost slot + 输出 namespace diagnostic event ✅ PR #1614 (含 cloud R1+R2 P1 修正：iterate ALL targetAgents + gate on fresh-draft activity)
+- [x] AC-Z2: helper 加 namespace-aware dep（**Owen R1 P1-1 修正：结构化数据不黑盒 boolean**）：`getTurnInvocation(invocationId): {parentInvocationId, threadId, agentId, createdAt} | null` + `getLatestTurnInvocationId(threadId, agentId): string | null`（复用 registry 既有 parentInvocationId 字段 + getLatestId）。Helper 四类前置规则（**Owen R1 P1-2/P1-3 修正**）：(α) parent running + mapped child fresh draft + tracker present → 1 active source=`parent+child+tracker` startedAt=earliest child turn createdAt；(β) 同 α 但 tracker missing → 1 degraded active source=`parent+child-draft`；(γ) parent running + 无 child draft + 同 agent slot 已被新 parent 占用 + 本 parent **没** emit formal message → instant zombie failed；(γ') 同 γ 但本 parent emit 过 formal message → **不**做 instant succeeded（formal message 不能当 chainDone 证据），仅 suppress ghost slot + 输出 namespace diagnostic event ✅ PR #1614 (含 cloud R1+R2 P1 修正：iterate ALL targetAgents + gate on fresh-draft activity)
 - [x] AC-Z3: producer defensive try/finally（routes/messages.ts background async 最外层）：新增 `hasParentRouteCompleted(parentId)` 信号（routeExecution 内部 in-memory map：start→pending, done→succeeded, error→failed），finally 读这个 map 决定终态；CAS expectedStatus=running 守护避免覆盖；map 缺/超时 → 兜底 failed(error='producer_left_running_no_terminal')。trace log 记录 reqId/from→to/source。routeParallel 同样改 ✅ `ensureTerminalStatus.ts` + `RouteChainCompletionTracker`
-- [x] AC-Z4: RED tests 四类（**Maine Coon R1 P2 加 parallel**）：Z2-α/β/γ + Z2-δ（parallel 同 parent 多 child drafts / 多 agent active 不互挤）各 1 个 unit + 1 个 routes integration test 覆盖 namespace race；producer try/finally 覆盖正常 / 异常 / abort + chainDone signal 缺失三路径 ✅ 95/95 namespace + ensure-terminal + routes-integration（含 R4/R5 cloud P2 + cross-parent same-agent dedup + parent-level zombie aggregation）
-- [x] AC-Z5: alpha 通道实测复现 thread + 多轮 multi-agent 串联气泡不再裂；F194 close 前必须有 alpha runtime 截图/日志 evidence + 愿景守护猫对照表（hard gate by Maine Coon 2026-05-09） ✅ 愿景守护猫对照表 by Ragdoll/Opus-46 2026-05-09（runtime HEAD `0807f4165`，含 Phase Z merge `7443d049e`；operator 05:11 重启 runtime 后 visual confirm 不裂 + opus-47 API diagnosis `/queue` = 1 active no ghost split + Ragdoll/Opus-46 代码审计 + 26/26 unit tests pass）⚠️ 17:09 Maine Coon发现 acceptance 漏 ideate/parallel 场景 → Z2 重做
-- [x] AC-Z6 (Z2 extension): `route-parallel.ts` 调 `invokeSingleCat` 必须传 `options.parentInvocationId`，与 `route-serial.ts:725` 对齐。RED test 覆盖 ideate 多猫场景：parallel chain 的 child registry record 必须有 `parentInvocationId === 当前 parent record.id`；helper 不能再把 parallel parent + child 误判为 `tracker+draft_missing_record` ✅ PR #1617 squash `1fa6ed229` (Maine Coon R APPROVE + 云端 LGTM "Can't wait for the next one!")
-- [x] AC-Z7 (Z2 extension): KD-23 四件套重做（含 ideate 场景）✅ ideate 代码修复 AC-Z15 verified + Z9 replay fixture F1 (multi-turn same parent codex→sonnet→codex 3 distinct bubbles) + operator 2026-05-12 afternoon alpha + 守护猫对照表 R5 行 verified
+- [x] AC-Z4: RED tests 四类（**Owen R1 P2 加 parallel**）：Z2-α/β/γ + Z2-δ（parallel 同 parent 多 child drafts / 多 agent active 不互挤）各 1 个 unit + 1 个 routes integration test 覆盖 namespace race；producer try/finally 覆盖正常 / 异常 / abort + chainDone signal 缺失三路径 ✅ 95/95 namespace + ensure-terminal + routes-integration（含 R4/R5 cloud P2 + cross-parent same-agent dedup + parent-level zombie aggregation）
+- [x] AC-Z5: alpha 通道实测复现 thread + 多轮 multi-agent 串联气泡不再裂；F194 close 前必须有 alpha runtime 截图/日志 evidence + 愿景守护智能体对照表（hard gate by Owen 2026-05-09） ✅ 愿景守护智能体对照表 by Ethan/Opus-46 2026-05-09（runtime HEAD `0807f4165`，含 Phase Z merge `7443d049e`；operator 05:11 重启 runtime 后 visual confirm 不裂 + opus-47 API diagnosis `/queue` = 1 active no ghost split + Ethan/Opus-46 代码审计 + 26/26 unit tests pass）⚠️ 17:09 Owen发现 acceptance 漏 ideate/parallel 场景 → Z2 重做
+- [x] AC-Z6 (Z2 extension): `route-parallel.ts` 调 `invokeSingleCat` 必须传 `options.parentInvocationId`，与 `route-serial.ts:725` 对齐。RED test 覆盖 ideate 多智能体场景：parallel chain 的 child registry record 必须有 `parentInvocationId === 当前 parent record.id`；helper 不能再把 parallel parent + child 误判为 `tracker+draft_missing_record` ✅ PR #1617 squash `1fa6ed229` (Owen R APPROVE + 云端 LGTM "Can't wait for the next one!")
+- [x] AC-Z7 (Z2 extension): KD-23 四件套重做（含 ideate 场景）✅ ideate 代码修复 AC-Z15 verified + Z9 replay fixture F1 (multi-turn same parent codex→sonnet→codex 3 distinct bubbles) + operator 2026-05-12 afternoon alpha + 守护智能体对照表 R5 行 verified
 - [x] AC-Z8 (Z3 spec): 双 id 边界文档化 ✅ KD-21 (namespace model) + KD-28 (Z9 direction) + visible-turn.ts:1-22 header (contract docstring) + spec Z3/Z9 sections 充分文档化 chainInvocationId vs turnInvocationId 职责边界
 - [x] AC-Z9 (Z3 implementation): 后端 `messages.ts` / `route-serial.ts` / `route-parallel.ts` formal message 持久化加 `extra.stream.turnInvocationId`；前端 `mergeReplaceHydrationMessages` / `getBubbleInvocationId` / reducer stable key 至少各一层锁，优先用 turn id；RED test 覆盖：(a) 同 parent 下 `opus → codex → opus` 两个 opus bubble 不合并；(b) refresh 后仍三条 bubble；(c) 第三个 opus 的 active/cancel 状态不挂到第一个 opus 上 ✅ PR #1619 squash `79d53ada7` (含 R15-R21 cloud Codex 7 轮 P1：13 suppression callsites + 4 deriveBubbleId callsites + active invocation_created turn-extract + boundary cleanup turn-aware + local placeholder fallback turn-priority + invocationless callback fallback turn id)
 
@@ -304,9 +304,9 @@ tracker (agent-level only)
 
 ### Phase Z5（state coherence reconciliation — 4 bug 一锅端）
 
-> **背景**：2026-05-10 04:42~05:01 operator alpha 实测 + opus-47 / GPT-5.5 / opus-46 三猫独立诊断，发现 Z3/Z4 合入后 4 个新/加剧问题。operator experience："前后端根本不一致了！" "你们这两个z3 z4之前以前就算有裂开的两个气泡不需要f5就能合并 现在不能了！" "我并发at 47和55但是观点采样竟然是独立观点 只有47？" "结果竟然是46 你们的上个pr 和上上个pr可能都有问题"
+> **背景**：2026-05-10 04:42~05:01 operator alpha 实测 + opus-47 / GPT-5.5 / opus-46 团队独立诊断，发现 Z3/Z4 合入后 4 个新/加剧问题。operator experience："前后端根本不一致了！" "你们这两个z3 z4之前以前就算有裂开的两个气泡不需要f5就能合并 现在不能了！" "我并发at 47和55但是观点采样竟然是独立观点 只有47？" "结果竟然是46 你们的上个pr 和上上个pr可能都有问题"
 >
-> **共同根因模式**（Maine Coon归纳）：系统某一层（reducer / activeInvocations / participantsActivity）的"事实"语义，跟用户在 UI 上看到的/操作时心智模型，**没对齐**。不是 4 个独立 bug，是同一 canonical contract 缺失的 4 种表现。
+> **共同根因模式**（Owen归纳）：系统某一层（reducer / activeInvocations / participantsActivity）的"事实"语义，跟用户在 UI 上看到的/操作时心智模型，**没对齐**。不是 4 个独立 bug，是同一 canonical contract 缺失的 4 种表现。
 >
 > **KD-24（revert decision）**：opus-47 strong 建议 revert Z4 squash `0648b597`（保留 Z3）—— Z4 的 `deriveBubbleId` id 公式方向错误（`msg-{turn}-{agent}` 不带 kind suffix，与 reducer `msg-{turn}-{agent}-{kind}` 不对齐），留在 main 会持续制造 Bug A + Bug B。operator拍板后执行。⏳ pending
 
@@ -332,7 +332,7 @@ tracker (agent-level only)
 #### Bug B — live reconcile 缺失
 
 **症状**：Z3/Z4 之前裂了的两个气泡能自动合并回来（不需要 F5）；Z3/Z4 之后只能靠 F5。
-**根因**（Maine Coon诊断）：Z3/Z4 收紧了 `findExistingByStableKey`（要求 turn id 一致 + bubbleKind 一致）和 `findUpgradableLocalPlaceholders`（只升级无 stream invocationId 的 local placeholder）。一旦两个裂开的 bubble 都带了 `extra.stream`、或 kind 不同，就不再是"可升级/可合并"的候选。
+**根因**（Owen诊断）：Z3/Z4 收紧了 `findExistingByStableKey`（要求 turn id 一致 + bubbleKind 一致）和 `findUpgradableLocalPlaceholders`（只升级无 stream invocationId 的 local placeholder）。一旦两个裂开的 bubble 都带了 `extra.stream`、或 kind 不同，就不再是"可升级/可合并"的候选。
 
 - [x] AC-Z14: 加 live reconcile pass。同 `threadId + agentId + turnInvocationId` 下的分裂候选可安全合并回单一 assistant container。✅ PR #1622 squash `3b3c6b33` — bubble-reducer findExistingByStableKey 优先级：(1) 严格 (actor, turn, kind) 匹配 (2) empty assistant_text placeholder 吸收 (gate `event.bubbleKind !== 'system_status'`，R5 cloud Codex P1 修)。规则必须比旧 heuristic 严格：
   - 不能跨 turn
@@ -342,21 +342,21 @@ tracker (agent-level only)
   - **kind 漂移处理**（opus-47 R1 add）：bubble 一旦绑定 stable invocationId，`deriveBubbleKindFromMessage` 漂移**不应**触发新 bubble 创建；reconcile pass 必须能把 kind-misclassified 的 split 合回主容器（除非 ADR-033 明确要求独立 bubble，例如 callback final 的独立 origin）
   - RED test：(1) 先制造两个 live bubble（thinking + text 各一个），不 F5，后续 callback/done 到达后必须自动收敛成一个；(2) thinking → tool_use → text 串起来后，bubble kind 漂移期间不能产生新 bubble id
 
-#### Bug C — 采样面板缺猫
+#### Bug C — 采样面板缺智能体
 
 **症状**：并发 @ opus-47 和 GPT-5.5，"独立观点采样"面板只显示 opus-47。
-**根因**（opus-46 诊断 + Maine Coon补充）：`deriveActiveAgents()` (`status-helpers.ts:48-71`) 只看 `activeInvocations` slots。猫完成后 `markThreadInvocationComplete` → `removeActiveInvocation` 清 slot → 面板从"两只猫采样"塌成"一只还在跑的猫"。
+**根因**（opus-46 诊断 + Owen补充）：`deriveActiveAgents()` (`status-helpers.ts:48-71`) 只看 `activeInvocations` slots。智能体完成后 `markThreadInvocationComplete` → `removeActiveInvocation` 清 slot → 面板从"两只智能体采样"塌成"一只还在跑的智能体"。
 
-- [x] AC-Z15: ideate mode 下 `ParallelStatusBar` 保留本轮 `targetAgents` 全集 + 每猫最终状态（done ✓ / streaming / error ✗），不因 slot 移除而丢失卡片。✅ PR #1622 squash `3b3c6b33` — `deriveActiveAgents` 在 `intentMode === 'ideate'` 且 `hasActiveInvocation` 时 fallback 到 `targetAgents ∪ snapshotAgents` UNION。R7 还覆盖了 RightStatusPanel + MobileStatusSheet (cloud Codex P2: 跨 panel coherence)。实现：`deriveActiveAgents` 在 ideate mode 下 fallback 到 `targetAgents` union（不只看 active slots）。RED test 覆盖：猫 A 完成后猫 B 仍在 streaming → 面板仍显示两张卡片
+- [x] AC-Z15: ideate mode 下 `ParallelStatusBar` 保留本轮 `targetAgents` 全集 + 每智能体最终状态（done ✓ / streaming / error ✗），不因 slot 移除而丢失卡片。✅ PR #1622 squash `3b3c6b33` — `deriveActiveAgents` 在 `intentMode === 'ideate'` 且 `hasActiveInvocation` 时 fallback 到 `targetAgents ∪ snapshotAgents` UNION。R7 还覆盖了 RightStatusPanel + MobileStatusSheet (cloud Codex P2: 跨 panel coherence)。实现：`deriveActiveAgents` 在 ideate mode 下 fallback 到 `targetAgents` union（不只看 active slots）。RED test 覆盖：智能体 A 完成后智能体 B 仍在 streaming → 面板仍显示两张卡片
 
-#### Bug D — 无 @ 留言 fallback 错猫
+#### Bug D — 无 @ 留言 fallback 错智能体
 
 **症状**：operator最后 @ 的是 opus-47 和 GPT-5.5，但下一条无 @ 留言 fallback 召唤了 opus-46。
-**根因**（opus-47 诊断 + 代码定位）：`AgentRouter.resolveTargets` 无 @ fallback 走 `participantsWithActivity` 按 `lastMessageAt desc` 排序，`find` 拿最近发言的健康猫。opus-46 刚发了 vision guard 对照表 → `lastMessageAt` 最大 → 被 fallback 选中。
-**用户心智模型**：fallback = "我上一条消息 @ 的最后那只猫"，不是"thread 里最近发言的猫"。
+**根因**（opus-47 诊断 + 代码定位）：`AgentRouter.resolveTargets` 无 @ fallback 走 `participantsWithActivity` 按 `lastMessageAt desc` 排序，`find` 拿最近发言的健康智能体。opus-46 刚发了 vision guard 对照表 → `lastMessageAt` 最大 → 被 fallback 选中。
+**用户心智模型**：fallback = "我上一条消息 @ 的最后那只智能体"，不是"thread 里最近发言的智能体"。
 
-- [x] AC-Z16: 无 @ fallback 优先使用"上一条 user message 的 `mentions` 列表"作为候选集。只有 mentions 为空（从未 @ 过）时才 fallback 到 `participantsWithActivity`。✅ PR #1622 squash `3b3c6b33` — `findRecentUserMentionFallback` 分页 loop (R4) + SYSTEM_USER_IDS 排除 (R5+R6, scheduler+system) + 1h cutoff 仅对 user msg (R8) + effective score (deliveredAt ?? timestamp) cursor (R9, Maine Coon R8 P1) + page-level cutoff early-stop (R11, Maine Coon R10 P2) + 去掉 Z5_MAX_PAGES (R10, cloud Codex P2)。8 轮 cloud + 4 轮Maine Coon review 共 14 个 P1/P2/nit 收敛。
-  - **user message 严格定义**（opus-47 R1 add）：`message.userId !== null && message.agentId === null`。Agent-to-agent handoff（A2A 转场 chip）+ vision guard 等 agent 自发消息**不计**，否则同样会被"最近发言猫"语义污染
+- [x] AC-Z16: 无 @ fallback 优先使用"上一条 user message 的 `mentions` 列表"作为候选集。只有 mentions 为空（从未 @ 过）时才 fallback 到 `participantsWithActivity`。✅ PR #1622 squash `3b3c6b33` — `findRecentUserMentionFallback` 分页 loop (R4) + SYSTEM_USER_IDS 排除 (R5+R6, scheduler+system) + 1h cutoff 仅对 user msg (R8) + effective score (deliveredAt ?? timestamp) cursor (R9, Owen R8 P1) + page-level cutoff early-stop (R11, Owen R10 P2) + 去掉 Z5_MAX_PAGES (R10, cloud Codex P2)。8 轮 cloud + 4 轮Owen review 共 14 个 P1/P2/nit 收敛。
+  - **user message 严格定义**（opus-47 R1 add）：`message.userId !== null && message.agentId === null`。Agent-to-agent handoff（A2A 转场 chip）+ vision guard 等 agent 自发消息**不计**，否则同样会被"最近发言智能体"语义污染
   - **时间窗口**（opus-47 R1 add）：只回看最近 N 条 user messages（建议 N=5 或时间窗口 1h），防止远古 mentions 主导 fallback；可走 `messageStore.getRecent(threadId, { limit: N })` 反序列扫
   - RED test 覆盖：(1) user msg1 @ A+B → agent C 发言 → user msg2 无 @ → fallback 应选 A 或 B，不选 C；(2) user msg1 @ A → 远古 user msg N 个迭代后无 @ → fallback 不能拿 N 步前的 A（除非时间窗口允许）
 
@@ -374,7 +374,7 @@ Phase Z5 合入后的 alpha re-test 又抓到两个剩余边界：
 
 ### Phase Z7（live-only provisional duplicate cleanup）
 
-Phase Z6 后 alpha re-test 继续抓到 live-only residue：同一 assistant response 在 live state 中可见为 canonical stream bubble + local-only provisional duplicate；F5 后 `/messages` hydrate 只保留 canonical bubble。根因是 reducer 的 terminal path 只 finalize canonical bubble，没有在 canonical sibling 已存在时清理同猫、更早的 local-only stream sibling。
+Phase Z6 后 alpha re-test 继续抓到 live-only residue：同一 assistant response 在 live state 中可见为 canonical stream bubble + local-only provisional duplicate；F5 后 `/messages` hydrate 只保留 canonical bubble。根因是 reducer 的 terminal path 只 finalize canonical bubble，没有在 canonical sibling 已存在时清理同智能体、更早的 local-only stream sibling。
 
 - [x] AC-Z19: terminal completion reconciles local-only stream siblings. 当 `done` / exact-key `callback_final` 已命中 canonical bubble 时，删除同 agent、同 terminal 时间之前的 local-only `origin='stream'` provisional siblings；没有 canonical sibling 时不删；timestamp 晚于 terminal event 的 local-only bubble 视为下一轮，不删；terminal event 缺 timestamp 时不执行 sibling cleanup（云端 Codex R1 P1，避免误删下一轮 placeholder）。✅ PR #1625 squash `96c76bad` — RED→GREEN: `bubble-reducer.test.ts` F194 Z7 三个 case（drop older duplicate / preserve newer next-turn local placeholder / missing timestamp guard）。
 
@@ -382,13 +382,13 @@ Phase Z6 后 alpha re-test 继续抓到 live-only residue：同一 assistant res
 
 Z7 alpha re-test 后 (2026-05-10 19:55~20:30) operator catch："F5 后变 1 个 这是同一次回复 thread id 好像你就得随便打开浏览器去找一个thread 看看 大概率都是裂开的？" — 普遍现象，不是边缘 race。
 
-**根因（opus-47 + Maine Coon + opus-46 三猫独立诊断收敛）**：
+**根因（opus-47 + Owen + opus-46 团队独立诊断收敛）**：
 1. Backend `/messages` 真的存了多条 raw assistant records 共享同一 `extra.stream.invocationId`、`turnInvocationId` 全部为空。例如 thread `[thread-id]` opus 同 invocation `2fe279aa` 有 3 条 records (2 stream + 1 callback)，对应 3 段独立内容。
 2. Hydrate (`mergeReplaceHydrationMessages`) 用 `(agentId, invocationId)` streamKey + last-wins 收敛 → F5 后只显示 1 个 bubble。
 3. Live reducer 用 ADR-033 kind 隔离 + stable key match 创建独立 bubble，多个 raw records → 多个 live bubble，跟 hydrate 投影规则不一致。
 
-**KD-27（Phase Z8 方向选择，三猫共识）**：
-- ❌ **bottom-up**：给 backend 每条 raw record stamp 新 turnInvocationId — 会让 hydrate 也按 turn id 拆 → 失去 F5 后收敛行为，副作用更糟（opus-47 R0 提案，Maine Coon + 46 push back）
+**KD-27（Phase Z8 方向选择，团队共识）**：
+- ❌ **bottom-up**：给 backend 每条 raw record stamp 新 turnInvocationId — 会让 hydrate 也按 turn id 拆 → 失去 F5 后收敛行为，副作用更糟（opus-47 R0 提案，Owen + 46 push back）
 - ✅ **top-down**：定义统一 canonical bubble projection contract，**raw records 不动**，让 live reducer 跟 hydrate **共享同一 projection 规则**。一处改、两处效果一致
 
 **Z8 不是"再补一个 reducer 小洞"——是给 Z1-Z7 7 轮 patch 画上句号的 contract 层修法。**
@@ -407,7 +407,7 @@ Z7 alpha re-test 后 (2026-05-10 19:55~20:30) operator catch："F5 后变 1 个 
     - **canonical id**: 选 group 内最早 callback record id 优先；没 callback 则取最早 stream record id
   - RED test: alpha 真实 thread `[thread-id]` opus invocation `2fe279aa` 的 3 条 records → projection 后必须 1 个 bubble，content/toolEvents/rich blocks 完整合并
 
-- [x] AC-Z21: live reducer 改用 projection（writer boundary integration per Maine Coon R1 OQ-3）。✅ PR #1632 squash `49814778` — `applyBubbleEventWithRecovery` 在 `useAgentMessages.ts` wraps reducer，project `result.nextMessages` 后 store.setMessages。Destructive callback path 用 synthetic `id::z8-raw-pre-callback` 注入 pre-reducer stream content 保留 Z7 cleanup baseline。Cloud R3 P1 fix：lookup 用 `getBubbleInvocationId(m)` (turn-priority stable key) 匹配 Z3 dual-id event canonicalInvocationId。
+- [x] AC-Z21: live reducer 改用 projection（writer boundary integration per Owen R1 OQ-3）。✅ PR #1632 squash `49814778` — `applyBubbleEventWithRecovery` 在 `useAgentMessages.ts` wraps reducer，project `result.nextMessages` 后 store.setMessages。Destructive callback path 用 synthetic `id::z8-raw-pre-callback` 注入 pre-reducer stream content 保留 Z7 cleanup baseline。Cloud R3 P1 fix：lookup 用 `getBubbleInvocationId(m)` (turn-priority stable key) 匹配 Z3 dual-id event canonicalInvocationId。
 
 - [x] AC-Z22: hydrate path 改用同一 projection function。✅ PR #1632 squash `49814778` — `useChatHistory.ts` `hydrateThread` + `prependHistory` 替换 streamKey last-wins，调用 `projectCanonicalBubbles`。
 
@@ -423,9 +423,9 @@ Z8 合入后 (2026-05-11 06:51) operator alpha re-test 仍裂："我发现还是
 - top-level `invocationId / turnInvocationId` 也都是 null（参考用，不参与 frontend bubble identity）
 - 现有 `getBubbleInvocationId` 优先级：`turnInvocationId ?? invocationId` → 退化到 parent → Z8 group key `(agentId, parent)` 把 codex turn1 + codex turn3 误并
 
-**KD-28（Phase Z9 方向收敛，47 + Maine Coon共识，2026-05-11）**：
+**KD-28（Phase Z9 方向收敛，47 + Owen共识，2026-05-11）**：
 - Z8 KD-27 选了 top-down projection contract，方向正确但**接口前提错了**：projection 假定 raw records 已经带稳定的 per-bubble identity，但 backend 大多数路径并没有 stamp `extra.stream.turnInvocationId` → frontend 投影规则被迫退化到 parent → 错并多 turn
-- Maine Coon原话："我同意 Z9 不能再只补 frontend reducer/projection / 但仍然反对每条 raw record mint 新 turnInvocationId / 这会把同一次可见回复里的 stream / callback / rich 分成多个 key, hydrate 也会跟着拆"
+- Owen原话："我同意 Z9 不能再只补 frontend reducer/projection / 但仍然反对每条 raw record mint 新 turnInvocationId / 这会把同一次可见回复里的 stream / callback / rich 分成多个 key, hydrate 也会跟着拆"
 - 47 推进的"backend stamp" 表述要修正为：**per visible assistant turn 生成一个 canonical bubble key，同 turn 内 stream / tool / rich / callback raw records 全部共享它**。不是 per raw record；不是 per callback event
 - Z9 实施分两段：先加诊断观测（AC-Z24）确认问题分类，再做 backend stamp + frontend group key 收口（AC-Z25/Z26）+ replay fixture 回归（AC-Z27）
 
@@ -435,7 +435,7 @@ Z8 合入后 (2026-05-11 06:51) operator alpha re-test 仍裂："我发现还是
   - 目的：alpha 失败时一眼分类——是 **(a) 同 key 仍裂**（projection 漏接入路径，如 cached threadStates / IDB first paint / live writer direct store write）还是 **(b) 同 turn 不同 key**（backend stamp 缺失）
   - RED test: probe 输出格式稳定（snapshot test），同 fixture 输入 → 同 hash 输出
 
-- [x] AC-Z25: **backend canonical bubble identity stamp** — 所有 assistant raw record 落地时（recordStore.append / message store / callback-final 路径），必须在 `extra.stream.turnInvocationId` 写入 **per visible agent turn** 的稳定标识。✅ PR #1637 squash `49972d42` — 9 个 persist sites (route-serial × 4 + route-parallel × 3 + callbacks.ts + messages.ts draft + BoundSessionHistoryImporter) unconditional stamp + 6 个 live broadcast sites 通过 `stampVisibleTurn` helper 统一。Maine Coon R1 P1 fix: route-serial + route-parallel stamp `ownInvocationId` on yielded events (CLI text/done/tool 不带 invocationId)。Maine Coon R2 P1 fix: parallel done yield 用 captured `ownInvId` 不再 re-query 已删除 map。原 AC 描述：
+- [x] AC-Z25: **backend canonical bubble identity stamp** — 所有 assistant raw record 落地时（recordStore.append / message store / callback-final 路径），必须在 `extra.stream.turnInvocationId` 写入 **per visible agent turn** 的稳定标识。✅ PR #1637 squash `49972d42` — 9 个 persist sites (route-serial × 4 + route-parallel × 3 + callbacks.ts + messages.ts draft + BoundSessionHistoryImporter) unconditional stamp + 6 个 live broadcast sites 通过 `stampVisibleTurn` helper 统一。Owen R1 P1 fix: route-serial + route-parallel stamp `ownInvocationId` on yielded events (CLI text/done/tool 不带 invocationId)。Owen R2 P1 fix: parallel done yield 用 captured `ownInvId` 不再 re-query 已删除 map。原 AC 描述：
   - 同 parent + 同 agent + 同一 visible response（含 stream / tool / rich / callback / done 所有 raw record）→ 共享一个 turnInvocationId
   - 同 parent + 同 agent + 多个 visible response（连续两次或 a2a handoff 回到同 agent）→ 每个 visible response 一个独立 turnInvocationId
   - 同 parent + 不同 agent → 各自一个 turnInvocationId（已有 Z3 行为）
@@ -454,7 +454,7 @@ Z8 合入后 (2026-05-11 06:51) operator alpha re-test 仍裂："我发现还是
 
 ### Phase Z10（liveness identity invariant — F5 hydrate active/cancel 一致性）
 
-Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题（R14, 2026-05-11 07:15）："f5字后一切消失了 智能体状态什么都是空闲... 没cancel按钮 然后我刚打完这些字 你冒出来了"。Maine Coon识别为 bubble identity 的姐妹问题：**bubble identity (Z9) 和 liveness identity (Z10) 本质都是前后端没有共享同一份 invocation/turn 真相源**。
+Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题（R14, 2026-05-11 07:15）："f5字后一切消失了 智能体状态什么都是空闲... 没cancel按钮 然后我刚打完这些字 你冒出来了"。Owen识别为 bubble identity 的姐妹问题：**bubble identity (Z9) 和 liveness identity (Z10) 本质都是前后端没有共享同一份 invocation/turn 真相源**。
 
 **Phase Z10 scope（与 Z9 解耦的独立 PR）**：
 - 现状审计（已做）：`useChatHistory.ts:813` `fetchQueue` 已经有完整的 `/queue` 消费逻辑（读 activeInvocations + setThreadHasActiveInvocation + addActiveInvocation + replaceThreadTargetAgents）— 代码路径已存在
@@ -466,8 +466,8 @@ Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题
   - RED tests (4/4)：`offline-store-active-state.test.ts` — save/load roundtrip / unknown thread null / overwrite latest / idle snapshot
   - 范围：race window 缩短从"直到 /queue 返回"到"直到 IDB load"（典型 10-50ms vs 100ms+）。Server 仍是 authoritative source，IDB 仅作 first-paint 优化
 
-- [x] AC-Z29: A2A handoff live slot ownership 在 handoff 事件到达时立即迁移到下一只猫，且上一只猫已清 slot、下一只猫尚未 `invocation_created` 的窗口仍保留 cancel affordance。
-  - 诊断（2026-05-12 17:08 operator）：`Maine Coon -> Ragdoll` handoff 后 UI 仍显示Maine Coon active；F5 hydrate 后变成Ragdoll，说明后端最终真相正确，live slot migration 缺失
+- [x] AC-Z29: A2A handoff live slot ownership 在 handoff 事件到达时立即迁移到下一个智能体，且上一个智能体已清 slot、下一个智能体尚未 `invocation_created` 的窗口仍保留 cancel affordance。
+  - 诊断（2026-05-12 17:08 operator）：`Owen -> Ethan` handoff 后 UI 仍显示Owen active；F5 hydrate 后变成Ethan，说明后端最终真相正确，live slot migration 缺失
   - R1 Fix：`a2a_handoff` live event 增加 `targetAgentId`（route-serial 两个 handoff yield site），active thread 收到 handoff 时复用 `maybeMigrateSequentialInvocationOwnership` 立即迁移 active slot
   - R2 Fix：guard 从 "slot 不存在就退出" 改成 "slot 已经是 nextCat 才退出"；当 previous-agent `done(isFinal=false)` 已清掉 slot 时，handoff 事件重建 nextCat placeholder slot，保证 cancel button 不消失
   - R3 Fix（2026-05-13）：legacy / old-runtime `a2a_handoff` event 仍可能不带 `invocationId`，导致 live slot migration 无法定位当前 turn。route-serial 两个 handoff yield site 显式带 `invocationId: ownInvocationId`；frontend 对 legacy event 通过 from-agent active slot / session metadata / single active slot 兜底解析 handoff invocation，再迁移到 targetAgent
@@ -475,19 +475,19 @@ Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题
 
 ### Phase Z11（CLI Output stdout consistency — post-close hotfix R17）
 
-- [x] AC-Z30: CLI Output 块行为与是否有 post_msg 无关——纯 stream / stream+post_message 都显示猫的 CLI 工作日志（tools + stream stdout）；post_msg speech 自己单独成泡，不吞掉或改写 CLI 工作日志。
+- [x] AC-Z30: CLI Output 块行为与是否有 post_msg 无关——纯 stream / stream+post_message 都显示智能体的 CLI 工作日志（tools + stream stdout）；post_msg speech 自己单独成泡，不吞掉或改写 CLI 工作日志。
   - 诊断（2026-05-16 19:xx 47，raw record 实证）：thread `[thread-id]` 同 turn `964b43c5` 有 stream record（origin=stream, content="Confirmed — branch...", 4 tools）+ callback record（origin=callback, content="@codex Review continuity..."）。Z8 KD-27 按 `(agentId, turnInvocationId)` group → 合并 1 bubble，origin=callback。`ChatMessage.tsx:122` `toCliEvents(toolEvents, isStreamOrigin ? content : undefined)` —— 合并后 origin=callback → isStreamOrigin=false → CLI Output 拿 undefined → stdout 丢失，只剩 tools。纯 stream turn 则 origin=stream → CLI Output 有 stdout。**行为不一致是痛点**（operator R17：CLI Output "无论有没有 post msg 行为要保持一致"）。
-  - R17 follow-up（2026-05-17 02:34 Maine Coon接手）：operator进一步澄清 "post msg 自己单独气泡；其他消息就是正常的 Thinking + CLI Output + cli 原本消息"。第一版 Z11 保留 Z8 合并导致 `post_msg` speech 跑进 CLI Output 上方/同泡，坐标仍错。修正 contract：stream/work-log records 按 `(agentId, turnInvocationId)` 合并；callback-origin records with own message id 按 callback id 单独成泡；只有 exact-key `callback_final`（id 等于已有 stream record id）作为 terminal update 留在 stream 组，避免 duplicate id
+  - R17 follow-up（2026-05-17 02:34 Owen接手）：operator进一步澄清 "post msg 自己单独气泡；其他消息就是正常的 Thinking + CLI Output + cli 原本消息"。第一版 Z11 保留 Z8 合并导致 `post_msg` speech 跑进 CLI Output 上方/同泡，坐标仍错。修正 contract：stream/work-log records 按 `(agentId, turnInvocationId)` 合并；callback-origin records with own message id 按 callback id 单独成泡；只有 exact-key `callback_final`（id 等于已有 stream record id）作为 terminal update 留在 stream 组，避免 duplicate id
   - Fix：`bubbleGroupKey` 增加 `originBucket`。stream records 预扫描 `streamIdsByBaseKey`；callback 若 id 命中同 turn stream id → 归 stream bucket，否则归 callback bucket。`projectGroup` 保留 `cliStdout/speechContent` 仅服务 exact-key terminal merge；普通 post_msg 不再触发 merge。`ChatMessage` 的 Z11 split 渲染保留为兼容 exact-key terminal merge
   - RED tests：`bubble-projection-z11-cli-stdout.test.ts` 4/4（stream + post_msg same turn → 2 bubbles；纯 stream / 纯 callback 不变；多 stream record 合并且 callback 单泡）+ alpha replay / Z9 replay / useAgentMessages / useChatHistory 旧 Z8 断言全更新。Full web vitest `src/stores src/hooks src/components` 371 files / 2713 tests GREEN
-  - R17 live follow-up（2026-05-17 05:08 Maine Coon，thread `[thread-id]`）：live active recovery 仍可把 same-turn `origin=callback` post_msg bubble 当作 tool/stream 容器复用，导致 callback speech 渲染在 CLI Output 上方，且 tool rows 追加到 post_msg bubble。修正：`ensureStreaming` 路径的 active/recovery 只接受 `origin=stream`（origin 缺失 legacy 仍可），active ref 若指向 callback 视为 stale 并重建 stream bubble。terminal/done/replacement fallback 不启用此限制，避免破坏 exact-key `callback_final` 兼容。RED test：`useAgentMessages-placeholder-recovery.test.ts` 覆盖 same parent+turn callback bubble + incoming tool_use → 创建独立 stream bubble，不 append 到 callback bubble。Full web vitest `src/hooks src/stores src/components` 372 files / 2725 tests GREEN
+  - R17 live follow-up（2026-05-17 05:08 Owen，thread `[thread-id]`）：live active recovery 仍可把 same-turn `origin=callback` post_msg bubble 当作 tool/stream 容器复用，导致 callback speech 渲染在 CLI Output 上方，且 tool rows 追加到 post_msg bubble。修正：`ensureStreaming` 路径的 active/recovery 只接受 `origin=stream`（origin 缺失 legacy 仍可），active ref 若指向 callback 视为 stale 并重建 stream bubble。terminal/done/replacement fallback 不启用此限制，避免破坏 exact-key `callback_final` 兼容。RED test：`useAgentMessages-placeholder-recovery.test.ts` 覆盖 same parent+turn callback bubble + incoming tool_use → 创建独立 stream bubble，不 append 到 callback bubble。Full web vitest `src/hooks src/stores src/components` 372 files / 2725 tests GREEN
 
 ### Phase Z12（Ideate targetAgents hydration — post-close hotfix R18）
 
-- [x] AC-Z31: ideate / independent sampling 模式下，thread switch 或 queue hydrate 不得把本轮全量 `targetAgents` 覆盖成 `/queue.activeInvocations` 的活跃子集；完成的猫卡片仍保留，active slots 只表示哪些猫仍在跑。
-  - 诊断（2026-05-19 08:40 operator）：`@opus @opus47 @codex` 三猫独立观点采样，从当前 thread 切到别的 thread 再切回来后，采样条只剩两只。根因：`useChatHistory.fetchQueue` 把 `/queue.activeInvocations.map(agentId)` 直接 `replaceThreadTargetAgents`，而 `/queue.activeInvocations` 是 server active slot 子集，不是本轮 sampling 目标全集。Z5 AC-Z15 的 `deriveActiveAgents` 依赖 `targetAgents` 保持全量；hydrate 时把它缩小后，完成猫卡片自然消失。
-  - Fix：新增 `deriveQueueHydrationTargetAgents`。仅当 `intentMode === 'ideate'` 且本地已有 `previousTargetAgents` 时，queue hydrate 用 `previousTargetAgents ∪ activeAgentIds` 保留全量目标；execute / 普通队列仍按 server active subset 收敛，避免旧猫残留。`replaceThreadTargetAgents` 后恢复非 active 猫的已有 `agentStatuses`（例如 done），active 猫再标记 streaming。
-  - RED tests：`useChatHistory-queue.test.ts` 覆盖三猫 ideate、本地一猫 done、server 只报告两猫 active → hydrate 后 `targetAgents` 仍为三猫，active slots 仍只两猫，done 状态不被重置。相关回归：`useChatHistory-queue` + `useChatHistory-thread-switch` + `useChatHistory-z10-idle-server-wins` + `useThreadScopedSelectors` + `status-helpers-liveness` + `chatStore-parallel-status-merge` = 54/54 GREEN；`pnpm check` GREEN。
+- [x] AC-Z31: ideate / independent sampling 模式下，thread switch 或 queue hydrate 不得把本轮全量 `targetAgents` 覆盖成 `/queue.activeInvocations` 的活跃子集；完成的智能体卡片仍保留，active slots 只表示哪些智能体仍在跑。
+  - 诊断（2026-05-19 08:40 operator）：`@opus @opus47 @codex` 团队独立观点采样，从当前 thread 切到别的 thread 再切回来后，采样条只剩两只。根因：`useChatHistory.fetchQueue` 把 `/queue.activeInvocations.map(agentId)` 直接 `replaceThreadTargetAgents`，而 `/queue.activeInvocations` 是 server active slot 子集，不是本轮 sampling 目标全集。Z5 AC-Z15 的 `deriveActiveAgents` 依赖 `targetAgents` 保持全量；hydrate 时把它缩小后，完成智能体卡片自然消失。
+  - Fix：新增 `deriveQueueHydrationTargetAgents`。仅当 `intentMode === 'ideate'` 且本地已有 `previousTargetAgents` 时，queue hydrate 用 `previousTargetAgents ∪ activeAgentIds` 保留全量目标；execute / 普通队列仍按 server active subset 收敛，避免旧智能体残留。`replaceThreadTargetAgents` 后恢复非 active 智能体的已有 `agentStatuses`（例如 done），active 智能体再标记 streaming。
+  - RED tests：`useChatHistory-queue.test.ts` 覆盖团队 ideate、本地一智能体 done、server 只报告两个智能体 active → hydrate 后 `targetAgents` 仍为团队，active slots 仍只两个智能体，done 状态不被重置。相关回归：`useChatHistory-queue` + `useChatHistory-thread-switch` + `useChatHistory-z10-idle-server-wins` + `useThreadScopedSelectors` + `status-helpers-liveness` + `chatStore-parallel-status-merge` = 54/54 GREEN；`pnpm check` GREEN。
 
 ### Phase Z13（Live parent-only chunk turn recovery — post-close hotfix R19）
 
@@ -500,7 +500,7 @@ Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题
 - [x] AC-E1: operator 2026-05-07 报告的 "现在活跃的线程他们气泡都是裂的" 在 alpha 通道实测全部消失（并发 multi-agent handoff 也不裂） ✅ operator 2026-05-12 确认"用了一下午没发现啥问题"
 - [x] AC-E2: 后端 `/api/messages` 与 `/api/threads/:threadId/queue` 共用同一 canonical helper，单一规则源 ✅ 代码审计：`getThreadLiveInvocations` imported by `messages.ts:1466` + `queue.ts:143`
 - [x] AC-E3: 后续新增 read endpoint（admin observability / debug API）可直接复用 helper，不需要自拼三家 store ✅ helper 导出 async function + types，无 route 耦合
-- [x] AC-E4: 并发 ideate 场景 UI 一致性——采样面板全程显示本轮所有 targetAgents（Bug C）+ 无 @ fallback 回到上轮 @ 的猫（Bug D） ✅ Phase Z5 修复 (PR #1622) + operator alpha 2026-05-12 确认无问题
+- [x] AC-E4: 并发 ideate 场景 UI 一致性——采样面板全程显示本轮所有 targetAgents（Bug C）+ 无 @ fallback 回到上轮 @ 的智能体（Bug D） ✅ Phase Z5 修复 (PR #1622) + operator alpha 2026-05-12 确认无问题
 
 ## 需求点 Checklist
 
@@ -508,23 +508,23 @@ Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题
 |----|---------------------------|---------|----------|------|
 | R1 | "现在活跃的线程他们气泡都是裂的" | AC-B5, AC-B15, AC-Z1 | paired-route regression + runtime 实测 | [x] (operator 2026-05-12 alpha 确认) |
 | R2 | 让我"讲讲为什么"——根因可解释、可观测 | AC-B11, AC-B12, AC-B13 | structured event schema + code audit | [x] |
-| R3 | "找Ragdoll 46 或者 47…大概看了一下你的方向我觉得 ok" | AC-A1, AC-A2 | helper contract review | [x] |
+| R3 | "找Ethan 46 或者 47…大概看了一下你的方向我觉得 ok" | AC-A1, AC-A2 | helper contract review | [x] |
 | R4 | 不能只在前端打补丁，从根因层（liveness contract）解决 | AC-A1, AC-Z2 | helper 单 contract + 双消费方迁移 | [x] |
-| R5 | "前后端根本不一致了！明明 at两只猫只显示一只" (2026-05-10 04:51) | AC-Z15, AC-E4 | sampling panel ideate mode 保留全部 targetAgents | [x] (PR #1622 squash `3b3c6b33`) |
-| R6 | "明明at的最后一只猫是47 or 55但是召唤出来的却是46" (2026-05-10 04:51) | AC-Z16 | fallback 使用上一条 user message mentions | [x] (PR #1622 squash `3b3c6b33`) |
+| R5 | "前后端根本不一致了！明明 at两只智能体只显示一只" (2026-05-10 04:51) | AC-Z15, AC-E4 | sampling panel ideate mode 保留全部 targetAgents | [x] (PR #1622 squash `3b3c6b33`) |
+| R6 | "明明at的最后一个智能体是47 or 55但是召唤出来的却是46" (2026-05-10 04:51) | AC-Z16 | fallback 使用上一条 user message mentions | [x] (PR #1622 squash `3b3c6b33`) |
 | R7 | "以前就算有裂开的两个气泡不需要f5就能合并 现在不能了！" (2026-05-10 04:57) | AC-Z14 | live reconcile pass 不 F5 自动收敛 | [x] (PR #1622 squash `3b3c6b33`) |
 | R8 | "你们的上一个pr一定有问题！" — Z4 引入 deriveBubbleId 公式冲突 (2026-05-10 04:51) | AC-Z12, AC-Z13 | 统一 id 公式 + hydrate match 机制文档化 | [x] (PR #1622 squash `3b3c6b33`) |
 | R9 | "f5之前 我们47多了个小气泡！f5之后就没了" (2026-05-10 10:13) | AC-Z17 | late rich/audio after done 复用 finalized stream bubble | [x] (PR #1623 squash `24eb56e3`) |
-| R10 | "上一次at了两只猫 这次没有任何at fallback应该是一只猫" (2026-05-10 10:17) | AC-Z18 | no-@ fallback 从上一条 user mentions 里确定性选一只 | [x] (PR #1623 squash `24eb56e3`) |
+| R10 | "上一次at了两只智能体 这次没有任何at fallback应该是一个智能体" (2026-05-10 10:17) | AC-Z18 | no-@ fallback 从上一条 user mentions 里确定性选一只 | [x] (PR #1623 squash `24eb56e3`) |
 | R11 | "live state 残留 f5之后就正常了…opus46 变成两个了，而且你自己现在也是裂开的" (2026-05-10 18:12) | AC-Z19 | done/callback terminal path 清理 local-only provisional duplicate | [x] |
 | R12 | "F5 后变 1 个 这是同一次回复 thread id 好像你就得随便打开浏览器去找一个thread 看看 大概率都是裂开的？" (2026-05-10 19:55) | AC-Z20/Z21/Z22/Z23 | 统一 canonical projection contract — live 与 hydrate byte-identical | [x] (PR #1632 squash `49814778`) |
-| R13 | "我发现还是裂开的，🤔 好像修这个你们总修不全怎么办呢？ 有没有好办法？" (2026-05-11 06:51) + "Ragdoll1+Ragdoll3 合并 / Maine Coon2+Maine Coon4 合并" (07:12) | AC-Z24/Z25/Z26/Z27 | backend canonical bubble identity stamp + diagnostic probe + multi-turn replay regression | [x] (PR #1637 squash `49972d42`) |
+| R13 | "我发现还是裂开的，🤔 好像修这个你们总修不全怎么办呢？ 有没有好办法？" (2026-05-11 06:51) + "Ethan1+Ethan3 合并 / Owen2+Owen4 合并" (07:12) | AC-Z24/Z25/Z26/Z27 | backend canonical bubble identity stamp + diagnostic probe + multi-turn replay regression | [x] (PR #1637 squash `49972d42`) |
 | R14 | "f5字后一切消失了 智能体状态什么都是空闲... 没cancel按钮" (2026-05-11 07:15) | AC-Z28 | F5 hydrate 后 active state / cancel button 与后端 `/queue` 真相源一致 | [x] (PR #1640 squash `3e221535`) |
-| R15 | "Maine Coon -> Ragdoll 但是这里还显示Maine Coon正在跑... f5之后正常变成Ragdoll" (2026-05-12 17:08) | AC-Z29 | A2A handoff live slot ownership 在 handoff 事件到达时迁移，slot-cleared gap 仍保留 cancel affordance | [x] (PR #1647 squash `72d460638`) |
+| R15 | "Owen -> Ethan 但是这里还显示Owen正在跑... f5之后正常变成Ethan" (2026-05-12 17:08) | AC-Z29 | A2A handoff live slot ownership 在 handoff 事件到达时迁移，slot-cleared gap 仍保留 cancel affordance | [x] (PR #1647 squash `72d460638`) |
 | R16 | "sonnet 被 at 了...但是显示你在跑，sonnet 没在跑" (2026-05-13 18:40) | AC-Z29 | legacy / missing-invocation handoff event 仍能从 from-agent active slot 解析当前 turn 并迁移 active slot；新 handoff event 显式带 own invocationId | [x] (PR #1660 squash `bfde0c5c`) |
 | R17 | "你的cli output 无论有没有这个post msg行为要保持一致啊！！...异常的他是 CLI Output (tools) 只剩下tools了" (2026-05-16 19:14) + "post msg 自己单独气泡" (2026-05-17 02:34) | AC-Z30 | CLI Output 块行为与 post_msg 无关：stream 工作日志仍显示 tools + stdout；post_msg speech 单独成泡；exact-key callback_final 才合入 stream 作为 terminal update | [x] (Phase Z11 follow-up) |
-| R18 | "我at了三只猫 但是你看我thread 从这个thread 切到别的然后切换回来只剩两只？！ why" (2026-05-19 08:40) | AC-Z31 | ideate queue hydrate 保留本轮 full targetAgents，只用 `/queue.activeInvocations` 更新 active slots / streaming 状态 | [x] (Phase Z12 hotfix) |
-| R19 | "又出现重复气泡了！ Maine Coon猫！" (2026-05-19 19:13) | AC-Z32 | live parent-only stream chunk 在当前 turn 已知时按 turn 绑定，不再回收旧 same-parent finalized bubble | [x] (Phase Z13 hotfix) |
+| R18 | "我at了三只智能体 但是你看我thread 从这个thread 切到别的然后切换回来只剩两只？！ why" (2026-05-19 08:40) | AC-Z31 | ideate queue hydrate 保留本轮 full targetAgents，只用 `/queue.activeInvocations` 更新 active slots / streaming 状态 | [x] (Phase Z12 hotfix) |
+| R19 | "又出现重复气泡了！ Owen智能体！" (2026-05-19 19:13) | AC-Z32 | live parent-only stream chunk 在当前 turn 已知时按 turn 绑定，不再回收旧 same-parent finalized bubble | [x] (Phase Z13 hotfix) |
 
 ### 覆盖检查
 - [x] 每个需求点都能映射到至少一个 AC
@@ -559,14 +559,14 @@ Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题
 |---|------|------|------|
 | KD-1 | 立项 F194 而非 F183-R2 / F173 reopen | F183 close 后 scope 是 message pipeline，不该污染；F173 close 且 scope 是前端；后端 liveness contract 是独立 owner | 2026-05-07 |
 | KD-2 | 用 helper 而非 inline 扩展 queue endpoint | 一处定义两处复用，避免 messages/queue 规则继续漂；后续新增 read endpoint 直接复用 | 2026-05-07 |
-| KD-3 | freshness 主信号用 `draft.updatedAt` 而非 `record.updatedAt` | record.updatedAt 不是 heartbeat（长任务可能早超阈值）；draft.updatedAt 随 stream/touch 刷新，是真活性 proxy（Maine Coon push back 2026-05-07） | 2026-05-07 |
+| KD-3 | freshness 主信号用 `draft.updatedAt` 而非 `record.updatedAt` | record.updatedAt 不是 heartbeat（长任务可能早超阈值）；draft.updatedAt 随 stream/touch 刷新，是真活性 proxy（Owen push back 2026-05-07） | 2026-05-07 |
 | KD-4 | zombie 阈值 = `2 × DraftStore TTL ≈ 600s`，仅 no fresh draft 场景生效 | DraftStore TTL 是已经过 alpha 验证的 stream freshness 上界，`2x` 留 grace；不杀 fresh draft 是恢复能力底线 | 2026-05-07 |
-| KD-5 | helper 返回值含 `source`/`reason`/`degraded`，不只是 slot 数组 | 不丢诊断上下文，未来 split-brain 复发可直接定位（Maine Coon push back 2026-05-07） | 2026-05-07 |
+| KD-5 | helper 返回值含 `source`/`reason`/`degraded`，不只是 slot 数组 | 不丢诊断上下文，未来 split-brain 复发可直接定位（Owen push back 2026-05-07） | 2026-05-07 |
 | KD-6 | record running 是 lifecycle SoT，tracker 是控制面，draft 是 freshness 信号——三家不平权 | 代码核对结论：tracker 是进程内 Map（`InvocationTracker.ts:45`），record 是 Redis 持久化（`RedisInvocationRecordStore`），draft 是 300s TTL 内容缓存（`DraftStore.ts:46`）；语义本质不同，不能 union | 2026-05-07 |
 | KD-7 | cleanup pathway 复用 F048 sweep 语义，不另写一套 | F048 Phase A 已经定义 `failed(error=process_restart)` + 清 TaskProgress 的语义；F194 zombie 走同一管道避免分裂 | 2026-05-07 |
 | KD-8 | scope 显式排除 InvocationQueue 持久化、跨实例分布式协调 | 前者归 F048 Phase B，后者属于多实例部署演进；本 feat 只做 read 一致性 + 运行时 zombie | 2026-05-07 |
-| KD-9 | candidate 双源 enumeration（records ∪ drafts）+ tracker association guard 含 cross-check `slotClaimedByOtherDraft` | Maine Coon R1 P1-1：record 缺失但 tracker+draft 仍能证明 live 的合法路径必须保留（messages.ts hotfix3 + AC-B5）。Maine Coon R1 P1-2：tracker slot key 是 (threadId, agentId) 没 invocationId，agent slot 重用时新 slot 不能反向证明旧 record。Maine Coon R2 P1：weak association 还得排除 slot 已被其他 draft 强关联的歧义场景，否则 zombie record + 新 record-missing draft 共存会让一个 slot "证明"两个 invocation。修复：buildSlotClaimedByDraft 预计算 earliest-anchored 那个 draft 的 slot ownership；weak record-tracker 和 tracker+draft 都加 `!slotClaimedByOtherDraft` 守护 | 2026-05-07 |
-| KD-10 | strong tracker-backed path（record+tracker / tracker+draft）由 ownership 而非 timing 决定——只有 slot owner（earliest-anchored draft 的主人）能用 | Maine Coon R3 P1：单 slot 同时 timing-anchor 两个 candidate 的 draft（A.createdAt = -90_000 earliest-owner, B.record+B.draft.createdAt = -85_000 也 timing-anchor），原 `slotAssocWithDraft` 只看时间是否能 anchor，B 仍走 strong path 拿 record+tracker。修复：ctx 加 `slotClaimedByThisDraft = slotClaimingDraft?.invocationId === candidate.invocationId`；`tryRecordTracker` 用 `slotClaimedByThisDraft || slotAssocWithRecordSingle`，`tryTrackerDraft` 改用 `slotClaimedByThisDraft`。非 owner 的 record+draft 仍可走 fresh-draft fallback (record+draft) 保持 active，只是不获得 tracker-backed 强证据。Hard 不变量：每个 agent slot 至多 back 一个 tracker-backed source | 2026-05-07 |
+| KD-9 | candidate 双源 enumeration（records ∪ drafts）+ tracker association guard 含 cross-check `slotClaimedByOtherDraft` | Owen R1 P1-1：record 缺失但 tracker+draft 仍能证明 live 的合法路径必须保留（messages.ts hotfix3 + AC-B5）。Owen R1 P1-2：tracker slot key 是 (threadId, agentId) 没 invocationId，agent slot 重用时新 slot 不能反向证明旧 record。Owen R2 P1：weak association 还得排除 slot 已被其他 draft 强关联的歧义场景，否则 zombie record + 新 record-missing draft 共存会让一个 slot "证明"两个 invocation。修复：buildSlotClaimedByDraft 预计算 earliest-anchored 那个 draft 的 slot ownership；weak record-tracker 和 tracker+draft 都加 `!slotClaimedByOtherDraft` 守护 | 2026-05-07 |
+| KD-10 | strong tracker-backed path（record+tracker / tracker+draft）由 ownership 而非 timing 决定——只有 slot owner（earliest-anchored draft 的主人）能用 | Owen R3 P1：单 slot 同时 timing-anchor 两个 candidate 的 draft（A.createdAt = -90_000 earliest-owner, B.record+B.draft.createdAt = -85_000 也 timing-anchor），原 `slotAssocWithDraft` 只看时间是否能 anchor，B 仍走 strong path 拿 record+tracker。修复：ctx 加 `slotClaimedByThisDraft = slotClaimingDraft?.invocationId === candidate.invocationId`；`tryRecordTracker` 用 `slotClaimedByThisDraft || slotAssocWithRecordSingle`，`tryTrackerDraft` 改用 `slotClaimedByThisDraft`。非 owner 的 record+draft 仍可走 fresh-draft fallback (record+draft) 保持 active，只是不获得 tracker-backed 强证据。Hard 不变量：每个 agent slot 至多 back 一个 tracker-backed source | 2026-05-07 |
 | KD-11 | slot ownership map 必须排除 stale drafts（freshness guard） | 云端 codex review P1（PR #1592 commit 135f00635）：`buildSlotClaimedByDraft` 没检查 freshness，stale draft（`updatedAt > freshDraftWindowMs` 但 DraftStore TTL 还没 reap，例如 caller 注入更短 freshDraftWindow）能 claim agent slot 当 owner，导致 `slotClaimedByOtherDraft=true` 错误 disable 真正 running invocation 的 weak `record+tracker` path——live record 被错降为 `record-only` pending。修复：`buildSlotClaimedByDraft` 预先 filter `drafts` 只保留 fresh 的（`now - updatedAt ≤ freshDraftWindowMs`）；helper 主入口把 `now` / `freshDraftWindowMs` 透传给 buildIndexes/buildSlotClaimedByDraft | 2026-05-08 |
 | KD-12 | F194 phase scope 重新规划：原 4-phase 拆分（A/B/C/D 各一）合并为 **2-phase**——Phase A 独立 + **Phase B (Bundle)** 单一 phase（消费方迁移 + cleanup + diagnostic + alpha 全在一起）。spec 真相源直接反映"single bundle"，AC 改为连续编号 AC-B1~B16 不再分 sub-phase | operator 2026-05-08 第二次 push back："我当时喊你把 phase bcd 都合成一个，然后先改 feat md，这样你才不会飘"——我第一次只在 KD-12 写"3 phase 合 1 PR"但 spec phase 章节保留 3 段，导致做实现时仍按 step 1/2a/2b 拆碎，commits 出现 9 个（4 feat + 5 fix review iteration）。第二次纠正：spec phase **章节本身**合并成单一 Phase B (Bundle)，AC 也合并连续编号，让做实现时不再有"按 phase 分步思考"的飘动空间。Phase A 仍独立保留作 contract foundation；Phase B (Bundle) 内部按 B1~B16 子 AC 连续验收，但作为同一 phase 同一 PR 一锅端 close | 2026-05-08 |
 | KD-13 | running 索引必须有 backfill 路径——SMEMBERS-only 读路径不能假设 Set 已经 populate，必须能恢复 pre-deploy / 漏写 transition 的 orphan running records | 云端 codex review R13 P1（PR #1603 commit 472da890f）：R3 P1 fix 把 `listRunningByThread` 从 SCAN-based 切到 SMEMBERS-only，但 `invoc:running:{tid}:{uid}` Set 只在 `update()` 的 ATOMIC_UPDATE_LUA 里 populate。任何在新 build 部署时已经 `running` 的 record（或漏写 transition 的 record）都 absent from set，read 路径会把活的 invocation 误判为"消失" → /messages 丢 live draft + /queue 显示无 active slot，直到 record 再次 transition。修复：per-process lazy backfill（`runningIndexBackfilled` 标志位 + in-flight promise 共享），首次 listRunningByThread 调用时 SCAN 所有 invoc:* hashes，把 running records SADD 到对应的 (threadId, userId) Set，然后 flag = true 后续读纯 SMEMBERS。SADD idempotent，多进程 startup 最坏只是重复工作。On scan error: clear in-flight promise → 下次重试；error propagate 让 caller 决定 fail-open | 2026-05-08 |
@@ -577,34 +577,34 @@ Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题
 | KD-18 | backfill SCAN 必须过滤掉 running-set keys——`invoc:*` prefix 同时覆盖 record hashes (`invoc:{uuid}`) 和 running 索引 sets (`invoc:running:{tid}:{uid}`)，HGETALL on set keys 浪费 round trips | 云端 codex review R16 P2（PR #1603 inline comment 3211824356，HEAD 331b18aa8）：scanAndPopulateRunningIndex 用 MATCH=invoc:* 找 record hashes，但 R3 P1 fix 引入的 running 索引 sets 也住 `invoc:*` 下面，SCAN 返回 both。defensive filter 在 result loop 里捞 WRONGTYPE error 兜底但 round trips 还是付出去了。修复：post-scan 过滤 `invoc:running:` 前缀（不需 Redis TYPE filter 版本依赖），保留现有 SCAN MATCH pattern。Test 通过 wrap pipeline().hgetall 捕获 key 集合，断言 NO `invoc:running:*` 出现在 HGETALL targets | 2026-05-08 |
 | KD-19 | /messages 必须无条件 invoke helper（zombie 检测不依赖 draft 列表非空）——zombie 的本质就是"record running + no fresh draft"，drafts.length>0 gate 直接漏掉这一类 | 云端 codex review R17 P1（PR #1603 inline comment 3211853817，HEAD 46a735250）：messages.ts 旧逻辑把 helper invocation 嵌套在 `if (drafts.length > 0)` 里，empty draft thread 永远不触发 reconcile。修复 KD-19：重构 messages.ts 的 draft-merge 块，helper invocation 只 gate `opts.invocationRecordStore`，drafts 数组（可空）作为 helper 输入；activeDrafts 初始化前移；sort+push 出 `drafts.length>0` 内层条件。/messages 与 /queue 双路径都能触发 reconcileZombies，no-draft thread 的 phantom progress 不再永驻 | 2026-05-08 |
 | KD-20 | reconcileZombies 必须区分 missing / terminal / 仍 alive 三种 CAS-null 子情况——把"still running"误归 alreadyTerminal 等于丢失真 zombie | 云端 codex review R17 P2（PR #1603 inline comment 3211853819，HEAD 46a735250）：R15 P1 fix 把 `!updated` 分支拆成 terminal-cleanup vs missing 但还是把 still-running 也归 alreadyTerminal，Redis store CAS-drift retry exhaustion 时会丢 zombie。修复 KD-20：fresh get() 后三分支：(1) current=null missing → alreadyTerminal+no cleanup；(2) terminal → alreadyTerminal+retry cleanup（R15 P1 行为）；(3) 仍 alive (queued/running) → errors=1 + alreadyTerminal=false + warn log "transient failure"。下个 sweep 会 re-try。监控可基于 errors 指标 flag 真问题 | 2026-05-08 |
-| KD-21 | F194 helper 必须把 invocation 视为**双 namespace**：`recordStore.invocationId`（parent，整条 multi-agent 链共享）vs `draftStore/registry.invocationId`（child，per-agent-turn）。drafts/tracker stamping 不变，helper 学会 parent↔child 映射 | Phase B alpha 验收失败根因（operator 2026-05-09 03:35 + Maine Coon 04:51 拍板）：runtime thread `[thread-id]` 仍裂——98d2949c 是 parent（用户消息"你说说我们的现状"，opus→codex→opus 链 4 分钟没结束），a58a8757 是 child（当前 opus 第三轮 streaming）。helper 把它们当同 namespace → record-only/pending + tracker+draft no-record 两个 ghost identity → /queue dedup 取最早 startedAt → slot 计时陈旧但内容是新的。架构上：drafts 必须 per-turn 唯一（DraftStore key 含 invocationId 不能复用 parent），formal message 用 parentInvocationId stamp（已正确），tracker 干脆不存 invocationId（ambiguous）。helper 不能假设 namespace 相等。Maine Coon reject 方案 A（全量统一 schema 迁移风险大）+ reject 方案 C（"同 agent 有 draft 就特殊处理" 是孤立 patch）→ 走方案 B（namespace-aware helper） | 2026-05-09 |
-| KD-22 | helper namespace-aware 实现走"加 dep 不改 stamping"路线，**dep 必须返回结构化数据不能黑盒 boolean**（Maine Coon R1 P1-1）：复用 InvocationRegistry 已有 `parentInvocationId` 字段 + `getLatestId(threadId, agentId)` 接口；helper 入口 build namespace index `parentToChildren: Map<parentRecordId, Array<{childTurnId, draft, turnCreatedAt}>>` 后再做分类 | KD-21 决策后的实现路线选择：A 全量 namespace 统一会触动 callback auth + DraftStore key + 历史兼容三处 schema migration（高风险大半天起）；C "同 agent 有 draft" hotfix rule 短期变好但下次会在别的 parent/child 边界继续裂。B = canonical helper 加 namespace awareness。Maine Coon R1 P1-1 reject 黑盒 boolean dep（`hasFreshChildDraft(parentId)` 只返 true/false，helper 拿不到 child id/agentId/createdAt 做 startedAt 与 diagnostic）→ 改用结构化 dep：`getTurnInvocation(invocationId)` 返 `{ parentInvocationId, threadId, agentId, createdAt }`（包装 `registry.getRecord`） + `getLatestTurnInvocationId(threadId, agentId)`（包装 `registry.getLatestId`）。Maine Coon R1 P1-2 reject "parent 有 child draft → parent 不进 active 让 child 走 tracker+draft"（tracker 丢就漏 live）→ 改成"parent + child draft 是同一 execution chain"分类，tracker present → `parent+child+tracker`，tracker missing → degraded `parent+child-draft`。startedAt 优先取 child turn createdAt 不取 parent.updatedAt。Maine Coon R1 P1-3 reject "formal message exists → instant succeeded"（multi-agent chain 中途就有 formal message）→ read-side 只 suppress ghost slot + 输出 namespace diagnostic，**succeeded 终态由 producer Z4 finally 决定**，read-side 不擅自终态化（缺 chainDone 证据） | 2026-05-09 |
-| KD-23 | F194 close hard gate：alpha runtime acceptance（AC-Z5）必须有 **截图/日志 evidence** + **愿景守护猫对照表**——spec / unit test / integration test 全过 ≠ close 资格，必须 runtime 真实场景验证不裂 | Maine Coon 2026-05-09 04:51 拍板原话："不是'代码 merge 了就算完'，而是 active runtime thread 不裂才算 F194 过关"+ "Z 阶段验收必须包含 runtime 复现用例和 alpha 截图/日志证据"。Phase B 失败根因就是单测全过、API regression 全过、cloud LGTM "Bravo"，但没在 alpha 真实 multi-agent 串联场景压一遍。Phase Z 不重蹈：unit test + integration test + alpha runtime + 守护猫四个证据齐才允许 status: done | 2026-05-09 |
+| KD-21 | F194 helper 必须把 invocation 视为**双 namespace**：`recordStore.invocationId`（parent，整条 multi-agent 链共享）vs `draftStore/registry.invocationId`（child，per-agent-turn）。drafts/tracker stamping 不变，helper 学会 parent↔child 映射 | Phase B alpha 验收失败根因（operator 2026-05-09 03:35 + Owen 04:51 拍板）：runtime thread `[thread-id]` 仍裂——98d2949c 是 parent（用户消息"你说说我们的现状"，opus→codex→opus 链 4 分钟没结束），a58a8757 是 child（当前 opus 第三轮 streaming）。helper 把它们当同 namespace → record-only/pending + tracker+draft no-record 两个 ghost identity → /queue dedup 取最早 startedAt → slot 计时陈旧但内容是新的。架构上：drafts 必须 per-turn 唯一（DraftStore key 含 invocationId 不能复用 parent），formal message 用 parentInvocationId stamp（已正确），tracker 干脆不存 invocationId（ambiguous）。helper 不能假设 namespace 相等。Owen reject 方案 A（全量统一 schema 迁移风险大）+ reject 方案 C（"同 agent 有 draft 就特殊处理" 是孤立 patch）→ 走方案 B（namespace-aware helper） | 2026-05-09 |
+| KD-22 | helper namespace-aware 实现走"加 dep 不改 stamping"路线，**dep 必须返回结构化数据不能黑盒 boolean**（Owen R1 P1-1）：复用 InvocationRegistry 已有 `parentInvocationId` 字段 + `getLatestId(threadId, agentId)` 接口；helper 入口 build namespace index `parentToChildren: Map<parentRecordId, Array<{childTurnId, draft, turnCreatedAt}>>` 后再做分类 | KD-21 决策后的实现路线选择：A 全量 namespace 统一会触动 callback auth + DraftStore key + 历史兼容三处 schema migration（高风险大半天起）；C "同 agent 有 draft" hotfix rule 短期变好但下次会在别的 parent/child 边界继续裂。B = canonical helper 加 namespace awareness。Owen R1 P1-1 reject 黑盒 boolean dep（`hasFreshChildDraft(parentId)` 只返 true/false，helper 拿不到 child id/agentId/createdAt 做 startedAt 与 diagnostic）→ 改用结构化 dep：`getTurnInvocation(invocationId)` 返 `{ parentInvocationId, threadId, agentId, createdAt }`（包装 `registry.getRecord`） + `getLatestTurnInvocationId(threadId, agentId)`（包装 `registry.getLatestId`）。Owen R1 P1-2 reject "parent 有 child draft → parent 不进 active 让 child 走 tracker+draft"（tracker 丢就漏 live）→ 改成"parent + child draft 是同一 execution chain"分类，tracker present → `parent+child+tracker`，tracker missing → degraded `parent+child-draft`。startedAt 优先取 child turn createdAt 不取 parent.updatedAt。Owen R1 P1-3 reject "formal message exists → instant succeeded"（multi-agent chain 中途就有 formal message）→ read-side 只 suppress ghost slot + 输出 namespace diagnostic，**succeeded 终态由 producer Z4 finally 决定**，read-side 不擅自终态化（缺 chainDone 证据） | 2026-05-09 |
+| KD-23 | F194 close hard gate：alpha runtime acceptance（AC-Z5）必须有 **截图/日志 evidence** + **愿景守护智能体对照表**——spec / unit test / integration test 全过 ≠ close 资格，必须 runtime 真实场景验证不裂 | Owen 2026-05-09 04:51 拍板原话："不是'代码 merge 了就算完'，而是 active runtime thread 不裂才算 F194 过关"+ "Z 阶段验收必须包含 runtime 复现用例和 alpha 截图/日志证据"。Phase B 失败根因就是单测全过、API regression 全过、cloud LGTM "Bravo"，但没在 alpha 真实 multi-agent 串联场景压一遍。Phase Z 不重蹈：unit test + integration test + alpha runtime + 守护智能体四个证据齐才允许 status: done | 2026-05-09 |
 | KD-25 | Phase Z5 走"一锅端 single-PR"，不再拆 sub-phase | 4 个 bug 根因都是同一 canonical contract 缺失（id 公式 / live reconcile / sampling 投影 / fallback 语义），分 4 个 PR 修会让 reducer / status-helpers / AgentRouter 跨 PR 跨 review 拆碎，重蹈 Phase A→B 拆分时"按 phase 分步思考飘动"的覆辙。一个 PR 同时验证 4 个 bug 互不冲突 + 跨 helper 边界一致性。代价：PR 大，review iteration 可能多，但 alpha 验收一次到位 | 2026-05-10 (opus-47 R1) |
-| KD-26 | 愿景守护 SOP 漏检 "live state ≡ reducer canonical state" 不变量——Phase Z3/Z4 守护对照表（Ragdoll/Opus-46 跨 family）2 次都全绿但 Bug A+B 没 catch。守护 checklist 必须加："同 turn 多 event kind 链下 live UI bubble 数 ≡ hydrate canonical bubble 数" 的 alpha 实测脚本 | Z3 守护对照表只对照"刷新前后气泡数一致"（operator最初 catch 的 Z3 失败场景），没考虑 Z3/Z4 自己引入的"helper id vs reducer id 公式不一致"。Z4 守护对照表也只看"placeholder id == hydrate id"假设的字面相等，没考虑 reducer kind suffix 路径。这是元-级 lesson：守护 SOP 不能只对照"上一次 catch 的症状"，要主动审 "你这次改的 contract 有没有跟周边 contract 漂"。Self-evolution 候选 → 待 close 后蒸馏到 vision guard skill | 2026-05-10 (opus-47 + Maine Coon 共识) |
+| KD-26 | 愿景守护 SOP 漏检 "live state ≡ reducer canonical state" 不变量——Phase Z3/Z4 守护对照表（Ethan/Opus-46 跨 family）2 次都全绿但 Bug A+B 没 catch。守护 checklist 必须加："同 turn 多 event kind 链下 live UI bubble 数 ≡ hydrate canonical bubble 数" 的 alpha 实测脚本 | Z3 守护对照表只对照"刷新前后气泡数一致"（operator最初 catch 的 Z3 失败场景），没考虑 Z3/Z4 自己引入的"helper id vs reducer id 公式不一致"。Z4 守护对照表也只看"placeholder id == hydrate id"假设的字面相等，没考虑 reducer kind suffix 路径。这是元-级 lesson：守护 SOP 不能只对照"上一次 catch 的症状"，要主动审 "你这次改的 contract 有没有跟周边 contract 漂"。Self-evolution 候选 → 待 close 后蒸馏到 vision guard skill | 2026-05-10 (opus-47 + Owen 共识) |
 
 ## Review Gate
 
-- Phase A: helper contract + 单测 review（Maine Coon跨 family 必过）
+- Phase A: helper contract + 单测 review（Owen跨 family 必过）
 - Phase B: messages + queue 双迁移 review（强守护 F173 hotfix3 行为兼容）
-- Phase B (Bundle): 单一 PR review covering AC-B1~B16 一次性闭环；alpha 愿景守护（非作者非 reviewer 猫，对照operator experience出对照表）放在 PR merge 后
+- Phase B (Bundle): 单一 PR review covering AC-B1~B16 一次性闭环；alpha 愿景守护（非作者非 reviewer 智能体，对照operator experience出对照表）放在 PR merge 后
 
 ## Close Gate Report
 
-**Closed**: 2026-05-12 by Ragdoll/Opus-46 (愿景守护 + close)
-**Hard gate**: KD-23 satisfied — (1) 单测+集成测试+replay fixture 全过 (2) 愿景守护对照表 by Ragdoll/Opus-46（14/14 ✅）(3) alpha operator 2026-05-12 确认"用了一下午没发现啥问题" (4) 代码 review Maine Coon APPROVE 全部 PR。
+**Closed**: 2026-05-12 by Ethan/Opus-46 (愿景守护 + close)
+**Hard gate**: KD-23 satisfied — (1) 单测+集成测试+replay fixture 全过 (2) 愿景守护对照表 by Ethan/Opus-46（14/14 ✅）(3) alpha operator 2026-05-12 确认"用了一下午没发现啥问题" (4) 代码 review Owen APPROVE 全部 PR。
 **Harness feedback**: none — F194 非 harness/skill/MCP feature，无 eval contract 触发条件。
 
 ### 愿景守护对照表
 
-**守护猫**: Ragdoll/Opus-46（非 author、非 reviewer，跨 4.6 视角）
+**守护智能体**: Ethan/Opus-46（非 author、非 reviewer，跨 4.6 视角）
 **Runtime HEAD**: `0807f4165`（含 Phase Z merge `7443d049e`）
 
 | operator experience | AC | 验证方式 | 状态 | Evidence |
 |---|---|---|---|---|
 | R1 "现在活跃的线程他们气泡都是裂的" | AC-Z1+B5+B15 | runtime API + visual | ✅ | `/queue` = 1 active no ghost；operator 05:11 重启后 visual confirm |
 | R2 "讲讲为什么"（根因可解释、可观测） | AC-B11~B13 | structured events audit | ✅ | 3 event kinds, 10-field schema, `trackerSlotPresent` = actual presence |
-| R3 "Ragdoll 47 方向 ok"（helper-based unified read model） | AC-A1+A2 | single helper audit | ✅ | `getThreadLiveInvocations` in both `messages.ts:1466` + `queue.ts:143` |
+| R3 "Ethan 47 方向 ok"（helper-based unified read model） | AC-A1+A2 | single helper audit | ✅ | `getThreadLiveInvocations` in both `messages.ts:1466` + `queue.ts:143` |
 | R4 "不能只在前端打补丁，根因层解决" | AC-A1+Z2 | dual migration + producer | ✅ | 双消费方迁移完成 + `RouteChainCompletionTracker` + `ensureTerminalStatus` |
 
 ### 验收 evidence 三件套
@@ -615,6 +615,6 @@ Phase Z9 进 review 期间operator catch 一个相邻但独立子系统的问题
 
 ### Review chain
 
-- 本地 review: Maine Coon/codex GPT-5.5 — R1→R6 APPROVE
+- 本地 review: Owen/codex GPT-5.5 — R1→R6 APPROVE
 - remote review: chatgpt-codex-connector — 6 轮（R1 P1 → R2 P1 → R3 LGTM → R4 P2 → R5 P2 → R6 LGTM "Swish!"）
-- 愿景守护: Ragdoll/Opus-46（Bengal家族）— 跨族 + 4.6 视角
+- 愿景守护: Ethan/Opus-46（Andy家族）— 跨族 + 4.6 视角

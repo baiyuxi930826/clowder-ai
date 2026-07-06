@@ -61,4 +61,4 @@ Expected scope:
 
 Directionally welcome, but #689 is currently too broad and marked draft. It should be reviewed under F205 only after it is rebased on accepted F202 work and split away from F204 / stale feature-doc changes.
 
-[Maine Coon/GPT-5.5🐾]
+[Owen/GPT-5.5]

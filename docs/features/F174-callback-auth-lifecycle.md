@@ -8,7 +8,7 @@ created: 2026-04-23
 
 # F174: Callback Auth Lifecycle & Resilience — 鉴权基础设施持久化、降级与可观测
 
-> **Status**: done | **Owner**: Ragdoll（Opus-47）+ Maine Coon（GPT-5.4，跨家族独立 review） | **Priority**: P1 | **Completed**: 2026-04-26 (close attempt #3 — D2b-2 rev3 interaction semantics 闭环 + alpha #4 implicit OK)
+> **Status**: done | **Owner**: Ethan（Opus-47）+ Owen（GPT-5.4，跨家族独立 review） | **Priority**: P1 | **Completed**: 2026-04-26 (close attempt #3 — D2b-2 rev3 interaction semantics 闭环 + alpha #4 implicit OK)
 >
 > **Phase A**: ✅ merged 2026-04-23 via PR #1359
 > **Phase B**: ✅ merged 2026-04-24 via PR #1363
@@ -25,31 +25,31 @@ created: 2026-04-23
 
 ## Why
 
-**现象**：Maine Coon（Codex）反复出现 MCP 工具失败 — `register_pr_tracking` 401、post_message 超时、认证过期。operator自己也撞到："干了半小时活要发语音，MCP 说 token 过期。"
+**现象**：Owen（Codex）反复出现 MCP 工具失败 — `register_pr_tracking` 401、post_message 超时、认证过期。operator自己也撞到："干了半小时活要发语音，MCP 说 token 过期。"
 
 **operator experience（2026-04-23 14:26 / 14:34 / 14:48）**：
 
-> "我发现Maine Coon经常有mcp 我们家的 pr trcking 挂不上 auth 过期等等问题，我们mcp的设计是不是又问题？"
+> "我发现Owen经常有mcp 我们家的 pr trcking 挂不上 auth 过期等等问题，我们mcp的设计是不是又问题？"
 >
 > "#509：callback auth 基础设施统一/加固 —— 开源社区我们原本 intake进来过这个，这个是什么呢？我希望你站在架构层面完整的优化实现最佳方案 不当补锅匠"
 >
-> "可以立项 但是我建议 你最好找Maine Coon讨论？然后你们可以有各自的思考和立场 我需要一个完整的最终方案。"
+> "可以立项 但是我建议 你最好找Owen讨论？然后你们可以有各自的思考和立场 我需要一个完整的最终方案。"
 
 **根因诊断**（见 Architecture Map）：这不是 MCP 协议本身的问题，是我们 **callback 鉴权基础设施的 Lifecycle 层**的实现债：
 
-1. **InvocationRegistry 是纯内存**（`packages/api/src/domains/agents/services/agents/invocation/InvocationRegistry.ts:50`，注释 line 47 自己承认 "Phase 3 will migrate to Redis" — 这个 Phase 3 没干）。API 重启 / 部署 / 崩溃 → 所有活跃 token 一次性失效。**Maine Coon在 cloud Codex 跑长 session，这是他反复撞 401 的最可能根因。**
+1. **InvocationRegistry 是纯内存**（`packages/api/src/domains/agents/services/agents/invocation/InvocationRegistry.ts:50`，注释 line 47 自己承认 "Phase 3 will migrate to Redis" — 这个 Phase 3 没干）。API 重启 / 部署 / 崩溃 → 所有活跃 token 一次性失效。**Owen在 cloud Codex 跑长 session，这是他反复撞 401 的最可能根因。**
 2. **没有 explicit refresh endpoint** — 只有 `verify()` 时被动 sliding，长时间没工具调用就过期
 3. **Route B 降级只覆盖 rich block**（`packages/mcp-server/src/tools/callback-tools.ts:426-441`）— `post_message` / `register_pr_tracking` / `update_task` 全部直接 401 死，无补救
 4. **零 telemetry** — 没有 401 率监控、没有按 agent/tool 维度的失败率，撞了多少次都没数据
-5. **失败原因不结构化**（Maine Coon review 加入）— `verify()` 只回 `record | null`（`InvocationRegistry.ts:110`），preHandler 把"过期/token 不匹配/invocation 不存在"全部压成同一个 401（`callback-auth-prehandler.ts:54`）。客户端降级现在靠字符串 regex 猜错误（`callback-tools.ts:260, 423`）。**不先改这个，下游降级 + telemetry 都会做歪 — 全都得用脆弱的字符串匹配。**
+5. **失败原因不结构化**（Owen review 加入）— `verify()` 只回 `record | null`（`InvocationRegistry.ts:110`），preHandler 把"过期/token 不匹配/invocation 不存在"全部压成同一个 401（`callback-auth-prehandler.ts:54`）。客户端降级现在靠字符串 regex 猜错误（`callback-tools.ts:260, 423`）。**不先改这个，下游降级 + telemetry 都会做歪 — 全都得用脆弱的字符串匹配。**
 
-**为什么现在做**：#509（社区 mindfn，MERGED + intaked）+ #1263（自家 refactor，MERGED）已经把 **Transport 层（header 迁移）+ Authority 层（actor/scope helpers）** 完成了。现在缺的就是 **Lifecycle 层** —— 再不做，Maine Coon会继续撞 401，operator会继续撞"干活半小时 token 过期"。
+**为什么现在做**：#509（社区 mindfn，MERGED + intaked）+ #1263（自家 refactor，MERGED）已经把 **Transport 层（header 迁移）+ Authority 层（actor/scope helpers）** 完成了。现在缺的就是 **Lifecycle 层** —— 再不做，Owen会继续撞 401，operator会继续撞"干活半小时 token 过期"。
 
 **非作用域**（刻意排除）：
 - 不改 MCP 协议本身（协议只规定 transport，我们调的是我们自己 server 的鉴权实现）
 - 不做多用户隔离（那是 F077）
 - 不做跨 MCP 身份联邦（飞书/pencil/claude-in-chrome 各自 OAuth，是 L5 未来层，不是 L2）
-- **不在本 Feature 做 `Authorization: Bearer` 标准化**（Maine Coon指出：当前 client/server/outbox 深度绑定 `x-invocation-id + x-callback-token` 双头 + legacy body/query，Bearer 解决不了核心痛点只会扩大迁移面 — 单立 Feature）
+- **不在本 Feature 做 `Authorization: Bearer` 标准化**（Owen指出：当前 client/server/outbox 深度绑定 `x-invocation-id + x-callback-token` 双头 + legacy body/query，Bearer 解决不了核心痛点只会扩大迁移面 — 单立 Feature）
 
 ## What
 
@@ -65,17 +65,17 @@ created: 2026-04-23
 | **L1 Transport** | header 传输 + 统一 preHandler + fail-closed | ✅ #509 完成 | — |
 | ~~L4 Bearer Scheme~~ | _注：这不是独立"层"，是 transport encoding / migration concern_ | custom `X-*` header 可用 | **独立 Feature**（对外暴露 / canary 触发时立） |
 
-> 注：早稿曾把 Bearer 标准化列为 L4。Maine Coon指出它本质是 transport encoding 层的 migration 关注，独立成层会在 F174 抢戏，故降为附注、单独立项。
+> 注：早稿曾把 Bearer 标准化列为 L4。Owen指出它本质是 transport encoding 层的 migration 关注，独立成层会在 F174 抢戏，故降为附注、单独立项。
 
 本 Feature 聚焦 **L2（主）+ L3 残尾（附）**。L5/Bearer 作为 follow-up feature。
 
 ---
 
-### Phase 顺序（按Maine Coon建议重排）
+### Phase 顺序（按Owen建议重排）
 
 **实施顺序**：`A 结构化失败原因 → B 持久化 → C refresh → D1 minimal counters/reasons → E 精准降级 → D2 dashboard/UI → F 清尾`
 
-**为什么这个顺序**（Maine Coon论据）：
+**为什么这个顺序**（Owen论据）：
 - 根因在 L2 持久化（B）；如果 B 没落地就先做大面积降级和面板，就是补锅
 - 现在 retry/outbox 只处理 `408/429/5xx`（`callback-retry.ts:24`，`callback-outbox.ts:184`），401 本来就不会被它兜住——所以降级 (E) 应该是**少数高价值工具的残余保护**，不是主解
 - A（结构化失败原因）必须先于 D/E，否则下游被迫靠字符串匹配
@@ -113,7 +113,7 @@ type VerifyResult =
 - preHandler 把 reason 写入 401 响应 body：`{ error: 'callback_auth_failed', reason: '...', message: '...' }`
 - 客户端 `callbackPost`/`callbackGet` 解析结构化 reason，传给降级 framework；不再 regex 字符串
 
-**`stale_invocation` 单独**（Maine Coon补充）：用户体感一样糟但当前埋没在 401 里——单独 emit 让 D 仪表盘能看到真实失败面。
+**`stale_invocation` 单独**（Owen补充）：用户体感一样糟但当前埋没在 401 里——单独 emit 让 D 仪表盘能看到真实失败面。
 
 ---
 
@@ -122,14 +122,14 @@ type VerifyResult =
 把 `InvocationRegistry` 从 `Map<string, InvocationRecord>` 迁到 Redis（6399 主 / 6398 worktree），API 进程重启 / 部署 / 崩溃不再丢 token。
 
 **设计要点**：
-- **范式参照** `RedisInvocationRecordStore.ts`（仓库已有的 Hash + Lua 原子操作模式 — Maine Coon推荐）
+- **范式参照** `RedisInvocationRecordStore.ts`（仓库已有的 Hash + Lua 原子操作模式 — Owen推荐）
 - Redis key schema：`agent-studio:invocation:{invocationId}` → Hash（`agentId`/`userId`/`threadId`/`callbackToken`/`parentInvocationId?`/`a2aTriggerMessageId?`）
 - `EXPIREAT` 绑定 `expiresAt`，Redis 原生 TTL 清理（不再靠 in-process `cleanup()`）
 - `verify()` 用 Lua 原子脚本：检查存在 + token 匹配 + 未过期 + 滑 TTL，一步完成
 - `latestByThreadAgent` 用独立 Redis key：`agent-studio:invocation-latest:{threadId}:{agentId}`，原子 SET
 - `clientMessageIds` 用 Redis Set + 有界清理（SCARD > MAX 时 SPOP 最老）—— 原 `MAX_CLIENT_MESSAGE_IDS = 1000` 保持
 - LRU 500 上限不再需要（Redis TTL 自动回收）
-- **Streams 不作真相源**（Maine Coon明确反对）：热路径 `verify/isLatest/claimClientMessageId` 都是点查，不是 replay-first；如果要 audit，**副写一个 stream**，不反过来
+- **Streams 不作真相源**（Owen明确反对）：热路径 `verify/isLatest/claimClientMessageId` 都是点查，不是 replay-first；如果要 audit，**副写一个 stream**，不反过来
 
 **环境适配**：
 - Worktree/test：`REDIS_URL=redis://127.0.0.1:6398`（隔离）
@@ -149,7 +149,7 @@ type VerifyResult =
 - 响应：`200 { expiresAt: number, ttlRemainingMs: number }` / `401 { error, reason }`（reason 来自 Phase A）
 - 行为：等价于一次"空 verify"，成功则 TTL 滑到 now + 2h，返回新 expiresAt
 
-**客户端续期算法**（Maine Coon提案，替代我原来的写死 30min）：
+**客户端续期算法**（Owen提案，替代我原来的写死 30min）：
 ```typescript
 // 按 TTL 比例 + jitter，TTL 改了不用追客户端
 const refreshIn = clamp(ttlRemainingMs / 4, 5 * 60_000, 30 * 60_000);
@@ -188,7 +188,7 @@ setTimeout(refresh, jitter);
 in_context_observability:
   primary_surface: "thread 内 system_info 富块（D2b-1） + agent avatar status dot（D2b-2）"
   why_not_dashboard_only: |
-    callback auth 失败影响"当前正在做的事"——猫调 register_pr_tracking 401 了，
+    callback auth 失败影响"当前正在做的事"——智能体调 register_pr_tracking 401 了，
     operator需要立刻知道（不然以为 PR tracking 已建好）。dashboard 等用户主动切 tab
     才看到数字 +1，错过现场。
   deep_dive_surface: "HubObservabilityTab 子 tab（D2b-3）— 事后审计 + 跨周期趋势 + 批量诊断"
@@ -228,13 +228,13 @@ hover popover：reason×N 分布 + Top 工具 + "点击 → 跳 D2b-3 详情" hi
 
 HubObservabilityTab 加一个子 tab "Callback Auth"，渲染原 spec v1 的 stats card：
 
-- 24h 401 率 + reason 分布 (bar chart) + Top 工具 + Top 受影响猫
+- 24h 401 率 + reason 分布 (bar chart) + Top 工具 + Top 受影响智能体
 - legacy fallback hits 计数（监控 Phase F deadline 倒计时）
 - recent samples（cap 100）按时间倒序
 
 **不是** 实时 monitoring（不挂 oncall），是事后审计 + 跨周期趋势 + 批量诊断。从 D2b-1 / D2b-2 的 "详情" 入口跳转过来。
 
-#### Knowledge Feed 关系（Maine Coon强调）
+#### Knowledge Feed 关系（Owen强调）
 
 **telemetry 不直接写 Knowledge Feed**。Telemetry = runtime 观测；Knowledge Feed 应该只接收**阈值触发后、已经确认的新 failure pattern / lesson**，否则会被 401 噪音淹掉。Phase D2 dashboard 可以人工审视后**手工**沉淀新发现。
 
@@ -242,12 +242,12 @@ HubObservabilityTab 加一个子 tab "Callback Auth"，渲染原 spec v1 的 sta
 
 ### Phase E: Graceful Degradation — Per-Tool degradePolicy
 
-**精准降级**，不假装每个工具都能优雅降级（Maine Coon立场）。
+**精准降级**，不假装每个工具都能优雅降级（Owen立场）。
 
 **Framework 设计**：
 ```typescript
 type DegradePolicy =
-  | { kind: 'none' }                          // 直接 fail，告诉猫调用方
+  | { kind: 'none' }                          // 直接 fail，告诉智能体调用方
   | { kind: 'embed-text', formatter: (...) => string }  // create_rich_block 的 cc_rich 模式
   | { kind: 'manual-instructions', formatter: (...) => string };  // post_message/register_pr_tracking 的"手动补"模式
 
@@ -260,7 +260,7 @@ interface CallbackTool<T> {
 **关键约束**：
 - 每个写类 callback tool **显式声明** `degradePolicy`（包括显式声明 `none`）
 - 降级**只在 401（reason ∈ {expired, unknown_invocation}）触发**；`invalid_token` / `stale_invocation` 走单独路径（`stale_invocation` 不降级，给"这是 stale callback"提示）；5xx 走 retry（`callback-retry.ts` 现有逻辑不动）
-- 降级产物**必须**标 `DEGRADED: true` 字段 + 清晰 hint，避免猫误认为已成功
+- 降级产物**必须**标 `DEGRADED: true` 字段 + 清晰 hint，避免智能体误认为已成功
 
 **初始接入名单**（按 Phase D1 数据决定优先级，以下是基线推断）：
 - `create_rich_block`：`embed-text`（已有，重构进 framework）
@@ -279,7 +279,7 @@ interface CallbackTool<T> {
 
 - `schedule.ts:127` 的 `body.createdBy ?? 'unknown'` 兜底 → 切到 `deriveCallbackActor()`
 - `thread-context` 读权限语义收口（review request 第 7 条 open question）—— 如果这块语义太复杂，单独开子任务，不绑进 F174 主流程
-- `callback-auth-schema.ts` 是否还能删 — 按Maine Coon策略：**先停 first-party dual-write**（`callback-tools.ts:66, 81` 客户端不再往 body 写 cred）→ **统计 fallback-only 命中**（preHandler `:39` 仅记 header 缺失时的 fallback）→ **零命中跑满一个 release window 再删** + **保留硬 deadline** 避免 compat window 永生
+- `callback-auth-schema.ts` 是否还能删 — 按Owen策略：**先停 first-party dual-write**（`callback-tools.ts:66, 81` 客户端不再往 body 写 cred）→ **统计 fallback-only 命中**（preHandler `:39` 仅记 header 缺失时的 fallback）→ **零命中跑满一个 release window 再删** + **保留硬 deadline** 避免 compat window 永生
 
 **这个 Phase 是 clean-up，不是 new feature**，工作量小，可以在 Phase B-E 的任何间隙做。
 
@@ -293,7 +293,7 @@ interface CallbackTool<T> {
 - [x] AC-A3: preHandler 401 响应 body 包含 `reason` 字段（`callback-auth-prehandler.ts` + `callback-errors.ts`）
 - [x] AC-A4: `stale_invocation` 与 `expired` 在 reason 上明确分开（taxonomy in `@agent-studio/shared`）
 - [x] AC-A5: 客户端 `callbackPost`/`callbackGet` 解析 `reason`（typed marker `[reason=X]`），不再用 regex 字符串匹配
-- **Bonus**（Maine Coon review reminder #2）: reason taxonomy 抽到 `@agent-studio/shared/types/callback-auth-reasons.ts` 单一真相源 + contract test 防漂移
+- **Bonus**（Owen review reminder #2）: reason taxonomy 抽到 `@agent-studio/shared/types/callback-auth-reasons.ts` 单一真相源 + contract test 防漂移
 
 ### Phase B（Persistence）— ✅ merged PR #1363
 - [x] AC-B1: `InvocationRegistry` 支持 Redis backend，schema 设计参考 `RedisInvocationRecordStore.ts` 的 Hash + Lua 模式
@@ -355,11 +355,11 @@ interface CallbackTool<T> {
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
 |----|---------------------------|---------|----------|------|
-| R1 | "Maine Coon经常有 mcp pr tracking 挂不上 auth 过期" | AC-B1/B3 | 集成测试：模拟 API restart 后 verify 不 401 | [x] |
+| R1 | "Owen经常有 mcp pr tracking 挂不上 auth 过期" | AC-B1/B3 | 集成测试：模拟 API restart 后 verify 不 401 | [x] |
 | R2 | "我干活，然后干了半小时，然后要发语音，结果mcp和我说token过期" | AC-C1/C3 | 集成测试：长 session + 自适应 refresh，voice callback 不 401 | [x] |
-| R3 | "站在架构层面完整的优化实现最佳方案 不当补锅匠" | 四层架构 + Phase A-F 完整拆分 | 本文 + Maine Coon跨家族 review | [x] |
+| R3 | "站在架构层面完整的优化实现最佳方案 不当补锅匠" | 四层架构 + Phase A-F 完整拆分 | 本文 + Owen跨家族 review | [x] |
 | R4 | "#509：callback auth 基础设施统一/加固" | 本 Feature 命名 + Phase F 收口 #509 follow-up | #509 + #1263 + Phase F 三件合起来形成完整闭环 | [x] |
-| R5 | "我需要一个完整的最终方案" | KD-4 ~ KD-11 收敛决策 + Phase 重排 | Maine Coon + 我达成共识，operator拍板 | [x] |
+| R5 | "我需要一个完整的最终方案" | KD-4 ~ KD-11 收敛决策 + Phase 重排 | Owen + 我达成共识，operator拍板 | [x] |
 | R6 | （隐含）401 故障归因不能靠字符串猜 | AC-A1~A5 | 单测：reason 枚举完整覆盖；regression：客户端不再 regex match | [x] |
 | R7 | "F153 社区小伙伴设计的可观测性是上个世纪的——出问题了智能体和operator立刻应该看到" (D2b 设计 push back) | D2b 三层"明厨亮灶"模型（D2b-1/D2b-2/D2b-3） | `agent-studio-skills/refs/in-context-observability-checklist.md` 落地 + 三层全 merged | [x] |
 | R8 | "莫名其妙的颜色...你还差一层啊" (D2b-2 alpha 否决 #1) + "用 SVG 不用 emoji" + "top 栏冗余/没必要展示在 top 栏" (alpha 否决 #2) | rev1: 独立 plug indicator → 否决；rev2: HubButton badge merge (复用 hub entity，零增量) | `HubButton.tsx` 含 `useCallbackAuthAggregate` + badge logic + emoji guard test `expect(html).not.toContain('🔌')` (PR #1419) | [x] |
@@ -375,7 +375,7 @@ interface CallbackTool<T> {
 - **Blocked by**: 无（Redis production Redis (sacred)已有基建）
 - **Related**:
   - F016（Codex OAuth + 记忆闭环）— invocation-token 概念的起源
-  - F061（Antigravity Bengal）— Bug-H "persistent MCP write-path auth" 是 F174 的远房亲戚（F174 不解决 persistent 场景，但降级 framework 可能被复用）
+  - F061（Antigravity Andy）— Bug-H "persistent MCP write-path auth" 是 F174 的远房亲戚（F174 不解决 persistent 场景，但降级 framework 可能被复用）
   - F077（Multi-User Secure Collaboration）— F174 不做多用户隔离，但 F077 会依赖 F174 的持久化（重启不丢会话）
   - F086（Agent Orchestration Multi-Mention）— callback auth 消费方
   - F098（Callback Message UX）— 消息类 callback 的 UX 层
@@ -388,7 +388,7 @@ interface CallbackTool<T> {
 |------|------|
 | Redis backend 引入 network latency，callback 延迟变大 | 用 pipeline / 批量，verify 目标 < 5ms；如超标回退 memory + 写透后端 |
 | refresh endpoint 被滥用刷 TTL（恶意客户端） | rate limit：每 invocation 每 5min 最多 1 次 refresh；超限 429 |
-| 降级产物让猫误认为操作成功，实际没落地 | 降级产物**必须**标 `DEGRADED: true` 字段 + 清晰 hint；单测覆盖猫的感知口径 |
+| 降级产物让智能体误认为操作成功，实际没落地 | 降级产物**必须**标 `DEGRADED: true` 字段 + 清晰 hint；单测覆盖智能体的感知口径 |
 | 仪表板数据隐私（露出 agentId × tool 组合） | 当前只operator自己用，不是多租户。F077 落地时再评估脱敏 |
 | Phase B 迁移期双 backend 并存导致 invocation id collision | 迁移期 memory + redis 同时写，read-through 优先 redis，迁移完成切 redis-only |
 | `stale_invocation` 被错算成 401，仪表盘低估真实失败面 | Phase A 把 `stale_invocation` 作为独立 reason，D1 单独 emit |
@@ -402,23 +402,23 @@ interface CallbackTool<T> {
 | KD-1 | 只做 L2 + L3 残尾，L5 / Bearer 列 follow-up | 一次做四层=过载，分层立项减少 blast radius | 2026-04-23 |
 | KD-2 | Phase B 用 Redis 而非 SQLite | 6398/6399 已有基建，in-memory → Redis 是 `InvocationRegistry.ts:47` 注释里就写明的 Phase 3 计划 | 2026-04-23 |
 | KD-3 | 降级 framework 化而非每工具单独补 | 避免 rich block 成为孤例，后续新 callback tool 自动继承 | 2026-04-23 |
-| KD-4 | **加 Phase A — 结构化失败原因作为前置**，下游 D/E 全部依赖 | 否则下游被迫 regex 字符串匹配，做歪后改成本更大（Maine Coon review） | 2026-04-23 |
-| KD-5 | Phase B 用 **Hash + Lua 原子操作**（参照 `RedisInvocationRecordStore.ts`），不用 Streams 当真相源；audit 副写 stream | 热路径全是点查不是 replay-first（Maine Coon OQ-1 立场） | 2026-04-23 |
-| KD-6 | Phase C refresh 客户端用 `clamp(ttlRemainingMs/4, 5m, 30m)` + jitter，不 hardcode 30min | TTL 调整时算法自适应，不用追客户端（Maine Coon OQ-2 立场） | 2026-04-23 |
-| KD-7 | Phase E 降级 = framework + 每工具**显式** `degradePolicy`（含 `none`） | 不假装每个工具都能优雅降级，诚实 + 系统化（Maine Coon OQ-3 立场） | 2026-04-23 |
-| KD-8 | Telemetry **不直接写 Knowledge Feed**，只人工沉淀阈值触发后的 pattern | 避免 401 噪音淹没 Feed（Maine Coon OQ-4 立场） | 2026-04-23 |
-| KD-9 | L4 Bearer 标准化降为附注、独立立项 | 当前深度绑定 X-* + legacy body/query，Bearer 解决不了核心痛点只扩大迁移面（Maine Coon OQ-5 立场） | 2026-04-23 |
-| KD-10 | Legacy fallback 删除：停 first-party dual-write → 统计 fallback-only → 零命中一个 release window + **硬 deadline** | 防 compat window 永生（Maine Coon OQ-6 立场） | 2026-04-23 |
-| KD-11 | Phase 顺序：A → B → C → D1 → E → D2 → F | 根因先治、补丁后做；不在 B 落地前做大面积降级和面板（Maine Coon提出） | 2026-04-23 |
-| KD-12 | `stale_invocation` 在 reason taxonomy 单列，单独 emit | 体感等同 401 但被埋没；现已有 `post_message`/schedule 单独识别的先例（Maine Coon补充） | 2026-04-23 |
+| KD-4 | **加 Phase A — 结构化失败原因作为前置**，下游 D/E 全部依赖 | 否则下游被迫 regex 字符串匹配，做歪后改成本更大（Owen review） | 2026-04-23 |
+| KD-5 | Phase B 用 **Hash + Lua 原子操作**（参照 `RedisInvocationRecordStore.ts`），不用 Streams 当真相源；audit 副写 stream | 热路径全是点查不是 replay-first（Owen OQ-1 立场） | 2026-04-23 |
+| KD-6 | Phase C refresh 客户端用 `clamp(ttlRemainingMs/4, 5m, 30m)` + jitter，不 hardcode 30min | TTL 调整时算法自适应，不用追客户端（Owen OQ-2 立场） | 2026-04-23 |
+| KD-7 | Phase E 降级 = framework + 每工具**显式** `degradePolicy`（含 `none`） | 不假装每个工具都能优雅降级，诚实 + 系统化（Owen OQ-3 立场） | 2026-04-23 |
+| KD-8 | Telemetry **不直接写 Knowledge Feed**，只人工沉淀阈值触发后的 pattern | 避免 401 噪音淹没 Feed（Owen OQ-4 立场） | 2026-04-23 |
+| KD-9 | L4 Bearer 标准化降为附注、独立立项 | 当前深度绑定 X-* + legacy body/query，Bearer 解决不了核心痛点只扩大迁移面（Owen OQ-5 立场） | 2026-04-23 |
+| KD-10 | Legacy fallback 删除：停 first-party dual-write → 统计 fallback-only → 零命中一个 release window + **硬 deadline** | 防 compat window 永生（Owen OQ-6 立场） | 2026-04-23 |
+| KD-11 | Phase 顺序：A → B → C → D1 → E → D2 → F | 根因先治、补丁后做；不在 B 落地前做大面积降级和面板（Owen提出） | 2026-04-23 |
+| KD-12 | `stale_invocation` 在 reason taxonomy 单列，单独 emit | 体感等同 401 但被埋没；现已有 `post_message`/schedule 单独识别的先例（Owen补充） | 2026-04-23 |
 
 ## Review Gate
 
-- **Discussion**：✅ 立项后 @Maine Coon 独立思考 → 收敛（spec v2 已落 KD-4~12）→ 待operator拍板最终 scope
-- **Phase A**：跨家族 review（@Maine Coon owner-area），reason taxonomy 完整性是重点
+- **Discussion**：✅ 立项后 @Owen 独立思考 → 收敛（spec v2 已落 KD-4~12）→ 待operator拍板最终 scope
+- **Phase A**：跨家族 review（@Owen owner-area），reason taxonomy 完整性是重点
 - **Phase B**：跨家族 review，Redis schema + 迁移兼容是重点
 - **Phase C**：跨家族 review，refresh 频率算法 + rate limit 是重点
 - **Phase D1**：跨家族 review，reason taxonomy 与 A 对齐
 - **Phase E**：跨家族 review，degradePolicy framework 边界是重点
-- **Phase D2**：D2a backend ✅；D2b frontend 走 Pencil 设计稿 → @Siamese (视觉 + F056 alignment) + @co-creator 拍板 → 实现。**Design Gate 已过现场可感知性自检**（决策字段见 Phase D2 段），符合 `agent-studio-skills/refs/in-context-observability-checklist.md` 三层模型
+- **Phase D2**：D2a backend ✅；D2b frontend 走 Pencil 设计稿 → @Andy (视觉 + F056 alignment) + @co-creator 拍板 → 实现。**Design Gate 已过现场可感知性自检**（决策字段见 Phase D2 段），符合 `agent-studio-skills/refs/in-context-observability-checklist.md` 三层模型
 - **Phase F**：clean-up，scope 内 review 即可

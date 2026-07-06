@@ -1272,7 +1272,7 @@ export class AntigravityBridge {
       if (active) {
         try {
           const traj = await this.getTrajectory(active.runtimeSessionId);
-          // F211-REG5 (final). Reuse only a cascade that is a valid CONTINUATION target, so Bengal's
+          // F211-REG5 (final). Reuse only a cascade that is a valid CONTINUATION target, so Andy's
           // follow-up queues into the SAME cascade (memory preserved); everything else REPLACES so REG2's
           // fresh-cascade + continuity-bootstrap path re-injects his context (replace is NOT bare amnesia).
           // The 'user_cancel' that triggers this re-summon is a spurious internal abort (the server turn

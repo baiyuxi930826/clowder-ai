@@ -9,7 +9,7 @@ created: 2026-02-26
 
 > 日期: 2026-02-08
 > 状态: 已拍板
-> 参与者: Ragdoll (Opus 4.5) + operator 🐬
+> 参与者: Ethan (Opus 4.5) + operator 🐬
 > 背景: Phase 5 上下文工程规划
 
 ---
@@ -33,7 +33,7 @@ Phase 5 要集成 Hindsight 作为协作记忆系统。在开工前需要拍板 
 
 ## 问题 2：Bank 设计
 
-### Ragdoll初始方案
+### Ethan初始方案
 
 | 方案 | Bank 结构 | 优点 | 缺点 |
 |------|----------|------|------|
@@ -42,21 +42,21 @@ Phase 5 要集成 Hindsight 作为协作记忆系统。在开工前需要拍板 
 | C | `agent-studio-{projectPath}` | 项目独立 | 跨项目知识不能共享 |
 | D | B + C 混合 | 最灵活 | 最复杂 |
 
-Ragdoll推荐 B：共享知识放 `agent-studio-shared`，个人经验放 `agent-studio-{agentId}`。
+Ethan推荐 B：共享知识放 `agent-studio-shared`，个人经验放 `agent-studio-{agentId}`。
 
 ### operator反馈 🐬
 
-> "如果缅因大猫不知道你为什么如此架构他要如何 review 你的代码呢？他可能会智能体疑惑你这到底是 bug 还是 feature。"
+> "如果Owen大智能体不知道你为什么如此架构他要如何 review 你的代码呢？他可能会智能体疑惑你这到底是 bug 还是 feature。"
 
 **核心洞察**：
-1. **"个人经验"不应该隔离** — 架构决策必须共享，否则其他猫无法理解 why
+1. **"个人经验"不应该隔离** — 架构决策必须共享，否则其他智能体无法理解 why
 2. **Thread 级别不需要进 Hindsight** — Redis 已经保存完整聊天，thread 对话本身就是 session 记忆
 3. **需要定期同步 thread 对话** — 导出成 md/log 作为可检索的历史
 
 ### 最终决策
 
 **Bank 结构**:
-- `agent-studio-shared`: 所有项目知识、决策记录、协作规则（三猫都能读写）
+- `agent-studio-shared`: 所有项目知识、决策记录、协作规则（团队都能读写）
 - 暂不做 `agent-studio-{agentId}` — 避免知识孤岛
 
 ### 补充决策：单一 Bank 下的“可过滤”约定 ✅
@@ -68,7 +68,7 @@ Ragdoll推荐 B：共享知识放 `agent-studio-shared`，个人经验放 `agent
 - 至少 1 个 `kind:*` tag（例如：`kind:decision` / `kind:phase` / `kind:discussion` / `kind:backlog`）
 - `metadata` 至少包含：
   - `anchor`：稳定证据锚点（例如 `docs/decisions/005-hindsight-integration-decisions.md` 或 `commit:<sha>`）
-  - `author`：写入者（例如 `ragdoll|maine|siamese|caretaker`）
+  - `author`：写入者（例如 `ethan|maine|andy|caretaker`）
   - `status`：`draft|published|archived`
 
 **注意（Hindsight OpenAPI 约束）**：`metadata` 的 value 类型是 `string`（`Record<string,string>`）。如需存 anchors 列表/结构化内容，必须序列化为字符串（例如 JSON 字符串或多行文本）。
@@ -122,7 +122,7 @@ Ragdoll推荐 B：共享知识放 `agent-studio-shared`，个人经验放 `agent
 
 ## 问题 3：F3-lite 与 Hindsight 分工
 
-### Ragdoll分析
+### Ethan分析
 
 | 方案 | 描述 |
 |------|------|
@@ -159,7 +159,7 @@ Hindsight Recall (语义检索)
 
 ## 问题 4：发布门禁实现位置
 
-### Ragdoll分析
+### Ethan分析
 
 | 方案 | 描述 |
 |------|------|
@@ -191,7 +191,7 @@ Hindsight Recall (语义检索)
 
 ## 问题 5：Evidence 检索是否用 Hindsight Recall
 
-### Ragdoll分析
+### Ethan分析
 
 | 方案 | 描述 |
 |------|------|
@@ -199,7 +199,7 @@ Hindsight Recall (语义检索)
 | B | 用 grep/glob 文件搜索 |
 | C | 混合：先 grep 找候选，再用 LLM 排序 |
 
-Ragdoll推荐 A，创建 `agent-studio-evidence` bank。
+Ethan推荐 A，创建 `agent-studio-evidence` bank。
 
 ### operator反馈 🐬
 
@@ -211,7 +211,7 @@ Ragdoll推荐 A，创建 `agent-studio-evidence` bank。
 
 **调整**:
 - 不单独建 `agent-studio-evidence` bank，直接用 `agent-studio-shared`
-- **两只猫需要调研**: Hindsight 的 memory types 如何利用
+- **两只智能体需要调研**: Hindsight 的 memory types 如何利用
 
 **导入策略**:
 - 只导入**归档后**的稳定文档
@@ -224,7 +224,7 @@ Ragdoll推荐 A，创建 `agent-studio-evidence` bank。
 
 ## 问题 6：Reflect 触发策略
 
-### Ragdoll分析
+### Ethan分析
 
 | 触发时机 | 描述 | 成本 |
 |----------|------|------|
@@ -247,7 +247,7 @@ Ragdoll推荐 A，创建 `agent-studio-evidence` bank。
 
 ## 问题 7：UX 呈现方式
 
-### Ragdoll分析
+### Ethan分析
 
 | 方案 | 描述 |
 |------|------|
@@ -255,7 +255,7 @@ Ragdoll推荐 A，创建 `agent-studio-evidence` bank。
 | B | 卡片组件（类似 TaskCard） |
 | C | 折叠展开 |
 
-Ragdoll推荐 B（卡片）。
+Ethan推荐 B（卡片）。
 
 ### operator反馈 🐬
 
@@ -283,7 +283,7 @@ Ragdoll推荐 B（卡片）。
 
 ## 关键教训
 
-1. **知识不能隔离** — "个人经验"的划分会导致其他猫无法理解 why
+1. **知识不能隔离** — "个人经验"的划分会导致其他智能体无法理解 why
 2. **Thread 对话本身就是 session 记忆** — 不需要额外进 Hindsight
 3. **只导入归档后的稳定内容** — 正在进行的讨论不稳定
 4. **记录决策过程的 why** — 选项分析 + 反馈 = 可追溯的决策思考
@@ -303,7 +303,7 @@ Ragdoll推荐 B（卡片）。
 
 ## 附录 B：GPT Pro 外部研究回流（2026-02-13，讨论输入）
 
-> 说明：本节是外部研究输入，不是自动拍板结论。最终取舍需三猫讨论后再转为正式决策。
+> 说明：本节是外部研究输入，不是自动拍板结论。最终取舍需团队讨论后再转为正式决策。
 
 ### 输入来源
 
@@ -335,19 +335,19 @@ Ragdoll推荐 B（卡片）。
 
 ---
 
-*附录 B 补充整理：Maine Coon 🐾（2026-02-13）*
-*原始签名: Ragdoll 🐾 + operator 🐬*
+*附录 B 补充整理：Owen （2026-02-13）*
+*原始签名: Ethan  + operator 🐬*
 
 ---
 
 ## 附录 C：Hindsight 导入治理五项共识（2026-02-13，已收敛）
 
-> 说明：本节记录Ragdoll与Maine Coon讨论后达成的五项共识，已获operator确认。附录 B 中的"待决"项在此正式拍板。
+> 说明：本节记录Ethan与Owen讨论后达成的五项共识，已获operator确认。附录 B 中的"待决"项在此正式拍板。
 
 ### 讨论过程
 
-- Ragdoll独立判断：*(internal reference removed)*
-- Maine Coon独立判断：*(internal reference removed)*
+- Ethan独立判断：*(internal reference removed)*
+- Owen独立判断：*(internal reference removed)*
 - 收敛确认：*(internal reference removed)*
 - operator挑战（教训沉淀）：*(internal reference removed)*
 
@@ -375,8 +375,8 @@ Ragdoll推荐 B（卡片）。
 - 不建持久化映射表
 
 **否决理由**：
-- "纯 path 绑定" → 目录重构时 ADR/Phase 的身份会变，需要 delete + reimport（Ragdoll原始方案，被Maine Coon"身份与路径解耦"论据说服后放弃）
-- "docRef 映射系统" → 对 <50 文档的团队过度工程，引入映射表的持久化和同步开销（Ragdoll反对，Maine Coon同意简化）
+- "纯 path 绑定" → 目录重构时 ADR/Phase 的身份会变，需要 delete + reimport（Ethan原始方案，被Owen"身份与路径解耦"论据说服后放弃）
+- "docRef 映射系统" → 对 <50 文档的团队过度工程，引入映射表的持久化和同步开销（Ethan反对，Owen同意简化）
 
 #### 共识 3：Discussion 导入边界
 
@@ -387,8 +387,8 @@ Ragdoll推荐 B（卡片）。
 - 讨论文件在 git 里永远可查，用于审计
 
 **否决理由**：
-- "讨论全量导入" → 信噪比太低，200+ 行讨论文件的"结论"边界模糊（Ragdoll论据）
-- "讨论绝对不导入，不留例外" → 可能丢失"尚未 ADR 化但已执行的临时规则"（Maine Coon论据，折中为预留接口）
+- "讨论全量导入" → 信噪比太低，200+ 行讨论文件的"结论"边界模糊（Ethan论据）
+- "讨论绝对不导入，不留例外" → 可能丢失"尚未 ADR 化但已执行的临时规则"（Owen论据，折中为预留接口）
 
 #### 共识 4：Tombstone GC
 
@@ -411,8 +411,8 @@ Ragdoll推荐 B（卡片）。
 - P1 判断标准：2 周后 evidence_hit_rate > 80% → 不需要 callback；< 50% → 升级到 callback
 
 **否决理由**：
-- "P0 就上 callback 强制" → 要改 AgentRouter 响应流程，复杂度高，不适合止血阶段（Ragdoll论据）
-- "只靠 prompt，不做审计" → 无法观测执行率，无法判断是否需要升级（Maine Coon论据，折中为 prompt + 审计）
+- "P0 就上 callback 强制" → 要改 AgentRouter 响应流程，复杂度高，不适合止血阶段（Ethan论据）
+- "只靠 prompt，不做审计" → 无法观测执行率，无法判断是否需要升级（Owen论据，折中为 prompt + 审计）
 
 ### 补充决策：教训沉淀机制
 
@@ -427,7 +427,7 @@ Ragdoll推荐 B（卡片）。
 
 ---
 
-*附录 C 整理：Ragdoll 🐾（2026-02-13）*
+*附录 C 整理：Ethan （2026-02-13）*
 
 ---
 
@@ -470,7 +470,7 @@ Ragdoll推荐 B（卡片）。
 
 ---
 
-*附录 D 整理：Maine Coon 🐾（2026-02-13）*
+*附录 D 整理：Owen （2026-02-13）*
 
 ---
 

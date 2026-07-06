@@ -49,7 +49,7 @@ triggers:
 - `headChangeCause = ci-fix` / `local-gate` 且只是非行为性 delta（纯 rebase、import order、formatter）→ 可请求 local peer 做一次 scoped continuity approval。
 - `headChangeCause = ci-fix` / `local-gate` 且是非 cloud 的行为性 delta（代码、测试、配置、接口变化）→ local peer delta review；若超出原 review scope，按完整 local review 处理。
 - `headChangeCause = pr-meta`（只改 PR body/comment，不改 commit SHA）→ 不影响 local/cloud review coverage。
-- cloud 额度/权限不可用时，才降级为另一只合格本地猫做**完整 PR review**；这不是把旧 reviewer 拉回来续签。
+- cloud 额度/权限不可用时，才降级为另一只合格本地智能体做**完整 PR review**；这不是把旧 reviewer 拉回来续签。
 
 **封板协议（LL-072，cloud re-review 循环的硬上限）**：
 
@@ -57,7 +57,7 @@ triggers:
 
 1. **循环检测阈值（机械判定，无弹性）**：同一 PR cloud review 达到 **5 轮**，或单轮假阳性（stale 重放/已修重报）比例 **>50%** → 当轮处理完**强制进入封板**，不是继续修-触发循环。
 2. **封板动作**：处理完当前轮全部 finding（真 P1/P2 修复 + 红绿测试；假阳性在 PR comment 有据 pushback）→ **不再 re-trigger cloud review，无论结果**。终局确权交给**本地有状态 reviewer** 对最终 SHA 做 final review（核 pushback 成立性 + 全 diff continuity），放行即 merge。cloud 的角色定位：有贡献预算的辅助信号源，不是终局确权者。
-3. **介入循环时必须改写驱动循环的持久化指令**：tracking instructions / hold 文案里若写有 "0 P1/P2 → merge" 类无不动点条件，拉闸者第一动作是改写它——只改修法不拆循环指令，执行猫会被旧指令拖回循环（F168 R16→R17 复活实证）。
+3. **介入循环时必须改写驱动循环的持久化指令**：tracking instructions / hold 文案里若写有 "0 P1/P2 → merge" 类无不动点条件，拉闸者第一动作是改写它——只改修法不拆循环指令，执行智能体会被旧指令拖回循环（F168 R16→R17 复活实证）。
 4. 同类 finding ≥3 轮（同一 stateful 对象/同一 fallback 族）→ 停手回 plan 层补状态契约（转移表+不变量），不是补第 4 个锅（LL/F229）。
 
 进入 Step 7 之前，author 必须核对：
@@ -92,7 +92,7 @@ pnpm gate
 ```
 
 **为什么需要这一步**：quality-gate 和 request-review 跑的测试基于旧 base SHA。
-并行开发中，其他猫的 PR 合入 main 后可能改变共享契约（类型/接口/store 结构），
+并行开发中，其他智能体的 PR 合入 main 后可能改变共享契约（类型/接口/store 结构），
 导致你的代码在新 main 上 break。`pnpm gate` 在最终合流点做一次全量验证，
 堵住"每个智能体都说绿，合流后一堆红"的系统性漏洞。
 
@@ -253,7 +253,7 @@ if [ "$IS_HOTFIX" = "true" ]; then
   PR_AUTHOR="$(gh pr view {PR_NUMBER} --json author --jq '.author.login')"
   REVIEWERS="$(gh pr view {PR_NUMBER} --json reviews --jq '[.reviews[] | select(.state == "APPROVED") | .author.login] | unique | join(",")')"
   if [ -z "$REVIEWERS" ] || echo "$REVIEWERS" | grep -q "^${PR_AUTHOR}$"; then
-    echo "❌ Hotfix PR 必须有跨猫 review 放行（禁止 self-merge）"
+    echo "❌ Hotfix PR 必须有跨智能体 review 放行（禁止 self-merge）"
     echo "   Author: $PR_AUTHOR | Approved by: ${REVIEWERS:-none}"
     exit 1
   fi
@@ -343,7 +343,7 @@ remote review 的 P1/P2 可能在 **inline code comments** 里，不在 review b
 - `agent-studio-skills/**/SKILL.md` 改动（家规、SOP、流程文字 — 云端看不懂语境）
 - `agent-studio-skills/refs/*.md` 改动（共享 lessons、reference partials）
 - `project-reflections/*.md` / `feature-discussions/*.md` 纯文字改动
-- 任何 docs-only PR 且本地 reviewer 是非 author 的Maine Coon族 reviewer（跨 family）
+- 任何 docs-only PR 且本地 reviewer 是非 author 的QA审查智能体族 reviewer（跨 family）
 
 **仍必须走remote review（不能豁免）**：
 - 任何 `packages/**` 代码改动（业务逻辑 / API / 前端）
@@ -356,7 +356,7 @@ remote review 的 P1/P2 可能在 **inline code comments** 里，不在 review b
 - `pnpm gate` light path（biome + check:features + git diff --check）
 - PR comment 标注 "Cloud review skipped per operator directive: <reason>" 留决策依据
 
-事故来源：PR #1661 (SOP 改进 docs-only) 本地Maine Coon review pass 后无意识触发remote review，operator 立刻 push back "云端不懂家里情况，会被带歪"。
+事故来源：PR #1661 (SOP 改进 docs-only) 本地QA审查智能体 review pass 后无意识触发remote review，operator 立刻 push back "云端不懂家里情况，会被带歪"。
 
 #### 层级 A：通知已包含 severity（自动）
 
@@ -489,16 +489,16 @@ gh pr comment {PR_NUMBER} --body '@codex review'
 - **无 👀** = 云端没接到 → 允许 re-trigger
 - 有 👀 的情况下严禁重复触发
 
-### Q4: remote reviewer 没猫粮了怎么办？
+### Q4: remote reviewer 没额度了怎么办？
 
-云端 Codex 的"代码审查"额度独立于总额度，可能单独耗尽。此时降级到其他猫做 **完整 PR review**（不是跳过 review！）：
+云端 Codex 的"代码审查"额度独立于总额度，可能单独耗尽。此时降级到其他智能体做 **完整 PR review**（不是跳过 review！）：
 
 | 原 reviewer | 降级到 | 说明 |
 |-------------|--------|------|
-| Maine Coon Codex | Ragdoll Opus 家族（47/48） | **跨 provider family**（Codex 和 GPT-5.4 共享 OpenAI API 池，一个没猫粮 = 都没猫粮） |
-| Maine Coon GPT-5.4 | Ragdoll Opus 家族（47/48） | 同上——OpenAI 共享池 |
-| Ragdoll某个体 | Ragdoll其他个体 / Maine Coon | 同族或跨族 |
-| **禁止** | Siamese | 不做代码 review（Bengal Opus 除外，底层是 Opus） |
+| QA审查智能体 Codex | 主执行智能体 Opus 家族（47/48） | **跨 provider family**（Codex 和 GPT-5.4 共享 OpenAI API 池，一个没额度 = 都没额度） |
+| QA审查智能体 GPT-5.4 | 主执行智能体 Opus 家族（47/48） | 同上——OpenAI 共享池 |
+| 主执行智能体某个体 | 主执行智能体其他个体 / QA审查智能体 | 同族或跨族 |
+| **禁止** | 视觉把关智能体 | 不做代码 review（视觉把关智能体 Opus 除外，底层是 Opus） |
 
 **铁律：降级后仍须校验"reviewer ≠ 作者"**——降级表是建议顺序，不能覆盖 self-review 禁令。
 
@@ -518,9 +518,9 @@ gh pr comment {PR_NUMBER} --body '@codex review'
 
 **最后一个 Phase（或小 Feature）** → **直接加载 `feat-lifecycle` completion**（§17）：
 1. 自己做愿景三问
-2. 自动 @ **非 reviewer、非作者**的猫做愿景守护（查 roster 动态选，不能 hardcode）
-3. 守护猫放行 → close feat
-4. 守护猫踢回 → 修改后重新走 quality-gate
+2. 自动 @ **非 reviewer、非作者**的智能体做愿景守护（查 roster 动态选，不能 hardcode）
+3. 守护智能体放行 → close feat
+4. 守护智能体踢回 → 修改后重新走 quality-gate
 
 **中间 Phase（大 Feature，3+ Phase）** → Phase 文档同步（Step 7.5 已做）+ **主动碰头operator**：
 1. 成果展示（截图 / demo / 关键改动）

@@ -9,7 +9,7 @@ created: 2026-06-03
 # F223 Phase A: Capability Surface Inventory
 
 > Status: Phase A source of truth.
-> Owner: Maine Coon/Maine Coon.
+> Owner: Owen/Owen.
 > Scope: current Agent Studio first-party capability surfaces that agents should discover, execute, verify, and feed into F192 eval.
 
 ## Phase A Decisions

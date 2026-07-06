@@ -148,7 +148,7 @@ stages:
     suggested_skill: feat-lifecycle
     hard_rules:
       - id: completion-vision-guardian
-        text: feat close 前必须跨猫愿景守护
+        text: feat close 前必须跨智能体愿景守护
         severity: blocker
         predicate:
           type: manual_only
@@ -164,7 +164,7 @@ stages:
             - pnpm check:features
     pitfalls:
       - id: completion-missing-guardian-handoff
-        text: 没有 @ 其他猫做愿景守护就直接 close
+        text: 没有 @ 其他智能体做愿景守护就直接 close
         severity: blocker
         predicate:
           type: handle_check

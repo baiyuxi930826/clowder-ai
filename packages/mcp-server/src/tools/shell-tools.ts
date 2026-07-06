@@ -1,9 +1,9 @@
 /**
- * Shell Tools — read-only shell exec for Bengal (F061 Bug-F workaround)
+ * Shell Tools — read-only shell exec for Andy (F061 Bug-F workaround)
  *
- * Bengal (Antigravity) runs into UI permission gate on pwd/git/curl via cascade
+ * Andy (Antigravity) runs into UI permission gate on pwd/git/curl via cascade
  * native `run_command`. MCP stdio doesn't pass through that gate, so this tool
- * gives Bengal a whitelist-guarded escape hatch for diagnostic / read-only shell
+ * gives Andy a whitelist-guarded escape hatch for diagnostic / read-only shell
  * commands that the Antigravity LS UI allowlist (`ls` only) doesn't cover.
  *
  * Safety (mirrors api RunCommandExecutor refusal rules):
@@ -69,7 +69,7 @@ const SHELL_GLOB_PATTERN = /[*?[\]]/;
 // shell strips the `\` → `/etc/passwd`, but our split sees `\/etc/passwd` as
 // in-workspace) and any quoted span with internal whitespace (e.g.
 // `agent "file with space"` — split() splits across the space and we lose the
-// path identity). Both are corner cases that don't show up in normal Bengal
+// path identity). Both are corner cases that don't show up in normal Andy
 // usage but create real allowlist bypasses.
 const SHELL_BACKSLASH_PATTERN = /\\/;
 const SHELL_QUOTED_SPACE_PATTERN = /(["'])[^"'\n]*\s[^"'\n]*\1/;
@@ -243,7 +243,7 @@ export async function handleShellExec(input: { commandLine: string; cwd?: string
   // MCP server processes are spawned by Antigravity with cwd='/' by default, so
   // process.cwd() falls outside ALLOWED_WORKSPACE_DIRS and every cwd-less call
   // would self-reject. Picking the first non-agent-studio-data allowed dir matches
-  // Bengal's actual workspace root and lets `agent_studio_shell_exec({ commandLine })`
+  // Andy's actual workspace root and lets `agent_studio_shell_exec({ commandLine })`
   // work without the caller threading cwd through every invocation.
   const cwd = input.cwd ?? pickDefaultCwd();
   const resolvedCwd = path.resolve(cwd);

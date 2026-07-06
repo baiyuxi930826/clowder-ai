@@ -17,7 +17,7 @@ feat-lifecycle → Design Gate(设计确认) → writing-plans → worktree → 
 | `feat-lifecycle` | 新功能立项/讨论/完成 | — |
 | `guide-authoring` | 编排场景引导 YAML / registry / 标签契约 | — |
 | `guide-interaction` | 判断是否需要交互引导，并按 Guide Matched/Pending/Active 等状态驱动回复 | — |
-| `collaborative-thinking` | brainstorm/多猫讨论/收敛 | — |
+| `collaborative-thinking` | brainstorm/多智能体讨论/收敛 | — |
 | `expert-panel` | 专家辩论团/竞品分析/技术趋势/showcase | — |
 | `writing-plans` | 写实施计划 | ① impl |
 | `worktree` | 创建隔离开发环境 | ① impl |
@@ -29,7 +29,7 @@ feat-lifecycle → Design Gate(设计确认) → writing-plans → worktree → 
 | `receive-review` | 处理 review 反馈（Red→Green） | ③ |
 | `merge-gate` | 门禁→PR→remote review→merge→清理 | ④⑤⑥ |
 | `open-source-teardown` | 热门开源项目/竞品 agent/runtime 的源码拆解、算法剥皮、营销水分和 tradeoff 判断 | — |
-| `cross-agent-handoff` | 跨猫交接/传话（五件套） | — |
+| `cross-agent-handoff` | 跨智能体交接/传话（五件套） | — |
 | `deep-research` | 多源深度调研 | — |
 | `source-audit` | 外部数字/benchmark/因果/趋势等高风险 claim 的信源审计与 provenance | — |
 | `ttfund-skills` | 天天基金官方 Skills 网关：基金搜索/净值/持仓/经理/指数/黄金/债市/活期宝事实数据 | — |
@@ -41,7 +41,7 @@ feat-lifecycle → Design Gate(设计确认) → writing-plans → worktree → 
 | `rich-messaging` | 发语音/发图/发卡片/富媒体 | — |
 | `enterprise-workflow` | 企微/飞书文档、表格、待办、会议、日程一键创建 | — |
 | `schedule-tasks` | 定时任务/周期提醒/延迟执行 | — |
-| `hyperfocus-brake` | operator健康提醒/三猫撒娇打断 | — |
+| `hyperfocus-brake` | operator健康提醒/多智能体撒娇打断 | — |
 | `incident-response` | 闯祸了/不可挽回/人很难过 | — |
 | `image-generation` | 生成图片/画头像/AI 画图 | — |
 | `self-evolution` | scope 守护/流程改进/知识沉淀 | — |
@@ -53,7 +53,7 @@ feat-lifecycle → Design Gate(设计确认) → writing-plans → worktree → 
 | `browser-automation` | 外部网站浏览/登录态流程/浏览器工具路由 | — |
 | `organize-threads` | 整理未分类 thread，建议合适标签 | — |
 | `workspace-navigator` | operator说"打开日志/看代码/打开设计图"等模糊指令 → 智能体自己找路径 → API 导航 | — |
-| `ppt-forge` | 做 PPT/演示文稿/视觉审查（三猫流水线） | — |
+| `ppt-forge` | 做 PPT/演示文稿/视觉审查（多智能体流水线） | — |
 | `video-forge` | 做视频/showcase/教程视频/视频审查 | — |
 | `anime-forge` | 做动画短剧/角色 IP 短片/图生视频管线（素材是生成的不是录的） | — |
 
@@ -61,7 +61,7 @@ feat-lifecycle → Design Gate(设计确认) → writing-plans → worktree → 
 
 | 文件 | 内容 |
 |------|------|
-| `refs/shared-rules.md` | 三猫共用协作规则（单一真相源） |
+| `refs/shared-rules.md` | 多智能体共用协作规则（单一真相源） |
 | `refs/decision-matrix.md` | 决策权漏斗矩阵 |
 | `refs/commit-signatures.md` | 智能体签名表 + @ 句柄 |
 | `refs/pr-template.md` | PR 模板 + remote review 触发模板 |
@@ -79,9 +79,9 @@ feat-lifecycle → Design Gate(设计确认) → writing-plans → worktree → 
 
 1. **Skill 适用就必须加载，没有选择**
 2. **完整流程见 `docs/SOP.md`；机器真相源见 `sop-definitions/development.yaml`**
-3. **三条铁律**：Redis production Redis (sacred) / 同一个体不能 self-review / 不能冒充其他猫
-4. **共用规则在 `refs/shared-rules.md`**（不在各猫文件里重复）
-5. **Reviewer 选择是动态匹配**（`docs/SOP.md` 配对规则），禁止写死“reviewer 是Ragdoll”
+3. **三条铁律**：Redis production Redis (sacred) / 同一个体不能 self-review / 不能冒充其他智能体
+4. **共用规则在 `refs/shared-rules.md`**（不在各智能体文件里重复）
+5. **Reviewer 选择是动态匹配**（`docs/SOP.md` 配对规则），禁止写死“reviewer 是主执行智能体”
 
 ## 使用方式
 

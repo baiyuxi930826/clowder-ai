@@ -8,17 +8,17 @@ created: 2026-04-01
 
 # F150: Tool/Skill/MCP Usage Statistics — 工具使用可观测看板
 
-> **Status**: done | **Owner**: Community (bouillipx) + Ragdoll | **Priority**: P2
+> **Status**: done | **Owner**: Community (bouillipx) + Ethan | **Priority**: P2
 
 ## Why
 
 Agent Studio 的智能体们每天调用大量 tool、skill、MCP 能力，但目前没有一个统一的地方回答：
 
 - 哪些工具被用得最多？哪些几乎没人碰？
-- 各只猫的工具使用分布有什么差异？
+- 各只智能体的工具使用分布有什么差异？
 - 使用趋势是什么样的？
 
-F051 解决了"猫粮还剩多少"（quota），F075 解决了"谁干了多少活"（agent leaderboard），但**"哪些工具被用了多少次"**这个维度一直缺失。这条 feature 补齐工具侧的可观测性。
+F051 解决了"智能体粮还剩多少"（quota），F075 解决了"谁干了多少活"（agent leaderboard），但**"哪些工具被用了多少次"**这个维度一直缺失。这条 feature 补齐工具侧的可观测性。
 
 ## What
 
@@ -32,7 +32,7 @@ F051 解决了"猫粮还剩多少"（quota），F075 解决了"谁干了多少�
 
 ### Phase B: Hub UI 看板 + 冷存档
 
-- **Hub 面板**：总览卡片（总调用数 / 活跃工具数 / 最热工具）、三列分类排行榜、每日趋势折线图、按猫分布
+- **Hub 面板**：总览卡片（总调用数 / 活跃工具数 / 最热工具）、三列分类排行榜、每日趋势折线图、按智能体分布
 - **冷存档** `ToolUsageArchiver`：JSONL append-only 归档 + 每日 sweep（Redis 90 天 TTL 过期前持久化）
 - **全时段查询** `days=0`：Redis 热数据 + archive 合并
 
@@ -47,8 +47,8 @@ F051 解决了"猫粮还剩多少"（quota），F075 解决了"谁干了多少�
 
 ### Phase B（Hub UI + 存档）
 
-- [x] AC-B1: Hub 面板展示总览卡片、分类排行榜、每日趋势、按猫分布
-- [x] AC-B2: UI 筛选器（天数 / 猫 / 分类）与 API 参数对齐
+- [x] AC-B1: Hub 面板展示总览卡片、分类排行榜、每日趋势、按智能体分布
+- [x] AC-B2: UI 筛选器（天数 / 智能体 / 分类）与 API 参数对齐
 - [x] AC-B3: JSONL 冷存档在 Redis TTL 过期前完成 sweep
 - [x] AC-B4: `days=0` 全时段查询正确合并 Redis 热数据和 archive 冷数据
 - [x] AC-B5: archive merge / sweep 路径有自动化测试
@@ -72,13 +72,13 @@ F051 解决了"猫粮还剩多少"（quota），F075 解决了"谁干了多少�
 
 | Risk | Mitigation |
 |------|------------|
-| Redis key 膨胀（工具数 x 猫数 x 天数） | 90 天 TTL + 冷存档 sweep |
+| Redis key 膨胀（工具数 x 智能体数 x 天数） | 90 天 TTL + 冷存档 sweep |
 | JSONL archive 无 compaction | Phase C backlog：定期压缩或迁移到 SQLite |
 | 核心路由文件改动（AgentRouter 等）的 intake 风险 | Intake 类型定为 manual-port，逐文件审查 |
 
 ## Vision Guard
 
-> **Guardian**: 金渐层 (opencode/Opus-4.6) — 非作者、非 reviewer 独立验收
+> **Guardian**: Nora (opencode/Opus-4.6) — 非作者、非 reviewer 独立验收
 > **Date**: 2026-04-04
 > **Verdict**: ✅ PASS
 

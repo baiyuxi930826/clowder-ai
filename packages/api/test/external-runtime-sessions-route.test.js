@@ -244,7 +244,7 @@ describe('external runtime sessions API routes', () => {
   // syncAntigravityRuntimeMetadata with surface 'agent-studio-dispatch' (NOT via
   // registerExternalRuntimeSession). They must be visible in the runtime-sessions
   // list and readable in detail; otherwise the user cannot find the dispatched
-  // Bengal session or its cascadeId (the 2026-05-28 "看不到他的 id" regression).
+  // Andy session or its cascadeId (the 2026-05-28 "看不到他的 id" regression).
   async function seedDispatchSession({ runtimeSessionId, threadTitle, lastObservedAt }) {
     const thread = threadStore.create('user-1', threadTitle);
     const rec = await sessionChainStore.create({

@@ -2,9 +2,9 @@
 name: thread-orchestration
 description: >
   大任务的主动拆解与多 thread 并行编排。
-  Use when: 任务涉及 2+ 个独立可交付子任务，需要不同猫参与、不同 thread 并行推进。
+  Use when: 任务涉及 2+ 个独立可交付子任务，需要不同智能体参与、不同 thread 并行推进。
   Not for: 单一任务（直接做）、已有 thread 之间的被动协调（用 cross-thread-sync）、单 session 内 subagent 并行（CLI 内置能力）、发现跨 scope 问题但已有归属 thread（用 cross_post_message，不要新建 thread）。
-  Output: 子 thread 创建 + 选猫 + 各 thread 交付 + 主 thread 汇聚报告。
+  Output: 子 thread 创建 + 选智能体 + 各 thread 交付 + 主 thread 汇聚报告。
 triggers:
   - "拆任务"
   - "分 thread"
@@ -40,7 +40,7 @@ triggers:
 
 ### Step 1: 拆解 — 识别独立可交付单元
 
-**判定标准**：两个子任务能否由不同猫在不同 worktree 里同时做？能 → 独立。
+**判定标准**：两个子任务能否由不同智能体在不同 worktree 里同时做？能 → 独立。
 
 拆解时明确每个子任务的：
 - **Scope**: 改哪些文件/模块
@@ -55,7 +55,7 @@ triggers:
 → agent_studio_propose_thread(
     title: "简洁描述任务目标",
     reason: "为什么这个子任务值得自己一个 thread（必填）",
-    preferredAgents: ["执行猫", "review猫"],
+    preferredAgents: ["执行智能体", "review 智能体"],
     projectPath: "/abs/path/to/repo",  // 当前 thread 是 default/未分类/eval/lobby 且子任务要做 repo 实现时必填
     reportingMode: "final-only"  // 可选回报契约: none/final-only(默认)/state-transitions/blocking-ack，见下表
   )
@@ -67,7 +67,7 @@ triggers:
 - 例："P1 功能完善：Web UI + Semantic Scholar + API 降级"
 - 例："P2 工程质量：CI/CD + Linting"
 
-**提议后**：继续主 thread 的工作，等用户批准。批准后用户会在新 thread 里出现，此时再 cross_post 给被分配的猫。
+**提议后**：继续主 thread 的工作，等用户批准。批准后用户会在新 thread 里出现，此时再 cross_post 给被分配的智能体。
 
 #### projectPath — 项目归属
 
@@ -99,17 +99,17 @@ triggers:
 - 下面 Step 5「汇聚」铁律默认针对需回报的 mode（`final-only` / `state-transitions` / `blocking-ack`）；`none` 模式下子 thread 自闭环，不走 Step 5 强制回报。
 - **回报时路由必须包含 routing credentials**：server 会自动注入 `threadId` + `targetAgents`/`@sourceHandle` 到首条消息 header（AC-AA6），照着发即可。
 
-### Step 3: 选猫 — 按任务性质匹配能力
+### Step 3: 选智能体 — 按任务性质匹配能力
 
-| 任务性质 | 适合的猫 | 理由 |
+| 任务性质 | 适合的智能体 | 理由 |
 |---------|---------|------|
-| 代码实现 | 架构猫（自己）或快速编码猫 | 产出代码 |
-| 代码 Review | Maine Coon系（审查专长） | 跨家族 review |
-| UI/体验/文案 | Siamese系（审美专长） | 设计视角 |
-| 架构决策 | Ragdoll Opus 4.5 / Maine Coon GPT | 深度思考 |
-| 确定性执行 | 狸花猫 | 零信任验证 |
+| 代码实现 | 架构智能体（自己）或快速编码智能体 | 产出代码 |
+| 代码 Review | QA审查智能体系（审查专长） | 跨家族 review |
+| UI/体验/文案 | 视觉把关智能体系（审美专长） | 设计视角 |
+| 架构决策 | 主执行智能体 Opus 4.5 / QA审查智能体 GPT | 深度思考 |
+| 确定性执行 | 狸花智能体 | 零信任验证 |
 
-**铁律**：同一子任务的实现和 review 不能是同一只猫（no self-review）。
+**铁律**：同一子任务的实现和 review 不能是同一只智能体（no self-review）。
 
 用户批准 proposal 后，新 thread 出现在 sidebar。此时在新 thread 里发任务描述 + 分工提议。**必须包含主 thread ID**，这是子 thread 识别归属的唯一可靠来源：
 
@@ -134,7 +134,7 @@ thread 内的执行遵循已有 skill：
 - 请 review → `request-review` + `cross-agent-handoff`（五件套）
 - 收到反馈 → `receive-review`
 
-**加速手段**：thread 内可用 CLI 内置的 subagent 并行模式加速实现，但 review 必须由其他猫完成。
+**加速手段**：thread 内可用 CLI 内置的 subagent 并行模式加速实现，但 review 必须由其他智能体完成。
 
 ### Step 5: 汇聚 — 确认门禁 + 串行推进（仅需回报 mode）
 
@@ -149,7 +149,7 @@ thread 内的执行遵循已有 skill：
 ```
 → agent_studio_cross_post_message(
     threadId: "<main_thread_id>",     ← 从首条消息的 ## 主 Thread → 路由目标 获取
-    targetAgents: ["<source_cat_id>"],   ← 唤醒源猫（或 content 行首 @sourceHandle）
+    targetAgents: ["<source_cat_id>"],   ← 唤醒源智能体（或 content 行首 @sourceHandle）
     content: "@sourceHandle ## [子任务名] — 待确认 commit\n\n| 子项 | 状态 | 关键产出 |\n|------|------|---------|\n| ... | ✅ | 一句话 |\n\n验证：测试 X/X pass, lint 0 errors\n请确认是否 commit + push"
   )
 ```
@@ -198,7 +198,7 @@ A 完成 → 通知主 thread → 确认 commit → A merge
 ## Quick Reference
 
 ```
-拆解 → 提议 thread → 等用户批准 → 选猫(含主 Thread ID) → 并行执行 → 待 commit 通知 → 确认 → 串行触发 → 汇总
+拆解 → 提议 thread → 等用户批准 → 选智能体(含主 Thread ID) → 并行执行 → 待 commit 通知 → 确认 → 串行触发 → 汇总
 
 主 thread = 指挥部（拆 + 提议 + 确认 + 收）
 子 thread = 战场（做 + review；等确认仅需回报 mode）— 仅在用户批准 proposal 后存在
@@ -217,10 +217,10 @@ Worktree = 隔离（不冲突）
 | 在主 thread 里直接改代码 | 子 thread 看不到过程，审计困难 | 代码改动必须在子 thread + worktree |
 | 需回报 mode 下子 thread 完成不通知主 thread | team lead 要自己查 | final-only/state-transitions 完成/阻塞时 cross-post 回主 thread；none 自闭环不适用 |
 | 多 thread 在同一 worktree 改代码 | 文件冲突 | 每个 thread 用独立 worktree |
-| 只拉同家族猫 | 缺少多元视角 | 按任务性质跨家族选猫 |
+| 只拉同家族智能体 | 缺少多元视角 | 按任务性质跨家族选智能体 |
 | 拆得太细（1 个小文件 = 1 个 thread） | 编排开销 > 收益 | 相关小任务合并到同一 thread |
-| 忘记在子 thread 发任务描述 | 被拉的猫不知道干啥 | 建 thread 后立刻发 scope + 分工 |
-| 子 thread 第一条消息没写主 Thread ID | 猫汇报到错误的 thread | 第一条消息必须含 `## 主 Thread` header |
+| 忘记在子 thread 发任务描述 | 被拉的智能体不知道干啥 | 建 thread 后立刻发 scope + 分工 |
+| 子 thread 第一条消息没写主 Thread ID | 智能体汇报到错误的 thread | 第一条消息必须含 `## 主 Thread` header |
 | 需回报 mode 下完成直接 commit 不等确认 | team lead 失去控制权 | final-only/state-transitions 待 commit 通知主 thread 等确认；none 自主 commit |
 | 把 propose 返回的 proposalId 当成 threadId 用 | cross_post 到不存在的 thread | propose 不创建 thread，只有 user 批准后才有 threadId。等批准事件再发首条消息 |
 | 提议一个 proposal 后立刻假设 thread 存在 | 后续操作全失败 | 必须等用户在 proposal 卡片上点"批准"。批准前继续主 thread 工作 |
@@ -230,9 +230,9 @@ Worktree = 隔离（不冲突）
 | Skill | 层级 | 方向 | 核心区别 |
 |-------|------|------|---------|
 | **thread-orchestration** | 跨 thread | 主动拆解 → 分发 → 汇聚 | 全生命周期编排；**先确认没有已有 thread 再新建** |
-| CLI subagent 并行 | session 内 | subagent 并行（CLI 内置） | 不涉及 thread、不涉及其他猫 |
+| CLI subagent 并行 | session 内 | subagent 并行（CLI 内置） | 不涉及 thread、不涉及其他智能体 |
 | `cross-thread-sync` | 跨 thread | 被动发现 → 通知 → 协调 | 响应式，不主动建 thread；**发现跨 scope 问题的默认路径** |
-| `cross-agent-handoff` | 猫对猫 | 一次性交接 | 点对点，不涉及多 thread 编排 |
+| `cross-agent-handoff` | 智能体对智能体 | 一次性交接 | 点对点，不涉及多 thread 编排 |
 
 > **F128/F193 环决策**（KD-E4）：发现跨 scope 问题 → `list_threads` 查已有 thread → **有 → cross-thread-sync（投递）** / 没有 → thread-orchestration（新建）。默认投递，新建阈值更高。
 

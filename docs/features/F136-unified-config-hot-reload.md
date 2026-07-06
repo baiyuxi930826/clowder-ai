@@ -18,7 +18,7 @@ created: 2026-03-23
 
 > operator experience（2026-03-23，F088 Phase 8 讨论中）：
 >
-> "connector 这个指的是？ im？ 我记得 F127 有一个烂摊子没收拾，他搞了个他自己的 Hot Reload 但是不用 agent config yaml 而是自己搞了一套。所以按照「脚手架」「喵约」理论我们是不是先梳理一下，我们有哪些配置项？我现在就能知道，我们有 ENV、Local，还有这个 agent config，这些可能都是需要有热更新的，这样子才能干掉 F127 的烂摊子，让它这些热更新都收到一块儿比较好一点。
+> "connector 这个指的是？ im？ 我记得 F127 有一个烂摊子没收拾，他搞了个他自己的 Hot Reload 但是不用 agent config yaml 而是自己搞了一套。所以按照「脚手架」「约」理论我们是不是先梳理一下，我们有哪些配置项？我现在就能知道，我们有 ENV、Local，还有这个 agent config，这些可能都是需要有热更新的，这样子才能干掉 F127 的烂摊子，让它这些热更新都收到一块儿比较好一点。
 >
 > 然后就像你说的一样，各自模块订阅各自自己的热更新。但是这个我们得从全局考虑，这其实是配置的热更新。但是我们想到底有哪些配置呢？你是需要思考这一点的。"
 
@@ -67,7 +67,7 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
 └────────────────────────────────────────────┘
 ┌── 运行时状态（不进 git）──────────────────┐
 │  .agent-studio/agent-catalog.json                │
-│    roles: 猫实例（accountRef/model）      │
+│    roles: 智能体实例（accountRef/model）      │
 │    roster: 成员注册表                      │
 │  .agent-studio/accounts.json                   │
 │    accountId → {authType, clientId, models} │
@@ -77,7 +77,7 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
 │    accountId → apiKey/accessToken          │
 └────────────────────────────────────────────┘
 > **设计 vs 实现差异**：原设计用 `agent-config.yaml` 作为统一真相源，
-> 实现中演变为 `agent-template.json`（模板）+ `agent-catalog.json`（猫状态）+ `accounts.json`（账户元数据）三文件分离。
+> 实现中演变为 `agent-template.json`（模板）+ `agent-catalog.json`（智能体状态）+ `accounts.json`（账户元数据）三文件分离。
 > 账号类型由 `authType: 'oauth' | 'api_key'` 唯一决定（F171 移除了冗余的 `builtin` 标记和 `ProfileKind` 类型）。
 ```
 
@@ -147,8 +147,8 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
   - `.env` 的 `*_API_KEY` deprecated（只读 legacy fallback），不再作为主写入口
 
 - [x] **`accounts` 区（@codex 提议，operator确认）**
-  - 多猫共用同一账户只引用 `accountRef`，不重复配置 protocol/baseUrl
-  - `protocol` 字段决定 API 兼容性：任意支持 Anthropic 协议的 API 都能给Ragdoll用，任意支持 OpenAI 协议的都能给Maine Coon用
+  - 多智能体共用同一账户只引用 `accountRef`，不重复配置 protocol/baseUrl
+  - `protocol` 字段决定 API 兼容性：任意支持 Anthropic 协议的 API 都能给Ethan用，任意支持 OpenAI 协议的都能给Owen用
   - operator确认："可以，只要你能解决比如我任意一个 api 支持 anthropic 我都能给 claude code 用"
 
 - [x] **凭证三入口收敛**
@@ -175,9 +175,9 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
   - 理由：oauth/api_key 共存，accessToken 有 TTL，未来需 refresh 机制
   - 纯 string 会导致 oauth 场景回到 ad-hoc 扩展
 
-- [x] **HC-2: 运行时写源 = `agent-catalog.json`（猫）+ `accounts.json`（账户）**
+- [x] **HC-2: 运行时写源 = `agent-catalog.json`（智能体）+ `accounts.json`（账户）**
   - `agent-template.json` 只做品种模板（进 git），首次启动 bootstrap 创建空 catalog
-  - 猫 CRUD 写 `agent-catalog.json`，账户 CRUD 写 `accounts.json` → 各自发 ConfigChangeEvent
+  - 智能体 CRUD 写 `agent-catalog.json`，账户 CRUD 写 `accounts.json` → 各自发 ConfigChangeEvent
   - 不引入双源冲突：模板是只读 base，运行时文件是唯一可变源
   - 首次启动后运行时以 catalog + accounts 为准，模板仅补全缺失的品种默认值
 
@@ -191,7 +191,7 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
   - 全 repo `grep -r 'process\.env\.\w*API_KEY\|process\.env\.\w*SECRET'` 业务链路零命中（test/mock 除外）
   - `pnpm check:legacy-credentials` 绿
   - 兼容导入测试全绿（旧格式 → 新格式端到端）
-  - Provider 热更新回归通过（改 credentials → 猫 rebind 验证）
+  - Provider 热更新回归通过（改 credentials → 智能体 rebind 验证）
   - 全量 `pnpm gate` 通过
 
 - [x] **HC-5: credentials 全局作用域 + 跨项目冲突检测 hard error**（@gpt52 review 两轮收敛）
@@ -202,7 +202,7 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
   - `AGENT_STUDIO_GLOBAL_CONFIG_ROOT` 环境变量可用于需要完全隔离的场景
   - 4a/4b 在同一 worktree 连续实施、同一 PR 合入，避免半新半旧双轨
 
-- [x] **文案统一（@gpt52 review 补项）**：用户通过 Hub UI 管理配置，运行时落盘 `.agent-studio/agent-catalog.json`（猫）+ `.agent-studio/accounts.json`（账户），`agent-template.json` 只做模板不参与运行时——用户视角是统一的配置管理，实现是分文件存储
+- [x] **文案统一（@gpt52 review 补项）**：用户通过 Hub UI 管理配置，运行时落盘 `.agent-studio/agent-catalog.json`（智能体）+ `.agent-studio/accounts.json`（账户），`agent-template.json` 只做模板不参与运行时——用户视角是统一的配置管理，实现是分文件存储
 
 ### 已知的具体需求（从 F088 Phase 8 产生）
 
@@ -272,7 +272,7 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
 
 ## Follow-up: Hub Sensitive Env Write — ✅ Implemented (PR #853, absorb clowder-ai PR #285)
 
-**来源**：社区 PR clowder-ai#285 提出 Hub 可写 sensitive env（OPENAI_API_KEY / F102_API_KEY / GITHUB_MCP_PAT）。Maine Coon评估后认为有 4 个防御点值得吸收，但实现形式与我们 accounts/credentials 主线冲突，不宜原样 intake。
+**来源**：社区 PR clowder-ai#285 提出 Hub 可写 sensitive env（OPENAI_API_KEY / F102_API_KEY / GITHUB_MCP_PAT）。Owen评估后认为有 4 个防御点值得吸收，但实现形式与我们 accounts/credentials 主线冲突，不宜原样 intake。
 
 **实现**（PR #853, merged 2026-03-29）：
 1. sensitive env `runtimeEditable: true` fail-closed whitelist — 3 env-owning secrets（OPENAI_API_KEY, GITHUB_MCP_PAT, F102_API_KEY）

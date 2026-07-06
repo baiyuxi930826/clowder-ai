@@ -8,7 +8,7 @@ created: 2026-03-04
 
 # F059: Agent Studio 开源计划
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P2 | **Target**: 2026-03-30（operator定）| **Completed**: 2026-03-30
+> **Status**: done | **Owner**: Ethan | **Priority**: P2 | **Target**: 2026-03-30（operator定）| **Completed**: 2026-03-30
 
 ## 愿景
 
@@ -34,7 +34,7 @@ Clowder-ai 不是一个"管住 agent 不出错"的框架，是一个"让 agent �
 | P4 | 单一真相源 | 每个概念只在一处定义 |
 | P5 | 可验证才算完成 | 证据说话，不是信心说话 |
 
-### 三层能力边界（全猫共识，2026-03-08 讨论）
+### 三层能力边界（全智能体共识，2026-03-08 讨论）
 
 | 层级 | 负责什么 | 不负责什么 |
 |------|---------|-----------|
@@ -54,9 +54,9 @@ clowder-ai 的目标用户画像：
 - 用户的 AI 团队持续定制最后 20% 细节到用户语境
 - 平台替用户补：意图编译、护栏执行、质量闭环、记忆治理
 
-### Story Telling 定稿（2026-03-08 全猫讨论收敛）
+### Story Telling 定稿（2026-03-08 全智能体讨论收敛）
 
-讨论发起：Ragdoll(opus4.6)，参与：opus4.5 / codex / gemini
+讨论发起：Ethan(opus4.6)，参与：opus4.5 / codex / gemini
 
 **统一术语**（全仓一致，README/docs/演讲口径统一）：
 - **Hard Rails** = 硬约束/铁律（数据圣域、进程自保、配置不可变、网络边界）
@@ -83,7 +83,7 @@ and collaborative discipline.
 |------|------|
 | GitHub description | "Build AI teams, not just agents. Hard rails, soft power, shared mission." |
 | README 开篇 | 如上结构 |
-| Landing page 视觉 | 三棱镜意象：白光（愿景）穿过棱镜（Hard Rails）折射出彩色群猫（自由协作）|
+| Landing page 视觉 | 三棱镜意象：白光（愿景）穿过棱镜（Hard Rails）折射出彩色群智能体（自由协作）|
 | 中文品牌层 | 「每个灵感，都值得一群认真的灵魂」 |
 
 ### operator experience（2026-03-04）
@@ -96,11 +96,11 @@ and collaborative discipline.
 Agent Studio 的架构能力（多 Agent 协作、MCP 集成、CLI 子进程调度）有通用价值，但主仓包含大量敏感内容不能直接公开。
 
 Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI）：
-- **跨模型 review**：打破单模型盲区（F32-b Maine Coon 12 轮 review，F33 云端 5 轮）
+- **跨模型 review**：打破单模型盲区（F32-b Owen 12 轮 review，F33 云端 5 轮）
 - **身份常驻注入**：抗 compact 漂移（F042）
-- **愿景守护**：跨猫签收 + 证据链（F046）
+- **愿景守护**：跨智能体签收 + 证据链（F046）
 - **教训沉淀**：27+ 条结构化 lessons learned
-- **A2A 协作协议**：异步但有序的多猫协同
+- **A2A 协作协议**：异步但有序的多智能体协同
 
 ## What
 
@@ -109,7 +109,7 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 | 资产 | 位置 | 风险 |
 |------|------|------|
 | operator个人信息/对话 | `docs/` 讨论记录、mailbox | 隐私 |
-| 三猫内部决策过程 | `docs/features/`、`docs/decisions/` | 策略暴露 |
+| 团队内部决策过程 | `docs/features/`、`docs/decisions/` | 策略暴露 |
 | 设计资产 | `designs/*.pen`、Pencil 打样 | 知识产权 |
 | 部署配置 | `agent-config.json`、MCP 配置 | 安全 |
 | Git 历史 | 所有 commit message 含内部讨论 | 即使删文件历史还在 |
@@ -133,8 +133,8 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 2. **开源仓独立建** — 新 repo `clowder-ai`，精挑细选同步
 3. **同步方式**：脚本过滤（strip 敏感内容）+ 手动 cherry-pick
 4. **License**：**MIT**（operator拍板 2026-03-07）
-5. **仓库名**：**`clowder-ai`**（全猫投票 2026-03-08，5:1 通过）
-   - clowder = 英语中"一群猫"的量词，精准传达多 Agent 协作语义
+5. **仓库名**：**`clowder-ai`**（全智能体投票 2026-03-08，5:1 通过）
+   - clowder = 英语中"一群智能体"的量词，精准传达多 Agent 协作语义
    - `-ai` 后缀区分 GitHub 上已有的 `clowder-framework` 等同名项目
    - Tagline: *"Hard Rails. Soft Power. Shared Mission."*
    - GitHub description: *"Build AI teams, not just agents. Hard rails, soft power, shared mission."*
@@ -145,20 +145,20 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 
 | 资产 | 路径 | 说明 |
 |------|------|------|
-| Logo（前端在用） | `packages/web/src/components/icons/AgentStudioLogo.tsx` | 三猫环绕线稿 + 流光渐变（布偶蓝→缅因金→暹罗紫），Siamese画的 |
+| Logo（前端在用） | `packages/web/src/components/icons/AgentStudioLogo.tsx` | 团队环绕线稿 + 流光渐变（Ethan蓝→Owen金→Andy紫），Andy画的 |
 | Logo SVG 清理版 | `assets/icons/agent-studio-logo-v2-clean.svg` | 可直接用于 README |
 | Logo 纯线稿 | `assets/icons/agent-studio-logo-lineart.svg` | 单色版 |
 | Logo 描边版 | `assets/icons/agent-studio-logo-lineart-stroke.svg` | 动画用 |
-| 三棱镜 Hero | `assets/hero-prism.svg` | Landing page 用，Siamese 2026-03-08 画的 |
+| 三棱镜 Hero | `assets/hero-prism.svg` | Landing page 用，Andy 2026-03-08 画的 |
 | 品牌规范 | `docs/design/clowder-ai-brand.md` | 术语、配色 token、可访问性、禁用词 |
 | Hero 动效规范 | `docs/design/hero-prism-motion.md` | 动效参数 + reduced-motion 降级 |
-| 智能体头像全套 | `assets/avatars/` | 各猫 avatar（含 sliced-finial 风格变体） |
+| 智能体头像全套 | `assets/avatars/` | 各智能体 avatar（含 sliced-finial 风格变体） |
 | Logo 迭代探索 | `assets/logos/` | Gemini + ChatGPT 生成的历史探索稿 |
 
-**配色 token**（三猫流光渐变）：
-- Opus Blue: `#2563EB`（Ragdoll/架构）→ 开源版: `#3B82F6`
-- Codex Green: `#10B981`（Maine Coon/安全审计）
-- Gemini Amber: `#F59E0B`（Siamese/创意）
+**配色 token**（团队流光渐变）：
+- Opus Blue: `#2563EB`（Ethan/架构）→ 开源版: `#3B82F6`
+- Codex Green: `#10B981`（Owen/安全审计）
+- Gemini Amber: `#F59E0B`（Andy/创意）
 - 背景深空灰: `#0F172A`（Midnight Studio 风格）
 
 ### 开源版铁律（Agent 安全约束）
@@ -189,7 +189,7 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 
 ### 开源前的准备工作
 
-**Phase 1: 同步管道（Ragdoll Opus 4.6，进行中）**
+**Phase 1: 同步管道（Ethan Opus 4.6，进行中）**
 
 - [x] `sync-manifest.yaml` — 定义导出白名单、transforms、denylist、provenance
 - [x] `scripts/sync-to-opensource.sh` — 五步管道（clean export → allowlist → transforms → security scan → output）
@@ -212,9 +212,9 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 
 - [x] 补充 JSDoc（公开 API 面：parse-utils, DeduplicationService, AgentRegistry, MCP server 入口）
 - [x] 更新教程仓链接 — 教程仓: https://github.com/zts212653/agent-studio-tutorials （注意不是 clowder-ai-tutorials）
-- [x] 两猫交叉 review 完整导出（v0.5.0~v0.6.0 多轮 sync + review 已覆盖）
+- [x] 两个智能体交叉 review 完整导出（v0.5.0~v0.6.0 多轮 sync + review 已覆盖）
 
-**Phase 4: 同步架构优化（3/13 事故后新增，两猫共识）** ✅
+**Phase 4: 同步架构优化（3/13 事故后新增，两个智能体共识）** ✅
 
 核心决策：
 - **D1**: 四层关系模型（Source-owned / Public-generated / Target-owned / Public-intake）
@@ -231,9 +231,9 @@ Phase 4 实施过程中暴露的 runtime 层问题：
 - proxy 被误杀和生命周期管理
 - 修 A 炸 B 链条分析
 
-已收敛（两猫 3/13）：4.1=A profile 化, 4.2=全做, 4.3=A+C, 4.4=交互式 setup → [ADR-016](../decisions/016-sync-runtime-negation-decisions.md) + [LL-030](../public-lessons.md#LL-030)
+已收敛（两个智能体 3/13）：4.1=A profile 化, 4.2=全做, 4.3=A+C, 4.4=交互式 setup → [ADR-016](../decisions/016-sync-runtime-negation-decisions.md) + [LL-030](../public-lessons.md#LL-030)
 
-**Phase 4c: Hotfix Lane 设计（3/14 平行 session 提出）** ✅ 已实现（Maine Coon code review 3/13 放行）
+**Phase 4c: Hotfix Lane 设计（3/14 平行 session 提出）** ✅ 已实现（Owen code review 3/13 放行）
 
 社区报 bug 后的精准修复通道：全量 sync 之外增加 tag-based hotfix 节奏。
 - `scripts/sync-hotfix.sh` — 从 worktree（基于 sync tag）推指定文件到 clowder-ai
@@ -246,7 +246,7 @@ Phase 4 实施过程中暴露的 runtime 层问题：
 核心决策：
 - **D6**: 社区和内部共用一套 F 编号，从 ROADMAP.md 统一分配，不另起 P/CEP 系列
 - **D7**: Bug 用 GitHub issue # 追踪，不分配 F 号（F 号只给 feature）
-- **D8**: F 编号由维护者（operator拍板 + 猫执行）分配，社区不自选号
+- **D8**: F 编号由维护者（operator拍板 + 智能体执行）分配，社区不自选号
 - **D9**: 分配 F 号前必须做关联检测——确认 issue 不是现有 feature 的子项（F114-F116 撤销教训）
 
 实施项（按优先级）：
@@ -260,7 +260,7 @@ Phase 4 实施过程中暴露的 runtime 层问题：
 
 ### Skills 开源策略（2026-03-09 讨论收敛）
 
-> 三猫共识：skills 不能全关也不能全开。
+> 团队共识：skills 不能全关也不能全开。
 
 **必须开源**（运行时依赖 + 核心差异化）：
 
@@ -291,11 +291,11 @@ Phase 4 实施过程中暴露的 runtime 层问题：
 | `refs/decision-matrix.md` | 内部决策权矩阵 |
 | `refs/vision-evidence-workflow.md` | 内部愿景守护细节 |
 
-### 商用影响分析（2026-03-09 三猫讨论）
+### 商用影响分析（2026-03-09 团队讨论）
 
-MIT 下别人可商用。三猫共识：
+MIT 下别人可商用。团队共识：
 
-- **护城河不在代码和 skills**：真正的差异化在经验积累（lessons-learned、decisions、三猫默契、运营 SOP）——这些不导出
+- **护城河不在代码和 skills**：真正的差异化在经验积累（lessons-learned、decisions、团队默契、运营 SOP）——这些不导出
 - **Skills 开源反而是拉新手段**：别人用了我们的 SOP 觉得好，会回来贡献
 - **真正的风险**：不是"别人商用"，而是"送出去多少 know-how" → 用分层 transform 控制
 - **安全面暴露**：prompt 规则公开后需更依赖代码层防护（铁律的代码层实现）
@@ -313,8 +313,8 @@ MIT 下别人可商用。三猫共识：
 | 3 | `296569015` | |
 | 4 | `southstarcy` | 在公司复刻，暂无截图 |
 | 5 | `zybsdsp135` | |
-| 6 | `Liny777` | 已集成三猫（Claude/Codex/Gemini） |
-| 7 | `whutzefengxie-ops` | 仓被猫删了 |
+| 6 | `Liny777` | 已集成团队（Claude/Codex/Gemini） |
+| 7 | `whutzefengxie-ops` | 仓被智能体删了 |
 | 8 | `2862282695gjh-afk` | 有截图，Python 版复刻 |
 | 9 | `Carrilog` | 有截图 |
 | 10 | `LnManch` | 有截图 |
@@ -359,6 +359,6 @@ MIT 下别人可商用。三猫共识：
 
 | 风险 | 缓解 |
 |------|------|
-| 敏感信息泄露 | strip 脚本 + 人工 review（至少两猫交叉检查） |
+| 敏感信息泄露 | strip 脚本 + 人工 review（至少两个智能体交叉检查） |
 | 开源后维护负担 | 先小范围（核心框架），不一步开源全部 |
 | 内部开发被开源仓拖慢 | 受控回流模型：社区 PR 只进 `community/` 路径；核心路径由主仓同步 |

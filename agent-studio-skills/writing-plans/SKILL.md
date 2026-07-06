@@ -45,7 +45,7 @@ Plan 涉及**有生命周期的状态对象**（thread 标记 / carrier / sessio
 
 **Census 先行（F229 A3a 二次教训 2026-06-11）**：gate 第一步是**普查**——列出 plan 涉及的全部有生命周期对象再逐个三件套。特别注意"复用现有 API"场景下的**新消费侧状态**（轮询循环、发送闸门、到达判定器都是状态机）。漏报对象 = gate 形同虚设：F229 A3b 三对象三件套齐全，A3a 的 ConversationSendCycle 漏普查 → 云端同型 5 轮逐边补课。
 
-**三件套，缺一 = plan 不完整，不准发给实现猫：**
+**三件套，缺一 = plan 不完整，不准发给实现智能体：**
 
 1. **状态×事件转移表** — 含「唯一 lifecycle owner 是谁」+「旁路 API（generic restore / delete / list）禁止哪些操作」
 2. **不变量清单** — INV-N 编号，每条标注可测方式，test matrix 逐条对应

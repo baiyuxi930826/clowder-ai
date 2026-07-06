@@ -17,12 +17,12 @@ renamed-from: deep-research-pipeline
 # Deep Research
 
 两种模式：
-- **Mode A: 多源调研**：Web 猫（网络搜索）+ Coder 猫（代码判断）+ GPT-5.2 Pro（审阅）= 三角验证
-- **Mode B: 云端模型咨询**：本地猫总结背景 → operator发给云端模型 → 回填结果 → 本地猫综合
+- **Mode A: 多源调研**：Web 智能体（网络搜索）+ Coder 智能体（代码判断）+ GPT-5.2 Pro（审阅）= 三角验证
+- **Mode B: 云端模型咨询**：本地智能体总结背景 → operator发给云端模型 → 回填结果 → 本地智能体综合
 
-## 两种猫，各有分工
+## 两种智能体，各有分工
 
-| | Web 猫（Deep Research 模式） | Coder 猫（CLI/Agent Studio） |
+| | Web 智能体（Deep Research 模式） | Coder 智能体（CLI/Agent Studio） |
 |---|---|---|
 | 强项 | 搜 100+ 来源，有引用 | 读项目代码，跑测试 |
 | 弱点 | 不了解我们的 codebase | 网络搜索深度有限 |
@@ -45,7 +45,7 @@ project-research/YYYY-MM-DD-{topic}/
 ├── gpt-pro-review.md                  # Step 3 GPT Pro 审阅（可选）
 ├── {agent}-synthesis.md                 # Step 4 智能体独立综合分析
 │   例：opus-synthesis.md / codex-synthesis.md / opus47-synthesis.md
-├── {agent}-点评.md                      # 非代码猫的风格点评（如Siamese）
+├── {agent}-点评.md                      # 非代码智能体的风格点评（如视觉把关智能体）
 └── synthesis.md                       # 最终合并综合（如果有）
 ```
 
@@ -79,9 +79,9 @@ project-research/YYYY-MM-DD-{topic}/prompt.md
 输入三份报告 → 找逻辑漏洞、弱证据、三方分歧
 存：`project-research/YYYY-MM-DD-{topic}/gpt-pro-review.md`（注意：Pro 是审阅者，不是调研者，不要让他搜索）
 
-**Step 4 — Coder 猫综合 + 决策**
+**Step 4 — Coder 智能体综合 + 决策**
 读全部四份文档 → 对照实际 codebase 验证 → 标注"直接可用/需验证/项目特殊约束"
-如果多只猫并行综合，每个智能体存自己的：`{agent}-synthesis.md`
+如果多只智能体并行综合，每个智能体存自己的：`{agent}-synthesis.md`
 最终合并版：`synthesis.md` → 和operator讨论 → 落到 ADR
 
 ## Prompt 模板（Step 1）
@@ -116,7 +116,7 @@ project-research/YYYY-MM-DD-{topic}/prompt.md
 
 ## Chrome MCP 自动化（Step 2）
 
-执行猫可用 `mcp__claude-in-chrome__*` 工具自动发送 prompt + 附件 + 提取回复。
+执行智能体可用 `mcp__claude-in-chrome__*` 工具自动发送 prompt + 附件 + 提取回复。
 
 **详细 DOM 选择器和代码片段见各平台 ref**：
 - **ChatGPT** → `refs/chatgpt-browser-automation.md`（2026-03-10 实测验证 ✅）
@@ -137,7 +137,7 @@ project-research/YYYY-MM-DD-{topic}/prompt.md
 ### 文件上传工作流（提示词在输入框，ref 文档用文件上传）
 
 ```
-1. 猫本地读取 ref .md 文件内容
+1. 智能体本地读取 ref .md 文件内容
 2. JS: new File([content], 'filename.md', {type: 'text/markdown'})
 3. JS: DataTransfer → fileInput.files = dt.files → dispatch 'change'
 4. 文件卡片出现在输入框上方
@@ -180,11 +180,11 @@ project-research/YYYY-MM-DD-{topic}/prompt.md
 | 三路发了不同的 prompt | 基础 prompt 相同；只有 GPT Q&A 是追加的 |
 | 让 GPT Pro 去搜索 | Pro 是审阅者，不是调研者 |
 | 忽略三方分歧 | 分歧 = 最有价值的信号，必须分析 |
-| Coder 猫盲信 web 报告 | 必须对照实际 codebase 验证 |
+| Coder 智能体盲信 web 报告 | 必须对照实际 codebase 验证 |
 
 ## Step 5 — 在交接前持久化调研产出
 
-如果调研结果需要被后续 session、其他猫、或人类继续使用，就在结束该流程前 commit。
+如果调研结果需要被后续 session、其他智能体、或人类继续使用，就在结束该流程前 commit。
 - 在 worktree 里：commit 到当前分支
 - 在共享 main worktree：commit + push，确保其他 session 能看到
 - 多次 Edit 更新：每次重大更新后追加 commit
@@ -203,7 +203,7 @@ project-research/YYYY-MM-DD-{topic}/prompt.md
 
 **问题**：云端模型不知道我们的现状，也访问不到本地文件。直接问容易得到泛泛的回答。
 
-**解决**：本地猫先总结背景，生成自包含的 prompt + 回填文档。
+**解决**：本地智能体先总结背景，生成自包含的 prompt + 回填文档。
 
 ## 适用场景
 
@@ -214,7 +214,7 @@ project-research/YYYY-MM-DD-{topic}/prompt.md
 
 ## 三步流程
 
-**Step 1 — 本地猫创建咨询文档**
+**Step 1 — 本地智能体创建咨询文档**
 
 ```
 project-research/YYYY-MM-DD-{topic}-{model}-consult.md
@@ -233,7 +233,7 @@ project-research/YYYY-MM-DD-{topic}-{model}-consult.md
 [待回填]
 
 ## Part 3: 综合后的最终版本（待撰写）
-> 本地猫综合后撰写
+> 本地智能体综合后撰写
 
 [待撰写]
 ```
@@ -242,9 +242,9 @@ project-research/YYYY-MM-DD-{topic}-{model}-consult.md
 
 1. 复制 Part 1 发给云端模型
 2. 把回答粘贴到 Part 2
-3. @ 本地猫继续
+3. @ 本地智能体继续
 
-**Step 3 — 本地猫综合**
+**Step 3 — 本地智能体综合**
 
 1. 读 Part 2 的回答
 2. 对照本地 codebase 验证
@@ -297,7 +297,7 @@ project-research/YYYY-MM-DD-{topic}-{model}-consult.md
 | Prompt 假设云端模型知道我们的项目 | 必须写明背景，不能省略 |
 | 只丢问题不给上下文 | 先总结我们已有的结论，再请求补充 |
 | 忘记创建回填区 | Part 2 和 Part 3 必须预留，结构化便于操作 |
-| 本地猫直接用云端结论 | 必须 Step 3 对照 codebase 验证后再综合 |
+| 本地智能体直接用云端结论 | 必须 Step 3 对照 codebase 验证后再综合 |
 
 ## 文件命名规范
 

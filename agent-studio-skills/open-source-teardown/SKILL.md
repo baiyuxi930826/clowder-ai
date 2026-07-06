@@ -51,8 +51,8 @@ triggers:
 ## 进度纪律
 
 - **分次推进**：每个智能体每次只做 1-2 份产物，commit 后传球，不一气呵成。
-- **双视角交叉**：架构/明星特性/合流/skill draft 至少跨两只猫完成。
-- **对口 review**：最终报告或 skill draft 必须由非作者猫 review，跨族优先。
+- **双视角交叉**：架构/明星特性/合流/skill draft 至少跨两只智能体完成。
+- **对口 review**：最终报告或 skill draft 必须由非作者智能体 review，跨族优先。
 
 ### Step 0 — 定边界和真相源
 
@@ -138,13 +138,13 @@ signal -> decision -> state mutation -> future behavior
 | 把 telemetry 当治理 | `last_used_at` 被过度解读 | 看它是否进入排序/淘汰/晋升 |
 | 只看源码不看社区 | 错过用户真实痛点和官方 roadmap | 查高赞 issue / bug / enhancement |
 | 用”我们没有”替代 tradeoff / 用”对方有”误报为”对方强” | 把设计选择误报成缺口 / 接口齐全度误读为质量 | 写清价值函数 + 用户视角第一性原理（refs/user-mind-evaluation.md）|
-| 一只猫写完不找 review | 方法论未经挑战 | skill/report 交对口猫 review |
+| 一只智能体写完不找 review | 方法论未经挑战 | skill/report 交对口智能体 review |
 
 ## 和其他 Skill 的区别
 
 - `deep-research`：多源资料调研；本 skill 是**源码优先的能力审计**。
 - `opensource-ops`：社区 issue/PR/intake；本 skill 是**项目架构和宣传真实性拆解**。
-- `expert-panel`：多猫观点碰撞；本 skill 是**固定产物和检查项**。
+- `expert-panel`：多智能体观点碰撞；本 skill 是**固定产物和检查项**。
 - `writing-skills`：写 skill 的质量纪律；本 skill 可产出候选 skill，但写入时仍要加载 `writing-skills`。
 
 下一步：工程/产品决策 → `collaborative-thinking` 或 `feat-lifecycle`；新 skill/修改 skill → `writing-skills`；外部社区情报 → `deep-research` 或 `opensource-ops`。

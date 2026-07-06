@@ -40,7 +40,7 @@ describe('governance-l0 compiler (#747)', () => {
     for (const w of ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8']) {
       assert.ok(l0.includes(`**${w}**`), `missing ${w}`);
     }
-    for (const word of ['脚手架', '绕路了', '喵约', '星星罐子', '第一性原理', '数学之美', '下次一定']) {
+    for (const word of ['脚手架', '绕路了', '协作约定', '星星罐子', '第一性原理', '数学之美', '下次一定']) {
       assert.ok(l0.includes(word), `missing magic word ${word}`);
     }
     assert.ok(l0.includes('hold_ball'));
@@ -111,13 +111,13 @@ describe('governance-l0 compiler (#747)', () => {
 
   it('accepts public-sanitized family labels in governance protocol headings (outbound sync)', () => {
     const sanitizedSharedRules = sharedRules
-      .replace('### Code Reviewer fallback 层数检测协议', '### Maine Coon fallback 层数检测协议')
-      .replace('### Frontend Designer 创意-实现解耦协议', '### Siamese 创意-实现解耦协议');
+      .replace('### Code Reviewer fallback 层数检测协议', '### Owen fallback 层数检测协议')
+      .replace('### Frontend Designer 创意-实现解耦协议', '### Andy 创意-实现解耦协议');
 
     const l0 = compileGovernanceL0FromMarkdown(sanitizedSharedRules);
 
-    assert.ok(l0.includes('Maine Coon fallback 层数检测'));
-    assert.ok(l0.includes('Siamese 创意-实现解耦'));
+    assert.ok(l0.includes('Owen fallback 层数检测'));
+    assert.ok(l0.includes('Andy 创意-实现解耦'));
   });
 
   it('loads base shared-rules.md and returns source metadata', async () => {

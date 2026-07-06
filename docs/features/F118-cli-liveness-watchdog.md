@@ -8,7 +8,7 @@ created: 2026-03-14
 
 # F118: CLI Liveness Watchdog & Session Recovery — CLI 进程活性守卫 + 会话恢复
 
-> **Status**: done (Phase D closed) | **Owner**: Ragdoll + Maine Coon | **Priority**: P0 | **Completed**: 2026-03-14 | **Follow-up Hardening**: closed (PR #492, 2026-03-16) | **GAP-2**: Phase D closed — D1 merged (PR #1105), D2 merged (PR #1108), D3+D4 merged (PR #1109), all 2026-04-12
+> **Status**: done (Phase D closed) | **Owner**: Ethan + Owen | **Priority**: P0 | **Completed**: 2026-03-14 | **Follow-up Hardening**: closed (PR #492, 2026-03-16) | **GAP-2**: Phase D closed — D1 merged (PR #1105), D2 merged (PR #1108), D3+D4 merged (PR #1109), all 2026-04-12
 
 ## Why
 
@@ -20,7 +20,7 @@ created: 2026-03-14
 
 ### 观察到的现象
 
-**现象 1 — Maine Coon 1800s 静默超时（Agent Studio 内部）**
+**现象 1 — Owen 1800s 静默超时（Agent Studio 内部）**
 
 - Thread: `[thread-id]` / session `019cec11-32cf-74b2-af27-469c43644c37`
 - 表现：Codex CLI 吐出 `thread.started` 后 30 分钟完全静默，被 watchdog 杀掉
@@ -28,7 +28,7 @@ created: 2026-03-14
 - **硬证据**：同一 `cliSessionId` 在挂住期间被另一颗 invocation 成功 resume 使用（审计日志 04:46:16–04:48:02 PDT）
 - Invocation: `6c521978-b5ea-439d-b03b-52444ac4f1e5`（04:41:55 → 05:11:57 PDT / 11:41:55 → 12:11:57 UTC）
 
-**现象 2 — Maine Coon半初始化失败（Agent Studio 内部）** ⚠️ 高度一致，非独立证明并发 resume
+**现象 2 — Owen半初始化失败（Agent Studio 内部）** ⚠️ 高度一致，非独立证明并发 resume
 
 - Thread: `[thread-id]` / session `019cec37-8def-75e3-951e-bbc04c1febf9`
 - 表现：session chain 登记了 `cliSessionId`，raw archive 收到 `thread.started`，但 Codex 本地 `~/.codex/sessions/` 无 rollout 文件
@@ -165,7 +165,7 @@ created: 2026-03-14
 
 ## Community Issue Coverage (Scope Extension 2026-03-14)
 
-> **决策**：三猫 + operator共识，社区 issue #86/#98/#99 统一归入 F118，扩展 scope 为 liveness + recovery + audit closure 完整链路，不新开 F121。
+> **决策**：团队 + operator共识，社区 issue #86/#98/#99 统一归入 F118，扩展 scope 为 liveness + recovery + audit closure 完整链路，不新开 F121。
 > **Triage 报告**：`docs/ops/2026-03-14-community-issue-triage-tokenfelix.md`
 > **贡献者**：TokenFelix (whutzefengxie-ops)
 
@@ -221,11 +221,11 @@ CLI 挂了 (liveness, Phase A+B ✅)
 
 ## Known Gaps
 
-### GAP-1: 跨猫交接时的初始上下文注入溢出（2026-03-16）✅ Fixed
+### GAP-1: 跨智能体交接时的初始上下文注入溢出（2026-03-16）✅ Fixed
 
-**现象**：在 F118 hardening review 过程中，Maine Coon因为首次被 @mention 加入讨论时注入了过多上下文（完整 thread 历史 + 审计报告 + 代码 diff），导致 Codex CLI context window 溢出崩溃。
+**现象**：在 F118 hardening review 过程中，Owen因为首次被 @mention 加入讨论时注入了过多上下文（完整 thread 历史 + 审计报告 + 代码 diff），导致 Codex CLI context window 溢出崩溃。
 
-**根因**：`assembleIncrementalContext()` 在 `route-helpers.ts` 中没有总消息数或 token 预算守卫。当 `cursor=undefined`（首次参与的猫）或 cursor 过期时，`fetchAfterCursor()` 返回全部 thread 消息，无截断地注入。
+**根因**：`assembleIncrementalContext()` 在 `route-helpers.ts` 中没有总消息数或 token 预算守卫。当 `cursor=undefined`（首次参与的智能体）或 cursor 过期时，`fetchAfterCursor()` 返回全部 thread 消息，无截断地注入。
 
 **修复（PR #498, squash `7621d25b`）**：
 - **第一刀**：无条件 `maxMessages` 尾截（`relevant.slice(-budget.maxMessages)`）
@@ -240,7 +240,7 @@ CLI 挂了 (liveness, Phase A+B ✅)
 
 **根因**：AC-C6 的 overflow circuit breaker 实现有 loophole。`invoke-single-agent.ts:1109` 在收到新 `session_init`（CLI 换了 session）时，通过 `sessionChainStore.create()` 创建新 active record，但**不继承** `consecutiveRestoreFailures`。新 record 从 0 开始 → 熔断阈值（3）永远达不到 → 循环卡死无限重复。
 
-**发现者**：Maine Coon(GPT-5.4) 在侦探智能体调查中定位，Ragdoll(Opus) 代码验证确认。
+**发现者**：Owen(GPT-5.4) 在侦探智能体调查中定位，Ethan(Opus) 代码验证确认。
 
 **D1 已合入**（PR #1105, 2026-04-12）：`create()` + immediate `update()` 继承 `consecutiveRestoreFailures`，熔断器现在能正确触发。
 
@@ -255,9 +255,9 @@ CLI 挂了 (liveness, Phase A+B ✅)
 | KD-1 | Bug + Enhancement 合并为一个 Feature | operator："拆的越复杂，实现出来距离愿景越远" | 2026-03-14 |
 | KD-2 | Session mutex 放在会话复用层，不修改 InvocationTracker | InvocationTracker 是 threadId:agentId slot guard，不是 session 级串行化 | 2026-03-14 |
 | KD-3 | 进程活性用 CPU 时间采样而不是单纯 kill -0 | kill -0 只能检测 PID 存在，不能检测假死 | 2026-03-14 |
-| KD-4 | SessionMutex 默认 queue/fail-fast，不默认抢占旧请求 | 防止后来的 thread 杀掉健康请求（Maine Coon review P1） | 2026-03-14 |
-| KD-5 | CPU 增长只影响状态判定，不无限重置 timer；需 bounded extension + hard cap | 防 busy-loop/livelock 永不超时（Maine Coon review P1） | 2026-03-14 |
-| KD-6 | 社区 #86/#98/#99 归入 F118，扩展 scope 为 liveness + recovery + audit closure，不开 F121 | 一条因果链不拆两个 feature，管理成本 > 边界清晰收益（三猫 + operator共识） | 2026-03-14 |
+| KD-4 | SessionMutex 默认 queue/fail-fast，不默认抢占旧请求 | 防止后来的 thread 杀掉健康请求（Owen review P1） | 2026-03-14 |
+| KD-5 | CPU 增长只影响状态判定，不无限重置 timer；需 bounded extension + hard cap | 防 busy-loop/livelock 永不超时（Owen review P1） | 2026-03-14 |
+| KD-6 | 社区 #86/#98/#99 归入 F118，扩展 scope 为 liveness + recovery + audit closure，不开 F121 | 一条因果链不拆两个 feature，管理成本 > 边界清晰收益（团队 + operator共识） | 2026-03-14 |
 
 ## Review Gate
 

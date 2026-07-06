@@ -86,7 +86,7 @@ pencil-design 在 **spec 确认后、写代码前**。先把 UX 做对，再动�
 
 **🔴 .pen 文件管理规则**：
 - **每个 feat 一个 .pen 文件** — 用 `open_document("new")` 新建，不要在其他 feat 的 .pen 文件上修改
-- **不能修改其他猫/feat 的设计稿** — 只读参考可以（`batch_get` + `get_screenshot`），但不要 `batch_design`/`Update`/`Delete` 别人的节点
+- **不能修改其他智能体/feat 的设计稿** — 只读参考可以（`batch_get` + `get_screenshot`），但不要 `batch_design`/`Update`/`Delete` 别人的节点
 - **保存需要operator** — `open_document("new")` 创建的文件不落盘，智能体无法自行保存。设计完成后：
   1. 告诉operator**完整保存路径**：`{项目根目录}/designs/{文件名}.pen`
   2. 路径用 `git rev-parse --show-toplevel` 动态获取项目根目录，**不要硬编码绝对路径**
@@ -141,9 +141,9 @@ get_screenshot（验证）
 | 跨调用复用 binding | binding 失效 | 每次调用重新声明 |
 | `open_document("new")` 后忘记保存 | 内容丢失 | 告诉operator完整路径，请求 Cmd+S |
 | `get_style_guide` 的 tags 传字符串 | 参数格式错误 | 必须传 JSON 数组 |
-| **🔴 在别人的 .pen 上修改** | 覆盖其他猫的设计 | 永远 `open_document("new")` 新建 |
+| **🔴 在别人的 .pen 上修改** | 覆盖其他智能体的设计 | 永远 `open_document("new")` 新建 |
 | **🔴 保存路径硬编码** | 项目搬家后路径失效 | 用 `git rev-parse --show-toplevel` |
-| **🔴 保存后不 commit push** | 其他猫看不到设计稿 | 请operator保存后 commit push 到 main |
+| **🔴 保存后不 commit push** | 其他智能体看不到设计稿 | 请operator保存后 commit push 到 main |
 
 ## 和其他 Skill 的区别
 

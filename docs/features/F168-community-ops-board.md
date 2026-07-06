@@ -8,17 +8,17 @@ created: 2026-04-18
 
 # F168: Community Operations Board — 社区事务编排引擎
 
-> **Status**: Phase A ✅ | **Phase B ✅ closed (2026-06-12)** | **Phase C ✅ closed (2026-06-16)**（C0 前置 ✅ / C1 Role Registry ✅ / C2 narrator spawn ✅ / C3.1 resolve routing ✅ / C3.2 DirectionCard + eval.1 ✅）| **First completed**: 2026-04-20 | **Owner**: Ragdoll (opus-4.8，2026-06-12 接手自 fable-5) | **Priority**: P1
+> **Status**: Phase A ✅ | **Phase B ✅ closed (2026-06-12)** | **Phase C ✅ closed (2026-06-16)**（C0 前置 ✅ / C1 Role Registry ✅ / C2 narrator spawn ✅ / C3.1 resolve routing ✅ / C3.2 DirectionCard + eval.1 ✅）| **First completed**: 2026-04-20 | **Owner**: Ethan (opus-4.8，2026-06-12 接手自 fable-5) | **Priority**: P1
 
 ## Reopen（2026-06-10，operator signoff）
 
-**为什么 reopen**：v1 看板上线后，运维实战暴露系统性缺口——webhook 事件与看板 dispatch 是两条互不回流的平行线、issue 追评无一等事件、closure 靠猫记性（积压 64 条未回复，2026-06-09 截图）。三猫独立思考收敛 + Maine Coon 4 P1 review 放行后，operator 批准以终态设计重构。
+**为什么 reopen**：v1 看板上线后，运维实战暴露系统性缺口——webhook 事件与看板 dispatch 是两条互不回流的平行线、issue 追评无一等事件、closure 靠智能体记性（积压 64 条未回复，2026-06-09 截图）。团队独立思考收敛 + Owen 4 P1 review 放行后，operator 批准以终态设计重构。
 
 **真相源链**：
-- 思考过程：`2026-06-09-community-ops-eventbus-retrospective.md`（运维Maine Coon）/ `2026-06-09-community-ops-multiagent-coordination-fable.md`（Ragdoll）
+- 思考过程：`2026-06-09-community-ops-eventbus-retrospective.md`（运维Owen）/ `2026-06-09-community-ops-multiagent-coordination-fable.md`（Ethan）
 - 实现依赖挂靠：F141（issue 生命周期事件）/ F140（PR 信号层复用）
 
-**分工（operator 拍板 2026-06-10，2026-06-14 更新）**：opus 家族写 Phase spec/plan + 实现 + 合入后愿景守护；Maine Coon家族 review。（原分工 fable plan + sonnet 实现，实测效果不理想；fable-5 下线后 operator 确认由 opus 们全程接手。）
+**分工（operator 拍板 2026-06-10，2026-06-14 更新）**：opus 家族写 Phase spec/plan + 实现 + 合入后愿景守护；Owen家族 review。（原分工 fable plan + sonnet 实现，实测效果不理想；fable-5 下线后 operator 确认由 opus 们全程接手。）
 
 **Phase 总览**：A 事件引擎（Event Log + 投影 + 状态机）✅ → B Issue Signals 全量事件 ✅ → **C Narrator + Role Registry + 路由 ✅ closed (2026-06-16)** → D Closure UX + Reconciler → E 看板决策队列。原 v1 文档（下方）保留为历史语境。
 
@@ -43,18 +43,18 @@ created: 2026-04-18
 
 ## Why
 
-operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线程、手动跟进进度、手动叮嘱"好好看 skill"、手动触发 guardian 验证。现有 F141（发现层）+ F116（ops skill）有完整的流程定义，但缺少**状态管理**和**自动编排**——流程靠operator口头驱动，进度靠operator脑子记。
+operator现在是人肉 dispatcher：手动 @ 智能体看 issue/PR、手动分配线程、手动跟进进度、手动叮嘱"好好看 skill"、手动触发 guardian 验证。现有 F141（发现层）+ F116（ops skill）有完整的流程定义，但缺少**状态管理**和**自动编排**——流程靠operator口头驱动，进度靠operator脑子记。
 
 ### operator experience（需求讨论 2026-04-18，完整语境）
 
 **核心痛点**：
 > "现在全看我喊你们去看有点麻烦"
-> "你们得想想得做管理的啊，不然上次这个任务派发给什么线程的猫，然后他们进度如何，是合入还是正在拉扯还是 issue 怎么样了"
+> "你们得想想得做管理的啊，不然上次这个任务派发给什么线程的智能体，然后他们进度如何，是合入还是正在拉扯还是 issue 怎么样了"
 > "比如 issue xxx 的 pr yyy 现在正在 xxx 线程负责"
 
 **operator现在的人肉话术**（应被系统取代）：
 > - 看到新 issue/PR → "加载开源社区管理 skills，看看这个 PR inbound 流程，maintainer 身份而言这个 PR 对我们自己有益吗？他的内容是什么？我们值得 merge 和 intake 吗？"
-> - 方向评估 → "我一般会 at 两只猫，因为一只猫视角大概率有偏颇。但如果是二次 review 一般只会一只"
+> - 方向评估 → "我一般会 at 两只智能体，因为一个智能体视角大概率有偏颇。但如果是二次 review 一般只会一只"
 > - 决定 intake → "那你走 intake 回家的流程吧，merge 然后读 SOP 走流程回家。记得一定要好好看看 intake skills，大多数智能体都会犯错，而且是从以前到现在每次 intake 都会有各种错误没有一次不是"
 > - intake 完成后 → "我建议你守护一下这个 intake 流程，大概率智能体会丢三落四，你自己加载 skills 看看"
 > - 卡点 → "卡点只在于这个 issue 和这个 PR 本质我们能不能 intake？除非是 bug fix 这种确定 bug 那你们不用找我"
@@ -74,7 +74,7 @@ operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线�
 
 **初版交互策略**：
 > "我建议我们最开始的 A-C 的完整版本，这里的 issue 和 PR 触发别是自动的巡检，而是我手动点击"
-> "issue 112 发送给系统猫（如果没有被具体线程接单）"
+> "issue 112 发送给系统智能体（如果没有被具体线程接单）"
 > "PR 555 已经分配给线程了，那可能就是走的自动的 review，就是对方一旦有新的 commit 且 CI 绿了，就自动推送到这个 thread 的 channel"
 > "社区管理看板虽然比如说多久更新一次状态，但是必须有一个按钮手动同步状态"
 
@@ -87,7 +87,7 @@ operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线�
 
 ## What
 
-### Phase A: 定方向卡片 + Inbox 首猫分拣
+### Phase A: 定方向卡片 + Inbox 首智能体分拣
 
 把operator的人肉 dispatch 话术模板化为标准流程：
 
@@ -96,15 +96,15 @@ operator现在是人肉 dispatcher：手动 @ 猫看 issue/PR、手动分配线�
    - 是什么（一句话）
    - 关联 feat（如有）
    - Ownership 5 问结果（Q1-Q5 pass/warn/fail）
-   - 猫的建议（WELCOME / NEEDS-DISCUSSION / POLITELY-DECLINE）
-   - 需要operator决定什么（明确标注 or "猫自决"）
+   - 智能体的建议（WELCOME / NEEDS-DISCUSSION / POLITELY-DECLINE）
+   - 需要operator决定什么（明确标注 or "智能体自决"）
 
    **实现方式（KD-10 gpt52 review）**：初版用 `RichCardBlock`（`kind: 'card'`），5 问结果放 `fields` 数组（`{ label: 'Q1 愿景', value: 'PASS' }`），tone 映射建议结果。`card.fields` 目前不支持 `icon` 字段，SVG 图标需后续扩展 `CardField` 类型；初版接受文本 badge 降级（PASS/WARN/FAIL）
-2. **双猫方向交叉**：首猫 triage 后自动 @ 第二只猫独立评估方向（不等operator喊），两猫意见汇总后再标记是否需要operator拍板。bugfix 场景猫自决，不需双猫
+2. **双智能体方向交叉**：首智能体 triage 后自动 @ 第二个智能体独立评估方向（不等operator喊），两个智能体意见汇总后再标记是否需要operator拍板。bugfix 场景智能体自决，不需双智能体
 3. **路由分发**：
-   - 已有 feat → 路由到该 feat thread，@ 负责猫
-   - 全新事项 + operator OK → 首猫创建新 thread 并分配
-   - bugfix（猫自决）→ 首猫就地分配或自行处理
+   - 已有 feat → 路由到该 feat thread，@ 负责智能体
+   - 全新事项 + operator OK → 首智能体创建新 thread 并分配
+   - bugfix（智能体自决）→ 首智能体就地分配或自行处理
 
 ### Phase B: 社区事务台账 + 生命周期跟踪
 
@@ -123,7 +123,7 @@ interface CommunityIssueItem {
   replyState: 'unreplied' | 'replied';   // 有没有回复过对方
   consensusState?: 'discussing' | 'consensus-reached' | 'stalled'; // 讨论进度
   assignedThreadId: string | null;       // 工作线程
-  assignedAgentId: string | null;          // 负责猫
+  assignedAgentId: string | null;          // 负责智能体
   linkedPrNumbers: number[];             // 关联的 PR（一个 issue 可能有多个 PR）
   directionCard: object | null;          // 定方向卡片快照
   ownerDecision: 'accepted' | 'declined' | null; // operator拍板
@@ -147,11 +147,11 @@ unreplied → discussing → pending-decision → accepted / declined
 
 | 状态 | 含义 | 触发 |
 |------|------|------|
-| unreplied | 新来的，还没人搭理 | 手动"发送给系统猫"创建 |
-| discussing | 已回复，讨论中 | 猫回复后 |
-| pending-decision | 双猫看过，需要operator拍板 | 双猫意见汇总后 |
+| unreplied | 新来的，还没人搭理 | 手动"发送给系统智能体"创建 |
+| discussing | 已回复，讨论中 | 智能体回复后 |
+| pending-decision | 双智能体看过，需要operator拍板 | 双智能体意见汇总后 |
 | accepted | operator同意 | operator在对话中拍板 |
-| declined | 礼貌回绝 | operator/猫自决拒绝 |
+| declined | 礼貌回绝 | operator/智能体自决拒绝 |
 | closed | GitHub issue 已关闭 | 同步 GitHub 状态 |
 
 `replyState` 和 `consensusState` 独立于 `state` 更新——讨论中的 issue 可能是"已回复+待复现"也可能是"已回复+达成一致"。
@@ -168,7 +168,7 @@ unreplied → discussing → pending-decision → accepted / declined
 | 新 commit 检测 | `ci.headSha` + `ci.lastFingerprint`（格式 `${headSha}:${bucket}`） | `lastFingerprint` 不以 `headSha:` 开头 → headSha 已变更 → 有新 commit |
 | Merge/关闭 | `closedAt` | 非 null → PR 已关闭/合并 |
 | Conflict | `conflict.mergeState` (`'CONFLICTING' \| 'MERGEABLE' \| 'UNKNOWN'`) | `'CONFLICTING'` → 有冲突；`'MERGEABLE'` → 可合并；`'UNKNOWN'` → 待重试 |
-| 负责猫 | `TaskItem.ownerAgentId` | 直接读取 |
+| 负责智能体 | `TaskItem.ownerAgentId` | 直接读取 |
 | 所在线程 | `TaskItem.threadId` | 直接读取 |
 | 关联 issue | 从 `CommunityIssueItem.linkedPrNumbers` 反查 | 遍历 issue 表匹配 |
 
@@ -202,7 +202,7 @@ function derivePrGroup(task: TaskItem): PrBoardGroup {
 
 #### 4. 触发模式（初版 A-C）
 
-- **Issue 未接单**：operator在看板手动点击"发送给系统猫"触发 triage，不自动巡检
+- **Issue 未接单**：operator在看板手动点击"发送给系统智能体"触发 triage，不自动巡检
 - **PR 已分配到线程**：自动——F140 `CiCdCheckTaskSpec` 已有 commit+CI 推送能力，看板消费其状态
 - **看板状态**：定时刷新（建议 5 分钟）+ **手动同步按钮**（operator随时可点击强制刷新）
 
@@ -229,7 +229,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 ```
 ┌─ 社区系统 Thread（左侧对话）─────┬─ Workspace 右侧面板 ─────────────────┐
 │                                  │ [开发] [记忆] [调度] [任务] [社区]    │
-│ [系统猫]：                        │                                      │
+│ [系统智能体]：                        │                                      │
 │ ┌────────────────────────────┐   │ repo: [clowder-ai v]  [同步状态 ⟳]  │
 │ │ 定方向卡片 #42              │   │                                      │
 │ │ 深色模式支持                 │   │ == Issues ===========================│
@@ -241,9 +241,9 @@ TTL=0（铁律 #5），用户数据默认持久化
 │                                  │ #48 日志延迟  bug  已回复 待复现 1d  │
 │ operator: 要，挂 F056 下           │ #42 深色模式  feat  达成一致→PR#58 3h│
 │                                  │                                      │
-│ [系统猫]：                        │ -- 待operator定方向 (1) --------------- │
-│ 已路由到 F056 thread，            │ #50 插件系统  feat  双猫看过 F056相关│
-│ @codex 开始 review               │    [发送给系统猫]                     │
+│ [系统智能体]：                        │ -- 待operator定方向 (1) --------------- │
+│ 已路由到 F056 thread，            │ #50 插件系统  feat  双智能体看过 F056相关│
+│ @codex 开始 review               │    [发送给系统智能体]                     │
 │                                  │                                      │
 │                                  │ -- 已结论 (3) ------------ [收起 v]  │
 │                                  │ #39 启动崩溃  bug  accepted→PR#401   │
@@ -277,14 +277,14 @@ TTL=0（铁律 #5），用户数据默认持久化
 | repo 下拉 | 切换仓库视图（多仓库场景） |
 | [同步状态] 按钮 | 手动触发从 GitHub 同步最新状态 |
 | 状态组折叠/展开 | operator自行收起不关心的组 |
-| [发送给系统猫] 按钮 | 未接单 issue 手动触发 triage（初版，非自动巡检） |
+| [发送给系统智能体] 按钮 | 未接单 issue 手动触发 triage（初版，非自动巡检） |
 | 定方向卡片里的拍板 | 在对话中自然语言回复即可（不需要 UI 按钮） |
 
 #### UX 原则
 
 1. **左边聊天，右边看板** — 跟现有 Workspace tab 一模一样的心智模型
 2. **拍板在对话里** — 不做额外的审批按钮，operator直接在系统 thread 里回复
-3. **看板是只读导航** — 不在看板上做操作（除手动同步和发送给系统猫），所有操作都通过和猫对话完成
+3. **看板是只读导航** — 不在看板上做操作（除手动同步和发送给系统智能体），所有操作都通过和智能体对话完成
 4. **item 是入口不是终点** — 点进去到 thread 才是工作现场
 5. **图标用 SVG 不用 emoji** — 设计规范
 
@@ -323,7 +323,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 
 把operator的"你去守护一下"变成系统自动触发：
 
-1. **Intake 完成信号**：负责猫声称 intake 完成 + reviewer 放行 → 自动触发 guardian 猫
+1. **Intake 完成信号**：负责智能体声称 intake 完成 + reviewer 放行 → 自动触发 guardian 智能体
 2. **Guardian 自动分配**：从 roster 中选一只（≠ author ≠ reviewer），自动 @ 并加载 intake skill
 3. **Guardian sign-off 作为 merge 硬门禁**：缺 guardian 确认 → merge-gate 自动拦截
 4. **Intake checklist 强制**：不是靠叮嘱"好好看 skill"，而是系统验证 checklist 每项都有证据
@@ -331,19 +331,19 @@ TTL=0（铁律 #5），用户数据默认持久化
 ## Acceptance Criteria
 
 ### Phase A（定方向卡片 + Inbox 分拣）
-- [x] AC-A1: 首猫 triage 后自动向 Inbox 发结构化定方向卡片（rich block）— `opensource-ops` skill + Direction Card 模板 + `triage-complete` 端点已接通
-- [x] AC-A2: 定方向卡片包含：事项来源、关联 feat、5 问结果、猫建议、operator决策点 — `DirectionCardPayload` + Direction Card 模板字段已覆盖
-- [x] AC-A3: 首猫自动 @ 第二只猫交叉评估方向（非 bugfix 场景）— `opensource-ops` skill 非 bugfix 双猫交叉 + backend `await-second-agent` 流程已接通
-- [x] AC-A4: 两猫意见汇总后，自动标记是否需要operator拍板 — resolveConsensus + TriageOrchestrator 完整实现
-- [x] AC-A5: 已有 feat 事项自动路由到该 feat thread 并 @ 负责猫 — routeAccepted 支持 relatedFeature+threadId 透传，猫侧通过 resolve 端点调用
-- [x] AC-A6: 全新事项经operator OK 后，首猫创建新 thread 并分配负责猫 — resolve 端点+routeAccepted 自动创建 thread+resolveUserId 身份链
+- [x] AC-A1: 首智能体 triage 后自动向 Inbox 发结构化定方向卡片（rich block）— `opensource-ops` skill + Direction Card 模板 + `triage-complete` 端点已接通
+- [x] AC-A2: 定方向卡片包含：事项来源、关联 feat、5 问结果、智能体建议、operator决策点 — `DirectionCardPayload` + Direction Card 模板字段已覆盖
+- [x] AC-A3: 首智能体自动 @ 第二个智能体交叉评估方向（非 bugfix 场景）— `opensource-ops` skill 非 bugfix 双智能体交叉 + backend `await-second-agent` 流程已接通
+- [x] AC-A4: 两个智能体意见汇总后，自动标记是否需要operator拍板 — resolveConsensus + TriageOrchestrator 完整实现
+- [x] AC-A5: 已有 feat 事项自动路由到该 feat thread 并 @ 负责智能体 — routeAccepted 支持 relatedFeature+threadId 透传，智能体侧通过 resolve 端点调用
+- [x] AC-A6: 全新事项经operator OK 后，首智能体创建新 thread 并分配负责智能体 — resolve 端点+routeAccepted 自动创建 thread+resolveUserId 身份链
 
 ### Phase B（台账 + 生命周期）
 - [x] AC-B1: `CommunityIssueItem` 独立存储，持久化（TTL=0）
 - [x] AC-B2: Issue 状态机 6 态 + `replyState` / `consensusState` 独立更新
 - [x] AC-B3: PR 视图投影自 `pr_tracking` TaskItem，不另建存储（单一真相源）
 - [x] AC-B4: Issue ↔ PR 关联：`linkedPrNumbers` 可追溯
-- [x] AC-B5: 未接单 issue 支持operator手动触发"发送给系统猫"
+- [x] AC-B5: 未接单 issue 支持operator手动触发"发送给系统智能体"
 - [x] AC-B6: 已分配 PR 的 commit+CI 信号由 F140 现有 `CiCdCheckTaskSpec` 推送，看板消费状态
 - [x] AC-B7: 支持多仓库绑定，repo 是配置参数非 hardcode
 - [x] AC-B8: 看板支持手动同步状态按钮 + 定时刷新（建议 5 分钟）
@@ -353,15 +353,15 @@ TTL=0（铁律 #5），用户数据默认持久化
 - [x] AC-C2: `workspaceMode` 枚举扩展 `community`；`WorkspacePanel` 渲染 `CommunityPanel`
 - [x] AC-C3: Thread metadata 加 `preferredWorkspaceMode?: WorkspaceMode`，打开社区系统 thread 自动切到 `community`
 - [x] AC-C4: 看板分 Issues（`CommunityIssueItem`）/ Pull Requests（`pr_tracking` 投影）两区域
-- [x] AC-C5: 每个 item 一行摘要（repo + # + 标题 + 类型 + 负责猫 + 最后活跃）
+- [x] AC-C5: 每个 item 一行摘要（repo + # + 标题 + 类型 + 负责智能体 + 最后活跃）
 - [x] AC-C6: 点击 item 跳转到对应 feat thread（工作现场联动）
-- [x] AC-C7: repo 下拉筛选 + 状态/负责猫/时间范围筛选
+- [x] AC-C7: repo 下拉筛选 + 状态/负责智能体/时间范围筛选
 - [x] AC-C8: 手动同步按钮 + 定时刷新
 - [x] AC-C9: 所有图标用 SVG，不用 emoji
 - [x] AC-C10: 最终 UI 用 Pencil 出设计稿
 
 ### Phase D（Intake 硬门禁）
-- [x] AC-D1: Intake 完成 + reviewer 放行 → 系统自动 @ guardian 猫 — request-guardian 端点 + GuardianMatcher 自动选猫 + merge-gate Step 6.5 自动触发（callback auth headers）
+- [x] AC-D1: Intake 完成 + reviewer 放行 → 系统自动 @ guardian 智能体 — request-guardian 端点 + GuardianMatcher 自动选智能体 + merge-gate Step 6.5 自动触发（callback auth headers）
 - [x] AC-D2: Guardian 从 roster 自动选择（≠ author ≠ reviewer）— GuardianMatcher 跨族优先 + 双排除 + 降级
 - [x] AC-D3: 缺 guardian sign-off → merge-gate 自动拦截 — guardian-status 端点供 merge-gate 查询；signoff 需 callback auth + token
 - [x] AC-D4: Intake checklist 每项需要证据，系统验证非人工叮嘱 — DEFAULT_INTAKE_CHECKLIST + validateIntakeChecklist + signoff 端点强制验证
@@ -386,7 +386,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 - **Related**: F140（PR Tracking — 本 feature 消费 PR 状态变化信号）
 - **Related**: F055（Plan Board — 可能共享前端看板组件）
 - **Related**: F122（Unified Dispatch — 可能复用调度基础设施）
-- **Related**: F086（Multi-Mention — Phase A 双猫交叉依赖 multi_mention）
+- **Related**: F086（Multi-Mention — Phase A 双智能体交叉依赖 multi_mention）
 
 ## Risk
 
@@ -403,11 +403,11 @@ TTL=0（铁律 #5），用户数据默认持久化
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | 单实例多仓库，非多租户 | 每人自建 Agent Studio 实例，不做 SaaS；data model 按 repo 隔离 | 2026-04-18 |
-| KD-2 | Inbox 首猫分拣制 | 中央入口 + 分发，operator只看 Inbox 就知全局 | 2026-04-18 |
-| KD-3 | 方向评估必须双猫 | operator："一只猫视角大概率有偏颇"，非 bugfix 场景强制双猫交叉 | 2026-04-18 |
+| KD-2 | Inbox 首智能体分拣制 | 中央入口 + 分发，operator只看 Inbox 就知全局 | 2026-04-18 |
+| KD-3 | 方向评估必须双智能体 | operator："一个智能体视角大概率有偏颇"，非 bugfix 场景强制双智能体交叉 | 2026-04-18 |
 | KD-4 | Intake guardian 由系统自动触发 | operator："每次 intake 都出错没有一次不是"→ 不靠叮嘱靠门禁 | 2026-04-18 |
 | KD-5 | 管理视图是 Workspace tab 而非独立页面 | Mission Hub 教训：独立页面operator几乎不打开；操作在自然语言中完成，看板是辅助视图 | 2026-04-18 |
-| KD-6 | 社区系统 thread 作为中央入口 | 类似 IM Hub 系统 thread，首猫分拣+operator拍板都在对话中；看板通过 thread 跳转联动到 feat thread | 2026-04-18 |
+| KD-6 | 社区系统 thread 作为中央入口 | 类似 IM Hub 系统 thread，首智能体分拣+operator拍板都在对话中；看板通过 thread 跳转联动到 feat thread | 2026-04-18 |
 | KD-7 | Issue 和 PR 分区展示 | 生命周期不同：Issue 重"回复/讨论/定方向"，PR 重"review/re-review/intake" | 2026-04-18 |
 | KD-8 | 初版手动触发 + 手动同步 | operator："最开始别是自动巡检，而是我手动点击"。已分配 PR 的 commit+CI 通知除外（自动） | 2026-04-18 |
 | KD-9 | 所有图标用 SVG 不用 emoji | operator明确要求 + 设计规范 | 2026-04-18 |

@@ -8,7 +8,7 @@ created: 2026-05-07
 
 # F192: Socio-Technical Harness Eval — harness 共创评估体系
 
-> **Status**: in-progress (Phase F re-eval closure + Phase G `eval:task-outcome` closure) | **Owner**: Ragdoll | **Truth sync**: 2026-06-10
+> **Status**: in-progress (Phase F re-eval closure + Phase G `eval:task-outcome` closure) | **Owner**: Ethan | **Truth sync**: 2026-06-10
 
 ## Architecture Ownership
 
@@ -129,7 +129,7 @@ operator experience（2026-05-06 01:15）："我们必须有 tracing...当一个
 | Trace fixtures | regression ground truth——pipeline 必须正确判断 | 手填 anchor，pipeline 消费 |
 | Feature Trace Bundle | derived view——pipeline 自动从 F153 生成 | 自动化（Phase C） |
 | Agent interview | 触发型产物——pipeline 检测 anomaly 时触发 | 触发自动化，回答手填 |
-| Feature Fit Review | 人工 sense-check——归因后 operator/愿景守护猫裁定 | 半自动 |
+| Feature Fit Review | 人工 sense-check——归因后 operator/愿景守护智能体裁定 | 半自动 |
 | Tool Eval Contracts | 预期声明——同 Eval Contract | 手填 |
 
 ### Phase C: Runtime Harness Eval — F167 端到端验证 ✅
@@ -145,7 +145,7 @@ operator experience（2026-05-06 01:15）："我们必须有 tracing...当一个
 
 ### Phase D: Eval Infrastructure Completion + Tool Eval Expansion
 
-Phase C 骨架跑通后，完善基础设施 + 扩展到更多工具。含原 Phase C scope + 三猫讨论的剩余 AC + 愿景守护新增 AC。
+Phase C 骨架跑通后，完善基础设施 + 扩展到更多工具。含原 Phase C scope + 团队讨论的剩余 AC + 愿景守护新增 AC。
 
 - **Instrumentation Gap Closure（前置）**：实施 Phase C 暴露的 6 个 add-counter findings，让 L1/C1/C2 进入 confidence ≥ medium。这是其他 D-AC 的前置——没有 instrument 就没有 data，D2 snapshot store 存的是空气
 - Harness Component Registry：F167 每个 harness 组件拆出 hard/soft/eval 三栏
@@ -160,13 +160,13 @@ Phase C 骨架跑通后，完善基础设施 + 扩展到更多工具。含原 Ph
 
 ### Phase E: Harness Eval Control Plane / Eval Hub
 
-Phase A-D 证明了 F192 能对单个 harness domain（F167/A2A）做预期声明、runtime 观测、归因和 digest。但operator在 2026-05-21 指出：eval 的第一性目的不是"有个告警"或"有个定时任务"，而是**长期追踪并解释 harness 运行效果，产出 delete/sunset / build / fix / keep 的证据化 verdict，再把诊断交给负责 feature 的猫处理，由后续 eval 复验**。
+Phase A-D 证明了 F192 能对单个 harness domain（F167/A2A）做预期声明、runtime 观测、归因和 digest。但operator在 2026-05-21 指出：eval 的第一性目的不是"有个告警"或"有个定时任务"，而是**长期追踪并解释 harness 运行效果，产出 delete/sunset / build / fix / keep 的证据化 verdict，再把诊断交给负责 feature 的智能体处理，由后续 eval 复验**。
 
 Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 
 - 每个 eval domain 有独立系统 thread（如 `eval:a2a`、`eval:memory`），保留该域长期分析上下文
 - 每个 harness 注册 Eval Contract（服务谁 / 触发条件 / 摩擦指标 / 回归用例 / sunset 信号）
-- eval 猫产出结构化 Verdict Handoff Packet，不能只说"你去看看"
+- eval 智能体产出结构化 Verdict Handoff Packet，不能只说"你去看看"
 - Eval Hub 展示 verdict、趋势、handoff、owner 响应、复验状态和社区报告
 - F192/F200/F188 当前各自注册的定时任务迁移到统一 runtime，迁移完成后必须关闭旧任务，避免双触发
 
@@ -183,12 +183,12 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 
 **Remaining PR packaging（operator + 46/55, 2026-05-24）**：Phase E 剩余工作不按 AC 逐条拆 PR，按可独立验收的功能块收敛为 4 个 PR，避免过细 PR 造成 review / merge overhead：
 
-1. **E-hub PR（owner: Maine Coon/Maine Coon）**：System Workspace 归一 + Eval Hub v1。只消费真实 `eval:a2a` verdict，不接 memory / sop / community；Hub 放 Console daily workflow path（Observability/Eval），不放 Settings；必须提供 IM Hub / domain thread / 相关 surface 的跳转按钮。
-2. **E-scale PR（owner: Ragdoll/Ragdoll）**：`eval:memory` adapter（F200 + F188）+ F188 repair surface 双向跳转 + F200/F188 旧定时任务清理 dry-run，确保不双触发。
+1. **E-hub PR（owner: Owen/Owen）**：System Workspace 归一 + Eval Hub v1。只消费真实 `eval:a2a` verdict，不接 memory / sop / community；Hub 放 Console daily workflow path（Observability/Eval），不放 Settings；必须提供 IM Hub / domain thread / 相关 surface 的跳转按钮。
+2. **E-scale PR（owner: Ethan/Ethan）**：`eval:memory` adapter（F200 + F188）+ F188 repair surface 双向跳转 + F200/F188 旧定时任务清理 dry-run，确保不双触发。
 3. **E-sop PR**：`eval:sop` runtime evaluator + domain registry + invocation + predicate violation verdict + re-eval closure；依赖 F203 #748 的 `SopDefinition` / predicate ground truth，已由 F203 PR #1868 满足。
 4. **E-community PR**：社区 issue packet / custom domain schema + sanitized fixture；基于已落的 verdict / bundle / hub contract，不抢先做新控制面。
 
-分工原则：E-hub 由Maine Coon接（contract / handoff / Hub IA 由Maine Coon主导），E-scale 由Ragdoll接（F188 health governance / repair API 由Ragdoll主导）。E-sop 与 E-community 在 E-hub/E-scale 稳定后再排，避免四条线同时改控制面。
+分工原则：E-hub 由Owen接（contract / handoff / Hub IA 由Owen主导），E-scale 由Ethan接（F188 health governance / repair API 由Ethan主导）。E-sop 与 E-community 在 E-hub/E-scale 稳定后再排，避免四条线同时改控制面。
 
 ## Acceptance Criteria
 
@@ -234,7 +234,7 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 - [x] AC-E2: Eval Domain Registry v0 定义 `eval:a2a` 最小 schema（domain id、system thread id、eval agent invocation policy、frequency、source adapter、legacy scheduled-task ids、handoff target resolver、SLA）
 - [x] AC-E3: Verdict Handoff Packet schema 落地，字段至少含 phenomenon、harness under eval、evidence packet、daily trend、root-cause hypothesis、verdict、owner ask、acceptance / re-eval plan、counterarguments；缺字段不得 cross-thread handoff
 - [x] AC-E4: `eval:a2a` domain thread bootstrap：thread 只承载 A2A eval 长期分析；状态 / verdict / trend SOT 在 registry，不在 thread 文本
-- [x] AC-E5: Eval agent invocation primitive：统一 scheduled task 唤醒 eval 猫进入 `eval:a2a` thread，加载该域纵向上下文，执行 day-over-day analysis，替代旧 `harness-fit-digest` 自注册任务
+- [x] AC-E5: Eval agent invocation primitive：统一 scheduled task 唤醒 eval 智能体进入 `eval:a2a` thread，加载该域纵向上下文，执行 day-over-day analysis，替代旧 `harness-fit-digest` 自注册任务
 - [x] AC-E6: `eval:a2a` legacy scheduled-task cleanup：inventory `harness-fit-digest`，接入后 disable / redirect，并用 dry-run report 证明不会双触发
 - [x] AC-E7: Re-eval closure loop：feature owner 处理 handoff 后，只有后续 eval 复验或明确 operator accept / suppress 才能 close verdict；智能体不能靠一句"修了"自闭环
 - [x] AC-E8: E-pilot contract demo：用 representative A2A 数据证明 Verdict Handoff Packet contract / adapter transform / pending closure state；不得把 fixture 当作 live F167 verdict。真实 day-over-day telemetry verdict + cross-thread handoff deferred until real snapshot / attribution artifacts exist
@@ -250,7 +250,7 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 
 #### E-sop（`eval:sop`，domain-generic SOP compliance） — schema/evaluator landed; live cron sunset pending `F192-sop-wiring`
 
-来源 2026-05-23 #748 设计讨论（clowder-ai 社区 terrenceeLeung 提议外化 SOP stage 定义；operator 反思 "skill = 软约束（猫可加载可不加载），需硬约束兜底"）。Phase D AC-D1 「hard / soft / eval 三栏 registry」正是答案：`SopDefinition.hard_rules / pitfalls` 是 ground truth，eval 跑 runtime trace 检测违规；hook 注入与否由 eval 数据驱动 (per AC-D9 acted-on rate)，不预判。**Domain-generic from day 1**：schema 不绑 coding，`development` 只是第一个 domain，video co-creation / tech article / family office 同 schema 不同实例（消除「多阶段 skill 如 video-forge / ppt-forge / tech-writing / expert-panel 本质是 SOP 错位写进 skill body」的归位错位）。
+来源 2026-05-23 #748 设计讨论（clowder-ai 社区 terrenceeLeung 提议外化 SOP stage 定义；operator 反思 "skill = 软约束（智能体可加载可不加载），需硬约束兜底"）。Phase D AC-D1 「hard / soft / eval 三栏 registry」正是答案：`SopDefinition.hard_rules / pitfalls` 是 ground truth，eval 跑 runtime trace 检测违规；hook 注入与否由 eval 数据驱动 (per AC-D9 acted-on rate)，不预判。**Domain-generic from day 1**：schema 不绑 coding，`development` 只是第一个 domain，video co-creation / tech article / family office 同 schema 不同实例（消除「多阶段 skill 如 video-forge / ppt-forge / tech-writing / expert-panel 本质是 SOP 错位写进 skill body」的归位错位）。
 
 - [x] AC-E16: Architecture Decision——`eval:sop` 是 F192 内部 domain 扩展（同 E-pilot/E-scale，不是新 F 号）；复用 Verdict Handoff / re-eval closure pattern；明确三件套定位（skill = 软约束 / SopDefinition = 硬约束 ground truth / eval = 观测层）
 - [x] AC-E17: SOP Trace Adapter——从 F153 telemetry / session events / git state 抽 stage transition + tool-call sequence + repo state，喂 predicate evaluator
@@ -272,7 +272,7 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 
 ### Phase F（`eval:capability-wakeup` — L0 §8 软提示发现率 eval）
 
-来源 2026-05-27 F203 L0 §8 candidate triage（operator反思 "skills/features 存在 ≠ 在猫认知路径"；Tier 1 决定缺 eval/tracking 数据驱动）。Phase F 把 F192 eval 从「**hard 规则合规检测**（E-pilot/E-hub/E-scale/E-sop/E-community）」扩展到「**软提示发现率监测**」——观测猫在 L0 §8 trigger reflex 场景下"该用没用"的掉球率，verdict 反馈给 F203 owner iterate L0 §8 v2。
+来源 2026-05-27 F203 L0 §8 candidate triage（operator反思 "skills/features 存在 ≠ 在智能体认知路径"；Tier 1 决定缺 eval/tracking 数据驱动）。Phase F 把 F192 eval 从「**hard 规则合规检测**（E-pilot/E-hub/E-scale/E-sop/E-community）」扩展到「**软提示发现率监测**」——观测智能体在 L0 §8 trigger reflex 场景下"该用没用"的掉球率，verdict 反馈给 F203 owner iterate L0 §8 v2。
 
 **关键定位区别**（与 E-sop 对比）：
 
@@ -330,13 +330,13 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 - [x] AC-G10: Cancel 理由结构化采集——AuthorizationCard deny 按钮变体（不该做/方向不对/我自己来/跳过），一键 deny + 结构化 reason 通过 authorization respond → onPermissionCancel → episode a2 signal 流转（设计从原 spec "弹浮层+独立 POST" 进化为"一键 deny 变体+复用 authorization 路由"，功能等价且 UX 更好）
 - [x] AC-G12: Magic Word 运行时检测 hook——messages.ts tryDetectMagicWords() 在 queued + immediate 双路径检测 → F227 Event Memory 真相源写入 + episode magic_word_ref projection signal（F227 归一后，Event Memory 是真相源，episode 存 ref；11 tests green）
 - [x] AC-G13: Cancel burst proxy signal——CancelBurstDetector（threshold=3, window=60s）+ index.ts authorization handler 接线，burst 触发时追加 proxy signal（8 tests green）
-- [x] AC-G11: 端到端验证——自动化 e2e 集成测试（PR #2167）：6 chain × 10 assertions，三条 production helper（appendPermissionCancelToEpisode / appendMagicWordRefToEpisode / checkAndAppendCancelBurst）从 index.ts 提取后 test + production 共用同一路径；含 reason normalization 边界测试。手动 runtime 验收待operator + Ragdoll一起看 eval hub
+- [x] AC-G11: 端到端验证——自动化 e2e 集成测试（PR #2167）：6 chain × 10 assertions，三条 production helper（appendPermissionCancelToEpisode / appendMagicWordRefToEpisode / checkAndAppendCancelBurst）从 index.ts 提取后 test + production 共用同一路径；含 reason normalization 边界测试。手动 runtime 验收待operator + Ethan一起看 eval hub
 
 依赖：复用 F192 已有 Eval Domain Registry / Verdict Handoff / Re-eval Closure / Eval Hub 控制面。与 F222 Frustration Auto-Issue 的打通（confirmed issue → episode signal）标记为 v1。
 
-### Phase H（Verdict Publishing Pipeline — OQ-21 v1.x 收口 / Maine Coon R0 Path B）✅ merged 2026-06-05 (PR #2109, squash `33ee6ae54`)
+### Phase H（Verdict Publishing Pipeline — OQ-21 v1.x 收口 / Owen R0 Path B）✅ merged 2026-06-05 (PR #2109, squash `33ee6ae54`)
 
-来源 OQ-21 PR #2092 merge 后 v1.x 收口（operator 2026-06-05 directive: "继续完成最后一公里"）。Path B 由Maine Coon R0 narrowed：eval agent 产结构化 packet + 受控 MCP tool 提交，比 raw artifacts auto-export (Path A) scope 小但同样闭环 "eval agent 分析 → Hub 显示新 verdict"。
+来源 OQ-21 PR #2092 merge 后 v1.x 收口（operator 2026-06-05 directive: "继续完成最后一公里"）。Path B 由Owen R0 narrowed：eval agent 产结构化 packet + 受控 MCP tool 提交，比 raw artifacts auto-export (Path A) scope 小但同样闭环 "eval agent 分析 → Hub 显示新 verdict"。
 
 **Why（愿景硬度）**：
 - 真实现状：OQ-21 PR #2092 merge 后，trigger-now 真叫醒 eval agent ✓，generate-now API ready ✓，但 eval agent 分析完后**无受控写出路径**——4.6 abandoned PR #2091 教 agent `git push origin main` 违反铁律 #2；当前 agent 只能产 verdict 在 thread 里飘，端到端"Hub 看到新 verdict"靠人工 commit
@@ -350,8 +350,8 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 - Hard: MCP tool schema validation (VerdictHandoffPacket) + 受控 commit semantics（worktree write → auto-PR or branch commit, 待 Design Gate 定）
 - Eval: Phase H Eval Contract 下
 
-**AC（Design Gate locked, Maine Coon 2026-06-05 narrowing A 方案）**：
-- [x] AC-H1: 新 MCP tool `agent_studio_publish_verdict` 接受**完整** `VerdictHandoffPacket`（12 字段全填——R1 Maine Coon + R11 完整性 + R18/R19 newline injection guard）+ domain；evidence 通过 `sourceRefs.snapshotName/attributionName` basenames 显式带（R2 cloud allowlist + R17 live-read/isolated-write 分层），**tool 不造 evidence**
+**AC（Design Gate locked, Owen 2026-06-05 narrowing A 方案）**：
+- [x] AC-H1: 新 MCP tool `agent_studio_publish_verdict` 接受**完整** `VerdictHandoffPacket`（12 字段全填——R1 Owen + R11 完整性 + R18/R19 newline injection guard）+ domain；evidence 通过 `sourceRefs.snapshotName/attributionName` basenames 显式带（R2 cloud allowlist + R17 live-read/isolated-write 分层），**tool 不造 evidence**
 - [x] AC-H2: 受控 commit 路径——`createGitWorktreePublisher` 实现 git worktree add → stage → commit → push → `gh pr create` → cleanup finally；返回 commit SHA + PR URL；live worktree 永不被改（R1 P1 #1 isolated 抽象 + R12/R13/R15 push-fail 远程分支安全清理）
 - [x] AC-H3: Auth model = **callback auth + agent-key auth**（R4/R9/R10 wiring）— `requireCallbackPrincipal` accepts both `invocation` + `agent_key` principal kinds，agentId 从 server-trusted principal 取（非 body 可伪造）；额外 **domain-level allowlist**（R6 P1 尊重 OQ-20 Redis evalCat override 与 trigger-now 对称）
 - [x] AC-H4: eval:a2a DOMAIN_INSTRUCTIONS 升级到 `agent_studio_publish_verdict` MCP tool（R2 cloud 收口：只在 wired generator 的 domain append，其他 4 个 domain 保留原指引避免 501 loop）；明确禁止 abandoned `git push origin main` 反模式
@@ -371,7 +371,7 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 - v2 scope: Path A (raw artifacts auto from F153 — F192 OQ-15 老 backlog，独立 Phase)
 - 不在 Phase H: audit log (OQ-21 v1.5 backlog) / error sanitize / rate limit
 
-依赖：F192 现有 Verdict Handoff Packet schema + manual-trigger/ generators + Maine Coon R0 narrowed direction 文档。
+依赖：F192 现有 Verdict Handoff Packet schema + manual-trigger/ generators + Owen R0 narrowed direction 文档。
 
 **Phase H v1.0 alpha verification (2026-06-05)**：MCP `agent_studio_publish_verdict` 在 alpha (`pnpm alpha:start`) 真路径调通——opus-47 调 `eval:memory` domain 返回预期 `501 unsupported_generator`（一字不差匹配 `publish-verdict.ts:154` 详情），证明 MCP 注册 + callback auth + invocation principal + agentId derive + packet schema + handoff completeness + newline guard + unsupported_generator path 全链路活；零副作用（无 commit/PR/分支）。完整 `eval:a2a` round-trip（commit + PR open + cleanup）需 codex (eval:a2a 注册 agent) 发起，留 codex 自验。
 
@@ -386,19 +386,19 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 - ✅ **eval:memory**：PR #2160 已接通 `memory-recall-snapshot` selector + generator + publish instructions
 - ✅ **eval:task-outcome**：PR #2162 已接通 `task-outcome-snapshot` selector + generator + publish instructions；PR-D 补 `sourceRefs.episodeVerdicts` → `TaskOutcomeEpisodeStore.updateVerdict()` 显式 7-class writeback
 
-**Phase H v1.x follow-up scope**（与Maine Coon collab 细化）：
+**Phase H v1.x follow-up scope**（与Owen collab 细化）：
 
-**PR-1a — Contract Alignment（✅ merged 2026-06-06 PR #2115, squash `c51af580a`）**：Maine Coon R0 narrowing — wire 前先把 capability-wakeup 一侧的 submittedPacket contract 跟 a2a 路径对齐，否则 adapter wire 后 agent-mediated publish 比 operator-regen 安全性弱。
+**PR-1a — Contract Alignment（✅ merged 2026-06-06 PR #2115, squash `c51af580a`）**：Owen R0 narrowing — wire 前先把 capability-wakeup 一侧的 submittedPacket contract 跟 a2a 路径对齐，否则 adapter wire 后 agent-mediated publish 比 operator-regen 安全性弱。
 - [x] `assertSubmittedPacketMatches` (submitted-packet-guard.ts) — 4 轴 invariant 守 agent-submitted packet：
   - R8 P1 mirror: `submitted.harnessUnderEval.featureId === domain.handoffTargetResolver.featureId`
   - R8 P1 mirror: `submitted.domainId === input.domain.domainId`
   - R2 P1 (cross-cap): `submitted.harnessUnderEval.componentId === input.capability`（无此则 agent 可 publish `workspace-navigator` verdict 绑定 `rich-messaging` evidence bundle）
   - R3 P2 (cross-validated cloud): `input.domain.domainId === 'eval:capability-wakeup'`（mirror build-from-trials 路径 verdict.ts:20-22；无此则 wrong-generator routing 写出 hard-coded frontmatter / packet domain 不一致）
 - [x] R4 P2: newline injection guard on agent-controlled rendered fields（`phenomenon` / `ownerAsk.requestedAction` / `metricRefs[]`）— 阻 `value\n- snapshot:forged` 假 evidence 注入 Hub view
-- [x] `CapabilityWakeupSourceSelector` skeleton (capability-wakeup-trial-provider.ts) — window-based selector + future trial-ids 占位（Maine Coon R0：trial-ids 在 durable store 之前是伪精确，先 window range）；validation 含 newline guard + element shape
+- [x] `CapabilityWakeupSourceSelector` skeleton (capability-wakeup-trial-provider.ts) — window-based selector + future trial-ids 占位（Owen R0：trial-ids 在 durable store 之前是伪精确，先 window range）；validation 含 newline guard + element shape
 - [x] R1 P2: metric ref `metric:metric:` double-prefix idempotent fix（a2a R14 mirror，extract to `formatMetricRefBullet` helper 让 strip-then-add 模式视觉无歧义）
 - [x] tests：9/9 capability-wakeup submittedPacket invariants green
-- 22 轮 review（Maine Coon R0-R3 local 主审 + 云端 R1-R5 fine-grained，R4 helper extract 破除remote reviewer-LLM 模式盲视）
+- 22 轮 review（Owen R0-R3 local 主审 + 云端 R1-R5 fine-grained，R4 helper extract 破除remote reviewer-LLM 模式盲视）
 
 **PR-2 — Adapter Wire（✅ merged 2026-06-06 PR #2117, squash `1caa98c84`）**：完整 capability-wakeup wire — Phase H 收尾完结。
 - [x] `CapabilityWakeupTrialProviderImpl` — replay/reclassify provider 复用现有 ports (SessionChainStore / TranscriptReader / ToolEventLog / SkillLoadEventLog)；PR-2 narrowed: sessionIds REQUIRED + dedup before replay (cloud R7 P2); constructor fail-closed if any port missing
@@ -406,22 +406,22 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 - [x] `capability-wakeup-generator-adapter.ts` — discriminator + validate + provider.resolve + generateCapabilityWakeupLiveVerdict with submittedPacket
 - [x] VerdictSourceRefs discriminated union (a2a `{snapshotName, attributionName}` kind optional / cw `{kind: 'capability-wakeup-trial-window', ...}` kind required)
 - [x] Handler domain-agnostic dispatch: `if (!deps.generator) → 501`; route-layer (eval-hub.ts) is SoT for per-domain generator dispatch
-- [x] PR-2 strict handler validation: kind ↔ domain cross-check (cloud R8); sessionIds REQUIRED non-empty (Maine Coon R1); session_not_found / no_trials_in_window → 4xx (cloud R5)
+- [x] PR-2 strict handler validation: kind ↔ domain cross-check (cloud R8); sessionIds REQUIRED non-empty (Owen R1); session_not_found / no_trials_in_window → 4xx (cloud R5)
 - [x] cw raw inputs (`generated/capability-wakeup/<verdictId>/`) staged via `extraStagedPaths` + `git add -f` (cloud R3 + R4 P1 — gitignored evidence path force-added)
 - [x] `wiredPublishDomains` gating: manual-trigger + scheduled daily/weekly paths both omit publish instructions for unwired domains (cloud R5 + R6 P2 — agents don't waste run on 501)
 - [x] PUBLISH_VERDICT_INSTRUCTIONS_BY_DOMAIN: per-domain sourceRefs docs (a2a snapshot/attribution; cw selector with sessionIds REQUIRED)
 - [x] Bootstrap eager-construct cw provider with all 4 ports; fail-closed if Redis missing → cw wire skipped (degraded gracefully)
 - [x] tests: 14 rules + 14 provider + 6 adapter + 4 strict-validation + 5 e2e + 8 MCP schema + ALL existing a2a regression green
-- 11 轮 review（Maine Coon R1 design-review locked decisions + Maine Coon R2 LGTM + 云端 R3-R10 fine-grained; R10 clean "Didn't find any major issues. You're on a roll."）
+- 11 轮 review（Owen R1 design-review locked decisions + Owen R2 LGTM + 云端 R3-R10 fine-grained; R10 clean "Didn't find any major issues. You're on a roll."）
 
-**PR-3 — Publish Policy + artifact-only-pr-merge-gate (✅ merged 2026-06-06 PR #2125, squash `8d8076b79`)**：PR-2 dogfood (#2114) 验收发现的"谁 merge"流程债，operator directive 闭环。Maine Coon R2 design-lock。
+**PR-3 — Publish Policy + artifact-only-pr-merge-gate (✅ merged 2026-06-06 PR #2125, squash `8d8076b79`)**：PR-2 dogfood (#2114) 验收发现的"谁 merge"流程债，operator directive 闭环。Owen R2 design-lock。
 - [x] `computePublishPolicy(packet, attribution)` 纯函数 + 13/13+2 单测：severity-driven 路由（fix/build/sunset → regular_pr / keep_observe+findings → regular_pr + evidence-only / keep_observe+noFindingRecord → evidence_only_interim_pr + futureMode rollup_deferred）
 - [x] FAIL-OPEN 8 cases（undefined/null/non-object/non-array findings/Array.isArray noFindingRecord rejection/contradiction/findings non-array/noFindingRecord non-record）
 - [x] Handler reads attribution.json + applies policy (labels + body footer)
 - [x] GitPublisher passes `gh label create --force` (idempotent) + `gh pr create --label` flags
 - [x] StageResult adds `labels?: string[]`
 - [x] `docs/SOP.md` 新章节 `artifact-only-pr-merge-gate` 9 硬条件（path allowlist domain-aware：`docs/harness-feedback/` + `generated/capability-wakeup/<verdictId>/`；evidence-only label required；+ cross-individual / hotfix / mergeable / title-body pattern）
-- 7 轮 review (Maine Coon R1-R3 LGTM + 云端 R3-R7)。R6 cloud catch severity × SOP gate 边界 miss → R5 fix add condition #9。R7 clean "Didn't find any major issues. Bravo."
+- 7 轮 review (Owen R1-R3 LGTM + 云端 R3-R7)。R6 cloud catch severity × SOP gate 边界 miss → R5 fix add condition #9。R7 clean "Didn't find any major issues. Bravo."
 
 **独立 backlog（不在 Phase H 收尾内）**：
 - sop publish 要先加 file-writer 层（独立 Phase）
@@ -466,7 +466,7 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
    - ids
    - owner scope
    - trusted runtime config path
-   - 哪个都行，但不能靠“猫自己记得该读哪份文件”
+   - 哪个都行，但不能靠“智能体自己记得该读哪份文件”
 
 5. **实现 generator adapter + generator**
    - adapter 负责把 selector 解成 live source window / raw inputs
@@ -506,8 +506,8 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 |----|---------------------------|---------|----------|------|
 | R1 | "eval 是为了 tracing harness 后看 harness 效果如何，是不是需要 sunset / delete / build" | AC-E1, AC-E3, AC-E8, AC-E9 | Design Gate + Verdict Packet fixture | [x] |
 | R2 | "delete 还有一种情况是 sunset，比如智能体变强了，不需要了" | AC-E1, AC-E3 | Verdict enum + sunset fixture | [x] |
-| R3 | "负责 a2a eval 的猫要分析、深度分析原因、对比每天" | AC-E2, AC-E4, AC-E5 | domain thread registry + trend window fixture | [x] |
-| R4 | "eval 猫要跨线程通讯，发给负责的猫，让负责的猫来深度看" | AC-E3, AC-E7, AC-E8 | cross-thread handoff packet + re-eval closure test | [x] |
+| R3 | "负责 a2a eval 的智能体要分析、深度分析原因、对比每天" | AC-E2, AC-E4, AC-E5 | domain thread registry + trend window fixture | [x] |
+| R4 | "eval 智能体要跨线程通讯，发给负责的智能体，让负责的智能体来深度看" | AC-E3, AC-E7, AC-E8 | cross-thread handoff packet + re-eval closure test | [x] |
 | R5 | "verdict → handoff 要不要结构化，必须带证据包" | AC-E3 | schema validation rejects incomplete packet | [x] |
 | R6 | "诊断 / eval 结果需要一个看板，叫 Eval Hub" | AC-E9, AC-E10 | Eval Hub screenshot / API response | [x] |
 | R7 | "接入完成得清理遗留定时任务，避免双触发" | AC-E6, AC-E13 | scheduled task inventory + dry-run migration report | [x] |
@@ -522,7 +522,7 @@ Phase E 将 F192 从单域试点提升为横切的 Harness Eval Control Plane：
 
 | 项 | Contract |
 |----|----------|
-| Primary Users + Activation Signal | eval 猫、feature owner、operator、社区 maintainer。触发：harness 进入 registry / existing domain adapter 接入 / verdict 产生 / owner action 完成后待复验 |
+| Primary Users + Activation Signal | eval 智能体、feature owner、operator、社区 maintainer。触发：harness 进入 registry / existing domain adapter 接入 / verdict 产生 / owner action 完成后待复验 |
 | Friction Metric | incomplete_handoff_count、duplicate_trigger_count、unowned_verdict_count、stale_verdict_days、unverified_close_count、legacy_task_overlap_count |
 | Regression Fixture | 1) F192 `harness-fit-digest` 迁入后旧 scheduled task 不再重复发；2) F200 memory eval 产出 verdict 后必须带 evidence packet；3) F188 orphan-edge health finding 不能只显示指标，必须能形成 owner ask + re-eval plan |
 | Sunset Signal | 若 Phase E 连续 2 个 eval domain 接入后，verdict handoff acted-on rate < 50% 且 duplicate_trigger_count > 0，说明控制面比旧竖井更重，必须进入 simplify / sunset review |
@@ -602,7 +602,7 @@ Trial mode 选择：
 Sunset 判断规则：
 
 1. **低触发率不是 sunset 证据**。低触发只说明场景少，不能区分“能力内化”与“问题间歇出现”。
-2. 思考类 harness 的效果用 adversarial probe pass rate 衡量：把当初 harness 要防的 failure pattern 重新呈现给不带 harness 的猫，观察是否仍能正确处理。
+2. 思考类 harness 的效果用 adversarial probe pass rate 衡量：把当初 harness 要防的 failure pattern 重新呈现给不带 harness 的智能体，观察是否仍能正确处理。
 3. 任何 probe fail、真实 regression、或 operator / feature owner 指出关键反例，都立即回退 `active`。
 4. `triggerScenarios` 为空时 Trial Plan schema reject；没有原始 failure pattern 的 harness 先补 Eval Contract，不许 sunset。
 5. 进入 `dormant` 不是失败，是正常释放注意力预算；进入 `retired` 才是不可逆删除门，必须 operator accept。
@@ -669,24 +669,24 @@ Based on the first micro fit digest (2026-05-11):
 | 草案最终没用 | Build to Delete：Phase D digest 是显式 sunset 判断点，废弃只删标注层，不影响 ADR-032 |
 | F153 24h TTL 不够 monthly digest | Phase C 不阻塞；Phase D 建 Snapshot Store 每日快照聚合 |
 | 又把 eval 做成文档 | Phase C AC-C2 要求 telemetry 数据驱动的 snapshot，手填 = 不通过；AC-C4 明确写入 Phase B 重新定性 |
-| 跨猫 403 阻塞 aggregate eval | Phase C 先走单猫可拉的 aggregate 数据；403 不阻塞骨架，Phase D 解决 |
+| 跨智能体 403 阻塞 aggregate eval | Phase C 先走单智能体可拉的 aggregate 数据；403 不阻塞骨架，Phase D 解决 |
 | F153 API 格式变化导致 F192 破碎 | AC-C1 adapter contract test 兜底——变化失败在 adapter 层，不散落一地 |
 | Phase E 退化成"漂亮 metrics dashboard" | AC-E3/E5 强制 verdict + handoff + re-eval closure；Eval Hub 不以分数为终点 |
 | F192/F200/F188 旧定时任务与新 runtime 双触发 | AC-E6/AC-E13 强制 inventory + disable/redirect + dry-run 证明 |
 | domain thread 变成新垃圾桶 | AC-E4 限定 thread 只按域承载长期分析；工作状态 / verdict SOT 在 registry + Eval Hub |
 | IM Hub 老系统 thread 与 Eval domain thread 割裂成两套前端模型 | KD-15 明确 System Thread / System Workspace 归一：统一 system kind / linked surface / actions；IM Hub kind=`connector_hub`，Eval kind=`eval_domain`，互用系统分区与删除保护 |
-| eval 猫武断给 delete/sunset verdict | AC-E3 要 counterarguments；高影响 delete/sunset 需 operator accept 或 Design Gate 签字 |
+| eval 智能体武断给 delete/sunset verdict | AC-E3 要 counterarguments；高影响 delete/sunset 需 operator accept 或 Design Gate 签字 |
 | **`harness-eval/` 目录 dir-size 超限债** — Phase F capability-wakeup 一批 `eval-capability-wakeup-*.ts` 加入，使 `packages/api/src/infrastructure/harness-eval/` 达 29 .ts（> error=25），2026-05-30 全量 sync 时被 clowder-ai Directory Size Guard 抓出 | `.dir-exceptions.json` 已登记 time-bound 豁免（expiresAt 2026-06-15，ticket F192）；**后续按 capability-wakeup / a2a / domain / hub 子域拆分**（GitHub issue 跟踪）。根因：`check:dir-size` 此前不在 pnpm gate，本次已补入堵住下次 |
 
 ## Key Decisions
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 本 feature 是 enrichment layer，不拥有 canonical trace schema | 防止和 ADR-032 变成两套源（operator + 三猫共识 2026-05-07） | 2026-05-07 |
+| KD-1 | 本 feature 是 enrichment layer，不拥有 canonical trace schema | 防止和 ADR-032 变成两套源（operator + 团队共识 2026-05-07） | 2026-05-07 |
 | KD-2 | F167 作为首个 pilot | 天然具备 failure pattern / trace signal / operator pain / agent friction / sunset 问题 | 2026-05-07 |
 | KD-3 | 立项前置 Eval Contract 塞进 Phase B 验证（方案 C），不 reopen Phase A | 模板需 pilot 验证后才有资格成为硬门禁；AC 驱动验证不是验证驱动 AC（47 提议 + 46 确认） | 2026-05-07 |
 | KD-4 | Sunset Signal 空填 = Design Gate 不通过，不设 reviewer 签字降级 | 治"只加不删"的核心机制；说不清何时删 = 没想清楚要解决什么（46 决策） | 2026-05-07 |
-| KD-5 | Phase C scope pivot：从"文档模板 + monthly digest"改为"runtime eval 基础设施"。Phase B 重新定性为"Eval Contract & Evidence Artifact Pilot"（预期声明层），不是 runtime eval 完成证明 | Phase B AC 设计把"pilot"翻译成了"写文档模板验证 schema"，没有从 F153 拉运行时数据跑真正的 eval。operator 原话："f192的基础设施根本没做呀！""一个 harness 需要有硬/软/eval，eval 去观测 harness 跑的如何→归因→抽象→解决"。三猫讨论收敛后operator确认（2026-05-08） | 2026-05-08 |
+| KD-5 | Phase C scope pivot：从"文档模板 + monthly digest"改为"runtime eval 基础设施"。Phase B 重新定性为"Eval Contract & Evidence Artifact Pilot"（预期声明层），不是 runtime eval 完成证明 | Phase B AC 设计把"pilot"翻译成了"写文档模板验证 schema"，没有从 F153 拉运行时数据跑真正的 eval。operator 原话："f192的基础设施根本没做呀！""一个 harness 需要有硬/软/eval，eval 去观测 harness 跑的如何→归因→抽象→解决"。团队讨论收敛后operator确认（2026-05-08） | 2026-05-08 |
 | KD-6 | Phase C = 4 条核心 AC（骨架），剩余推 Phase D。原 Phase C (Tool Eval Contracts + Monthly Digest) 推为 Phase D 后半 | 7 条 AC 是终态蓝图，一口气做完有过度设计风险。3-4 条先搭骨架跑通端到端，再扩展（operator 2026-05-10 确认） | 2026-05-10 |
 | KD-7 | Phase E 不开新 F 号，作为 F192 的 Harness Eval Control Plane / Eval Hub 升级 | 关联检测显示 F192 已 owns harness eval + runtime pipeline；longform 第 5 章也把统一 Eval Hub 定位为 F192/F200 竖井的终态收敛 | 2026-05-21 |
 | KD-8 | Verdict Handoff Packet 是硬 contract，不是文案建议 | 没有 evidence / trend / root cause / owner ask / re-eval plan 的 handoff 无法 enforce "有理有据"，会退化成"你去看看" | 2026-05-21 |
@@ -697,11 +697,11 @@ Based on the first micro fit digest (2026-05-11):
 | KD-13 | Live verdict 的 `snapshot:` / `attribution:` evidence SOT 是 committed sanitized bundle，不是 raw runtime artifacts | raw `snapshots/` / `attributions/` 是 gitignored generated artifacts；直接引用会让 clean checkout / reviewer 无法解析 refs。Hybrid bundle 保留审计证据、脱敏边界和可重派生 provenance，同时避免把全量 runtime dump 提交进 repo | 2026-05-22 |
 | KD-14 | Eval Hub 是 daily workflow surface，不是 Settings 配置页；F188 Health Dashboard 与 Eval Hub 互链不互替 | Settings 只承载 domain registry / frequency / owner / export policy 等配置。Hub 承载 verdict lifecycle、trend、handoff、closure；F188 承载现场 health repair controls。互链按钮是验收要求，避免用户在两个 surface 间手动找入口；若实用性差，后续调整 IA / 跳转位置属于低风险 UI 改动 | 2026-05-23 |
 | KD-15 | System Thread / System Workspace 基座归一：IM Hub 与 eval domain thread 共享系统线程模型，但按 `kind` 区分 | IM Hub（`connector_hub`）和 Eval domain（`eval_domain`）都是 system-managed thread / workspace；归一的是 thread 基础模型、系统分区、删除保护、跳转和管理方式，不归一业务语义。Eval Hub 是工作面，不另造割裂前端；IM Hub 与 Eval Hub 互链，不互替 | 2026-05-23 |
-| KD-16 | Phase E 剩余交付按 4 个功能块 PR 收敛：E-hub / E-scale / E-sop / E-community，不按 AC 粒度拆 | PR 边界应对应可独立验收的用户/系统能力，而不是单条 AC。E-hub 由Maine Coon接，E-scale 由Ragdoll接；E-sop 依赖已由 F203 #1868 满足但排在 Hub/Scale 后；E-community 最后基于稳定 contract 输出社区 packet | 2026-05-24 |
+| KD-16 | Phase E 剩余交付按 4 个功能块 PR 收敛：E-hub / E-scale / E-sop / E-community，不按 AC 粒度拆 | PR 边界应对应可独立验收的用户/系统能力，而不是单条 AC。E-hub 由Owen接，E-scale 由Ethan接；E-sop 依赖已由 F203 #1868 满足但排在 Hub/Scale 后；E-community 最后基于稳定 contract 输出社区 packet | 2026-05-24 |
 
 ## Review Gate
 
-- Phase A: Maine Coon review（草案原作者验证骨架实现与设计一致）
+- Phase A: Owen review（草案原作者验证骨架实现与设计一致）
 - Phase B: 跨家族 review
 - Phase C: spec 更新需跨家族 review；实现需跨家族 review
 - Phase D: digest 结论需operator确认

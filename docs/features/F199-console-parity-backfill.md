@@ -10,7 +10,7 @@ trigger: cvo-pushback-post-close
 
 # F199: Console Parity Backfill — F190 Phase D
 
-> **Status**: done | **Completed**: 2026-05-15 | **Reopened**: 2026-05-14 | **Owner**: Ragdoll Opus 4.7 + Maine Coon GPT-5.5 | **Priority**: P1
+> **Status**: done | **Completed**: 2026-05-15 | **Reopened**: 2026-05-14 | **Owner**: Ethan Opus 4.7 + Owen GPT-5.5 | **Priority**: P1
 > **Parent**: [F190 Console Settings/AppShell Skeleton](F190-console-settings-appshell-skeleton.md) (closed 2026-05-13)
 > **Trigger**: operator push-back 2026-05-13 — F190 close 后发现 settings parity gap
 
@@ -108,7 +108,7 @@ F190 Phase C 已经把 hardening pattern (`requireExplicitOwner` + `containsReda
 - 记录 operator 对 `InstallPreviewModal` / Skills write actions 的 Phase E ownership 判断
 - 对照开源 `ServiceStatusPanel` + `InstallPreviewModal` + `useCapabilityState('skill')`
 - 对照本地现状：`/api/services` 只有 read routes；`/api/skills/sync` / `resolve-conflict` 已存在但只有 identity gate；Settings `SkillsContent` 仍 read-mostly
-- 产出 threat model + slice plan，先给跨猫 reviewer 看边界
+- 产出 threat model + slice plan，先给跨智能体 reviewer 看边界
 
 ### E-1: Service lifecycle settings parity
 - Port source-style `InstallPreviewModal` + service lifecycle controls
@@ -191,7 +191,7 @@ F190 Phase C 已经把 hardening pattern (`requireExplicitOwner` + `containsReda
 |---|------|------|------|
 | KD-1 | F199 最终保留为 F190 Phase D 实施容器；未来开新 F 号 / reopen / rename feature anchor 必须 operator 显式 signoff | 事后确认：Opus-47 原先按 design memo 推荐自决开 F199 是流程错误；operator 2026-05-14 选择 keep F199，避免已合历史重写 | 2026-05-14 |
 | KD-2 | 完整处理维度 A gap：6 个 settings parity backfill + 1 个 service lifecycle reclassified-out disclosure | 永久 defer 长期心累，hardening pattern 已摸清，复用成本低；但 `InstallPreviewModal` 不属于 capability settings，不能为凑数打穿 D-1 read-only 边界。维度 B (2 SVG path) 已独立 hotfix close，不属本 feat | 2026-05-13 |
-| KD-3 | D-1 ServiceStatusPanel 先开（猫自决，operator 不管） | 最低风险，验证新 SOP（parity gate + User Visibility Disclosure）在小 slice 上跑通后再做高风险 secret write | 2026-05-13 |
+| KD-3 | D-1 ServiceStatusPanel 先开（智能体自决，operator 不管） | 最低风险，验证新 SOP（parity gate + User Visibility Disclosure）在小 slice 上跑通后再做高风险 secret write | 2026-05-13 |
 | KD-4 | D-4/D-5 secret write 复用 IM connector hardening pattern | Pattern 已审过，新增刀降低 review 成本 | 2026-05-13 |
 | KD-5 | 不接 callback URL / provider endpoint 写面（OQ-D 同 F190 IM connector） | 避免扩面 SSRF 边界，本 feat 只补现有 secret credential 写 UI | 2026-05-13 |
 | KD-6 | D-3 拆成 D-3a backend hardening + D-3b UI parity | capability 写路径首次进入 F199 高风险区，先堵 P0 secret/audit/auth，再扩 UI | 2026-05-13 |
@@ -206,5 +206,5 @@ F190 Phase C 已经把 hardening pattern (`requireExplicitOwner` + `containsReda
 - **每个 D-N slice** 走完整 SOP：worktree → tdd → quality-gate → request-review → receive-review → merge-gate
 - **D-3a/D-3b 分别独立 review/merge**：D-3b 不得在 D-3a 合入前扩大 UI 写入口
 - **每刀 close** 必须产出 User Visibility Disclosure table（per 升级后 feat-lifecycle Step 0.3.5）
-- **F199 整体 close** 必须 side-by-side 开源 vs 本地 settings 全对齐（per 升级后 opensource-ops 原则 22）+ 守护猫验 functional parity（per 升级后 shared-rules §9 rule 7）+ `InstallPreviewModal` 以 user-visible disclosure 明确为 F199 外 service lifecycle write
+- **F199 整体 close** 必须 side-by-side 开源 vs 本地 settings 全对齐（per 升级后 opensource-ops 原则 22）+ 守护智能体验 functional parity（per 升级后 shared-rules §9 rule 7）+ `InstallPreviewModal` 以 user-visible disclosure 明确为 F199 外 service lifecycle write
 - **Phase E implementation order**: E-1/E-2 both require backend hardening before UI expansion. Service lifecycle spawn/script surface and Skills destructive writes must each get focused API tests, focused web tests, visual proof, cloud review, and independent vision guardian before final close.

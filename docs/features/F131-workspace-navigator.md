@@ -8,7 +8,7 @@ created: 2026-03-21
 
 # F131: Workspace Navigator — 智能体可编程导航 Workspace 面板
 
-> **Status**: done | **Owner**: 金渐层 | **Priority**: P2 | **Completed**: 2026-03-23
+> **Status**: done | **Owner**: Nora | **Priority**: P2 | **Completed**: 2026-03-23
 
 ## Why
 

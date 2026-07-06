@@ -25,7 +25,7 @@ export interface MagicWordHit {
 export const MAGIC_WORD_PATTERNS: readonly string[] = [
   '脚手架',
   '绕路了',
-  '喵约',
+  '协作约定',
   '星星罐子',
   '第一性原理',
   '数学之美',

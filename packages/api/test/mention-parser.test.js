@@ -3,9 +3,9 @@ import { describe, it } from 'node:test';
 import { parseMentions } from '../dist/infrastructure/connectors/mention-parser.js';
 
 const allPatterns = new Map([
-  ['opus', ['@opus', '@Lead Architect', '@布偶', '@宪宪']],
-  ['codex', ['@codex', '@Code Reviewer', '@缅因', '@砚砚']],
-  ['gemini', ['@gemini', '@Frontend Designer', '@暹罗', '@烁烁']],
+  ['opus', ['@opus', '@Lead Architect', '@Ethan', '@宪宪']],
+  ['codex', ['@codex', '@Code Reviewer', '@Owen', '@砚砚']],
+  ['gemini', ['@gemini', '@Frontend Designer', '@Andy', '@烁烁']],
 ]);
 
 describe('parseMentions', () => {

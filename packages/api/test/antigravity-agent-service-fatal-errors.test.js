@@ -2286,7 +2286,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
     const section = source.slice(startIdx, sectionEnd);
 
     // (1) Every agent_studio_* tool referenced in cold-start MUST be in the readonly
-    // whitelist (otherwise Bengal calls it and gets "tool not found"). The
+    // whitelist (otherwise Andy calls it and gets "tool not found"). The
     // previous prompt referenced agent_studio_get_thread_context which was NOT in
     // the whitelist — that was the R1 regression target.
     const toolMatches = section.match(/agent_studio_[a-z_]+/g) ?? [];
@@ -2295,7 +2295,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       assert.ok(
         READONLY_ALLOWED_TOOLS.has(tool),
         `cold-start onboarding references "${tool}" but it's not in READONLY_ALLOWED_TOOLS — ` +
-          `Bengal will fail to call it. Either add to whitelist or stop referencing it.`,
+          `Andy will fail to call it. Either add to whitelist or stop referencing it.`,
       );
     }
 
@@ -2312,7 +2312,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
         assert.ok(
           isReadOnlyShellCommand(cmd),
           `cold-start onboarding embeds shell_exec commandLine="${cmd}" but it fails ` +
-            `isReadOnlyShellCommand whitelist. Bengal will get a "Refused" error at runtime.`,
+            `isReadOnlyShellCommand whitelist. Andy will get a "Refused" error at runtime.`,
         );
       }
     }
@@ -2346,7 +2346,7 @@ describe('AntigravityAgentService (Bridge) — fatal errors', () => {
       section,
       /threadId:\s*"\$\{threadId/,
       `cold-start onboarding must render concrete threadId via \${threadId} interpolation, ` +
-        `not the literal word "threadId" — Bengal needs the actual id to call list_session_chain`,
+        `not the literal word "threadId" — Andy needs the actual id to call list_session_chain`,
     );
     void fakeEnv;
   });

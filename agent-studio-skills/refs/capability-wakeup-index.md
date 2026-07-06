@@ -14,18 +14,18 @@ related_features: [F128, F192, F201, F210, F211, F212, F186, F188]
 
 ## 分类轴：先过 reachability gate，再分 enforcement tier
 
-L0 §8 trigger 写了 ≠ 猫真用。判断"为什么 miss + 怎么修"必须两层筛，不能跳：
+L0 §8 trigger 写了 ≠ 智能体真用。判断"为什么 miss + 怎么修"必须两层筛，不能跳：
 
 **筛子 0 — Reachability（这能力当前 context 调得到吗？怎么调？）**
-- ❌ 调不到 / trigger 没写"怎么调" → 猫误判"这是别人的工具"，100% miss。**修法 = 补"怎么调"一行，不是 hook**。
+- ❌ 调不到 / trigger 没写"怎么调" → 智能体误判"这是别人的工具"，100% miss。**修法 = 补"怎么调"一行，不是 hook**。
 - 教训（2026-05-27）：opus-47 断言"terminal 调不了 workspace-navigator"——纯脑补没 verify（「我能猜出来」病）。当时底层 API 可由 Bash 直调；F223 Phase B 后主路径升级为 `agent_studio_workspace_navigate` typed MCP。**一个你以为够不着的能力，miss 不是因为懒，是从没进考虑**——独立于"偷懒"的失败域，药方相反（补可达性 ≠ 上 forcing function）。
 
 **筛子 1 — Enforcement Tier（过了筛子 0 才分）**
 - **Tier A · episodic**：需要时自然想起，无零摩擦偷懒竞品。L0 advisory 够。例：`start_vote` / `expert-panel` / `deep-research`
 - **Tier B · habit-resistant**：有零摩擦默认（纯文字 / 报路径）抢活，赶活时偷懒默认必赢。L0 advisory 必输，需 forcing function（hook：偷懒瞬间主动拦）。例：`rich-messaging` / `browser-preview` / `workspace-navigator`（补完可达性后仍是 B）
-  - hook 守 KD-8：只给数据（"你提了 3 个路径 workspace 开了 0"），不替猫判断开哪个
+  - hook 守 KD-8：只给数据（"你提了 3 个路径 workspace 开了 0"），不替智能体判断开哪个
 
-> **为什么先 reachability**：把 reachability 误判当 Tier B 去开 hook = 开错药——给一个"以为自己没这工具"的猫弹"要不要打开？"，他回"我没这工具"。hook 治不了误判。F192 Phase F eval 只测**过了筛子 0 的真 Tier B**。
+> **为什么先 reachability**：把 reachability 误判当 Tier B 去开 hook = 开错药——给一个"以为自己没这工具"的智能体弹"要不要打开？"，他回"我没这工具"。hook 治不了误判。F192 Phase F eval 只测**过了筛子 0 的真 Tier B**。
 
 ### 实战：原"一刀切 Tier B"三能力过筛后分化（opus-48 catch，每条带实测凭证）
 
@@ -48,7 +48,7 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 
 ### 1. `rich-messaging` — 富媒体回复
 
-**坏直觉**：默认纯文字回复（开发系猫习惯）
+**坏直觉**：默认纯文字回复（开发系智能体习惯）
 **场景 trigger**：
 - 想发一堆文字 / 日志 / 步骤
 - 给operator展示 diff / 选项 / 列表
@@ -114,16 +114,16 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 
 **用法**：分步走动 + 视觉提示，配合 Guide Engine
 
-### 7. `expert-panel` / `collaborative-thinking` — 多猫辩论
+### 7. `expert-panel` / `collaborative-thinking` — 多智能体辩论
 
-**坏直觉**：单猫死磕 / 一个视角硬上
+**坏直觉**：单智能体死磕 / 一个视角硬上
 **场景 trigger**：
 - 架构决定（需要多视角校验）
 - bug 死磕无解
 - 技术趋势 / 竞品 / 行业分析
 - operator说"帮我分析一下"
 
-**用法**：`expert-panel` 多猫专家辩论 / `collaborative-thinking` 单猫独立思考
+**用法**：`expert-panel` 多智能体专家辩论 / `collaborative-thinking` 单智能体独立思考
 
 ### 8. `agent_studio_propose_thread` — 提议创建新 thread（F128）
 
@@ -133,16 +133,16 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 - 子任务需要 isolated context
 - 长讨论已超出当前 thread scope
 
-**用法**：propose-first 流程 — 猫填好 thread 信息 → 卡片让operator确认或编辑 → 系统创建
+**用法**：propose-first 流程 — 智能体填好 thread 信息 → 卡片让operator确认或编辑 → 系统创建
 **ADR 锚点**：ADR-035
 
 ### 9. F211 外部 runtime session 查询
 
 **坏直觉**：问operator"截图给我看" / "你刚在哪说的"
 **场景 trigger**：
-- Antigravity / 孟加拉 / IDE-direct 会话像丢了
+- Antigravity / 视觉把关智能体 / IDE-direct 会话像丢了
 - cross-runtime session transparency 需要
-- 跨 runtime 的猫历史 lookup
+- 跨 runtime 的智能体历史 lookup
 
 **Tools**：`agent_studio_list_external_runtime_sessions` / `agent_studio_read_external_runtime_session` / `agent_studio_register_external_runtime_session`
 
@@ -189,7 +189,7 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 **坏直觉**：阶段进度只在聊天里说 "我做完 X 进 Y"
 **场景 trigger**：
 - feature 推进到新 stage
-- 想给下一棒猫看到当前 stage 状态
+- 想给下一棒智能体看到当前 stage 状态
 - 想给operator Hub visibility
 
 **用法**：推 stage → 告示牌更新 → Mission Control panel 反映
@@ -204,9 +204,9 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 - 系统发来 `context_management_hint(warn)` 系统信号（warn 区，离 auto-seal 还有窗口）
 - 自觉这一程话题漂移大（线→树），想换张干净桌子
 
-**reachability**：✅ 信号由 `invoke-single-agent` 在 strategy `action==='warn'` 时 queue，下轮经 **prompt-injection** 注入 agent prompt（非 hook、非 system_info——system_info 到不了 agent，cloud review P1 纠正；cross-runtime 统一）；猫读 hint 即触发，调 `agent_studio_propose_session_handoff` 落地
+**reachability**：✅ 信号由 `invoke-single-agent` 在 strategy `action==='warn'` 时 queue，下轮经 **prompt-injection** 注入 agent prompt（非 hook、非 system_info——system_info 到不了 agent，cloud review P1 纠正；cross-runtime 统一）；智能体读 hint 即触发，调 `agent_studio_propose_session_handoff` 落地
 **用法**：加载 `context-self-management` skill → 三问（线/树? 干净断点? 压几轮?）+ 2×2 矩阵 → handoff / 续 / 冲刺；handoff 走 `agent_studio_propose_session_handoff` 写五件套（人来 gate）
-**vs `cross-agent-handoff`**：那个是把活交给**别的猫**；这个是封印**自己** spawn 干净的自己
+**vs `cross-agent-handoff`**：那个是把活交给**别的智能体**；这个是封印**自己** spawn 干净的自己
 **enforcement tier**：候选 Tier A（系统信号显式到达 = 自带 forcing function），但有"无视/反射"两种偷懒默认 → 由 eval 定夺
 **eval（F192 `eval:capability-wakeup`）**：
 - activation：warn + 干净断点时 `propose_session_handoff` 调用率；脏/中途时是否正确**不** handoff（避免过度触发）
@@ -243,7 +243,7 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 
 **坏直觉**：operator连续肝代码 / 情绪波动时硬干
 **场景 trigger**：hook 触发 / 连续工作时长超阈值 / 情绪信号
-**用法**：三猫撒娇打断 hyperfocus
+**用法**：多智能体撒娇打断 hyperfocus
 
 ### 19. `deep-research` — 多源调研
 
@@ -260,7 +260,7 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 **坏直觉**：学到 lesson 只记 local memory
 **场景 trigger**：
 - 跨 feature / 跨族适用的 lesson
-- 别族猫也会犯的错
+- 别族智能体也会犯的错
 - shared-rules 候选
 
 **Tools**：`agent_studio_mark_generalizable` / `agent_studio_nominate_for_global`
@@ -268,7 +268,7 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 ### 21. F210 AGY adapter sticky 行为
 
 **坏直觉**：以为 `/model` 直觉判断就够
-**场景 trigger**：Siamese / Antigravity carrier 或 model sticky 行为异常
+**场景 trigger**：视觉把关智能体 / Antigravity carrier 或 model sticky 行为异常
 **Source**：`docs/architecture/cli-integration.md` + F210
 
 ### 22. `enterprise-workflow` — 飞书 / 企微 IM 产物
@@ -284,12 +284,12 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 
 ## MCP capability 快扫（underused agent_studio_* 工具）
 
-> operator 2026-05-27 提醒："盘点 skills + features 还不够，MCP 也得盘"。~75 个 `agent_studio_*` 里大多数是 plumbing（`ack_mentions` / `get_thread_agents` / `list_*` / `update_task` 等机制类，不算 capability-wakeup）；下面是"做了但猫忘了用"的**能力类** MCP，按坏直觉列：
+> operator 2026-05-27 提醒："盘点 skills + features 还不够，MCP 也得盘"。~75 个 `agent_studio_*` 里大多数是 plumbing（`ack_mentions` / `get_thread_agents` / `list_*` / `update_task` 等机制类，不算 capability-wakeup）；下面是"做了但智能体忘了用"的**能力类** MCP，按坏直觉列：
 
 | 坏直觉 | 该用的 MCP | 说明 |
 |---|---|---|
-| 多猫意见不一就无限互 @ 辩论 | `agent_studio_start_vote` | 结构化表决，N 票收敛，不靠口头来回（v1.1 已进 L0 §8） |
-| 一个个 @ 召集猫开会 | `agent_studio_multi_mention` | 一次性 @ 多猫进同 thread（L0 §7 quick index 有，但 trigger 易忘） |
+| 多智能体意见不一就无限互 @ 辩论 | `agent_studio_start_vote` | 结构化表决，N 票收敛，不靠口头来回（v1.1 已进 L0 §8） |
+| 一个个 @ 召集智能体开会 | `agent_studio_multi_mention` | 一次性 @ 多智能体进同 thread（L0 §7 quick index 有，但 trigger 易忘） |
 | expert-panel / review 报告只发聊天 | `agent_studio_generate_document` | 生成正式 DOCX/PDF 文档（凭证不过期、可存档、可对外） |
 | 想重开一条已知调查路线 | `agent_studio_run_perspective` | git-backed Perspective live query 计划重放（advanced/niche，返回 route hints + anchors，仍需 typed reader 取证据） |
 | review 后 lesson 散在脑子里 | `agent_studio_review_distillation` | 蒸馏 review 结论沉淀（配合 mark_generalizable） |
@@ -301,7 +301,7 @@ opus-47 原把 `workspace-navigator` / `rich-messaging` / `browser-preview` 一�
 
 ## 维护协议
 
-- **新增 capability**：当家里 ship 一个独有 feature/skill 且operator观察到"做了但猫不知道用" → 加进本文档 Tier 2；连续 N 周 eval verdict miss rate > 30% → promote Tier 1（进 L0 §8）
+- **新增 capability**：当家里 ship 一个独有 feature/skill 且operator观察到"做了但智能体不知道用" → 加进本文档 Tier 2；连续 N 周 eval verdict miss rate > 30% → promote Tier 1（进 L0 §8）
 - **降级 capability**：F192 `eval:capability-wakeup` verdict 显示某条 Tier 1 miss rate < 5% 持续 4 周 → demote Tier 2（出 L0 §8）
 - **删除 capability**：feature sunset / skill 退役 → 同步删本文档对应条目
 - **数据源**：F192 Phase F `eval:capability-wakeup` weekly verdict bundle（依赖 #748 后 ship）

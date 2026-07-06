@@ -8,7 +8,7 @@ created: 2026-06-16
 
 # F239: Skill Mount HOME Hygiene — `sync:skills` 默认改 project-level + 老 symlinks 清理（ADR-025 Phase 5 收尾）
 
-> **Status**: closed (Phase A + B both merged 2026-06-16) | **Owner**: Ragdoll/Ragdoll (Opus 4.7) | **Priority**: P2
+> **Status**: closed (Phase A + B both merged 2026-06-16) | **Owner**: Ethan/Ethan (Opus 4.7) | **Priority**: P2
 
 ## Why
 
@@ -16,7 +16,7 @@ ADR-025（2026-04-15）签字的 canonical skill mount policy 设计明确：
 
 - **第 3 条**："`~/.claude/skills/` 等用户级目录不再默认承载官方 skills" + "`pnpm sync:skills --user` 可 opt-in 写入"
 - **第 8 条**："`setup.sh` / `install.sh` 停止将官方 skills 写入用户级目录" + "旧用户级 symlinks → 清理提示（不自动删除）"
-- **实施路线 Phase 5**: "安装脚本迁移 + 旧用户级 symlinks 清理提示 + 猫主动提醒"
+- **实施路线 Phase 5**: "安装脚本迁移 + 旧用户级 symlinks 清理提示 + 智能体主动提醒"
 
 clowder-ai#931 → agent-studio#2323（2026-06-16）完成了 Phase 5 part 1（install/setup 脚本不再默认写 HOME-level skill symlinks）。但**当前 `scripts/sync-skills.sh` 默认行为仍写 HOME-level**，**老用户机器上残留的 HOME-level symlinks 无清理路径**，导致 ADR-025 自相矛盾：spec 说"用户级目录不默认承载官方 skills"，但家里 `pnpm sync:skills` 默认行为正好相反。
 
@@ -127,7 +127,7 @@ DRY_RUN=false
 
 | 风险 | 缓解 |
 |------|------|
-| Phase A 改 `sync:skills` 默认行为破坏三猫 dev 习惯（之前依赖默认全局共享） | (1) CONTRIBUTING.md 同步更新明确 `--user` 是 contributor opt-in 路径 (2) 第一次跑新版默认行为时脚本输出 "Note: HOME-level skills no longer updated by default. Use --user to mount globally." 提示（一次性 awareness）(3) Maine Coon reviewer 评估 contributor 习惯影响 |
+| Phase A 改 `sync:skills` 默认行为破坏团队 dev 习惯（之前依赖默认全局共享） | (1) CONTRIBUTING.md 同步更新明确 `--user` 是 contributor opt-in 路径 (2) 第一次跑新版默认行为时脚本输出 "Note: HOME-level skills no longer updated by default. Use --user to mount globally." 提示（一次性 awareness）(3) Owen reviewer 评估 contributor 习惯影响 |
 | Phase B cleanup script 误删 user 自己 ln -s 到家目录的 agent-studio-skills/（user 主动建的，不该删） | 严格 link target match：只清"target 是 agent-studio-skills/ 源目录"的 symlinks；用户自建 link 走任意 target 路径不动；`--dry-run` 默认 + 显式 `--apply` 双重 confirm |
 | Phase B 跨平台兼容（macOS / Linux readlink 行为差异，Windows junction） | 限定 POSIX 路径（macOS / Linux），Windows skip（per ADR-025 第 7 条 Windows 用 junction, 不在本 feat scope）；测试用 tmp dir Mock + readlink GNU/BSD 兼容 |
 | Phase A targeted test 在 CI 中跑（CI 没有 agent-studio-skills/ 真实 path）| 用 mock agent-studio-skills tmp dir + 验证 sync-skills.sh **输出**包含正确 path，不实际跑 ln |
@@ -142,7 +142,7 @@ DRY_RUN=false
 
 ## Review Gate
 
-- Phase A: 跨族 reviewer（Maine Coon @codex 或 @gpt52），改 sync-skills.sh 默认行为属用户可感知 CLI 行为变化，需 reviewer 形式 GitHub evidence
+- Phase A: 跨族 reviewer（Owen @codex 或 @gpt52），改 sync-skills.sh 默认行为属用户可感知 CLI 行为变化，需 reviewer 形式 GitHub evidence
 - Phase B: 跨族 reviewer，cleanup script 涉及 ~/.{provider}/ delete 操作，必须严格 dry-run + symlink target match 验证
 
 ## Architecture cell
@@ -155,7 +155,7 @@ Why: scripts/sync-skills.sh + GovernanceBootstrapService 路径无对应 cell；
 
 ## Eval / Tracking Contract
 
-- **Primary Users**: agent-studio contributors (三猫 + future external contributors) running `pnpm sync:skills` for dev workflow
+- **Primary Users**: agent-studio contributors (团队 + future external contributors) running `pnpm sync:skills` for dev workflow
 - **Activation Signal**: `pnpm sync:skills` 命令执行次数 + `--user` flag 使用比例（telemetry from CONTRIBUTING.md awareness）
 - **Friction Metric**: contributor 第一次跑新版默认看到 "no HOME mount" 后多久反应过来要 `--user`（若需要全局）；零 friction 目标 = CONTRIBUTING.md 双步说明 + 脚本输出 hint
 - **Regression Fixture**:

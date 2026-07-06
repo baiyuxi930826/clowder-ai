@@ -369,6 +369,10 @@ export function HubAgentEditor({ agent, draft, existingAgents, open, onClose, on
   };
 
   const handleSave = async () => {
+    if (uploadingAvatar) {
+      setError('头像上传中，请等待完成后再保存');
+      return;
+    }
     const errors: Record<string, boolean> = {};
     const errorMessages: string[] = [];
     // Create-only pre-flight: existing agents already passed backend validation.
@@ -655,10 +659,10 @@ export function HubAgentEditor({ agent, draft, existingAgents, open, onClose, on
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving || saveBlockedByProfileBinding}
+            disabled={saving || uploadingAvatar || saveBlockedByProfileBinding}
             className="h-8 rounded-[10px] bg-[var(--studio-accent)] px-4 text-compact font-extrabold text-[var(--studio-surface)] transition hover:bg-[var(--studio-accent-hover)] disabled:opacity-50"
           >
-            {saving ? '保存中…' : '保存'}
+            {saving ? '保存中…' : uploadingAvatar ? '头像上传中...' : '保存'}
           </button>
         </div>
       </div>

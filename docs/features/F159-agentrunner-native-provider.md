@@ -9,7 +9,7 @@ community_issue: "zts212653/clowder-ai#434"
 
 # F159: AgentRunner Native Provider — Opt-in API Path
 
-> **Status**: in-progress | **Owner**: 社区 (bouillipx) + Ragdoll + Maine Coon | **Priority**: P1
+> **Status**: in-progress | **Owner**: 社区 (bouillipx) + Ethan + Owen | **Priority**: P1
 
 ## Why
 
@@ -140,5 +140,5 @@ community_issue: "zts212653/clowder-ai#434"
 
 ## Review Gate
 
-- Phase A: Ragdoll + Maine Coon架构 review → operator拍板
+- Phase A: Ethan + Owen架构 review → operator拍板
 - Phase B-E: 跨 family review

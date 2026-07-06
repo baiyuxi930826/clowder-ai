@@ -386,8 +386,8 @@ describe('AntigravityBridge session persistence (G0)', () => {
   });
 
   test('F211-REG5: reuses a BUSY (RUNNING, no tool in flight) cascade IMMEDIATELY — no drain, no fresh blank one', async () => {
-    // Regression: when a follow-up arrives while Bengal is still working, the prior cascade is RUNNING
-    // (not IDLE). Previously getOrCreateSession replaced it → Bengal lost all in-progress memory (the
+    // Regression: when a follow-up arrives while Andy is still working, the prior cascade is RUNNING
+    // (not IDLE). Previously getOrCreateSession replaced it → Andy lost all in-progress memory (the
     // recurring "换session→失忆"). A RUNNING cascade is ALIVE; SendUserCascadeMessage to it is natively
     // queued by Antigravity (turn finishes → picks up the queued message), preserving full memory. With
     // NO native tool in flight (a model-only thinking/research turn) nothing is owed, so we reuse

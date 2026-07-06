@@ -7,7 +7,7 @@
 ## 概述
 
 F133 实现了 GitHub CI/CD 执行结果自动追踪：注册 PR 后，系统每分钟轮询 CI 状态，
-状态变化时自动投递通知到对话 thread。**CI 失败始终唤醒猫；CI 成功是否唤醒取决于
+状态变化时自动投递通知到对话 thread。**CI 失败始终唤醒智能体；CI 成功是否唤醒取决于
 tracking 的 wake intent**（F140）：
 
 - `intent=review`（默认，"我在等 review"）→ CI 成功只投递消息、**不唤醒**（你看 thread 就知道）。
@@ -33,7 +33,7 @@ register_pr_tracking (MCP tool, 带 intent)
         ▼
   deliverConnectorMessage()   ◄── 共享投递（connector: github-ci）
         │
-        ├─ CI fail → ConnectorInvokeTrigger (urgent) → 唤醒猫（两种 intent 都唤醒）
+        ├─ CI fail → ConnectorInvokeTrigger (urgent) → 唤醒智能体（两种 intent 都唤醒）
         └─ CI pass → 始终投递消息；仅 intent=merge 时唤醒（normal → merge-gate）
 ```
 

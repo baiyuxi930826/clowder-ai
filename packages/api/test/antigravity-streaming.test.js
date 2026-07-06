@@ -327,7 +327,7 @@ describe('G2: pollForSteps yields steps incrementally', () => {
             {
               type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
               status: 'DONE',
-              plannerResponse: { modifiedResponse: 'co-creator，我活着，喵。' },
+              plannerResponse: { modifiedResponse: 'co-creator，我活着，收到。' },
             },
           ],
         },
@@ -344,7 +344,7 @@ describe('G2: pollForSteps yields steps incrementally', () => {
     assert.equal(yielded.length, 2, `should emit partial + terminal delta, got ${yielded.length} batches`);
     assert.equal(yielded[0].steps[0].plannerResponse.modifiedResponse, 'co-creator，我活着，');
     assert.equal(yielded[0].cursor.terminalSeen, false);
-    assert.equal(yielded[1].steps[0].plannerResponse.modifiedResponse, '喵。');
+    assert.equal(yielded[1].steps[0].plannerResponse.modifiedResponse, '收到。');
     assert.equal(yielded[1].cursor.lastDeliveredStepCount, 1);
     assert.equal(yielded[1].cursor.terminalSeen, true);
   });

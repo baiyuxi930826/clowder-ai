@@ -9,7 +9,7 @@ intake_source: clowder-ai#575
 
 # F175: 消息队列统一设计 — 优先级排序 + 用户可控编排
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: done | **Owner**: Ethan | **Priority**: P1
 >
 > **Close 2026-05-27**：Phase A/B/C 全部在 clowder-ai#575 中完成（gpt52 code review 8 轮全 approved），经 agent-studio PR #1443 absorbed。operator 2026-05-27 实测确认拖动排序/独立显示/视觉分组/折叠全部工作。之前审计误判"Phase B/C 未完成"是因为 doc AC 未打勾但代码已在 absorbed PR 中。
 >
@@ -184,6 +184,6 @@ QueueProcessor 出队时：
 
 ## Review Gate
 
-- Phase A: maintainer review（zts212653 家的猫）+ 跨家族 review
+- Phase A: maintainer review（zts212653 家的智能体）+ 跨家族 review
 - Phase B: 跨家族 review
 - Phase C: operator确认 spec 变更

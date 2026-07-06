@@ -9,7 +9,7 @@ completed: 2026-03-18
 
 # F092 — Agents & U 语音陪伴体验
 
-> **Status**: done | **Completed**: 2026-03-18 | **Owner**: Ragdoll (Opus 4.6)
+> **Status**: done | **Completed**: 2026-03-18 | **Owner**: Ethan (Opus 4.6)
 > **Evolved from**: F066 (Voice Pipeline Upgrade) + F086 (Agent Orchestration)
 > **Evolved to**: F124 (Apple Ecosystem × Agent Studio 语音交互系统)
 > **Related**: F066, F086, F124
@@ -31,7 +31,7 @@ operator凌晨三点撸铁时发现：Agent Studio不只是 coding 协作平台�
 
 #### 1. Voice Mode（智能体语音输出稳定性）
 
-**问题**：智能体经常忘记发语音，operator说"发语音"智能体回答"我是文字猫"。
+**问题**：智能体经常忘记发语音，operator说"发语音"智能体回答"我是文字智能体"。
 **目标**：thread/session 级别的 voice mode flag，开启后智能体**每条回复都自动发 audio rich block**。
 
 需要调研：
@@ -104,7 +104,7 @@ operator提到了 **typeless** 作为参考方向。
 
 ## Key Decisions
 
-> 2026-03-10 Ragdoll×Maine Coon(GPT-5.4) 架构讨论共识
+> 2026-03-10 Ethan×Owen(GPT-5.4) 架构讨论共识
 
 ### KD-1: Voice = Channel，但 VoiceSession 独立于 Thread
 
@@ -114,7 +114,7 @@ operator提到了 **typeless** 作为参考方向。
 interface VoiceSession {
   sessionId: string;
   boundThreadId: string;     // 耳朵绑到哪个 thread
-  activeAgentId: AgentId;        // 当前对话猫（单 speaker）
+  activeAgentId: AgentId;        // 当前对话智能体（单 speaker）
   voiceMode: boolean;
   autoplayUnlocked: boolean; // 用户手势解锁过
   lastHeardMessageId: string;
@@ -127,7 +127,7 @@ interface VoiceSession {
 
 ### KD-2: 两段式意图识别（确定性 parser 先行）
 
-- **第一段：确定性 regex parser**（<5ms）：`切到 F092` / `叫Ragdoll` / `再说一遍` / `暂停` / `继续` / `静音`
+- **第一段：确定性 regex parser**（<5ms）：`切到 F092` / `叫Ethan` / `再说一遍` / `暂停` / `继续` / `静音`
 - **第二段：低置信度交本地 LLM**（~200ms）：模糊命令、自然语句、feature 别名
 - 低置信 thread switch 必须二次确认，不直接跳
 
@@ -137,20 +137,20 @@ interface VoiceSession {
 
 Voice mode 下智能体双通道输出：
 - 给operator耳朵：audio rich block（演出）
-- 给系统/其他猫：text message（工作记录）
+- 给系统/其他智能体：text message（工作记录）
 
 ### KD-4: UX 六答共识
 
 | 问题 | 共识 |
 |------|------|
 | Voice Mode 开启 | 明确"开始语音陪伴"按钮（autoplay 解锁点）；Watch/Flic 是后续快捷入口 |
-| Thread 切换反馈 | 极简：`已切到 F092，Maine Coon在。` 不要长句 |
-| 多猫默认 at 谁 | 默认 activeAgentId（上次对话的猫），说"叫Ragdoll"才切 |
+| Thread 切换反馈 | 极简：`已切到 F092，Owen在。` 不要长句 |
+| 多智能体默认 at 谁 | 默认 activeAgentId（上次对话的智能体），说"叫Ethan"才切 |
 | 错误恢复 | 短撤销窗口：用户可立即说"不是，回去" |
 | 播放队列 | FIFO 顺序播放（最早未播的先播），`再说一遍` 回放 |
 | Thinking 反馈 | 三态：listening(提示音) → thinking(>1.2s补"收到，我想一下") → speaking(直接播) |
 
-### KD-5: 分阶段实施（GPT-5.4 建议，Ragdoll采纳）
+### KD-5: 分阶段实施（GPT-5.4 建议，Ethan采纳）
 
 ```
 P0 本周末: Start Voice Companion 按钮 + one thread + one agent + PTT + auto-play + 现有 ASR+LLM后修
@@ -162,7 +162,7 @@ P2: channel 化接入 F088 + voice session persistence + richer routing / haptic
 
 ## Dependencies
 
-- **Evolved from F066**: TTS 基础设施已就绪（Qwen3-TTS Base clone，三猫声线）
+- **Evolved from F066**: TTS 基础设施已就绪（Qwen3-TTS Base clone，团队声线）
 - **Evolved from F086**: 元认知系统 + multi_mention 已就绪
 - **前置 rich-messaging skill**: 已创建并发布（本次立项前完成）
 
@@ -177,20 +177,20 @@ P2: channel 化接入 F088 + voice session persistence + richer routing / haptic
 
 ## 调研任务分配
 
-本 feature 的调研任务由 Leader（Ragdoll）派发给云端 GPT Pro：
+本 feature 的调研任务由 Leader（Ethan）派发给云端 GPT Pro：
 
 | 调研主题 | 派发给 | 产出 |
 |----------|--------|------|
 | AirPods 与 Web 交互能力 | GPT Pro | 技术可行性报告 |
 | typeless 技术分析 | GPT Pro | 竞品分析 + 集成方案 |
 | 本地 STT 模型对比（Whisper/Qwen2-Audio） | GPT Pro | 性能/质量/资源对比表 |
-| voice mode system prompt 注入设计 | Ragdoll自己 | 设计方案 |
+| voice mode system prompt 注入设计 | Ethan自己 | 设计方案 |
 
 ## Review Gate
 
 - [ ] 调研报告全部完成
 - [ ] Design Gate 通过（前端 UX → operator确认）
-- [ ] voice mode 注入方案经其他猫 review
+- [ ] voice mode 注入方案经其他智能体 review
 
 ## 第五子系统：本地 Qwen3 模型矩阵（M4 Pro Max 128GB）
 
@@ -249,7 +249,7 @@ Phase 3 全开：+ Embedding(0.4) + Reranker(0.4) + Guard(0.4) ≈ ~27GB
 | 内容摘要 | ✅ 30B-A3B | — | 预处理减轻智能体负担 |
 | **架构设计** | ❌ | ✅ Opus/GPT-5.4 | 需要深度推理 |
 | **代码编写** | ❌ | ✅ 智能体+工具链 | 需要文件操作+上下文 |
-| **跨猫讨论/Review** | ❌ | ✅ 智能体记忆+判断 | 需要项目记忆 |
+| **跨智能体讨论/Review** | ❌ | ✅ 智能体记忆+判断 | 需要项目记忆 |
 | **产品决策** | ❌ | ✅ operator+智能体 | 需要愿景理解 |
 
 ### 探索路线图

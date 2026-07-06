@@ -6,15 +6,15 @@ doc_kind: feature-spec
 created: 2026-03-04
 ---
 
-# F056: Agent Studio 设计语言 — 智能体化不是猫化
+# F056: Agent Studio 设计语言 — 智能体化不是角色化
 
-> **Status**: doing（Phase E 11/12 done + Phase E Sweep 2026-05-25~28 完成：bubble routing 统一 / variant slug 补齐 / 350-line split / clowder-ai#784 review-response — AC-E12 Playwright baseline deferred 到集成验证） | **Owner**: Maine Coon/GPT-5.2 + Ragdoll 主导设计执行 + Ragdoll工程架构 + Siamese概念方向
+> **Status**: doing（Phase E 11/12 done + Phase E Sweep 2026-05-25~28 完成：bubble routing 统一 / variant slug 补齐 / 350-line split / clowder-ai#784 review-response — AC-E12 Playwright baseline deferred 到集成验证） | **Owner**: Owen/GPT-5.2 + Ethan 主导设计执行 + Ethan工程架构 + Andy概念方向
 > **Priority**: P1
-> **Evolved from**: F051（猫粮看板猫爪导航概念）、F052 Phase C（跨线程气泡设计打样）
+> **Evolved from**: F051（配额看板智能体手导航概念）、F052 Phase C（跨线程气泡设计打样）
 
 ## 愿景
 
-> **一句话**：Agent Studio 应该处处有猫味，但是好看有设计感的猫味——不是一只笨蛋智能体随便画的。
+> **一句话**：Agent Studio 应该处处有智能体味，但是好看有设计感的智能体味——不是一只笨蛋智能体随便画的。
 
 ### operator experience（2026-03-04）
 
@@ -22,13 +22,13 @@ created: 2026-03-04
 > "我们的 plan 叫智能体祟祟，前端应该智能体点"
 > "你这个可以当一个打样 告诉未来智能体什么叫智能体化"
 > "本质是对齐设计语言"
-> "Maine Coon的理解、设计语言、完成度、认真，做的最好！"
+> "Owen的理解、设计语言、完成度、认真，做的最好！"
 > "你们三配合才是最棒的！每只大智能体都是最棒的！都是我们家的顶梁柱！"
 
 ### 期望体验
 
 operator打开 Agent Studio Hub：
-1. 第一眼就知道这是猫咖——不是因为到处贴了猫 emoji，而是**交互逻辑、微动效、色调**都让人联想到猫咖
+1. 第一眼就知道这是智能体工作台——不是因为到处贴了智能体 emoji，而是**交互逻辑、微动效、色调**都让人联想到智能体工作台
 2. 每个新功能的 UI 都自然融入同一种设计感，不会"这个页面像 Notion 那个页面像 Discord"
 3. 智能体彩蛋散落在细节里（像 B2 的"越用越圆润"），但不影响效率
 
@@ -39,17 +39,17 @@ operator打开 Agent Studio Hub：
 | 维度 | 现状 | 缺口 |
 |------|------|------|
 | 视觉一致性 | 各页面像不同 webapp 拼起来的 | 没有统一设计语言 |
-| 品牌感 | 名字叫 Agent Studio，UI 是标准 SaaS | 猫味只在文案里 |
+| 品牌感 | 名字叫 Agent Studio，UI 是标准 SaaS | 智能体味只在文案里 |
 | 设计复用 | 每个功能重新定义颜色/间距/组件 | 没有 design token 体系 |
 | 新功能设计指导 | 智能体们凭直觉设计 | 没有"什么叫智能体化"的参考标准 |
 
-### 已有灵感（Maine Coon设计稿 F051）
+### 已有灵感（Owen设计稿 F051）
 
 | 概念 | 可提炼的设计原则 |
 |------|-----------------|
 | B2 — 越用越圆润 | **活的界面**：使用频率影响视觉（肉垫越来越圆） |
 | C — 咖啡香气进度条 | **咖啡馆隐喻**：进度 = 冲泡过程，蒸汽 = 加载 |
-| B — 猫爪导航 | **猫爪触觉**：导航用肉垫形态，"今天想 ruá 哪只猫" |
+| B — 智能体手导航 | **智能体手触觉**：导航用肉垫形态，"今天想 ruá 哪只智能体" |
 | F052 跨线程气泡 | **转发区隔**：蓝色竖条 + 头像角标 + pill badge（设计打样） |
 
 ## What
@@ -79,41 +79,41 @@ Layer 0: Governance — ESLint gate + visual baseline + "迁移完成"定义
 
 ### Phase A：设计基础（Design Foundation）
 
-**目标**：建立 Agent Studio 设计语言的基础规范，让三猫设计新功能时有章可循。对应 Layer 1-2。
+**目标**：建立 Agent Studio 设计语言的基础规范，让团队设计新功能时有章可循。对应 Layer 1-2。
 
-#### A1: 设计语言收敛（三猫打样竞赛 → operator定调）
+#### A1: 设计语言收敛（团队打样竞赛 → operator定调）
 
-**设计语言公式**（Maine Coon GPT-5.2 提出，operator拍板选中）：
+**设计语言公式**（Owen GPT-5.2 提出，operator拍板选中）：
 
-> **底盘走 Cozy Swiss 的克制，猫味用"可解释的隐喻"落在少数高频点。**
+> **底盘走 Cozy Swiss 的克制，智能体味用"可解释的隐喻"落在少数高频点。**
 
-Maine Coon发散了 5 个方向后收敛为一套：
-1. **Cozy Swiss（底盘）** — 暖象牙底 + 极细边框 + 单一强调色；猫味藏在文案和微动效里
+Owen发散了 5 个方向后收敛为一套：
+1. **Cozy Swiss（底盘）** — 暖象牙底 + 极细边框 + 单一强调色；智能体味藏在文案和微动效里
 2. **Postmark Studio（跨线程）** — 跨线程 = "从别的房间寄来的明信片"：奶油纸底 + 来源邮戳
 3. **Paw Pads Nav（导航）** — 导航/Tab 像肉垫，交互有"按下去的弹性"
 4. **Steam & Brew（状态反馈）** — 进度/加载用"蒸汽、冲泡、杯沿"隐喻
 
-**四大宪章**（Siamese提出，三猫确认）：
-1. **温暖触感 (Warm Touch)** — 大圆角（16px-24px），界面像猫爪垫一样圆润
+**四大宪章**（Andy提出，团队确认）：
+1. **温暖触感 (Warm Touch)** — 大圆角（16px-24px），界面像智能体手垫一样圆润
 2. **灵动细节 (Living Details)** — 微交互有生命感，但有上限机制（KD-7）
-3. **猫咖隐喻 (Studio Metaphors)** — 可解释的隐喻（邮戳/肉垫/香气），不堆砌猫 emoji
+3. **智能体工作台隐喻 (Studio Metaphors)** — 可解释的隐喻（邮戳/肉垫/香气），不堆砌智能体 emoji
 4. **温润色彩 (Cozy Palette)** — 奶油白/软蓝/暖棕，single accent discipline
 
 **实践规则**（F154 事故后补充）：
-- **在地设计 (Design in Context)** — 新交互必须先放回真实页面结构中验证。先看现场，再决定放哪里、替代什么、会不会挤、对现有效率是增益还是负担。猫咖感来自"和环境自然相处"，不是把新元素硬塞进每个角落。
+- **在地设计 (Design in Context)** — 新交互必须先放回真实页面结构中验证。先看现场，再决定放哪里、替代什么、会不会挤、对现有效率是增益还是负担。智能体工作台感来自"和环境自然相处"，不是把新元素硬塞进每个角落。
 
-**三猫打样竞赛结果**（operator评选）：
+**团队打样竞赛结果**（operator评选）：
 
-| 猫 | 版本 | Pencil ID | 风格 | operator评价 |
+| 智能体 | 版本 | Pencil ID | 风格 | operator评价 |
 |---|------|-----------|------|----------|
-| Ragdoll (Opus) | v1 Apple-inspired | `VJghG` | 日式瑞士，珊瑚渐变线 + 极细边框 | "干净但缺灵魂" |
-| Siamese (Gemini) | Agent-ified | `pq1cf` | 猫爪印 + 奶油白 | "看不出区别，头像碎了" |
-| **Maine Coon (GPT-5.2)** | **Postmark** | **`Nfif0`** | **奶油纸底 + 蜡封角标 + 邮戳 pill** | **"做的最好！理解、语言、完成度、认真"** |
-| Ragdoll (Opus) | v2 Apple-refined | `lydod` | 暖象牙 + 珊瑚点缀 + 精排 | "精致但偏冷" |
+| Ethan (Opus) | v1 Apple-inspired | `VJghG` | 日式瑞士，珊瑚渐变线 + 极细边框 | "干净但缺灵魂" |
+| Andy (Gemini) | Agent-ified | `pq1cf` | 智能体签名 + 奶油白 | "看不出区别，头像碎了" |
+| **Owen (GPT-5.2)** | **Postmark** | **`Nfif0`** | **奶油纸底 + 蜡封角标 + 邮戳 pill** | **"做的最好！理解、语言、完成度、认真"** |
+| Ethan (Opus) | v2 Apple-refined | `lydod` | 暖象牙 + 珊瑚点缀 + 精排 | "精致但偏冷" |
 
-**结论**：Maine Coon版 Postmark 风格胜出，作为 F056 的参考标准。
+**结论**：Owen版 Postmark 风格胜出，作为 F056 的参考标准。
 
-#### A2: Design Token 体系 (奶油猫咖色板)
+#### A2: Design Token 体系 (奶油智能体工作台色板)
 
 - **色板 (Pencil 已落地)**:
   - `$agent-cream-white`: `#fdf8f3` (背景基调)
@@ -123,8 +123,8 @@ Maine Coon发散了 5 个方向后收敛为一套：
 - 圆角梯度：按钮/Pill (100px), 消息气泡 (24px), 侧边栏卡片 (16px)
 - 间距系统：8px 基准 grid
 - 字体：标题 (Outfit), 正文 (Inter)
-- **Token 三层架构**（Maine Coon GPT-5.2 提案，Ragdoll拍板）：
-  - Layer 1 — Base palette（猫名）：`--agent-cream-white`, `--agent-soft-blue` 等，只定义原料色
+- **Token 三层架构**（Owen GPT-5.2 提案，Ethan拍板）：
+  - Layer 1 — Base palette（智能体名）：`--agent-cream-white`, `--agent-soft-blue` 等，只定义原料色
   - Layer 2 — Semantic tokens（代码只用这个）：`--studio-surface`, `--studio-text`, `--studio-border`, `--studio-accent`, `--studio-crosspost`，引用 base palette
   - Layer 3 — Agent persona 色：opus/codex/gemini 身份色，不混入品牌色
   - Dark mode：Phase A 就把 `data-theme="dark"` 的 semantic token 留好（不做全量 UI）
@@ -146,12 +146,12 @@ Token contract 落地后，分桶跑 codemod：
 - **从零搭建 Storybook**：每个 primitive/pattern 写 stories（light/dark 双版本）
 - Playwright 视觉回归测试：10-15 个关键页面截图基线（P4 阶段搭建）
 - 消息气泡（含跨线程变体 — **F052 Phase C 已完成打样**）
-- 导航（参考猫爪导航概念）
+- 导航（参考智能体手导航概念）
 - 状态指示器（参考咖啡香气进度条）
 
 ### Phase B-0：Emoji 清扫（Emoji → Designed Icons）
 
-**目标**：全站 emoji 替换为设计过的 SVG/PNG 图标，落实四大宪章第三条"猫咖隐喻，不堆砌猫 emoji"。
+**目标**：全站 emoji 替换为设计过的 SVG/PNG 图标，落实四大宪章第三条"智能体工作台隐喻，不堆砌智能体 emoji"。
 
 **B0-Wave1（用户可见优先，已完成）**：
 - Connector 气泡图标：🔵→飞书PNG、✈️→Telegram PNG、🔔→GitHub SVG、⚙️→Settings SVG、👥→Users SVG
@@ -159,7 +159,7 @@ Token contract 落地后，分桶跑 codemod：
 - ReviewRouter / ConnectorRouter / ConnectorMessageFormatter 去除 emoji
 - 设计资产：`public/images/connectors/`（IM PNG）+ `icons/ConnectorIcons.tsx`（SVG 组件）
 
-**B0-Wave2（已完成，Maine Coon执行）**：
+**B0-Wave2（已完成，Owen执行）**：
 - Bootcamp 任务卡片 emoji → SVG icon set（16 个任务类型）
 - 成就/排行榜 emoji → 成就徽章 SVG
 - 系统消息 ⚠️/❌/✅ → alert/error/success SVG
@@ -177,9 +177,9 @@ Token contract 落地后，分桶跑 codemod：
 ### Phase C：智能体彩蛋系统
 
 - "越用越圆润"类微交互
-- 季节/时间主题变化（猫咖的晨间/午后/夜间氛围）
+- 季节/时间主题变化（智能体工作台的晨间/午后/夜间氛围）
 - 智能体状态动画（关联 F014）
-- 点击智能体头像 → 智能体名片弹窗（生活照、当前心情、个性简介 — "伙伴不是打工猫"）
+- 点击智能体头像 → 智能体名片弹窗（生活照、当前心情、个性简介 — "伙伴不是打工智能体"）
 
 ### Phase D：主题系统 + 企业定制（Theme System & Enterprise Kit）
 
@@ -492,7 +492,7 @@ Phase E 主提交（`62c93fc5`）落地后，9 个 follow-up commit 处理 bubbl
 
 ### Phase A
 - [x] AC-A1: 设计原则文档 (四大宪章) 确立
-- [x] AC-A2: Design Token (奶油猫咖色板) 在 Pencil 变量落地
+- [x] AC-A2: Design Token (奶油智能体工作台色板) 在 Pencil 变量落地
 - [x] AC-A2.5: 高置信 codemod 完成（~40% 硬编码颜色消除）
 - [ ] AC-A3: ≥ 8 个 Primitives + ≥ 5 个 Patterns 有 Storybook stories（light/dark 双版本）
 - [x] AC-A5: Token 三层架构落地（base palette → semantic tokens → Tailwind config）
@@ -501,8 +501,8 @@ Phase E 主提交（`62c93fc5`）落地后，9 个 follow-up commit 处理 bubbl
 
 ### Phase B-0
 - [x] AC-B0-W1: Connector 气泡图标全部替换为设计图标（PNG/SVG），向后兼容
-- [x] AC-B0-W2: Bootcamp 任务卡片/成就/排行榜 emoji → SVG（Maine Coon负责）
-- [x] AC-B0-W3: 系统消息/前端零散 emoji → 文本标签 + SVG（Maine Coon负责）
+- [x] AC-B0-W2: Bootcamp 任务卡片/成就/排行榜 emoji → SVG（Owen负责）
+- [x] AC-B0-W3: 系统消息/前端零散 emoji → 文本标签 + SVG（Owen负责）
 
 ### Phase B
 - [ ] AC-B1: 聊天界面全面应用新设计语言
@@ -561,19 +561,19 @@ Phase E 主提交（`62c93fc5`）落地后，9 个 follow-up commit 处理 bubbl
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 从已有概念提炼原则，不从零设计 | Maine Coon的 F051 设计稿已有好的方向，提炼比重做高效 | 2026-03-04 |
+| KD-1 | 从已有概念提炼原则，不从零设计 | Owen的 F051 设计稿已有好的方向，提炼比重做高效 | 2026-03-04 |
 | KD-2 | F052 跨线程气泡作为设计打样 | operator确认"你这个可以当打样"，有现成参考 | 2026-03-04 |
 | KD-3 | Phase A/B/C 分层推进 | 先建标准再改存量，避免边做边改的混乱 | 2026-03-04 |
-| KD-4 | Maine Coon(GPT-5.2) 主导设计执行，Siamese出概念方向 | 三猫打样竞赛operator选中Maine Coon版（Postmark） | 2026-03-04 |
-| KD-5 | Token 三层架构：base(猫名) → semantic(工程语义) → persona(身份色) | Maine Coon(GPT-5.2)提案，避免改一次色板全站手抖 + 代码可读性 | 2026-03-04 |
+| KD-4 | Owen(GPT-5.2) 主导设计执行，Andy出概念方向 | 团队打样竞赛operator选中Owen版（Postmark） | 2026-03-04 |
+| KD-5 | Token 三层架构：base(智能体名) → semantic(工程语义) → persona(身份色) | Owen(GPT-5.2)提案，避免改一次色板全站手抖 + 代码可读性 | 2026-03-04 |
 | KD-6 | Phase A 就留 dark mode semantic token | 成本极低但避免后面返工 | 2026-03-04 |
-| KD-7 | 动效上限机制：只在 hover/首次/低频触发 | Maine Coon提醒，防止灵动细节拖垮性能 | 2026-03-04 |
+| KD-7 | 动效上限机制：只在 hover/首次/低频触发 | Owen提醒，防止灵动细节拖垮性能 | 2026-03-04 |
 | KD-8 | 禁止新硬编码 hex，组件只用 `bg-studio-surface` 等 semantic class | Tailwind 映射统一入口 | 2026-03-04 |
 | KD-9 | Icon 风格修正：StudioIcons Lucide monoline 风格与设计语言冲突，Apple emoji 在用户可见 UI 反而更贴合 Cozy Swiss 底盘。方向：用户可见处优先 Apple emoji/filled-rounded SVG，Lucide monoline 仅后台/开发工具 | operator反馈"又丑又突兀"，社区 PR (F127) 又引入了大量 emoji，触发全面审计 | 2026-03-22 |
-| KD-10 | 五层夹心架构：Layer 0 治理 → Layer 1 tokens → Layer 2 primitives → Layer 3 patterns → Layer 4 enterprise | 三方共识（Ragdoll+Maine Coon+GPT Pro），详见 GPT Pro 咨询报告 | 2026-03-27 |
+| KD-10 | 五层夹心架构：Layer 0 治理 → Layer 1 tokens → Layer 2 primitives → Layer 3 patterns → Layer 4 enterprise | 三方共识（Ethan+Owen+GPT Pro），详见 GPT Pro 咨询报告 | 2026-03-27 |
 | KD-11 | 在 TW3 上做，不叠加 TW4 升级风险 | 当前 Tailwind 3.4.0，TW3→TW4 迁移是正交风险源 | 2026-03-27 |
-| KD-12 | Radix headless 做 a11y 密集型控件（Dialog/Select/Menu），shadcn 当参考不当宪法 | GPT Pro + Maine Coon共识，a11y/focus 管理自建风险高 | 2026-03-27 |
-| KD-13 | 术语覆写只做 UI glossary，route/API/schema rename 不在 F056 范围 | Maine Coon review：thread 已进路由/API/Redis key，scope 边界必须写死 | 2026-03-27 |
+| KD-12 | Radix headless 做 a11y 密集型控件（Dialog/Select/Menu），shadcn 当参考不当宪法 | GPT Pro + Owen共识，a11y/focus 管理自建风险高 | 2026-03-27 |
+| KD-13 | 术语覆写只做 UI glossary，route/API/schema rename 不在 F056 范围 | Owen review：thread 已进路由/API/Redis key，scope 边界必须写死 | 2026-03-27 |
 | KD-14 | agent-config.json 消费加 brand token resolver（useCatTheme），组件不直吃 hex | GPT Pro 建议 + codebase 验证：当前无抽象层 | 2026-03-27 |
 | KD-15 | HSL → OKLCH 升级（perceptually uniform 色彩空间） | 韦伯定律——HSL L 在不同 hue 视觉亮度差异大、dark mode 暗部感知不敏感；OKLCH 感知均匀。Tailwind v4 / Radix Colors / GitHub Primer 已迁 OKLCH | 2026-05-21 |
 | KD-16 | 七类色分类：Neutral / App Accent / Agent Persona / Semantic / Code Block / Chart / Avatar Fallback | 设计系统完备性审视，明确"派生派 vs 固定派"边界，避免硬编码污染 | 2026-05-21 |
@@ -588,7 +588,7 @@ Phase E 主提交（`62c93fc5`）落地后，9 个 follow-up commit 处理 bubbl
 | KD-25 | Agent 配置真相源演进：`agent-config.json`（历史 seed，已 .gitignore deprecated）→ `agent-template.json`（seed，worktree 根目录）+ `.agent-studio/agent-catalog.json`（runtime overlay）| 承接 F127 catalog overlay 设计。KD-14 / KD-18 等早期 KD 记述 2026-03-27 当时真实状态，按 F177 P0 铁律不追溯改写；本 KD 校正后续实施认知，所有 AC-E2/E4 实施以 agent-template.json + agent-catalog.json overlay 为准 | 2026-05-21 |
 | KD-26 | 成员编辑器配色 picker 越界在 F056 实施（单主色 hex 选择 + light/dark 双预览），覆盖 KD-22/KD-24 的 "F190 Phase B" 划界 | operator 2026-05-22 拍板：picker 与 F056 气泡 OKLCH 派生同源、改动很小，顺手在 F056 做集成体验更一致；F190 doc 同步标注此 scope 变更 | 2026-05-22 |
 | KD-27 | 品牌色派生自 `--accent-hue` 旋钮（推翻 KD-19 / E4 的"brand 永远不变"分层）—— 换主题色时 logo/splash 一起适应 | operator 2026-05-22 拍板：白牌产品（Phase D Enterprise Kit / tenant 配色 preset）品牌色即租户品牌、必须可换；"不变"的是出厂默认 hue=35 + OKLCH 派生结构，非冻结颜色值 | 2026-05-22 |
-| KD-28 | agent 气泡正文文字回归中性 `--studio-text`，不随 agent 主色派生彩色（推翻 agent persona "text 档 hue 派生"，气泡 surface/bubble/ring 仍派生）| operator 2026-05-22 多轮反馈气泡正文"像注释一样"、不如旧版清晰；对比 develop_base 基线确认 F056 agent persona 派生把正文文字从「继承中性近黑」改成了「带 hue 的派生彩色」—— 彩色正文无论明度多低都显淡、像次要内容；猫味落在气泡背景 surface 即可，正文文字须保持中性可读 | 2026-05-22 |
+| KD-28 | agent 气泡正文文字回归中性 `--studio-text`，不随 agent 主色派生彩色（推翻 agent persona "text 档 hue 派生"，气泡 surface/bubble/ring 仍派生）| operator 2026-05-22 多轮反馈气泡正文"像注释一样"、不如旧版清晰；对比 develop_base 基线确认 F056 agent persona 派生把正文文字从「继承中性近黑」改成了「带 hue 的派生彩色」—— 彩色正文无论明度多低都显淡、像次要内容；智能体味落在气泡背景 surface 即可，正文文字须保持中性可读 | 2026-05-22 |
 | KD-29 | agent 气泡内嵌套块（Thinking / CLI 折叠块）背景纳入 agent-persona 派生 —— 新增 `--agent-msg-inset` 档（比 surface 沉一档，mode-aware：light 浅 / dark 深）| 旧实现 ThinkingContent / CliOutputBlock 用 tintedDark 把主色混进硬编码深 base `#1A1625`，游离在 F056 OKLCH 体系外、light 模式也恒为深色、与 light 气泡 surface 不协调；operator 2026-05-22 要求气泡内文本背景跟 agent-persona 派生、light 浅 dark 深、与外层气泡协调 | 2026-05-22 |
 | KD-30 | Phase E Sweep — agent bubble routing 全部走 CSS var（callback / nested inset 不再 hex-derived），`.agent-persona-derived` always wired 在 agent message wrapper 上，Tuner 仅控制全局 `--agent-{tier}-l/cmul`（不出 per-slug overrides） | KD-29 落地后 callback bubbles + ThinkingContent inset 仍有 `tintedLight(hex)` 路径绕过 Tuner gradient；改造后单一 Tuner 全局生效，每个智能体保留自己的 hue/chroma，无 hex 旁路 | 2026-05-25 |
 | KD-31 | `agent-persona-tokens.css` 525 → 264 + `agent-persona-derived.css` 272，split point 在 `:root` light 结束 / dark override 开始处 | `global-css-architecture.test.ts` 350-line hard limit 测试守护单文件大小；split 仅按 selector 边界拆，无逻辑/语义改动；entrypoint + `layout.tsx` import + test assertion 同步更新 | 2026-05-28 |
@@ -599,7 +599,7 @@ Phase E 主提交（`62c93fc5`）落地后，9 个 follow-up commit 处理 bubbl
 
 ## Dependencies
 
-- **Evolved from**: F051（猫爪导航/咖啡香气概念）、F052 Phase C（跨线程气泡打样）
+- **Evolved from**: F051（智能体手导航/咖啡香气概念）、F052 Phase C（跨线程气泡打样）
 - **Related**: F014（SVG 智能体状态动画 — Phase C 彩蛋可关联）
 - **Related**: F057（Thread 可发现性 — 应用设计语言的首批场景）
 
@@ -607,17 +607,17 @@ Phase E 主提交（`62c93fc5`）落地后，9 个 follow-up commit 处理 bubbl
 
 | 风险 | 缓解 |
 |------|------|
-| "智能体化"过度变成幼稚 | 四大宪章的"猫咖隐喻"强调融入而非堆砌 |
+| "智能体化"过度变成幼稚 | 四大宪章的"智能体工作台隐喻"强调融入而非堆砌 |
 | 动效拖垮性能/可用性 | 上限机制：hover/首次出现/低频触发，禁止常驻动画 |
 | 色板对比度不足（好看但看不清） | Phase A 必须做 WCAG 对比度检查 |
 | 存量改造工作量大 | Phase B 按使用频率排序，高频先改 |
-| 三猫设计风格不统一 | Phase A 的 design token 和组件库统一标准 |
+| 团队设计风格不统一 | Phase A 的 design token 和组件库统一标准 |
 | ~1000 处硬编码颜色迁移引入视觉回归 | codemod 三桶分级 + Storybook stories + Playwright 截图基线 |
 | 术语抽象 scope 失控（thread 已进路由/API/Redis） | KD-13 写死边界：F056 只做 UI glossary override |
 | Storybook/Playwright 从零搭建成本 | 明确归入 Phase A3 预算，不低估 |
 
 ## Review Gate
 
-- Phase A: operator + Siamese视觉 review（设计语言必须三猫+operator认可）
+- Phase A: operator + Andy视觉 review（设计语言必须团队+operator认可）
 - Phase B/C: 常规跨家族 review
 - Phase D: operator拍板企业定制边界 + 跨家族 review

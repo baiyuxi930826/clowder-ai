@@ -7,7 +7,7 @@ const FAKE_CATS: AgentData[] = [
     id: 'gemini',
     displayName: 'Andy（界面与视觉）',
     color: { primary: '#5B9BD5', secondary: '#D6E9F8' },
-    mentionPatterns: ['暹罗', 'Andy（界面与视觉）', 'gemini'],
+    mentionPatterns: ['Andy', 'Andy（界面与视觉）', 'gemini'],
     clientId: 'google',
     defaultModel: 'gemini-3-pro',
     avatar: '/avatars/gemini.png',
@@ -55,13 +55,13 @@ describe('chat input mention option labels', () => {
     const geminiOption = options.find((opt) => opt.id === 'gemini');
     expect(geminiOption).toBeDefined();
     expect(geminiOption?.label).toBe('@Andy（界面与视觉）');
-    expect(geminiOption?.insert).toBe('@暹罗 ');
+    expect(geminiOption?.insert).toBe('@Andy ');
   });
 
   it('only uses the first mention pattern for autocomplete insert text', () => {
     const options = buildAgentOptions(FAKE_CATS);
     const gemini = options.find((opt) => opt.id === 'gemini');
-    expect(gemini?.insert).toBe('@暹罗 ');
+    expect(gemini?.insert).toBe('@Andy ');
     expect(gemini?.insert).not.toBe('@Andy（界面与视觉） ');
     expect(gemini?.insert).not.toBe('@gemini ');
   });

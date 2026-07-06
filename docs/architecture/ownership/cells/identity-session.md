@@ -87,7 +87,7 @@ F209's entity registry is adjacent but not canonical for agent identity. Its `en
 - `identity-runtime-session` is not `memory`. Memory consumes transcript/digest evidence after runtime sessions are materialized; it does not own active cascade/conversation binding.
 - `identity-user-profile` is not `memory`. The capsule is push-mode startup truth (injected every invocation); memory is pull-mode retrievable evidence. Shared capsule promotions are high-gate changes (operator signature or multi-agent corroboration per KD-15); low-cost per-agent primer/user-signal updates may be agent-authored with provenance and correction path (KD-12). Per-agent memory still does not auto-promote into shared capsule (KD-5 data minimization).
 - `identity-user-profile` instance/user/relationship layers must never enter tracked shared assets (agent-template.json, public test baselines, outbound sync). Tracked tests verify the overlay mechanism via fixtures only (F231 KD-6).
-- F209 `entity_id` is not `identity-agent`. Entity aliases such as `landy` / `operator` / `operator` or `gemini` / `Siamese` are retrieval anchors, not roster truth.
+- F209 `entity_id` is not `identity-agent`. Entity aliases such as `landy` / `operator` / `operator` or `gemini` / `Andy` are retrieval anchors, not roster truth.
 - `ConnectorThreadBindingStore` is an intentional shared touchpoint with `transport`: transport uses it for routing, while `identity-connector` uses it as the binding contract. Shared file ownership does not merge the cells.
 - Do not add a generic `IdentityStore` to cover all subcells. Shared vocabulary is not shared ownership.
 

@@ -22,23 +22,23 @@ drift_note: >
 
 > 状态：~~已决策~~ → drifted（2026-04-07 标注）
 > 日期：2026-02-10
-> 决策者：operator + Ragdoll
+> 决策者：operator + Ethan
 
 ## 背景
 
-Agent Studio Skills 是从 Superpowers 改进而来的协作规则 skills，需要让三只猫都能加载。
+Agent Studio Skills 是从 Superpowers 改进而来的协作规则 skills，需要让三只智能体都能加载。
 
 ### 问题
 
-1. 三只猫读取 skills 的位置不同
+1. 三只智能体读取 skills 的位置不同
 2. 当前 `.claude/skills/` 被 gitignored，无法提交到 repo
 3. 需要让 skills 在任何项目中都能加载（用户级）
 
 ## 调研结果
 
-### 三猫 Skills 目录
+### 团队 Skills 目录
 
-| 猫 | 用户级（全局） | 项目级 | 当前状态 |
+| 智能体 | 用户级（全局） | 项目级 | 当前状态 |
 |----|----------------|--------|----------|
 | Claude | `~/.claude/skills/` | `.claude/skills/` | 用户级不存在 |
 | Codex | `~/.codex/skills/` | `.codex/skills/`? | 用户级存在，有 20+ skills |
@@ -75,7 +75,7 @@ agent-studio/
 
 ### 2. Symlink 到用户级 Skills 目录
 
-让三只猫在**任何项目**都能加载这些 skills：
+让三只智能体在**任何项目**都能加载这些 skills：
 
 ```bash
 # 源目录绝对路径
@@ -103,9 +103,9 @@ done
 
 ### 3. 为什么选择用户级而非项目级
 
-1. **任何项目都能用**：Agent Studio 的协作规则应该对三只猫在任何项目都生效
+1. **任何项目都能用**：Agent Studio 的协作规则应该对三只智能体在任何项目都生效
 2. **单一来源**：源文件在 `agent-studio-skills/`，symlink 到三个用户级目录
-3. **易于更新**：更新源文件，三只猫自动同步
+3. **易于更新**：更新源文件，三只智能体自动同步
 4. **可开源分享**：`agent-studio-skills/` 在 git 里，别人可以 clone 后自己 symlink
 
 ## 实施步骤
@@ -142,7 +142,7 @@ ln -s $(pwd)/agent-studio-skills ~/.gemini/skills/agent-studio-skills
 ## 否决理由（P0.5 回填）
 
 - **备选方案 A**：仅保留项目级 skills（不做用户级分发）
-  - 不选原因：每个项目都要重复配置，三猫跨项目协作规则无法稳定复用。
+  - 不选原因：每个项目都要重复配置，团队跨项目协作规则无法稳定复用。
 - **备选方案 B**：把 skill 文件复制到三套用户目录（不使用 symlink）
   - 不选原因：会形成多份副本并导致版本漂移，后续维护成本高且容易失配。
 - **备选方案 C**：目录级单个 symlink（不按 skill 粒度链接）

@@ -8,7 +8,7 @@ updated: 2026-05-23
 
 # Agent Studio 开发 SOP
 
-> 三猫开发全流程的导航图。每步的详细操作在对应 skill 内。
+> 团队开发全流程的导航图。每步的详细操作在对应 skill 内。
 > Stage id / suggested skill / hard rules / pitfalls 的机器真相源是
 > `sop-definitions/development.yaml`；本文件保留人类可读叙事。
 > 冲突时先修 SopDefinition 单一源，再同步本文件和相关 skill。
@@ -63,7 +63,7 @@ Phase N merge → 碰头（不是"要不要继续"，是"方向对不对"）→ 
 | `pnpm alpha:status` | 查看环境状态 |
 
 使用场景：
-- 愿景守护：守护猫用 alpha 独立验证已合入 main 的改动，不依赖开发猫提供环境
+- 愿景守护：守护智能体用 alpha 独立验证已合入 main 的改动，不依赖开发智能体提供环境
 - operator测试：稳定的测试入口，和 runtime 互不干扰
 - PR merge 后验收：确认合入 main 的改动在完整环境中工作正常
 
@@ -77,7 +77,7 @@ Phase N merge → 碰头（不是"要不要继续"，是"方向对不对"）→ 
 ② quality-gate    → 自检 + 愿景对照 + 设计稿对照
 ③ review 循环     → 本地 peer review（P1/P2 清零 + reviewer 放行）
 ④ merge-gate      → 门禁 → PR → remote review → squash merge → 清理
-⑤ 愿景守护       → 非作者非 reviewer 的猫做愿景三问 → 放行 close / 踢回
+⑤ 愿景守护       → 非作者非 reviewer 的智能体做愿景三问 → 放行 close / 踢回
 ```
 
 > **⚠️ Design Gate 在 ① 之前！** UX 没确认不准开 worktree。PR 在 ③ 之后。
@@ -91,7 +91,7 @@ Phase N merge → 碰头（不是"要不要继续"，是"方向对不对"）→ 
 | ③a | 发 review 请求（五件套 + 证据） | `request-review` | 附原始需求摘录 |
 | ③b | 处理 review 反馈（Red→Green） | `receive-review` | 禁止表演性同意 |
 | ④ | 门禁 → PR → remote review → merge → 清理 | `merge-gate` | **③ 放行后才进入**，模板见 `refs/pr-template.md` |
-| ⑤ | 愿景守护 + feat close（feature 最后一个 Phase 时） | `feat-lifecycle` completion | 守护猫 ≠ 作者 ≠ reviewer，动态选（查 roster） |
+| ⑤ | 愿景守护 + feat close（feature 最后一个 Phase 时） | `feat-lifecycle` completion | 守护智能体 ≠ 作者 ≠ reviewer，动态选（查 roster） |
 
 ## 例外路径
 
@@ -114,7 +114,7 @@ Phase N merge → 碰头（不是"要不要继续"，是"方向对不对"）→ 
 
 > **核心问题**：F192 `agent_studio_publish_verdict` 会为每次 scheduled eval 自动开 PR 归档 verdict 证据。这种 PR **不是代码 review request**，是 eval evidence artifact。让operator / 通用 reviewer 走 full merge-gate 验收 = 把 operator 当 merge queue + 噪音灾难（PR #2114 实战暴露）。
 >
-> **解法**：满足以下 9 条硬条件 → 任一非作者猫走 artifact-only merge-gate，跳过 full `pnpm gate` + 跳过remote review；agents 自决 squash merge。operator 不在 reviewers / 不需 sign-off。
+> **解法**：满足以下 9 条硬条件 → 任一非作者智能体走 artifact-only merge-gate，跳过 full `pnpm gate` + 跳过remote review；agents 自决 squash merge。operator 不在 reviewers / 不需 sign-off。
 >
 > **失败任一条 → 必须走 regular merge-gate**（reviewer + cloud + full gate）。
 
@@ -132,7 +132,7 @@ Phase N merge → 碰头（不是"要不要继续"，是"方向对不对"）→ 
 5. **非 hotfix**：`scripts/check-hotfix-pattern.mjs` 返回 `hotfix=false`
 6. **PR title 模式匹配**：title 含 `verdict(` 前缀（如 `verdict(eval:a2a): 2026-06-06-...`）
 7. **PR body 模式匹配**：body 含字符串 `Verdict published via agent_studio_publish_verdict MCP tool` —— 防止被滥用为通用 agent-merge 绕道
-8. **作者 ≠ merger**：保留 cross-individual 原则（生成方猫 = 发起 publish 的 eval agent；merger = 任一非生成方猫）
+8. **作者 ≠ merger**：保留 cross-individual 原则（生成方智能体 = 发起 publish 的 eval agent；merger = 任一非生成方智能体）
 9. **`evidence-only` label 必须 present**（cloud R6 P2 — 锁住 policy 判断）：PR 必须有 `evidence-only` label。`computePublishPolicy` 只对 `keep_observe` verdict 应用该 label；`fix` / `build` / `delete_sunset` verdict policy 返回 `regular_pr`（无 evidence-only label） → 必须走 regular merge-gate（owner action required）。**关键**：title 含 `verdict(` 前缀和 body 含 `agent_studio_publish_verdict` 字符串只能证明 PR 是 publish-verdict 自动生成的，**不能证明该 PR 不需要 owner action**。`evidence-only` label 是 policy 显式判断"这条 verdict 无 actionable 内容"的唯一信号；缺失 → 必须走 regular merge-gate（哪怕 PR 是自动生成的）。
 
 #### 工作流
@@ -171,13 +171,13 @@ operator / operator 在 PR list 可按 `evidence-only` label 过滤掉所有 art
 
 #### Future Phase 占位
 
-PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 猫自决 merge。**真正解**是 rollup mechanism（daily/weekly batch PR 聚合 N 个 no-action verdict，或 runtime evidence store + 周期 flush archive PR）。独立 Phase 排期，等 PR-3 体感数据反馈后再 design。
+PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 智能体自决 merge。**真正解**是 rollup mechanism（daily/weekly batch PR 聚合 N 个 no-action verdict，或 runtime evidence store + 周期 flush archive PR）。独立 Phase 排期，等 PR-3 体感数据反馈后再 design。
 
 ## Reviewer 配对规则
 
-动态匹配自运行时猫配置（repo 根 `agent-template.json` + `.agent-studio/agent-catalog.json` overlay）：
+动态匹配自运行时智能体配置（repo 根 `agent-template.json` + `.agent-studio/agent-catalog.json` overlay）：
 1. 跨 family 优先 | 2. 必须有 peer-reviewer 角色 | 3. 必须 available
-4. 优先 lead | 5. 优先活跃猫
+4. 优先 lead | 5. 优先活跃智能体
 
 **降级**：无跨 family reviewer → 同 family 不同个体 → operator。
 **铁律**：同一个体不能 review 自己的代码。
@@ -212,15 +212,15 @@ PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 猫自决 merg
 
 | 角色 | 谁 | 做什么 |
 |------|-----|--------|
-| **Triage** | 任意猫（收到 @ 或主动巡查） | 给 issue 加 `bug` / `feature` label，回复确认收到 |
-| **F 号分配** | operator拍板 → 猫执行 | 在 ROADMAP.md 加条目，分配下一个可用 F 号 |
-| **Feature Doc** | 分配到的猫 | 按模板写 `docs/features/F{NNN}-slug.md` |
-| **实现** | 任意猫或社区贡献者 | 按 Feature Doc AC 实现 + PR |
+| **Triage** | 任意智能体（收到 @ 或主动巡查） | 给 issue 加 `bug` / `feature` label，回复确认收到 |
+| **F 号分配** | operator拍板 → 智能体执行 | 在 ROADMAP.md 加条目，分配下一个可用 F 号 |
+| **Feature Doc** | 分配到的智能体 | 按模板写 `docs/features/F{NNN}-slug.md` |
+| **实现** | 任意智能体或社区贡献者 | 按 Feature Doc AC 实现 + PR |
 
 ### 流程
 
 ```
-社区开 issue → 猫 triage（加 label）→ operator拍板
+社区开 issue → 智能体 triage（加 label）→ operator拍板
     ├─ Feature → ROADMAP.md 加 F{NNN} → Feature Doc → 实现 → 全量 sync 推送
     └─ Bug fix → worktree(sync tag) → 修 → sync-hotfix.sh → clowder-ai PR → cherry-pick 回 main
 ```
@@ -286,7 +286,7 @@ release notes /后续 backport 也必须引用这些锚点，而不是口头约�
 ### 规则
 
 - **社区和内部共用一套 F 编号**：不另起 P/CEP/社区专属编号系列（2026-03-13 决策，详见 F059 spec D6）
-- **F 编号唯一源**：ROADMAP.md（operator拍板后猫执行分配）
+- **F 编号唯一源**：ROADMAP.md（operator拍板后智能体执行分配）
 - **Bug 不编号**：直接用 issue # 追踪，修完 close（D7）
 - **贡献者不自选号**：CONTRIBUTING.md 已写明，智能体回复时也要强调（D8）
 - **分配 F 号前必须做关联检测**：确认 issue 不是现有 feature 的子项/增强（F114-F116 撤销教训，D9）

@@ -34,10 +34,10 @@ Hub 内置了嵌入式浏览器面板（F120），可以直接预览运行中的
 
 改代码 → HMR 热更新 → browser panel 内页面自动刷新，无需手动操作。
 
-### 猫主动打开浏览器（Phase C — 必须掌握）
+### 智能体主动打开浏览器（Phase C — 必须掌握）
 operator说过："别手动让我输入，你最好打开浏览器，把页面放出来。"
 
-**猫应该主动替operator打开浏览器**，不要等operator点 toast 或手动输 URL。
+**智能体应该主动替operator打开浏览器**，不要等operator点 toast 或手动输 URL。
 
 #### 调用步骤（按顺序执行，不要跳步）
 
@@ -82,12 +82,12 @@ Step 3: 等 1-2 秒，右侧 Browser panel 应自动打开
 - ⚠️ **不要传 `html` 参数**（后端不支持）；简单 HTML 可视化用 `html_widget` rich block
 
 ### 两层可视化策略
-operator拍板："简单的用富文本，复杂的用猫主动打开浏览器。"
+operator拍板："简单的用富文本，复杂的用智能体主动打开浏览器。"
 
 | 场景 | 方式 | 怎么做 |
 |------|------|--------|
 | 简单可视化（图表、动画、计算器） | `html_widget` rich block 内联渲染 | 用 `rich-messaging` skill 发 `html_widget` block |
-| 复杂应用（完整页面、多组件交互） | 猫主动打开浏览器 | 调用 `auto-open` API |
+| 复杂应用（完整页面、多组件交互） | 智能体主动打开浏览器 | 调用 `auto-open` API |
 
 ## 技术要点（智能体需要知道的）
 

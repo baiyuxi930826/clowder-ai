@@ -4,21 +4,21 @@ description: >
   视频制作全链路：素材入库 → 剧本冻结 → 全局配音 → 对齐 → 渲染 → 审查 → 交付。
   Use when: 做视频、做 showcase、做教程视频、录屏剪辑、video review、节奏审查。
   Not for: 纯代码开发（用 worktree/tdd）、纯文档写作（直接写）、PPT（用 ppt-forge）。
-  Output: schema 驱动的视频成片 + 多猫审查通过 + 可发布。
+  Output: schema 驱动的视频成片 + 多智能体审查通过 + 可发布。
 ---
 
 # Video Forge — AI 视频生产线
 
 > 关联 Feature: [F138 Video Studio](../../docs/features/F138-video-studio.md)
-> 技术收敛纪要: 2026-04-05 三猫收敛
+> 技术收敛纪要: 2026-04-05 多智能体收敛
 
 ## 核心原则
 
-**视频不是一只猫的活，是多猫流水线 + operator素材。** 角色按当前 roster 可用猫分配。
+**视频不是一只智能体的活，是多智能体流水线 + operator素材。** 角色按当前 roster 可用智能体分配。
 
-- 主执行猫（当前持球猫）：video-spec 编排 + Remotion 渲染 + 对齐集成
-- QA/审查猫（跨 family）：音画同步 QA + 事实审查 + schema review
-- 视觉把关猫（跨 family）：节奏/调性审查 + 字幕/排版设计 + retiming 风格把关
+- 主执行智能体（当前持球智能体）：video-spec 编排 + Remotion 渲染 + 对齐集成
+- QA/审查智能体（跨 family）：音画同步 QA + 事实审查 + schema review
+- 视觉把关智能体（跨 family）：节奏/调性审查 + 字幕/排版设计 + retiming 风格把关
 - operator：素材录制 + 粗标时间点 + 剧本确认 + 审片
 
 ### 铁规矩
@@ -45,9 +45,9 @@ description: >
 |------|------|------|
 | 类型 | 视频类型 | showcase / 教程 / 攻防战 / 播客 |
 | 时长目标 | 成片目标时长 | 60s / 3min / 6-8min |
-| 调性 | 整体情绪基调 | 真实生活感 / 高燃极客 / 温馨猫咖 |
+| 调性 | 整体情绪基调 | 真实生活感 / 高燃极客 / 温馨工作室 |
 | 受众 | 谁看这个视频 | linux.do 社区 / B 站观众 / 内部 |
-| 配音方案 | 智能体配音 / 纯字幕 / 原声 | 单猫旁白 / 多猫声线 / 无配音 |
+| 配音方案 | 智能体配音 / 纯字幕 / 原声 | 单智能体旁白 / 多智能体声线 / 无配音 |
 
 **没有开局参数 = 审查没有标准。开工前必须和operator确认。**
 
@@ -55,18 +55,18 @@ description: >
 
 | 触发 | 场景 | 主导 | 说明 |
 |------|------|------|------|
-| operator说"做个视频" | **A: Brief + 素材盘点** | 主执行猫 | 确认开局参数 + 分镜表 + 素材需求清单 |
-| operator确认分镜 | **B: 素材入库** | operator录 + 主执行猫压缩归档 | 素材放 `docs/videos/{project}/assets/`，粗标写 `asset-markers.md` |
-| 素材到齐 | **C: video-spec 冻结** | 主执行猫 | 写 video-spec JSON（4 层 segment contract），operator确认 |
-| spec 确认 | **D: 全局配音 + 对齐** | 主执行猫 | CosyVoice 全局配音 → Qwen3-ForcedAligner → word_timestamps |
-| 对齐完成 | **E: Remotion 渲染** | 主执行猫 | schema → inputProps → preview render |
-| 预览版出来 | **F: 审查 Gate** | 全部参与猫 + operator | 见下方审查标准 |
-| 审查通过 | **G: Final Render + 交付** | 主执行猫 | 高质量渲染 + 封面导出 + 发布 |
-| operator不满意 | **R: Patch Loop** | 主执行猫 + 视觉把关猫 | retiming / 重录 / 重写段落 |
+| operator说"做个视频" | **A: Brief + 素材盘点** | 主执行智能体 | 确认开局参数 + 分镜表 + 素材需求清单 |
+| operator确认分镜 | **B: 素材入库** | operator录 + 主执行智能体压缩归档 | 素材放 `docs/videos/{project}/assets/`，粗标写 `asset-markers.md` |
+| 素材到齐 | **C: video-spec 冻结** | 主执行智能体 | 写 video-spec JSON（4 层 segment contract），operator确认 |
+| spec 确认 | **D: 全局配音 + 对齐** | 主执行智能体 | CosyVoice 全局配音 → Qwen3-ForcedAligner → word_timestamps |
+| 对齐完成 | **E: Remotion 渲染** | 主执行智能体 | schema → inputProps → preview render |
+| 预览版出来 | **F: 审查 Gate** | 全部参与智能体 + operator | 见下方审查标准 |
+| 审查通过 | **G: Final Render + 交付** | 主执行智能体 | 高质量渲染 + 封面导出 + 发布 |
+| operator不满意 | **R: Patch Loop** | 主执行智能体 + 视觉把关智能体 | retiming / 重录 / 重写段落 |
 
 ## 审查 Gate（F 场景）
 
-### F1: 音画同步审查（QA/审查猫）
+### F1: 音画同步审查（QA/审查智能体）
 
 | 级别 | 维度 | 判定 |
 |------|------|------|
@@ -75,7 +75,7 @@ description: >
 | P1 | 音频断裂 | 段间有不自然的静音或跳跃 |
 | P2 | 音量不均 | 原声和配音音量差异大 |
 
-### F2: 节奏/调性审查（视觉把关猫）
+### F2: 节奏/调性审查（视觉把关智能体）
 
 | 级别 | 维度 | 判定 |
 |------|------|------|
@@ -97,9 +97,9 @@ description: >
 ### 目录结构
 ```
 docs/videos/{project-name}/
-├── asset-markers.md       ← 素材标注表（operator + 主执行猫共同编辑）
-├── video-spec.json        ← segment contract（主执行猫生成）
-├── voice-script.md        ← 配音剧本（主执行猫草稿 + operator确认）
+├── asset-markers.md       ← 素材标注表（operator + 主执行智能体共同编辑）
+├── video-spec.json        ← segment contract（主执行智能体生成）
+├── voice-script.md        ← 配音剧本（主执行智能体草稿 + operator确认）
 └── assets/                ← 原始素材（gitignore, 仅本地）
     ├── 1-xxx.mov
     ├── 2-xxx.mov
@@ -116,7 +116,7 @@ ffmpeg -i input.mov -c:v libx264 -crf 23 -c:a aac -b:a 128k output.mp4
 ```
 时间 | 画面内容
 0:00 - 0:50 | operator在打字
-0:50 - 1:20 | Ragdoll开始回复，1:20 Maine Coon跟上
+0:50 - 1:20 | 主执行智能体开始回复，1:20 QA审查智能体跟上
 ```
 
 ## retiming 策略优先级
@@ -158,4 +158,4 @@ ffmpeg -i input.mov -c:v libx264 -crf 23 -c:a aac -b:a 128k output.mp4
 
 ## Next Step
 
-路径 B 完整流程跑通后 → `quality-gate`（自检）→ `request-review`（QA/审查猫审音画，视觉把关猫审节奏）
+路径 B 完整流程跑通后 → `quality-gate`（自检）→ `request-review`（QA/审查智能体审音画，视觉把关智能体审节奏）

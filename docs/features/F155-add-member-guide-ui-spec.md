@@ -8,7 +8,7 @@ created: 2026-03-27
 
 # F155: Add-Member Internal Guide UI Spec (Phase A)
 
-> **Status**: done (supporting spec; F155 closed 2026-05-26) | **Owner**: Maine Coon/Maine Coon (codex) | **Scope**: 内部场景（添加成员）
+> **Status**: done (supporting spec; F155 closed 2026-05-26) | **Owner**: Owen/Owen (codex) | **Scope**: 内部场景（添加成员）
 
 ## Why
 
@@ -116,7 +116,7 @@ any
 ```css
 :root {
   --guide-overlay-bg: rgba(12, 16, 24, 0.62);
-  --guide-cutout-ring: #d4853a; /* 猫咖橙 */
+  --guide-cutout-ring: #d4853a; /* 智能体工作台橙 */
   --guide-cutout-shadow: rgba(212, 133, 58, 0.35);
   --guide-hud-bg: #fffdf8;
   --guide-hud-border: #e7dac7;

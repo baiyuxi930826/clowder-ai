@@ -8,7 +8,7 @@ created: 2026-02-26
 
 # F024: 中途消息注入 + Context 存活监控 + 自动交接
 
-> **Status**: done | **Owner**: 三猫
+> **Status**: done | **Owner**: 团队
 > **Created**: 2026-02-26
 
 ## Why

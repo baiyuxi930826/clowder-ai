@@ -67,7 +67,7 @@ function SendRunner({
   useEffect(() => {
     if (called.current) return;
     called.current = true;
-    handleSend('@布偶 @缅因 看图', undefined, overrideThreadId).then(onDone);
+    handleSend('@Ethan @Owen 看图', undefined, overrideThreadId).then(onDone);
   }, [handleSend, onDone, overrideThreadId]);
 
   return null;

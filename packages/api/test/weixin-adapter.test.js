@@ -518,7 +518,7 @@ describe('WeixinAdapter', () => {
 
       // Queue two replies without flushing
       const p1 = adapter.sendReply('user-1', '[Agent A] Hello!');
-      const p2 = adapter.sendReply('user-1', '[Agent B] Meow!');
+      const p2 = adapter.sendReply('user-1', '[Agent B] Ready!');
       await adapter._flushAllPending();
       await Promise.all([p1, p2]);
 

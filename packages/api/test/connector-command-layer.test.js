@@ -1379,7 +1379,7 @@ describe('F154: /focus command (AC-A1, AC-A3, AC-A6, AC-A7)', () => {
     const result = await layer.handle(CID, EXT, UID, '/focus');
     assert.equal(result.kind, 'focus');
     assert.ok(
-      result.response.includes('codex') || result.response.includes('缅因'),
+      result.response.includes('codex') || result.response.includes('Owen'),
       `should mention codex, got: ${result.response}`,
     );
   });

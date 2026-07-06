@@ -135,7 +135,7 @@ Step 2 写完 spec，Why / 现状 / AC 逐条过这道自检：
 
 - **采访式（默认）**：operator口述 → 一次一问澄清（"为什么要？现在怎么做？做完后怎么用？"）→ 排优先级 → 记开放问题。**Anti-anchor**：先让operator表达完，再分析。
 
-- **开放讨论**：多猫协作。结构：背景 + 我的分析（仅供参考，**先自己想再看**）+ 开放问题（按角色分组）+ 我的倾向（透明推理链）。明确标"这是讨论不是任务"，保护观点独立性。
+- **开放讨论**：多智能体协作。结构：背景 + 我的分析（仅供参考，**先自己想再看**）+ 开放问题（按角色分组）+ 我的倾向（透明推理链）。明确标"这是讨论不是任务"，保护观点独立性。
 
 **讨论结束必须做**：
 1. 落盘到 `feature-discussions/YYYY-MM-DD-{topic}/README.md`（含operator experience、决策过程、优先级排序）
@@ -203,11 +203,11 @@ harness / skill / MCP / shared-rules 类 feature 的 spec **必须含 `## Eval /
 
 | 层 | 承重 | 常见载体 |
 |----|------|----------|
-| Soft | 让猫在正确认知路径上想起该动作 | L0 触发句 / skill description / SOP 教学 |
+| Soft | 让智能体在正确认知路径上想起该动作 | L0 触发句 / skill description / SOP 教学 |
 | Hard | 不靠自觉也能挡住或暴露错误 | test / linter / schema / runtime guard / compile gate |
 | Eval | 持续检验这条 harness 是否真的让行为变好 | F192 fixture / regression case / friction metric / sunset signal |
 
-一句话判断：只写 Soft = 希望猫下次记得；只有 Soft + Hard = 修了但不知道会不会长期有效；Soft + Hard + Eval 才是 ADR-031 的完整 harness loop。
+一句话判断：只写 Soft = 希望智能体下次记得；只有 Soft + Hard = 修了但不知道会不会长期有效；Soft + Hard + Eval 才是 ADR-031 的完整 harness loop。
 
 **在地设计检查 (Design in Context) 🔴**：
 凡是改动或往已有页面/组件添加新 UI 元素，必须逐项过 `agent-studio-skills/refs/design-in-context-checklist.md`。禁止在真空中凭想象画已有页面的布局。
@@ -216,7 +216,7 @@ harness / skill / MCP / shared-rules 类 feature 的 spec **必须含 `## Eval /
 
 > **核心铁律**：**统计是事后审计，现场可感知性是第一入口。**
 
-凡是涉及 **agent 状态 / runtime failure / 后台任务 / auth & degradation / diagnostics / health & status / 跨猫协作可见性** 的 feature，必须逐项过 `agent-studio-skills/refs/in-context-observability-checklist.md`，并在 Design Gate 讨论文档里产出 `in_context_observability` 决策字段（`primary_surface` / `why_not_dashboard_only` / `deep_dive_surface` / `noise_dedup_policy`）。缺字段 = Design Gate 不放行。
+凡是涉及 **agent 状态 / runtime failure / 后台任务 / auth & degradation / diagnostics / health & status / 跨智能体协作可见性** 的 feature，必须逐项过 `agent-studio-skills/refs/in-context-observability-checklist.md`，并在 Design Gate 讨论文档里产出 `in_context_observability` 决策字段（`primary_surface` / `why_not_dashboard_only` / `deep_dive_surface` / `noise_dedup_policy`）。缺字段 = Design Gate 不放行。
 
 类比范式：memory entity 自带状态、browser-preview 把页面端上桌——entity carries its own state, surface it where it happens。反面：Datadog/前 agent 时代的 stats dashboard，等用户主动切到 tab 才看到数字 +1。
 
@@ -225,7 +225,7 @@ harness / skill / MCP / shared-rules 类 feature 的 spec **必须含 `## Eval /
 **流程**：
 1. 判断功能类型 → 选择确认路径
 2. 前端：画 wireframe（Pencil / 文字版 ASCII）→ 发operator → 等 OK
-3. 后端：`collaborative-thinking` → 拉相关猫讨论 API 契约/数据模型
+3. 后端：`collaborative-thinking` → 拉相关智能体讨论 API 契约/数据模型
 4. 架构：智能体讨论 → 结论给operator → **必须附 Decision Packet**（格式见 `refs/decision-matrix.md`）→ operator拍板
 5. 确认产出归档 `feature-discussions/{date}-{fid}-design/`
 
@@ -262,7 +262,7 @@ AC 全打勾 ≠ 完成（F041 教训：12 项 AC ✅ 但 UI 不可用）。先�
 
 **愿景守护证物对照表（F114 Gate — 缺表 = BLOCKED）**：
 
-守护猫必须输出以下格式的对照表，否则 **BLOCKED，不放行**：
+守护智能体必须输出以下格式的对照表，否则 **BLOCKED，不放行**：
 
 ```markdown
 | operator experience（逐字引用） | 当前实际状态（截图/代码/命令输出） | 匹配？ |
@@ -272,26 +272,26 @@ AC 全打勾 ≠ 完成（F041 教训：12 项 AC ✅ 但 UI 不可用）。先�
 ```
 
 **BLOCKED 条件**（任一触发 → 不放行）：
-- 守护猫输出缺少对照表 → BLOCKED
+- 守护智能体输出缺少对照表 → BLOCKED
 - 对照表中有未匹配项（❌）→ BLOCKED，踢回修改
 - 找不到operator experience（Discussion/Interview 缺失）→ BLOCKED，要求补充
 
-**跨猫交叉验证（强制，F073 自动化）**：
+**跨智能体交叉验证（强制，F073 自动化）**：
 
-自己先完成三问 + 对照表 → **自动 @ 其他猫**请求独立愿景守护（不要等operator提醒，直接 @）→ 收到结论 → 对齐 → 填签收表（智能体 / 读了哪些文档 / 三问结论 / 对照表 / 签收）→ 全部对齐后继续 Step 1。
+自己先完成三问 + 对照表 → **自动 @ 其他智能体**请求独立愿景守护（不要等operator提醒，直接 @）→ 收到结论 → 对齐 → 填签收表（智能体 / 读了哪些文档 / 三问结论 / 对照表 / 签收）→ 全部对齐后继续 Step 1。
 
-**愿景守护猫选择（不能 hardcode！）**：
+**愿景守护智能体选择（不能 hardcode！）**：
 ```
-守护猫 ≠ 作者 且 ≠ reviewer
-选法：查 agent-config.json roster → 排除作者 agentId + reviewer agentId → 剩余猫中选一只
+守护智能体 ≠ 作者 且 ≠ reviewer
+选法：查 agent-config.json roster → 排除作者 agentId + reviewer agentId → 剩余智能体中选一只
 ```
-| 作者 | Reviewer | 守护猫 |
+| 作者 | Reviewer | 守护智能体 |
 |------|----------|--------|
-| 猫 A | 猫 B | roster 中排除 A 和 B，优先跨 family |
+| 智能体 A | 智能体 B | roster 中排除 A 和 B，优先跨 family |
 
-守护猫负责：愿景三问 + 不满足则踢回修改 + 满足则放行 close。
+守护智能体负责：愿景三问 + 不满足则踢回修改 + 满足则放行 close。
 
-**🔴 Step 0.3.5: User Visibility Disclosure（F190 Phase C post-close 教训 2026-05-13）— 守护猫审查前置输入**
+**🔴 Step 0.3.5: User Visibility Disclosure（F190 Phase C post-close 教训 2026-05-13）— 守护智能体审查前置输入**
 
 愿景三问之前，作者必须产出 **User Visibility Disclosure** 表，把"技术决策"翻译成"用户可见性"语言：
 
@@ -306,27 +306,27 @@ AC 全打勾 ≠ 完成（F041 教训：12 项 AC ✅ 但 UI 不可用）。先�
 
 **Deliberate defer 必须 operator signoff**——operator 在 thread 里显式确认"接受这个 deferred surface 不在本 feat 内交付"才能 close；否则按"漏"处置，必须实做或开 follow-up F 号继续。
 
-守护猫先审 Disclosure 才能做愿景三问。看到 deferred 字样直接拷问："这个 deferred 用户能感知到吗？operator signoff 在哪？"
+守护智能体先审 Disclosure 才能做愿景三问。看到 deferred 字样直接拷问："这个 deferred 用户能感知到吗？operator signoff 在哪？"
 
 事故来源：F190 close 时 settings/ 缺 7 个开源 components，operator 完全不知道"通知页变成诊断矩阵"——技术决策语言"deferred"没有映射到用户可见性。详见 *(internal reference removed)*。
 
-**🔴 守护猫提的 P1 = blocker，作者不能 self-resolve（2026-04-26 教训）**
+**🔴 守护智能体提的 P1 = blocker，作者不能 self-resolve（2026-04-26 教训）**
 
-历史踩坑：F173 close 时把没完成的 AC-B2 (handler unification) 抽出去开 F177 stub spec 当作"follow-up anchor"应付守护猫的 P1，本质是把"没完成"藏进新文件后宣布闭环（debt = never，TD = never，stub = never，都是话术包装）。
+历史踩坑：F173 close 时把没完成的 AC-B2 (handler unification) 抽出去开 F177 stub spec 当作"follow-up anchor"应付守护智能体的 P1，本质是把"没完成"藏进新文件后宣布闭环（debt = never，TD = never，stub = never，都是话术包装）。
 
-**反 anti-pattern 检查**（守护猫和作者都要查，operator最终把关）：
+**反 anti-pattern 检查**（守护智能体和作者都要查，operator最终把关）：
 
 - ❌ "deferred → 单独立项" / "follow-up 接棒" / "已记入 TD list" — 全部禁止作为闭环路径
 - ❌ 新建 stub spec / TD 条目当作"已 truth-sync"凭证
 - ✅ **闭环只有两条路径**：
-  - **(A) 实做**：守护猫提的 P1 必须实做完成（哪怕大改动），改完重审
-  - **(B) 联合签字降级**：守护猫 + operator在 thread 里**显式签字**"接受不做 / 不属于本 feat 范围 / 已重新评估"，并写明降级理由
+  - **(A) 实做**：守护智能体提的 P1 必须实做完成（哪怕大改动），改完重审
+  - **(B) 联合签字降级**：守护智能体 + operator在 thread 里**显式签字**"接受不做 / 不属于本 feat 范围 / 已重新评估"，并写明降级理由
 
 **作者反问自己（close 前必查）**：
 1. 所有 deferred AC 是哪类：(a) 真做了 (b) operator签字降级 (c) 我自己想藏起来？
 2. 如果是 (c) → 不能 close，必须二选一：实做 OR 显式向operator请求降级
 
-**守护猫反问作者**（看到 deferred / follow-up / stub anchor 字样直接拷问）：
+**守护智能体反问作者**（看到 deferred / follow-up / stub anchor 字样直接拷问）：
 - 这件事**需要做还是可有可无**？
 - 如果需要做，**为什么不现在做**？
 - 如果可有可无，**为什么留 spec/TD 占资源**？
@@ -337,7 +337,7 @@ AC 全打勾 ≠ 完成（F041 教训：12 项 AC ✅ 但 UI 不可用）。先�
 
 **Step 0.5: 反思胶囊（F086 M3）🔴**
 
-愿景对照 + 跨猫验证之后、AC 打勾之前，写一个反思胶囊：
+愿景对照 + 跨智能体验证之后、AC 打勾之前，写一个反思胶囊：
 
 1. 从 `project-reflections/README.md` 复制模板
 2. 填 6 个固定章节（What Worked / What Failed / Trigger Missed / Doc Links / Rule Update Target）
@@ -356,7 +356,7 @@ AC 全打勾 ≠ 完成（F041 教训：12 项 AC ✅ 但 UI 不可用）。先�
 |------|------|
 | Harness / skill / MCP feature close | harness 自身变化必须评估 fit |
 | operator 不满意 / "不是我要的" | 需要分清 vision gap / translation gap / harness misfit |
-| Trace anomaly（重复 tool call、handoff 断链、长时间无 tool call） | trace 只能给 what，猫解释 why |
+| Trace anomaly（重复 tool call、handoff 断链、长时间无 tool call） | trace 只能给 what，智能体解释 why |
 | 抽样（normal feature close） | 防止只看失败样本 |
 
 **未触发时**：在 CloseGateReport 中写 `harness_feedback: none | reason: {简短理由}`。
@@ -406,7 +406,7 @@ AC-A5 ❌ unmet → delete(why: 经评估不属于 MVP scope)
 | Kickoff | 分 ID → 聚合文件 → BACKLOG → 双向链接 | `docs/features/Fxxx.md` |
 | Discussion | 采访/开放 → 落盘 → BACKLOG ref | `feature-discussions/` |
 | **Design Gate** | **分流 → 确认（UX→operator/后端→智能体/架构→两边）** | `feature-discussions/{date}-{fid}-design/` |
-| Completion | 愿景对照 → 跨猫验证 → 更新状态 → 移出 BACKLOG | `docs/features/Fxxx.md` |
+| Completion | 愿景对照 → 跨智能体验证 → 更新状态 → 移出 BACKLOG | `docs/features/Fxxx.md` |
 
 ## Common Mistakes
 
@@ -414,15 +414,15 @@ AC-A5 ❌ unmet → delete(why: 经评估不属于 MVP scope)
 |------|------|
 | 完成后才补聚合文件 | Kickoff 时就建 |
 | AC 打勾就标 done，不读原始需求 | Step 0 愿景对照（F041 教训） |
-| 自己验完就收尾 | 跨猫交叉验证是强制的 |
+| 自己验完就收尾 | 跨智能体交叉验证是强制的 |
 | 删了聚合文件 | 只从 BACKLOG 移除，聚合文件永久保留 |
 | 不记录演化关系 | Completion Step 3 必须思考 |
 | 讨论完不落盘 | 讨论结束写入 `feature-discussions/` |
-| 等operator手动协调跨猫守护 | 自己 @ 其他猫发起守护（F073） |
+| 等operator手动协调跨智能体守护 | 自己 @ 其他智能体发起守护（F073） |
 | 每步停下来问operator"可以继续吗？" | 全链路自驱，只在阻塞/close 时通知operator |
 | 只看 spec checkbox 就声称完成/未完成 | 核实 git log + PR 状态 + 实际 commit（LL-029）|
 | UX 没确认就开 worktree 写代码 | 先过 Design Gate 再动手 |
-| 后端 API 自己拍板不跟其他猫讨论 | 纯后端走 `collaborative-thinking` 拉猫讨论 |
+| 后端 API 自己拍板不跟其他智能体讨论 | 纯后端走 `collaborative-thinking` 拉智能体讨论 |
 | 等 feat close 才补 Phase 进度 | merge-gate Step 7.5 每次 merge 实时同步（Phase ✅ + AC + Timeline） |
 | 社区 issue 批量打 feature 标签不逐个审核 | 每个 issue 必须过 Step 0 关联检测（F114/F115/F116 教训） |
 | 社区 feature 只在开源仓打标签，BACKLOG 不同步 | ROADMAP.md 必须同步加 Source=community 条目 |

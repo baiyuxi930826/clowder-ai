@@ -9,7 +9,7 @@ created: 2026-03-09
 
 # F089 Hub Terminal & tmux Integration — 浏览器终端 + 智能体可观测性
 
-> **Status**: in-progress | **Owner**: Ragdoll
+> **Status**: in-progress | **Owner**: Ethan
 
 ## Why
 
@@ -27,7 +27,7 @@ created: 2026-03-09
 
 ## What
 
-### 单源双消费架构（Maine Coon P1 审查修正）
+### 单源双消费架构（Owen P1 审查修正）
 
 ```
                      ┌─ pipe-pane tee ─→ 机器解析（NDJSON/结构化事件）→ socket.io → 前端
@@ -75,14 +75,14 @@ tmux pane（agent 跑在这里）─┤
 ### Phase 2：Agent 在 tmux pane 里跑（后端 plumbing）
 
 > 核心变化：agent（Claude CLI / Codex CLI）直接在 tmux pane 里启动，不是独立 spawn+pipe。
-> 注：Phase 2 scope = 后端 runtime plumbing。前端 agent pane UI 入口移至 Phase 3（2026-03-09 愿景守护复盘，Maine Coon/GPT-5.4 指出 spec AC 与交付不符，按 P4 单一真相源原则调整分界）。
+> 注：Phase 2 scope = 后端 runtime plumbing。前端 agent pane UI 入口移至 Phase 3（2026-03-09 愿景守护复盘，Owen/GPT-5.4 指出 spec AC 与交付不符，按 P4 单一真相源原则调整分界）。
 
 - [x] Agent invocation 在 tmux pane 里直跑 CLI 命令（`SpawnCliOverride` + `TmuxAgentSpawner`，PR #334）
 - [x] FIFO-based tee pane 输出给机器侧 NDJSON 解析器（`spawnCliInTmux` FIFO pipeline，PR #334）
 - [x] `remain-on-exit` 保留崩溃现场（`TmuxGateway.createAgentPane`，PR #334）
 - [x] `select-pane -d` 默认 read-only（`TmuxGateway.setPaneReadOnly`，PR #334）
 - [x] `AgentPaneRegistry` 内存跟踪 + `GET /api/terminal/agent-panes` 端点（PR #334）
-- [x] Two-stage kill: C-c → 3s grace → kill-pane（Maine Coon P2 审查修正，PR #334）
+- [x] Two-stage kill: C-c → 3s grace → kill-pane（Owen P2 审查修正，PR #334）
 
 ### Phase 3：Agent 可观测 UI + Takeover + 进程监控
 
@@ -105,7 +105,7 @@ tmux pane（agent 跑在这里）─┤
 
 ## Key Decisions
 
-1. **单源双消费**：agent 在 tmux pane 里跑，`pipe-pane` tee 给机器解析，前端 attach 同一 pane 观看（Maine Coon P1 审查修正，取代旧版"双轨制"）
+1. **单源双消费**：agent 在 tmux pane 里跑，`pipe-pane` tee 给机器解析，前端 attach 同一 pane 观看（Owen P1 审查修正，取代旧版"双轨制"）
 2. **从 Day 1 底层就是 tmux**：不走"先纯 PTY 再叠 tmux"的绕路（P1 面向终态不绕路）
 3. **workspace 级 tmux server**：一个 worktree = 一个 tmux server，不是 per-invocation
 4. **plain WebSocket**：terminal 字节流用 `@fastify/websocket`，结构化事件继续用 socket.io。**⚠️ `@fastify/websocket` 全局注册会抢占 HTTP upgrade 事件，导致 Socket.IO WebSocket 握手 404（polling 不受影响）。修复：`onRequest` hook 对 `/socket.io/` 路径 `reply.hijack()`，让 Socket.IO 自行处理。**

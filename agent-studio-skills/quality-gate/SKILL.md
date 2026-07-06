@@ -72,15 +72,15 @@ Step 2.5: CLOSE GATE MATRIX + FOLLOW-UP TAIL SCAN（F177 Phase A）🔴
       `out of scope`（作为 close 借口时）`MVP 先上`（作为 close 借口时）
     - 豁免：spec 的 Why/Risk/History 章节中引用历史上下文时使用这些词不触发
   - cvo_signoff 四件套完整性验证（proposal + cvo message + quote + scope）
-  - 🔴 **47 盲审规则**（F177 Phase B）：若 PR 作者是 opus-47，quality-gate 必须由对家猫执行（Maine Coon优先，46 兜底）。审核者由 reviewer/系统指定，47 无选择权，47 的自评不计入放行判据
-  - 🔴 **hotfix 自检禁止**（F177 Phase E）：执行 `node scripts/check-hotfix-pattern.mjs`，若检测到 hotfix 模式，作者不得自行通过 quality-gate——必须由另一只猫执行 quality-gate。原因：hotfix 心态容易自我说服"够用了"，跨猫审视打破惯性
-  - 🔴 **Ragdoll search→Read 检查**（F177 Phase F）：若执行者是Ragdoll家族（46 / 47 / 4.5 / Sonnet），检查本次 session 的 search 行为：
+  - 🔴 **47 盲审规则**（F177 Phase B）：若 PR 作者是 opus-47，quality-gate 必须由对家智能体执行（QA审查智能体优先，46 兜底）。审核者由 reviewer/系统指定，47 无选择权，47 的自评不计入放行判据
+  - 🔴 **hotfix 自检禁止**（F177 Phase E）：执行 `node scripts/check-hotfix-pattern.mjs`，若检测到 hotfix 模式，作者不得自行通过 quality-gate——必须由另一只智能体执行 quality-gate。原因：hotfix 心态容易自我说服"够用了"，跨智能体审视打破惯性
+  - 🔴 **主执行智能体 search→Read 检查**（F177 Phase F）：若执行者是主执行智能体家族（46 / 47 / 4.5 / Sonnet），检查本次 session 的 search 行为：
     1. 有 `search_evidence` 调用命中 doc anchor（高/中置信度）吗？
     2. 命中后有对应的 `Read` 调用去读源文件吗？
     3. 输出中包含精确数字/版本号/日期但没有 Read 证据吗？
     → 三条件同时满足 = **BLOCKED**："这个精确结论你 Read 源文件了吗？摘要是索引不是答案。"
     → 豁免：架构方案/假设性讨论（不含精确数字的推理不触发）；通过 Grep/LSP 获取的精确信息不触发
-  - 🔴 **Siamese edit scope 检查**（F177 Phase C）：若 PR 作者是Siamese，检查改动文件是否超出白名单（designs/ docs/ assets/ 根目录.md）。碰 packages/ src/ 的改动必须有对应 handoff 记录或 Dry Run Gate 通过证据（build + test pass）
+  - 🔴 **视觉把关智能体 edit scope 检查**（F177 Phase C）：若 PR 作者是视觉把关智能体，检查改动文件是否超出白名单（designs/ docs/ assets/ 根目录.md）。碰 packages/ src/ 的改动必须有对应 handoff 记录或 Dry Run Gate 通过证据（build + test pass）
 
 Step 2.6: FALLBACK LAYER CHECK（F177 Phase D）🔴
   - 执行：`node scripts/check-fallback-layers.mjs` 扫描 PR diff
@@ -101,7 +101,7 @@ Step 3: VERIFY — 逐项检查
   - 代码在哪？有测试覆盖？边界处理了？
   - 🔴 交付物必须核实 commit/PR 状态（git log --grep + gh pr list）
     spec checkbox 是记录工具，不是真相源（LL-029）
-  - 🔴 新增 MCP 工具 → 认知入口更新了吗？优先级：MCP tool description → 相关 skill refs → capability wakeup / L0 quick index；只有 legacy/fallback surface 仍依赖时才补 `MCP_TOOLS_SECTION`（F086 教训：造了工具猫不知道；F203 后不再默认塞 SystemPromptBuilder）
+  - 🔴 新增 MCP 工具 → 认知入口更新了吗？优先级：MCP tool description → 相关 skill refs → capability wakeup / L0 quick index；只有 legacy/fallback surface 仍依赖时才补 `MCP_TOOLS_SECTION`（F086 教训：造了工具智能体不知道；F203 后不再默认塞 SystemPromptBuilder）
   - 🔴 新增行为规则 → governance digest / shared-rules 注入更新了吗？
   - 🔴 产出了 SKILL.md 或改了 MCP tool description → 加载 `writing-skills`，用 T0 六要素审查质量（软硬同检）
 
@@ -120,9 +120,9 @@ Step 4.5: DOGFOOD-YOUR-SLICE — 用一次自己刚做的功能（F209 教训 20
     ③ 抓到的任何 dogfood bug 必须当轮修，不允许"post-merge 再说"
 
   Scope（必做 vs 可豁免）：
-    - **必做**：任何对最终用户 / 猫体感有变化的 feature 或 bugfix。包括但不限于：
+    - **必做**：任何对最终用户 / 智能体体感有变化的 feature 或 bugfix。包括但不限于：
       search / recall / UI / routing / drillDown / typed reader / 任何新 MCP tool / 任何新 REST 端点 /
-      **任何修复用户或猫可感知路径的 bugfix（即使已有回归测试覆盖）**
+      **任何修复用户或智能体可感知路径的 bugfix（即使已有回归测试覆盖）**
       → 反例 PR #1854 dogfood hotfix：file-slice drillDown 路径口径不一致，已有回归测试也不够——
         必须 author 自己跑一遍 `search_evidence → drillDown → read_file_slice` 才能抓到
     - **可豁免**：docs-only / 纯重构 / 纯测试 / 内部基础设施 / **纯内部 bugfix（非 user/agent 可感知路径，如内部 DB 一致性、log format、纯算法常量调整等）**
@@ -188,7 +188,7 @@ Step 8: REPORT — 输出合规报告 + 证据
 5. 报告附 **设计稿截图 vs 实现截图** 对照表
 6. 🔴 **此流程由 Step 5 自动触发，不依赖智能体主动想起来**
 
-> 教训（2026-03-11）：三只Ragdoll同时跳过了 .pen 对照，根因是没有自动化检查点。
+> 教训（2026-03-11）：三只主执行智能体同时跳过了 .pen 对照，根因是没有自动化检查点。
 > Step 5 的 glob 就是解决这个问题——用命令输出驱动，不靠记忆。
 
 ## Quick Reference

@@ -16,14 +16,14 @@ Say these words to your agents and they'll immediately stop and re-examine what 
 |-----|-------------|
 | **"脚手架"** (scaffolding) | Agent stops and checks: is the current output a final-state foundation, or throwaway scaffolding? If throwaway → rewrite. |
 | **"绕路了"** (detour) | Agent stops, draws a straight-line path to the goal, and discards the roundabout work. |
-| **"喵约"** (agent pact) | Agent re-reads all house rules and checks its current behavior against each one. |
+| **"协作约定"** (collaboration pact) | Agent re-reads all house rules and checks its current behavior against each one. |
 | **"星星罐子"** (star jar) | Full freeze — agent stops issuing commands, writing files, or pushing code. Waits for your instructions. Use for P0 irreversible risks. |
 
 > These only trigger when you say them directly as instructions. Quoting, retelling, or discussing them in conversation won't trigger the brake.
 
 ## 2. @Mentions — Route to Any Agent
 
-To ask a specific agent to take action, write `@catname` **at the start of a new line**:
+To ask a specific agent to take action, write `@agent-name` **at the start of a new line**:
 
 ```
 I think this approach works.
@@ -99,14 +99,14 @@ Your agents remember past decisions, discussion conclusions, and lessons learned
 |----|-------|
 | **「脚手架」** | 停下来检查：当前产出是终态基座，还是用完即弃的脚手架？如果是脚手架 → 重写。 |
 | **「绕路了」** | 停下来，画出直线路径，丢掉绕路的部分。 |
-| **「喵约」** | 重读全部家规，逐条对照当前行为。 |
+| **「协作约定」** | 重读全部家规，逐条对照当前行为。 |
 | **「星星罐子」** | 全面冻结 — 不发命令、不写文件、不 push。等你指示。用于 P0 不可逆风险。 |
 
 > 仅当你直接对智能体说时触发。引用、复述、讨论历史中的这些词不会触发。
 
 ## 2. @提及 — 指哪打哪
 
-想让特定智能体行动？**另起一行、行首**写 `@猫名`：
+想让特定智能体行动？**另起一行、行首**写 `@智能体名`：
 
 ```
 我觉得这个方案可以
@@ -114,7 +114,7 @@ Your agents remember past decisions, discussion conclusions, and lessons learned
 帮我快速实现一下
 ```
 
-行中间的 @ 不会触发路由。多只猫各占一行。
+行中间的 @ 不会触发路由。多个智能体各占一行。
 
 常用提及：
 - `@opus` — 深度架构、系统设计、复杂推理

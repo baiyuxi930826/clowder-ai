@@ -8,7 +8,7 @@ created: 2026-03-14
 
 # F117: Message Delivery Lifecycle — 消息投递生命周期真相源
 
-> **Status**: done | **Owner**: Ragdoll + Maine Coon | **Priority**: P1
+> **Status**: done | **Owner**: Ethan + Owen | **Priority**: P1
 > **community_issue**: [#20](https://github.com/zts212653/clowder-ai/issues/20)
 
 ## Why
@@ -33,7 +33,7 @@ operator experience：
 ### Bug 2: 取消后消息仍在气泡 + 仍进入智能体上下文
 - **复现**：用户在队列面板按 X 取消消息 → 气泡仍然留在聊天流 → 智能体下次回复时 prompt context 里有这条已取消的消息
 - **期望**：取消后气泡消失，智能体永远不应该"看到"这条消息
-- **实测证据**：operator发送 `嘿嘿大智能体喵` → 取消 → 智能体对话上下文中仍出现该消息
+- **实测证据**：operator发送 `嘿嘿大智能体` → 取消 → 智能体对话上下文中仍出现该消息
 
 ### Bug 3a: queued 用户 @mention 提前进入 pending-mentions（F117 scope）
 - **复现**：用户发带 @gpt52 的消息 → 消息进入队列（排队中）→ `pending-mentions` 已包含该条目
@@ -41,12 +41,12 @@ operator experience：
 - **根因**：mention inbox 读取时只看 `msg.mentions`，不看 `deliveryStatus`
 
 ### Bug 3b: `agent_studio_post_message` 的 @mention 路由异常（F117 out of scope）
-- **复现**：智能体用 `agent_studio_post_message` 发带 `@gpt52` 的消息 → Maine Coon session 未收到
+- **复现**：智能体用 `agent_studio_post_message` 发带 `@gpt52` 的消息 → Owen session 未收到
 - **截图**：`1773488607773-f4b34f0a.png`
 - **不属于 F117**：`post_message` 走 callback 路由（`callbacks.ts` → `messageStore.append` + `enqueueA2ATargets`），不经过前端 queue send，不依赖 delivery lifecycle
 - **处置**：单开 callback @mention 路由 bug，F117 仅标记 `related`
 
-### 根因链路（Maine Coon + Ragdoll调查确认）
+### 根因链路（Owen + Ethan调查确认）
 1. `useSendMessage.ts:95-100` — 无条件乐观插入，不区分 queue/immediate
 2. `messages.ts:249` — enqueue 阶段就持久化 user message，无 delivery status 标记
 3. `messages.ts:700` — History API 不过滤 delivery status
@@ -116,12 +116,12 @@ operator experience：
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 用显式 `deliveryStatus` 字段而非 `deliveredAt` | `deliveredAt` 老数据没有，过滤会误伤即时消息和历史消息（Maine Coon提出） | 2026-03-14 |
+| KD-1 | 用显式 `deliveryStatus` 字段而非 `deliveredAt` | `deliveredAt` 老数据没有，过滤会误伤即时消息和历史消息（Owen提出） | 2026-03-14 |
 | KD-2 | 不 merge 社区 PR #25 作为 quick fix | 只修渲染层是脚手架不是终态，withdraw resurfacing 未闭合（P1铁律）| 2026-03-14 |
 | KD-3 | 修完后走全量 sync 而非 hotfix | 有多个已完成 F 待同步，hotfix 增加后续同步难度（operator决定）| 2026-03-14 |
-| KD-4 | Bug 3 拆分：queued @mention 泄漏 in scope / post_message callback 路由 out of scope | post_message 走 callback 路由不经 queue，硬塞进 F117 会混 scope（Maine Coon Design Gate 提出）| 2026-03-14 |
+| KD-4 | Bug 3 拆分：queued @mention 泄漏 in scope / post_message callback 路由 out of scope | post_message 走 callback 路由不经 queue，硬塞进 F117 会混 scope（Owen Design Gate 提出）| 2026-03-14 |
 
 ## Review Gate
 
-- Phase A: 跨家族 review（Maine Coon review 后端 delivery lifecycle 改动）
-- Phase B: 跨家族 review（Maine Coon review 前端适配）
+- Phase A: 跨家族 review（Owen review 后端 delivery lifecycle 改动）
+- Phase B: 跨家族 review（Owen review 前端适配）

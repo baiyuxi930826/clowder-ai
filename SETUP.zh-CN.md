@@ -310,7 +310,7 @@ NEXT_PUBLIC_LLM_POSTPROCESS_URL=http://localhost:9878
 **启动语音服务：**
 ```bash
 # TTS（文字转语音）— 需要 Python 3，自动创建 venv 到 ~/.agent-studio/tts-venv
-./scripts/tts-server.sh                    # 默认: Qwen3-TTS（三猫声线）
+./scripts/tts-server.sh                    # 默认: Qwen3-TTS（团队声线）
 TTS_PROVIDER=edge-tts ./scripts/tts-server.sh  # edge-tts 备选（无需 GPU）
 
 # ASR（语音转文字）— 需要 Python 3 + ffmpeg
@@ -379,7 +379,7 @@ TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
 
 ### GitHub PR Review 通知
 
-当 GitHub review 邮件到达时自动通知（轮询 IMAP）。Review 评论自动路由到对应的猫和线程。
+当 GitHub review 邮件到达时自动通知（轮询 IMAP）。Review 评论自动路由到对应的智能体和线程。
 
 ```bash
 # QQ 邮箱示例
@@ -405,9 +405,9 @@ GITHUB_MCP_PAT=ghp_...
 ```
 
 **路由机制（三层）：**
-1. **PR 注册**（首选）：智能体在开 PR 时通过 `register_pr_tracking` MCP 工具注册。收到 review 邮件后，直接路由到该猫的线程。
-2. **标题标签**（备选）：如果没有注册记录，系统从 PR 标题中查找猫名标签（如 `[宪宪🐾]`），路由到该猫的 Review 收件箱。
-3. **分诊**（兜底）：如果无法识别猫，review 进入分诊线程等待手动分配。
+1. **PR 注册**（首选）：智能体在开 PR 时通过 `register_pr_tracking` MCP 工具注册。收到 review 邮件后，直接路由到该智能体的线程。
+2. **标题标签**（备选）：如果没有注册记录，系统从 PR 标题中查找智能体名标签（如 `[宪宪]`），路由到该智能体的 Review 收件箱。
+3. **分诊**（兜底）：如果无法识别智能体，review 进入分诊线程等待手动分配。
 
 Review 内容通过 GitHub API（使用 `GITHUB_MCP_PAT`）获取，自动提取严重等级（P0/P1/P2 标签）。
 
@@ -441,7 +441,7 @@ VAPID_SUBJECT=mailto:you@example.com
 
 ### Codex CLI — "困在箱子里"修复
 
-如果 Codex（缅因猫/砚砚）报告无法访问文件或工具，可能是因为在沙箱模式中运行。在**用户级** Codex 配置（`~/.codex/config.toml`）中添加以下设置：
+如果 Codex（Owen/砚砚）报告无法访问文件或工具，可能是因为在沙箱模式中运行。在**用户级** Codex 配置（`~/.codex/config.toml`）中添加以下设置：
 
 ```toml
 approval_policy = "on-request"         # 危险操作前询问

@@ -66,4 +66,4 @@ Expected scope:
 
 Welcome as a separate feature under F204. The current PR should keep F202 as a dependency and remove stale framework anchors before merge review.
 
-[Maine Coon/GPT-5.5🐾]
+[Owen/GPT-5.5]

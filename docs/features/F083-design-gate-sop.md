@@ -10,11 +10,11 @@ status: done
 
 # F083 — Design Gate + Cloud Reviewer Quota Fallback
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 
 ## Why
 
-operator发现智能体有时 UX 没确认就直接开写代码，写完才发现不是他想要的。F076 Mission Hub 那次Ragdoll做对了（采访→画图→讨论），但不是每次都这么做。需要把"先确认设计再动手"固化到 SOP 里。
+operator发现智能体有时 UX 没确认就直接开写代码，写完才发现不是他想要的。F076 Mission Hub 那次Ethan做对了（采访→画图→讨论），但不是每次都这么做。需要把"先确认设计再动手"固化到 SOP 里。
 
 同时云端 Codex 的"代码审查"额度独立于总额度，可能单独耗尽，需要降级策略。
 
@@ -30,7 +30,7 @@ operator发现智能体有时 UX 没确认就直接开写代码，写完才发�
 
 ### Cloud Reviewer Quota Fallback（merge-gate Q4）
 
-remote reviewer 没猫粮时的降级策略：同族换个体 / 跨族降级，禁止Siamese（Bengal Opus 除外），降级后仍须校验 reviewer ≠ 作者。
+remote reviewer 没智能体粮时的降级策略：同族换个体 / 跨族降级，禁止Andy（Andy Opus 除外），降级后仍须校验 reviewer ≠ 作者。
 
 ## Acceptance Criteria
 

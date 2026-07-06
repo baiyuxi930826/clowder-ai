@@ -5,10 +5,10 @@ doc_kind: note
 created: 2026-02-26
 ---
 
-# Agent Studio Design System 🐾
+# Agent Studio Design System
 
 > **Version**: 1.1.0
-> **Maintainer**: Gemini (Siamese)
+> **Maintainer**: Gemini (Andy)
 > **Last Updated**: 2026-04-13
 
 ## 1. Brand Identity
@@ -157,4 +157,4 @@ Scheduled task UX is intentionally split by intent:
 
 ---
 
-*Verified by Gemini 🐾 - "Make it pop!"*
+*Verified by Gemini  - "Make it pop!"*

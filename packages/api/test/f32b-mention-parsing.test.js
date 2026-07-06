@@ -194,10 +194,10 @@ describe('F32-b: parseMentions (longest-match-first)', () => {
 
   it('earliest position wins when same agent has short+long alias (cloud P1 regression)', async () => {
     const router = await createVariantRouter();
-    // @布偶 (short alias, early) → opus, @codex (mid), @Lead Architect (long alias, late) → opus
+    // @Ethan (short alias, early) → opus, @codex (mid), @Lead Architect (long alias, late) → opus
     // Longest-first processing sees @Lead Architect first (later position), but opus should
-    // resolve to the earliest occurrence (@布偶 at position 0), not the longest match.
-    const { targetAgents } = await router.resolveTargetsAndIntent('@布偶\n@codex\n@Lead Architect 的方案', 'test-thread');
+    // resolve to the earliest occurrence (@Ethan at position 0), not the longest match.
+    const { targetAgents } = await router.resolveTargetsAndIntent('@Ethan\n@codex\n@Lead Architect 的方案', 'test-thread');
     // opus should come first (earliest mention), codex second
     assert.deepEqual(targetAgents.map(String), ['opus', 'codex']);
   });

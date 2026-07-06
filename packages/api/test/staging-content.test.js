@@ -181,19 +181,19 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       const out = buildStagingPrepend('opus-47');
       assert.ok(out.length > 0, 'staging prepend must be non-empty when shared items exist');
       assert.ok(out.includes('摩擦上报'), 'must include wipers clause core trigger');
-      assert.ok(out.includes('[爪感差:'), 'must include wipers reporting format');
+      assert.ok(out.includes('[手感差:'), 'must include wipers reporting format');
     });
 
     sourceOnlyTest('wipers content rendered for code-reviewer agent (codex)', () => {
       const out = buildStagingPrepend('codex');
       assert.ok(out.includes('摩擦上报'));
-      assert.ok(out.includes('[爪感差:'));
+      assert.ok(out.includes('[手感差:'));
     });
 
     sourceOnlyTest('wipers content rendered for frontend-designer agent (gemini25)', () => {
       const out = buildStagingPrepend('gemini25');
       assert.ok(out.includes('摩擦上报'));
-      assert.ok(out.includes('[爪感差:'));
+      assert.ok(out.includes('[手感差:'));
     });
 
     sourceOnlyTest('header indicates ADR-038 + outside L0 cap', () => {
@@ -318,7 +318,7 @@ describe('L0 Staging Protocol PR-B-impl (ADR-038)', () => {
       // L0 contains "摩擦检测反射" (existing) but must NOT contain "摩擦上报反射 (雨刮器条款)"
       // (which lives in staging body) — check the staging body marker text.
       assert.ok(
-        !l0.includes('[爪感差: 工具+现象]'),
+        !l0.includes('[手感差: 工具+现象]'),
         'staging wipers core format must NOT appear in compiled native L0',
       );
     });

@@ -8,7 +8,7 @@ created: 2026-03-14
 
 # F116: Open-Source Ops — 开源社区运营 Skill
 
-> **Status**: done | **Completed**: 2026-03-14 | **Owner**: Ragdoll + Maine Coon | **Priority**: P1
+> **Status**: done | **Completed**: 2026-03-14 | **Owner**: Ethan + Owen | **Priority**: P1
 
 ## Why
 
@@ -76,7 +76,7 @@ opensource-ops
 2. **Merge ≠ Intake**：merge 是接受贡献进开源仓，intake 是决定是否回流到家里，两个独立决策。
 3. **Merge 前预判 Intake 类型**：在决定合 PR 之前，先回答"这个 PR 未来是 `absorbed`、`public-only` 还是 `manual-port`"。
 4. **一条线不断裂**：`Issue accept → Merge decision → Merge → Intake decision → Ledger record`，每个环节有 checklist。
-5. **签名归属**：所有开源仓的评论/操作带智能体签名（如 `Maine Coon-gpt5.4`），可追溯。
+5. **签名归属**：所有开源仓的评论/操作带智能体签名（如 `Owen-gpt5.4`），可追溯。
 6. **Issue accept 是 Merge 前提**：没有 accepted issue 的 PR 不得 merge。Bug 需确认可复现；Feature 需完成 F 号分配 + 关联检测。
 7. **Skill 本身不同步到开源仓**：`opensource-ops` 是内部运营 playbook，必须排除出 outbound sync（`sync-manifest.yaml` excluded 列表）。
 
@@ -99,7 +99,7 @@ opensource-ops
 - [x] AC-A7: Skill 加载后，智能体能按场景路由找到对应操作步骤，不需要去翻 F059 spec 或 SOP
 - [x] AC-A8: 场景 F（Hotfix Lane）包含：worktree 基于 sync tag 创建、sync-hotfix.sh 用法、clowder-ai PR 流程、cherry-pick 回 main、intake 登记全链路
 - [x] AC-A9: `sync-manifest.yaml` excluded 列表包含 `agent-studio-skills/opensource-ops/`，确保 skill 不同步到开源仓
-- [x] AC-A10: 场景 D Post-Sync Community Reconciliation：全量同步后按 Feature 分包搜社区 issue → 两猫对齐 → 逐包推operator核验 → 核验全过后执行关单/打标签/评论。全量同步完成 ≠ 技术发布完成，社区收敛做完才算闭环
+- [x] AC-A10: 场景 D Post-Sync Community Reconciliation：全量同步后按 Feature 分包搜社区 issue → 两个智能体对齐 → 逐包推operator核验 → 核验全过后执行关单/打标签/评论。全量同步完成 ≠ 技术发布完成，社区收敛做完才算闭环
 
 ### Phase B（完全吸收 — 已完成）
 
@@ -128,14 +128,14 @@ opensource-ops
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | Skill 命名 `opensource-ops`，不叫 `community-governance` | 覆盖运营全链路（sync/intake/triage/PR），不局限于治理 | 2026-03-14 |
-| KD-2 | Merge 和 Intake 是两个独立 Gate | merge = 接受进开源仓，intake = 决定是否回流家里（Maine Coon-gpt5.4 提议，Ragdoll同意） | 2026-03-14 |
+| KD-2 | Merge 和 Intake 是两个独立 Gate | merge = 接受进开源仓，intake = 决定是否回流家里（Owen-gpt5.4 提议，Ethan同意） | 2026-03-14 |
 | KD-3 | 所有开源仓操作必须带智能体签名 | 可追溯，防止混淆是谁干的（operator要求） | 2026-03-14 |
-| KD-4 | Patch 类社区 PR 智能体可自主 merge，需同时满足 4 条件 | 条件：① 有 accepted issue ② 只改 safe-cherry-pick 或 public-only 路径 ③ 公开仓 CI/测试过 ④ 不涉及 sync 脚本/ledger/边界规则/安全。碰到 manual-port/Feature/工具链 → 升级operator（Maine Coon-gpt5.4 提议，Ragdoll同意） | 2026-03-14 |
+| KD-4 | Patch 类社区 PR 智能体可自主 merge，需同时满足 4 条件 | 条件：① 有 accepted issue ② 只改 safe-cherry-pick 或 public-only 路径 ③ 公开仓 CI/测试过 ④ 不涉及 sync 脚本/ledger/边界规则/安全。碰到 manual-port/Feature/工具链 → 升级operator（Owen-gpt5.4 提议，Ethan同意） | 2026-03-14 |
 | KD-5 | `opensource-ops` skill 不同步到开源仓 | 内部运营 playbook，排除出 sync-manifest.yaml excluded 列表（operator要求 2026-03-14 00:27） | 2026-03-14 |
 | KD-6 | Outbound Sync PR 必须列清同步内容（feat/bugfix/改动） | operator要求 2026-03-14 00:41 | 2026-03-14 |
-| KD-7 | Skill 写完Maine Coon放行后，@ operator亲自审核，不直接提 PR | operator要求 2026-03-14 00:41 | 2026-03-14 |
+| KD-7 | Skill 写完Owen放行后，@ operator亲自审核，不直接提 PR | operator要求 2026-03-14 00:41 | 2026-03-14 |
 
 ## Review Gate
 
-- Phase A: Maine Coon review skill 初稿（操作步骤完整性 + 双仓边界正确性）→ 放行后 **@ operator亲自审核**（不直接提 PR）
-- Phase B: Ragdoll review 迁移完整性（diff 对照 community-pr 原文）
+- Phase A: Owen review skill 初稿（操作步骤完整性 + 双仓边界正确性）→ 放行后 **@ operator亲自审核**（不直接提 PR）
+- Phase B: Ethan review 迁移完整性（diff 对照 community-pr 原文）

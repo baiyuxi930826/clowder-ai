@@ -8,7 +8,7 @@ created: 2026-06-03
 
 # F222: Frustration Auto-Issue — 把负体验变成结构化反馈
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-06-04
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-06-04
 
 ## Architecture Ownership
 
@@ -17,7 +17,7 @@ Map delta: none（复用 F128 propose_thread pattern + F192 signal pipeline）
 
 ## Why
 
-用户遇到问题时（CLI 报错 / A2A 超时 / 猫反复给错答案），大部分人默默扛或放弃。这些负体验是最有价值的 eval 信号，但目前完全流失。
+用户遇到问题时（CLI 报错 / A2A 超时 / 智能体反复给错答案），大部分人默默扛或放弃。这些负体验是最有价值的 eval 信号，但目前完全流失。
 
 operator experience（2026-06-02）："比如用户很愤怒了，这种时候介入一下，独立通知，然后采集日志，生成本地的 issue 让用户预览，用户就可以一键提单。"
 
@@ -34,7 +34,7 @@ N/A（全新能力）。当前用户遇到问题只有两条路：自己解决�
 **触发信号**：
 - 用户重复说"不对""错了""怎么回事"（文本情绪/关键词）
 - CLI 报错 / 工具调用连续失败（exit code / error log）
-- @ 了猫但超时没回复（A2A timeout）
+- @ 了智能体但超时没回复（A2A timeout）
 - 短时间内连续 cancel 多个工具调用（Permission Cancel 频率突增）
 - 用户反复 retry 同一操作
 
@@ -89,7 +89,7 @@ status: draft  # 用户预览后才提交
 - [x] AC-B3: 误触发防护 — 关键词匹配须结合上下文窗口（避免正常讨论中的"不对"触发）
 
 ### Phase C ✅
-- [x] AC-C1: A2A 超时触发 — @了猫超过阈值（60s）未响应时触发 auto-issue
+- [x] AC-C1: A2A 超时触发 — @了智能体超过阈值（60s）未响应时触发 auto-issue
 - [x] AC-C2: 用户反复 retry 同一操作触发 — 相同消息连续发送 ≥3 次时触发
 - [x] AC-C3: Issue 列表 API — GET /api/frustration-issues（用户可查看自己的所有 issue）
 

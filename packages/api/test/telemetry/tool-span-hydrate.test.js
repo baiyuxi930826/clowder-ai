@@ -513,7 +513,7 @@ test('R6: toolName data field is preferred over label — label format change do
       // Label format intentionally different from the legacy "{agentId} → {toolName}"
       // pattern — could be localized, shortened, or swapped to a colon delimiter.
       // Hydrate must NOT parse this; it must use the toolName field instead.
-      label: '🐾 工具调用：发送消息（已脱敏）',
+      label: ' 工具调用：发送消息（已脱敏）',
       toolName: 'mcp__agent-studio__agent_studio_post_message',
       toolUseId: 'r6-use-a',
       tracing: tracing('t-r6a', 's-r6a', 'p-r6'),
@@ -523,7 +523,7 @@ test('R6: toolName data field is preferred over label — label format change do
     {
       id: 'toolr-r6-a',
       type: 'tool_result',
-      label: '🐾 结果',
+      label: ' 结果',
       toolUseId: 'r6-use-a',
       status: 'ok',
       tracing: tracing('t-r6a', 's-r6a', 'p-r6'),

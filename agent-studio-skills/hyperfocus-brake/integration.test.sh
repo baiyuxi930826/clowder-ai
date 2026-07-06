@@ -147,9 +147,9 @@ test_message_render_complete() {
   output=$("$SCRIPT_DIR/messages.sh" render 1 "main" 90)
 
   # 检查关键元素
-  [[ "$output" == *"Ragdoll"* ]] &&
-  [[ "$output" == *"Maine Coon"* ]] &&
-  [[ "$output" == *"Siamese"* ]] &&
+  [[ "$output" == *"主执行智能体"* ]] &&
+  [[ "$output" == *"QA审查智能体"* ]] &&
+  [[ "$output" == *"视觉把关智能体"* ]] &&
   [[ "$output" == *"[1]"* ]] &&
   [[ "$output" == *"[2]"* ]] &&
   [[ "$output" == *"[3]"* ]]

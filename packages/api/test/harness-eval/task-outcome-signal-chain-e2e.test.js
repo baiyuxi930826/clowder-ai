@@ -11,7 +11,7 @@
  * This is NOT a unit test — it wires real SQLite store, real route handlers,
  * and real CancelBurstDetector to prove the chain works end-to-end.
  *
- * [宪宪/Opus-46🐾]
+ * [宪宪/Opus-46]
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

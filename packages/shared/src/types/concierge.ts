@@ -31,11 +31,11 @@ export interface ConciergeConfig {
 }
 
 export type ConciergeSkin = 'yarn-ball' | 'studio-mark-v1';
-export type LegacyConciergeSkin = ConciergeSkin | 'ragdoll-v1';
+export type LegacyConciergeSkin = ConciergeSkin | 'ethan-v1';
 
 export function normalizeConciergeSkin(skin: string | null | undefined): ConciergeSkin {
   if (skin === 'yarn-ball') return 'yarn-ball';
-  if (skin === 'ragdoll-v1') return 'studio-mark-v1';
+  if (skin === 'ethan-v1') return 'studio-mark-v1';
   return 'studio-mark-v1';
 }
 

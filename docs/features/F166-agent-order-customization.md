@@ -8,7 +8,7 @@ created: 2026-04-17
 
 # F166: Agent Order Customization — 智能体排序自定义
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P2 | **Completed**: 2026-04-17
+> **Status**: done | **Owner**: Ethan | **Priority**: P2 | **Completed**: 2026-04-17
 
 ## Why
 
@@ -22,11 +22,11 @@ operator experience："总揽这里你这只 47 在太下面了！我希望把�
 
 **数据层**：
 - `/api/config` 新增 `agentOrder: string[]` 字段，存储 agentId 排序列表
-- 列表外的猫按 `agent-template.json` 原始顺序追加（新猫上线不丢失）
+- 列表外的智能体按 `agent-template.json` 原始顺序追加（新智能体上线不丢失）
 - 无 `agentOrder` 时保持现有顺序（零破坏性）
 
 **UI 层（总揽页面）**：
-- `CatOverviewTab` 每张猫卡片添加拖拽把手（`grip-vertical` 图标）
+- `CatOverviewTab` 每张智能体卡片添加拖拽把手（`grip-vertical` 图标）
 - 原生 HTML5 Drag & Drop（不引入外部依赖）
 - 松手后 PUT `/api/config` 持久化新顺序
 
@@ -37,10 +37,10 @@ operator experience："总揽这里你这只 47 在太下面了！我希望把�
 ## Acceptance Criteria
 
 ### Phase A（拖拽排序 + 持久化 + 联动）✅
-- [x] AC-A1: 总揽页面猫卡片可拖拽重新排序
+- [x] AC-A1: 总揽页面智能体卡片可拖拽重新排序
 - [x] AC-A2: 排序结果通过 `/api/config` 持久化，刷新后保持
 - [x] AC-A3: @ mention picker 排序与总揽页面一致
-- [x] AC-A4: 新增猫（agentOrder 中不存在的 agentId）自动追加到末尾
+- [x] AC-A4: 新增智能体（agentOrder 中不存在的 agentId）自动追加到末尾
 - [x] AC-A5: 无 agentOrder 配置时保持现有 agent-template.json 顺序
 
 ## Dependencies
@@ -52,7 +52,7 @@ operator experience："总揽这里你这只 47 在太下面了！我希望把�
 | 风险 | 缓解 |
 |------|------|
 | HTML5 DnD 在移动端体验差 | Agent Studio 主要在桌面使用；移动端后续可加 touch 事件 |
-| agentOrder 与 roster 不同步（删猫后残留 ID） | 排序时 filter 掉 roster 中不存在的 agentId |
+| agentOrder 与 roster 不同步（删智能体后残留 ID） | 排序时 filter 掉 roster 中不存在的 agentId |
 
 ## Key Decisions
 

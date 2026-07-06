@@ -8,7 +8,7 @@ created: 2026-03-14
 
 # F122: 执行通道统一 — A2A/multi_mention 入 Dispatch Queue
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-03-18
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-03-18
 
 ## Why
 
@@ -33,8 +33,8 @@ operator期望的行为很简单：**智能体在忙（不管怎么忙起来的�
 |---|------|---------------------|---------------|----------|
 | ① | 用户/前端 POST `/api/messages` | ✅ smart-default queue | ✅ | `messages.ts:306-307` |
 | ② | Connector（飞书/GitHub/iMessage） | ⚠️ 条件入队（同 agent slot 活跃才 queue） | ✅（入队后受 steer 管） | `ConnectorInvokeTrigger.ts:106-112` |
-| ③ | 猫 post_message A2A（worklist） | ❌ 直接 pushToWorklist | ❌ | `callback-a2a-trigger.ts:67-116` |
-| ④ | 猫 multi_mention | ❌ 直接 dispatchToTarget | ❌ | `callback-multi-mention-routes.ts:138-184` |
+| ③ | 智能体 post_message A2A（worklist） | ❌ 直接 pushToWorklist | ❌ | `callback-a2a-trigger.ts:67-116` |
+| ④ | 智能体 multi_mention | ❌ 直接 dispatchToTarget | ❌ | `callback-multi-mention-routes.ts:138-184` |
 | ⑤ | Steer（用户手动） | — | 它就是控制入口 | `queue.ts:199-225` |
 
 ### 热修后已解决的问题（不在 F122 scope 内）
@@ -58,15 +58,15 @@ callback A2A（③）和 multi_mention（④）虽然热修后接了 InvocationT
 
 #### P2: multi_mention 没传 parentInvocationId
 
-`dispatchToTarget` 调用 `routeExecution` 时只传了 `{ signal }`，没有 `parentInvocationId`（`callback-multi-mention-routes.ts:163`）。如果 multi_mention 目标智能体在回复中 @mention 发起猫，A2A push 可能进错 worklist。
+`dispatchToTarget` 调用 `routeExecution` 时只传了 `{ signal }`，没有 `parentInvocationId`（`callback-multi-mention-routes.ts:163`）。如果 multi_mention 目标智能体在回复中 @mention 发起智能体，A2A push 可能进错 worklist。
 
 #### P1: multi_mention target 崩溃导致 caller slot 不释放
 
-**现象**（operator 2026-03-14 22:54 截图）：Maine Coon干完活用 multi_mention @ opencode，opencode 上下文超限崩溃（`prompt token count of 158302 exceeds the limit of 128000`），但Maine Coon的 InvocationTracker slot 没有释放 → 系统一直显示"智能体正在回复中"→ operator发的消息只能排队，除非手动 steer 强推。
+**现象**（operator 2026-03-14 22:54 截图）：Owen干完活用 multi_mention @ opencode，opencode 上下文超限崩溃（`prompt token count of 158302 exceeds the limit of 128000`），但Owen的 InvocationTracker slot 没有释放 → 系统一直显示"智能体正在回复中"→ operator发的消息只能排队，除非手动 steer 强推。
 
-**根因推测**：`callback-multi-mention-routes.ts` 的 `dispatchToTarget` 在 target 执行失败时，caller 的 tracker slot 没有正确 complete。热修加的 `tracker.start()` / `tracker.complete()` 只管 target 自己的 slot，但 caller（Maine Coon）的 slot 可能在等 multi_mention 完成才释放——target 崩了就永远等。
+**根因推测**：`callback-multi-mention-routes.ts` 的 `dispatchToTarget` 在 target 执行失败时，caller 的 tracker slot 没有正确 complete。热修加的 `tracker.start()` / `tracker.complete()` 只管 target 自己的 slot，但 caller（Owen）的 slot 可能在等 multi_mention 完成才释放——target 崩了就永远等。
 
-**用户视角的影响**：猫 @ 了一个挂掉的猫后，operator被锁死在排队状态，只能手动 steer。
+**用户视角的影响**：智能体 @ 了一个挂掉的智能体后，operator被锁死在排队状态，只能手动 steer。
 
 #### P2: QueuePanel 不显示 processing 状态
 
@@ -78,7 +78,7 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 - **Connector 消息** → `ConnectorInvokeTrigger.enqueueWhileActive()` ⚠️ slot 级条件入队（`invocationTracker.has(threadId, agentId)` 才 queue，否则直接 `executeInBackground`）
 - **Worklist 内部串行 A2A** → route-serial 的 while 循环 + depth limit ✅
 - **Anti-cascade guard** → multi_mention 不能互相回环（`callback-multi-mention-routes.ts:331-336`）✅
-- **Slot-aware InvocationTracker** → 不同猫在同一 thread 不互相 abort（`InvocationTracker.ts:50-54`）✅
+- **Slot-aware InvocationTracker** → 不同智能体在同一 thread 不互相 abort（`InvocationTracker.ts:50-54`）✅
 
 ## What
 
@@ -133,7 +133,7 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 - [x] AC-A7: multi_mention target 崩溃/超时时，caller 的 InvocationTracker slot 必须正确释放，不能锁死operator
 
 ### Phase A.1（TOCTOU 竞态修复）✅
-> operator 2026-03-15 反馈：用户消息能打断 A2A 链。三猫（opus+codex+gpt52）独立排查确认为 P1 竞态。
+> operator 2026-03-15 反馈：用户消息能打断 A2A 链。团队（opus+codex+gpt52）独立排查确认为 P1 竞态。
 > 必须先修，否则 OQ-1/2/4 的产品讨论基础不稳。
 
 **根因 1（P1）：`messages.ts` TOCTOU**
@@ -142,8 +142,8 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 **根因 2（P1）：`multi_mention` 启动窗口**
 `callback-multi-mention-routes.ts` 先 create invocation record（line 113），后 `tracker.start()`（line 139）。窗口期 `messages.ts` 看到 `has()=false` → immediate → 并发穿透。
 
-**修复方案（三猫对齐）：**
-1. `InvocationTracker` 新增 `tryStartThread(threadId, agentId, ...)` — thread 级 busy gate + slot 级占位，一个同步操作。thread 内任一猫活跃 → 返回 null（不 preempt）。
+**修复方案（团队对齐）：**
+1. `InvocationTracker` 新增 `tryStartThread(threadId, agentId, ...)` — thread 级 busy gate + slot 级占位，一个同步操作。thread 内任一智能体活跃 → 返回 null（不 preempt）。
 2. `messages.ts` 所有非 force 的 immediate 路径改用 `tryStartThread()`，返回 null → 降级 queue。`tryStartThread()` 在 `create()` 之前调用。force/steer 不变（仍用 `start()`）。
 3. `multi_mention` 占位前移：`start()` 在 `create invocation record` 之前，全路径包在 outer try/finally。
 4. duplicate 路径：`tryStartThread()` 成功但 `create()` 返回 duplicate → 必须 `complete()` 回收占位。
@@ -169,15 +169,15 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 - [x] AC-B6-P1: **A2A 消息上下文可见性修复**（PR #502 merged）— 详见下方「已知问题」
 - [x] AC-B7: QueuePanel 前端渲染 agent-sourced entries（PR #504 merged）— 设计稿 `designs/F122-queue-panel-agent-entries.pen`
 - [x] AC-B8: Thread 执行状态指示（PR #508 merged）— ThreadExecutionBar per-agent 活跃状态 + 经过时间
-  - ✅ 打磨完成：猫名使用 `useAgentData()`+`formatAgentName()` 动态中文显示，颜色从 agent-config 动态读取（`feat/f122-remaining` branch）
+  - ✅ 打磨完成：智能体名使用 `useAgentData()`+`formatAgentName()` 动态中文显示，颜色从 agent-config 动态读取（`feat/f122-remaining` branch）
 - [x] AC-B9: Per-agent Stop 按钮（PR #510 merged）— cancel API + ThreadExecutionBar × 按钮
-  - ✅ 同上打磨：猫名 + 颜色随 B8 一起修完
-- [x] AC-B10: 双模发送 UX — whisper 模式下执行中猫 chip 禁用（灰色+⏳），auto-select 跳过活跃猫，reconcile 移除新活跃 targets（`feat/f122-remaining` branch）
+  - ✅ 同上打磨：智能体名 + 颜色随 B8 一起修完
+- [x] AC-B10: 双模发送 UX — whisper 模式下执行中智能体 chip 禁用（灰色+⏳），auto-select 跳过活跃智能体，reconcile 移除新活跃 targets（`feat/f122-remaining` branch）
 
 #### 观察到的现象：A2A agent entry 卡在队列（runtime 环境，待验证）
 
 > operator 2026-03-17 00:00 报告（runtime 环境，非最新 main）：
-> "小金 at 了缅因，消息进入队列。小金早干完了，但队列里的消息永远到不了。"
+> "小金 at 了Owen，消息进入队列。小金早干完了，但队列里的消息永远到不了。"
 
 **现象**：opencode @ codex 的 A2A agent entry 在 QueuePanel 里排队，"智能体正在回复中" 持续显示，但实际上 opencode 已完成执行。entry 不会被自动出队。
 
@@ -201,7 +201,7 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 > operator 2026-03-16 17:07 提出：
 > "我怕你这个发生了，你的这条消息还在队列里，但是你的历史上下文里面已经把别人的这条消息给塞进去了。"
 
-**现象**：A2A callback 消息（`post_message` with @mention）入库后 `deliveryStatus` 为 `undefined`，`isDelivered()` 返回 true → ContextAssembler 立即将其纳入猫的上下文 → 猫在处理其他任务时就"看到了"排队中的 A2A 消息。
+**现象**：A2A callback 消息（`post_message` with @mention）入库后 `deliveryStatus` 为 `undefined`，`isDelivered()` 返回 true → ContextAssembler 立即将其纳入智能体的上下文 → 智能体在处理其他任务时就"看到了"排队中的 A2A 消息。
 
 **代码证据**（codex 2026-03-16 核实确认）：
 - `callbacks.ts:408` — A2A 消息 `messageStore.append()` 未设 `deliveryStatus`
@@ -219,15 +219,15 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 
 ## Roadmap（F108 × F122 统一执行计划）
 
-> 三猫（opus+gpt52+opencode）独立分析后的共识 + operator 2026-03-14 拍板。
-> 负责：Ragdoll主写 + Maine Coon review，同一 thread 按节奏推进。
+> 团队（opus+gpt52+opencode）独立分析后的共识 + operator 2026-03-14 拍板。
+> 负责：Ethan主写 + Owen review，同一 thread 按节奏推进。
 
 ### 关系定位
 
-- **F108 = capability（能力）**：让同一 thread 多猫并发成为可能。Phase A 已合入，是基座。
+- **F108 = capability（能力）**：让同一 thread 多智能体并发成为可能。Phase A 已合入，是基座。
 - **F122 = policy（策略）**：在 F108 能力之上，统一所有执行通道的调度治理。
 
-### 三猫共识
+### 团队共识
 
 | 共识点 | opus | gpt52 | opencode |
 |--------|:----:|:-----:|:--------:|
@@ -238,8 +238,8 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 
 ### 冲突点（F108 Phase B × F122 Phase B）
 
-1. **入队粒度之争**：F108 Phase B 的 side-dispatch（悄悄话/锁头）是"绕过 queue 直接派给空闲猫"；F122 Phase B 的目标是"所有执行都进 queue"。语义矛盾。
-2. **判忙语义之争**：F108 Phase B 需要 slot 级（`has(threadId, agentId)`）区分"猫A忙猫B空闲"；F122 OQ-4 在讨论是否改为 thread 级。
+1. **入队粒度之争**：F108 Phase B 的 side-dispatch（悄悄话/锁头）是"绕过 queue 直接派给空闲智能体"；F122 Phase B 的目标是"所有执行都进 queue"。语义矛盾。
+2. **判忙语义之争**：F108 Phase B 需要 slot 级（`has(threadId, agentId)`）区分"agentA忙agentB空闲"；F122 OQ-4 在讨论是否改为 thread 级。
 3. **WorklistRegistry 生死**：F122 Phase B 终局可能弱化 worklist 改走 queue entry；但 F108 Phase A 刚加强了 worklist 的 parentInvocationId 隔离。
 
 ### 执行阶段
@@ -261,7 +261,7 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 阶段 3: F108 Phase B + F122 Phase B — 合并设计 + 实现
   ├── 在同一个 spec 里讨论（不分两条线）
   ├── 统一判忙语义、统一入队策略
-  └── 一组猫一起实现，避免改到同一堆文件打架
+  └── 一组智能体一起实现，避免改到同一堆文件打架
 ```
 
 ### 不做的事
@@ -290,12 +290,12 @@ QueuePanel 只显示 `status='queued'` 的条目（`QueuePanel.tsx:142`），条
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | 热修优先，架构统一后做 | operator现场 bug 需要立即止血 | 2026-03-14 |
-| KD-2 | Connector 消息走 slot 级条件入队，Phase A 需评估是否改为 thread 级 | `ConnectorInvokeTrigger` 用 `has(threadId, agentId)` 判忙，只对同 agent slot 入队（Maine Coon review 指出） | 2026-03-14 |
+| KD-2 | Connector 消息走 slot 级条件入队，Phase A 需评估是否改为 thread 级 | `ConnectorInvokeTrigger` 用 `has(threadId, agentId)` 判忙，只对同 agent slot 入队（Owen review 指出） | 2026-03-14 |
 | KD-3 | Phase A 不改 A2A 调度模型，只补漏洞 | 降低风险，先稳后收敛 | 2026-03-14 |
 
 ## Review Gate
 
-- Phase A: 跨家族 review（Maine Coon优先，codex 或 gpt52）✅
+- Phase A: 跨家族 review（Owen优先，codex 或 gpt52）✅
 - Phase A.1: 跨家族 review（codex 或 gpt52）✅
 - Phase B: 跨家族 review（codex R5→R6 放行）✅
 - Phase B.1 (B6): 跨家族 review（codex R3→R4→R5 放行）✅

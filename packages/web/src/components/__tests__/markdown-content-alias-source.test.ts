@@ -14,7 +14,7 @@ describe('MarkdownContent alias source', () => {
       {
         id: 'opus',
         displayName: 'Ethan（任务主控与实现）',
-        mentionPatterns: ['@opus', '@Ethan（任务主控与实现）', '@测试布偶别名'],
+        mentionPatterns: ['@opus', '@Ethan（任务主控与实现）', '@测试Ethan别名'],
         color: { primary: '#9B7EBD', secondary: '#C8B6E2' },
         clientId: 'anthropic',
         defaultModel: 'test-model',
@@ -24,7 +24,7 @@ describe('MarkdownContent alias source', () => {
       },
     ]);
 
-    const html = renderToStaticMarkup(React.createElement(MarkdownContent, { content: '@测试布偶别名 你先看下' }));
+    const html = renderToStaticMarkup(React.createElement(MarkdownContent, { content: '@测试Ethan别名 你先看下' }));
     expect(html).toContain('color:#9B7EBD');
   });
 });

@@ -8,12 +8,12 @@ created: 2026-03-20
 
 # F130: API 日志治理 — 四层分离 × 结构化落盘
 
-> **Status**: done | **Completed**: 2026-03-20 | **Owner**: 金渐层 | **Reviewer**: Maine Coon | **Priority**: P1
+> **Status**: done | **Completed**: 2026-03-20 | **Owner**: Nora | **Reviewer**: Owen | **Priority**: P1
 >
 > **Phase A merged**: PR [#600](https://github.com/zts212653/clowder-ai/pull/600) — `22e148ad` (2026-03-20)
-> Reviewed by Maine Coon (gpt52) — 8 rounds. Closes [#594](https://github.com/zts212653/clowder-ai/issues/594).
+> Reviewed by Owen (gpt52) — 8 rounds. Closes [#594](https://github.com/zts212653/clowder-ai/issues/594).
 > **Phase B+C merged**: PR [#601](https://github.com/zts212653/clowder-ai/pull/601) — `8e89df73` (2026-03-20)
-> Reviewed by Maine Coon (gpt52) — 2 rounds. console.* 全量迁移 + logs:health 脚本。
+> Reviewed by Owen (gpt52) — 2 rounds. console.* 全量迁移 + logs:health 脚本。
 >
 
 ## Why
@@ -131,8 +131,8 @@ Issue: [#594](https://github.com/zts212653/clowder-ai/issues/594)
 
 ## Review Gate
 
-- Phase A: Maine Coon(gpt52) review — 8 rounds, all resolved
-- Phase B/C: Maine Coon(gpt52) review — 2 rounds, all resolved
+- Phase A: Owen(gpt52) review — 8 rounds, all resolved
+- Phase B/C: Owen(gpt52) review — 2 rounds, all resolved
 
 ## 代码审计摘要
 

@@ -24,7 +24,7 @@ related_decisions: [005]
 
 问题不是“我们没有原则”，而是**原则、世界观、操作规则、证据**仍然混在一起，导致：
 
-1. 新猫不容易看出哪些是公理，哪些只是推论。
+1. 新智能体不容易看出哪些是公理，哪些只是推论。
 2. discussion 容易被误读成“定义层”，造成多真相源。
 3. tutorial / lessons / feature 文档提供了大量解释，但没有统一地图。
 
@@ -160,7 +160,7 @@ Agent Studio 的治理结构分为三层：
 
 ### 正面结果
 
-- 新猫能快速分辨“什么是公理，什么是推论”
+- 新智能体能快速分辨“什么是公理，什么是推论”
 - 我们可以继续扩展文档，而不制造第二套宪法
 - tutorial / feature / lessons 的地位会更清晰
 
@@ -176,4 +176,4 @@ Agent Studio 的治理结构分为三层：
 
 ## Decision Status
 
-Draft → Accepted。由Maine Coon(GPT-5.4)起草，Ragdoll(Opus 4.6) review 两轮，Ragdoll(Opus 4.5) 独立思考补充 W3，operator定稿。
+Draft → Accepted。由Owen(GPT-5.4)起草，Ethan(Opus 4.6) review 两轮，Ethan(Opus 4.5) 独立思考补充 W3，operator定稿。

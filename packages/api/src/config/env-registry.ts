@@ -462,7 +462,7 @@ export const ENV_VARS: EnvDefinition[] = [
     name: 'AGENT_STUDIO_WORKSPACE_ROOT',
     defaultValue: '(未设置 → process.cwd())',
     description:
-      'F061: Bengal MCP 工具的 workspace 根目录（runtime startup 自动 export 为 $PROJECT_DIR），用于 Antigravity MCP config 的 ALLOWED_WORKSPACE_DIRS env 注入',
+      'F061: Andy MCP 工具的 workspace 根目录（runtime startup 自动 export 为 $PROJECT_DIR），用于 Antigravity MCP config 的 ALLOWED_WORKSPACE_DIRS env 注入',
     category: 'server',
     sensitive: false,
     runtimeEditable: false,

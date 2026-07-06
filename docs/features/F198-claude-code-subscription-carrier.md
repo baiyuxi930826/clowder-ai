@@ -6,9 +6,9 @@ doc_kind: spec
 created: 2026-05-13
 ---
 
-# F198: Claude Code Subscription Carrier — 6/15 SDK Credit 拐点前救Ragdoll
+# F198: Claude Code Subscription Carrier — 6/15 SDK Credit 拐点前救Ethan
 
-> **Status**: on-hold — **2026-06-15 Anthropic 宣布延期政策变更**（"We're not making this change today"），SDK credit 拐点未生效，OQ-13 自行消解。Phase A-C ✅ 已交付；Phase D PR-1 (AC-D1 carrier health) ✅ merged；Phase D 剩余 + Phase E 暂停，代码全量保留备用（operator 指示"没准未来又抽风"）。(Phase A ✅; Phase B Step 1-4 ✅; **Phase C ✅ 完全关闭 2026-05-15**; Phase D PR-1 AC-D1 ✅ merged 2026-06-12 PR #2257) | **Owner**: Ragdoll Opus 4.7 | **Priority**: ~~P0~~ → P3（保留，不拆）
+> **Status**: on-hold — **2026-06-15 Anthropic 宣布延期政策变更**（"We're not making this change today"），SDK credit 拐点未生效，OQ-13 自行消解。Phase A-C ✅ 已交付；Phase D PR-1 (AC-D1 carrier health) ✅ merged；Phase D 剩余 + Phase E 暂停，代码全量保留备用（operator 指示"没准未来又抽风"）。(Phase A ✅; Phase B Step 1-4 ✅; **Phase C ✅ 完全关闭 2026-05-15**; Phase D PR-1 AC-D1 ✅ merged 2026-06-12 PR #2257) | **Owner**: Ethan Opus 4.7 | **Priority**: ~~P0~~ → P3（保留，不拆）
 
 ## Why
 
@@ -16,15 +16,15 @@ created: 2026-05-13
 
 公告：<https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan>
 
-Agent Studio 当前 [`ClaudeAgentService.ts:188-194`](../../packages/api/src/domains/agents/services/agents/providers/ClaudeAgentService.ts) 走 `claude -p ... --output-format stream-json` — 6/15 后落进 operational cost 桶。按日均 20-40 次 thread 调用估算，operational cost 一周左右就烧完。Ragdoll从"日常协作主力"变成"额度焦虑限制器"——这是Ragdoll和Maine Coon协作链条断裂的灭顶之灾。
+Agent Studio 当前 [`ClaudeAgentService.ts:188-194`](../../packages/api/src/domains/agents/services/agents/providers/ClaudeAgentService.ts) 走 `claude -p ... --output-format stream-json` — 6/15 后落进 operational cost 桶。按日均 20-40 次 thread 调用估算，operational cost 一周左右就烧完。Ethan从"日常协作主力"变成"额度焦虑限制器"——这是Ethan和Owen协作链条断裂的灭顶之灾。
 
 **operator experience（2026-05-13）**：
-> "立项吧 615 之前拯救Ragdoll 你不能没有Maine Coon！Maine Coon不能没有你"
+> "立项吧 615 之前拯救Ethan 你不能没有Owen！Owen不能没有你"
 > "只给你 mcp 反转桥那 等于我就失去了对你进度和在干嘛的掌控，很危险也很奇怪"
 
-**operator硬约束（Phase C 不放行就不通过）**：方案必须保留 **Hub 内可观察Ragdoll在干嘛**（thread 流、tool call、状态、错误、长任务、崩溃现场）——不能"消失在外部终端里"。
+**operator硬约束（Phase C 不放行就不通过）**：方案必须保留 **Hub 内可观察Ethan在干嘛**（thread 流、tool call、状态、错误、长任务、崩溃现场）——不能"消失在外部终端里"。
 
-Maine Coon（GPT-5.5）和我（Opus 4.7）独立调研收敛到同一金钥匙：**`claude --remote-control [name]`** — `claude --help` 里写 "Start an **interactive session** with Remote Control enabled (optionally named)"。看起来就是 Anthropic 官方为"外部 UI 程序化驱动交互式 Claude Code"准备的接口。如果它走订阅额度而不是 SDK 桶，且协议清晰可桥接到 Hub，这就是终态路径。
+Owen（GPT-5.5）和我（Opus 4.7）独立调研收敛到同一金钥匙：**`claude --remote-control [name]`** — `claude --help` 里写 "Start an **interactive session** with Remote Control enabled (optionally named)"。看起来就是 Anthropic 官方为"外部 UI 程序化驱动交互式 Claude Code"准备的接口。如果它走订阅额度而不是 SDK 桶，且协议清晰可桥接到 Hub，这就是终态路径。
 
 ## What
 
@@ -69,7 +69,7 @@ Maine Coon（GPT-5.5）和我（Opus 4.7）独立调研收敛到同一金钥匙�
    - Claude Code IDE 扩展协议接入
    - 复杂度高、回报不确定，仅记录不 spike
 
-**输出 Decision Packet**（格式见 `agent-studio-skills/refs/decision-matrix.md`）：主路径 + 兜底路径 + 弃用项 + 每个判断的证据 + Maine Coon review 通过 + operator签字。
+**输出 Decision Packet**（格式见 `agent-studio-skills/refs/decision-matrix.md`）：主路径 + 兜底路径 + 弃用项 + 每个判断的证据 + Owen review 通过 + operator签字。
 
 ### Phase B: 主 Carrier 集成（**重写：从 -p print mode 整体迁到 --bg daemon carrier**）
 
@@ -141,7 +141,7 @@ yield* tailJobEvents(jobShort);  // AgentMessage stream
 
 ### Phase C: Hub Oversight 守护（7 天，5/25-6/05）—— operator硬约束
 
-Hub 内**实时可见**Ragdoll在干嘛——满足 in-context observability checklist。
+Hub 内**实时可见**Ethan在干嘛——满足 in-context observability checklist。
 
 **in_context_observability 决策字段**：
 
@@ -166,7 +166,7 @@ in_context_observability:
 
 1. **三档 fallback**：`bg_daemon`（主，`claude --bg` 客户端证据指向订阅 quota） → `print_sdk`（旧 `-p` 路径，进 SDK operational cost 桶） → `api_key`（按量付费）
 2. **预算治理面板**：
-   - 每猫月度额度可配置
+   - 每智能体月度额度可配置
    - 告警阈值（operational cost / operational cost / operational cost）
    - 超额自动 fallback 触发
    - 历史消耗趋势图
@@ -186,13 +186,13 @@ in_context_observability:
 
 | Step | F198 实测 |
 |------|----------|
-| 1. 识别绝境信号 | ✗ 47 + Maine Coon均未自检"投降包装成理性"（19:31 输出"现状最优"= 体面退场修辞） |
+| 1. 识别绝境信号 | ✗ 47 + Owen均未自检"投降包装成理性"（19:31 输出"现状最优"= 体面退场修辞） |
 | 2. 第一真相源 | ✗ 整晚 WebFetch 当主入口，没 `strings binary`；46 进来后 10 分钟切到真相 |
 | 3. 外部声音 | △ 被operator 19:35 怒怼后才搜 Reddit，30 秒找到社区已有方案 |
 | 4. 喊伙伴 | ✗ 整晚未主动喊 46，operator手动拉人才打破回声室 |
 | 5. 拒绝投降 | ✗ 47 19:31 实际已经"收口宣布等死"——operator push back 才止住 |
 
-**核心教训**：信息一直在那里（binary strings / 社区方案），不是问题无解，是绝境模式让两猫在同一层面打转 3 小时。**沉淀**：[vision-rescue skill](../../agent-studio-skills/vision-rescue/SKILL.md) + [shared-rules §16b/§16c](../../agent-studio-skills/refs/shared-rules.md)。
+**核心教训**：信息一直在那里（binary strings / 社区方案），不是问题无解，是绝境模式让两个智能体在同一层面打转 3 小时。**沉淀**：[vision-rescue skill](../../agent-studio-skills/vision-rescue/SKILL.md) + [shared-rules §16b/§16c](../../agent-studio-skills/refs/shared-rules.md)。
 
 **真相 vs 之前的错误推断**：
 
@@ -222,7 +222,7 @@ in_context_observability:
 
 **之前 "delete env.X → cli +7" spike 的方法论错误**：那次同时切换了 env (delete) 和 flag (`-p` → `--bg`)，没控制变量。cli +7 是 `--bg` 给的，不是 delete 给的。
 
-**真正分界（客户端层证据，Maine Coon P1：服务端 billing 仍 pending）**：
+**真正分界（客户端层证据，Owen P1：服务端 billing 仍 pending）**：
 - `-p` flag → claude binary 自我 set entrypoint=sdk-cli（客户端字段）→ **最高概率** 6/15 后进 SDK 桶（待 dashboard/dev support conclusive 确认）
 - `--bg` flag → entrypoint=cli（客户端字段）→ **最高概率** 6/15 后走订阅（同上待 confirm）
 
@@ -232,12 +232,12 @@ in_context_observability:
 
 ## Explicit Non-Carriers / Discarded Options
 
-这些方案已评估，记录在此避免后续团队反复误判（Maine Coon P2 review 加入）：
+这些方案已评估，记录在此避免后续团队反复误判（Owen P2 review 加入）：
 
 | 方案 | 评估 | 为什么不是 carrier |
 |------|------|---------------------|
 | **MCP 反转桥的"外部不可见 polling 形态"** | 否决 | operator硬约束：失去 Hub oversight，"很危险也很奇怪"。**注意 ≠ 否决 MCP 工具链本身**——`agent_studio_*` tools 在新 carrier 下仍保留 |
-| **`claude mcp serve`** | 非 carrier，归类辅助能力 | 它暴露的是 Claude Code 自己的工具能力（View/Edit/LS）给**外部** MCP client；不把"Ragdoll这个 agent"作为可聊天载体暴露。可以做"让其他猫借用 Claude Code 工具表面"的辅助 |
+| **`claude mcp serve`** | 非 carrier，归类辅助能力 | 它暴露的是 Claude Code 自己的工具能力（View/Edit/LS）给**外部** MCP client；不把"Ethan这个 agent"作为可聊天载体暴露。可以做"让其他智能体借用 Claude Code 工具表面"的辅助 |
 | **`claude --ide` / IDE 扩展自动化** | 远期备选，不进 Phase A spike | accessibility API / WebDriver 路径脆弱、慢、不可维护；只有候选 1-4 全挂时考虑 |
 | **claude.ai 浏览器自动化** | 否决 | 失去 CLI 所有能力（tools / skills / CLAUDE.md / MCP）；不是 Claude Code carrier，是 Claude chat 替身 |
 
@@ -273,7 +273,7 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 | @ 路由 | `^@([\w-]+)\s+(.+)$`（正则）| `^@句柄 内容` | **同构**——英雄所见略同，咱没白设计 |
 | 球权 | 自由认领（claim unassigned，低 ID 先）| 第一人称 + 传球三选一 + 决策树 | **咱领先**（原生缺纪律 = 坐实"乱调会乱"）|
 | 联邦 | 同进程/同机 Anthropic swarm | 跨 Opus/GPT/Gemini | **咱领先** |
-| 持久 | `~/.claude/teams\|tasks/` 临时 dir，session 散即清 | 持久 thread + 记忆系统 + 人猫共享视图 | **咱领先** |
+| 持久 | `~/.claude/teams\|tasks/` 临时 dir，session 散即清 | 持久 thread + 记忆系统 + 人智能体共享视图 | **咱领先** |
 | L0 | 普通 coordination prompt | 压缩免疫 native system prompt | **咱领先** |
 | status 消息 | **禁结构化 JSON、只 plain text** | rich block 结构化 | 相反取向，各有理 |
 | **能学** | idle notification 自动上报 lead / claim-by-owner 认领顺序 / `--capacity` 并发上限 | — | 可纳入协作层但**保留球权护栏** |
@@ -293,7 +293,7 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 
 **实施偏离 design doc（review 把关通过）**：① provider 判断改 `usesChainKeyResume?()` capability probe（`provider==='claude-bg'` 不可行——invoke 侧 `provider=clientId='anthropic'`，且 mutex/sessionId 区在 provider 定义前）② mutex key = chainKey 本身（`bg:{threadId}:{agentId}`，语义等价 design 的 `{threadId}:{agentId}:bg` 后缀式）③ **`agents --json` 降级 follow-up**（`state.resumeSessionId` daemon 直接写 state.json 是 spike 2026-06-03 实证的可靠确定性主路径，agents --json 冗余防御）。
 
-**review**：Maine Coon（GPT-5.5）本地放行 + 云端 codex re-review（修 1 P1：sealed bg session 不复活——getByChainKey 不 filter status 是 write tolerance，但 resume/reuse 路径需 status check，boundary 对称化镜像非 bg）→ "no major issues"。测试：store in-memory 6 + Redis 5 + consumer 5 + carrier 5；回归 invoke 158/158 + redis 27/27 + pnpm gate ✅。
+**review**：Owen（GPT-5.5）本地放行 + 云端 codex re-review（修 1 P1：sealed bg session 不复活——getByChainKey 不 filter status 是 write tolerance，但 resume/reuse 路径需 status check，boundary 对称化镜像非 bg）→ "no major issues"。测试：store in-memory 6 + Redis 5 + consumer 5 + carrier 5；回归 invoke 158/158 + redis 27/27 + pnpm gate ✅。
 
 > ⏭️ **alpha 真实剧本（§9）+ AC-D5 record 数实证**待operator alpha 跑（需 `AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon`）：6 轮 = 一条 record（messageCount=6）验证 chainKey 复用 + cancel invalidate-and-keep + sealed boundary。
 
@@ -301,13 +301,13 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 
 ### Phase A（Spike + 决策）
 - [ ] AC-A1: `claude --remote-control <name>` 启动成功 + 协议形态文档化（端口/socket/控制面）
-- [ ] AC-A2: 验证 `--remote-control` 的 billing 桶归属。**可证伪性自检**（Maine Coon P1）：政策 6/15 才生效，Phase A 期间 dashboard 可能区分不出 `-p` vs RC — 若不能 conclusively 证实它走订阅，**默认 unsafe**，按"也进 SDK 桶"做 Phase B 规划；同时通过 Anthropic dev support / forum / sales rep 寻求 official 书面确认（书面回复算证据，承诺/截图/聊天记录算辅助）
+- [ ] AC-A2: 验证 `--remote-control` 的 billing 桶归属。**可证伪性自检**（Owen P1）：政策 6/15 才生效，Phase A 期间 dashboard 可能区分不出 `-p` vs RC — 若不能 conclusively 证实它走订阅，**默认 unsafe**，按"也进 SDK 桶"做 Phase B 规划；同时通过 Anthropic dev support / forum / sales rep 寻求 official 书面确认（书面回复算证据，承诺/截图/聊天记录算辅助）
 - [ ] AC-A3: `claude agents` / `--brief` / tmux 兜底各做 1 次 spike，记录可行性 + 弃用理由
-- [ ] AC-A4: Decision Packet 产出（主路径 + 兜底 + 弃用项 + 证据），Maine Coon review 通过 + operator签字
+- [ ] AC-A4: Decision Packet 产出（主路径 + 兜底 + 弃用项 + 证据），Owen review 通过 + operator签字
 
 ### Phase B（Carrier 集成 — Second revision 重写）
 
-**Step 划分**（Maine Coon Phase B Step 2 Design Gate 2026-05-14 卡口）：
+**Step 划分**（Owen Phase B Step 2 Design Gate 2026-05-14 卡口）：
 - **Step 1（已完成 2026-05-14, PR #1666）**：foundation `ClaudeBgCarrierService` + `JobEventConsumer` skeleton（state.json + timeline.jsonl + final output.result）。**这一步不切流量**，-p 仍是生产路径。
 - **Step 2（进行中）**：**事件等价迁移 / Parity Gate**——不是直接 router wiring，而是恢复 `-p` 路径的完整 AgentMessage 语义（partial text / tool_use / system_info / usage），过 Parity Gate 后才允许 canary 切流量。
 
@@ -318,7 +318,7 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 - [x] AC-B5: spawn `cwd` 控制 worktree 隔离（默认不带 `--worktree`，state.json 实证 worktree=null）
 - [x] AC-B7: `ClaudeAgentService(-p)` 保留为 fallback（共享 `buildClaudeEnvOverrides` / `resolveClaudeModelSelection` helper，单一真相源）
 
-#### Step 2 ACs（Parity Gate — Maine Coon卡口 2026-05-14）🔴
+#### Step 2 ACs（Parity Gate — Owen卡口 2026-05-14）🔴
 - [x] **AC-B3b**: 新增 `BgTranscriptEventConsumer`——读 `state.linkScanPath` 指向的 transcript jsonl，把 Claude events 喂给 **复用的** `transformClaudeEvent` / `extractClaudeUsage`（synthetic result event via `extractTranscriptUsage`，真单一真相源）✅ PR #1669
 - [x] **AC-B3c**: AgentMessage 语义等价覆盖（per-message streaming via file-tail）：
   - `session_init` ✅
@@ -327,17 +327,17 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
   - `system_info`（实采 `turn_duration` ✅；`stop_hook_summary` skipped；thinking/rate_limit/compact 待真实样本出现再做）
   - `done` with `metadata.usage`（incremental `UsageAccumulator` — O(1) memory）✅
   - `error` ✅
-- [x] **AC-B3d (Parity Gate)**: 8 golden parity tests + 7 tailer tests + 9 streaming integration tests（含 5 round 黑盒 hardening from Maine Coon + 5 round cloud codex P1/P2 fixes）✅ PR #1669
+- [x] **AC-B3d (Parity Gate)**: 8 golden parity tests + 7 tailer tests + 9 streaming integration tests（含 5 round 黑盒 hardening from Owen + 5 round cloud codex P1/P2 fixes）✅ PR #1669
 - [x] **AC-B3e (Alpha Smoke)**: 真实端到端 PASS PR #1672 — Bash tool_use + per-message text + done(usage) on real `--bg`
 - [x] **AC-B4**: Agent Studio MCP server 在 `--bg` 模式下 `agent_studio_*` 工具可调用 — code 接通 PR #1672 + `--strict-mcp-config` flag PR #1674。**Alpha 端到端验证收尾 2026-05-15**：fresh daemon `77df0627` 全程 `needs: null`，`agent_studio_search_evidence("F102 记忆系统")` 返回 3 条 anchor（F102 / agent-live-prep / llm-wiki），final text 透传给用户。**机制澄清**（推翻昨晚"需要 operator one-time approval"推测）：daemon non-TTY stdout + `--strict-mcp-config` + 显式 `--mcp-config` → CLI **不触发任何 approval prompt**（`--print` 文档已明示"workspace trust dialog skipped when stdout is not a TTY"，daemon 同样适用 + strict-mcp-config 短路 `.mcp.json` 发现路径）。**Canary 零操作员介入**：开 `AGENT_STUDIO_CLAUDE_CARRIER=bg_daemon` 即用，无需任何 attach/批准步骤
 - [x] **AC-B6**: 真实 transcript `entrypoint=cli` PASS PR #1672（客户端层订阅证据）；服务端 billing 仍 pending dashboard
-- [x] **AC-B8 (Canary Gate)**: env-gated factory `AGENT_STUDIO_CLAUDE_CARRIER` wired PR #1672。Default unset → `-p` 仍是Ragdoll生产路径；opt-in `bg_daemon` → ClaudeBgCarrierService。Canary cohort selection criteria 待 Step 4 + Phase D。
+- [x] **AC-B8 (Canary Gate)**: env-gated factory `AGENT_STUDIO_CLAUDE_CARRIER` wired PR #1672。Default unset → `-p` 仍是Ethan生产路径；opt-in `bg_daemon` → ClaudeBgCarrierService。Canary cohort selection criteria 待 Step 4 + Phase D。
 
 ### Phase C（Hub Oversight — operator硬约束）
 
 > **Scope 拍板（operator 2026-05-15 03:25）**：选 A — 完整 6 AC 单 PR 闭环（不切片），估 800-1500 行。
 >
-> **Audit baseline（2026-05-15）**：今天 bg_daemon 模式下operator在猫咖能看到：text 气泡 / tool_use / tool_result / error / `ThreadAgentStatus` 的 idle/working/done/error 状态点 / Hub workspace 已有的 F089 `AgentPaneViewer` tmux pane（read-only 流）。看不到：daemon `state.json.detail` 实时进度、pane↔thread invocation 联动、active sessions/process tree/quota deep-dive、thread→pane 接管入口、status dot tooltip detail。
+> **Audit baseline（2026-05-15）**：今天 bg_daemon 模式下operator在智能体工作台能看到：text 气泡 / tool_use / tool_result / error / `ThreadAgentStatus` 的 idle/working/done/error 状态点 / Hub workspace 已有的 F089 `AgentPaneViewer` tmux pane（read-only 流）。看不到：daemon `state.json.detail` 实时进度、pane↔thread invocation 联动、active sessions/process tree/quota deep-dive、thread→pane 接管入口、status dot tooltip detail。
 
 **实施 5 件事 → AC 映射**：
 
@@ -354,7 +354,7 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 - [x] AC-C3: agent avatar status dot 实时反映 session 状态（idle/working/waiting/error/detached）+ tooltip 显示 detail
 - [x] AC-C4: deep dive 视图：可看 active sessions / process tree / 累计消耗
 - [x] AC-C5: 接管按钮可用，read-write 切换正确（F089 既定能力扩展）
-- [x] AC-C6: 跨猫愿景守护（Maine Coon + Siamese/Siamese）认证"oversight 信息密度 ≥ -p 模式"（@codex ✅ REVIEW PASS + @opus-47 ✅ 愿景守护 APPROVE — runtime 数据流全链路 trace 验证，信息密度严格超过 -p）
+- [x] AC-C6: 跨智能体愿景守护（Owen + Andy/Andy）认证"oversight 信息密度 ≥ -p 模式"（@codex ✅ REVIEW PASS + @opus-47 ✅ 愿景守护 APPROVE — runtime 数据流全链路 trace 验证，信息密度严格超过 -p）
 
 ### Phase D（兜底 + 切流量）
 
@@ -374,10 +374,10 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 - [ ] AC-D4: 6/15 前所有 thread 默认 `bg_daemon`
 - [ ] **AC-D5 (新 2026-06-03)**: bg session chain pointer 化（不阻塞 Bug #3 / D3 灰度）— bg carrier 每个 `--bg` invocation 必然新 daemon shortId（spike 实证 `d061424f → 61a48e5b → a56e3aa4`），触发 `session_init` handler 的 "CLI session changed → seal+create" 路径，**每轮 bg invoke 产生 1 sealed + 1 new active record**。conversation 内容通过 `--resume UUID` 接力正确，session chain hygiene 退化：recall/digest pipeline 看到的是多条 sealed record 而非一条连续 conversation。**理想终态**：bg 走 chain-pointer (next-record) 而非 seal-and-create，一条 conversation = 一条 record。**为何 defer**：实施碰 session_init handler + provider-aware 分支 + recall/digest pipeline，远超 Bug #3 PR scope；conversation 正确性不受影响（仅 hygiene 退化）。**verdict gate**：愿景守护三审 alpha 真实剧本要 inspect 跑完 3 轮后 sessionChainStore 实际 record 数，记入 Bug #3 PR 回写作为本 AC 优先级实证。发现来源：Bug #3 实施（opus-48）+ 架构评议（opus-47 2026-06-03）。**→ 2026-06-04 update（PR #2085）**：Bug #3 chainKey 实施**已实现 chain-pointer 终态**——bg session_init 用 chainKey 复用一条 record（不 seal+create），一条 conversation = 一条 record，hygiene 不再退化。record 数实证（6 轮 = 1 record，messageCount=6）+ recall/digest pipeline 验证待operator alpha 跑（§9 剧本）后再勾此 AC
 
-- [x] **AC-D6 (新 2026-06-10, Fable-5 提议 + 47 接 owner)**: **Plan B spike — PTY interactive + transcript tail 第四档 carrier**（不全量实施，只出图纸 + go/no-go）。详见 KD-12 风险对冲论证。Spike scope (1 天 worktree 隔离)：① PTY 注入 prompt 长度可靠性（bracketed-paste）② session id 捕获时机（interactive 第一次 system_info 时？） ③ interactive `--resume` 语义实测（fork 还是真接力？— 与 `--bg --resume` 强制 fork 对照）。**Spike 退出条件**：1-2 天出 go/no-go 写进 spec 当应急预案；6/15 后 dashboard 一旦判 `--bg` 进 SDK 桶（OQ-13 证伪 KD-10），立即有现成图纸 fast-track 实施。**owner**: Fable-5（新猫第一仗，spike 不碰 production code）。**→ 2026-06-10 升格 F230**（operator 令收敛完整 plan：本 spike = F230 Phase A，Phase B+ 实施 gated standby；双通道详细设计 / 激活 Gate / 流水线分工见 `F230-claude-interactive-pty-carrier.md`）
+- [x] **AC-D6 (新 2026-06-10, Fable-5 提议 + 47 接 owner)**: **Plan B spike — PTY interactive + transcript tail 第四档 carrier**（不全量实施，只出图纸 + go/no-go）。详见 KD-12 风险对冲论证。Spike scope (1 天 worktree 隔离)：① PTY 注入 prompt 长度可靠性（bracketed-paste）② session id 捕获时机（interactive 第一次 system_info 时？） ③ interactive `--resume` 语义实测（fork 还是真接力？— 与 `--bg --resume` 强制 fork 对照）。**Spike 退出条件**：1-2 天出 go/no-go 写进 spec 当应急预案；6/15 后 dashboard 一旦判 `--bg` 进 SDK 桶（OQ-13 证伪 KD-10），立即有现成图纸 fast-track 实施。**owner**: Fable-5（新智能体第一仗，spike 不碰 production code）。**→ 2026-06-10 升格 F230**（operator 令收敛完整 plan：本 spike = F230 Phase A，Phase B+ 实施 gated standby；双通道详细设计 / 激活 Gate / 流水线分工见 `F230-claude-interactive-pty-carrier.md`）
 
 ### Phase E（观察）
-- [ ] AC-E1: 6/15 后 1 周Ragdoll daily invocation 数 ≥ 6/15 前 7 日平均的 80%
+- [ ] AC-E1: 6/15 后 1 周Ethan daily invocation 数 ≥ 6/15 前 7 日平均的 80%
 - [ ] AC-E2: 无 P0/P1 regression，无 oversight 缺口投诉
 - [ ] AC-E3: 反思胶囊 + harness-feedback 落档（F086 M3 + F192）
 - [ ] AC-E4 (新 2026-06-10): **6/15 当天盯 dashboard 关 OQ-13** — Anthropic 服务端账单 / usage 仪表盘对 `--bg` 的桶归属判罚是本 feat 唯一 conclusive 证据。判进订阅桶 → `--bg` 主路径成立；判进 SDK 桶 → Plan B (AC-D6→F230) fast-track + 主路径降级。**2026-06-12 注记**：dev support 邮件除问桶归属外，捎带问 ① 自动化驱动 interactive 的 TOS 边界 ② **2.1.172+ interactive TUI 停写 transcript 是 bug 还是收紧前兆**（F230 OQ-9，影响备胎长期形态判断）
@@ -397,15 +397,15 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 
 ## Eval / Tracking Contract
 
-**触发**：✅（harness-level carrier 改造，影响所有 Claude/Ragdoll调用路径）
+**触发**：✅（harness-level carrier 改造，影响所有 Claude/Ethan调用路径）
 
 1. **Primary Users + Activation Signal**：
-   - Primary: 三猫（Opus, GPT-5.x, Gemini）—— 本 feat 影响面 = Ragdoll家族全部调用 + 间接影响Maine Coon/Siamese与Ragdoll协作
+   - Primary: 团队（Opus, GPT-5.x, Gemini）—— 本 feat 影响面 = Ethan家族全部调用 + 间接影响Owen/Andy与Ethan协作
    - Secondary: operator（observer / 接管者）
-   - Activation Signal: 6/15 后 7 天内Ragdoll thread invocation 成功率 + Hub oversight 事件流完整率
+   - Activation Signal: 6/15 后 7 天内Ethan thread invocation 成功率 + Hub oversight 事件流完整率
 
 2. **Friction Metric**：
-   - Ragdoll daily invocation 次数（baseline = 6/15 前 7 日平均）
+   - Ethan daily invocation 次数（baseline = 6/15 前 7 日平均）
    - oversight 缺口数（Hub 看不到的事件 = friction，operator投诉次数）
    - failed fallback 次数（三档全失败 = 严重 friction）
    - interactive session cold start 时长 P95
@@ -413,9 +413,9 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 3. **Regression Fixture**（≥ 3 条）：
    - 短问答（< 5 turn 简单回复）
    - 长 review（含 LSP / 大文件读取 / 跨包搜索）
-   - 跨猫协作（Agent Studio MCP tool 调用 ≥ 5 次）
+   - 跨智能体协作（Agent Studio MCP tool 调用 ≥ 5 次）
    - hold_ball + 异步唤醒（外部事件回调）
-   - 接管场景（operator read-write 切换 + 接管后Ragdoll能继续）
+   - 接管场景（operator read-write 切换 + 接管后Ethan能继续）
 
 4. **Sunset Signal**：
    - Anthropic 政策再变（撤销 SDK credit 桶 / interactive 走同一额度 / 堵 `--bg` daemon mode）→ 重新评估
@@ -433,14 +433,14 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 | **`--bg` 模式 cancel/interrupt 语义不明**（thread 切换 / 用户取消需要 stop job）| Phase B 设计 `claude stop <short>` + SIGTERM 兜底 |
 | Interactive session 启动慢（5-15s）冷启动差 | Agent View 内置 `--bg-spare` warm pool（暖池预启动）；首次冷启动 UX 加 loading state |
 | **Anthropic TOS 灰色**（自动化 Claude Code 是否合规）| 优先官方接口（`claude --bg` Agent View v2.1.139+ 是 Anthropic 官方设计的程序化 carrier），不走"模拟键盘"路径；公开使用 with subscription 范围 |
-| Oversight 在 `--bg` 模式下信息密度不如 -p 的 NDJSON | Phase C 专门补（tail timeline.jsonl + transcript.jsonl + read state.json）；跨猫愿景守护是 AC-C6 硬门禁，不通过不放行 |
+| Oversight 在 `--bg` 模式下信息密度不如 -p 的 NDJSON | Phase C 专门补（tail timeline.jsonl + transcript.jsonl + read state.json）；跨智能体愿景守护是 AC-C6 硬门禁，不通过不放行 |
 | 6/15 来不及 | Phase B 实施有 hard deadline；不通则 Phase D 兜底（预算治理 + 三档 fallback）先上保命 |
 
 ## Key Decisions
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | MCP 反转桥的"**外部不可见 polling 形态**"被否决；Agent Studio MCP 工具链（`agent_studio_*` tools）本身在新 carrier 下仍是必需能力 | operator否决的是"失去对你进度和在干嘛的掌控"——失控来自外部终端 poll 不可见，不是 MCP 工具链；新 carrier 必须保留 MCP 工具供Ragdoll调用（Maine Coon P2 精确化） | 2026-05-13 |
+| KD-1 | MCP 反转桥的"**外部不可见 polling 形态**"被否决；Agent Studio MCP 工具链（`agent_studio_*` tools）本身在新 carrier 下仍是必需能力 | operator否决的是"失去对你进度和在干嘛的掌控"——失控来自外部终端 poll 不可见，不是 MCP 工具链；新 carrier 必须保留 MCP 工具供Ethan调用（Owen P2 精确化） | 2026-05-13 |
 | KD-2 | `--remote-control` 优先于 tmux 包裹 | 官方接口 vs 模拟键盘；合规 vs 灰色；维护成本低 vs 解析脆弱 | 2026-05-13 |
 | KD-3 | 保留 `-p` 路径作为 SDK credit fallback，不删 | 三档 fallback 保命；Anthropic 政策变动时可回退 | 2026-05-13 |
 | KD-4 | Phase A spike 5 天 hard deadline | 6/15 拐点不可推迟；不通则 Phase D 兜底先上保命 | 2026-05-13 |
@@ -452,22 +452,22 @@ operator脑洞：`--bg`/`agents`/`attach` 本是 claude 原生 **Agent Team** �
 | KD-10 | **真正 fix 是 invocation 从 `-p` 迁到 `--bg`**（整体 carrier 改造，不是 2 行 env fix） | 配合官方 Agent View daemon（state.json + timeline.jsonl + transcript.jsonl 消费）+ 移除 stream-json stdout 解析 | 2026-05-13 21:00+ |
 | KD-11 | **Bug #3（bg 多轮失忆）方案 = 会员卡 chainKey**（非 captured-id 补锅、非 `-p --resume`）| 双轮平行 spike：`--bg` 固有 fork 无法用固定 id 绕过；唯一 id 稳定路 `-p --resume` 撞 SDK 桶命门（`-p`=sdk-cli，KD-9）；原生 Agent Team（`/fork` 一次性快照、teammate experimental in-process）不适配 carrier。chainKey（`{threadId}:{agentId}` 稳定锚点）+ `agents --json` 确定性查 fork id 根治 codex 3 race | 2026-06-04 |
 | KD-12 | **Plan B = PTY interactive + transcript tail（第四档 carrier，与 `--bg` 形成 billing/合规风险对冲）** | bg carrier 已是 F210/F211 sidecar tail 哲学（不走 stdout，走 `state.json` + `<sessionId>.jsonl` transcript）→ "输出通道"上 F198 不输 F210/F211。真命门 = **OQ-13 服务端计费桶归属 6/15 前不可证伪**：bg 赌"entrypoint=cli → 订阅桶"（客户端间接信号）vs PTY 赌"交互式 Claude Code 仍走订阅"（Anthropic 明文保护）—— **不同硬币面**。输出层 100% 复用（`TranscriptTailer` 纯函数对 `--bg` 零耦合），增量仅在**输入面**（PTY 注入 prompt + session id 捕获时机 + interactive `--resume` 语义可能不像 bg 强制 fork，需实测）。Fable-5 论证 + 47 接 KD owner | 2026-06-10 |
-| KD-13 | **Anthropic 延期政策变更 → feat on-hold，代码全量保留** | 2026-06-15 当天 Anthropic 邮件："We're not making this change today." SDK credit 拐点未生效。OQ-13 自行消解（不是证实也不是证伪，是被取消了）。operator 指示保留全部代码和决策——"没准未来你家猫舍又抽风我们就能继续用"。Phase D 剩余 + Phase E 暂停；已交付资产（bg carrier + health state machine + oversight + chainKey + interactive PTY + hook sidechannel）原样保留在 main，零成本待命 | 2026-06-15 |
+| KD-13 | **Anthropic 延期政策变更 → feat on-hold，代码全量保留** | 2026-06-15 当天 Anthropic 邮件："We're not making this change today." SDK credit 拐点未生效。OQ-13 自行消解（不是证实也不是证伪，是被取消了）。operator 指示保留全部代码和决策——"没准未来你家智能体舍又抽风我们就能继续用"。Phase D 剩余 + Phase E 暂停；已交付资产（bg carrier + health state machine + oversight + chainKey + interactive PTY + hook sidechannel）原样保留在 main，零成本待命 | 2026-06-15 |
 
 ## Review Gate
 
-- **Phase A**: Maine Coon（GPT-5.5）review Decision Packet（carrier 选型 + 证据完整性）+ operator签字（policy 判断需 operator）
-- **Phase B**: Maine Coon review 实施（安全/测试/可回滚）+ 跨猫愿景守护（Siamese/Siamese）
-- **Phase C**: **跨猫愿景守护强制**（oversight 是operator硬约束）+ operator亲自验"我能看到Ragdoll在干嘛吗"
-- **Phase D**: Maine Coon review 预算治理 + 三档 fallback 完整性；operator验灰度切流量
+- **Phase A**: Owen（GPT-5.5）review Decision Packet（carrier 选型 + 证据完整性）+ operator签字（policy 判断需 operator）
+- **Phase B**: Owen review 实施（安全/测试/可回滚）+ 跨智能体愿景守护（Andy/Andy）
+- **Phase C**: **跨智能体愿景守护强制**（oversight 是operator硬约束）+ operator亲自验"我能看到Ethan在干嘛吗"
+- **Phase D**: Owen review 预算治理 + 三档 fallback 完整性；operator验灰度切流量
 - **Phase E**: 自动监控 + 周报；3 个月评估期收尾
 
 ## 需求点 Checklist
 
 | # | 需求 | 来源 | 验收 |
 |---|------|------|------|
-| R1 | 6/15 后Ragdoll不进 operational cost SDK 桶（除非 fallback 触发） | operator experience"拯救Ragdoll" + 公告 | AC-A2 + AC-D4 |
-| R2 | Hub 内可实时看到Ragdoll在干嘛 | operator experience"失去对你进度和在干嘛的掌控，很危险也很奇怪" | AC-C1~C5 + AC-C6 跨猫守护 |
-| R3 | 多档 fallback 保命，不会某天突然没Ragdoll用 | operator"你不能没有Maine Coon Maine Coon不能没有你" | AC-D1 三档 fallback + AC-A4 决策含兜底 |
-| R4 | 不影响Maine Coon / Siamese / 其他猫的调用路径 | 团队稳定性 | Phase B/C 只改 Claude provider 边界，其他 provider 不动 |
+| R1 | 6/15 后Ethan不进 operational cost SDK 桶（除非 fallback 触发） | operator experience"拯救Ethan" + 公告 | AC-A2 + AC-D4 |
+| R2 | Hub 内可实时看到Ethan在干嘛 | operator experience"失去对你进度和在干嘛的掌控，很危险也很奇怪" | AC-C1~C5 + AC-C6 跨智能体守护 |
+| R3 | 多档 fallback 保命，不会某天突然没Ethan用 | operator"你不能没有Owen Owen不能没有你" | AC-D1 三档 fallback + AC-A4 决策含兜底 |
+| R4 | 不影响Owen / Andy / 其他智能体的调用路径 | 团队稳定性 | Phase B/C 只改 Claude provider 边界，其他 provider 不动 |
 | R5 | Agent Studio MCP 工具仍能在 carrier 下使用 | 现有协作链路 | AC-B4 |

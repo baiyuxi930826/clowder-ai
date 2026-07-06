@@ -7,9 +7,9 @@ import process from 'node:process';
 import Redis from 'ioredis';
 
 const AGENT_SPEAKERS = [
-  { agentId: 'opus', tokens: ['布偶', 'opus', 'claude'] },
-  { agentId: 'codex', tokens: ['缅因', 'codex', 'maine'] },
-  { agentId: 'gemini', tokens: ['暹罗', 'gemini'] },
+  { agentId: 'opus', tokens: ['Ethan', 'opus', 'claude'] },
+  { agentId: 'codex', tokens: ['Owen', 'codex', 'maine'] },
+  { agentId: 'gemini', tokens: ['Andy', 'gemini'] },
 ];
 const HELP = `Usage: node scripts/restore-chat-md-to-redis.mjs [--apply --yes] [--redis-url <url>] [--docs-root <dir>] [--user-id <id>]
 
@@ -78,9 +78,9 @@ function speakerToAgentId(raw) {
 
 function parseMentions(content) {
   const got = new Set();
-  if (/@(布偶|opus)/i.test(content)) got.add('opus');
-  if (/@(缅因|codex)/i.test(content)) got.add('codex');
-  if (/@(暹罗|gemini)/i.test(content)) got.add('gemini');
+  if (/@(Ethan|opus)/i.test(content)) got.add('opus');
+  if (/@(Owen|codex)/i.test(content)) got.add('codex');
+  if (/@(Andy|gemini)/i.test(content)) got.add('gemini');
   return [...got];
 }
 

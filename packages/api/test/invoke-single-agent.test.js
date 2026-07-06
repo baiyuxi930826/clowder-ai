@@ -25,12 +25,12 @@ function assertStagingPromptContract(prompt, mode) {
       prompt.includes('摩擦上报'),
       `staging wipers core trigger MUST appear in ${mode} prompt (ADR-038 每轮注入生效)`,
     );
-    assert.ok(prompt.includes('[爪感差:'), `staging wipers report format MUST appear in ${mode} prompt`);
+    assert.ok(prompt.includes('[手感差:'), `staging wipers report format MUST appear in ${mode} prompt`);
     return;
   }
 
   assert.ok(!prompt.includes('摩擦上报'), `public export omits raw L0 staging content in ${mode} prompt`);
-  assert.ok(!prompt.includes('[爪感差:'), `public export omits staging wipers format in ${mode} prompt`);
+  assert.ok(!prompt.includes('[手感差:'), `public export omits staging wipers format in ${mode} prompt`);
 }
 
 async function collect(iterable) {
@@ -4134,7 +4134,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
         agentId: 'gemini',
         service,
         prompt: 'test',
-        systemPrompt: 'You are a Siamese agent',
+        systemPrompt: 'You are a Andy agent',
         userId: 'u1',
         threadId: 'thread-bloat-gemini',
         isLastAgent: true,
@@ -4144,7 +4144,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     // F053: Gemini now has sessionChain=true, so on resume it SKIPS
     // systemPrompt injection (same as Claude/Codex)
     assert.ok(
-      !promptsSeen[0].includes('You are a Siamese agent'),
+      !promptsSeen[0].includes('You are a Andy agent'),
       'F053: Gemini should skip systemPrompt on resume (sessionChain=true)',
     );
   });

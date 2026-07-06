@@ -2,7 +2,7 @@
 name: ppt-forge
 description: >
   PPT 制作全链路：内容分析 → 分页规划 → 低保真 MD → imagegen 精美图。
-  架构猫写低保真 MD（ASCII art 结构图 + 视觉指引），imagegen 猫逐页出精美图。
+  架构智能体写低保真 MD（ASCII art 结构图 + 视觉指引），imagegen 智能体逐页出精美图。
   Use when: 做 PPT、做演示文稿、做 slide、帮朋友做 PPT、画架构图、画技术蓝图。
   Not for: 纯代码开发（用 worktree/tdd）、纯文档写作（直接写）。
   Output: 低保真 MD + AI 原生精美图（raster PNG）。
@@ -12,10 +12,10 @@ description: >
 
 ## 核心原则
 
-**架构猫写蓝图，imagegen 猫出精美图。** 不走 HTML/SVG 手工合成。
+**架构智能体写蓝图，imagegen 智能体出精美图。** 不走 HTML/SVG 手工合成。
 
-- **架构猫**（当前持球猫）：内容分析 + 分页规划 + 低保真 MD 写作
-- **imagegen 猫**（imagegen 猫/云端 Codex）：逐页生成精美 raster PNG
+- **架构智能体**（当前持球智能体）：内容分析 + 分页规划 + 低保真 MD 写作
+- **imagegen 智能体**（imagegen 智能体/云端 Codex）：逐页生成精美 raster PNG
 - **operator**：审稿 + 确认风格
 
 产出是 **AI 原生图片**——视觉质量远高于 HTML/CSS 手工画，且速度快。
@@ -35,11 +35,11 @@ description: >
 
 | 触发 | 场景 | 主导 | 详细文档 |
 |------|------|------|---------|
-| operator说"做个 PPT" | **1: 内容分析 + 分页规划** | 架构猫 | [ppt-lofi-authoring.md](../refs/ppt-lofi-authoring.md) |
-| 分页确认 | **2: 低保真 MD 写作** | 架构猫 | [ppt-lofi-authoring.md](../refs/ppt-lofi-authoring.md) |
+| operator说"做个 PPT" | **1: 内容分析 + 分页规划** | 架构智能体 | [ppt-lofi-authoring.md](../refs/ppt-lofi-authoring.md) |
+| 分页确认 | **2: 低保真 MD 写作** | 架构智能体 | [ppt-lofi-authoring.md](../refs/ppt-lofi-authoring.md) |
 | 低保真 MD 完成 | **3: operator审稿** | operator | — |
-| 审稿通过 | **4: imagegen 出图** | imagegen 猫/云端 Codex | 逐页生成精美图 |
-| 出图完成 | **5: 交付** | 主执行猫 | 图片打包 + 预览 |
+| 审稿通过 | **4: imagegen 出图** | imagegen 智能体/云端 Codex | 逐页生成精美图 |
+| 出图完成 | **5: 交付** | 主执行智能体 | 图片打包 + 预览 |
 | operator不满意 | **R: 回到 1 或 2** | — | 改分页/改内容/改风格 |
 
 ## 场景 1-2: 低保真 MD 写作
@@ -62,7 +62,7 @@ description: >
 
 4. **低保真 MD 写作**：每页一个 section
    - ASCII art 结构图（用 box drawing 字符画清布局）
-   - 视觉指引（给 imagegen 猫的文字描述）
+   - 视觉指引（给 imagegen 智能体的文字描述）
    - 数据高亮方式标注
 
 5. **精美图生成指引**：末尾写总体风格规范 + 逐页清单表格
@@ -94,13 +94,13 @@ status: lofi-draft
 
 ...
 
-## 精美图生成指引（给imagegen 猫）
+## 精美图生成指引（给imagegen 智能体）
 （配色方案 + 字体风格 + 密度原则 + 逐页清单）
 ```
 
 ## 场景 4: imagegen 出图交接协议
 
-发给 imagegen 猫时说清：
+发给 imagegen 智能体时说清：
 
 1. **低保真 MD 文件路径**（不贴全文，太长）
 2. **逐页生成**：每页一张独立图片
@@ -144,11 +144,11 @@ status: lofi-draft
 | ASCII art 太简陋 | imagegen 猜布局，结果不对 | 画清每个区域的位置和大小 |
 | 视觉指引缺配色 | imagegen 用默认配色 | 每页引用风格 preset |
 | 大段原文直接贴 | imagegen 不知道怎么排版 | 先做信息设计（分卡片/分层级/转图表） |
-| 没写精美图生成指引 | imagegen 猫要反复问风格 | 末尾必有总章 |
+| 没写精美图生成指引 | imagegen 智能体要反复问风格 | 末尾必有总章 |
 | 用 SVG/HTML 合成 | **贼丑** | 只用原生 imagegen 直出 |
 
 ## 和其他 Skill 的关系
 
 - `image-generation`：通用图片生成 — ppt-forge 是 PPT 专用流程
-- `expert-panel`：多猫分析报告 — ppt-forge 是做 PPT
+- `expert-panel`：多智能体分析报告 — ppt-forge 是做 PPT
 - `tech-writing`：写文档 — ppt-forge 做演示文稿（视觉优先）

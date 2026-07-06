@@ -8,17 +8,17 @@ created: 2026-05-28
 
 # F214: 根目录卫生守护 (Root Directory Hygiene Guard)
 
-> **Status**: done | **Owner**: Ragdoll/Opus-4.8（Ragdoll） | **Priority**: P2
+> **Status**: done | **Owner**: Ethan/Opus-4.8（Ethan） | **Priority**: P2
 
 ## Why
 
-根目录长期堆积**无状态运行时残留**——调试日志（`f190-service-manifest-console.log`、`playwright-console-f155-pr504.log`、`spinach-api-discovery.log`）、browser 自动化残留（`forzadata-*.txt`、`cookies.json`）。这些是猫调试时随手 `> foo.log` 或自动化脚本一次性产生的产物，污染 `ls` 根目录的视觉、增加猫扫根目录时的认知噪声。
+根目录长期堆积**无状态运行时残留**——调试日志（`f190-service-manifest-console.log`、`playwright-console-f155-pr504.log`、`spinach-api-discovery.log`）、browser 自动化残留（`forzadata-*.txt`、`cookies.json`）。这些是智能体调试时随手 `> foo.log` 或自动化脚本一次性产生的产物，污染 `ls` 根目录的视觉、增添加智能体扫根目录时的认知噪声。
 
 ADR-010 / F023 的防腐化机制只管**代码子目录**（文件数阈值 + dependency-cruiser）和 **docs/ 归档**，**明确不管根目录运行时残留**——这是治理盲区。
 
 **关键现状（立项前实测，纠正初版提案两处误判）**：
 - `.gitignore` 已覆盖几乎所有这些产物（`*.log` / `forzadata-*.txt` / `cookies.json` / `dump.rdb*` / `*.sqlite*`）。`git status` 干净，**零垃圾被 git 追踪**。
-- 所以问题**不是** "猫 commit 垃圾进 git"（.gitignore 已挡住），**而是** "无状态残留物理堆在根目录文件系统，污染视觉"。
+- 所以问题**不是** "智能体 commit 垃圾进 git"（.gitignore 已挡住），**而是** "无状态残留物理堆在根目录文件系统，污染视觉"。
 - `requirements.txt` / `agent-template.json` 是 git 追踪的**合法文件**，初版提案误判为"归属不明垃圾"。
 - 初版提案（EP-002，从未落地成文件，源自 thread `[thread-id]` 对话）把核心 frame 成 "pre-commit hook 拦 commit 垃圾"——但 git 根本不会 commit 已 ignore 的文件。pre-commit 在这里只是**兜底**（防未来新增、未被 ignore 的垃圾），不是主要矛盾。
 
@@ -107,10 +107,10 @@ operator experience（2026-05-28）：
 
 ## Eval / Tracking Contract（F192 门禁）
 
-> 触发：新增 shared-rules section（§N）+ 新增 pre-commit guard（改变猫 commit 行为）
+> 触发：新增 shared-rules section（§N）+ 新增 pre-commit guard（改变智能体 commit 行为）
 
-1. **Primary Users + Activation Signal**：所有写代码的猫。Activation = pre-commit hook 拦截到根目录新增非白名单文件时给出明确提示，猫看到提示并把文件放对位置。
-2. **Friction Metric**：pre-commit hook 误伤正常 commit 的次数（false positive）；猫因 hook 被拦后用 `--no-verify` 绕过的次数。
+1. **Primary Users + Activation Signal**：所有写代码的智能体。Activation = pre-commit hook 拦截到根目录新增非白名单文件时给出明确提示，智能体看到提示并把文件放对位置。
+2. **Friction Metric**：pre-commit hook 误伤正常 commit 的次数（false positive）；智能体因 hook 被拦后用 `--no-verify` 绕过的次数。
 3. **Regression Fixture**：
    - Fixture 1: 根目录新增 `foo.log` → 被 .gitignore 挡（不进 staging）；若强制 add 则被 pre-commit 拒
    - Fixture 2: 根目录新增 `random-debris.xyz`（未 ignore）→ pre-commit 拒
@@ -139,7 +139,7 @@ operator experience（2026-05-28）：
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
 |----|---------------------------|---------|----------|------|
-| R1 | "从根源解决猫们乱扔垃圾问题"（提案总结） | AC-A1/A2, AC-C1 | test + manual | [x] |
+| R1 | "从根源解决智能体们乱扔垃圾问题"（提案总结） | AC-A1/A2, AC-C1 | test + manual | [x] |
 | R2 | "不准动 redis相关的那些！！"（operator 2026-05-28） | AC-A2/A3, Fixture 4 | test（硬拒绝 .rdb/.sqlite） | [x] |
 | R3 | 有状态存储迁移"甚至不应该列"为后续 Phase（operator 2026-05-28） | Scope 边界节 | manual（spec 审查无尾巴） | [x] |
 | R4 | §N 根目录卫生公约（提案三件事之一） | AC-B1/B2 | manual | [x] |

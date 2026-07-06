@@ -33,7 +33,7 @@ vi.mock('@/hooks/useAgentData', () => ({
         id: 'opus',
         displayName: 'Ethan（任务主控与实现）',
         color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-        mentionPatterns: ['布偶', 'Ethan（任务主控与实现）', 'opus'],
+        mentionPatterns: ['Ethan', 'Ethan（任务主控与实现）', 'opus'],
         clientId: 'anthropic',
         defaultModel: 'opus',
         avatar: '/a.png',

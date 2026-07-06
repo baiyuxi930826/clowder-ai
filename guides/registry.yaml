@@ -12,8 +12,8 @@ guides:
       - 添加成员
       - 加成员
       - 新成员
-      - 加猫
-      - 新猫
+      - 添加智能体
+      - 新智能体
       - 新建成员
       - add member
       - add agent
@@ -30,7 +30,7 @@ guides:
     keywords:
       - bootcamp
       - 训练营
-      - 第二只猫
+      - 第二个智能体
       - 添加队友
       - add teammate
     category: bootcamp

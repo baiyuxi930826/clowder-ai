@@ -81,7 +81,7 @@ function buildMatchers(dict, direction) {
     //
     // 2. Target has NO canonical (e.g. persona.private_nicknames):
     //    Variant lists are parallel by position → use index-based mapping.
-    //    [Ragdoll, Maine Coon, Siamese] ↔ [宪宪, 砚砚, 烁烁]
+    //    [Ethan, Owen, Andy] ↔ [宪宪, 砚砚, 烁烁]
     const srcVariants = srcSide?.variants || [];
     const tgtVariants = tgtSide?.variants || [];
     const tgtCanonical = tgtSide?.canonical || '';

@@ -88,7 +88,7 @@
     <text x="347" y="353" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">Routing &amp; queueing</tspan></text>
     <rect x="1680" y="289" width="220" height="44" rx="22" fill="#2563eb22" stroke="#2563eb" stroke-width="2"/>
   <text x="1790" y="318.14" text-anchor="middle" font-size="21" font-weight="700" fill="#2563eb">入口准备</text>
-    <text x="287" y="405" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">@ 句柄解析 → 确定目标猫</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">InvocationQueue 入队；F175 相邻消息合批</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">QueueProcessor 取出；创建 InvocationRecord</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">queued: QueueProcessor.executeEntry；immediate: messages.ts</tspan></text>
+    <text x="287" y="405" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">@ 句柄解析 → 确定目标智能体</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">InvocationQueue 入队；F175 相邻消息合批</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">QueueProcessor 取出；创建 InvocationRecord</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">queued: QueueProcessor.executeEntry；immediate: messages.ts</tspan></text>
 
 
 
@@ -102,7 +102,7 @@
     <text x="347" y="633" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">buildStaticIdentity() 只产出 Session-level candidate，实际注入在 Phase F 决策</tspan></text>
     <rect x="1680" y="569" width="220" height="44" rx="22" fill="#2563eb22" stroke="#2563eb" stroke-width="2"/>
   <text x="1790" y="598.14" text-anchor="middle" font-size="21" font-weight="700" fill="#2563eb">10 项静态</text>
-    <text x="287" y="685" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">10 项：猫身份 / 限制声明 / Pack Masks / A2A 格式 / 队友名册</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">工作流触发 / CVO 信息 / L0 治理摘要 / Pack 护栏 / MCP 工具说明</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">关键：不是 --append-system-prompt；后面按条件 string prepend</tspan></text>
+    <text x="287" y="685" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="22">10 项：智能体身份 / 限制声明 / Pack Masks / A2A 格式 / 队友名册</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">工作流触发 / CVO 信息 / L0 治理摘要 / Pack 护栏 / MCP 工具说明</tspan><tspan x="287" dy="26.84" fill="#263238" font-weight="730" font-size="22">关键：不是 --append-system-prompt；后面按条件 string prepend</tspan></text>
 
 
 
@@ -120,7 +120,7 @@
     <text x="347" y="1018" text-anchor="start" opacity="1" class=""><tspan x="347" dy="0" fill="#263238" font-weight="780" font-size="22">buildInvocationContext() · Per-invocation，每次重新组装</tspan></text>
     <rect x="1680" y="954" width="220" height="44" rx="22" fill="#7c3aed22" stroke="#7c3aed" stroke-width="2"/>
   <text x="1790" y="983.14" text-anchor="middle" font-size="21" font-weight="700" fill="#7c3aed">19 项动态</text>
-    <text x="287" y="1070" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="20">C.1 路由/球权 6：身份常量、A2A 直传、乒乓预警、参与猫、退出检查、路由反馈</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.2 模式/阶段 4：serial / parallel / independent、prompt 标签、SOP 阶段、训练营状态</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.3 提示/引导 4：skill 提示、活跃参与者、路由策略、引导候选</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.4 知识/内容 4：Voice Mode、世界上下文、宪法知识、信号文章</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.5 尾锚 1：传球三选一固定在 prompt 最末，工程化利用近因偏差</tspan></text>
+    <text x="287" y="1070" text-anchor="start" opacity="1" class=""><tspan x="287" dy="0" fill="#263238" font-weight="730" font-size="20">C.1 路由/球权 6：身份常量、A2A 直传、乒乓预警、参与智能体、退出检查、路由反馈</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.2 模式/阶段 4：serial / parallel / independent、prompt 标签、SOP 阶段、训练营状态</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.3 提示/引导 4：skill 提示、活跃参与者、路由策略、引导候选</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.4 知识/内容 4：Voice Mode、世界上下文、宪法知识、信号文章</tspan><tspan x="287" dy="24" fill="#263238" font-weight="730" font-size="20">C.5 尾锚 1：传球三选一固定在 prompt 最末，工程化利用近因偏差</tspan></text>
 
 
 

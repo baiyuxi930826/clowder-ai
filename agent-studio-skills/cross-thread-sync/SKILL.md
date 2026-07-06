@@ -3,7 +3,7 @@ name: cross-thread-sync
 description: >
   跨 thread 协同：发现平行 session → 通知（3+2 件套）→ 争用协调 → 确认。
   Use when: 平行 session 之间需要协同、通知改动影响、共享文件争用。
-  Not for: 跨猫工作交接（用 cross-agent-handoff）、需要新建 thread 时（用 propose_thread / thread-orchestration）。
+  Not for: 跨智能体工作交接（用 cross-agent-handoff）、需要新建 thread 时（用 propose_thread / thread-orchestration）。
   Boundary with F128: 发现跨 scope 问题 → 先 list_threads 查有没有已有 thread → 有 = 本 skill（cross_post）→ 没有 = propose_thread。
   Output: cross-post 通知 + 争用协调完成。
 triggers:
@@ -11,7 +11,7 @@ triggers:
   - "跨 thread"
   - "平行世界"
   - "parallel session sync"
-  - "另一只Ragdoll"
+  - "另一只主执行智能体"
   - "cross-thread"
 ---
 
@@ -21,7 +21,7 @@ triggers:
 
 **硬规则**：cross-post 是**通知层**，不是真相源。阻塞信息必须双写到可追溯状态（feature doc / workflow / task）。
 
-> **⚠️ 路由铁律**：cross-post 消息如果**没有 @mention 也没有 targetAgents**，消息会到达目标 thread 但**不会触发任何猫 session**——消息静默躺在那里，直到operator手动 @ 某只猫。**必须**用以下任一方式触发目标智能体：
+> **⚠️ 路由铁律**：cross-post 消息如果**没有 @mention 也没有 targetAgents**，消息会到达目标 thread 但**不会触发任何智能体 session**——消息静默躺在那里，直到operator手动 @ 某只智能体。**必须**用以下任一方式触发目标智能体：
 > 1. 在 content 末尾另起一行写 `@句柄`（如 `@目标智能体句柄`）
 > 2. 传 `targetAgents` 参数（如 `targetAgents: ["opus"]`）
 
@@ -162,9 +162,9 @@ Action Needed 必须标注级别：
 | Skill | 何时用 | 核心区别 |
 |-------|--------|---------|
 | **cross-thread-sync** | 平行 session 之间的持续协同 | 3+2 件套、争用协议、FYI/ACTION/BLOCKING |
-| `cross-agent-handoff` | 不同猫之间的一次性工作交接 | 完整五件套、知识转移、角色切换 |
+| `cross-agent-handoff` | 不同智能体之间的一次性工作交接 | 完整五件套、知识转移、角色切换 |
 
 ## 下一步
 
-- 需要交接工作给其他猫 → `cross-agent-handoff`
+- 需要交接工作给其他智能体 → `cross-agent-handoff`
 - 争用升级到operator → 直接在 thread 里说明情况

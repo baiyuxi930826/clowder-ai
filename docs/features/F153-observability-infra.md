@@ -9,7 +9,7 @@ community_issue: "zts212653/clowder-ai#388"
 
 # F153: Observability Infrastructure — 运行时可观测基础设施
 
-> **Status**: in-progress | **Owner**: Community + Ragdoll | **Priority**: P2
+> **Status**: in-progress | **Owner**: Community + Ethan | **Priority**: P2
 
 ## Why
 
@@ -69,7 +69,7 @@ operator experience（2026-04-09）："这是可观测性基础设施 PR，核�
 
 方案 B：API 代理 + 自建轻量前端，零外部依赖（不引入 Grafana/Tempo/Sentry）。
 
-**安全约束（Design Gate Maine Coon review 2026-04-21）：**
+**安全约束（Design Gate Owen review 2026-04-21）：**
 - LocalTraceExporter 必须放在 RedactingSpanProcessor **之后**（redacted fan-out），Hub 只看脱敏后数据
 - Exporter 投影为 redacted DTO 再入 store，不存 SDK span 对象；维护者看 raw 走 TELEMETRY_DEBUG console 通道
 - 按 raw ID 查询时，先 HMAC 查询参数再 match store，不存 raw ID
@@ -97,12 +97,12 @@ Phase E 只回答"发生了什么"（traces、metrics、健康状态），不做
 
 ### Phase F: Trace 持久化 — 指针关联方案 ✅
 
-> **Status**: merged | **Owner**: Ragdoll
+> **Status**: merged | **Owner**: Ethan
 > **Provenance**: zts212653/clowder-ai#592
 > **Implementation PR**: zts212653/clowder-ai#579 (merged 2026-04-28, commit `8cc6f9a1`)
 > **Agent-studio intake**: zts212653/agent-studio#1449 (commit `254c6e2fa`)
 > **Trigger**: 重启后 trace 数据全丢（LocalTraceStore 纯内存）
-> **Discussion**: 2026-04-22，三猫讨论（Ragdoll + Sonnet + GPT-5.4）
+> **Discussion**: 2026-04-22，团队讨论（Ethan + Sonnet + GPT-5.4）
 >
 > **Scope note**: AC-F1..F7 全部 ✅。AC-F8（tool_use spans 持久化）声明 deferred — 当前 MCP tool span 是零时长点标记，待 Phase J 真实执行边界落地后再升级持久化策略（Phase J Slice J-B AC-J7/J8 直接覆盖 AC-F8 unblock）。Phase F header 状态过期至 2026-05-22 由本次 doc-sync 修正（clowder-ai#753 / agent-studio#1839）。
 
@@ -130,7 +130,7 @@ Phase E 只回答"发生了什么"（traces、metrics、健康状态），不做
 | `message.timestamp` | span endTime（⚠️ 非 startTime，见下方精度说明） |
 | `extra.stream.invocationId` | invocation 关联 |
 
-> **startTime 精度说明**（Maine Coon review）：assistant message 的 `timestamp` 是终态落盘时打的，接近 span **end** 而非 start。合成 span 时应使用 `startTime = timestamp - durationMs`（invocation/cli_session）或 `timestamp - durationApiMs`（llm_call）。只有 user message 的 `timestamp` 可直接作为 `agent_studio.route` span 的 startTime。
+> **startTime 精度说明**（Owen review）：assistant message 的 `timestamp` 是终态落盘时打的，接近 span **end** 而非 start。合成 span 时应使用 `startTime = timestamp - durationMs`（invocation/cli_session）或 `timestamp - durationApiMs`（llm_call）。只有 user message 的 `timestamp` 可直接作为 `agent_studio.route` span 的 startTime。
 
 **只需补 OTel 身份指针**（~100 bytes/消息），不需要存完整 span 快照：
 
@@ -151,7 +151,7 @@ interface TracingPointers {
 
 #### 前置条件（P1 阻塞）
 
-**相关性键不统一**（GPT-5.4 发现，Maine Coon review 修正键名）：
+**相关性键不统一**（GPT-5.4 发现，Owen review 修正键名）：
 
 | span 类型 | 是否带 invocationId | 问题 |
 |-----------|-------------------|------|
@@ -202,16 +202,16 @@ Phase E 实现引入了 `agent_studio.route` 根 span（`AgentRouter` 创建）�
 放在 **outer invocation 的 terminal status transition**（`routes/messages.ts` 中 status 变 `succeeded`/`failed` 的 `update()` 调用处），不是 exporter hook，也不是 inner `invokeSingleCat` finally：
 
 - exporter `onEnd` 时不知道所有 span 是否都结束了
-- inner finally 是 per-agent 的，多猫并发写同一个 record 会互相踩
+- inner finally 是 per-agent 的，多智能体并发写同一个 record 会互相踩
 - outer terminal transition 是唯一确定"该 invocation 所有工作都完成"的时刻
 
 ### Phase G: Prompt X-Ray + Cross-route A2A Trace Propagation
 
-> **Status**: merged | **Owner**: Ragdoll
+> **Status**: merged | **Owner**: Ethan
 > **Provenance**: 社区 PR clowder-ai#619（Closes clowder-ai#583），原提案为独立 F181，经维护者判定归入 F153 Phase G（2026-05-08）。
 > **Implementation**: clowder-ai#619 intake (AC-G1..G8 + G9 LocalTraceStore TTL, merged 2026-05-08); Phase G-Followup native L0 closure (AC-G10 / KD-44, merged 2026-06-09 via clowder-ai#851 closing the KD-42 gap — `PromptCapture` now persists `nativeSystemPrompt` for F203 native-L0 providers + Hub X-Ray Inspector System tab shows Native L0 zone above message-system pack appendix).
 
-两个核心能力：Prompt X-Ray 调试捕获 + 跨猫 A2A 调用链因果追踪。
+两个核心能力：Prompt X-Ray 调试捕获 + 跨智能体 A2A 调用链因果追踪。
 
 #### Prompt X-Ray
 
@@ -224,7 +224,7 @@ Phase E 实现引入了 `agent_studio.route` 根 span（`AgentRouter` 创建）�
 
 #### Cross-route A2A Trace Propagation
 
-W3C TraceContext 对齐的跨猫调用因果链：
+W3C TraceContext 对齐的跨智能体调用因果链：
 
 1. `CallerTraceContext`（`genai-semconv.ts`）：readonly `traceId`/`spanId`/`traceFlags`，从 route 穿透到 invocation
 2. `wrapWithDispatchSpan`（`dispatch-span.ts`）：创建 `mention_dispatch` child span，返回新 `CallerTraceContext` 供被调用方重建 remote parent
@@ -245,18 +245,18 @@ W3C TraceContext 对齐的跨猫调用因果链：
 
 ### Phase I: Step Summary（Agent Loop 行为节奏度量）✅
 
-> **Status**: merged | **Owner**: Ragdoll
+> **Status**: merged | **Owner**: Ethan
 > **Provenance**: zts212653/clowder-ai#721
 > **Spec PR**: clowder-labs/clowder-ai#2 (merged 2026-05-19)
 > **Implementation PR**: clowder-labs/clowder-ai#3 (merged 2026-05-19, commit `f4594cb9`)
 > **Governance split PR**: clowder-labs/clowder-ai#4 (dir-exceptions extension, merged 2026-05-19, commit `d3e60d01`)
-> **Discussion**: 2026-05-19，三方对齐（operator + Maine Coon/Maine Coon + Ragdoll/Ragdoll）
+> **Discussion**: 2026-05-19，三方对齐（operator + Owen/Owen + Ethan/Ethan）
 >
 > **Provider coverage**: Claude CLI provider 已通过 `claude-ndjson-parser.ts` 在 `message_stop` 处 emit `agent_studio.agent_loop` marker。其余 provider（Codex / Gemini / Kimi / Antigravity / OpenCode / DARE / A2A）尚未实现 marker emit，Step Summary 会显式显示 `agent_loop_count: —`（per AC-I2/I7 non-degradation rule）。后续 phase 补齐各 provider 的 stream parser hook。
 
 #### 问题
 
-F153 Phase A-G 已经把 span/metrics 基础设施做齐，但 Hub 没有一个 first-class 视图回答"这只猫这次工作走了几步"。Trace 树形瀑布图展示了**结构**，metrics dashboard 展示了**总量**，缺一个把两者绑到"一次猫工作"上的**行为节奏**视图。
+F153 Phase A-G 已经把 span/metrics 基础设施做齐，但 Hub 没有一个 first-class 视图回答"这只智能体这次工作走了几步"。Trace 树形瀑布图展示了**结构**，metrics dashboard 展示了**总量**，缺一个把两者绑到"一次智能体工作"上的**行为节奏**视图。
 
 #### 定义：步 = 一次 Agent Loop
 
@@ -323,10 +323,10 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 
 ### Phase J: MCP Tool Span — 真实执行边界
 
-> **Status**: implemented | **Owner**: Ragdoll
+> **Status**: implemented | **Owner**: Ethan
 > **Current state (2026-06-02)**: Slice J-A 已由 clowder-ai#763/#774 intake 落地；Slice J-B 已由 clowder-ai#825 / agent-studio#2052 intake 落地。F153 顶层仍保持 `in-progress`，因为 Phase G 尚未关闭。
 > **Promoted from**: Phase H Backlog item "MCP call spans + tool execution duration spans"
-> **Discussion**: 2026-05-22，Design Gate（Ragdoll + Maine Coon/codex GPT-5.5 + gpt52/GPT-5.4 + Ragdoll/Sonnet 4.6）— Sonnet 提了 "Hybrid A+C" 替代方案（transformer 内 UUID 状态机 + 栈 fallback），与 codex/gpt52 的"明确降级"立场冲突，最终采纳 codex/gpt52 的明确降级路线（KD-41），Sonnet 提案 rejected
+> **Discussion**: 2026-05-22，Design Gate（Ethan + Owen/codex GPT-5.5 + gpt52/GPT-5.4 + Ethan/Sonnet 4.6）— Sonnet 提了 "Hybrid A+C" 替代方案（transformer 内 UUID 状态机 + 栈 fallback），与 codex/gpt52 的"明确降级"立场冲突，最终采纳 codex/gpt52 的明确降级路线（KD-41），Sonnet 提案 rejected
 > **Implementation PRs**:
 > - Spec: clowder-ai#755 (merged 2026-05-22)
 > - Slice J-A foundation (ToolSpanTracker + call site, AC-J1/J3/J4/J5/J6): clowder-ai#763 (merged 2026-05-25)
@@ -342,7 +342,7 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 - **阻塞 AC-F8** — `extra.tracing` 持久化零时长 span 只是占位，无实际价值
 - **阻塞 AC-I5 width 真实性** — tool count 真实但 tool 维度 trace 视图全是假数据
 
-#### 关键设计风险（多猫共识）
+#### 关键设计风险（多智能体共识）
 
 | 风险 | 现状证据 | 影响 |
 |------|---------|------|
@@ -352,7 +352,7 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 | 单工具串行假设不成立 | Claude/AgentRunner 一个 assistant content 可多个 tool_use block | `Map<toolName>` / 栈模型在同名/乱序时错配 |
 | `span-helpers.ts` 本地 `isMcpTool` 缺失 Codex `mcp:` 前缀识别 | 现认 `agent_studio_` / `mcp__` / `signal_`，但漏 `mcp:`；而 `tool-usage/classify.ts` 已正确处理该格式 | Codex MCP tool 误判 basic |
 
-#### 设计原则（多猫共识 → KD-36..41）
+#### 设计原则（多智能体共识 → KD-36..41）
 
 1. **必须基于 native ID 关联** — 不接受 `Map<toolName, Span>` 弱关联（KD-36）
 2. **按"可能并发/乱序"设计** — per-invocation `ToolSpanTracker`，key = `toolUseId` × invocation+agent scope（KD-37）
@@ -387,7 +387,7 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 
 | Provider | start | end | id | status | 真实 duration span | 备注 |
 |----------|:-----:|:---:|:--:|:------:|:------------------:|------|
-| **Claude CLI** | ✅ | ❓ | ⏳ | ❓ | ⏳ deferred | `claude-ndjson-parser.ts:196` 的 `tool_use` 分支当前**不抽取** `tool_use.id`（Anthropic block schema 里有，parser 未读出来），tool_result 路径也未 verified；Phase J Slice J-B follow-up wire 后才能升级矩阵（**Maine Coon R1 P2-2 fix**：之前误标 ✅，已改 deferred 与代码现状对齐） |
+| **Claude CLI** | ✅ | ❓ | ⏳ | ❓ | ⏳ deferred | `claude-ndjson-parser.ts:196` 的 `tool_use` 分支当前**不抽取** `tool_use.id`（Anthropic block schema 里有，parser 未读出来），tool_result 路径也未 verified；Phase J Slice J-B follow-up wire 后才能升级矩阵（**Owen R1 P2-2 fix**：之前误标 ✅，已改 deferred 与代码现状对齐） |
 | **Codex** | ✅ | ✅ | ✅ `item.id`（lifecycle anchor，PR #755 R1 P2-2 verified — **不是 `tool_call_id`**） | ✅ `item.status` (`completed`/`failed`/`error`) | ✅ | AC-J2 wired in PR #774 |
 | **DARE** | ✅ | ✅ | ✅ `data.tool_call_id`（event payload） | ✅ `tool.result` vs `tool.error` event | ✅ | AC-J2 wired in PR #774；`tool_call_id` 从 toolInput lift 到顶层 toolUseId（release note） |
 | **AgentRunner** | ✅ | ✅ | ✅ `block.id`（Anthropic native tool_use.id） | ✅ execution edge (`unknown tool` / 成功 / thrown error 三分支) | ✅ | AC-J2 wired in PR #774；status 严格从 execution edge 不从 content 猜（KD-38） |
@@ -433,7 +433,7 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 - [x] AC-C3: routedSet overlap 单独计数，且 narrative routed mention 不得误计 skip
 - [x] AC-C4: feedback 写入失败 / hint 发射失败从 silent catch 变为可观测 counter
 - [x] AC-C5: shadow miss metadata 只含 hash + length，不含 raw text
-- [x] AC-C6: regressions 覆盖 strict/shadow 同猫跨行、same-line dual mention、code block / blockquote 排除
+- [x] AC-C6: regressions 覆盖 strict/shadow 同智能体跨行、same-line dual mention、code block / blockquote 排除
 
 ### Phase E（Hub 嵌入式可观测 + Snapshot Store）✅
 - [x] AC-E1: `LocalTraceStore` ring buffer 存储脱敏 TraceSpanDTO（10K cap，24h TTL）
@@ -518,30 +518,30 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 社区 PR 先不放行，P1 修完再 intake | Maine Coon review 发现 counter 泄漏 + 端口硬编码 | 2026-04-09 |
+| KD-1 | 社区 PR 先不放行，P1 修完再 intake | Owen review 发现 counter 泄漏 + 端口硬编码 | 2026-04-09 |
 | KD-2 | 分配 F153（agent-studio F152 = Expedition Memory 已占） | operator确认 | 2026-04-09 |
 | KD-3 | AC-A5 改为 graceful degradation（缺 salt → 禁用 OTel，不崩溃）| 生产稳定性优先 | 2026-04-11 |
 | KD-4 | Pane registry abort 状态不一致接受为 known limitation，不阻塞 intake | pre-existing 行为，属 F089 terminal 域 | 2026-04-13 |
 | KD-5 | 4 轮 review 后放行 intake | 所有 P1 已修，核心 P2 已修，剩余 P2 non-blocking | 2026-04-13 |
-| KD-6 | Phase B review: tool_use 改 addEvent + redactor-safe keys | Ragdoll+Maine Coon双猫 review 发现零时长 span 反模式 + 脱敏穿透 | 2026-04-12 |
+| KD-6 | Phase B review: tool_use 改 addEvent + redactor-safe keys | Ethan+Owen双智能体 review 发现零时长 span 反模式 + 脱敏穿透 | 2026-04-12 |
 | KD-7 | Phase B 2 轮 review 后放行 intake | P1（脱敏）+ P2（tool_use + scope）全部修完 | 2026-04-12 |
-| KD-8 | clowder-ai#489 双猫重审后放行 merge + absorb | strict/shadow/narrative 三级模型成立；剩余架构偏好降为 non-blocking | 2026-04-15 |
+| KD-8 | clowder-ai#489 双智能体重审后放行 merge + absorb | strict/shadow/narrative 三级模型成立；剩余架构偏好降为 non-blocking | 2026-04-15 |
 | KD-9 | `TELEMETRY_DEBUG` 走 default-deny + 启动链显式注入 `NODE_ENV` | 只在真实 dev/test 语义下开放 raw exporter，避免 runtime/profile 脱钩 | 2026-04-18 |
 | KD-10 | NODE_ENV 由启动模式（PROD_WEB/-Dev）决定，不由 profile 决定 | dev:direct + --profile=opensource 是开发模式，不应标 production | 2026-04-20 |
-| KD-11 | Phase E 走方案 B（API 代理 + 自建前端），不引入 Grafana/Tempo/Sentry | 零外部依赖，贴合猫咖数据模型，零额外进程 | 2026-04-21 |
+| KD-11 | Phase E 走方案 B（API 代理 + 自建前端），不引入 Grafana/Tempo/Sentry | 零外部依赖，贴合智能体工作台数据模型，零额外进程 | 2026-04-21 |
 | KD-12 | Trace 存储用 in-process ring buffer，不引入 Tempo | 零额外进程，保留最近 N 小时即够用 | 2026-04-21 |
-| KD-13 | LocalTraceExporter 放 redactor 之后，Hub 只看脱敏后数据 | Maine Coon Design Gate：raw span 走 TELEMETRY_DEBUG console，不走 Hub | 2026-04-21 |
-| KD-14 | `/api/telemetry/*` 走 session/cookie auth | Maine Coon Design Gate：不复制 `/ready` 公开探针模式 | 2026-04-21 |
-| KD-15 | 查询参数先 HMAC 再 match store | Maine Coon Design Gate：不为查询方便存 raw ID | 2026-04-21 |
+| KD-13 | LocalTraceExporter 放 redactor 之后，Hub 只看脱敏后数据 | Owen Design Gate：raw span 走 TELEMETRY_DEBUG console，不走 Hub | 2026-04-21 |
+| KD-14 | `/api/telemetry/*` 走 session/cookie auth | Owen Design Gate：不复制 `/ready` 公开探针模式 | 2026-04-21 |
+| KD-15 | 查询参数先 HMAC 再 match store | Owen Design Gate：不为查询方便存 raw ID | 2026-04-21 |
 | KD-16 | F153 = descriptive observability，不做 normative eval | Phase E 只展示"发生了什么"，eval 信号留给未来 phase（eval 讨论 2026-04-19） | 2026-04-21 |
 | KD-17 | 补 5 个产品级 instrument（task/session 层），不急于吸收 ActivityEventBus | Phase A 的 5 个是基础设施级；L1-L3 gap 分析显示 task 完成/耗时/轮次信号缺失 | 2026-04-21 |
 | KD-18 | Phase F: 否决 SQLite 独立存储 | operator认为单独一份可观测数据冗余 | 2026-04-22 |
 | KD-19 | Phase F: 否决完整 span JSON 写入 InvocationRecord | GPT-5.4 + Sonnet review: Redis 内存线性膨胀 + HGETALL 读放大 + TTL 生命周期错位 | 2026-04-22 |
 | KD-20 | Phase F: 选定指针关联方案 | operator洞察：消息数据已含 timing/token/tool 信息，只需补 OTel ID 指针（~100 bytes） | 2026-04-22 |
-| KD-21 | Phase F 前置：统一 `invocationId`（沿用现有键名，值改为 outer record ID）| GPT-5.4 发现不统一；Maine Coon review 修正：不引入新键名 `recordInvocationId`，否则破坏 redactor Class C + trace query | 2026-04-22 |
+| KD-21 | Phase F 前置：统一 `invocationId`（沿用现有键名，值改为 outer record ID）| GPT-5.4 发现不统一；Owen review 修正：不引入新键名 `recordInvocationId`，否则破坏 redactor Class C + trace query | 2026-04-22 |
 | KD-22 | Phase F 纳入 `agent_studio.route` 根 span | Phase E 实现引入 route 根 span，invocation 已变子 span；hydrate 必须覆盖 route 否则重启后层级断裂 | 2026-04-22 |
-| KD-23 | startTime 用 `timestamp - durationMs` 反推 | assistant message timestamp 是终态落盘时间 ≈ span end；Maine Coon review 发现直接当 startTime 会偏移 | 2026-04-22 |
-| KD-24 | `extra.tracing` 需要 parser + merge 前置改造 | `updateExtra()` 是整块覆盖，parser 不保留未知字段；Maine Coon review 指出需先 widen type + merge 语义 | 2026-04-22 |
+| KD-23 | startTime 用 `timestamp - durationMs` 反推 | assistant message timestamp 是终态落盘时间 ≈ span end；Owen review 发现直接当 startTime 会偏移 | 2026-04-22 |
+| KD-24 | `extra.tracing` 需要 parser + merge 前置改造 | `updateExtra()` 是整块覆盖，parser 不保留未知字段；Owen review 指出需先 widen type + merge 语义 | 2026-04-22 |
 | KD-25 | tool_use spans 暂不持久化（**superseded by KD-39 / Phase J Slice J-B**） | KD-6 原决策为 event；Phase E 升级为 MCP 工具 span 但仍是零时长；当时延后到 Phase H，2026-05-22 promoted to Phase J Slice J-B 直接落地 | 2026-04-22 |
 | KD-26 | 社区 F181 提案归入 F153 Phase G | Prompt X-Ray + A2A trace 属可观测性基础设施范畴，不单独立 feature | 2026-05-08 |
 | KD-27 | Prompt X-Ray 默认关闭，opt-in via `PROMPT_CAPTURE` env | 捕获内容含完整 prompt 明文，必须显式启用 | 2026-05-08 |
@@ -550,15 +550,15 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 | KD-30 | LocalTraceStore TTL 2h → 24h | 2h 对日常调试过短，24h 覆盖典型工作日；导出常量统一引用 | 2026-05-08 |
 | KD-31 | Phase I: 步 = 一次 agent loop（边界锚 = `agent_studio.agent_loop` stream marker，per-provider stream parser 识别 LLM call 边界并 emit） | 现有 stream 信号都是 invocation 粒度：`done` event 在 CLI 跑完后 yield 一次，`agent_studio.llm_call` span 也走 done 路径。真正 loop 边界必须在 stream parser 里识别；无法识别的 provider 显示 `—`，不退化 | 2026-05-19 |
 | KD-32 | Phase I 仍是 descriptive plane，不计算 efficiency/quality score | 继承 KD-16；步长长可能是认真验证也可能是绕路，单凭计数无法判断质量；eval 信号留给未来 feature | 2026-05-19 |
-| KD-33 | Phase I 引入 `agent_studio.agent_loop` stream marker，由各 provider stream parser 在 LLM call 边界 emit；无法识别的 provider 首版显示 `—`（不退化成 invocation count） | Maine Coon review 二轮：done event / `llm_call` span 都是 invocation 粒度，不是 loop；新 marker 是唯一 provider-agnostic 出口 | 2026-05-19 |
+| KD-33 | Phase I 引入 `agent_studio.agent_loop` stream marker，由各 provider stream parser 在 LLM call 边界 emit；无法识别的 provider 首版显示 `—`（不退化成 invocation count） | Owen review 二轮：done event / `llm_call` span 都是 invocation 粒度，不是 loop；新 marker 是唯一 provider-agnostic 出口 | 2026-05-19 |
 | KD-34 | Phase I metric counter `agent_studio.a2a.dispatch.count` 仅带 `AGENT_ID`，不带 `invocationId/threadId`，不复用 `CALLBACK_TOOL/REASON` | metric allowlist 禁止高基数；CALLBACK_TOOL/REASON 是 callback auth failure 语义，与 dispatch 无关；如需 dispatch 专属 labels 须先扩 allowlist | 2026-05-19 |
 | KD-35 | Phase I `tool_call_count` 走双轨（child `agent_studio.tool_use *` span + invocation `tool.basic_call_count` attr）；`token_total` 走 `agent_studio.route` span `ROUTE_TOTAL_TOKENS` attr | basic tools 设计成 attribute 计数，MCP/business 走 child span；token metrics 没 route 维度，route span 已 finally 块设置 `ROUTE_TOTAL_TOKENS` | 2026-05-19 |
-| KD-36 | Phase J: tool span correlation 必须基于 native ID（方案 A），拒绝 `Map<toolName>` / 栈模型弱关联 | 两猫共识：Claude/AgentRunner 一个 assistant content 可多个 tool_use block；同名工具/result 乱序会让弱关联错配；DARE/Codex/AgentRunner 源协议本来就有 call id | 2026-05-22 |
-| KD-37 | Phase J: per-invocation `ToolSpanTracker`，`Map<toolUseId, Span>` key = invocation+agent scope | Maine Coon finding：provider raw id 可能跨 invocation 碰撞；scoped key 避免 cross-invocation 串扰 + 内存泄漏 | 2026-05-22 |
-| KD-38 | Phase J: `AgentMessage` 扩展 `toolUseId` + `toolResultStatus`，不靠 content 字符串猜 status | gpt52 + Maine Coon 共同发现：当前 `tool_result` 无结构化 status，duration 真实化但 status 仍 unreliable 等于半修 | 2026-05-22 |
-| KD-39 | Phase J 同 phase 内做 AC-F8 unblock（持久化 + hydrate），不拆出去 | 两猫共识：防止 Phase F 时"live 真 / restored 假"的 status 漂移重现；Phase J 不标 ✅ 直到两 slice 闭环 | 2026-05-22 |
-| KD-40 | Phase J: 移除 `span-helpers.ts` 本地 `isMcpTool`，统一走 `tool-usage/classify.ts` | Maine Coon独有 finding：本地 `isMcpTool` 当前识别 `agent_studio_` / `mcp__` / `signal_`，**漏 Codex `mcp:` 前缀**，导致 Codex MCP tool 误判 basic；`tool-usage/classify.ts` 已正确处理 `mcp:` 格式 | 2026-05-22 |
+| KD-36 | Phase J: tool span correlation 必须基于 native ID（方案 A），拒绝 `Map<toolName>` / 栈模型弱关联 | 两个智能体共识：Claude/AgentRunner 一个 assistant content 可多个 tool_use block；同名工具/result 乱序会让弱关联错配；DARE/Codex/AgentRunner 源协议本来就有 call id | 2026-05-22 |
+| KD-37 | Phase J: per-invocation `ToolSpanTracker`，`Map<toolUseId, Span>` key = invocation+agent scope | Owen finding：provider raw id 可能跨 invocation 碰撞；scoped key 避免 cross-invocation 串扰 + 内存泄漏 | 2026-05-22 |
+| KD-38 | Phase J: `AgentMessage` 扩展 `toolUseId` + `toolResultStatus`，不靠 content 字符串猜 status | gpt52 + Owen 共同发现：当前 `tool_result` 无结构化 status，duration 真实化但 status 仍 unreliable 等于半修 | 2026-05-22 |
+| KD-39 | Phase J 同 phase 内做 AC-F8 unblock（持久化 + hydrate），不拆出去 | 两个智能体共识：防止 Phase F 时"live 真 / restored 假"的 status 漂移重现；Phase J 不标 ✅ 直到两 slice 闭环 | 2026-05-22 |
+| KD-40 | Phase J: 移除 `span-helpers.ts` 本地 `isMcpTool`，统一走 `tool-usage/classify.ts` | Owen独有 finding：本地 `isMcpTool` 当前识别 `agent_studio_` / `mcp__` / `signal_`，**漏 Codex `mcp:` 前缀**，导致 Codex MCP tool 误判 basic；`tool-usage/classify.ts` 已正确处理 `mcp:` 格式 | 2026-05-22 |
 | KD-41 | Phase J: provider 支持矩阵必须文档化，不允许"至少 X 其他 fallback"模糊口径 | gpt52 finding：模糊 AC 容易把 Phase J 做成局部真实；每个 provider 必须明确列 start/end/id/status 四件套支持，不支持的明确降级（不开 span 或标 fallback） | 2026-05-22 |
 | KD-42 | Prompt X-Ray 不能把 `params.systemPrompt` 等同于真实系统提示词 | F203 将 L0 identity 移到 native system channel；runtime 证明确实会 capture user/effective prompt，但 `System` tab 可为空，F153 Phase G 需要补 native channel coverage 或 UI 明示 partial | 2026-05-26 |
-| KD-43 | Phase J Slice J-B: `StoredToolEvent` 持久化 native `toolName` 数据字段，与 UI `label` 解耦；hydrate 优先用 `toolName`，label 解析仅为 legacy fallback | Maine Coon R5→R6 把"non-blocking P3 / track separately"升级为 P1：`label` 是 UI 显示文本（含 agentId 前缀 + arrow + 可能本地化），把它当作 hydrate data contract 会让 label 格式或文案改动 silently degrade trace 到 `unknown` 或错的工具名。修在 J-B PR #825 内完成（3 个新 regression test 覆盖：toolName preferred / legacy label fallback / malformed last-resort） | 2026-06-02 |
-| KD-44 | Phase G AC-G10 (KD-42 closure): `PromptCapture` 持久化 `nativeSystemPrompt` data field 直接拿 `compileL0ViaSubprocess` 编译后 L0，Hub UI System tab 分区显示 Native L0 / message-system pack，token 估算分桶（msg / native L0 / total）。Capture 走 fire-and-forget async runner，L0 fetch 失败只写 `captureDiagnostics`，不阻塞 invocation hot path。`l0-compiler.ts` 加 in-flight Promise dedup + generation guard，capture + native injection 并发冷启动只发一次 subprocess，且 `clearL0Cache()` 后旧 in-flight compile 不得回写 stale L0 到 cache | Maine Coon Design Gate（2026-06-03）四立场全部 actionable：(1) 不要重复编译 → 加 in-flight dedup + capture 异步取 + fail-safe diagnostic；(2) 保留 `systemPrompt` 不 rename → 加 `nativeSystemPrompt` 双字段，避免 UI 误读 non-native provider 的 system；(3) 单 System tab 分区，Native L0 上方 + pack appendix 下方，修正 resume banner 误导（injected=false 只代表 message-system path 不影响 native L0）；(4) 保留 `tokenEstimate = effectivePrompt`，新增 `nativeSystemTokenEstimate` + `totalTokenEstimate` Hub 顶部显示 total / Meta 拆开；R1 P1 follow-up（2026-06-08）补 generation guard + clear-during-inflight regression | 2026-06-09 |
+| KD-43 | Phase J Slice J-B: `StoredToolEvent` 持久化 native `toolName` 数据字段，与 UI `label` 解耦；hydrate 优先用 `toolName`，label 解析仅为 legacy fallback | Owen R5→R6 把"non-blocking P3 / track separately"升级为 P1：`label` 是 UI 显示文本（含 agentId 前缀 + arrow + 可能本地化），把它当作 hydrate data contract 会让 label 格式或文案改动 silently degrade trace 到 `unknown` 或错的工具名。修在 J-B PR #825 内完成（3 个新 regression test 覆盖：toolName preferred / legacy label fallback / malformed last-resort） | 2026-06-02 |
+| KD-44 | Phase G AC-G10 (KD-42 closure): `PromptCapture` 持久化 `nativeSystemPrompt` data field 直接拿 `compileL0ViaSubprocess` 编译后 L0，Hub UI System tab 分区显示 Native L0 / message-system pack，token 估算分桶（msg / native L0 / total）。Capture 走 fire-and-forget async runner，L0 fetch 失败只写 `captureDiagnostics`，不阻塞 invocation hot path。`l0-compiler.ts` 加 in-flight Promise dedup + generation guard，capture + native injection 并发冷启动只发一次 subprocess，且 `clearL0Cache()` 后旧 in-flight compile 不得回写 stale L0 到 cache | Owen Design Gate（2026-06-03）四立场全部 actionable：(1) 不要重复编译 → 加 in-flight dedup + capture 异步取 + fail-safe diagnostic；(2) 保留 `systemPrompt` 不 rename → 加 `nativeSystemPrompt` 双字段，避免 UI 误读 non-native provider 的 system；(3) 单 System tab 分区，Native L0 上方 + pack appendix 下方，修正 resume banner 误导（injected=false 只代表 message-system path 不影响 native L0）；(4) 保留 `tokenEstimate = effectivePrompt`，新增 `nativeSystemTokenEstimate` + `totalTokenEstimate` Hub 顶部显示 total / Meta 拆开；R1 P1 follow-up（2026-06-08）补 generation guard + clear-during-inflight regression | 2026-06-09 |

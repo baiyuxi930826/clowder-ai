@@ -59,7 +59,7 @@ test('resolveTargetsAndIntent supports at without spaces', async () => {
     }),
   );
 
-  const result = await router.resolveTargetsAndIntent('at缅因 你先看下这个', 'thread-voice');
+  const result = await router.resolveTargetsAndIntent('atOwen 你先看下这个', 'thread-voice');
   assert.deepEqual(result.targetAgents, ['codex']);
 });
 

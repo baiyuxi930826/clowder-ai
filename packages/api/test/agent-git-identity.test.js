@@ -33,8 +33,8 @@ describe('prettifyModel', () => {
 describe('resolveAgentGitAuthorName', () => {
   it('combines English role (PascalCase) with the REAL model from getAgentModel', () => {
     // model arg is what getAgentModel(agentId) returns at runtime — NOT the agentId, NOT a stale catalog copy
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', 'claude-opus-4-8'), 'Ragdoll-Opus-4.8');
-    assert.equal(resolveAgentGitAuthorName('sonnet', 'lead-architect', 'claude-sonnet-4-6'), 'Ragdoll-Sonnet-4.6');
+    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', 'claude-opus-4-8'), 'Ethan-Opus-4.8');
+    assert.equal(resolveAgentGitAuthorName('sonnet', 'lead-architect', 'claude-sonnet-4-6'), 'Ethan-Sonnet-4.6');
   });
 
   it('PascalCases kebab-case multi-word roles', () => {
@@ -46,13 +46,13 @@ describe('resolveAgentGitAuthorName', () => {
     assert.equal(resolveAgentGitAuthorName('dare', 'runtime-engineer', 'z-ai/glm-4.7'), 'DragonLi-GLM-4.7');
   });
 
-  it('overrides the opus-47 dirty family (catalog family === own agentId) back to Ragdoll', () => {
-    assert.equal(resolveAgentGitAuthorName('opus-47', 'opus-47', 'claude-opus-4-7'), 'Ragdoll-Opus-4.7');
+  it('overrides the opus-47 dirty family (catalog family === own agentId) back to Ethan', () => {
+    assert.equal(resolveAgentGitAuthorName('opus-47', 'opus-47', 'claude-opus-4-7'), 'Ethan-Opus-4.7');
   });
 
   it('falls back to the agentId when model is missing (still prefixed by role)', () => {
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', undefined), 'Ragdoll-opus-45');
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', ''), 'Ragdoll-opus-45');
+    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', undefined), 'Ethan-opus-45');
+    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', ''), 'Ethan-opus-45');
   });
 
   it('returns the model alone when role is unknown', () => {
@@ -66,7 +66,7 @@ describe('resolveAgentGitAuthorName', () => {
 
   it('preserves valid git-author chars incl. model tags like [1m] and the dash separator (砚砚 P2)', () => {
     // git author names legally hold [ ] and - ; must NOT mangle claude-opus-4-6[1m] → 4.61m
-    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', 'claude-opus-4-6[1m]'), 'Ragdoll-Opus-4.6[1m]');
+    assert.equal(resolveAgentGitAuthorName('opus-45', 'lead-architect', 'claude-opus-4-6[1m]'), 'Ethan-Opus-4.6[1m]');
   });
 
   it('de-dups provider-named roles against the model label (砚砚 P1, runtime roster)', () => {
@@ -84,8 +84,8 @@ describe('buildCatGitIdentityEnv', () => {
   it('sets GIT_AUTHOR_NAME and GIT_COMMITTER_NAME to the resolved per-agent name', () => {
     const env = buildCatGitIdentityEnv('opus-45', 'lead-architect', 'claude-opus-4-8');
     assert.deepEqual(env, {
-      GIT_AUTHOR_NAME: 'Ragdoll-Opus-4.8',
-      GIT_COMMITTER_NAME: 'Ragdoll-Opus-4.8',
+      GIT_AUTHOR_NAME: 'Ethan-Opus-4.8',
+      GIT_COMMITTER_NAME: 'Ethan-Opus-4.8',
     });
   });
 

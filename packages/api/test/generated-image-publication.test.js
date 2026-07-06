@@ -36,7 +36,7 @@ describe('publishGeneratedImage', () => {
       publicationKey: 'codex-imagegen-001',
       provider: 'codex',
       toolName: 'image_gen',
-      prompt: 'silver tabby maine coon cuddle',
+      prompt: 'silver tabby owen cuddle',
       uploadDir,
       title: 'codex:image_gen',
       alt: 'generated image',
@@ -48,7 +48,7 @@ describe('publishGeneratedImage', () => {
     assert.equal(published.richBlock.items[0].alt, 'generated image');
     assert.equal(published.provenance.originalPath, sourcePath);
     assert.equal(published.provenance.publishedPath, published.urlPath);
-    assert.equal(published.provenance.prompt, 'silver tabby maine coon cuddle');
+    assert.equal(published.provenance.prompt, 'silver tabby owen cuddle');
   });
 
   it('returns the same published artifact on repeated publicationKey replay', async () => {
@@ -65,7 +65,7 @@ describe('publishGeneratedImage', () => {
       publicationKey: 'codex-imagegen-001',
       provider: 'codex',
       toolName: 'image_gen',
-      prompt: 'silver tabby maine coon cuddle',
+      prompt: 'silver tabby owen cuddle',
       uploadDir,
       title: 'codex:image_gen',
       alt: 'generated image',

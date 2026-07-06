@@ -654,7 +654,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
     AGENT_STUDIO_USER_ID: userId,
     AGENT_STUDIO_AGENT_ID: agentId,
     // F061 Bug-F cold-start (codex peer review on 47922fe7): agent_studio_list_session_chain
-    // requires threadId; without it, Bengal's cold-start prompt step 1 fails with
+    // requires threadId; without it, Andy's cold-start prompt step 1 fails with
     // "missing required parameter". Inject the live threadId so prompt template
     // can resolve to a concrete value.
     AGENT_STUDIO_THREAD_ID: threadId,

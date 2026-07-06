@@ -166,11 +166,11 @@ function makeF127BootstrapTemplate() {
       {
         id: 'tooling-engineer',
         agentId: 'opencode',
-        name: '金渐层',
-        displayName: '金渐层',
+        name: 'Nora',
+        displayName: 'Nora',
         avatar: '/avatars/opencode.png',
         color: { primary: '#C08457', secondary: '#FDE7D3' },
-        mentionPatterns: ['@opencode', '@金渐层'],
+        mentionPatterns: ['@opencode', '@Nora'],
         roleDescription: 'OpenCode',
         defaultVariantId: 'opencode-default',
         variants: [
@@ -420,7 +420,7 @@ describe('agent-catalog-store', () => {
 
     await updateRuntimeAgent(projectRoot, 'opus', {
       displayName: '运行时Lead Architect',
-      mentionPatterns: ['@opus', '@Lead Architect', '@运行时布偶'],
+      mentionPatterns: ['@opus', '@Lead Architect', '@运行时Ethan'],
       defaultModel: 'claude-opus-4-1',
       personality: '更严格',
     });
@@ -429,7 +429,7 @@ describe('agent-catalog-store', () => {
     const updated = catalog.roles.find((role) => role.agentId === 'opus');
     assert.ok(updated, 'opus role should still exist');
     assert.equal(updated.displayName, '运行时Lead Architect');
-    assert.deepEqual(updated.mentionPatterns, ['@opus', '@Lead Architect', '@运行时布偶']);
+    assert.deepEqual(updated.mentionPatterns, ['@opus', '@Lead Architect', '@运行时Ethan']);
     assert.equal(updated.variants[0]?.defaultModel, 'claude-opus-4-1');
     assert.equal(updated.variants[0]?.personality, '更严格');
     assert.equal(catalog.coCreator?.mentionPatterns[0], '@co-worker');

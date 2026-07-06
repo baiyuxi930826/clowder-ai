@@ -8,7 +8,7 @@ created: 2026-03-07
 
 # F077 — Multi-User Secure Collaboration（多用户安全协作）
 
-> **Status**: spec | **Owner**: Ragdoll
+> **Status**: spec | **Owner**: Ethan
 > **Evolved from**: F074（挂载目录支持暴露了零认证裸跑问题）
 
 ## Why
@@ -77,12 +77,12 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 > 以下越权路由在 #786 sync review 中发现。**单用户部署下零实际风险**（系统仅一个 owner，无第二个用户可越权），多用户启用后为 P1。**已修复**，留作 R9 route audit 时的同类模式参考（owner / 默认大厅 public / 其余按 caller 索引校验，三态）。
 
 - **`GET /api/recall/events`**（`packages/api/src/routes/recall-metrics.ts`）：原守卫 `thread.createdBy !== 'system' && thread.createdBy !== userId` 把**所有** `createdBy === 'system'` 的 thread 当 public，任何登录用户可读其 recall events。
-  - **已修复**（Maine Coon GPT-5.5，2026-05-28 合入 main）：收紧为 `canAccessThread(thread, userId)`（owner + 默认大厅 `DEFAULT_THREAD_ID`）**或** `system thread 且在 caller thread 索引里`（`threadStore.list(userId)`）——非默认 system thread 不再无条件 public，对齐 Phase 1 What #8「默认公共大厅收口」。带 84 行 `recall-events-route.test.js` 覆盖。
-  - 溯源：clowder-ai #786 Maine Coonremote review（2026-05-27）发现 → Maine Coon修复 → 本 PR 合入 agent-studio main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
+  - **已修复**（Owen GPT-5.5，2026-05-28 合入 main）：收紧为 `canAccessThread(thread, userId)`（owner + 默认大厅 `DEFAULT_THREAD_ID`）**或** `system thread 且在 caller thread 索引里`（`threadStore.list(userId)`）——非默认 system thread 不再无条件 public，对齐 Phase 1 What #8「默认公共大厅收口」。带 84 行 `recall-events-route.test.js` 覆盖。
+  - 溯源：clowder-ai #786 Owenremote review（2026-05-27）发现 → Owen修复 → 本 PR 合入 agent-studio main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
 
 ## Key Decisions
 
-### 已决（基于Ragdoll + gpt52 讨论）
+### 已决（基于Ethan + gpt52 讨论）
 
 1. **GitHub OAuth + 本地 member store**（非纯 OAuth）
    - GitHub 只做身份验证，不做授权
@@ -114,7 +114,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
    - `AUTH_ENABLED=true` 开启多用户模式
 
 7. **projectPath 即权限沙盒（operator灵感）**
-   - 三层安全模型：认证（你是谁）→ Thread ACL（你看到什么）→ projectPath ACL（猫能碰什么文件）
+   - 三层安全模型：认证（你是谁）→ Thread ACL（你看到什么）→ projectPath ACL（智能体能碰什么文件）
    - 每个用户绑定 `allowedProjectPaths[]`，Agent 只在授权目录执行
    - 共享挂载目录（F074）天然成为协作边界：各人挂自己的目录，共享目录大家都能访问
    - 不需要 OS 级用户隔离，应用层即可控制
@@ -124,7 +124,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 - **"单用户命名空间假设"是核心风险** — session/queue/delivery 都按 userId 过滤，共享 thread 下需要改为 thread-scoped
 - **CORS 不是安全边界** — 真正的边界是认证 + 授权
 - **默认公共大厅是天然泄漏口** — 多用户模式必须收口
-- **共享区驱动猫改本机文件 = 远程执行** — Phase 2 必须接审批体系
+- **共享区驱动智能体改本机文件 = 远程执行** — Phase 2 必须接审批体系
 
 ## Dependencies
 
@@ -140,6 +140,6 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 
 ## Review Gate
 
-- 跨家族 review（Maine Coon优先）
+- 跨家族 review（Owen优先）
 - 云端 Codex review
 - **安全专项 review**（认证/授权改动必须）

@@ -8,7 +8,7 @@ created: 2026-03-04
 
 # F060: output_image 富文本渲染
 
-> **Status**: done | **Owner**: 三猫
+> **Status**: done | **Owner**: 团队
 > **Completed**: 2026-03-06
 
 ## Why
@@ -106,15 +106,15 @@ MCP tool result 中的 `output_image` 是 base64 编码图片。需要在消息�
 
 ## Review Gate
 
-- Reviewer: 跨家族优先（Maine Coon）
+- Reviewer: 跨家族优先（Owen）
 - 验收: operator用小红书 QR 码场景端到端验证
 
 ## Acceptance Sign-off
 
 | 智能体 | 读了哪些文档 | 三问结论 | 签收 |
 |------|-------------|---------|------|
-| Ragdoll/Ragdoll | F060 spec, BACKLOG, operator experience | 核心问题已解决，交付物完全匹配，operator亲自验收通过 | ✅ |
-| Maine Coon/Maine Coon | F060 spec, MediaGalleryBlock.tsx, codex-event-transform.ts | R1→R2 两轮 review，AC 对齐确认 | ✅ |
+| Ethan/Ethan | F060 spec, BACKLOG, operator experience | 核心问题已解决，交付物完全匹配，operator亲自验收通过 | ✅ |
+| Owen/Owen | F060 spec, MediaGalleryBlock.tsx, codex-event-transform.ts | R1→R2 两轮 review，AC 对齐确认 | ✅ |
 | operator | Hub 前端实际操作 | "验收成功"+"f60 大成功" | ✅ |
 
 ## Implementation Evidence (Phase 1)
@@ -131,6 +131,6 @@ MCP tool result 中的 `output_image` 是 base64 编码图片。需要在消息�
 - Biome: 无新增 lint issue
 
 ### Peer Review
-- Reviewer: Maine Coon/Maine Coon (codex)
+- Reviewer: Owen/Owen (codex)
 - R1: Request changes (P1: 持久化缺失, P2: 无大小/类型约束)
 - R2: Approved (0 P1/P2, 1 P3 非阻塞建议)

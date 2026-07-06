@@ -3,7 +3,7 @@
 # 检查 agent-studio-skills/ 下所有 skill 是否按 project-level-first 口径挂载：
 # 1. 目录级 symlink（<project>/.{claude,codex,gemini,kimi}/skills -> agent-studio-skills）
 # 2. per-skill symlink（<project>/.xxx/skills/<skill> 或 ~/.xxx/skills/<skill>）
-# 注：OpenCode（金渐层）读取 ~/.claude/ 配置，Claude 挂了 = OpenCode 也挂了
+# 注：OpenCode（Nora）读取 ~/.claude/ 配置，Claude 挂了 = OpenCode 也挂了
 # 并校验 BOOTSTRAP.md 注册一致性
 # 用法: pnpm check:skills
 
@@ -211,7 +211,7 @@ else
     printf "  ln -s %s/{skill-name} ~/.codex/skills/{skill-name}\n" "$SKILLS_SRC"
     printf "  ln -s %s/{skill-name} ~/.gemini/skills/{skill-name}\n" "$SKILLS_SRC"
     printf "  ln -s %s/{skill-name} ~/.kimi/skills/{skill-name}\n\n" "$SKILLS_SRC"
-    printf "  * Claude 列同时覆盖 OpenCode（金渐层读取 ~/.claude/ 配置）\n\n"
+    printf "  * Claude 列同时覆盖 OpenCode（Nora读取 ~/.claude/ 配置）\n\n"
   fi
   if [ "$reg_warnings" -gt 0 ]; then
     printf "修复注册: 编辑 agent-studio-skills/BOOTSTRAP.md 添加/移除对应条目\n\n"

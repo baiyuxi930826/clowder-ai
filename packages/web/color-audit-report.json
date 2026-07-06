@@ -803,14 +803,14 @@
           "value": "border-red-400",
           "line": 30,
           "confidence": "low",
-          "context": "3: { border: 'border-red-400', bg: 'bg-red-50', title: '三猫紧急拦截！' },"
+          "context": "3: { border: 'border-red-400', bg: 'bg-red-50', title: '团队紧急拦截！' },"
         },
         {
           "type": "color",
           "value": "bg-red-50",
           "line": 30,
           "confidence": "low",
-          "context": "3: { border: 'border-red-400', bg: 'bg-red-50', title: '三猫紧急拦截！' },"
+          "context": "3: { border: 'border-red-400', bg: 'bg-red-50', title: '团队紧急拦截！' },"
         },
         {
           "type": "color",
@@ -1608,7 +1608,7 @@
           "value": "text-purple-500",
           "line": 155,
           "confidence": "low",
-          "context": "{isFollowup && <span className=\"block mt-1 text-xs text-purple-500\">输入 @猫名 跟进 来发起 follow-up</span>}"
+          "context": "{isFollowup && <span className=\"block mt-1 text-xs text-purple-500\">输入 @智能体名 跟进 来发起 follow-up</span>}"
         },
         {
           "type": "hex",
@@ -2900,7 +2900,7 @@
           "value": "text-amber-900",
           "line": 115,
           "confidence": "low",
-          "context": "<h4 className=\"text-xs font-semibold text-amber-900\">布偶猫救援中心</h4>"
+          "context": "<h4 className=\"text-xs font-semibold text-amber-900\">智能体救援中心</h4>"
         },
         {
           "type": "color",
@@ -2991,14 +2991,14 @@
           "value": "text-amber-700",
           "line": 150,
           "confidence": "low",
-          "context": "<p className=\"text-xs text-amber-700\">暂未发现坏掉的布偶猫 session</p>"
+          "context": "<p className=\"text-xs text-amber-700\">暂未发现坏掉的智能体 session</p>"
         },
         {
           "type": "color",
           "value": "text-amber-900",
           "line": 154,
           "confidence": "low",
-          "context": "<p className=\"text-xs font-medium text-amber-900\">检测到 {sessions.length} 只布偶猫 session 需要救援</p>"
+          "context": "<p className=\"text-xs font-medium text-amber-900\">检测到 {sessions.length} 只智能体 session 需要救援</p>"
         },
         {
           "type": "color",
@@ -5675,28 +5675,28 @@
           "value": "#9B7EBD",
           "line": 26,
           "confidence": "medium",
-          "context": "opus: { label: '布偶猫', color: '#9B7EBD' },"
+          "context": "opus: { label: '智能体', color: '#9B7EBD' },"
         },
         {
           "type": "hex",
           "value": "#5B8C5A",
           "line": 27,
           "confidence": "medium",
-          "context": "codex: { label: '缅因猫', color: '#5B8C5A' },"
+          "context": "codex: { label: 'Owen', color: '#5B8C5A' },"
         },
         {
           "type": "hex",
           "value": "#5B9BD5",
           "line": 28,
           "confidence": "medium",
-          "context": "gemini: { label: '暹罗猫', color: '#5B9BD5' },"
+          "context": "gemini: { label: 'Andy智能体', color: '#5B9BD5' },"
         },
         {
           "type": "hex",
           "value": "#D4A76A",
           "line": 29,
           "confidence": "medium",
-          "context": "dare: { label: '狸花猫', color: '#D4A76A' },"
+          "context": "dare: { label: '狸花智能体', color: '#D4A76A' },"
         },
         {
           "type": "neutral",
@@ -9204,7 +9204,7 @@
           "value": "text-slate-400",
           "line": 341,
           "confidence": "high",
-          "context": "<span className=\"text-[11px] font-medium text-slate-400 uppercase tracking-wider\">启用状态（按猫）</span>"
+          "context": "<span className=\"text-[11px] font-medium text-slate-400 uppercase tracking-wider\">启用状态（按智能体）</span>"
         },
         {
           "type": "neutral",
@@ -9239,7 +9239,7 @@
           "value": "text-slate-300",
           "line": 381,
           "confidence": "high",
-          "context": "<span className=\"text-[12px] text-slate-300 select-none\" title=\"该 Skill 对此猫不适用\">"
+          "context": "<span className=\"text-[12px] text-slate-300 select-none\" title=\"该 Skill 对此智能体不适用\">"
         },
         {
           "type": "neutral",
@@ -15620,7 +15620,7 @@
           "value": "#846D55",
           "line": 157,
           "confidence": "medium",
-          "context": "<p className=\"mt-1 text-[11px] text-[#846D55]\">thread：同一只猫同一时间只允许一个 active lease 线程。</p>"
+          "context": "<p className=\"mt-1 text-[11px] text-[#846D55]\">thread：同一个智能体同一时间只允许一个 active lease 线程。</p>"
         },
         {
           "type": "hex",

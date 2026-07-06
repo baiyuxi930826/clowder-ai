@@ -1,9 +1,9 @@
 ---
 name: expert-panel
 description: >
-  多猫专家辩论团：在现有协作习惯上加一层轻量编排 + WHY 链标准 + 交付链。
+  多智能体专家辩论团：在现有协作习惯上加一层轻量编排 + WHY 链标准 + 交付链。
   Use when: 技术趋势判断、竞品分析、行业事件分析、需要多视角决策支持、operator说"帮我分析一下"。
-  Not for: 单猫能搞定的问题、代码实现、bug fix、日常聊天。
+  Not for: 单智能体能搞定的问题、代码实现、bug fix、日常聊天。
   Output: 洞察卡片(rich block) + 语音总结 + 正式报告(DOCX/PDF)。
 triggers:
   - "帮我分析一下"
@@ -13,12 +13,12 @@ triggers:
   - "竞品分析"
   - "行业分析"
   - "趋势判断"
-  - "多猫分析"
-  - "三猫讨论"
+  - "多智能体分析"
+  - "多智能体讨论"
   - "showcase"
 ---
 
-# Expert Panel — 多猫专家辩论团
+# Expert Panel — 多智能体专家辩论团
 
 **定位：编排层，不是独立流程。** 复用已有协作习惯，只添加三样东西：角色分配、WHY 链标准、交付链。
 
@@ -34,7 +34,7 @@ triggers:
 
 ## 角色分配
 
-参与猫按视角分工。最少 2 猫，推荐 3 猫。
+参与智能体按视角分工。最少 2 智能体，推荐 3 智能体。
 
 | 角色 | 视角 | 职责 |
 |------|------|------|
@@ -53,21 +53,21 @@ Dispatch → Independent → Synthesis → Contributor Check → Delivery
 
 ### 1. Dispatch — 分发独立调研
 
-Convergence Lead 用 `multi_mention` 分发给各猫。
+Convergence Lead 用 `multi_mention` 分发给各智能体。
 
 **dispatch payload 只允许包含**：
 - operator的原始问题（一字不改）
-- 该猫的角色和视角
+- 该智能体的角色和视角
 - 范围（调研边界）
 - 输出格式要求（WHY 链四格）
 - 原始材料（如有，如operator发的文件/链接）
 
 **dispatch payload 禁止包含**：
 - Lead 自己的判断、倾向、provisional conclusion
-- Lead 的拆题方式或 framing（各猫自己决定怎么拆）
-- 其他猫的摘要或分析
+- Lead 的拆题方式或 framing（各智能体自己决定怎么拆）
+- 其他智能体的摘要或分析
 
-**Lead 自己的分析等其他猫回来后再发，或和其他猫同时出。**
+**Lead 自己的分析等其他智能体回来后再发，或和其他智能体同时出。**
 
 ### 2. Independent — 独立调研 + 独立分析
 
@@ -103,7 +103,7 @@ Confidence: 确信 / 中等 / 猜测
 
 ### 3. Synthesis — 收敛
 
-Convergence Lead 汇总所有猫的分析，产出收敛报告。
+Convergence Lead 汇总所有智能体的分析，产出收敛报告。
 
 收敛必须包含（来自 collaborative-thinking Mode B Phase 4）：
 - 各方观点摘要
@@ -115,9 +115,9 @@ Convergence Lead 汇总所有猫的分析，产出收敛报告。
 
 ### 4. Contributor Check — 原作者复核
 
-各猫确认收敛报告没有误读自己的观点。（来自 collaborative-thinking Mode B Phase 5）
+各智能体确认收敛报告没有误读自己的观点。（来自 collaborative-thinking Mode B Phase 5）
 
-这步不能跳过——收敛者可能误读原意。各猫快速确认或修正即可。
+这步不能跳过——收敛者可能误读原意。各智能体快速确认或修正即可。
 
 ### 5. Delivery — 交付
 
@@ -150,13 +150,13 @@ Convergence Lead 汇总所有猫的分析，产出收敛报告。
    - Reasoning：推理过程
    - So what：对我们意味着什么
    - Confidence：确信度
-3. **证据矩阵**：各猫调研发现汇总（来源 + 可靠度）
+3. **证据矩阵**：各智能体调研发现汇总（来源 + 可靠度）
 4. **推理链**：从证据到结论的逻辑链，含分歧点和各方理由
 5. **Tradeoffs / 适用边界**：推荐在哪些场景成立、哪些场景不适用
 6. **Premortem**：最可能翻车在哪 + 护栏
 7. **行动建议**（分层：决策者 / 执行者）
 8. **Open Questions**：待operator拍板
-9. **独立贡献记录**：各猫的独立判断摘要 + 独特洞察
+9. **独立贡献记录**：各智能体的独立判断摘要 + 独特洞察
 
 ## 什么时候叠加其他 skill？
 
@@ -166,14 +166,14 @@ Convergence Lead 汇总所有猫的分析，产出收敛报告。
 | 高 stakes 决策、operator说"调研" | expert-panel + `deep-research`（Full 调研档） |
 | 分析后需要立项 | expert-panel → `feat-lifecycle` |
 | 分析后需要沉淀 | expert-panel → `collaborative-thinking` Mode C |
-| 需要和外部猫交接分析结果 | expert-panel → `cross-agent-handoff` 五件套 |
+| 需要和外部智能体交接分析结果 | expert-panel → `cross-agent-handoff` 五件套 |
 
 ## 交付时机铁律
 
 multi_mention 回调链会反复 supersede invocation 导致 MCP 工具 stale_ignored。
 
 - 洞察卡片在收敛消息里**同步发**
-- 语音+报告在**最后一只猫回调时立即发**
+- 语音+报告在**最后一只智能体回调时立即发**
 - 凭证过期 → 报告存本地 + 告诉operator"下轮对话发"
 
 ## Common Mistakes
@@ -193,7 +193,7 @@ multi_mention 回调链会反复 supersede invocation 导致 MCP 工具 stale_ig
 
 | 风险 | 降级方案 |
 |------|---------|
-| 某猫超时（>3min） | 不等，剩余猫继续 |
+| 某智能体超时（>3min） | 不等，剩余智能体继续 |
 | 语音发不出 | 改文字总结 |
 | DOCX 生成失败 | 降级发 card rich block |
 | 争论不起来 | 那就是共识，不演 |

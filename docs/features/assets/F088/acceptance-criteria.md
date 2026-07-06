@@ -19,11 +19,11 @@ created: 2026-03-09
 - [x] AC-6: 入站消息幂等——同一外部消息重放不触发重复 invoke（integration test）
 - [x] AC-7: Outbound = final-only——agent 回复完成后一次性发送到外部平台 (wired in trigger)
 
-## Phase 2 — 多猫身份 + 分角色展示 ✅ PR #336
+## Phase 2 — 多智能体身份 + 分角色展示 ✅ PR #336
 
-- [x] AC-8: 外部消息 `@布偶` / `@缅因` → 路由到指定猫（parseMentions + ConnectorRouter, 11+9 unit tests）
-- [x] AC-9: 外部回帖标明是哪只猫在说话（方案 A: 消息前缀 `[Ragdoll▶]`，8 unit tests）
-- [x] AC-10: 多猫接力时，外部看到分角色对话（ConnectorInvokeTrigger 传透 agentId → OutboundDeliveryHook 前缀，3 integration tests）
+- [x] AC-8: 外部消息 `@Ethan` / `@Owen` → 路由到指定智能体（parseMentions + ConnectorRouter, 11+9 unit tests）
+- [x] AC-9: 外部回帖标明是哪只智能体在说话（方案 A: 消息前缀 `[Ethan▶]`，8 unit tests）
+- [x] AC-10: 多智能体接力时，外部看到分角色对话（ConnectorInvokeTrigger 传透 agentId → OutboundDeliveryHook 前缀，3 integration tests）
 
 ## Phase 3 — 富文本卡片 ✅
 
@@ -73,10 +73,10 @@ created: 2026-03-09
 ## Phase 5-9 — 未来 Phases
 
 ### Phase 5 — 图片/文件收发
-- [x] AC-19: 接收用户图片 → 下载 → 存储 → 传递给猫（contentBlocks + absPath）
-- [x] AC-20: 接收用户文件 → 下载 → 本地缓存 + 文本描述传递给猫
-  - ⚠️ 文件内容提取（PDF/文档解析）→ 结构化输入传递给猫：future phase
-- [x] AC-21: 猫的图片回复 → Telegram 原生 InputFile / Feishu 原生 /im/v1/images 上传
+- [x] AC-19: 接收用户图片 → 下载 → 存储 → 传递给智能体（contentBlocks + absPath）
+- [x] AC-20: 接收用户文件 → 下载 → 本地缓存 + 文本描述传递给智能体
+  - ⚠️ 文件内容提取（PDF/文档解析）→ 结构化输入传递给智能体：future phase
+- [x] AC-21: 智能体的图片回复 → Telegram 原生 InputFile / Feishu 原生 /im/v1/images 上传
 - [x] AC-F1: Feishu 原生图片上传（FeishuTokenManager + /im/v1/images multipart）
 - [x] AC-C1: ConnectorMediaService 定期清理超龄文件（MediaCleanupJob, 24h TTL）
 

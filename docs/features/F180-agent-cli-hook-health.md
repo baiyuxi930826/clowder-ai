@@ -9,7 +9,7 @@ community_issue: "https://github.com/zts212653/clowder-ai/issues/614"
 
 # F180: Agent CLI Hook Health and Sync
 
-> **Status**: ✅ closed (2026-06-28) | **Owner**: Maine Coon/Maine Coon | **Priority**: P1 | **愿景守护**: Ragdoll/Opus-46
+> **Status**: ✅ closed (2026-06-28) | **Owner**: Owen/Owen | **Priority**: P1 | **愿景守护**: Ethan/Opus-46
 
 ## Why
 
@@ -53,7 +53,7 @@ Phase A+B 都是后端 health contract / sync module 范围，可以在同一个
 在新 thread / project setup surface 增加 Agent CLI Hook Health：
 
 - OQ-1 Design Gate 已按operator对 ProjectSetupCard 治理入口的判断收敛：Agent Hook Health 的主入口与项目治理初始化同栖，避免用户带病开工；Hub 能力中心可以后续承载深诊断，但不是本片阻塞项。
-- OQ-2 已由Siamese于 2026-04-29 Design Gate 追认：当前片的 inline compact summary（target + status + diff message）足够作为现场急救站的 patch preview；完整 settings JSON patch modal 留给 Hub 大本营 deep-dive panel / UX polish。
+- OQ-2 已由Andy于 2026-04-29 Design Gate 追认：当前片的 inline compact summary（target + status + diff message）足够作为现场急救站的 patch preview；完整 settings JSON patch modal 留给 Hub 大本营 deep-dive panel / UX polish。
 - Hub 启动 / first-run 时做一次 status 检测并缓存到当前 app session；新线程 / 项目切换可以复用缓存或触发轻量 refresh，但不能在每条消息上重复检测。
 - 缺失或过期时显示可操作提示；
 - 点击同步后重新检测并显示 green；

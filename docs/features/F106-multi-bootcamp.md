@@ -8,7 +8,7 @@ created: 2026-03-12
 
 # F106: 多训练营支持 + 训练营列表页
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P2 | **Completed**: 2026-03-12
+> **Status**: done | **Owner**: Ethan | **Priority**: P2 | **Completed**: 2026-03-12
 > **Evolved from**: F087（operator Bootcamp — 当前只支持单训练营）
 
 ## Why

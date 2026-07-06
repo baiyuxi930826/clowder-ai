@@ -8,7 +8,7 @@ created: 2026-03-04
 
 # F055: A2A MCP Structured Routing（结构化路由 + targetAgents）
 
-> **Status**: spec | **Owner**: Ragdoll (Opus 4.6)
+> **Status**: spec | **Owner**: Ethan (Opus 4.6)
 > **Created**: 2026-03-04
 
 ## Why
@@ -20,7 +20,7 @@ created: 2026-03-04
 **operator experience**：
 > "你们真的很不喜欢好好 at"
 > "现在有个问题就是很容易不自己 at 自己的队友导致 a2a 链条断掉"
-> "之前一直要用 cli @ 其他猫是因为 codex 和 gemini 是 http callback 导致你们行为不统一...但是我们后续统一了 mcp 了，那其实我们直接不允许 cli at，一定是调用 mcp"
+> "之前一直要用 cli @ 其他智能体是因为 codex 和 gemini 是 http callback 导致你们行为不统一...但是我们后续统一了 mcp 了，那其实我们直接不允许 cli at，一定是调用 mcp"
 > "主回复的 callback 里加 targetAgents 字段，让它是一个动作"
 
 ## What
@@ -32,7 +32,7 @@ created: 2026-03-04
 1. **Callback schema 加 `targetAgents` 字段**
    - `post-message` callback response 新增可选字段 `targetAgents: AgentId[]`
    - 空数组或不传 = 纯回复不路由
-   - 多猫用数组：`targetAgents: ["codex", "gemini"]`
+   - 多智能体用数组：`targetAgents: ["codex", "gemini"]`
 
 2. **路由优先级**
    ```
@@ -44,9 +44,9 @@ created: 2026-03-04
    - Phase 3: 移除文本解析（待观察稳定后）
 
 3. **A2A 提示词更新**
-   - 不再教"行首写 @猫名"
+   - 不再教"行首写 @智能体名"
    - 改为教"在回调中声明 targetAgents 字段"
-   - 对 Claude 猫：通过 MCP 工具 schema 强制结构化
+   - 对 Claude 智能体：通过 MCP 工具 schema 强制结构化
    - 对 Codex/Gemini：HTTP callback JSON schema 同样强制
 
 4. **可见性规则（不变）**
@@ -64,7 +64,7 @@ created: 2026-03-04
 ### 相关改进（clowder-ai#417）
 
 - 协议明确区分：inline `@xx` = semantic only，line-start `@xx` = actionable handoff
-- `callback-tools.ts` post_message 描述已统一为"行首 @猫名"，避免误导
+- `callback-tools.ts` post_message 描述已统一为"行首 @智能体名"，避免误导
 - `detectInlineActionMentions()` 补上 write-side feedback，句中 action-like @ 不再静默丢弃
 
 ---
@@ -88,8 +88,8 @@ created: 2026-03-04
 |----|---------------------------|---------|----------|------|
 | R1 | "主回复的 callback 里加 targetAgents 字段，让它是一个动作" | AC-1, AC-2 | test: callback + routing | [ ] |
 | R2 | "不允许 cli at 一定是调用 mcp" | AC-4, AC-5 | test: prompt content + callback integration | [ ] |
-| R3 | "at 猫A 但猫BCD也应该能收到...debug 下看见 play 下不看见" | AC-6 | test: thread visibility by mode | [ ] |
-| R4 | "list 字段" — 支持多猫 | AC-1 | test: targetAgents with multiple agents | [ ] |
+| R3 | "at agentA 但agentBCD也应该能收到...debug 下看见 play 下不看见" | AC-6 | test: thread visibility by mode | [ ] |
+| R4 | "list 字段" — 支持多智能体 | AC-1 | test: targetAgents with multiple agents | [ ] |
 
 ### 覆盖检查
 - [x] 每个需求点都能映射到至少一个 AC

@@ -144,8 +144,8 @@ describe('AgentKeyRegistry', () => {
     const visual-qaUser1 = await registry.list({ agentId: 'visual-qa', userId: 'user-1' });
     assert.equal(visual-qaUser1.length, 1);
     assert.equal(visual-qaUser1[0].agentId, 'visual-qa');
-    const allBengal = await registry.list({ agentId: 'visual-qa' });
-    assert.equal(allBengal.length, 2);
+    const allAndy = await registry.list({ agentId: 'visual-qa' });
+    assert.equal(allAndy.length, 2);
   });
 
   test('list() excludes revoked by default', async () => {

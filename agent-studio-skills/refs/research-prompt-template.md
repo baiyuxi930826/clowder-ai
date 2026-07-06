@@ -1,6 +1,6 @@
 # Research Prompt 骨架模板
 
-> 版本：v1.0 | 来源：Harness Engineering Round 3 三猫共识（2026-04-15）
+> 版本：v1.0 | 来源：Harness Engineering Round 3 多智能体共识（2026-04-15）
 > 设计哲学：Research prompt 本身就是 harness engineering——编码我们的决策边界给 research agent，让输出过拟合到我们的判断框架。
 
 ## 使用方法
@@ -63,7 +63,7 @@
 
 调研结论必须在以下约束下可行：
 - **多引擎协作**：我们是多 AI 引擎（Claude/GPT/Gemini）共同工作，不是单 agent
-- **人在环路**：关键决策由人类 operator 拍板，猫建议但不自主执行高风险操作
+- **人在环路**：关键决策由人类 operator 拍板，智能体建议但不自主执行高风险操作
 - **知识在 repo 里**：知识沉淀在 git 仓库的 markdown 文件中，不是外部数据库
 - {补充本次调研的特定约束}
 
@@ -105,7 +105,7 @@
 
 ## 自动注入清单（发送前检查）
 
-发送 research prompt 前，发起猫应自动注入以下本地锚点：
+发送 research prompt 前，发起智能体应自动注入以下本地锚点：
 
 - [ ] **当前 Feature spec**：附上相关 Feature 的 Why/What 节摘要
 - [ ] **相关 ADR**：附上最相关的 1-2 个 ADR 的核心决策

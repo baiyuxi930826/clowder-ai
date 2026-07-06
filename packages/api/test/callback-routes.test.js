@@ -811,7 +811,7 @@ describe('Callback Routes', () => {
   });
 
   test('GET thread-context exposes HTTP image urls so external runtimes can fetch them (F211-REG3)', async () => {
-    // REG3 Layer B: external runtimes (Antigravity/Bengal) cannot read absolute filesystem
+    // REG3 Layer B: external runtimes (Antigravity/Andy) cannot read absolute filesystem
     // imagePaths under agent-studio-runtime/uploads (workspace-root boundary). An HTTP url served
     // by the API /uploads/ static route IS reachable, so the carrier can curl/fetch the bytes.
     const app = await createApp();

@@ -121,7 +121,7 @@ F193 Phase D 的 audit 阶段还识别出几个 user-local `.mcp.json` /
 `.codex/config.toml` 里残留的 debugging probe 条目（`probe-connected`
 / `probe-env` / `probe-off`）。如果你的本地 config 还有这些条目，
 直接删除即可——它们对应的 MCP server 已不再 maintain，留着只会让
-猫看到无效工具调用失败。
+智能体看到无效工具调用失败。
 
 Phase D 同时清理了两个 deprecated MCP 工具：
 - `agent_studio_reflect`：用 `agent_studio_search_evidence` 替代

@@ -8,7 +8,7 @@ created: 2026-04-30
 
 # F184: ChatMessage Rendering Mount Investigation — F176 撤销后未查的 DOM 缺失真 bug
 
-> **Status**: done — original DOM mount issue incidentally fixed by F183 Phase B-E architectural work (verified 2026-05-02 alpha walk on `[thread-id]`); stale live streaming bubble follow-up fixed by PR #1582 (2026-05-07); draft/live bubble split follow-up fixed by PR #1586 (2026-05-07) | **Owner**: Ragdoll/Ragdoll (Opus-47) | **Priority**: P2
+> **Status**: done — original DOM mount issue incidentally fixed by F183 Phase B-E architectural work (verified 2026-05-02 alpha walk on `[thread-id]`); stale live streaming bubble follow-up fixed by PR #1582 (2026-05-07); draft/live bubble split follow-up fixed by PR #1586 (2026-05-07) | **Owner**: Ethan/Ethan (Opus-47) | **Priority**: P2
 >
 > **F184 close evidence**: 2026-05-02 runtime alpha walk on the original repro thread (`[thread-id]`, 1788 messages in Redis): DOM rendered 49 messages in the most-recent 50-msg window, API returned 50 in the same range, the 1 "missing" message is `extra.scheduler.hiddenTrigger=true` (intentional UI filter at `ConnectorBubble.tsx:140`, NOT the F184 bug). All cross-agent 互@ messages render correctly: opus-47 (17), codex (8), antig-opus (2) = 27/27 agent bubbles visible. F183 Phase B (single-writer reducer) + Phase D (IDB merge filter) + Phase E (strict invariant gate) collectively closed the rendering mount path that F176 误诊 had targeted.
 >
@@ -21,10 +21,10 @@ created: 2026-04-30
 F176 (Native CLI Assistant-Speech vs CLI-Stdout) 在 2026-04-26 被operator revert，原因是误诊——把"DOM 缺失"误读成"内容被折叠"。F176 修了不存在的 bug，**真 bug 至今没人查**。
 
 operator experience（2026-04-26 01:02，三个感叹号纠正）：
-> "我滴吗 这个 f176 你们完全理解错了啊，当时是为了修这个 bug 的，就是Ragdoll和Maine Coon互相 at 然后互相说话了，但是我前端连他们的头像 cli thinking 什么都看不到！！"
+> "我滴吗 这个 f176 你们完全理解错了啊，当时是为了修这个 bug 的，就是Ethan和Owen互相 at 然后互相说话了，但是我前端连他们的头像 cli thinking 什么都看不到！！"
 
 `[thread-id]` 实测现象：
-- ✅ 顶部Maine Coon GPT-5.5 那条消息：完整渲染（头像 + 标题 + CLI Output）
+- ✅ 顶部Owen GPT-5.5 那条消息：完整渲染（头像 + 标题 + CLI Output）
 - ✅ BriefingCard 系统消息 / DirectionPill：正常渲染
 - ❌ opus / codex 互 @ 之后的所有 agent 消息：**整条 ChatMessage 不渲染**
   - 没头像 / 没标题 / 没气泡 div / 没 CLI Output
@@ -98,7 +98,7 @@ operator experience（2026-04-26 01:02，三个感叹号纠正）：
 | R2 | F176 误诊后真 bug 没人查 | AC-A2, AC-B1 | code review + repro | [x] (查了 — F183 collective fix 覆盖) |
 | R3 | 不能与 F183 并发去修（避免引入新不一致） | AC-E1 | roadmap 检查 | [x] (F184 在 F183 全 done 后做，零并发) |
 | R4 | F176 误诊教训沉淀 | AC-E2 | lessons-learned 链接 | [x] (F184 整体闭环 — diagnosis 方法论本身就是教训范例) |
-| R5 | "Ragdoll其实都回答完了，现在是Maine Coon但是他气泡还是这样；F5 / 切换 thread 又正常" (2026-05-07) | AC-C1, AC-C2, AC-C3 | live reconcile test + merge gate | [x] (PR #1582 fixed stale absent-agent streaming bubble finalize) |
+| R5 | "Ethan其实都回答完了，现在是Owen但是他气泡还是这样；F5 / 切换 thread 又正常" (2026-05-07) | AC-C1, AC-C2, AC-C3 | live reconcile test + merge gate | [x] (PR #1582 fixed stale absent-agent streaming bubble finalize) |
 | R6 | "图1和图2是同一个thread f5前后的样子... 以及还是 气泡是分裂的！ 直接两个气泡" (2026-05-07, `[thread-id]`) | AC-D1, AC-D2, AC-D3, AC-D4 | active late-bind test + hydration merge regression + merge gate | [x] (PR #1586 fixed draft/live bubble split and stale tool-only false binding) |
 
 ### 覆盖检查
@@ -117,7 +117,7 @@ operator experience（2026-04-26 01:02，三个感叹号纠正）：
 
 | 风险 | 缓解 |
 |------|------|
-| 复现失败 | [thread-id] 历史数据已存在，理论可重放；不行就构造同型 thread（多猫互 @）|
+| 复现失败 | [thread-id] 历史数据已存在，理论可重放；不行就构造同型 thread（多智能体互 @）|
 | 根因可能横跨 mount 链多层 | Phase A 显式排除每一层，不止血式补 fallback（F176 教训）|
 | 与 F183 reducer 改动冲突 | roadmap 串行；每 PR rebase 等 F183 B1 落地后再 merge；冲突率高时主动 hold |
 | 重蹈 F176 误诊覆辙 | Spec § Why 必须基于图/原话 verbatim quote；Phase A AC 必须用 DOM 证据，禁止凭印象 |

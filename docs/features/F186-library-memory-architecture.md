@@ -8,7 +8,7 @@ created: 2026-05-03
 
 # F186: 图书馆记忆架构（多域知识联邦）
 
-> **Status**: done | **Completed**: 2026-05-06 | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: done | **Completed**: 2026-05-06 | **Owner**: Ethan | **Priority**: P1
 
 ## Why
 
@@ -31,7 +31,7 @@ operator experience（2026-05-03）："你们得朝着图书馆发展……不�
 
 ### Architecture Diagrams
 
-面向外部读者的三张架构图（猫咖手绘风格 + 文字图例）：
+面向外部读者的三张架构图（智能体工作台手绘风格 + 文字图例）：
 
 #### 图 1：联邦全景图
 
@@ -43,7 +43,7 @@ operator experience（2026-05-03）："你们得朝着图书馆发展……不�
 | **project:agent-studio** / **global:methods**（蓝框书架） | `sensitivity: internal`，默认参与 `dimension=library` 搜索 |
 | **world:lexander** / **domain:finance**（橙框带锁书架） | `sensitivity: private`，默认不参与 `dimension=library`，需 caller 显式 include |
 | 书架下方小抽屉 | Compiled index（`evidence.sqlite` 等），可从 truth source 重建 |
-| **LibraryResolver**（底部跑腿猫） | 联邦检索：接收 `search_evidence(query)` → fan-out 到各 Collection → RRF 聚合 → 按 collection 分组返回 |
+| **LibraryResolver**（底部跑腿智能体） | 联邦检索：接收 `search_evidence(query)` → fan-out 到各 Collection → RRF 聚合 → 按 collection 分组返回 |
 | 书架间虚线 | 安全隔离边界：Collection 之间知识不自动互通 |
 
 #### 图 2：检索流程图
@@ -103,11 +103,11 @@ operator不直接搜索，通过智能体对话获取知识。operator的面是*
 1. operator明确要求跨域搜索
 2. 当前 thread/workspace 绑定了外部 Collection
 3. 智能体显式指定 `collections: [...]`
-4. 当前 project recall 低置信度且猫决定扩搜
+4. 当前 project recall 低置信度且智能体决定扩搜
 
 **Human-Browsable Layer（人类可浏览层）— GBrain 亮点学习**
 
-GBrain 拆解发现的核心 UX 差距：我们的 `evidence.sqlite` 对猫友好，但**对operator是黑盒**（拆解原话："人类可浏览层偏弱"）。GBrain 的三个"给人看"亮点：
+GBrain 拆解发现的核心 UX 差距：我们的 `evidence.sqlite` 对智能体友好，但**对operator是黑盒**（拆解原话："人类可浏览层偏弱"）。GBrain 的三个"给人看"亮点：
 
 | GBrain 亮点 | 我们怎么学 | 落在哪 |
 |-------------|-----------|--------|
@@ -149,7 +149,7 @@ Kind/Tag 推断策略（KD-12）：
 实现 Collection 绑定的安全管线：
 - Secret gate 必须在 chunk/embed 前：`bind dry-run → file inventory → secret scan → policy decision → chunk → embed → index`
 - Sensitivity gate：`private`/`restricted` Collection 默认不参与 `dimension=library`
-- Prompt injection 边界：Collection 内容不能改变猫的系统规则/工具权限/路由规则
+- Prompt injection 边界：Collection 内容不能改变智能体的系统规则/工具权限/路由规则
 - dry-run report：文件数、排除数、secret findings 计数、authority 命中统计
 
 ### Phase D: 非代码 Collection 试点 ✅
@@ -198,7 +198,7 @@ GBrain 亮点第三条的前端可视化层。Phase F 做了后端数据层（ed
 ### Phase C（安全契约 + 绑定 dry-run）✅
 - [x] AC-C1: Secret scan 在 chunk/embed 之前执行，检测到 secret 时默认阻止入库
 - [x] AC-C2: `private` Collection 默认不参与 `dimension=library` 搜索
-- [x] AC-C3: 外部 Collection 内容不能注入猫的 system prompt
+- [x] AC-C3: 外部 Collection 内容不能注入智能体的 system prompt
 - [x] AC-C4: dry-run report 输出文件数/排除数/secret findings/authority 命中统计
 
 ### Phase D（非代码 Collection 试点）✅
@@ -271,10 +271,10 @@ GBrain 亮点第三条的前端可视化层。Phase F 做了后端数据层（ed
 
 ## Review Gate
 
-- Phase A: 跨猫 review（架构级，影响全局检索管线）
-- Phase B: Maine Coon (GPT-5.5) R3 + 云端 Codex review
-- Phase C: Maine Coon (GPT-5.5) R4 + 云端 Codex R7 — SecretScanner patterns, fail-closed purge, authorityCeiling propagation, statSync hardening
-- Phase D: Maine Coon (GPT-5.5) R3 + 云端 Codex review — localhost guard, manifest validation, transactional persistence
-- Phase E: Maine Coon (GPT-5.5) R3 + 云端 Codex R2 — replay limit forwarding (cloud P1), payload shape guards (R1+R2 legacy/empty captures)
-- Phase F: Maine Coon (GPT-5.5) R3 + 云端 Codex — inferCollectionId fallback (P1-1), RecallPersistenceRedactor wiring (P1-2), opaque anchor redaction (P1-3), deprecation warning routing (P2), center leak fix (R2-P1), edge dedup regression (R2-P2)
-- Owner catalog fix: Maine Coon (GPT-5.5) R2 + 云端 Codex R2 — guardian P1 (private catalog visibility), codex P1 (localhost guard on GET endpoints)
+- Phase A: 跨智能体 review（架构级，影响全局检索管线）
+- Phase B: Owen (GPT-5.5) R3 + 云端 Codex review
+- Phase C: Owen (GPT-5.5) R4 + 云端 Codex R7 — SecretScanner patterns, fail-closed purge, authorityCeiling propagation, statSync hardening
+- Phase D: Owen (GPT-5.5) R3 + 云端 Codex review — localhost guard, manifest validation, transactional persistence
+- Phase E: Owen (GPT-5.5) R3 + 云端 Codex R2 — replay limit forwarding (cloud P1), payload shape guards (R1+R2 legacy/empty captures)
+- Phase F: Owen (GPT-5.5) R3 + 云端 Codex — inferCollectionId fallback (P1-1), RecallPersistenceRedactor wiring (P1-2), opaque anchor redaction (P1-3), deprecation warning routing (P2), center leak fix (R2-P1), edge dedup regression (R2-P2)
+- Owner catalog fix: Owen (GPT-5.5) R2 + 云端 Codex R2 — guardian P1 (private catalog visibility), codex P1 (localhost guard on GET endpoints)

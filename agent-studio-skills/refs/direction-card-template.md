@@ -31,7 +31,7 @@ triage 完成后（主人翁五问填完），用 `agent_studio_create_rich_bloc
     { "label": "Owner", "value": "{当前 thread / 目标 thread / 智能体 handle}" },
     { "label": "下一步", "value": "{review-existing-pr / merge-gate / fix / ask-author-pr-intent / ask-info / close / wait-author / maintainer-decision}" },
     { "label": "回报协议", "value": "{完成后 cross-post 回 inbox / 无需回报 / 等作者回复}" },
-    { "label": "需要operator", "value": "{决策点描述 或 '猫自决'}" }
+    { "label": "需要operator", "value": "{决策点描述 或 '智能体自决'}" }
   ]
 }
 ```
@@ -55,13 +55,13 @@ triage 完成后（主人翁五问填完），用 `agent_studio_create_rich_bloc
 }
 ```
 
-## 双猫交叉（非 bugfix 必须）
+## 双智能体交叉（非 bugfix 必须）
 
-发完卡片后，如果不是明确 bugfix，用 `multi_mention` @ 第二只猫独立评估：
+发完卡片后，如果不是明确 bugfix，用 `multi_mention` @ 第二只智能体独立评估：
 
 > "请独立评估这个 issue 的方向，看完后在 Inbox 发你的 Direction Card。"
 
-两猫卡片都到齐后：
+两个智能体卡片都到齐后：
 1. 汇总两张卡片的 verdict
 2. 一致 → 直接执行（更新台账 `state`）
 3. 不一致 → 升级operator（更新台账 `ownerDecision` 待定 + state 改 `pending-decision`）
@@ -72,7 +72,7 @@ triage 完成后（主人翁五问填完），用 `agent_studio_create_rich_bloc
 |------|------|
 | `stay-current` | 守门 thread 继续拥有这张单 |
 | `cross-post` | 已有平行 thread 接球；目标 thread 负责后续等待和回报 |
-| `propose-thread` | 需要新 thread；Owner 填预期 thread 名 / 预期接球猫，proposal 的 initialMessage 必须写 report-back 协议 |
+| `propose-thread` | 需要新 thread；Owner 填预期 thread 名 / 预期接球智能体，proposal 的 initialMessage 必须写 report-back 协议 |
 | `external-wait` | 当前 owner 等外部作者 / CI / bot / review |
 | `close` | obvious spam / duplicate / decline，当前 thread 收口 |
 

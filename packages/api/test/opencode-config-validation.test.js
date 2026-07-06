@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const configPath = resolve(__dirname, '..', '..', '..', 'agent-template.json');
 
-describe('agent-template.json — 金渐层 (opencode) validation', () => {
+describe('agent-template.json — Nora (opencode) validation', () => {
   let config;
 
   test('agent-template.json is valid JSON', () => {
@@ -27,9 +27,9 @@ describe('agent-template.json — 金渐层 (opencode) validation', () => {
     const role = config.roles.find((b) => b.id === 'tooling-engineer');
     assert.ok(role, 'tooling-engineer role should exist');
     assert.strictEqual(role.agentId, 'opencode');
-    assert.strictEqual(role.name, '金渐层');
+    assert.strictEqual(role.name, 'Nora');
     assert.ok(role.mentionPatterns.includes('@opencode'));
-    assert.ok(role.mentionPatterns.includes('@金渐层'));
+    assert.ok(role.mentionPatterns.includes('@Nora'));
   });
 
   test('opencode-default variant has correct clientId and model', () => {

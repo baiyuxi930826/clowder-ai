@@ -9,7 +9,7 @@ status: done
 
 # F080 Input History Completion
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 
 ## Why
 
@@ -62,7 +62,7 @@ Terminal 有历史补全能力（输入前缀 + Tab -> 补全历史输入），A
 
 ## Review Gate
 
-- 跨猫 review：@codex
+- 跨智能体 review：@codex
 
 ---
 

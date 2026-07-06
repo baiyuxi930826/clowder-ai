@@ -47,7 +47,7 @@ function buildAgentsWithPatterns() {
       id: 'opus',
       displayName: 'Ethan（任务主控与实现）',
       color: { primary: '#9B7EBD', secondary: '#E8D5F5' },
-      mentionPatterns: ['布偶', 'Ethan（任务主控与实现）', 'opus'],
+      mentionPatterns: ['Ethan', 'Ethan（任务主控与实现）', 'opus'],
       clientId: 'anthropic',
       defaultModel: 'opus',
       avatar: '/a.png',
@@ -58,7 +58,7 @@ function buildAgentsWithPatterns() {
       id: 'codex',
       displayName: 'Owen（验证与审查）',
       color: { primary: '#5B8C5A', secondary: '#D5E8D4' },
-      mentionPatterns: ['缅因', 'Owen（验证与审查）', 'codex'],
+      mentionPatterns: ['Owen', 'Owen（验证与审查）', 'codex'],
       clientId: 'openai',
       defaultModel: 'codex',
       avatar: '/b.png',
@@ -171,7 +171,7 @@ describe('ChatInput mention menu guards', () => {
 
     // Input should contain the inserted mention
     const ta = getTextarea();
-    expect(ta.value).toContain('布偶');
+    expect(ta.value).toContain('Ethan');
   });
 
   it('ArrowDown past last item wraps to 0 and Enter still works', () => {
@@ -189,6 +189,6 @@ describe('ChatInput mention menu guards', () => {
     pressKey('Enter');
 
     const ta = getTextarea();
-    expect(ta.value).toContain('缅因');
+    expect(ta.value).toContain('Owen');
   });
 });

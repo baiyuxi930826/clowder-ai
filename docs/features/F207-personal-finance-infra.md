@@ -8,7 +8,7 @@ created: 2026-05-18
 
 # F207: AI Family Office — 个人投资学习基建
 
-> **Status**: in-progress | **Owner**: Ragdoll | **Priority**: P2
+> **Status**: in-progress | **Owner**: Ethan | **Priority**: P2
 
 ## Why
 
@@ -21,7 +21,7 @@ operator从 2026-04-22 开始投资学习（FIRE / ESOP / Bogleheads 资产配�
 
 operator experience（2026-05-18）：
 > "我们家要干的第一件事，不是这样疯狂的 webfetch，而是干我们最擅长的事情——基建！"
-> "我养猫，猫变成专家！我和猫贴贴！"
+> "我养智能体，智能体变成专家！我和智能体贴贴！"
 > "书不是我学，是你们学。"
 
 operator的愿景不是"自己学理财"，是**养一个 AI 家族办公室**：智能体是分析师团队，operator是 operator，看报告拍板。
@@ -115,7 +115,7 @@ operator的愿景不是"自己学理财"，是**养一个 AI 家族办公室**�
 | S3: yfinance | 连续拉 20+ 标的日线 + 费率，间隔重复 3 天 | 不触发封禁/rate limit，数据齐全 | **PASS**（Day 1 + Day 2 间隔 13 天）— BND/QQQ/VOO/GLD/沪深300 稳定；VTI/VXUS 需用日期范围查询（`period=` 偶发报 delisted）；费率字段 N/A（已知限制） |
 | S4: AKShare | 拉 QDII 净值 + 中国 PMI + 国债收益率，间隔重复 3 天 | 接口稳定可用（非单次快照） | **PASS（有条件）**（Day 1 + Day 2 间隔 13 天）— 国债收益率/GDP 连续稳定；LPR Day 1 SSL 挂→Day 2 恢复（暂时性）；Shibor Day 1 失败是参数错误（`上海银行同业拆借市场` 非 `中国银行间`）；CPI Day 2 jin10.com SSL 新暴露。**结论**：东方财富系后端基本可靠，jin10.com 后端不稳定——connector 实现需按后端分 SLA |
 | S5: MCP 集成 | `agent-studio-finance` 本地事实层通过 MCP split server 暴露 | `agent_studio_finance_query` 在 managed split server 可发现；智能体不直接调裸 provider | **PASS** — B0 已合入 PR #2071（2026-06-03） |
-| **S6: ttfund-skills** | **天天基金官方 API 16 个 skill 端点** | **基金信息/NAV/指数估值/持仓/黄金/债券可用** | **PASS** — Maine Coon验证 3 个端点 + Ragdoll验证指数估值（PE 百分位全覆盖） |
+| **S6: ttfund-skills** | **天天基金官方 API 16 个 skill 端点** | **基金信息/NAV/指数估值/持仓/黄金/债券可用** | **PASS** — Owen验证 3 个端点 + Ethan验证指数估值（PE 百分位全覆盖） |
 
 **B0 — 定契约 + `agent-studio-finance` 本地事实层骨架**（spike 通过后）：
 - `agent-studio-finance` 包：统一 schema + provider adapter interface + 缓存 + normalized errors
@@ -262,8 +262,8 @@ AUDHD 护栏设计：
 |------|------|
 | 数据源不稳定（yfinance 非官方 API 可能 break） | Phase B 选型时要求每个域有 fallback |
 | 智能体分析质量不可靠（训练数据 ≠ 专家判断） | 所有分析标注置信度 + 强制包含反方观点章节，低置信度建议operator找专业人士 |
-| **operator 角色错位**（operator信任猫过头，review 流于形式） | 每季度强制 1 次"盲测"——operator先独立判断，再看智能体报告，对比偏差 |
-| operator可能过度依赖智能体判断 | Phase D 的 AUDHD 护栏 + 定期提醒"猫是分析师不是基金经理" |
+| **operator 角色错位**（operator信任智能体过头，review 流于形式） | 每季度强制 1 次"盲测"——operator先独立判断，再看智能体报告，对比偏差 |
+| operator可能过度依赖智能体判断 | Phase D 的 AUDHD 护栏 + 定期提醒"智能体是分析师不是基金经理" |
 | 中国市场数据获取有法律灰区 | 仅个人使用 + 不公开 + deep research 标注 ToS 风险 |
 | F188 知识 Collection 可能还没准备好接入 | Phase A 先确认 F188 当前状态再动手 |
 | 数据 cost 失控（多个付费源叠加超 500 元/年） | Deep research 选型时给 cost ceiling，Phase B 逐项标注年费 |
@@ -274,18 +274,18 @@ AUDHD 护栏设计：
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 架构分五层（画像/知识/数据/分析/决策） | operator + 三猫讨论收敛 + operator 补充画像层 | 2026-05-18 |
+| KD-1 | 架构分五层（画像/知识/数据/分析/决策） | operator + 团队讨论收敛 + operator 补充画像层 | 2026-05-18 |
 | KD-2 | 智能体是分析师不是基金经理，交易由operator自己执行 | AUDHD 护栏 + 风险控制 | 2026-05-18 |
 | KD-3 | 默认年度再平衡，不做高频操作 | AUDHD 多巴胺护栏 + operator非交易员 | 2026-05-18 |
 | KD-4 | 数据层工具选型由 deep research 驱动 | 我们是金融外行，Agent Team Leadership 7 步法 | 2026-05-18 |
 | KD-5 | 投资者画像：静态加密 + 授权制访问（类比 GPT/Claude App 银行授权） | 安全目标是设备丢失保护 + 访问需 consent — operator 指令 | 2026-05-18 |
-| KD-6 | Provider orchestration, not provider monogamy | 三路 deep research + 四猫综合共识 | 2026-05-19 |
-| KD-7 | Tushare 2000 分起步（~200 元），留 300 元升级余量 | 四猫投票 3:1（Siamese推荐 5000 分），spike 验证后再决定是否升级 | 2026-05-19 |
+| KD-6 | Provider orchestration, not provider monogamy | 三路 deep research + 团队综合共识 | 2026-05-19 |
+| KD-7 | Tushare 2000 分起步（~200 元），留 300 元升级余量 | 团队投票 3:1（Andy推荐 5000 分），spike 验证后再决定是否升级 | 2026-05-19 |
 | KD-8 | Phase B 先 spike 再定契约 | operator指令："云端智能体们说能用真的能用吗？" | 2026-05-19 |
 | KD-9 | ttfund-skills 替代 Tushare 成为基金/指数估值主源，Tushare 降为可选升级 | Spike S6 验证：PE 百分位/PB/ROE/行业权重全覆盖 + 官方 API 比 Tushare 稳 + 免费（年预算 200→0 元） | 2026-05-20 |
 
 ## Review Gate
 
-- Phase A: Maine Coon review（知识 Collection 结构）
-- Phase B: Maine Coon + 47 review（provider stack 选型）
+- Phase A: Owen review（知识 Collection 结构）
+- Phase B: Owen + 47 review（provider stack 选型）
 - Phase C/D: operator signoff（报告格式和 AUDHD 护栏）

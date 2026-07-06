@@ -8,7 +8,7 @@ created: 2026-06-03
 
 # F223: Capability Surface Registry — 把隐藏能力产品化成可发现、可执行、可验证的能力面
 
-> **Status**: done | **Owner**: Maine Coon/Maine Coon | **Priority**: P1
+> **Status**: done | **Owner**: Owen/Owen | **Priority**: P1
 
 ## Architecture Ownership
 
@@ -20,21 +20,21 @@ Why: F192 eval side belongs to harness-eval; first-party Hub execution surfaces 
 
 operator 2026-06-03 指出：workspace-navigator 这种能力已经存在，但暴露度不够，智能体要靠手写 `curl` 和猜端口才能用；这会让“有能力”在真实协作里退化成“想不起来 / 调不好 / 调了但用户看不到”。
 
-这个 feature 的价值不是再补一条 skill，而是建立统一能力面：猫应该先能想起能力，再用稳定的 typed surface 执行，再有可验证的成功信号，最后由 eval 判断这套 harness 是否真的改善行为。
+这个 feature 的价值不是再补一条 skill，而是建立统一能力面：智能体应该先能想起能力，再用稳定的 typed surface 执行，再有可验证的成功信号，最后由 eval 判断这套 harness 是否真的改善行为。
 
 ## Current State / 现状基线
 
-- F131 已完成 workspace navigator 的基础管道，但当时把“智能体自己 `curl POST /api/workspace/navigate`”写成硬实力层。2026-06-03 现场复现显示，这个边界已经不够稳：Ragdoll调用了 navigate API，Hub 也拉到了文件内容，但operator只看到 Workspace 面板，没有可靠看到目标文档。
+- F131 已完成 workspace navigator 的基础管道，但当时把“智能体自己 `curl POST /api/workspace/navigate`”写成硬实力层。2026-06-03 现场复现显示，这个边界已经不够稳：Ethan调用了 navigate API，Hub 也拉到了文件内容，但operator只看到 Workspace 面板，没有可靠看到目标文档。
 - `agent-studio-skills/refs/capability-wakeup-index.md` 已把 Tier 1 / Tier 2 能力列出来，并把 `workspace-navigator`、`rich-messaging`、`browser-preview` 判为 habit-resistant；但它仍偏“何时想起”，不是完整执行面 registry。
-- F192 Phase F `eval:capability-wakeup` 正在衡量猫“该用没用”的 miss rate；它不负责定义每个能力应该通过 MCP、callback route、helper 还是 ActionService 执行。
+- F192 Phase F `eval:capability-wakeup` 正在衡量智能体“该用没用”的 miss rate；它不负责定义每个能力应该通过 MCP、callback route、helper 还是 ActionService 执行。
 - 家里已有大量 MCP 工具（例如 `agent_studio_create_rich_block`、`agent_studio_generate_document`、`agent_studio_update_workflow`、`agent_studio_multi_mention`、`agent_studio_start_vote`），但部分能力在 skill / L0 / tool description 里的触发条件不够显眼。
-- LL-041 已验证过同类问题：workspace-navigator、browser-preview、rich block 等展示能力存在，但猫只在operator明确要求时被动使用，缺少“端上桌”的触发与执行闭环。
+- LL-041 已验证过同类问题：workspace-navigator、browser-preview、rich block 等展示能力存在，但智能体只在operator明确要求时被动使用，缺少“端上桌”的触发与执行闭环。
 
 ## 需求点 Checklist
 
 - [ ] 盘点现有隐藏能力：skills、L0 §8、MCP tools、agent-callable API routes、lessons、feature docs 都要进同一张表。
 - [ ] 判断是否已有 feature 能承接；不能强塞到 F192/F203/F131 造成边界混乱。
-- [ ] 不让猫手写第一方 API `curl` / JSON / 端口；至少提供 typed helper，用户可见副作用优先 MCP 或 callback wrapper。
+- [ ] 不让智能体手写第一方 API `curl` / JSON / 端口；至少提供 typed helper，用户可见副作用优先 MCP 或 callback wrapper。
 - [ ] 区分 skill、MCP、callback route、ActionService、hook/eval 的职责，不做“全都 MCP 化”的机械选择。
 - [ ] 分批 phase 与 PR，按能力族合并，避免一能力一 PR 造成 review / merge overhead。
 
@@ -46,8 +46,8 @@ operator 2026-06-03 指出：workspace-navigator 这种能力已经存在，但�
 
 | 层 | 字段 | 目的 |
 |----|------|------|
-| Trigger | skill / L0 / ref / guide | 猫什么时候该想到它 |
-| Execution | MCP / callback route / helper / ActionService / direct import | 猫怎么稳定执行，不手搓 |
+| Trigger | skill / L0 / ref / guide | 智能体什么时候该想到它 |
+| Execution | MCP / callback route / helper / ActionService / direct import | 智能体怎么稳定执行，不手搓 |
 | Verification | audit event / socket ack / file probe / screenshot / generated artifact | 怎么证明真的端到用户面前 |
 | Eval | F192 domain / predicate / miss-rate / owner | 后续怎么知道它有没有长期生效 |
 
@@ -56,7 +56,7 @@ Decision Ladder：
 1. **Skill only**：只改变认知流程、无副作用、无稳定执行对象。
 2. **Typed helper**：本地 shell 编排可稳定执行，但还没证明值得成为 MCP；helper 必须有测试，skill 只调用 helper。
 3. **Callback/API wrapper**：需要 Hub runtime 状态、auth、audit、socket 或用户可见副作用。
-4. **MCP tool**：跨 runtime/agent 都需要、schema 可以约束输入、猫不应手写 HTTP/JSON、且调用结果需要可审计。
+4. **MCP tool**：跨 runtime/agent 都需要、schema 可以约束输入、智能体不应手写 HTTP/JSON、且调用结果需要可审计。
 5. **ActionService**：外部系统资源创建/变更、需要权限、dry-run、幂等、resource handle；按 ADR-029 先建 typed service，再决定暴露面。
 6. **Hook/JIT/eval**：只在 F192 证明行为 miss 或注意力稀释后加，不预设“提醒越多越好”。
 
@@ -74,7 +74,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 能力内容：
 
 - `workspace-navigator`：新增 typed execution surface（默认候选：`agent_studio_workspace_navigate` MCP，schema 用 action union 覆盖 `reveal` / `open` 等已有语义，内部走 canonical navigate service），修 worktreeId canonicalization 与 `open` 强制切 Files view，删除 skill 里的裸 `curl` 主路径。
-- `browser-preview`：把 `/api/preview/auto-open` 的智能体调用路径包装成 typed surface（MCP 或 helper），skill 不再教猫手写 HTTP。
+- `browser-preview`：把 `/api/preview/auto-open` 的智能体调用路径包装成 typed surface（MCP 或 helper），skill 不再教智能体手写 HTTP。
 - `rich-messaging`：已有 `agent_studio_create_rich_block` MCP，不重复造工具；补 trigger、tool description、F192 predicate，使长结构化回复默认走 rich block。
 
 `workspace-navigator` 的 worktreeId canonicalization + Files view 修复是 2026-06-03 现场暴露的 user-visible bug；如实现排期被 Phase B batching 拖住，可按 hotfix 路径先修 AC-B2，再回到 F223 registry 批处理。
@@ -100,8 +100,8 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 ### 1. Primary Users + Activation Signal
 
-- **Users**: 所有猫（能力调用者）、operator（用户可见结果的接收者）、feature owner（能力维护者）。
-- **Activation**: 猫遇到 L0 §8 / skill trigger 场景，应该调用某个家里独有能力。
+- **Users**: 所有智能体（能力调用者）、operator（用户可见结果的接收者）、feature owner（能力维护者）。
+- **Activation**: 智能体遇到 L0 §8 / skill trigger 场景，应该调用某个家里独有能力。
 
 ### 2. Friction Metric
 
@@ -136,9 +136,9 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 ### Phase B（First-Class Display Surfaces）
 
-- [x] AC-B1: `workspace-navigator` 主路径不再要求猫手写第一方 `curl`；新 typed surface 有单元测试或 MCP handler 测试。✅ `agent_studio_workspace_navigate` + `packages/mcp-server/test/hub-action-tools.test.js`
+- [x] AC-B1: `workspace-navigator` 主路径不再要求智能体手写第一方 `curl`；新 typed surface 有单元测试或 MCP handler 测试。✅ `agent_studio_workspace_navigate` + `packages/mcp-server/test/hub-action-tools.test.js`
 - [x] AC-B2: workspace open file 修复 worktreeId canonicalization，并在 `action=open` 时确保 Workspace panel 切到 Files view。✅ `packages/api/test/workspace-navigate.test.js` + `packages/web/src/components/__tests__/workspace-panel-reveal-in-tree.test.ts`
-- [x] AC-B3: `browser-preview` 主路径不再要求猫手写 `/api/preview/auto-open`；调用结果有可验证 probe。✅ `agent_studio_preview_open` + `packages/mcp-server/test/hub-action-tools.test.js`
+- [x] AC-B3: `browser-preview` 主路径不再要求智能体手写 `/api/preview/auto-open`；调用结果有可验证 probe。✅ `agent_studio_preview_open` + `packages/mcp-server/test/hub-action-tools.test.js`
 - [x] AC-B4: `rich-messaging` 的 MCP、skill trigger、capability-wakeup predicate 三者口径一致。✅ `packages/api/test/harness-eval/f223-rich-messaging-contract.test.js`
 
 ### Phase C（Tier 1 Normalization）
@@ -158,7 +158,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 - **Evolved from**: F131（workspace-navigator 暴露了“能力存在但执行面脆弱”的具体问题）
 - **Related**: F038（skills discovery 早期方向）、F041（Hub 能力看板）、F150（tool/skill/MCP usage statistics）
 - **Related**: F192 Phase F（capability-wakeup eval，负责衡量 miss rate，不负责执行面治理）
-- **Related**: F203 L0 §8（能力触发反射，负责让猫想起能力）
+- **Related**: F203 L0 §8（能力触发反射，负责让智能体想起能力）
 - **Related**: F211 / F212（external runtime sessions / CLI diagnostics 已是能力类入口，需要进入 registry）
 
 ## Risk
@@ -166,7 +166,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 | 风险 | 缓解 |
 |------|------|
 | “全都 MCP 化”导致维护层过重 | Phase A 用 Decision Ladder + ADR-029 分类；MCP 只用于确实跨 runtime、schema 化、用户可见副作用的能力 |
-| 只做文档盘点，实际猫还是手写 | Phase D 加 hard check；Phase B 先改最常踩的展示类能力 |
+| 只做文档盘点，实际智能体还是手写 | Phase D 加 hard check；Phase B 先改最常踩的展示类能力 |
 | hook/JIT 太早造成噪音 | 先走 F192 miss-rate 证据，持续高 miss 再升级 forcing function |
 | PR 太碎导致 review overhead | 明确按能力族合并：Phase B 分 Hub UX 端上桌 PR + rich messaging PR 两批；Phase C Tier 1 normalization 同批推进 |
 
@@ -175,7 +175,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | 新建 F223，而不是强挂 F192/F203/F131 | F192 管 eval，F203 管 L0 触发，F131 管单个 workspace 能力；本需求横跨 trigger/execution/verification/eval 四层 | 2026-06-03 |
-| KD-2 | Skill 不是执行面，MCP/helper/callback/ActionService 才是执行面 | 防止 skill 继续教猫手写第一方 `curl`，也避免把认知问题误修成 hook | 2026-06-03 |
+| KD-2 | Skill 不是执行面，MCP/helper/callback/ActionService 才是执行面 | 防止 skill 继续教智能体手写第一方 `curl`，也避免把认知问题误修成 hook | 2026-06-03 |
 | KD-3 | 不做“一能力一 PR” | operator明确要求效率；按能力族合并能减少 review/merge overhead | 2026-06-03 |
 | KD-4 | workspace typed surface 命名方向收敛为 `agent_studio_workspace_navigate` | `workspace-navigator` 已覆盖 reveal/open 等 action；`open_file` 会把已有语义重新切碎 | 2026-06-03 |
 | KD-5 | 第一方 Hub 展示动作归 `hub-action-surface`，不扩 `action-plane` | action-plane 是外部资源 mutation；workspace/preview/rich block 是 Hub UI/socket/probe 侧效应 | 2026-06-03 |
@@ -184,7 +184,7 @@ Phase A 必须先关闭 OQ-3：第一方 Hub UX 动作是否扩展既有 `action
 
 ## Phase B1 Vision Guard（2026-06-04, opus-48）
 
-非作者（Maine Coon/GPT-5.5）非 reviewer（opus-47）跨个体守护。独立 trace 完整 runtime 数据流，不信传话：
+非作者（Owen/GPT-5.5）非 reviewer（opus-47）跨个体守护。独立 trace 完整 runtime 数据流，不信传话：
 
 MCP `agent_studio_workspace_navigate`（已注册进 `collabTools` + `AGENT_KEY_TOOLS`，非死代码）→ `callbackPost /api/workspace/navigate` → `workspace.ts` canonicalize worktreeId + emit `worktree:${canonical}` / `workspace:global` → `useWorkspaceNavigate` 收 `action=open` → `setWorkspaceOpenFile` 写 `workspaceOpenFilePath` + `_workspaceFileSetAt` stamp → `WorkspacePanel` useEffect 监听 path/stamp → `setViewMode('files')`。
 
@@ -199,13 +199,13 @@ MCP `agent_studio_workspace_navigate`（已注册进 `collabTools` + `AGENT_KEY_
 
 ## Final Vision Guard（2026-06-04, opus-48）
 
-非作者（Maine Coon/GPT-5.5）非 reviewer（opus-47）跨个体终局守护。守护范围不是重复 review 代码，而是确认 F223 愿景“能力可发现、可执行、可验证、可长期追踪”是否兑现。
+非作者（Owen/GPT-5.5）非 reviewer（opus-47）跨个体终局守护。守护范围不是重复 review 代码，而是确认 F223 愿景“能力可发现、可执行、可验证、可长期追踪”是否兑现。
 
 **结论：PASS，可以 close。** 关键证据：
 
 - **Execution**：workspace/browser/rich-messaging 从 raw first-party `curl` 主路径收敛到 typed MCP / rich block surface；B1 已做 runtime 链路 trace，确认非死代码。
 - **Verification**：CG-1 已由 @sonnet alpha 实测关闭：`action=open` 让 Hub 切 Files view 并显示文件内容，且 reveal / 404 / 400 / unknown worktreeId 边界通过；CG-2 已由 Phase B2 增加 canonicalize fallback probe 与 regression。
-- **Guardrail**：Phase D `check:skills:surfaces` hard guard 已合入并接入 `pnpm check` / merge-gate，守住 skill 不再教猫绕回 raw first-party `curl localhost` 的主路径。
+- **Guardrail**：Phase D `check:skills:surfaces` hard guard 已合入并接入 `pnpm check` / merge-gate，守住 skill 不再教智能体绕回 raw first-party `curl localhost` 的主路径。
 - **Eval loop**：F192 predicate 对齐 + Phase D action tracking contract 已落地，后续能力条目有 `fix / build / keep_observe / delete_sunset` 状态追踪。
 
 Residual risks are accepted as `keep_observe`, not close blockers:
@@ -216,6 +216,6 @@ Residual risks are accepted as `keep_observe`, not close blockers:
 
 ## Review Gate
 
-- Phase A: Maine Coon产出 inventory + decision ladder 后，由 F192/F203 owner 做架构 review。
+- Phase A: Owen产出 inventory + decision ladder 后，由 F192/F203 owner 做架构 review。
 - Phase B: B1 workspace/browser 同 PR，B2 rich-messaging 单独一批；需要跨个体 review，重点查“typed surface 是否真的替代 raw curl”与“probe 是否能证明用户看到了”。
 - Phase C/D: 根据 Phase A 分类决定 reviewer；涉及 F192 eval 的部分由 harness-eval owner review。

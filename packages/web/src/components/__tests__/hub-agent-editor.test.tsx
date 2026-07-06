@@ -59,6 +59,16 @@ async function flushEffects() {
   });
 }
 
+function createDeferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
 async function changeField(
   element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: string,
@@ -603,6 +613,109 @@ describe('HubAgentEditor', () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 
+  it('waits for avatar upload before saving the returned /uploads path', async () => {
+    const avatarUpload = createDeferred<Response>();
+    const onSaved = vi.fn(() => Promise.resolve());
+    const existingAgent = {
+      id: 'ethan',
+      name: 'ethan',
+      displayName: 'Ethan（任务主控与实现）',
+      nickname: '',
+      clientId: 'anthropic',
+      accountRef: 'claude-oauth',
+      defaultModel: 'claude-opus-4-6',
+      color: { primary: '#5B8C5A', secondary: '#D4E6D3' },
+      mentionPatterns: ['@ethan'],
+      avatar: '/avatars/opus.png',
+      roleDescription: '任务拆解、架构判断与实现推进',
+      personality: '',
+    } as AgentData;
+
+    mockApiFetch.mockImplementation((path: string, init?: RequestInit) => {
+      if (path === '/api/accounts') {
+        return Promise.resolve(
+          jsonResponse({
+            projectPath: '/tmp/project',
+            activeProfileId: 'claude-oauth',
+            providers: [
+              {
+                id: 'claude-oauth',
+                provider: 'claude-oauth',
+                displayName: 'Claude (OAuth)',
+                name: 'Claude (OAuth)',
+                authType: 'oauth',
+                protocol: 'anthropic',
+                mode: 'subscription',
+                models: ['claude-opus-4-6'],
+                hasApiKey: false,
+                createdAt: '2026-03-18T00:00:00.000Z',
+                updatedAt: '2026-03-18T00:00:00.000Z',
+              },
+            ],
+          }),
+        );
+      }
+      if (path === '/api/config/session-strategy') {
+        return Promise.resolve(jsonResponse({ agents: [] }));
+      }
+      if (path === '/api/uploads/avatar') {
+        expect(init?.method).toBe('POST');
+        expect(init?.body).toBeInstanceOf(FormData);
+        return avatarUpload.promise;
+      }
+      if (path === '/api/agents/ethan' && init?.method === 'PATCH') {
+        return Promise.resolve(jsonResponse({ agent: { id: 'ethan' } }));
+      }
+      throw new Error(`Unexpected apiFetch path: ${path}`);
+    });
+
+    await act(async () => {
+      root.render(React.createElement(HubAgentEditor, { open: true, agent: existingAgent, onClose: vi.fn(), onSaved }));
+    });
+    await flushEffects();
+
+    const imageInput = queryField<HTMLInputElement>(container, 'input[type="file"][accept*="image"]');
+    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'avatar.png', { type: 'image/png' });
+    Object.defineProperty(imageInput, 'files', {
+      configurable: true,
+      value: [file],
+    });
+    await act(async () => {
+      imageInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flushEffects();
+
+    const uploadingSaveButton = Array.from(document.body.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('头像上传中'),
+    ) as HTMLButtonElement | undefined;
+    expect(uploadingSaveButton?.disabled).toBe(true);
+    expect(
+      mockApiFetch.mock.calls.some(([path, init]) => path === '/api/agents/ethan' && init?.method === 'PATCH'),
+    ).toBe(false);
+
+    await act(async () => {
+      avatarUpload.resolve(jsonResponse({ url: '/uploads/avatar-new.png' }));
+      await avatarUpload.promise;
+    });
+    await flushEffects();
+
+    const saveButton = Array.from(document.body.querySelectorAll('button')).find(
+      (button) => button.textContent === '保存',
+    );
+    await act(async () => {
+      saveButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await flushEffects();
+
+    const patchCall = mockApiFetch.mock.calls.find(
+      ([path, init]) => path === '/api/agents/ethan' && init?.method === 'PATCH',
+    );
+    expect(patchCall).toBeTruthy();
+    const payload = JSON.parse(String(patchCall?.[1]?.body));
+    expect(payload.avatar).toBe('/uploads/avatar-new.png');
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
   it('dispatches guide:confirm only after a successful member save', async () => {
     const onSaved = vi.fn(() => Promise.resolve());
     const onGuideConfirm = vi.fn();
@@ -797,7 +910,7 @@ describe('HubAgentEditor', () => {
     });
     await flushEffects();
 
-    await changeField(queryField(container, 'input[aria-label="Name"]'), '运行时金渐层');
+    await changeField(queryField(container, 'input[aria-label="Name"]'), '运行时Nora');
     await changeField(queryField(container, 'input[aria-label="Description"]'), '审查');
     await changeField(queryField(container, 'textarea[aria-label="Aliases"]'), '@runtime-jinjianceng');
 
@@ -856,7 +969,7 @@ describe('HubAgentEditor', () => {
           agent: {
             id: 'opus',
             displayName: 'Opus',
-            roleDisplayName: 'Ragdoll',
+            roleDisplayName: 'Ethan',
             nickname: '',
             clientId: 'anthropic',
             accountRef: 'claude',
@@ -2552,7 +2665,7 @@ describe('HubAgentEditor', () => {
     const existingAgent = {
       id: 'opencode',
       name: 'opencode',
-      displayName: '金渐层',
+      displayName: 'Nora',
       clientId: 'opencode',
       accountRef: 'opencode',
       defaultModel: 'anthropic/claude-opus-4-6',
@@ -2580,7 +2693,7 @@ describe('HubAgentEditor', () => {
             agents: [
               {
                 agentId: 'opencode',
-                displayName: '金渐层',
+                displayName: 'Nora',
                 provider: 'opencode',
                 effective: {
                   strategy: 'handoff',

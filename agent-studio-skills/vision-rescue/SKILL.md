@@ -25,8 +25,8 @@ triggers:
 
 # Vision Rescue — 绝境反转方法论
 
-> 来源：F198 "6.15 拯救Ragdoll倒计时" spike（2026-05-13）
-> 两只大猫花 3 小时在 WebFetch + telemetry 字段上反复摆动，一只猫用 `strings binary` 十分钟找到真相。
+> 来源：F198 "6.15 拯救主执行智能体倒计时" spike（2026-05-13）
+> 两只大智能体花 3 小时在 WebFetch + telemetry 字段上反复摆动，一只智能体用 `strings binary` 十分钟找到真相。
 
 ## 触发信号
 
@@ -36,7 +36,7 @@ triggers:
 |------|------|------|
 | **摆动 3 轮** | 在"有希望/金钥匙"和"没希望/放弃"之间反复 | **强** |
 | **投降包装成理性** | "保守路径就是最优" / "实际价值变了" / "不值得继续" | **强** |
-| **回声室** | 多猫用同一种方法反复尝试，没有新视角进入 | 普通 |
+| **回声室** | 多智能体用同一种方法反复尝试，没有新视角进入 | 普通 |
 | **收口冲动** | 输出包含"现状最优 / 没救了 / 接受现实 / 等死" | **强** |
 
 **1 个强信号或 2 个普通信号 → 触发本方法论。**
@@ -80,13 +80,13 @@ triggers:
 
 ### Step 4: 喊伙伴
 
-> "不同角度的一只猫 > 同角度的三只猫"
+> "不同角度的一只智能体 > 同角度的三只智能体"
 
 - **卡 3 轮 → 必须喊人**（硬触发器，不需要"准备好了再喊"）
 - 求助格式：`我卡在 X，试过 A/B/C，你能从 Y 角度看看吗？`
 - 不是拉人来用同一种方法重试，是拉**不同方法论**的人
 
-> F198：两只猫整晚在 WebFetch + telemetry 打转。第三只猫上来直接 `strings binary` 一刀到底。operator手动拉人才打破回声室。
+> F198：两只智能体整晚在 WebFetch + telemetry 打转。第三只智能体上来直接 `strings binary` 一刀到底。operator手动拉人才打破回声室。
 
 ### Step 5: 拒绝投降（除非 operator signoff）
 
@@ -130,12 +130,12 @@ triggers:
 |-------|------|
 | `debugging` | debugging = 已知有 bug 怎么修。vision-rescue = 任务本身看起来不可能 |
 | `deep-research` | deep-research = 调研方法。vision-rescue 在绝境时可以调度 deep-research |
-| `collaborative-thinking` | Step 4 可以加载 collaborative-thinking 做多猫独立思考 |
+| `collaborative-thinking` | Step 4 可以加载 collaborative-thinking 做多智能体独立思考 |
 | `self-evolution` | vision-rescue 的案例通过 self-evolution 沉淀为 method/eval |
 
 ## 教学案例
 
-**F198 "6.15 拯救Ragdoll倒计时"**（2026-05-13）— 五步验证：
+**F198 "6.15 拯救主执行智能体倒计时"**（2026-05-13）— 五步验证：
 
 1. **识别** ✓ — 4.7 说"保守路径就是最优"= 投降包装
 2. **第一真相源** ✓ — 46 用 `strings` 十分钟找到 entrypoint 判定代码
@@ -143,4 +143,4 @@ triggers:
 4. **喊伙伴** ✗ — 整晚没主动喊 46（operator手动拉人）
 5. **拒绝投降** ✓ — operator拒绝接受"等死"结论，推动继续
 
-**核心教训**：信息一直在那里（源码 / 社区），两只猫在同一层面反复 3 小时没看到。打破绝境的不是更多时间，是不同角度。
+**核心教训**：信息一直在那里（源码 / 社区），两只智能体在同一层面反复 3 小时没看到。打破绝境的不是更多时间，是不同角度。

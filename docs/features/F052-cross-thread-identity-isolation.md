@@ -8,7 +8,7 @@ created: 2026-03-02
 
 # F052: 跨线程身份隔离与消息溯源
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 > **Priority**: P1
 > **依赖**: F043 Phase A（cross_post_message 已落地）
 > **Evolved from**: F043（跨线程传输能力）
@@ -19,12 +19,12 @@ created: 2026-03-02
 
 > **一句话**：跨线程消息应该像组间传话，不是身份混乱。
 
-Agent Studio 的每条 Thread 是一条独立工作流。多条 Thread 并行时，智能体需要跨线程通知、传话、交接。F043 `cross_post_message` 解决了"传输"，但传过去的消息**没有来源标记**——收件方分不清是本线程的猫说的，还是别线程的猫传过来的。
+Agent Studio 的每条 Thread 是一条独立工作流。多条 Thread 并行时，智能体需要跨线程通知、传话、交接。F043 `cross_post_message` 解决了"传输"，但传过去的消息**没有来源标记**——收件方分不清是本线程的智能体说的，还是别线程的智能体传过来的。
 
 ### operator experience（2026-03-02 Thread `[thread-id]`）
 
 > "我们没做跨线程的身份隔离！别线程的 codex 他顶着 codex 的名字"
-> "我得知道是Maine Coon本地还是其他线程来的？"
+> "我得知道是Owen本地还是其他线程来的？"
 > "我们自己的 context build 的时候...似乎没自动组装别的线程的 codex 的话？"
 > "ux 安全 context 等等等，其实我们的机制都还没跟上这个 mcp"
 
@@ -34,7 +34,7 @@ operator坐在 Thread B 的 UI 前：
 1. 看到一条消息，**一眼能分辨**是 Thread B 本地的 codex 说的，还是 Thread A 的 codex 传话过来的
 2. Thread B 的 codex 收到这条消息时，**知道它来自 Thread A**，不会误以为是自己之前说的
 3. Thread A 的 codex 在消息里 `@codex`，**Thread B 的 codex 能被 A2A 触发**（当前被自引用过滤器误杀）
-4. 不会自动拉 Thread A 的完整上下文——但跨线程消息**自带来源标记**，猫可以按需用 `get_thread_context(threadId=A)` 主动拉
+4. 不会自动拉 Thread A 的完整上下文——但跨线程消息**自带来源标记**，智能体可以按需用 `get_thread_context(threadId=A)` 主动拉
 
 ## Why
 
@@ -43,7 +43,7 @@ operator坐在 Thread B 的 UI 前：
 | 维度 | 当前状态 | 缺口 | 风险 |
 |------|---------|------|------|
 | 消息来源标识 | `StoredMessage` 无 sourceThread | 无法区分本地/跨线程消息 | 🔴 高 |
-| A2A 路由 | `parseA2AMentions` 全局 agentId 自引用过滤 | 跨线程同名猫 @mention 被误杀 | 🔴 高 |
+| A2A 路由 | `parseA2AMentions` 全局 agentId 自引用过滤 | 跨线程同名智能体 @mention 被误杀 | 🔴 高 |
 | Context 混淆 | 跨线程消息被当本地消息混入 | codex 分不清自己说的还是别线程传来的 | 🟡 中 |
 | UX 展示 | 无视觉区分 | operator看不出消息来源 | 🟡 中 |
 | 安全审计 | owner check 有 | 但无法追溯跨线程消息流向 | 🟡 中 |
@@ -96,7 +96,7 @@ export function parseA2AMentions(text: string, currentAgentId?: AgentId): AgentI
 
 在 `callbacks.ts` 的 `post-message` handler 中：
 - 同线程：`parseA2AMentions(content, senderAgentId)` — 保持自引用过滤
-- 跨线程（`effectiveThreadId !== record.threadId`）：`parseA2AMentions(content)` — 不传 senderAgentId，不过滤同名猫
+- 跨线程（`effectiveThreadId !== record.threadId`）：`parseA2AMentions(content)` — 不传 senderAgentId，不过滤同名智能体
 
 **安全兜底**：无限循环已有 `a2aCount < maxDepth` 限制（`route-serial.ts` 和 `WorklistRegistry`），不需要自引用过滤来防跨线程回弹。
 
@@ -112,13 +112,13 @@ export function parseA2AMentions(text: string, currentAgentId?: AgentId): AgentI
 
 ```
 // 本地消息（不变）
-[msgId] [14:30 Maine Coon] 内容...
+[msgId] [14:30 Owen] 内容...
 
 // 跨线程消息（新增来源标注）
-[msgId] [14:30 Maine Coon ← from thread:mm806zbc] 内容...
+[msgId] [14:30 Owen ← from thread:mm806zbc] 内容...
 ```
 
-智能体看到 `← from thread:xxx` 就知道这条不是本线程产生的。不自动注入来源线程的上下文——猫可以按需调用 `get_thread_context(threadId=xxx)` 主动拉。
+智能体看到 `← from thread:xxx` 就知道这条不是本线程产生的。不自动注入来源线程的上下文——智能体可以按需调用 `get_thread_context(threadId=xxx)` 主动拉。
 
 #### B2: UX 展示
 
@@ -152,7 +152,7 @@ export function parseA2AMentions(text: string, currentAgentId?: AgentId): AgentI
 
 | ID | 需求点（operator experience/转述） | AC 编号 | 验证方式 | 状态 |
 |----|---------------------------|---------|----------|------|
-| R1 | "我得知道是Maine Coon本地还是其他线程来的" | AC-A1, AC-B1, AC-B2 | test + UI badge | [x] |
+| R1 | "我得知道是Owen本地还是其他线程来的" | AC-A1, AC-B1, AC-B2 | test + UI badge | [x] |
 | R2 | "别线程 codex at 我们的 codex 他无法 a2a" | AC-A2, AC-A3 | test（跨线程 @codex 触发 + 同线程不触发） | [x] |
 | R3 | "但是调用 sonnet 是可以的"（不能回归） | AC-A2 | test（跨线程 @sonnet 仍正常） | [x] |
 | R4 | "ux 安全 context 等等等机制都还没跟上" | AC-A1, AC-B1 | test（context 标注 + 溯源字段） | [x] |
@@ -168,7 +168,7 @@ export function parseA2AMentions(text: string, currentAgentId?: AgentId): AgentI
 |---|------|------|------|
 | KD-1 | 用 `extra.crossPost` 而非新增顶层字段 | 向后兼容，不改核心接口，不需要数据迁移 | 2026-03-02 |
 | KD-2 | 跨线程豁免自引用过滤，而非改 agentId 模型 | 最小改动（2-3 行核心），不侵入 routing/registry | 2026-03-02 |
-| KD-3 | 不自动注入跨线程上下文 | 保持线程隔离边界，猫按需主动拉 | 2026-03-02 |
+| KD-3 | 不自动注入跨线程上下文 | 保持线程隔离边界，智能体按需主动拉 | 2026-03-02 |
 | KD-4 | `parseA2AMentions` 的 `currentAgentId` 变 optional | 跨线程不传 = 不过滤；同线程照传 = 保持自引用防护 | 2026-03-02 |
 
 ## Dependencies
@@ -184,34 +184,34 @@ export function parseA2AMentions(text: string, currentAgentId?: AgentId): AgentI
 |------|------|
 | `extra.crossPost` 导致 StoredMessage 体积增长 | 只加两个字符串字段，忽略不计 |
 | 跨线程 A2A 无限回弹 | `a2aCount < maxDepth` 已有兜底 + 可加跨线程专用 depth 限制 |
-| Phase B context 标注改变猫的行为 | 只加前缀标注，不改消息内容本身 |
+| Phase B context 标注改变智能体的行为 | 只加前缀标注，不改消息内容本身 |
 
 ## Review Gate
 
-- Phase A: 跨家族 review（Maine Coon codex 或 gpt52）
-- Phase B: 前端部分额外需要Siamese视觉 review
+- Phase A: 跨家族 review（Owen codex 或 gpt52）
+- Phase B: 前端部分额外需要Andy视觉 review
 
 ## Cross-Agent Audit
 
 | 智能体 | 读了哪些文档 | 三问结论 | 签收 |
 |------|-------------|---------|------|
-| Ragdoll (Opus) | F052 spec, F043 spec, operator experience thread | ① 核心问题=跨线程消息无来源标记+A2A误杀 ② 交付物解决了 ③ operator在UI看到蓝色badge+codex被正确A2A触发 | [x] 签收 |
-| Maine Coon (Codex) | F052 spec, 代码diff(16 files), 测试覆盖 | R1: 2P1(WS路径遗漏) → R2: 1P1(后台线程遗漏) → R3: 0P1/P2 放行 | [x] 放行 |
+| Ethan (Opus) | F052 spec, F043 spec, operator experience thread | ① 核心问题=跨线程消息无来源标记+A2A误杀 ② 交付物解决了 ③ operator在UI看到蓝色badge+codex被正确A2A触发 | [x] 签收 |
+| Owen (Codex) | F052 spec, 代码diff(16 files), 测试覆盖 | R1: 2P1(WS路径遗漏) → R2: 1P1(后台线程遗漏) → R3: 0P1/P2 放行 | [x] 放行 |
 
 ## Known Bugs
 
-### Bug: 同猫跨线程消息被"自己消息"过滤吞掉 (2026-03-06)
+### Bug: 同智能体跨线程消息被"自己消息"过滤吞掉 (2026-03-06)
 
 **发现场景**: F063 冷启动守护线程的 Opus 用 `cross_post_message` 向 F063 主线程发送愿景守护综合结论。目标线程的 Opus 在"对话历史增量"里看不到这条消息。
 
 **根因**: `route-helpers.ts:257-261` 的 `assembleIncrementalContext()` 在构建历史增量时，使用 `m.agentId === agentId` 过滤"自己发的消息"。跨线程消息虽然正确存入目标线程（带 `extra.crossPost` 元数据），但因为发送方和接收方 agentId 相同（都是 `opus`），被当成"自己刚说过的话"过滤掉。
 
 **影响范围**:
-- 同猫跨线程消息：**看不到**（agentId 相同 → 被过滤）
-- 异猫跨线程消息：**正常**（agentId 不同 → 不被过滤）
+- 同智能体跨线程消息：**看不到**（agentId 相同 → 被过滤）
+- 异智能体跨线程消息：**正常**（agentId 不同 → 不被过滤）
 - 这解释了为什么跨线程通讯"有时正常、有时失灵"
 
-**独立验证**: Ragdoll(Opus 4.6) 定位 + Maine Coon(GPT-5.4) 独立复核确认
+**独立验证**: Ethan(Opus 4.6) 定位 + Owen(GPT-5.4) 独立复核确认
 
 **修复方向**: 对 `extra.crossPost` 消息豁免 self-filter：
 ```typescript

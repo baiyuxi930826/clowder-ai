@@ -29,7 +29,7 @@
 6. `read_session_events` — 看会话事件
 7. `read_invocation_detail` — 看单次 invocation 全事件
 
-猫的认知成本主要来自"工具间互相找"而非"工具总数"——cross-reference 是缓解膨胀的解药（4.6 review #3 收敛）。
+智能体的认知成本主要来自"工具间互相找"而非"工具总数"——cross-reference 是缓解膨胀的解药（4.6 review #3 收敛）。
 
 ## 自动 nudge（KD-7）
 
@@ -40,7 +40,7 @@
 
 Nudge 文本指向 `agent_studio_graph_resolve` 和 `agent_studio_list_recent`。
 
-**FM-5 measurement**: nudge truly fails iff 猫 ignores AND falls back to Bash grep（4.6 review #4 confound 排除）。
+**FM-5 measurement**: nudge truly fails iff 智能体 ignores AND falls back to Bash grep（4.6 review #4 confound 排除）。
 
 ## 隐私边界（KD-8）
 

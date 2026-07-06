@@ -8,7 +8,7 @@ created: 2026-02-26
 
 # F029: 删除右面板"任务统计"死区 + TaskExtractor 清理
 
-> **Status**: done | **Owner**: 三猫
+> **Status**: done | **Owner**: 团队
 > **Created**: 2026-02-26
 
 ## Why

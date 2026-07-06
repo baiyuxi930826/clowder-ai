@@ -5,12 +5,12 @@
 - Vercel 的 CLI-first 浏览器自动化工具（Apache-2.0）
 - 面向 coding agent / CLI agent，核心工作流：`open` → `snapshot -i` → `click @e1`
 - 基于 accessibility tree + stable refs，不需要视觉模型
-- **不是 MCP server** — 猫通过 Bash tool 直接调 CLI 命令使用
+- **不是 MCP server** — 智能体通过 Bash tool 直接调 CLI 命令使用
 
 ## 什么时候优先
 
-- 猫没有 `webfetch`
-- 猫没有 VL，但能跑 shell 命令
+- 智能体没有 `webfetch`
+- 智能体没有 VL，但能跑 shell 命令
 - 想要 token 更省的 ref 工作流
 - 任务是外部网站的常规导航、表单、按钮点击、简单登录流程
 
@@ -41,9 +41,9 @@ agent-browser close                            # 关闭浏览器
 
 ## 在家里的定位
 
-- 默认给 CLI-only / 无 `webfetch` / 无 VL 的猫（如 opencode 上的 glm）
-- 是 CLI 工具，不走 MCP — 猫直接用 Bash tool 调命令
-- 不取代 `browser-preview`（localhost）或 Playwright MCP（MCP 型猫的默认）
+- 默认给 CLI-only / 无 `webfetch` / 无 VL 的智能体（如 opencode 上的 glm）
+- 是 CLI 工具，不走 MCP — 智能体直接用 Bash tool 调命令
+- 不取代 `browser-preview`（localhost）或 Playwright MCP（MCP 型智能体的默认）
 
 ## 官方 Skill
 

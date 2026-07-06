@@ -9,7 +9,7 @@ created: 2026-02-26
 
 > **状态**: 已决定
 > **日期**: 2026-02-06
-> **决策者**: operator + Ragdoll
+> **决策者**: operator + Ethan
 > **上下文**: Phase 3.2 完成后复盘, 参考 Codex App 的 Project/Thread 模型
 
 ## 背景
@@ -34,11 +34,11 @@ Codex App 侧栏:
 
 ### 为什么是目录?
 
-1. **CLI 天然需要目录**: `spawn('claude', ['-p', ...], { cwd: projectDir })` — 三只猫的 CLI 都在一个目录里工作。目录就是项目上下文。
+1. **CLI 天然需要目录**: `spawn('claude', ['-p', ...], { cwd: projectDir })` — 三只智能体的 CLI 都在一个目录里工作。目录就是项目上下文。
 
 2. **文件系统即记忆**: 目录结构本身就是知识的组织方式 — CLAUDE.md, AGENTS.md, GEMINI.md, docs/, src/ 都是项目记忆的一部分。
 
-3. **跨项目天然隔离**: 当猫咖帮operator做别的项目时（非 agent-studio 本身），`AgentServiceOptions.workingDirectory` 已支持设置不同 cwd。Project = Directory 让这个变得自然。
+3. **跨项目天然隔离**: 当智能体工作台帮operator做别的项目时（非 agent-studio 本身），`AgentServiceOptions.workingDirectory` 已支持设置不同 cwd。Project = Directory 让这个变得自然。
 
 4. **与 Phase 3.5 一致**: Task (毛线球) 附着到 Thread, Thread 归属 Project。Task 的文件操作天然在 Project 目录内。
 
@@ -119,7 +119,7 @@ interface Thread {
 |------|------|--------|
 | Project 层 (目录) | Phase 3.2 聚焦 Thread, Project 是上层概念 | ThreadStore + 前端 |
 | 身份注入 | P0 阻塞项, demo 才发现 | System Prompt Builder |
-| 猫配置外置 | 身份注入的前置 | agent-config.json |
+| 智能体配置外置 | 身份注入的前置 | agent-config.json |
 | Redis ThreadStore | 内存够用, Redis 留后续 | ThreadStore 接口已预留 |
 | Task (毛线球) | Phase 3.5-A | Thread.id 附着 |
 | Intent Signal | Phase 3.5-B | AgentRouter |
@@ -129,38 +129,38 @@ interface Thread {
 
 ### 1. 身份注入 (P0, 万物之基)
 
-Demo 发现: 三只猫全不知道自己是谁。
+Demo 发现: 三只智能体全不知道自己是谁。
 
 ```
 System Prompt 分层组装:
-1. 身份层: "你是Ragdoll(Opus), Agent Studio 的主架构师..."
+1. 身份层: "你是Ethan(Opus), Agent Studio 的主架构师..."
 2. 项目层: "当前项目: agent-studio, 路径: /home/user/agent-studio"
 3. 会话层: "当前对话参与者: opus, codex"
 4. 即时层: "用户刚说: ..."
 ```
 
-### 2. 猫配置外置
+### 2. 智能体配置外置
 
 ```json
 // agent-config.json
 {
   "agents": {
     "opus": {
-      "displayName": "Ragdoll",
+      "displayName": "Ethan",
       "cli": "claude",
       "defaultModel": "claude-opus-4-6",
       "mcpSupport": true,
       "flags": ["--permission-mode", "dontAsk"]
     },
     "codex": {
-      "displayName": "Maine Coon",
+      "displayName": "Owen",
       "cli": "codex",
       "defaultModel": "gpt-5.2",
       "mcpSupport": false,
       "flags": ["--sandbox", "workspace-write"]
     },
     "gemini": {
-      "displayName": "Siamese",
+      "displayName": "Andy",
       "cli": "gemini",
       "adapter": "gemini-cli",
       "mcpSupport": false
@@ -183,16 +183,16 @@ spawn CLI → cwd = projectPath
   - 不选原因：跨目录/跨仓库上下文会互相污染，无法表达真实工作目录边界，后续 task/summary 归属混乱。
 - **备选方案 B**：由用户手工创建/维护 Project 实体
   - 不选原因：增加操作负担且与 CLI `cwd` 脱节，容易出现“界面项目”和“执行目录”不一致。
-- **备选方案 C**：按智能体身份拆 Project（每猫一个项目视图）
-  - 不选原因：会制造知识孤岛，破坏三猫协作共享上下文的目标。
+- **备选方案 C**：按智能体身份拆 Project（每智能体一个项目视图）
+  - 不选原因：会制造知识孤岛，破坏团队协作共享上下文的目标。
 
 **不做边界**：本轮不引入跨项目权限系统与复杂项目元数据管理，先保持 Project=目录的轻量模型。
 
-## 给未来Ragdoll的备忘
+## 给未来Ethan的备忘
 
 1. **不要忘记 Project = 目录**。这是operator明确确认的设计决策。
 2. **Thread 是 Project 内的会话**，不是全局扁平的。
 3. **身份注入是万物之基** — 不做身份注入，Phase 3.5 的一切都是空中楼阁。
 4. **参考 Codex App** — `reference-pictures/codex-app-multi-thread.png` 是operator给的参考截图。
-5. **双轨制 (Task + Roundtable)** — Maine Coon的设计 (`dual-track-collaboration-design.md`) 已获共识。
+5. **双轨制 (Task + Roundtable)** — Owen的设计 (`dual-track-collaboration-design.md`) 已获共识。
 6. **Demo 发现** — *(internal reference removed)* 记录了所有 P0-P3 问题。

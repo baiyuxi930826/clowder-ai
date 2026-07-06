@@ -9,19 +9,19 @@ updated: 2026-04-10
 
 # F050: External Agent Onboarding（A2A/CLI 接入契约）
 
-> **Status**: done | **Owner**: 三猫（Phase 1 leader: Ragdoll Opus 4.6）
+> **Status**: done | **Owner**: 团队（Phase 1 leader: Ethan Opus 4.6）
 > **Created**: 2026-03-02 | **Closed**: 2026-04-10
 
 ## Closure Summary
 
 **核心使命已完成**：EAC v1 契约定义 + L1 CLI Adapter 通道落地 + 被 4 个真实接入验证。
 
-| 接入猫 | Feature | 验证通道 |
+| 接入智能体 | Feature | 验证通道 |
 |--------|---------|---------|
-| 狸花猫 (DARE) | F135 | L1 CLI — 首个 proof-of-concept |
-| 金渐层 (OpenCode) | F105 | L1 CLI — Claude Code 运行时共享 |
-| Bengal (Antigravity) | F061 | L1 CLI — CDP bridge 适配 |
-| 梵花猫 (Kimi) | F158 | L1 CLI — 社区贡献 NDJSON 流式 |
+| 狸花智能体 (DARE) | F135 | L1 CLI — 首个 proof-of-concept |
+| Nora (OpenCode) | F105 | L1 CLI — Claude Code 运行时共享 |
+| Andy (Antigravity) | F061 | L1 CLI — CDP bridge 适配 |
+| 梵花智能体 (Kimi) | F158 | L1 CLI — 社区贡献 NDJSON 流式 |
 
 **拆出的后续方向**：
 - **L2 A2A Protocol Adapter** — 远程 agent 协议对接（`A2AAgentService` 设计稿已完成 PR #519，真实验收待独立立项）
@@ -29,7 +29,7 @@ updated: 2026-04-10
 
 ## Why
 
-我们已经有成熟的三猫协作内核，但“接入外部 agent”的边界还不清晰，导致讨论里反复出现三个关键问题：
+我们已经有成熟的团队协作内核，但“接入外部 agent”的边界还不清晰，导致讨论里反复出现三个关键问题：
 
 1. Agent Studio 若要对接 A2A，到底要改什么？
 2. 被接入 agent 需要满足哪些硬条件？
@@ -52,7 +52,7 @@ updated: 2026-04-10
 
 结论：**内部 A2A 可用，但外部 A2A 接入仍缺 adapter 层。**
 
-### 2) 我们已具备三猫统一动态 MCP 注入能力
+### 2) 我们已具备团队统一动态 MCP 注入能力
 
 - F041/F043 之后，MCP 配置可由能力编排器统一生成到 Claude/Codex/Gemini 各自配置
 - 这解决的是“工具能力注入”问题，不等于“外部 agent 接入”已完成
@@ -125,7 +125,7 @@ updated: 2026-04-10
 
 ### G. Avatar Sync Contract（必须）
 
-- 新猫接入时，头像文件**必须同步到 `packages/web/public/avatars/`**
+- 新智能体接入时，头像文件**必须同步到 `packages/web/public/avatars/`**
 - 源文件放 `assets/avatars/`，public 目录是运行时服务路径，缺文件 = 聊天界面无头像
 - 每个 variant 如有独立 avatar 字段，对应文件也必须同步
 - 接入 checklist 中必须包含"头像文件已复制到 web/public"验收项
@@ -136,11 +136,11 @@ Agent Studio 通过 `SystemPromptBuilder` 动态注入身份和家规到 prompt 
 
 | Agent | 原生配置路径 | 格式 | 说明 |
 |-------|-------------|------|------|
-| Claude (Ragdoll) | 仓库根 `CLAUDE.md` | Markdown | 自动注入 system prompt，改完即生效 |
-| Codex (Maine Coon) | `~/.codex/AGENTS.md` + App Personalization | Markdown | CLI 和 App 都读；截图里的 Custom instructions |
-| Gemini (Siamese) | `~/.gemini/GEMINI.md` | Markdown | 项目级可用 `.gemini/GEMINI.md` |
-| OpenCode (金渐层) | `~/.config/opencode/opencode.json` | JSON | 系统提示词走 OMOC plugin；底层 Claude Code 运行时共享 `~/.claude/` 配置和 skills（见下方说明） |
-| Antigravity (Bengal) | CDP bridge / prompt 注入 | — | 无独立配置文件，纯靠 Agent Studio 动态注入 |
+| Claude (Ethan) | 仓库根 `CLAUDE.md` | Markdown | 自动注入 system prompt，改完即生效 |
+| Codex (Owen) | `~/.codex/AGENTS.md` + App Personalization | Markdown | CLI 和 App 都读；截图里的 Custom instructions |
+| Gemini (Andy) | `~/.gemini/GEMINI.md` | Markdown | 项目级可用 `.gemini/GEMINI.md` |
+| OpenCode (Nora) | `~/.config/opencode/opencode.json` | JSON | 系统提示词走 OMOC plugin；底层 Claude Code 运行时共享 `~/.claude/` 配置和 skills（见下方说明） |
+| Antigravity (Andy) | CDP bridge / prompt 注入 | — | 无独立配置文件，纯靠 Agent Studio 动态注入 |
 
 **变更 SOP**：
 1. 改了 Codex/Gemini 原生配置相关内容 → 编辑 `assets/system-prompts/` 分片文件（Codex/Gemini 原生配置的仓库内真相源）
@@ -149,9 +149,9 @@ Agent Studio 通过 `SystemPromptBuilder` 动态注入身份和家规到 prompt 
 4. Commit 分片变更
 
 **OpenCode 配置共享说明**：OpenCode 底层使用 Claude Code 运行时（`claude-opus-4-6`），因此天然共享 `~/.claude/` 下的配置和 skills。这意味着：
-- `~/.claude/skills/` 中的 Agent Studio symlink skills 金渐层可直接加载
+- `~/.claude/skills/` 中的 Agent Studio symlink skills Nora可直接加载
 - `~/.claude/projects/` 中的项目级配置也会生效
-- 无需为金渐层单独维护 skills 同步链
+- 无需为Nora单独维护 skills 同步链
 
 **决策**：禁止 runtime 自动覆写 `~/` 配置 → [ADR-017](../decisions/017-no-runtime-home-overwrite.md)
 
@@ -218,14 +218,14 @@ Agent Studio 通过 `SystemPromptBuilder` 动态注入身份和家规到 prompt 
      ```
    - 需映射的事件：`session.start → session_init`、`text → text`、`error → error`、`done → done`
 
-5. **agent-config 注册 DARE 猫**（P2）
-   - 在 `agent-config.json` 中可配一只 DARE 猫
+5. **agent-config 注册 DARE 智能体**（P2）
+   - 在 `agent-config.json` 中可配一只 DARE 智能体
    - 需要字段：`provider: “dare”`、`model`、`darePath`（CLI 路径）
 
 ### Phase 2: 接入验收 + 回归测试
 
 - 契约测试套件（headless envelope 解析、control-stdin 交互、session 生命周期）
-- 与现有三猫回归测试共跑，确保接入不破坏内部协作
+- 与现有团队回归测试共跑，确保接入不破坏内部协作
 
 ### Phase 3（future）: A2A L2 协议适配
 
@@ -324,7 +324,7 @@ export OPENROUTER_API_KEY=”sk-or-v1-...”  # OpenRouter API key
 - [x] provider schema 从三值扩展为支持 `dare`
 - [x] `DareAgentService` 实现 `AgentService` 接口
 - [x] DARE headless envelope → AgentMessage 事件映射（15 tests）
-- [x] agent-config.json 可注册 DARE 猫
+- [x] agent-config.json 可注册 DARE 智能体
 - [x] Agent Studio 集成验证通过（smoke test: 真实 DARE CLI 调用）
 
 ### Phase 1b: stdin 控制面（deferred — DARE 特有，不阻塞 close）
@@ -332,32 +332,32 @@ export OPENROUTER_API_KEY=”sk-or-v1-...”  # OpenRouter API key
 
 ### Phase 2: 接入验收
 - [x] DARE CLI 兼容性测试套件完成（含 session/event/auth；`resume` 用例因 DARE #184 暂以 `test.skip` 标注）
-- [x] 与现有三猫回归测试共跑通过
+- [x] 与现有团队回归测试共跑通过
 - [x] DARE 通过 L1 验收
 
 ### Phase 4: Native Prompt Sync for Codex + Gemini（2026-03-13 起）
 
-**背景**：F105（金渐层接入）过程中发现系统提示词存在动态层（SystemPromptBuilder）与静态层（各猫 `~/` 原生配置）不同步问题。operator直接 CLI 裸跑 opencode 时完全无身份/家规意识（回复"大智能体你好"），而 Codex 因operator手动在 `~/.codex/AGENTS.md` 写了身份所以裸跑也正常。
+**背景**：F105（Nora接入）过程中发现系统提示词存在动态层（SystemPromptBuilder）与静态层（各智能体 `~/` 原生配置）不同步问题。operator直接 CLI 裸跑 opencode 时完全无身份/家规意识（回复"大智能体你好"），而 Codex 因operator手动在 `~/.codex/AGENTS.md` 写了身份所以裸跑也正常。
 
 **愿景**：
-1. Codex/Gemini 原生配置有**仓库内真相源**（`assets/system-prompts/`），不再在各猫 `~/` 中各自为政
+1. Codex/Gemini 原生配置有**仓库内真相源**（`assets/system-prompts/`），不再在各智能体 `~/` 中各自为政
 2. operator改了原生配置相关内容后，跑一条命令就能同步到 Codex + Gemini 的 `~/` 配置，**不会漏改 `~/`**
-3. 不支持原生配置的猫（OpenCode、Antigravity）继续靠 Agent Studio 动态注入，**不假装有配置**
+3. 不支持原生配置的智能体（OpenCode、Antigravity）继续靠 Agent Studio 动态注入，**不假装有配置**
 4. 禁止 runtime 自动覆写 `~/` 配置（ADR 记录）
 
 **本 Phase 不覆盖**：Agent Studio 运行时动态注入层（`SystemPromptBuilder` 的 `GOVERNANCE_L0_DIGEST` 等常量）仍维持现状。将动态层也收拢到分片源是 Phase 5 候选方向（见 Open Questions）。
 
-**方案**（Ragdoll × Maine Coon讨论收敛）：
+**方案**（Ethan × Owen讨论收敛）：
 - 真相源：`assets/system-prompts/` 语义分片（`governance-l0.md`、`collab-rules.md`、`agents/{agentId}.md`）
-- 渲染器：`scripts/sync-system-prompts.ts` — 按 provider 差异拼装为各猫目标格式
+- 渲染器：`scripts/sync-system-prompts.ts` — 按 provider 差异拼装为各智能体目标格式
 - 同步：`--apply`（写入 `~/` 对应位置）+ `--check`（drift 检查，CI 可跑）
 - 不做：runtime 动态改 `~/`、OpenCode wrapper（operator否决，非真实使用场景）
 
 **否决记录**：
-- ❌ 调度时动态覆写各猫 home 配置 — 侵入性强、易竞态、污染个人环境
+- ❌ 调度时动态覆写各智能体 home 配置 — 侵入性强、易竞态、污染个人环境
 - ❌ OpenCode wrapper（`scripts/opencode-agent-studio-run`）— operator否决，裸跑场景是测试触发非日常使用
 
-- [x] AC-P4-1: `assets/system-prompts/` 语义分片结构建立（governance-l0 + collab-rules + 各猫身份）
+- [x] AC-P4-1: `assets/system-prompts/` 语义分片结构建立（governance-l0 + collab-rules + 各智能体身份）
 - [x] AC-P4-2: `scripts/sync-system-prompts.ts --check` 能检测 Codex/Gemini `~/` 配置 drift
 - [x] AC-P4-3: `scripts/sync-system-prompts.ts --apply` 能渲染并写入 `~/.codex/AGENTS.md` + `~/.gemini/GEMINI.md`
 - [x] AC-P4-4: ADR 记录"禁止 runtime 覆写 `~/` 配置"决策 → [ADR-017](../decisions/017-no-runtime-home-overwrite.md)

@@ -8,10 +8,10 @@ created: 2026-03-22
 
 # F132: DingTalk + WeCom Chat Gateway — 钉钉/企微接入
 
-> **Status**: done | **Phase A-E Completed**: 2026-04-14 | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: done | **Phase A-E Completed**: 2026-04-14 | **Owner**: Ethan | **Priority**: P1
 >
-> **分工**：金渐层（@opencode）实现 → Maine Coon（@codex）review → Ragdoll（@opus）愿景守护
-> 实现过程中不 @ Ragdoll，保持 owner 上下文干净。每个 Phase PR merge 后触发愿景守护。
+> **分工**：Nora（@opencode）实现 → Owen（@codex）review → Ethan（@opus）愿景守护
+> 实现过程中不 @ Ethan，保持 owner 上下文干净。每个 Phase PR merge 后触发愿景守护。
 
 ## Why
 
@@ -227,7 +227,7 @@ F088 已验证的三层架构（Principal Link / Session Binding / Command Layer
 ### Phase A（DingTalk Adapter — DM 基础）
 - [x] AC-A1: 钉钉企业内部应用 DM 消息入站解析正确（text + richText）
 - [x] AC-A2: 智能体回复通过 DingTalkAdapter 发送到钉钉（text + markdown）
-- [x] AC-A3: AI Card 正确渲染猫名 header + 正文 + deep link
+- [x] AC-A3: AI Card 正确渲染智能体名 header + 正文 + deep link
 - [x] AC-A4: AI Card 流式（create → streaming update → finish，300ms throttle）
 - [x] AC-A5: 图片/音频双向收发
 - [x] AC-A6: 复用 ConnectorRouter/CommandLayer/BindingStore，公共层零改动
@@ -350,8 +350,8 @@ F088 已验证的三层架构（Principal Link / Session Binding / Command Layer
 
 ## Review Gate
 
-- Phase A: 跨 family review（Maine Coon）
-- Phase B: 跨 family review（Maine Coon）
-- Phase C: 跨 family review（Maine Coon）— AES/XML 安全实现需额外审查
+- Phase A: 跨 family review（Owen）
+- Phase B: 跨 family review（Owen）
+- Phase C: 跨 family review（Owen）— AES/XML 安全实现需额外审查
 - Phase D: 可与 Phase C 合并 review
-- Phase E: 跨 family review（Maine Coon）— 前端 + 后端联动验证
+- Phase E: 跨 family review（Owen）— 前端 + 后端联动验证

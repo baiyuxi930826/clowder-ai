@@ -1977,7 +1977,7 @@ export const callbacksRoutes: FastifyPluginAsync<CallbackRoutesOptions> = async 
     }
 
     // F211 BUG1 fix: resolve /uploads/ relative image URLs to absolute paths
-    // so external runtimes (Antigravity/Bengal) can access image files.
+    // so external runtimes (Antigravity/Andy) can access image files.
     const uploadDir = getDefaultUploadDir(process.env.UPLOAD_DIR);
 
     return {

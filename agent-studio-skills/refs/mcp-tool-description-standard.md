@@ -1,6 +1,6 @@
 # MCP Tool Description 规范
 
-> 提炼自Maine Coon的《知识工程实践指南》（*(internal reference removed)*）+ MCP 官方规范。
+> 提炼自QA审查智能体的《知识工程实践指南》（*(internal reference removed)*）+ MCP 官方规范。
 > 写新 MCP tool 或优化现有 tool 时**必读**。
 
 ## Description 五要素（缺一个就是不合格）
@@ -25,7 +25,7 @@ GOTCHA: {陷阱提醒，例如"不要用 create_rich_block 手动拼"}.
 
 ### 好的 vs 差的 description
 
-**差**（金渐层踩坑的根因）：
+**差**（研究文档智能体踩坑的根因）：
 ```
 Generate a document (PDF/DOCX/MD) from Markdown content using Pandoc.
 The generated file is automatically saved and attached to the current
@@ -34,7 +34,7 @@ message as a file RichBlock.
 - 没说"什么时候用"
 - 没说"不要用 create_rich_block 手动拼"
 - 没说产物会自动投递到 IM
-- 金渐层看不到正确用法 → 自己 DIY → 飞书收不到文件
+- 研究文档智能体看不到正确用法 → 自己 DIY → 飞书收不到文件
 
 **好**：
 ```
@@ -90,7 +90,7 @@ return errorResult('Invalid format "xlsx". Expected one of: pdf, docx, md. Examp
 
 ## 参考
 
-- Maine Coon《知识工程实践指南》：*(internal reference removed)*
+- QA审查智能体《知识工程实践指南》：*(internal reference removed)*
 - Anthropic Skills Best Practices：`agent-studio-skills/writing-skills/anthropic-best-practices.md`
 - MCP 官方规范：`https://modelcontextprotocol.io/specification`
-- 金渐层 MCP description 优化审查：thread `[thread-id]`
+- 研究文档智能体 MCP description 优化审查：thread `[thread-id]`

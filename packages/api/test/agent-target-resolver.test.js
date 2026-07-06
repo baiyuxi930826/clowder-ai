@@ -91,11 +91,11 @@ describe('resolveAgentTarget', () => {
     assert.ok('error' in result && result.error.kind === 'agent_disabled');
     const alts = result.error.alternatives;
     const visual-qaAlts = alts.filter((a) => a.family === 'visual-qa');
-    const nonBengalAlts = alts.filter((a) => a.family !== 'visual-qa');
-    if (visual-qaAlts.length > 0 && nonBengalAlts.length > 0) {
-      const lastBengalIdx = alts.findLastIndex((a) => a.family === 'visual-qa');
-      const firstNonBengalIdx = alts.findIndex((a) => a.family !== 'visual-qa');
-      assert.ok(lastBengalIdx < firstNonBengalIdx, 'same-family alts must precede other families');
+    const nonAndyAlts = alts.filter((a) => a.family !== 'visual-qa');
+    if (visual-qaAlts.length > 0 && nonAndyAlts.length > 0) {
+      const lastAndyIdx = alts.findLastIndex((a) => a.family === 'visual-qa');
+      const firstNonAndyIdx = alts.findIndex((a) => a.family !== 'visual-qa');
+      assert.ok(lastAndyIdx < firstNonAndyIdx, 'same-family alts must precede other families');
     }
   });
 });

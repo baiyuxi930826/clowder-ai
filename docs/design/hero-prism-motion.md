@@ -59,4 +59,4 @@
 - **参数**:
   - `duration`: `4s` 
   - `easing`: `linear`
-  - 效果: 各颜色的 `stroke-dashoffset` 线性滚动，形成光束流出的动感。Ragdoll(直线)、Maine Coon(长虚线)、Siamese(短虚线) 各自保持图案流动。
+  - 效果: 各颜色的 `stroke-dashoffset` 线性滚动，形成光束流出的动感。Ethan(直线)、Owen(长虚线)、Andy(短虚线) 各自保持图案流动。

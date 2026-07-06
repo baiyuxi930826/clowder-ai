@@ -9,7 +9,7 @@ decision_id: ADR-021
 # ADR-021: F129 Pack System 架构 — Multi-Agent 共创世界的声明式 Mod 生态
 
 > **Status**: accepted
-> **Deciders**: operator + Ragdoll(opus) + Maine Coon(gpt52) + Siamese(gemini) + 金渐层(opencode)
+> **Deciders**: operator + Ethan(opus) + Owen(gpt52) + Andy(gemini) + Nora(opencode)
 > **Date**: 2026-03-25
 > **Feature Spec**: `docs/features/F129-pack-system-multi-agent-mod.md`
 
@@ -98,7 +98,7 @@ graph LR
         UR["用户当前请求"]
         -->|">"| GRO["Growth"]
         -->|">"| DEF["Pack defaults.yaml"]
-        -->|">"| CAT["猫本体默认"]
+        -->|">"| CAT["智能体本体默认"]
     end
 
     style RF fill:#c0392b,color:#fff
@@ -120,7 +120,7 @@ graph LR
 ```
 my-pack/
 ├── pack.yaml               ← 元信息 + 兼容性
-├── masks/                   ← 猫格面具（叠加专业角色，不改核心身份）
+├── masks/                   ← 智能体格面具（叠加专业角色，不改核心身份）
 ├── guardrails.yaml          ← 硬约束（行业红线、安全边界）
 ├── defaults.yaml            ← 默认行为（协作流程、语气）
 ├── workflows/               ← 声明式工作流 schema
@@ -268,10 +268,10 @@ graph TB
 
 | # | 决策 | 来源 |
 |---|------|------|
-| KD-1 | 术语统一为 Pack | 三猫共识 |
+| KD-1 | 术语统一为 Pack | 团队共识 |
 | KD-2 | Pack = 声明式 mod，不是代码插件 | lesson-07 禁区 |
-| KD-8 | Pack 内不用 `shared-rules.md`，拆 guardrails + defaults | Maine Coon P1：同名冲突 |
-| KD-9 | 双轨信任边界：schema→编译，不原样注入 | Maine Coon P1：prompt injection |
+| KD-8 | Pack 内不用 `shared-rules.md`，拆 guardrails + defaults | Owen P1：同名冲突 |
+| KD-9 | 双轨信任边界：schema→编译，不原样注入 | Owen P1：prompt injection |
 | KD-10 | Bundle-first（OpenClaw）+ Content-first（SillyTavern） | 三方交叉验证 |
 | KD-11 | Pack = 文化种子；Growth = 关系果实；蒸馏回流 | 脑暴涌现 |
 
@@ -282,7 +282,7 @@ graph TB
 | 类型 | 路径 |
 |------|------|
 | Feature Spec | `docs/features/F129-pack-system-multi-agent-mod.md` |
-| Vision | `docs/VISION.md` §Agents & U + §人与猫 |
+| Vision | `docs/VISION.md` §Agents & U + §人与智能体 |
 | Discussion | *(internal reference removed)* |
 | Research | *(internal reference removed)* |
 | Lesson | `docs/public-lessons.md` §LL-037 |

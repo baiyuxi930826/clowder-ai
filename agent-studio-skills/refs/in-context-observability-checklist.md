@@ -18,13 +18,13 @@
 - auth & degradation（token 过期、降级模式、fallback 触发）
 - diagnostics（debug endpoint、trace 采样、错误回溯）
 - health & status（service health、dependency 探活）
-- 跨猫协作可见性（球权状态、传球链、外部 identity 等待）
+- 跨智能体协作可见性（球权状态、传球链、外部 identity 等待）
 
 不命中则跳过——但请在 Design Gate 讨论里写一句"无 observability 触发，原因：…"。
 
 ## 5 个必答问题
 
-1. 这个失败/状态，**谁第一时间需要看到**？（出问题的猫 / 受影响的operator / 旁观的猫）
+1. 这个失败/状态，**谁第一时间需要看到**？（出问题的智能体 / 受影响的operator / 旁观的智能体）
 2. 第一现场有没有 **in-context 通道**（thread 富块、entity 自带状态、avatar dot、agent status badge）？
 3. 类比哪个已有 Agent Studio entity 范式？（memory entity 自带状态？browser-preview 端上桌？sigil status dot？）
 4. 如果只能保留一个 surface，是 in-context 还是 dashboard？（**默认必须 in-context 优先**）
@@ -44,7 +44,7 @@ in_context_observability:
 
 ## 噪音约束（防止"明厨亮灶"退化成"厨房报警器一直响"）
 
-in-context 富块只应该用于**影响当前行动 / 需要用户或猫立即感知**的事件。否则：
+in-context 富块只应该用于**影响当前行动 / 需要用户或智能体立即感知**的事件。否则：
 
 - 重复失败必须 **dedup / 聚合**（同一 reason+tool+agent 5 分钟内只发一条）
 - 同类消息必须提供"**隐藏类似消息**"入口（让用户主动收起噪音源）
@@ -68,12 +68,12 @@ F174 D2b 收敛出的标准三层结构，新 feature 可以照搬或裁剪：
 | **L2 实体（entity-self）** | P0 | avatar status dot / sigil badge + hover tooltip | 持续状态（健康度、24h 故障摘要） |
 | **L3 深挖（dashboard）** | P2 | HubObservabilityTab 子卡片 | 事后审计、跨周期趋势、批量诊断 |
 
-L1 + L2 是日常感知的硬要求。L3 是给愿意深挖的人/猫准备的，**不能抢日常注意力**。
+L1 + L2 是日常感知的硬要求。L3 是给愿意深挖的人/智能体准备的，**不能抢日常注意力**。
 
 ## 与其他 Gate 的关系
 
 - **在地设计检查**（design-in-context-checklist.md）：管"新 UI 元素往哪放、和已有元素怎么共存"
 - **元审美自检**（meta-aesthetics canon）：管"方案是不是坐标变换 vs 多项式堆项"
-- **本 checklist**：管"功能该如何被人/猫第一时间感知"——感知层面的设计哲学
+- **本 checklist**：管"功能该如何被人/智能体第一时间感知"——感知层面的设计哲学
 
 三个 gate 互不替代，可观测性相关 feature 必须三个都过。

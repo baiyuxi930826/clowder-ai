@@ -1,4 +1,4 @@
-# Common Mistakes — Siamese的雷点名单
+# Common Mistakes — 视觉把关智能体的雷点名单
 
 | 错误 | 后果 | 修复 |
 |------|------|------|

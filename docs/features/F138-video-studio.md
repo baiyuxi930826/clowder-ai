@@ -9,7 +9,7 @@ updated: 2026-04-05
 
 # F138: Agent Studio Video Studio — AI 视频制作管线
 
-> **Status**: in-progress (Phase 1 基建中：spec 驱动 composition + FA 集成 + showcase 素材录制) | **Owner**: Ragdoll + 金渐层 | **Priority**: P1
+> **Status**: in-progress (Phase 1 基建中：spec 驱动 composition + FA 集成 + showcase 素材录制) | **Owner**: Ethan + Nora | **Priority**: P1
 
 ## Why
 
@@ -26,7 +26,7 @@ Agent Studio 需要**系统化的视频制作能力**，不再是一次性手搓
 
 > **先把"视频 spec"做成中枢神经，再让 AI、Remotion、队列、发布系统都围着它转。不要反过来让 prompt 当王。**
 
-### 两条生产路径（2026-04-05 三猫讨论收敛）
+### 两条生产路径（2026-04-05 团队讨论收敛）
 
 F138 需要同时支持两条视频生产路径，对应不同场景和复杂度：
 
@@ -37,7 +37,7 @@ F138 需要同时支持两条视频生产路径，对应不同场景和复杂度
 ```
 - 适合：教程、showcase、宣传片——内容结构预先设计好
 - 人的输入：分镜脚本 + 素材粗录 + 关键时间点粗标
-- 猫的工作：节奏控制（trim/加速/跳剪）、TTS 配音、字幕、渲染
+- 智能体的工作：节奏控制（trim/加速/跳剪）、TTS 配音、字幕、渲染
 - **对齐机制**：TTS 输出 word-level timestamps → 自动生成 Remotion Sequence timing
 
 **路径 A：先素材后配音**（Phase 3 引入）
@@ -48,7 +48,7 @@ F138 需要同时支持两条视频生产路径，对应不同场景和复杂度
 ```
 - 适合：日常记录、快速出片、"丢视频自动配音"场景
 - 人的输入：原始视频 + 风格/调性关键词
-- 猫的工作：画面理解 + 文案生成 + 配音 + 自动对齐
+- 智能体的工作：画面理解 + 文案生成 + 配音 + 自动对齐
 - **核心依赖**：多模态视觉小模型（如 Qwen-VL-2B）逐帧/逐段理解
 - 这就是短视频平台（剪映/CapCut「图文成片」）的核心能力
 
@@ -72,7 +72,7 @@ F138 需要同时支持两条视频生产路径，对应不同场景和复杂度
 
 - **已有**：`/home/user/` — 2,182 行 Remotion 代码，15+ 轮迭代经验
 - **已有**：`docs/videos/agent-studio-intro/` — 分镜脚本 + 素材索引 + 制作复盘
-- **已有**：智能体 TTS 声线（Ragdoll/Maine Coon/Siamese，F066/F103）
+- **已有**：智能体 TTS 声线（Ethan/Owen/Andy，F066/F103）
 - **缺失**：没有 canonical video spec（事实散在聊天/代码/旁白/字幕里）
 - **缺失**：没有自动化流水线，每次做视频都是从零手写场景组件
 - **缺失**：没有 AI 辅助分镜/图片生成/角色一致性
@@ -124,7 +124,7 @@ brief → asset ingest → video-spec → voice-script → TTS(+timestamps) → 
 ```
 
 1. **第一支视频：Feature Showcase 60s 精华版**（✅ operator已拍板 2026-04-05）
-   - 8 段画面（多猫协作/飞书同步/语音声线/Browser Preview/记忆搜索/Rich Block/训练营/学习伴侣）
+   - 8 段画面（多智能体协作/飞书同步/语音声线/Browser Preview/记忆搜索/Rich Block/训练营/学习伴侣）
    - operator录素材 + 粗标关键时间点，智能体并行建管线
 2. **第二支视频：待定**（攻防战 or 安装教程 or 训练营演示）— 验证管线复用性
 3. **Remotion 模板库重构** — 从一次性 demo 重构为 schema 驱动的模板库
@@ -136,7 +136,7 @@ brief → asset ingest → video-spec → voice-script → TTS(+timestamps) → 
    - 架构：Data Contract (JSON) 与 Renderer (Remotion/FFmpeg) 解耦
 5. **写 `video-forge` Skill**（对标 ppt-forge SKILL.md）
    - 场景路由：brief → 素材入库 → spec 冻结 → 配音 → 渲染 → 审查 → 交付
-   - 多猫分工：Ragdoll（内容+编排）、Maine Coon（音画同步+事实审查）、Siamese（节奏+调性）
+   - 多智能体分工：Ethan（内容+编排）、Owen（音画同步+事实审查）、Andy（节奏+调性）
    - 审查标准：类比 ppt-forge 的视觉审查 6 件套
 
 ### Phase 2: 上生产运维能力
@@ -200,7 +200,7 @@ brief → asset ingest → video-spec → voice-script → TTS(+timestamps) → 
 ### Phase 1（路径 B 生产环 — showcase 视频锻炼）
 - [ ] AC-1a: Remotion 项目重构为 schema 驱动的模板库
 - [ ] AC-1b: TTS + forced alignment → Remotion 自动对齐可用（全局音频，不段级切碎）
-- [ ] AC-1c: `video-forge` Skill 文件完成（场景路由 + 多猫分工 + 审查标准）
+- [ ] AC-1c: `video-forge` Skill 文件完成（场景路由 + 多智能体分工 + 审查标准）
 - [ ] AC-1d: 用管线跑通 showcase 60s 精华版视频
 - [ ] AC-1e: 用同一套管线跑通第 2 支视频（验证复用性）
 - [ ] AC-1f: 至少 1 支视频上传 B 站
@@ -260,8 +260,8 @@ brief → asset ingest → video-spec → voice-script → TTS(+timestamps) → 
 | KD-7 | prompt 输出必须是 JSON draft/patch，不吐 prose | "AI 说得再漂亮，只要不能落进 spec，它就只是彩带，不是齿轮" | 2026-03-25 |
 | KD-8 | 两条生产路径：路径 B（先脚本后素材）Phase 1 主攻，路径 A（先素材后配音）Phase 3 引入 | 路径 B 我们已有全部零件且 showcase 选题已定；路径 A 需要多模态模型，依赖更重 | 2026-04-05 |
 | KD-9 | 用实战磨管线，不从纸上设计 schema 开始 | 对标 F144 ppt-forge 成长路径：先手搓 → 沉淀 Skill → 沉淀 schema → gate 化 | 2026-04-05 |
-| KD-10 | TTS + forced alignment（不赌原生 timestamps）→ Remotion 自动对齐 | 两份云端调研 + 三猫交叉验证：CosyVoice/Qwen-TTS 均无生产级原生 timestamps | 2026-04-05 |
+| KD-10 | TTS + forced alignment（不赌原生 timestamps）→ Remotion 自动对齐 | 两份云端调研 + 团队交叉验证：CosyVoice/Qwen-TTS 均无生产级原生 timestamps | 2026-04-05 |
 | KD-11 | 先冻 video-spec + voice-script 两个 schema，其余 Phase 2 补 | 5 个 schema 一起冻容易纸上谈兵，先用实战验证最核心的两个 | 2026-04-05 |
-| KD-12 | 全局音频，不段级切碎 TTS | Gemini "致命缺陷" + Siamese"情绪连贯性" — 段级切碎丢失语调/呼吸感/上下文 | 2026-04-05 |
-| KD-14 | retiming 拒绝暴力慢放，优先 FREEZE_STYLIZED > B_ROLL > SLOW_MO | Siamese审美判断 + 三猫拍板 | 2026-04-05 |
-| KD-15 | garden-skills 吸收策略：学起手体验（scaffold）和约束思想（beat_ledger），不降级核心架构（全局音频/FA/真渲染不动）。具体：P0 scaffold → P1 beat_ledger invariant → P2 style-recipes → P3 knowledge-explainer 模板。不吸收：逐 step TTS / 浏览器录屏产物 / kb-retriever | Ragdoll + Maine Coon讨论收敛 + operator拍板 | 2026-06-01 |
+| KD-12 | 全局音频，不段级切碎 TTS | Gemini "致命缺陷" + Andy"情绪连贯性" — 段级切碎丢失语调/呼吸感/上下文 | 2026-04-05 |
+| KD-14 | retiming 拒绝暴力慢放，优先 FREEZE_STYLIZED > B_ROLL > SLOW_MO | Andy审美判断 + 团队拍板 | 2026-04-05 |
+| KD-15 | garden-skills 吸收策略：学起手体验（scaffold）和约束思想（beat_ledger），不降级核心架构（全局音频/FA/真渲染不动）。具体：P0 scaffold → P1 beat_ledger invariant → P2 style-recipes → P3 knowledge-explainer 模板。不吸收：逐 step TTS / 浏览器录屏产物 / kb-retriever | Ethan + Owen讨论收敛 + operator拍板 | 2026-06-01 |

@@ -47,7 +47,7 @@ const log = createModuleLogger('concierge-routes');
 const patchConciergeConfigSchema = z
   .object({
     enabled: z.boolean(),
-    skin: z.enum(['yarn-ball', 'studio-mark-v1', 'ragdoll-v1']).transform(normalizeConciergeSkin),
+    skin: z.enum(['yarn-ball', 'studio-mark-v1', 'ethan-v1']).transform(normalizeConciergeSkin),
     // No newlines/CR allowed: both fields are interpolated verbatim into the concierge
     // system prompt. Embedded newlines would inject prompt directives (P1 prompt injection).
     displayName: z

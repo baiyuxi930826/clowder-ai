@@ -14,7 +14,7 @@ import type { AgentData } from '@/hooks/useAgentData';
 const leadArchitectVariants: AgentData[] = [
   {
     id: 'opus-custom',
-    displayName: '定制布偶', // ← variant-level override, NOT the role name
+    displayName: '定制Ethan', // ← variant-level override, NOT the role name
     color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
     roleId: 'lead-architect',
     roleDisplayName: 'Ethan（任务主控与实现）', // ← role-level name
@@ -93,7 +93,7 @@ describe('AgentSelector role group title (R24 P2-2)', () => {
     const groupTitle = container.querySelector('.text-micro');
     expect(groupTitle).toBeTruthy();
     expect(groupTitle?.textContent).toContain('Ethan（任务主控与实现）家族');
-    expect(groupTitle?.textContent).not.toContain('定制布偶家族');
+    expect(groupTitle?.textContent).not.toContain('定制Ethan家族');
   });
 
   it('renders all variant chips within the role group', async () => {
@@ -107,7 +107,7 @@ describe('AgentSelector role group title (R24 P2-2)', () => {
     const buttons = Array.from(container.querySelectorAll('button'));
     // Should have 2 variant chips
     const chipTexts = buttons.map((b) => b.textContent);
-    expect(chipTexts.some((t) => t?.includes('定制布偶'))).toBe(true);
+    expect(chipTexts.some((t) => t?.includes('定制Ethan'))).toBe(true);
     expect(chipTexts.some((t) => t?.includes('Custom'))).toBe(true); // variantLabel
   });
 });

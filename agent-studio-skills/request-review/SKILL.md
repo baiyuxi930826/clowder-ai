@@ -2,7 +2,7 @@
 name: request-review
 description: >
   向跨家族 peer-reviewer 发送 review 请求（含五件套）。
-  Use when: 自检通过后准备请其他猫 review。
+  Use when: 自检通过后准备请其他智能体 review。
   Not for: 收到 review 结果（用 receive-review）、自检（用 quality-gate）。
   Output: Review 请求信（存档到 review-notes/）。
 triggers:
@@ -36,7 +36,7 @@ triggers:
 
 ### Reviewer 匹配规则
 
-从 `agent-config.json` 动态匹配，**三猫都不能 review 自己的代码**：
+从 `agent-config.json` 动态匹配，**多智能体都不能 review 自己的代码**：
 
 ```
 优先级（从高到低）：

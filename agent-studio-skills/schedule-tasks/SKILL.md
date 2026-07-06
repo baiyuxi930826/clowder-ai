@@ -6,7 +6,7 @@ description: >
   不要用另一个叫 `schedule` 的 skill（那是云端 remote-agent，用途不同）。
   Use when: 用户想设定时任务、定期提醒、周期巡检、定时发送内容、延迟执行一次性操作。
   Not for: 已有 builtin 任务的手动触发。
-  Output: 注册/管理定时任务，任务到点唤醒猫执行。
+  Output: 注册/管理定时任务，任务到点唤醒智能体执行。
 triggers:
   - "定时"
   - "每天"
@@ -68,8 +68,8 @@ triggers:
 
 | 模板 | 用途 | 关键参数 |
 |------|------|----------|
-| `reminder` | 定时提醒（唤醒猫处理提醒内容） | `message`: 提醒内容, `targetAgentId`: 唤醒哪只猫（MCP 自动注入当前猫 ID，通常不需手动填） |
-| `web-digest` | 网页摘要（定时抓取网页并总结；JS 重站点会唤醒猫走 browser-automation） | `url`: 目标网页, `topic`: 关注主题, `targetAgentId`: 浏览器抓取时唤醒哪只猫（MCP 自动注入当前猫 ID，通常不需手动填） |
+| `reminder` | 定时提醒（唤醒智能体处理提醒内容） | `message`: 提醒内容, `targetAgentId`: 唤醒哪只智能体（MCP 自动注入当前智能体 ID，通常不需手动填） |
+| `web-digest` | 网页摘要（定时抓取网页并总结；JS 重站点会唤醒智能体走 browser-automation） | `url`: 目标网页, `topic`: 关注主题, `targetAgentId`: 浏览器抓取时唤醒哪只智能体（MCP 自动注入当前智能体 ID，通常不需手动填） |
 | `repo-activity` | 仓库动态（追踪 GitHub repo 新 issue/PR） | `repo`: owner/repo |
 
 ### 3. 预览确认

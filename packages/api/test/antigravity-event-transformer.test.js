@@ -290,13 +290,13 @@ describe('Transformer regression', () => {
       {
         type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
         status: 'CORTEX_STEP_STATUS_DONE',
-        plannerResponse: { response: 'meow from visual-qa' },
+        plannerResponse: { response: 'ready from visual-qa' },
       },
     ];
     const msgs = transformTrajectorySteps(steps, agentId, metadata);
     const textMsgs = msgs.filter((m) => m.type === 'text');
     assert.equal(textMsgs.length, 1);
-    assert.equal(textMsgs[0].content, 'meow from visual-qa');
+    assert.equal(textMsgs[0].content, 'ready from visual-qa');
     assert.equal(textMsgs[0].agentId, agentId);
   });
 

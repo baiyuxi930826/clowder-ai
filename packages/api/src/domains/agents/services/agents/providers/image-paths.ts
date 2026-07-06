@@ -32,7 +32,7 @@ export function extractImagePaths(contentBlocks: readonly MessageContent[] | und
 
 /**
  * F211-REG3 (Layer B): extract workspace-reachable HTTP image URLs from contentBlocks.
- * External runtimes (Antigravity/Bengal) cannot read absolute filesystem imagePaths under
+ * External runtimes (Antigravity/Andy) cannot read absolute filesystem imagePaths under
  * agent-studio-runtime/uploads because the IDE workspace root rejects them ("Path outside
  * workspace root"). An HTTP url served by the API `/uploads/` static route IS reachable, so
  * the carrier can fetch the bytes. Actual in-IDE rendering remains an Antigravity carrier

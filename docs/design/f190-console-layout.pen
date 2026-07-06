@@ -1164,7 +1164,7 @@
                               "id": "f170r0016_text",
                               "name": "text",
                               "fill": "$cafe-text-muted",
-                              "content": "输入消息... (@ 召唤猫猫)",
+                              "content": "输入消息... (@ 召唤智能体)",
                               "fontFamily": "Inter",
                               "fontSize": 13,
                               "fontWeight": "normal"
@@ -1271,7 +1271,7 @@
                               "fill": "#6F6259",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "猫猫状态",
+                              "content": "智能体状态",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "700"
@@ -1360,7 +1360,7 @@
                           "type": "text",
                           "id": "MApsE",
                           "fill": "#746B64",
-                          "content": "总数 62   猫猫消息 43",
+                          "content": "总数 62   智能体消息 43",
                           "fontFamily": "Inter",
                           "fontSize": 9,
                           "fontWeight": "normal"
@@ -1414,7 +1414,7 @@
                               "fill": "#6F6259",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "猫猫端点 (1)",
+                              "content": "智能体端点 (1)",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "700"
@@ -4332,7 +4332,7 @@
                           "fill": "#241F1B",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "猫猫调用 search_evidence 时，这里展示 query、命中证据和引用状态。",
+                          "content": "智能体调用 search_evidence 时，这里展示 query、命中证据和引用状态。",
                           "lineHeight": 1.4,
                           "fontFamily": "Inter",
                           "fontSize": 13,
@@ -6482,7 +6482,7 @@
                         {
                           "type": "frame",
                           "id": "f170r0312_Config",
-                          "name": "Config 默认猫猫",
+                          "name": "Config 默认智能体",
                           "width": "fill_container",
                           "height": 72,
                           "fill": "#FFFDFB",
@@ -6532,7 +6532,7 @@
                                   "id": "f170r0309_text",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "全局默认猫",
+                                  "content": "全局默认智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -6544,7 +6544,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "新 thread 没有历史时默认由这只猫回复",
+                                  "content": "新 thread 没有历史时默认由这只智能体回复",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -6554,7 +6554,7 @@
                             {
                               "type": "frame",
                               "id": "f170r0308_Control",
-                              "name": "Control 布偶猫",
+                              "name": "Control 智能体",
                               "width": 220,
                               "height": 34,
                               "fill": "#FCFAF7",
@@ -6578,7 +6578,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "布偶猫",
+                                  "content": "智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -6668,7 +6668,7 @@
                                   "id": "f170r0316_text",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "布偶猫 Opus",
+                                  "content": "智能体 Opus",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -18868,7 +18868,7 @@
                           "id": "k5p7O",
                           "name": "row1value",
                           "fill": "$cafe-text-secondary",
-                          "content": "Ragdoll",
+                          "content": "Ethan",
                           "fontFamily": "Inter",
                           "fontSize": 14,
                           "fontWeight": "normal"
@@ -19318,7 +19318,7 @@
                       "id": "SdNXc",
                       "name": "stat1label",
                       "fill": "$cafe-text-secondary",
-                      "content": "在线猫猫",
+                      "content": "在线智能体",
                       "fontFamily": "Inter",
                       "fontSize": 13,
                       "fontWeight": "normal"
@@ -20665,7 +20665,7 @@
               "fill": "$cafe-text-secondary",
               "textGrowth": "fixed-width",
               "width": 800,
-              "content": "用户右对齐 accent / 猫猫左对齐 card-bg + 品种色调。含：操作工具栏、代码块、思考态、系统消息、悄悄话。",
+              "content": "用户右对齐 accent / 智能体左对齐 card-bg + 品种色调。含：操作工具栏、代码块、思考态、系统消息、悄悄话。",
               "fontFamily": "Inter",
               "fontSize": 13,
               "fontWeight": "normal"
@@ -21711,7 +21711,7 @@
                                       "id": "l8JAF",
                                       "name": "mName1",
                                       "fill": "#2B2520",
-                                      "content": "Ragdoll (opus)",
+                                      "content": "Ethan (opus)",
                                       "fontFamily": "Inter",
                                       "fontSize": 14,
                                       "fontWeight": "500"
@@ -21803,7 +21803,7 @@
                                       "id": "CdGVs",
                                       "name": "mName2",
                                       "fill": "#2B2520",
-                                      "content": "Maine Coon (gpt52)",
+                                      "content": "Owen (gpt52)",
                                       "fontFamily": "Inter",
                                       "fontSize": 14,
                                       "fontWeight": "500"
@@ -28586,7 +28586,7 @@
                   "type": "text",
                   "id": "U313S",
                   "fill": "#9AA3B2",
-                  "content": "输入消息... (@ 召唤猫猫)",
+                  "content": "输入消息... (@ 召唤智能体)",
                   "fontFamily": "Inter",
                   "fontSize": 13,
                   "fontWeight": "600"
@@ -29781,7 +29781,7 @@
                             {
                               "type": "frame",
                               "id": "LMqE1",
-                              "name": "Control 跟随猫猫配置",
+                              "name": "Control 跟随智能体配置",
                               "width": 96,
                               "height": 34,
                               "fill": "$console-card-soft-bg",
@@ -38836,7 +38836,7 @@
                               "id": "7Fu24",
                               "name": "text",
                               "fill": "$cafe-text-muted",
-                              "content": "输入消息... (@ 召唤猫猫)",
+                              "content": "输入消息... (@ 召唤智能体)",
                               "fontFamily": "Inter",
                               "fontSize": 13,
                               "fontWeight": "normal"
@@ -38943,7 +38943,7 @@
                               "fill": "#6F6259",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "猫猫状态",
+                              "content": "智能体状态",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "700"
@@ -39032,7 +39032,7 @@
                           "type": "text",
                           "id": "FfiMo",
                           "fill": "#746B64",
-                          "content": "总数 62   猫猫消息 43",
+                          "content": "总数 62   智能体消息 43",
                           "fontFamily": "Inter",
                           "fontSize": 9,
                           "fontWeight": "normal"
@@ -39086,7 +39086,7 @@
                               "fill": "#6F6259",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "猫猫端点 (1)",
+                              "content": "智能体端点 (1)",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "700"
@@ -39587,7 +39587,7 @@
                                   "fill": "#6F6259",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "铲屎官，你忙很久啦，要不要喝口水呀？喵~",
+                                  "content": "铲屎官，你忙很久啦，要不要喝口水呀？",
                                   "lineHeight": 1.35,
                                   "fontFamily": "Inter",
                                   "fontSize": 15,
@@ -39758,7 +39758,7 @@
                           "type": "text",
                           "id": "rNMvt",
                           "fill": "#6F6259",
-                          "content": "点击播放猫猫语音",
+                          "content": "点击播放智能体语音",
                           "fontFamily": "Inter",
                           "fontSize": 14,
                           "fontWeight": "700"
@@ -40652,7 +40652,7 @@
                         {
                           "type": "frame",
                           "id": "6FSrR",
-                          "name": "Config 默认猫猫",
+                          "name": "Config 默认智能体",
                           "width": "fill_container",
                           "height": 72,
                           "fill": "#FFF9F1",
@@ -40692,7 +40692,7 @@
                                   "id": "7DEZU",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "全局默认猫",
+                                  "content": "全局默认智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -40704,7 +40704,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "新 thread 没有历史时默认由这只猫回复",
+                                  "content": "新 thread 没有历史时默认由这只智能体回复",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -40714,7 +40714,7 @@
                             {
                               "type": "frame",
                               "id": "EjUEF",
-                              "name": "Control 布偶猫",
+                              "name": "Control 智能体",
                               "width": 220,
                               "height": 34,
                               "fill": "#FCFAF7",
@@ -40738,7 +40738,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "布偶猫",
+                                  "content": "智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -40818,7 +40818,7 @@
                                   "id": "N2BK1",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "布偶猫 Opus",
+                                  "content": "智能体 Opus",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -41326,7 +41326,7 @@
                           "id": "S01oA",
                           "name": "valName",
                           "fill": "#3A3029",
-                          "content": "缅因猫",
+                          "content": "智能体",
                           "fontFamily": "Inter",
                           "fontSize": 13,
                           "fontWeight": "600"
@@ -41632,7 +41632,7 @@
                               "id": "XERJi",
                               "name": "avatarText",
                               "fill": "#6B8F6C",
-                              "content": "猫",
+                              "content": "智能体",
                               "fontFamily": "Inter",
                               "fontSize": 13,
                               "fontWeight": "800"
@@ -42243,7 +42243,7 @@
                           "id": "kDSnt",
                           "name": "textMaine",
                           "fill": "#7D56B8",
-                          "content": "@缅因猫 ×",
+                          "content": "@智能体 ×",
                           "fontFamily": "Inter",
                           "fontSize": 12,
                           "fontWeight": "700"
@@ -43974,7 +43974,7 @@
                         {
                           "type": "frame",
                           "id": "eaEr4",
-                          "name": "Config 默认猫猫",
+                          "name": "Config 默认智能体",
                           "width": "fill_container",
                           "height": 72,
                           "fill": "#FFF9F1",
@@ -44014,7 +44014,7 @@
                                   "id": "UxyRK",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "全局默认猫",
+                                  "content": "全局默认智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -44026,7 +44026,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "新 thread 没有历史时默认由这只猫回复",
+                                  "content": "新 thread 没有历史时默认由这只智能体回复",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -44036,7 +44036,7 @@
                             {
                               "type": "frame",
                               "id": "mRPMI",
-                              "name": "Control 布偶猫",
+                              "name": "Control 智能体",
                               "width": 220,
                               "height": 34,
                               "fill": "#FCFAF7",
@@ -44060,7 +44060,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "布偶猫",
+                                  "content": "智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -44140,7 +44140,7 @@
                                   "id": "5PIED",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "布偶猫 Opus",
+                                  "content": "智能体 Opus",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -44891,7 +44891,7 @@
                           "id": "epnKD",
                           "name": "valName",
                           "fill": "#3A3029",
-                          "content": "缅因猫",
+                          "content": "智能体",
                           "fontFamily": "Inter",
                           "fontSize": 13,
                           "fontWeight": "600"
@@ -45197,7 +45197,7 @@
                               "id": "aGRD1",
                               "name": "avatarText",
                               "fill": "#6B8F6C",
-                              "content": "猫",
+                              "content": "智能体",
                               "fontFamily": "Inter",
                               "fontSize": 13,
                               "fontWeight": "800"
@@ -45808,7 +45808,7 @@
                           "id": "DtNLg",
                           "name": "textMaine",
                           "fill": "#7D56B8",
-                          "content": "@缅因猫 ×",
+                          "content": "@智能体 ×",
                           "fontFamily": "Inter",
                           "fontSize": 12,
                           "fontWeight": "700"
@@ -48800,7 +48800,7 @@
                         {
                           "type": "frame",
                           "id": "dsHEc",
-                          "name": "Config 默认猫猫",
+                          "name": "Config 默认智能体",
                           "width": "fill_container",
                           "height": 72,
                           "fill": "#FFF9F1",
@@ -48840,7 +48840,7 @@
                                   "id": "n2e5C",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "全局默认猫",
+                                  "content": "全局默认智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -48852,7 +48852,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "新 thread 没有历史时默认由这只猫回复",
+                                  "content": "新 thread 没有历史时默认由这只智能体回复",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -48862,7 +48862,7 @@
                             {
                               "type": "frame",
                               "id": "YP1NX",
-                              "name": "Control 布偶猫",
+                              "name": "Control 智能体",
                               "width": 220,
                               "height": 34,
                               "fill": "#FCFAF7",
@@ -48886,7 +48886,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "布偶猫",
+                                  "content": "智能体",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -48966,7 +48966,7 @@
                                   "id": "Yazeh",
                                   "name": "text",
                                   "fill": "#241F1B",
-                                  "content": "布偶猫 Opus",
+                                  "content": "智能体 Opus",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "700"
@@ -49580,7 +49580,7 @@
                               "id": "T7VNk",
                               "name": "avatarText",
                               "fill": "#6B8F6C",
-                              "content": "猫",
+                              "content": "智能体",
                               "fontFamily": "Inter",
                               "fontSize": 13,
                               "fontWeight": "800"
@@ -49766,7 +49766,7 @@
                           "id": "XdbxC",
                           "name": "textMaine",
                           "fill": "#7D56B8",
-                          "content": "@缅因猫 ×",
+                          "content": "@智能体 ×",
                           "fontFamily": "Inter",
                           "fontSize": 12,
                           "fontWeight": "700"

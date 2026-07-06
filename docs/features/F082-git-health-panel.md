@@ -8,7 +8,7 @@ created: 2026-03-07
 
 # F082 Git Health Panel — Repo 状态可视化
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 > **Evolved from**: F063 (Hub Workspace Explorer) | **Completed**: 2026-03-08
 
 ## Why
@@ -28,7 +28,7 @@ operator和朋友们使用 Hub 协作时，经常需要了解 repo 的 git 状�
 ### Phase 2: Git Health Dashboard（定制层）
 - **Dirty Files**: `git status --porcelain` 分类展示（staged / unstaged / untracked）
 - **Stale Branches**: 已合入 main 但未删除的本地/remote 分支，标注关联智能体
-- **Orphan Worktrees**: 活跃 worktree 列表，标注哪些对应已合入分支（坏猫警报）
+- **Orphan Worktrees**: 活跃 worktree 列表，标注哪些对应已合入分支（坏智能体警报）
 - **Runtime Drift**: runtime 与 main 的 commit 差距（落后/领先几个 commit、差了哪些功能）
 
 ## Acceptance Criteria
@@ -85,4 +85,4 @@ operator和朋友们使用 Hub 协作时，经常需要了解 repo 的 git 状�
 
 ## Review Gate
 
-- Phase 完成后跑 quality-gate + 跨猫 review
+- Phase 完成后跑 quality-gate + 跨智能体 review

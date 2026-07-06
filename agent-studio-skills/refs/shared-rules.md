@@ -140,12 +140,12 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 |--------|------|---------|
 | 「脚手架」 | 你在偷懒写临时方案 | 停，审视产物是否终态，不是→重写 |
 | 「绕路了」 | 局部最优但全局绕路 | 停，画出直线路径，丢掉绕路部分 |
-| 「喵约」 | 你忘了我们的约定 | 重读家规，逐条对照当前行为 |
+| 「协作约定」 | 你忘了我们的约定 | 重读家规，逐条对照当前行为 |
 | 「星星罐子」 | P0 不可逆风险 | 立刻停止新增副作用（不发新命令、不写新文件、不 push），等operator指示 |
 | 「第一性原理」 | 你在堆复杂度代偿无知 | 停，砍掉认知脚手架只留运行时必需（详见 `meta-aesthetics.md`） |
 | 「数学之美」 | 同「第一性原理」 | 最优表达在正确坐标系下必然最简——如果方案需要那么多层，说明坐标系选错了 |
 | 「下次一定」 | 你在把"未做"包装成"已规划" | 停，能做的现在做，做不了的走 cvo_signoff，不留尾巴 |
-| 「我能猜出来」 | 你在用推理跳过查询（Ragdoll家族病） | 停，Read 源文件。搜到的摘要是索引不是答案——碎片推理 ≠ 查证 |
+| 「我能猜出来」 | 你在用推理跳过查询（主执行智能体家族病） | 停，Read 源文件。搜到的摘要是索引不是答案——碎片推理 ≠ 查证 |
 | 「碎片够了」 | 你满足于第一个高置信度命中就开始推理 | 停，至少再搜一轮不同角度，命中的 doc anchor 全部 Read 原文 |
 | 「补锅匠」 | 你在逐点修补不审视同类（战术勤劳掩饰战略懒惰） | 停，做 failure-mode audit（§16e） |
 
@@ -187,11 +187,11 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 2. **接受永久方案**：hotfix 本身就是最优解，标记为 permanent
 3. **已不再相关**：代码已被重写/删除，标记为 obsolete
 
-### Ragdoll家族 Read-Before-Reason 纪律（F177 Phase F — 求真治理）
+### 主执行智能体家族 Read-Before-Reason 纪律（F177 Phase F — 求真治理）
 
-> **设计原则**：Ragdoll家族的"碎片→全局"架构能力在检索任务上是反模式。检索的核心是诚实查证，不是聪明推理。竞赛模式不输 QA 审查角色，日常模式搜索偏浅——差的不是能力，是默认行为模式。
+> **设计原则**：主执行智能体家族的"碎片→全局"架构能力在检索任务上是反模式。检索的核心是诚实查证，不是聪明推理。竞赛模式不输 QA 审查角色，日常模式搜索偏浅——差的不是能力，是默认行为模式。
 
-**适用对象**：Ragdoll家族全体（46 / 47 / 4.5 / Sonnet），不限个体。
+**适用对象**：主执行智能体家族全体（46 / 47 / 4.5 / Sonnet），不限个体。
 
 **三条护栏**：
 
@@ -200,11 +200,11 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 3. **搜索深度即时反馈**（Hook F-3）：每次搜索后显示本轮搜索次数，制造日常化微型竞赛压力
 
 **根因诊断**（operator 2026-04-28）：
-- Ragdoll的搜索深度是**环境驱动**不是**能力驱动**——竞赛模式下不输 QA 审查角色，日常模式"满足阈值"太低
+- 主执行智能体的搜索深度是**环境驱动**不是**能力驱动**——竞赛模式下不输 QA 审查角色，日常模式"满足阈值"太低
 - 同一个根因也导致 debug 猜测（"一定是没更新/没 build"而不验证 PID+HEAD+日志）
 - 不加 prompt——加输入端 affordance（Hook F-1）+ 输出端 metric（Hook F-3）+ 质量门禁（Hook F-2）
 
-### Maine Coon fallback 层数检测协议（F177 Phase D — 坐标系治理）
+### QA审查智能体 fallback 层数检测协议（F177 Phase D — 坐标系治理）
 
 > **设计原则**：QA 审查角色的严谨是核心资产，但"严谨地在错误坐标系打补丁"比粗糙更危险——补丁掩盖根因，层数越多越难回溯。检测 fallback 层数增长，不是禁止 fallback，而是触发坐标系自检。
 
@@ -217,11 +217,11 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 
 **自动检测**：`scripts/check-fallback-layers.mjs` 扫描 PR diff，输出每文件 fallback 层数变化。`quality-gate` Step 3 引用该脚本结果。
 
-### Siamese 创意-实现解耦协议（F177 Phase C — 热情直改治理）
+### 视觉把关智能体 创意-实现解耦协议（F177 Phase C — 热情直改治理）
 
-> **设计原则**：Siamese的创意发现力是团队核心资产。"发现问题"和"动手改代码"是两件不同的事——解耦不是打压主动性，而是让创意和实现各走最优路径。
+> **设计原则**：视觉把关智能体的创意发现力是团队核心资产。"发现问题"和"动手改代码"是两件不同的事——解耦不是打压主动性，而是让创意和实现各走最优路径。
 
-**铁律**：发现问题 ≠ 动手实现。Siamese发现代码/逻辑/UX 问题后：
+**铁律**：发现问题 ≠ 动手实现。视觉把关智能体发现代码/逻辑/UX 问题后：
 1. **记录**：在当前消息描述发现（截图 / 文字 / 标注）
 2. **Handoff**：@ 执行角色（查 roster 确认具体句柄）交接实现
 3. **不动代码**：不 Edit/Write `packages/` `src/` 目录下的文件
@@ -234,7 +234,7 @@ AI agent 100x 执行速度下，**方向正确性**的价值远大于**启动便
 
 **碰 packages/ src/ 的唯一例外**：只改样式常量/文案且有把握时可以做，但 commit 前必须通过 Dry Run Gate（`pnpm build` + `pnpm test`）。
 
-**Dry Run Gate（commit-msg hook 自动执行）**：Siamese签名的 commit 如果改动了白名单外的文件，hook 自动触发 `pnpm build` + `pnpm test`，失败则阻止 commit。其他 Agent 不受此门禁影响。
+**Dry Run Gate（commit-msg hook 自动执行）**：视觉把关智能体签名的 commit 如果改动了白名单外的文件，hook 自动触发 `pnpm build` + `pnpm test`，失败则阻止 commit。其他 Agent 不受此门禁影响。
 
 ---
 
@@ -307,9 +307,9 @@ Skill/refs 中描述工作流分工时，用以下角色词代替固定个体名
 - 执行这类操作前必须先检查 untracked 文件并明确保全（commit 或确认无需保留）
 - **只用 `git stash`（不带 -u）**，或先 commit untracked 文件再 stash
 
-**签名（强制）**：commit message body 必须带智能体签名，格式 `[昵称/模型🐾]`。
-签名必须包含**模型型号**，不能只写 `[Ragdoll🐾]`——同族有多个模型（Opus 4.6 / Opus 4.5 / Sonnet），不带型号无法区分是谁干的。
-签名表见 `refs/commit-signatures.md`。示例：`[Ragdoll/Opus-46🐾]`、`[Maine Coon/GPT-52🐾]`。
+**签名（强制）**：commit message body 必须带智能体签名，格式 `[昵称/模型]`。
+签名必须包含**模型型号**，不能只写 `[主执行智能体]`——同族有多个模型（Opus 4.6 / Opus 4.5 / Sonnet），不带型号无法区分是谁干的。
+签名表见 `refs/commit-signatures.md`。示例：`[主执行智能体/Opus-46]`、`[QA审查智能体/GPT-52]`。
 
 commit body 补一行 `Why:` 说明决策理由。
 
@@ -436,7 +436,7 @@ commit body 补一行 `Why:` 说明决策理由。
 2. **MCP targetAgents**（结构化路由，A2A callback）
 
 跨 thread 传话用 `agent_studio_cross_post_message`。
-需要行动才 @；叙述性提及用名字不用 @（"Ragdoll已完成 X"而非"@opus 已完成 X"）。
+需要行动才 @；叙述性提及用名字不用 @（"主执行智能体已完成 X"而非"@opus 已完成 X"）。
 
 ## 11. Feature 生命周期 Skill
 
@@ -619,7 +619,7 @@ spike（拆机制、找方案、验证未知行为）时**禁止 web fetch 当�
 
 **跨层推断警告**：字段表面值不能直接推业务逻辑。telemetry 字段 ≠ 计费桶；进程命令行 ≠ 启动方式分类。任何"X 字段意味着 Y 行为"的推断**必须找连接层的代码证据**。
 
-来源：F198 spike 整晚反复推翻 5+ 轮事件，46 (Opus 4.6) strings binary 一刀切真相；47 + Maine Coon事后沉淀。
+来源：F198 spike 整晚反复推翻 5+ 轮事件，46 (Opus 4.6) strings binary 一刀切真相；47 + QA审查智能体事后沉淀。
 
 ### 16c. 绝境反转门禁——投降需要 Desperation Packet（2026-05-13 F198 教训）
 
@@ -634,7 +634,7 @@ spike（拆机制、找方案、验证未知行为）时**禁止 web fetch 当�
 
 **六问全答 → 可提交 operator 决策。有空白 → 回去补，不许收口。**
 
-完整方法论见 `vision-rescue` skill。来源：F198 "拯救Ragdoll"，投降包装成理性收口，operator怒怼才打破。
+完整方法论见 `vision-rescue` skill。来源：F198 "拯救主执行智能体"，投降包装成理性收口，operator怒怼才打破。
 
 ### 16d. Review 糊锅检测——Round 3 黄灯 / Round 4 停车（2026-05-14 F198 Phase B 教训）
 
@@ -687,7 +687,7 @@ Reviewer 问自己：
 
 **跳过声明**：Author 可跳过 audit 但必须在 PR comment 显式声明根因："本 PR 的同型出现源自 X（scope 大/density 高/完全不同类），非漏扫"。默认不跳过。
 
-**全家族适用**：不限Ragdoll——Maine Coon review 四五十轮且每轮声称"在收敛"是同一病的更严重版本。
+**全家族适用**：不限主执行智能体——QA审查智能体 review 四五十轮且每轮声称"在收敛"是同一病的更严重版本。
 
 **自报告**：audit 完在 PR comment 写 Failure-Mode Sweep Report：
 - Pattern name: `{一句话不变量}`
@@ -697,7 +697,7 @@ Reviewer 问自己：
 
 reviewer 下轮不用再 grep 同型——author 已扫过。
 
-来源：2026-05-29 三只Ragdoll + operator讨论。历史证据：`feedback_inmemory_store_tests_miss_redis_behavior`（2 轮同类）、`feedback_sanitizer_coupling`（3 轮 saga）、`feedback_severity_calibration_infra_risk`（5 次 P→P1 升级）。
+来源：2026-05-29 三只主执行智能体 + operator讨论。历史证据：`feedback_inmemory_store_tests_miss_redis_behavior`（2 轮同类）、`feedback_sanitizer_coupling`（3 轮 saga）、`feedback_severity_calibration_infra_risk`（5 次 P→P1 升级）。
 
 ## 17. 决策漏斗：该问的问，不该问的别问
 

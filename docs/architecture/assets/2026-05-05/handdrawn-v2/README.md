@@ -30,4 +30,4 @@ The originals in `../` are preserved and remain the precise layout/text referenc
 - Most handdrawn variants began as Codex `image_gen` raster drafts. Diagram 2 additionally has an anchored detail version built as SVG/PNG so the external concept anchors stay exact and readable.
 - F172 publication context: native tool-call image outputs land under `$CODEX_HOME/generated_images/...`; selected outputs were copied into this project directory as durable assets.
 - Do not treat `codex exec --image <source-png>` as the native F172 image publication path. It creates a nested CLI session and will not publish into the current Agent Studio message bubble.
-- The Hero image received a small local text correction for the `暹罗 / Gemini` label after visual review.
+- The Hero image received a small local text correction for the `Andy / Gemini` label after visual review.

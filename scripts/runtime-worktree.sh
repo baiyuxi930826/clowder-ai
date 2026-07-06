@@ -589,7 +589,7 @@ start_runtime_worktree() {
   cd "$RUNTIME_DIR"
   # F061 PR #1414 — separate runtime binary root from user workspace root so
   # Antigravity MCP config command points at fresh runtime dist while
-  # ALLOWED_WORKSPACE_DIRS scopes Bengal's shell tools to the user's actual
+  # ALLOWED_WORKSPACE_DIRS scopes Andy's shell tools to the user's actual
   # project (the main agent-studio repo where they're editing code).
   export AGENT_STUDIO_RUNTIME_ROOT="$RUNTIME_DIR"
   export AGENT_STUDIO_WORKSPACE_ROOT="${AGENT_STUDIO_WORKSPACE_ROOT:-$PROJECT_DIR}"

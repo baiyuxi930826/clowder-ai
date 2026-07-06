@@ -15,7 +15,7 @@ HTTP callback route 是 MCP tool 的底层实现和维护者调试面，不是 s
 | 发当前 thread 中途消息 | `agent_studio_post_message` | `POST /api/callbacks/post-message` |
 | 跨 thread 通知 | `agent_studio_cross_post_message` | `POST /api/callbacks/post-message` with target thread fields |
 | 读 thread 上下文 | `agent_studio_get_thread_context` | `GET /api/callbacks/thread-context` |
-| 查当前 thread 猫列表 | `agent_studio_get_thread_agents` | `GET /api/callbacks/thread-agents` |
+| 查当前 thread 智能体列表 | `agent_studio_get_thread_agents` | `GET /api/callbacks/thread-agents` |
 | 找 thread | `agent_studio_list_threads` | `GET /api/callbacks/list-threads` |
 | 查 feature index | `agent_studio_feat_index` | `GET /api/callbacks/feat-index` |
 | 查 pending mentions | `agent_studio_get_pending_mentions` | `GET /api/callbacks/pending-mentions` |
@@ -32,7 +32,7 @@ HTTP callback route 是 MCP tool 的底层实现和维护者调试面，不是 s
 | 创建 rich block | `agent_studio_create_rich_block` | `POST /api/callbacks/create-rich-block` |
 | 提交游戏行动 | `agent_studio_submit_game_action` | `POST /api/callbacks/submit-game-action` |
 | 更新 workflow 告示牌 | `agent_studio_update_workflow` | `POST /api/callbacks/update-workflow-sop` |
-| 开多猫 vote | `agent_studio_start_vote` | `POST /api/callbacks/start-vote` |
+| 开多智能体 vote | `agent_studio_start_vote` | `POST /api/callbacks/start-vote` |
 
 ## Credentials
 
@@ -43,7 +43,7 @@ MCP 工具会从 invocation credentials 或 agent-key sidecar 自动处理认证
 | 现象 | 处理 |
 |------|------|
 | invocation callback 401 | 当前 callback token 过期；用本轮可用 MCP 工具重试，或在最终回复里用行首 `@` 路由 |
-| shared Antigravity MCP 缺凭证 | 传 `agentKeyAgentId`，让工具选择对应猫的 sidecar key |
+| shared Antigravity MCP 缺凭证 | 传 `agentKeyAgentId`，让工具选择对应智能体的 sidecar key |
 | 工具目录完全没有对应能力 | 按 F223 追踪 execution surface 缺口，不把 HTTP route 当主路径 |
 
 ## Notes

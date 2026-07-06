@@ -5,7 +5,7 @@ doc_kind: adr
 created: 2026-03-13
 ---
 
-# ADR-017: 禁止 Runtime 覆写各猫 Home 目录配置
+# ADR-017: 禁止 Runtime 覆写各智能体 Home 目录配置
 
 ## Status
 
@@ -13,16 +13,16 @@ Accepted (2026-03-13)
 
 ## Context
 
-F050 Phase 4（Native Prompt Sync for Codex + Gemini）讨论中，Ragdoll×Maine Coon评估了多种同步方案。其中一种是"Agent Studio 调度 agent 时动态覆写各猫 `~/` 目录下的原生配置文件"。
+F050 Phase 4（Native Prompt Sync for Codex + Gemini）讨论中，Ethan×Owen评估了多种同步方案。其中一种是"Agent Studio 调度 agent 时动态覆写各智能体 `~/` 目录下的原生配置文件"。
 
-各猫的原生配置位置：
+各智能体的原生配置位置：
 - Codex: `~/.codex/AGENTS.md`
 - Gemini: `~/.gemini/GEMINI.md`
 - Claude: `CLAUDE.md`（仓库内，不受此 ADR 约束）
 
 ## Decision
 
-**禁止** Agent Studio 在运行时（dispatch/invocation 过程中）自动修改各猫 home 目录下的配置文件。
+**禁止** Agent Studio 在运行时（dispatch/invocation 过程中）自动修改各智能体 home 目录下的配置文件。
 
 系统提示词同步只通过显式脚本：`scripts/sync-system-prompts.ts --apply`。
 
@@ -36,11 +36,11 @@ F050 Phase 4（Native Prompt Sync for Codex + Gemini）讨论中，Ragdoll×Main
 ## Consequences
 
 - 家规/身份变更后需手动跑 `scripts/sync-system-prompts.ts --apply`
-- 不支持原生配置的猫（OpenCode、Antigravity）继续靠 Agent Studio 动态 prompt 注入
+- 不支持原生配置的智能体（OpenCode、Antigravity）继续靠 Agent Studio 动态 prompt 注入
 - CI 可集成 `--check` 模式检测漂移
 
 ## Participants
 
-- Ragdoll（提出问题 + 方案）
-- Maine Coon/GPT-5.4（架构讨论 + 否决 runtime 覆写）
+- Ethan（提出问题 + 方案）
+- Owen/GPT-5.4（架构讨论 + 否决 runtime 覆写）
 - operator（确认方向 + 否决 OpenCode wrapper）

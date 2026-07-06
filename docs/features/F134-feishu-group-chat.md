@@ -8,14 +8,14 @@ created: 2026-03-24
 
 # F134: Feishu Group Chat — 飞书群聊多用户支持
 
-> **Status**: done | **Completed**: 2026-03-26 | **Follow-up**: done | **Owner**: Ragdoll | **Priority**: P1 | **PR**: #697, #699, #700, #705, #745, #871
+> **Status**: done | **Completed**: 2026-03-26 | **Follow-up**: done | **Owner**: Ethan | **Priority**: P1 | **PR**: #697, #699, #700, #705, #745, #871
 >
 > **Related**: F088（复用公共层 + Phase 7 公共层扩展）| F132（钉钉/企微，同模式独立 Feature）
 >
 
 ## Why
 
-Agent Studio 目前的飞书接入只支持 **1v1 私聊（DM）**，operator希望把机器人拉进飞书群聊，让群里的人都能 @机器人提问，且猫回复时能 @发送者，区分不同用户。
+Agent Studio 目前的飞书接入只支持 **1v1 私聊（DM）**，operator希望把机器人拉进飞书群聊，让群里的人都能 @机器人提问，且智能体回复时能 @发送者，区分不同用户。
 
 operator experience：
 > *"如果我们的飞书的机器人加入多个群，比如不同的人 at 你，我们需要区分不同的用户，以及加入不同的群，我们可以优化一下 🤔 这样的话得区分到底哪个群聊给哪个 thread 发了信息？"*
@@ -108,7 +108,7 @@ export interface FeishuInboundMessage {
 
 ### Phase C: 群聊回复 @发送者（飞书特定）
 
-猫回复时，在群聊场景下应 @发送者，让对方知道这是回复给自己的。
+智能体回复时，在群聊场景下应 @发送者，让对方知道这是回复给自己的。
 
 1. **OutboundDeliveryHook 扩展**：传递消息的原始 sender 信息到 adapter
 2. **FeishuAdapter.sendReply / sendRichMessage 增强**：
@@ -216,8 +216,8 @@ if (connectionMode === 'websocket') {
 - [x] AC-B5: 现有 DM / Telegram / 钉钉消息路由不受影响（sender 可选，不传 = 不展示）
 
 ### Phase C（群聊回复 @发送者） ✅
-- [x] AC-C1: 猫回复群聊消息时，飞书侧正确 @原始发送者
-- [x] AC-C2: 猫回复 DM 消息时，不添加 @（保持原行为）
+- [x] AC-C1: 智能体回复群聊消息时，飞书侧正确 @原始发送者
+- [x] AC-C2: 智能体回复 DM 消息时，不添加 @（保持原行为）
 - [x] AC-C3: 多人在群里 @机器人，各自的回复正确 @各自的发送者
 
 ### Phase D（权限控制） ✅
@@ -267,7 +267,7 @@ if (connectionMode === 'websocket') {
 | 飞书群消息量大，机器人被无关消息刷爆 | @Bot 检测 + @all 忽略（KD-7）+ Phase D 权限白名单 |
 | Bot 自身 open_id 获取方式可能因飞书 API 变更 | 双策略：API 查询 + env 配置 fallback（KD-5） |
 | ConnectorSource 扩展 sender 可能影响前端渲染 | sender 字段可选，前端 graceful fallback |
-| 公共层改动（Phase B）影响其他 adapter | sender 参数可选，不传 = 不影响；跨 family review Maine Coon |
+| 公共层改动（Phase B）影响其他 adapter | sender 参数可选，不传 = 不影响；跨 family review Owen |
 | 新增飞书权限（contact/chat）需operator手动配置 | 文档中列出具体权限名，提醒operator在开发者后台添加 |
 | 发送者姓名 API 调用频率限制 | 内存 Map 缓存，同一 open_id 只调一次（KD-6） |
 | WebSocket 长连接模式下飞书侧中断 | SDK 内置自动重连 + 日志可观测；Webhook 模式作为 fallback 始终可用 |
@@ -377,7 +377,7 @@ FeishuAdapter.parseEvent()
 ### Phase C: 群聊回复 @发送者
 
 ```
-猫回复 → OutboundDeliveryHook.deliver()
+智能体回复 → OutboundDeliveryHook.deliver()
   │
   ├─ 从 message metadata 取 sender info
   │
@@ -392,7 +392,7 @@ FeishuAdapter.parseEvent()
 
 ## Review Gate
 
-- Phase A+B: 跨 family review（Maine Coon @codex），公共层改动需额外审查
+- Phase A+B: 跨 family review（Owen @codex），公共层改动需额外审查
 - Phase C: 可与 Phase A+B 合并 review
 - Phase D: 独立 review（涉及权限模型）
 
@@ -580,7 +580,7 @@ interface QueueEntry {
 }
 ```
 
-**merge 策略（采用Maine Coon review 的"快速稳妥"方案）**：
+**merge 策略（采用Owen review 的"快速稳妥"方案）**：
 ```typescript
 // source === 'connector' 直接禁止 merge（不同群用户消息绝不合并）
 // 这比精细 sender 比较更安全，避免任何跨发送者合并风险
@@ -596,7 +596,7 @@ if (
 }
 ```
 
-**sender 链路打通**（解决Maine Coon P1：enqueue 入参缺 sender）：
+**sender 链路打通**（解决Owen P1：enqueue 入参缺 sender）：
 ```typescript
 // ConnectorInvokeTrigger.enqueueWhileActive() — 新增 sender 参数
 private enqueueWhileActive(
@@ -632,7 +632,7 @@ private enqueueWhileActive(
 | messages.ts (Web UI) | `messages.ts:1345-1374` | `stored.id`（非 connector，不需要 sender） |
 | callbacks.ts | `callbacks.ts:548` | `validatedReplyTo ?? autoFilledReplyTo`（回溯 parent invocation 的触发消息，非 connector 场景不需要 sender） |
 
-**类型声明层同步**（P2，Maine Coon review 补充）：
+**类型声明层同步**（P2，Owen review 补充）：
 除业务调用点外，以下类型接口也需同步扩展 `triggerMessageId` 参数：
 - `messages.ts` 的 `OutboundDeliveryHookLike` 接口
 - `callbacks.ts` 的 `CallbackRoutesOptions.outboundHook.deliver` 类型
@@ -645,7 +645,7 @@ private enqueueWhileActive(
 2. **ConnectorThreadBindingStore** — `lastSender` 代码路径删除（不再读写），Redis 历史字段容忍残留不清理（后续单独做迁移）
 3. **RedisConnectorThreadBindingStore** — 同上，代码接口移除 `lastSender`，不再写入
 
-### ConnectorBubble 展示规范（Maine Coon review 确认）
+### ConnectorBubble 展示规范（Owen review 确认）
 
 群聊消息气泡展示：
 - 主标签：`飞书群聊 · {chatName || chatIdSuffix}`

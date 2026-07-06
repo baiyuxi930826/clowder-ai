@@ -8,7 +8,7 @@ created: 2026-03-11
 
 # F099: Hub & 顶栏导航可扩展性重构
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-03-12
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-03-12
 
 ## Why
 
@@ -34,7 +34,7 @@ V1 (PR #384) 先实现 Bento Box 网格，operator反馈后 V2 (PR #396) 改为�
 
 | 分组 | 页签 | 用户意图 |
 |------|------|---------|
-| 智能体与协作 (agent) | 智能体总览、能力中心、猫粮看板、排行榜 | "我要看猫" |
+| 智能体与协作 (agent) | 智能体总览、能力中心、配额看板、排行榜 | "我要看智能体" |
 | 系统配置 (settings) | 系统配置、环境&文件、账号配置、语音设置、通知、Session 策略 | "我要改设置" |
 | 监控与治理 (activity) | 治理看板、健康、命令速查 | "我要查状况" |
 
@@ -84,9 +84,9 @@ Phase B 从 F099 移出，后续按需独立立项。
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 采用 Bento Box 网格而非侧边栏 | Siamese提出：温馨调性 > B 端企业味；2D 空间利用率高 | 2026-03-11 |
-| KD-2 | 复用 F042 三层导航原则 | Maine Coon GPT-5.4 提出：前端 IA 和知识架构是同一个病 | 2026-03-11 |
-| KD-3 | 新功能默认 Layer 2，需审批升级 | Maine Coon提出硬规则防止再次膨胀 | 2026-03-11 |
+| KD-1 | 采用 Bento Box 网格而非侧边栏 | Andy提出：温馨调性 > B 端企业味；2D 空间利用率高 | 2026-03-11 |
+| KD-2 | 复用 F042 三层导航原则 | Owen GPT-5.4 提出：前端 IA 和知识架构是同一个病 | 2026-03-11 |
+| KD-3 | 新功能默认 Layer 2，需审批升级 | Owen提出硬规则防止再次膨胀 | 2026-03-11 |
 | KD-4 | 齿轮入口位置不动，tooltip 改为"Agent Studio Hub" | 入口心智模型已建立；改 tooltip 提升开源新用户功能发现性 | 2026-03-11 |
 | KD-5 | Hub Bento Box 分三组 | operator确认：三组够用，四组增加认知负担且最大组没变小 | 2026-03-11 |
 | KD-6 | 导出按钮保留在顶栏 | operator确认：导出是高频操作，不能移走 | 2026-03-11 |
@@ -98,4 +98,4 @@ Phase B 从 F099 移出，后续按需独立立项。
 
 ## Review Gate
 
-- Phase A: 跨 family review（Maine Coon）
+- Phase A: 跨 family review（Owen）

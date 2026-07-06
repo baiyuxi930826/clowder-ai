@@ -143,7 +143,7 @@
     <text x="1630" y="476" text-anchor="middle" opacity="1" class=""><tspan x="1630" dy="0" fill="#667085" font-weight="650" font-size="19">合入 / 归档</tspan><tspan x="1630" dy="22.419999999999998" fill="#667085" font-weight="650" font-size="19">现实动作 ✓</tspan></text>
   
   <line x1="280" y1="650" x2="1720" y2="650" stroke="#16a34a" stroke-width="12" opacity="0.18"/>
-  <text x="1000" y="690" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#16a34a" font-weight="800" font-size="25">thread · task · docs · evidence · InvocationQueue：所有猫读写同一份，不靠消息口口相传</tspan></text>
+  <text x="1000" y="690" text-anchor="middle" opacity="1" class=""><tspan x="1000" dy="0" fill="#16a34a" font-weight="800" font-size="25">thread · task · docs · evidence · InvocationQueue：所有智能体读写同一份，不靠消息口口相传</tspan></text>
 
   
     <rect x="1410" y="206" width="400" height="170" rx="22" fill="#fee2e2" stroke="#dc2626" stroke-width="3" stroke-dasharray="10 8" opacity="1" filter=""/>
@@ -156,19 +156,19 @@
     <rect x="94" y="808" width="252" height="44" rx="22" fill="#dc2626" opacity="0.96"/><text x="112" y="838" font-size="25" font-weight="800" fill="white">反例：乒乓球死循环</text>
   
   <rect x="150" y="920" width="130" height="44" rx="22" fill="#ede7ff" stroke="#7c3aed" stroke-width="2"/>
-  <text x="215" y="950.16" text-anchor="middle" font-size="24" font-weight="700" fill="#7c3aed">猫 A</text>
+  <text x="215" y="950.16" text-anchor="middle" font-size="24" font-weight="700" fill="#7c3aed">智能体 A</text>
   <rect x="150" y="1038" width="130" height="44" rx="22" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
-  <text x="215" y="1068.16" text-anchor="middle" font-size="24" font-weight="700" fill="#2563eb">猫 B</text>
+  <text x="215" y="1068.16" text-anchor="middle" font-size="24" font-weight="700" fill="#2563eb">智能体 B</text>
   <line x1="320" y1="940" x2="1200" y2="940" stroke="#7c3aed" stroke-width="4" opacity="0.35"/>
   <line x1="320" y1="1058" x2="1200" y2="1058" stroke="#2563eb" stroke-width="4" opacity="0.35"/>
   <line x1="370" y1="940" x2="565" y2="1058" stroke="#dc2626" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" marker-end="url(#arrowRed)"/>
   <line x1="600" y1="1058" x2="795" y2="940" stroke="#dc2626" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" marker-end="url(#arrowRed)"/>
   <line x1="830" y1="940" x2="1025" y2="1058" stroke="#dc2626" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" marker-end="url(#arrowRed)"/>
   <line x1="1060" y1="1058" x2="1215" y2="940" stroke="#dc2626" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" marker-end="url(#arrowRed)"/>
-  <text x="485" y="902" text-anchor="middle" opacity="1" class=""><tspan x="485" dy="0" fill="#dc2626" font-weight="850" font-size="23">@猫B</tspan></text>
-  <text x="700" y="1120" text-anchor="middle" opacity="1" class=""><tspan x="700" dy="0" fill="#dc2626" font-weight="850" font-size="23">@猫A</tspan></text>
-  <text x="945" y="902" text-anchor="middle" opacity="1" class=""><tspan x="945" dy="0" fill="#dc2626" font-weight="850" font-size="23">@猫B</tspan></text>
-  <text x="1140" y="1120" text-anchor="middle" opacity="1" class=""><tspan x="1140" dy="0" fill="#dc2626" font-weight="850" font-size="23">@猫A</tspan></text>
+  <text x="485" y="902" text-anchor="middle" opacity="1" class=""><tspan x="485" dy="0" fill="#dc2626" font-weight="850" font-size="23">@agentB</tspan></text>
+  <text x="700" y="1120" text-anchor="middle" opacity="1" class=""><tspan x="700" dy="0" fill="#dc2626" font-weight="850" font-size="23">@agentA</tspan></text>
+  <text x="945" y="902" text-anchor="middle" opacity="1" class=""><tspan x="945" dy="0" fill="#dc2626" font-weight="850" font-size="23">@agentB</tspan></text>
+  <text x="1140" y="1120" text-anchor="middle" opacity="1" class=""><tspan x="1140" dy="0" fill="#dc2626" font-weight="850" font-size="23">@agentA</tspan></text>
   <text x="1375" y="925" text-anchor="start" opacity="1" class=""><tspan x="1375" dy="0" fill="#dc2626" font-weight="850" font-size="28">纯文字声明</tspan><tspan x="1375" dy="34.72" fill="#dc2626" font-weight="850" font-size="28">没有 tool call</tspan><tspan x="1375" dy="34.72" fill="#dc2626" font-weight="850" font-size="28">没有 commit / verdict</tspan><tspan x="1375" dy="34.72" fill="#dc2626" font-weight="850" font-size="28">不产生状态迁移</tspan></text>
   <circle cx="1665" cy="1015" r="82" fill="#dc2626" opacity="0.92"/>
   <path d="M 1620 970 L 1710 1060 M 1710 970 L 1620 1060" stroke="white" stroke-width="18" stroke-linecap="round"/>

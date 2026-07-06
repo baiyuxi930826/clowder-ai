@@ -8,7 +8,7 @@ created: 2026-03-27
 
 # F145: MCP Portable Provisioning — 声明式 MCP 期望态 + 本机解析
 
-> **Status**: done | **Owner**: Ragdoll + Maine Coon | **Priority**: P1 | **Completed**: 2026-04-12
+> **Status**: done | **Owner**: Ethan + Owen | **Priority**: P1 | **Completed**: 2026-04-12
 
 ## Why
 
@@ -71,7 +71,7 @@ created: 2026-03-27
 
 **痛点**：ACP resolver (`acp-mcp-resolver.ts`) 把内置 `agent-studio*` servers 和外部 MCP 一视同仁，全从 `.mcp.json` 读取。社区用户 clone 后没有 `.mcp.json`（gitignored），Gemini ACP 就拿不到任何 MCP server。
 
-**改法**（Maine Coon GPT-5.4 审定边界）：
+**改法**（Owen GPT-5.4 审定边界）：
 
 1. **共享 helper**：`resolveBuiltinAgentStudioMcpServers(projectRoot, whitelist)` — 从 `packages/mcp-server/dist/` 自动生成内置 server 配置
    - `agent-studio` → `dist/index.js`（全量 server，含 limb tools）
@@ -86,9 +86,9 @@ created: 2026-03-27
 
 | 智能体 | 读用户项目 `.mcp.json` | 原因 |
 |---|---|---|
-| Ragdoll（Claude Code） | ✅ 原生支持 | Claude Code 运行在项目目录，自动发现 `.mcp.json` |
-| Maine Coon（Codex） | ✅ 原生支持 | 同上 |
-| Siamese（Gemini ACP） | ❌ 不支持 | `acp-mcp-resolver.ts` 的 `projectRoot` 硬编码为 `findMonorepoRoot()`，只读 Agent Studio monorepo 的 `.mcp.json` |
+| Ethan（Claude Code） | ✅ 原生支持 | Claude Code 运行在项目目录，自动发现 `.mcp.json` |
+| Owen（Codex） | ✅ 原生支持 | 同上 |
+| Andy（Gemini ACP） | ❌ 不支持 | `acp-mcp-resolver.ts` 的 `projectRoot` 硬编码为 `findMonorepoRoot()`，只读 Agent Studio monorepo 的 `.mcp.json` |
 
 **根因**：`resolveAcpMcpServers(projectRoot, whitelist)` 只走两条路：
 1. 内建 agent-studio-* → 从 `projectRoot/packages/mcp-server/dist/` 自动生成
@@ -170,7 +170,7 @@ created: 2026-03-27
 
 ### Phase D: ~/.claude.json stale override 遮蔽 resolver 输出（2026-04-08 发现）
 
-**症状**：Pencil resolver 正确解析到 VS Code 0.6.39（`--app vscode`），`.mcp.json` 也正确生成，但 Claude Code session 里 pencil 工具始终不可用。Siamese（Gemini ACP）同样不可用。
+**症状**：Pencil resolver 正确解析到 VS Code 0.6.39（`--app vscode`），`.mcp.json` 也正确生成，但 Claude Code session 里 pencil 工具始终不可用。Andy（Gemini ACP）同样不可用。
 
 **根因**：`~/.claude.json` 有两层 stale pencil 配置覆盖了 `.mcp.json`：
 1. **Per-project mcpServers**（优先级最高）：指向已卸载的 `pencildev-0.6.26`（文件不存在） + `--app antigravity`
@@ -201,7 +201,7 @@ Claude Code 读配置时 per-project override > `.mcp.json` > global，拿到不
 
 ## Review Gate
 
-- Phase A: Maine Coon review（Maine Coon参与了架构讨论，由他验收实现）
+- Phase A: Owen review（Owen参与了架构讨论，由他验收实现）
 - Phase B: 跨家族 review
 
 ## 需求点 Checklist
@@ -211,5 +211,5 @@ Claude Code 读配置时 per-project override > `.mcp.json` > global，拿到不
 | R1 | capabilities.json 不存机器特定路径 | AC-A1 | A | operator experience |
 | R2 | Pencil 支持 Antigravity + VS Code 双宿主 | AC-A2 | A | operator experience |
 | R3 | 新机器 clone 后 MCP 自动解析 | AC-A3,A4,B5 | A+B | operator愿景 |
-| R4 | Skill 能声明 MCP 依赖 | AC-B1,B2,B3 | B | Maine Coon提议 |
+| R4 | Skill 能声明 MCP 依赖 | AC-B1,B2,B3 | B | Owen提议 |
 | R5 | 一条命令看全局 MCP 就绪状态 | AC-B4,B5 | B | operator愿景 |

@@ -141,14 +141,14 @@ If not, we can pick it up from our side.
 | bug 信息不足 | 标 `needs-info` / `triaged`，追问信息；当前 thread 可等待作者回复 | 当前 thread，或指定接球 thread |
 | 新 feature / enhancement | 跑主人翁五问 + 关联检测；无现成锚点则 `needs-maintainer-decision` | You 或指定设计 thread |
 | 已有 feature 子任务 | cross-post 到对应平行 thread，附证据和期望动作 | 目标 thread |
-| PR 有 accepted issue 且方向清楚 | 进入 Inbound PR Gate；可拉 reviewer 猫评估 | PR owner thread |
+| PR 有 accepted issue 且方向清楚 | 进入 Inbound PR Gate；可拉 reviewer 智能体评估 | PR owner thread |
 | PR 无 accepted issue | 请作者先开/补 issue，不做深度 code review | 当前 thread 等 issue 首反 |
 | obvious spam / 商业引流 | `invalid` + `triaged` + close | 当前 thread 收口 |
 
 **Consult freely, decide carefully.**
 
-- 守门猫可以自主邀请本 thread 或平行 thread 的猫评估；consult 不等于授权 merge / close / roadmap。
-- 只有新 roadmap、公开承诺、支持矩阵、敏感社区关系、第三方 PR merge、跨猫冲突收不住时才升级operator。
+- 守门智能体可以自主邀请本 thread 或平行 thread 的智能体评估；consult 不等于授权 merge / close / roadmap。
+- 只有新 roadmap、公开承诺、支持矩阵、敏感社区关系、第三方 PR merge、跨智能体冲突收不住时才升级operator。
 - 如果只是“社区方案有价值，但我们有更优雅方案”，默认先让智能体做 maintainer reframing，不直接 @co-creator。
 
 **谁接球，谁负责等待。**
@@ -156,15 +156,15 @@ If not, we can pick it up from our side.
 - 已经 cross-post / propose-thread 分发后，外部作者 / CI / GitHub bot / review 的 hold 或事件驱动由接球 thread 负责。
 - 守门 thread 只记录 `target thread / owner / next action / report-back`，不要继续替下游 hold。
 - 只有当守门 thread 明确保留 owner 时，才由守门 thread 自己 `hold_ball` 或转事件驱动。
-- 明确保留 owner 只适用于信息追问、作者意图等待、或operator明确授权的本 thread 修复；普通 bugfix 不因“当前猫看懂了”就留在守门 thread 实现。
+- 明确保留 owner 只适用于信息追问、作者意图等待、或operator明确授权的本 thread 修复；普通 bugfix 不因“当前智能体看懂了”就留在守门 thread 实现。
 
 #### Direction Card（F168 台账联动）
 
 每个 verdict 确定后，**必须发 Direction Card** 到 Inbox thread（模板见 [direction-card-template.md](./direction-card-template.md)）：
 - 发 Direction Card（`agent_studio_create_rich_block`）
 - 更新台账：`PATCH /api/community-issues/:id`（directionCard + state）
-- 非 bugfix：`multi_mention` 第二只猫独立评估
-- 两猫卡片都到了 → 汇总 → 标记是否需要operator拍板
+- 非 bugfix：`multi_mention` 第二只智能体独立评估
+- 两个智能体卡片都到了 → 汇总 → 标记是否需要operator拍板
 
 #### PR WELCOME 后：注册 F140 追踪（F141→F140 桥接）
 
@@ -179,7 +179,7 @@ agent_studio_register_pr_tracking(repoFullName, prNumber)
 | `repoFullName` | Repo Inbox 通知 `source.meta.repoFullName` |
 | `prNumber` | 通知 `source.meta.number` |
 
-> **agentId / threadId 由服务端自动解析**：API 从调用猫的 invocation record 取 `agentId` 和 `threadId`，不接受 payload 覆盖。即：谁调用 `register_pr_tracking`，PR 就归谁追踪。
+> **agentId / threadId 由服务端自动解析**：API 从调用智能体的 invocation record 取 `agentId` 和 `threadId`，不接受 payload 覆盖。即：谁调用 `register_pr_tracking`，PR 就归谁追踪。
 
 > **wake intent（F140）**：WELCOME 阶段 owner 是在**审 / triage** 这个 incoming PR，用默认 `intent='review'`（CI-pass 静默，不被打扰）。等你决定"**CI 绿就用 owner 权限 merge 这个 PR**"时，再 `register_pr_tracking(..., intent='merge')` 翻一下，CI 全绿才会唤醒你去 merge（时机契约见 merge-gate skill）。
 
@@ -193,7 +193,7 @@ agent_studio_register_pr_tracking(repoFullName, prNumber)
 
 **cross-post 语义精度（#796 教训）**：cross-post 消息的内容必须和 Direction Card 的"下一步"字段一致。
 
-- 下一步=`review-existing-pr` → cross-post 必须明确写 **"请 review PR #xxx，不是重新实现"**，附 PR 链接。禁止只写根因分析和修复方向——接球猫会理解为"要我修"
+- 下一步=`review-existing-pr` → cross-post 必须明确写 **"请 review PR #xxx，不是重新实现"**，附 PR 链接。禁止只写根因分析和修复方向——接球智能体会理解为"要我修"
 - 下一步=`fix` → cross-post 写清问题描述、复现路径和期望修复范围
 - 下一步=`ask-info` → cross-post 写清需要追问什么、回复后谁接手
 
@@ -214,7 +214,7 @@ agent_studio_register_pr_tracking(repoFullName, prNumber)
 | 只看通知标题，回复“无明确指令不操作” | 首反缺失，社区 issue/PR 无人负责 | 通知本身就是首反任务；必须打开 GitHub 原对象 |
 | 把 reconciliation 当普通日志 | 漏网补偿继续漏 | reconciliation 和 webhook 通知同等处理 |
 | 看见 eval / scheduler / UI 关键词就直接投 Fxxx thread，跳过 `#NNN` 关联 PR | follow-up bug 被派错 owner，已有 PR review 链断裂 | 先打开 body/comment 里的 `#NNN`；active PR / issue owner 优先于 broad feature thread |
-| 社区 PR 已经在修 issue，handoff 却写“请修复” | 下游猫重做实现，社区作者贡献被绕过 | active linked PR 的下一步是 review / merge-gate；只有 PR 不可用才自修 |
+| 社区 PR 已经在修 issue，handoff 却写“请修复” | 下游智能体重做实现，社区作者贡献被绕过 | active linked PR 的下一步是 review / merge-gate；只有 PR 不可用才自修 |
 | 活跃 contributor 刚提 issue，就立刻内部派工 | 抢掉作者自提 PR 的空间，后续重复实现 | 先问作者是否打算 PR；Direction Card 走 `external-wait` + `ask-author-pr-intent` |
 | 守门 thread 看到有效 bug 就直接开修 | Inbox 变成工程 thread，operator失去路由控制，容易和 feature/thread owner 撞车 | 先公开首反 + Direction Card；实现交给独立 bugfix thread / feature owner；无明显 owner 时给operator路由建议 |
 | WELCOME 后只给 verdict，不给 owner / route | 球权掉地上 | Direction Card 必填 route、owner、next action、report-back |
@@ -247,7 +247,7 @@ agent_studio_register_pr_tracking(repoFullName, prNumber)
 |------|------|------|
 | `GITHUB_WEBHOOK_SECRET` | webhook secret（同 GitHub 配置页的 Secret） | `whsec_xxx` |
 | `GITHUB_REPO_ALLOWLIST` | 逗号分隔的授权仓库列表 | `zts212653/agent-studio,zts212653/clowder-ai` |
-| `GITHUB_REPO_INBOX_CAT_ID` | 收件猫 ID（所有 inbox 通知发给这只猫） | `agent-maine-coon` |
+| `GITHUB_REPO_INBOX_CAT_ID` | 收件智能体 ID（所有 inbox 通知发给这只智能体） | `agent-owen` |
 
 三个变量 + Redis 全部配置后，`GitHubRepoWebhookHandler` 才注册到 webhook 路由。
 

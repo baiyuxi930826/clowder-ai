@@ -354,26 +354,26 @@ describe('R2-P1: same-token dedup — highest severity wins', () => {
 // ═══════════════════════════════════════════════════════════════════
 
 describe('R3-P1: per-variant suggestion — index-based mapping for parallel lists', () => {
-  it('suggests 砚砚 for inbound "Maine Coon" (not 宪宪)', () => {
-    // persona.private_nicknames: public.variants[1] = "Maine Coon" → home.variants[1] = "砚砚"
+  it('suggests 砚砚 for inbound "Owen" (not 宪宪)', () => {
+    // persona.private_nicknames: public.variants[1] = "Owen" → home.variants[1] = "砚砚"
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'Ask Maine Coon for help.\n');
+    writeFileSync(file, 'Ask Owen for help.\n');
     const { stdout } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
-    const f = findings.find((f) => f.matched === 'Maine Coon');
-    assert.ok(f, 'expected a finding for "Maine Coon"');
+    const f = findings.find((f) => f.matched === 'Owen');
+    assert.ok(f, 'expected a finding for "Owen"');
     assert.equal(f.suggestion, '砚砚', 'should map to home.variants[1], not variants[0]');
   });
 
-  it('suggests Visual QA Agent for inbound "Bengal" (not Lead Architect)', () => {
-    // persona.breed_labels: public.variants[3] = "Bengal" → home.variants[3] = "Visual QA Agent"
+  it('suggests Runtime Engineer for inbound "Nora" (not Lead Architect)', () => {
+    // persona.breed_labels: public.variants[3] = "Nora" → home.variants[3] = "Runtime Engineer"
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'The Bengal agent helps with testing.\n');
+    writeFileSync(file, 'The Nora agent helps with research.\n');
     const { stdout } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
-    const f = findings.find((f) => f.matched === 'Bengal');
-    assert.ok(f, 'expected a finding for "Bengal"');
-    assert.equal(f.suggestion, 'Visual QA Agent', 'should map to home.variants[3], not variants[0]');
+    const f = findings.find((f) => f.matched === 'Nora');
+    assert.ok(f, 'expected a finding for "Nora"');
+    assert.equal(f.suggestion, 'Runtime Engineer', 'should map to home.variants[3], not variants[0]');
   });
 
   it('suggests maintainers for outbound "开发团队" (not empty string)', () => {
@@ -407,13 +407,13 @@ describe('R4-P1: canonical-first — non-parallel lists use canonical, not index
 
   it('still uses index mapping for terms without canonical', () => {
     // persona.private_nicknames has NO canonical — index mapping still needed.
-    // public.variants[2] = "Siamese" → home.variants[2] = "烁烁"
+    // public.variants[2] = "Andy" → home.variants[2] = "烁烁"
     const file = join(tmpDir, 'doc.txt');
-    writeFileSync(file, 'Ask Siamese about the UI.\n');
+    writeFileSync(file, 'Ask Andy about the UI.\n');
     const { stdout } = run(['--direction', 'inbound', file]);
     const findings = parseFindings(stdout);
-    const f = findings.find((f) => f.matched === 'Siamese');
-    assert.ok(f, 'expected a finding for "Siamese"');
+    const f = findings.find((f) => f.matched === 'Andy');
+    assert.ok(f, 'expected a finding for "Andy"');
     assert.equal(f.suggestion, '烁烁', 'without canonical, index mapping should still work');
   });
 });

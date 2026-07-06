@@ -108,13 +108,13 @@ describe('Multi-Agent Integration Tests', { skip: !shouldRunIntegrationTests }, 
 
   /**
    * Test: Routing to Codex via @Code Reviewer
-   * @缅因 路由到Code Reviewer (Codex)
+   * @Owen 路由到Code Reviewer (Codex)
    */
-  itOrSkip('routes to Codex when @缅因 is mentioned', { skip: !hasCodex, timeout: 60_000 }, async () => {
+  itOrSkip('routes to Codex when @Owen is mentioned', { skip: !hasCodex, timeout: 60_000 }, async () => {
     const router = await createRealRouter();
 
     const messages = [];
-    for await (const msg of router.route('test-user-2', '@缅因 说 "你好"')) {
+    for await (const msg of router.route('test-user-2', '@Owen 说 "你好"')) {
       messages.push(msg);
     }
 
@@ -132,13 +132,13 @@ describe('Multi-Agent Integration Tests', { skip: !shouldRunIntegrationTests }, 
 
   /**
    * Test: Routing to Gemini via @Frontend Designer
-   * @暹罗 路由到Frontend Designer (Gemini)
+   * @Andy 路由到Frontend Designer (Gemini)
    */
-  itOrSkip('routes to Gemini when @暹罗 is mentioned', { skip: !hasGemini, timeout: 60_000 }, async () => {
+  itOrSkip('routes to Gemini when @Andy is mentioned', { skip: !hasGemini, timeout: 60_000 }, async () => {
     const router = await createRealRouter();
 
     const messages = [];
-    for await (const msg of router.route('test-user-3', '@暹罗 说 "你好"')) {
+    for await (const msg of router.route('test-user-3', '@Andy 说 "你好"')) {
       messages.push(msg);
     }
 
@@ -197,7 +197,7 @@ describe('Multi-Agent Integration Tests', { skip: !shouldRunIntegrationTests }, 
       const router = await createRealRouter();
 
       const messages = [];
-      for await (const msg of router.route('test-user-5', '@布偶 say "one", @缅因 say "two", @暹罗 say "three"')) {
+      for await (const msg of router.route('test-user-5', '@Ethan say "one", @Owen say "two", @Andy say "three"')) {
         messages.push(msg);
       }
 

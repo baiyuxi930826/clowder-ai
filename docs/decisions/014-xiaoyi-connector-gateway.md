@@ -9,7 +9,7 @@ created: 2026-04-02
 
 > **状态**: 已决定
 > **日期**: 2026-04-02
-> **决策者**: operator + Ragdoll + Maine Coon（review）
+> **决策者**: operator + Ethan + Owen（review）
 > **上下文**: F151 Design Gate review + feat-lifecycle 指导
 
 ## 背景
@@ -49,7 +49,7 @@ Agent Studio 已通过 F088/F132/F137 接入飞书、Telegram、DingTalk、企�
 | 传输 | WebSocket (wss)：主 + 备 active-active |
 | 认证 | HMAC-SHA256: `signature = Base64(HMAC-SHA256(SK, timestamp_string))` — 输入只有 timestamp |
 | 消息 | A2A JSON-RPC 2.0，出站需两层信封（WebSocket frame + stringified msgDetail） |
-| 投递 | 非流式 — `reasoningText` 思考气泡 → 每猫完成后 `artifact-update(text)` append 累积 |
+| 投递 | 非流式 — `reasoningText` 思考气泡 → 每智能体完成后 `artifact-update(text)` append 累积 |
 | 保活 | 双机制：应用层 `{ msgType: "heartbeat", agentId }` 每 20s + WS ping 每 30s |
 
 ### 核心 ID
@@ -98,24 +98,24 @@ XiaoYiAdapter
 status-update { state: "working", final: false }          → HAG 标记 task 进入 working
 artifact-update { reasoningText: '', lastChunk: true }    → 思考气泡（三点动画）
   ↓  keepalive: status-update(working) 每 20s
-猫 A 完成
+智能体 A 完成
   ↓
-artifact-update { text: "猫A回复", append: false }        → 首只猫，替换
+artifact-update { text: "agentA回复", append: false }        → 首只智能体，替换
   ↓
-猫 B 完成
+智能体 B 完成
   ↓
-artifact-update { text: "\n\n---\n\n猫B回复", append: true }  → 追加（分隔线）
+artifact-update { text: "\n\n---\n\nagentB回复", append: true }  → 追加（分隔线）
   ↓
 status-update { state: "completed", final: true }         → close frame
 ```
 
 **为什么不流式推送**（真机验证 2026-04-06）：
 - 同一 `artifactId` 内 `append:true` 发 delta → HAG app 前一个 chunk 被覆盖（非追加）
-- `append:false` 发全量文本单猫可行，但多猫场景覆盖其他猫的累积内容
+- `append:false` 发全量文本单智能体可行，但多智能体场景覆盖其他智能体的累积内容
 - `status-update` 的 `message` 字段渲染为**永久气泡**，completed+final:true 也不清除
 - 因此放弃 intra-artifact 流式，`sendPlaceholder`/`editMessage`/`deleteMessage` 均为 no-op
 
-**多猫投递**：`hasArtifact` Set 追踪首只猫是否已发送。首只 `append=false`，后续 `append=true` + `---` 分隔线。
+**多智能体投递**：`hasArtifact` Set 追踪首只智能体是否已发送。首只 `append=false`，后续 `append=true` + `---` 分隔线。
 
 **即时反馈**：`reasoningText` part（`{ kind: 'reasoningText', reasoningText: '' }`）— 空字符串让 HAG 显示三点动画，回复出现后自动折叠。
 
@@ -146,7 +146,7 @@ seqCounters: Map<taskId, number>            — per-task artifactId 递增序号
 | 5 | 即时反馈用 `reasoningText` 空字符串 | ~~占位文字用 artifact-update~~ → HAG 把 `status-update` message 渲染为永久气泡。`reasoningText` 空串触发三点动画，回复后自动折叠（真机验证 2026-04-06） | 2026-04-06 |
 | 6 | 不做多小艺 agent 接入 | 单账号单 agent，scope 聚焦 | 2026-04-02 |
 | 7 | status-update final 跟随 state | `final: state !== 'working'`。working→false，completed/failed→true（真机验证 2026-04-03） | 2026-04-03 |
-| 8 | ~~多猫 replyParts 聚合~~ → append 累积 | 首只猫 `append=false`，后续猫 `append=true` + `---` 分隔。无 debounce，信号驱动关闭（真机验证 2026-04-06） | 2026-04-06 |
+| 8 | ~~多智能体 replyParts 聚合~~ → append 累积 | 首只智能体 `append=false`，后续智能体 `append=true` + `---` 分隔。无 debounce，信号驱动关闭（真机验证 2026-04-06） | 2026-04-06 |
 | 9 | ~~FIFO + claimTask~~ → FIFO + 信号驱动关闭 | 删除 `claimedTasks`/`activeTask`/`scheduleFinal`。`onDeliveryBatchDone(chainDone=true)` 信号触发 close frame | 2026-04-06 |
 
 ## 放弃的方案
@@ -169,7 +169,7 @@ seqCounters: Map<taskId, number>            — per-task artifactId 递增序号
 | task 生命周期 | FIFO queue + onDeliveryBatchDone 信号驱动 | 出站路由 |
 | 协议层抽离 | `xiaoyi-protocol.ts` — 常量、类型、auth、builders | 质量门控 |
 
-## 给未来Ragdoll的备忘
+## 给未来Ethan的备忘
 
 1. **OpenClaw 协议限制**：不支持快捷指令、端侧插件、账号绑定、卡片等平台功能。P0 只做文本收发，这些都不在 scope 内。
 2. **sessionId 陷阱**：协议有**两个**叫 sessionId 的字段。`params.sessionId`（params 内）稳定，`msg.sessionId`（顶层）每次打开 app 刷新。实现时必须只用 params 内的。但 `tasks/cancel` 和 `clearContext` 的 sessionId 在顶层。
@@ -178,4 +178,4 @@ seqCounters: Map<taskId, number>            — per-task artifactId 递增序号
 5. **即时反馈**：`reasoningText` 空字符串 → HAG 显示三点动画。字段形状 `{ kind: 'reasoningText', reasoningText: '' }`（不是 `text` 字段！从 `@ynhcj/xiaoyi-channel` 源码确认）。`status-update` 的 `message` 字段**永久残留**，不可用于暂态提示。
 6. **签名算法**：`Base64(HMAC-SHA256(SK, timestamp_string))`。输入**只有 timestamp**，没有 `ak=` 前缀。以 `@ynhcj/xiaoyi` 源码为准。
 7. **出站信封**：必须用两层包装 — `{ msgType: "agent_response", agentId, sessionId, taskId, msgDetail: JSON.stringify(jsonrpc) }`。裸 JSON-RPC 不行。
-8. **不要做 intra-artifact 流式**：HAG app 对同一 artifactId 的 `append:true` delta 和多 text artifact 的 `append:false` 都有渲染问题（真机验证 2026-04-06）。改用 append 累积：首只猫 `append=false`，后续猫 `append=true`（跨 artifactId 追加有效）。
+8. **不要做 intra-artifact 流式**：HAG app 对同一 artifactId 的 `append:true` delta 和多 text artifact 的 `append:false` 都有渲染问题（真机验证 2026-04-06）。改用 append 累积：首只智能体 `append=false`，后续智能体 `append=true`（跨 artifactId 追加有效）。

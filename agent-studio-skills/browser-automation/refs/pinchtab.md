@@ -59,7 +59,7 @@ localhost 导航不受影响，`pinchtab_navigate` 对 localhost 正常工作。
 
 ### MCP 工具用法
 
-猫通过 MCP 使用 pinchtab 时，外网导航用 `pinchtab_eval` 替代 `pinchtab_navigate`：
+智能体通过 MCP 使用 pinchtab 时，外网导航用 `pinchtab_eval` 替代 `pinchtab_navigate`：
 
 ```
 # ✗ pinchtab_navigate → 403

@@ -9,7 +9,7 @@ status: spec
 
 # F069 — Thread Read State (Unread Badge Persistence)
 
-> **Status**: spec | **Owner**: 三猫
+> **Status**: spec | **Owner**: 团队
 
 ## Why
 

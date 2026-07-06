@@ -8,7 +8,7 @@ created: 2026-04-30
 
 # F182: Agent Roster Lifecycle Toggle — 成员启停的全链路降级反馈
 
-> **Status**: done | **Owner**: Ragdoll（Ragdoll/Sonnet 4.6）| **Reviewer**: Maine Coon（Maine Coon/GPT-5.5） | **Priority**: P1 | **Completed**: 2026-05-04
+> **Status**: done | **Owner**: Ethan（Ethan/Sonnet 4.6）| **Reviewer**: Owen（Owen/GPT-5.5） | **Priority**: P1 | **Completed**: 2026-05-04
 
 ## Why
 
@@ -23,11 +23,11 @@ F127（done 2026-04-29）覆盖了**智能体实例 CRUD + 别名路由**。下�
 | 层 | 现状 | 文件证据 |
 |---|---|---|
 | ① UI toggle 开关 | ✅ 已有 — Hub `HubMemberOverviewCard` 将"已启用 / 已停用"状态 badge 与"停用成员 / 启用成员"动作按钮分离，按钮走 `onToggleAvailability` → 写入 `agent.roster.available` | `packages/web/src/components/HubMemberOverviewCard.tsx` |
-| ② 队友名册注入抑制 | ✅ 已有 — `buildTeammateRoster` 用 `isAgentAvailable(id)` 过滤 disabled 猫，注入到 system prompt 的 roster 里看不到这只猫 | `packages/api/src/domains/agents/services/context/SystemPromptBuilder.ts:392` |
+| ② 队友名册注入抑制 | ✅ 已有 — `buildTeammateRoster` 用 `isAgentAvailable(id)` 过滤 disabled 智能体，注入到 system prompt 的 roster 里看不到这只智能体 | `packages/api/src/domains/agents/services/context/SystemPromptBuilder.ts:392` |
 | ③ A2A 路由层过滤 | ✅ 已有 — `analyzeA2AMentions` / `AgentRouter.isRoutableAgent` 都在路由前 `isAgentAvailable` 跳过 | `packages/api/src/domains/agents/services/agents/routing/a2a-mentions.ts:92`, `AgentRouter.ts:275, 415` |
-| ④ 调用 disabled 猫的反馈 | ❌ **当前是静默 skip** — 调用方完全不知道为什么对方没接，分不清"对方在思考"还是"对方根本没收到" | — |
+| ④ 调用 disabled 智能体的反馈 | ❌ **当前是静默 skip** — 调用方完全不知道为什么对方没接，分不清"对方在思考"还是"对方根本没收到" | — |
 
-也就是说，**disable 一只猫之后路由确实把她屏蔽了，但没有一个声音告诉调用方"她被屏蔽了"**。这对operator、对猫、对用户都是黑箱。operator的核心诉求 #③ 命中的就是这层缺口。
+也就是说，**disable 一个智能体之后路由确实把她屏蔽了，但没有一个声音告诉调用方"她被屏蔽了"**。这对operator、对智能体、对用户都是黑箱。operator的核心诉求 #③ 命中的就是这层缺口。
 
 ### 为什么单 issue 挂不上 F127
 
@@ -37,7 +37,7 @@ F127 已经 close（done），ledger 不该 reopen。这是 F127 完成度水位
 
 ### 一句话
 
-把 roster `available` 字段从"路由静默 skip 的开关"升级为"全链路结构化降级契约"——所有调度入口（system prompt、A2A、MCP 写工具、Hub）在遇到 disabled 猫时返回一致的、可观测的、带 alternatives 提示的反馈。
+把 roster `available` 字段从"路由静默 skip 的开关"升级为"全链路结构化降级契约"——所有调度入口（system prompt、A2A、MCP 写工具、Hub）在遇到 disabled 智能体时返回一致的、可观测的、带 alternatives 提示的反馈。
 
 ### Phase A: 结构化错误契约 + Resolver 闸门
 
@@ -48,7 +48,7 @@ F127 已经 close（done），ledger 不该 reopen。这是 F127 完成度水位
 export type AgentRoutingError =
   | { kind: 'agent_not_found'; mention: string; alternatives: CatAlternative[] }
   | { kind: 'agent_disabled'; agentId: AgentId; displayName: string; alternatives: CatAlternative[] };
-// NOTE: agent_no_quota 不在 F182 范围（KD-5），reviewer matcher 的"没猫粮"暂保留独立语义
+// NOTE: agent_no_quota 不在 F182 范围（KD-5），reviewer matcher 的"没智能体粮"暂保留独立语义
 
 export interface CatAlternative {
   readonly agentId: AgentId;
@@ -60,7 +60,7 @@ export interface CatAlternative {
 
 **位置**：在现有 `mention-parser.ts` / `AgentRouter.isRoutableAgent` 之上加一层 `resolveAgentTarget(mentionOrId): { ok: AgentId } | { error: AgentRoutingError }`，作为所有 MCP 写工具和 A2A 调度的统一闸。
 
-**Resolver 必须覆盖 5 个入口（KD-4，Maine Coon P1-1 反馈）**——不止"消息体 @ parser"：
+**Resolver 必须覆盖 5 个入口（KD-4，Owen P1-1 反馈）**——不止"消息体 @ parser"：
 
 | 入口 | 字段 | 当前现状 |
 |---|---|---|
@@ -71,13 +71,13 @@ export interface CatAlternative {
 | `start_vote.voters` | 投票 voters 数组 | 同上 ⚠️ |
 | `register_scheduled_task.params.targetAgentId` | 单字段 | 同上 ⚠️ |
 
-**关键**：disabled 在文本 @ parser 被过滤但**结构化目标字段直进 enqueueA2ATargets** = disable 不是闸，只是提示词/UI 层过滤。Maine Coon review 锚点：callback-tools.ts:214 + callbacks.ts:613。
+**关键**：disabled 在文本 @ parser 被过滤但**结构化目标字段直进 enqueueA2ATargets** = disable 不是闸，只是提示词/UI 层过滤。Owen review 锚点：callback-tools.ts:214 + callbacks.ts:613。
 
 **4.6 实现纠正（必读）**：
 
-1. **Resolver 不能直接复用 `isAgentAvailable`** — `agent-config-loader.ts:911` 的实现是 `entry?.available !== false`，**不在 roster 的猫 = available**（backward compat）。Resolver 的 `agent_not_found` 路径必须先查 roster 区分两种情况：(a) 不在 roster → `agent_not_found`；(b) 在 roster 但 `available: false` → `agent_disabled`。两步判断不能合一。
+1. **Resolver 不能直接复用 `isAgentAvailable`** — `agent-config-loader.ts:911` 的实现是 `entry?.available !== false`，**不在 roster 的智能体 = available**（backward compat）。Resolver 的 `agent_not_found` 路径必须先查 roster 区分两种情况：(a) 不在 roster → `agent_not_found`；(b) 在 roster 但 `available: false` → `agent_disabled`。两步判断不能合一。
 
-2. **a2a-mentions.ts:92 vs AgentRouter.ts:415 改法不同** — `a2a-mentions.ts:92` 的 skip 在 **pattern building 阶段**（disabled 猫的 mentionPatterns 根本不进 entries 数组），改造时需要先让所有猫的 pattern 都参与匹配，再在命中后调 resolver 检查可用性，命中 disabled 时生成 warning。`AgentRouter.ts:415` 的 skip 是 **match-time skip**（已经匹配到了），改造更直接。两个 skip 点不能用同一套 patch。
+2. **a2a-mentions.ts:92 vs AgentRouter.ts:415 改法不同** — `a2a-mentions.ts:92` 的 skip 在 **pattern building 阶段**（disabled 智能体的 mentionPatterns 根本不进 entries 数组），改造时需要先让所有智能体的 pattern 都参与匹配，再在命中后调 resolver 检查可用性，命中 disabled 时生成 warning。`AgentRouter.ts:415` 的 skip 是 **match-time skip**（已经匹配到了），改造更直接。两个 skip 点不能用同一套 patch。
 
 3. **Resolver 必须是纯函数 30-40 行** — 4.6 警告"如果 >50 行说明抽象膨胀"。alternatives 排序 + dedupe + family/lead 优先用纯比较函数实现，不引入 class/service。
 
@@ -87,18 +87,18 @@ export interface CatAlternative {
 
 > "别出现啊！直接别再系统提示词里出现做不到吗？！人家都 disable 好像不需要提到吧？"
 
-也就是说——Maine Coon（独立区段）和 4.6（行内标注）都想多了，operator选**最简方案**：disabled 猫从 system prompt **完全消失**，不需要任何标注或替代提示。
+也就是说——Owen（独立区段）和 4.6（行内标注）都想多了，operator选**最简方案**：disabled 智能体从 system prompt **完全消失**，不需要任何标注或替代提示。
 
-**当前行为已经满足**：`buildTeammateRoster` 的 line 392 已经用 `isAgentAvailable(id)` 过滤掉 disabled 猫。Phase B 不改 prompt 注入逻辑。
+**当前行为已经满足**：`buildTeammateRoster` 的 line 392 已经用 `isAgentAvailable(id)` 过滤掉 disabled 智能体。Phase B 不改 prompt 注入逻辑。
 
 **Phase B 降级为守护测试**（防止未来重构回归）：
-- 测试覆盖 disabled 猫**不出现在** buildTeammateRoster 输出
-- 测试覆盖 disabled 猫**不出现在** system prompt 任何区段（pattern grep）
-- 兜底依靠 Phase C 的 MCP 错误反馈 + alternatives——猫如果（凭旧记忆）误 @ disabled 猫，会拿到结构化错误 + natural language message 引导换人
+- 测试覆盖 disabled 智能体**不出现在** buildTeammateRoster 输出
+- 测试覆盖 disabled 智能体**不出现在** system prompt 任何区段（pattern grep）
+- 兜底依靠 Phase C 的 MCP 错误反馈 + alternatives——智能体如果（凭旧记忆）误 @ disabled 智能体，会拿到结构化错误 + natural language message 引导换人
 
 ### Phase C: MCP 写工具接入降级反馈（修订清单）
 
-> **Maine Coon P1-2 反馈**：之前清单里 `update_task` / `register_pr_tracking` 是错的——`update_task` 没 assignee 字段，`register_pr_tracking.agentId` deprecated 被服务端忽略。
+> **Owen P1-2 反馈**：之前清单里 `update_task` / `register_pr_tracking` 是错的——`update_task` 没 assignee 字段，`register_pr_tracking.agentId` deprecated 被服务端忽略。
 
 **A 类（消息路由 — 软降级 best-effort）**：
 
@@ -113,19 +113,19 @@ export interface CatAlternative {
 {
   "ok": true,
   "routing_warnings": [{ "kind": "agent_disabled", "mention": "@codex", "alternatives": ["@gpt52", "@spark"] }],
-  "message": "消息已送达 @opus, @gemini。⚠️ @codex 已停用，如需Maine Coon协助请改 @gpt52 或 @spark"
+  "message": "消息已送达 @opus, @gemini。⚠️ @codex 已停用，如需Owen协助请改 @gpt52 或 @spark"
 }
 ```
 
 LLM 读 `message` 就够了——结构化 warnings 是给 UI/telemetry 的。
 
-**A' 类（multi_mention — 契约式硬失败）**（OQ-1 拍板，Maine Coon反馈）：
+**A' 类（multi_mention — 契约式硬失败）**（OQ-1 拍板，Owen反馈）：
 
 | 工具 | 入口字段 | 行为 |
 |---|---|---|
-| `agent_studio_multi_mention` | `targets` / `callbackTo` | request/response 契约，**hard fail**——disabled targets 直接 400 `agent_disabled` + alternatives，调用猫必须重发；不引入 `skipped` 状态膨胀 orchestrator |
+| `agent_studio_multi_mention` | `targets` / `callbackTo` | request/response 契约，**hard fail**——disabled targets 直接 400 `agent_disabled` + alternatives，调用智能体必须重发；不引入 `skipped` 状态膨胀 orchestrator |
 
-**B 类（assignee/owner 是猫 — 契约式 400）**：
+**B 类（assignee/owner 是智能体 — 契约式 400）**：
 
 | 工具 | 入口字段 | 行为 |
 |---|---|---|
@@ -135,9 +135,9 @@ LLM 读 `message` 就够了——结构化 warnings 是给 UI/telemetry 的。
 
 **剔除（之前清单错）**：
 - `agent_studio_update_task` — 当前 schema 没 assignee 字段（callback-tools.ts:471）
-- `agent_studio_register_pr_tracking.agentId` — deprecated 字段服务端已忽略（callbacks.ts:1269）。PR tracking 涉及的"调用猫自身被 disable 但旧 invocation 还活着"是另一个问题，留独立 issue
+- `agent_studio_register_pr_tracking.agentId` — deprecated 字段服务端已忽略（callbacks.ts:1269）。PR tracking 涉及的"调用智能体自身被 disable 但旧 invocation 还活着"是另一个问题，留独立 issue
 
-**P2（Maine Coon补充）— MCP wrapper 错误前缀**：MCP 协议把 400 包装成 `Callback failed (400): <body>` 文本，LLM 解析不稳定。要求 mcp-server 对 `AgentRoutingError` 生成**固定人类可读前缀** + JSON 双轨：
+**P2（Owen补充）— MCP wrapper 错误前缀**：MCP 协议把 400 包装成 `Callback failed (400): <body>` 文本，LLM 解析不稳定。要求 mcp-server 对 `AgentRoutingError` 生成**固定人类可读前缀** + JSON 双轨：
 
 ```
 Agent routing failed [kind=agent_disabled] target=@gemini25 disabled.
@@ -147,11 +147,11 @@ Alternatives: @gemini, @opus-45.
 
 ### Phase D: Hub Toggle UX + Side-Effect Awareness
 
-> **OQ-2 拍板（Maine Coon反馈）**：进 F182，但做 server-side impact preview endpoint，不在 useAgentData 拼三套查询。
+> **OQ-2 拍板（Owen反馈）**：进 F182，但做 server-side impact preview endpoint，不在 useAgentData 拼三套查询。
 
-- 新增 `GET /api/agents/:agentId/disable-impact` 端点 — server 端聚合该猫的进行中引用：
-  - `tasks`：assignee 是该猫的开放 task（直接扫 task store）
-  - `scheduledTasks`：owner 是该猫的活跃 schedule（直接扫 schedule meta）
+- 新增 `GET /api/agents/:agentId/disable-impact` 端点 — server 端聚合该智能体的进行中引用：
+  - `tasks`：assignee 是该智能体的开放 task（直接扫 task store）
+  - `scheduledTasks`：owner 是该智能体的活跃 schedule（直接扫 schedule meta）
   - PR tracking 不在 caller-replaceable scope，不聚合
 - **首版不增索引**，扫描当前存储够用（量小）；响应 shape 统一，不强迁移底层模型
 - Hub UI toggle disable 前先 GET 该端点，弹轻量确认："禁用 X 后，以下进行中引用会变为待重指派：[N 个 task / M 个 schedule]，是否继续？"
@@ -165,8 +165,8 @@ Alternatives: @gemini, @opus-45.
 - [x] AC-A3: Resolver 接入 **5 个入口**（KD-4）：文本 @ parser / `targetAgents` / `multi_mention.targets+callbackTo` / `start_vote.voters` / `register_scheduled_task.params.targetAgentId`。a2a-mentions.ts:92 改造（pattern building 阶段）和 AgentRouter.ts:415 改造（match-time skip）**分别处理**（KD-10）；保留向后兼容（mentions 列表不变，新增 errors 列表）
 
 ### Phase B（Prompt 降级提示）
-- [x] AC-B1: 守护测试 — disabled 猫**不出现在** `buildTeammateRoster` 输出（基于 OQ-3 拍板，operator选方案 C 完全不出现）
-- [x] AC-B2: 守护测试 — disabled 猫的 agentId / mention pattern **不出现在** `buildStaticIdentityPrompt` 任何区段（pattern grep 整个 prompt）
+- [x] AC-B1: 守护测试 — disabled 智能体**不出现在** `buildTeammateRoster` 输出（基于 OQ-3 拍板，operator选方案 C 完全不出现）
+- [x] AC-B2: 守护测试 — disabled 智能体的 agentId / mention pattern **不出现在** `buildStaticIdentityPrompt` 任何区段（pattern grep 整个 prompt）
 - [x] AC-B3: 不改 `buildTeammateRoster` 逻辑 — 当前 line 392 `isAgentAvailable` 过滤已正确，仅补测试
 
 ### Phase C（MCP 工具降级反馈）
@@ -185,7 +185,7 @@ Alternatives: @gemini, @opus-45.
 - **Evolved from**: F127（智能体管理重构 — CRUD 基建）
 - **Related**: F032（AgentRegistry / Roster 基础架构）
 - **Related**: F167（A2A Chain Quality — KD-20 restrictions / KD-21 model surface 风格参考）
-- **Related**: F086（Agent Orchestration — 元认知避免反复 @ 不在的猫）
+- **Related**: F086（Agent Orchestration — 元认知避免反复 @ 不在的智能体）
 
 ## Risk
 
@@ -193,26 +193,26 @@ Alternatives: @gemini, @opus-45.
 |---|---|
 | MCP 工具加 warning 后 LLM 解析行为变化（特别是 Codex/GPT 系列） | warning 只是 metadata，不阻断；先在 Claude 系列验证，再推 Codex |
 | Resolver 单点变热路径瓶颈 | resolver 是纯内存查 `isAgentAvailable` + alternatives 排序，无 IO；性能基准测试覆盖 |
-| disabled 猫的进行中 task/PR 强制迁移 = 丢工作 | 选择"标记 + 等重指派"而非强迁移，AC-D2 显式约束 |
-| 两猫同 alias 但一只 disabled — alternatives 排序歧义 | resolver 内部 dedupe，alternatives 按 family 同/跨 + lead 标签排 |
+| disabled 智能体的进行中 task/PR 强制迁移 = 丢工作 | 选择"标记 + 等重指派"而非强迁移，AC-D2 显式约束 |
+| 两个智能体同 alias 但一只 disabled — alternatives 排序歧义 | resolver 内部 dedupe，alternatives 按 family 同/跨 + lead 标签排 |
 
 ## Key Decisions
 
-> Maine Coon + 4.6 双 review 拍板（2026-04-30）。
+> Owen + 4.6 双 review 拍板（2026-04-30）。
 
 | # | 决策 | 理由 |
 |---|---|---|
 | KD-1 | `available: false` 是 disable 的唯一真相源，不引入新字段 | 现有 `roster.available` 已贯通 UI/prompt/A2A 三层，避免双真相源 |
 | KD-2 | 错误路径三档 — A 软降级 + warning / A' 结构化全失败 isError / B/A' 契约式 400 | 域语义决定：消息路由 = 尽力投递（4.6："邮递员不会因为一个收件人不在就退回所有信"）；任务指派 = 契约式绑定（不能把工作分给不存在的人）；一刀切要么牺牲 delivery 要么牺牲 correctness |
-| KD-3 | 改 buildTeammateRoster 必跑 SystemPromptBuilder 守护测试 | CLAUDE.md Ragdoll专属规则：`node --test test/system-prompt-builder.test.js` |
-| KD-4 | Resolver 必须覆盖 5 个入口（不止文本 @） | Maine Coon P1-1：`post_message.targetAgents` 等结构化字段当前只校验 `agentRegistry.has()`，disabled 直进 enqueueA2ATargets；不修等于 disable 只是 UI 装饰 |
-| KD-5 | `agent_not_found` / `agent_disabled` 两种 kind，不新增 `agent_no_quota` | 4.6 OQ-4：reviewer matcher 是自动选择逻辑（从候选池排除），AgentRoutingError 是指名路由逻辑（指定了 @X 但她不可用），两种失败模式不该混；reviewer matcher 现有"没猫粮"保留独立路径 |
-| KD-6 | MCP wrapper 对 `AgentRoutingError` 输出固定人类可读前缀 + JSON 双轨 | Maine Coon P2：MCP 协议把 400 包装成 `Callback failed (400): <body>` 文本，LLM 解析不稳定；前缀格式 `Agent routing failed [kind=...] target=@x ...` 让 LLM 即使 JSON 解析失败也能识别 |
+| KD-3 | 改 buildTeammateRoster 必跑 SystemPromptBuilder 守护测试 | CLAUDE.md Ethan专属规则：`node --test test/system-prompt-builder.test.js` |
+| KD-4 | Resolver 必须覆盖 5 个入口（不止文本 @） | Owen P1-1：`post_message.targetAgents` 等结构化字段当前只校验 `agentRegistry.has()`，disabled 直进 enqueueA2ATargets；不修等于 disable 只是 UI 装饰 |
+| KD-5 | `agent_not_found` / `agent_disabled` 两种 kind，不新增 `agent_no_quota` | 4.6 OQ-4：reviewer matcher 是自动选择逻辑（从候选池排除），AgentRoutingError 是指名路由逻辑（指定了 @X 但她不可用），两种失败模式不该混；reviewer matcher 现有"没智能体粮"保留独立路径 |
+| KD-6 | MCP wrapper 对 `AgentRoutingError` 输出固定人类可读前缀 + JSON 双轨 | Owen P2：MCP 协议把 400 包装成 `Callback failed (400): <body>` 文本，LLM 解析不稳定；前缀格式 `Agent routing failed [kind=...] target=@x ...` 让 LLM 即使 JSON 解析失败也能识别 |
 | KD-7 | A 类响应增加 natural language `message` 字段 | 4.6 OQ-1 强化：metadata-only warning 不可靠激发 LLM 反应；message 是给 LLM 的人话，warnings/structured 是给 UI/telemetry 的；模板见 Phase C |
 | KD-8 | Resolver 必须是纯函数（30-40 行硬上限），不引入 class/service | 4.6 retraction 回应：resolver 抽象的价值在 alternatives 排序 + 类型安全，超过 50 行说明抽象膨胀；alternatives 排序用纯比较函数 |
-| KD-9 | Resolver 的 `agent_not_found` 路径不能直接复用 `isAgentAvailable` | 4.6 实现纠正：`isAgentAvailable` 当前 `entry?.available !== false`——不在 roster 的猫返回 true（backward compat）；resolver 必须先查 roster 区分"不在"（agent_not_found）和"在但 disabled"（agent_disabled） |
+| KD-9 | Resolver 的 `agent_not_found` 路径不能直接复用 `isAgentAvailable` | 4.6 实现纠正：`isAgentAvailable` 当前 `entry?.available !== false`——不在 roster 的智能体返回 true（backward compat）；resolver 必须先查 roster 区分"不在"（agent_not_found）和"在但 disabled"（agent_disabled） |
 | KD-10 | a2a-mentions.ts:92 改造和 AgentRouter:415 改造分别处理 | 4.6 实现纠正：92 行 skip 在 pattern building 阶段（disabled 的 patterns 根本不进 entries），需要先让全部 pattern 参与匹配再调 resolver；415 行 skip 是 match-time skip，改造直接；不能用同一套 patch |
-| KD-11 | disabled 猫从 system prompt 完全消失，不加任何标注 / 替代提示 / 区段 | operator OQ-3 拍板（2026-04-30）："已 disable = 不需要提到"。当前 buildTeammateRoster:392 的过滤行为已满足；Phase B 仅加守护测试防回归；猫如凭旧记忆误 @ 由 Phase C 的 MCP 错误反馈兜底 |
+| KD-11 | disabled 智能体从 system prompt 完全消失，不加任何标注 / 替代提示 / 区段 | operator OQ-3 拍板（2026-04-30）："已 disable = 不需要提到"。当前 buildTeammateRoster:392 的过滤行为已满足；Phase B 仅加守护测试防回归；智能体如凭旧记忆误 @ 由 Phase C 的 MCP 错误反馈兜底 |
 
 ## 涉及文件
 
@@ -232,7 +232,7 @@ Alternatives: @gemini, @opus-45.
 - `packages/mcp-server/src/tools/callback-tools.ts` — wrapper 错误前缀双轨（KD-6）
 
 ### 测试
-- `packages/api/test/system-prompt-builder.test.js` — 守护测试：disabled 猫不出现在 buildTeammateRoster + 不出现在 buildStaticIdentityPrompt 任何区段（pattern grep）
+- `packages/api/test/system-prompt-builder.test.js` — 守护测试：disabled 智能体不出现在 buildTeammateRoster + 不出现在 buildStaticIdentityPrompt 任何区段（pattern grep）
 - `packages/api/test/connector-command-layer.test.js` — A 类工具软降级 + 结构化全失败 isError + natural language message 模板
 - `packages/api/test/callbacks.test.js`（如有） — A'/B 类工具 400 错误 + alternatives + wrapper 文本前缀
 
@@ -240,22 +240,22 @@ Alternatives: @gemini, @opus-45.
 
 | 日期 | 事件 |
 |---|---|
-| 2026-04-30 | 立项 — operator thread `[thread-id]` 提出，Ragdoll盘点确认 4 层水位 |
-| 2026-04-30 | Maine Coon（Maine Coon GPT-5.5）spec review — 提两个 P1（结构化字段缺口 / B 类清单错误）+ 拍板 4 个 OQ；spec 修订到 v2 |
-| 2026-04-30 | 4.6（Ragdoll Opus）spec review — 3 处技术纠正（KD-9/10 + 命名）+ OQ-1 增强（KD-7 natural language message）+ KD-8（resolver ≤40 行）；OQ-3 与Maine Coon分歧（独立区段 vs 行内标注），转operator拍板；spec 修订到 v3 |
-| 2026-04-30 | operator OQ-3 拍板 — 方案 C "完全不出现"（驳回Maine Coon A + 4.6 B），Phase B 降级为守护测试；KD-11 落定；spec 修订到 v4，**Design Gate 收尾，进 worktree** |
-| 2026-05-04 | Phase A 实施 ✅ — 错误契约 + 5-入口 resolver（Ragdoll/Sonnet-4.6 大赛实现） |
+| 2026-04-30 | 立项 — operator thread `[thread-id]` 提出，Ethan盘点确认 4 层水位 |
+| 2026-04-30 | Owen（Owen GPT-5.5）spec review — 提两个 P1（结构化字段缺口 / B 类清单错误）+ 拍板 4 个 OQ；spec 修订到 v2 |
+| 2026-04-30 | 4.6（Ethan Opus）spec review — 3 处技术纠正（KD-9/10 + 命名）+ OQ-1 增强（KD-7 natural language message）+ KD-8（resolver ≤40 行）；OQ-3 与Owen分歧（独立区段 vs 行内标注），转operator拍板；spec 修订到 v3 |
+| 2026-04-30 | operator OQ-3 拍板 — 方案 C "完全不出现"（驳回Owen A + 4.6 B），Phase B 降级为守护测试；KD-11 落定；spec 修订到 v4，**Design Gate 收尾，进 worktree** |
+| 2026-05-04 | Phase A 实施 ✅ — 错误契约 + 5-入口 resolver（Ethan/Sonnet-4.6 大赛实现） |
 | 2026-05-04 | Phase B 实施 ✅ — 守护测试防回归（不改注入逻辑，KD-11） |
 | 2026-05-04 | Phase C 实施 ✅ — 7 个 MCP 工具接入（A=3 软 + A'=1 硬 + B=3 硬）+ wrapper 前缀双轨 + KD-7 message 模板 |
 | 2026-05-04 | Phase D 实施 ✅ — Hub UX（disabled 灰行 + 弹窗）+ disable-impact endpoint（服务端聚合，不在 useAgentData 拼） |
-| 2026-05-04 | Maine Coon（GPT-5.5）code review — 3 轮迭代，R1 P1/P2/P2-2 + R2 P1 + 签名修复，全部通过 |
+| 2026-05-04 | Owen（GPT-5.5）code review — 3 轮迭代，R1 P1/P2/P2-2 + R2 P1 + 签名修复，全部通过 |
 | 2026-05-04 | remote review — 4 轮迭代（P1: triggerUserId 隔离 + resolveAgentTarget canonicalize + conditional @ strip + test helper）全部修复，squash merge PR #1549 |
 | 2026-05-04 | gpt52 愿景守护 — P2 doc fix（create_rich_block 从 A 类路由表移除），commit b4a0d8747 |
 | 2026-05-06 | Post-close UX fix merged (PR #1557) — 状态 badge 从动作入口中拆出，显式展示"停用成员 / 启用成员"按钮；`available=false` 文案从"未启用"对齐为"已停用"，修复临时禁用 Dare 时入口不可发现的问题 |
 
 ## Review Gate
 
-- **Spec review**：@opus 4.6 + @codex Maine Coon（2026-04-30 拉起）
+- **Spec review**：@opus 4.6 + @codex Owen（2026-04-30 拉起）
 - **Design Gate**：4 个 OQ 拍板后才进 worktree
 - **Phase 独立 review**：A → B → C → D，每 Phase squash merge 一次
-- **愿景守护**：merge 后由非作者非 reviewer 的猫做（候选：@gemini25 / @gpt52）
+- **愿景守护**：merge 后由非作者非 reviewer 的智能体做（候选：@gemini25 / @gpt52）

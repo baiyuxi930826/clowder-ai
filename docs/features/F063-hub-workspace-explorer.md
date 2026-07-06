@@ -8,7 +8,7 @@ created: 2026-03-05
 
 # F063: Hub Workspace Explorer — operator不用打开 IDE 也可以和智能体们优雅协作
 
-> **Status**: done | **Owner**: Ragdoll (Opus 4.6, Leader)
+> **Status**: done | **Owner**: Ethan (Opus 4.6, Leader)
 > **Created**: 2026-03-05
 > **Completed**: 2026-03-09
 
@@ -101,7 +101,7 @@ operator日常向外展示智能体协作时，会在多个 thread 间切换讲�
 
 ## Technical Direction
 
-### 后端：文件系统 API（Maine Coon安全模型 v1）
+### 后端：文件系统 API（Owen安全模型 v1）
 
 **API 端点**：
 
@@ -114,7 +114,7 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 
 **Worktree 映射**：服务端用 `git worktree list --porcelain` 建映射 `worktreeId → realRoot`，前端只传 `worktreeId`，**绝不接受前端传绝对路径**。
 
-**P0 安全模型（Maine Coon review 通过的强约束）**：
+**P0 安全模型（Owen review 通过的强约束）**：
 
 1. **路径遍历防护**：`resolve(realRoot, userPath)` → `realpath` → 必须满足 `target.startsWith(realRoot + path.sep)`，否则 403
 2. **符号链接逃逸防护**：读写都做 `lstat + realpath`，跨根 symlink 直接拒绝
@@ -126,9 +126,9 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 
 **搜索后端**：Phase 1 直接用 `grep -r`（受限于 worktree root），关键词长度和结果条数有上限。后续评估是否需要索引。
 
-### 前端：UX 设计（Siamese提案 + operator拍板）
+### 前端：UX 设计（Andy提案 + operator拍板）
 
-**布局：「猫咖全景工坊」**
+**布局：「智能体工作台全景工坊」**
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -156,14 +156,14 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 | 元素 | 设计 | 来源 |
 |------|------|------|
 | 顶栏按钮 | 📁 图标，点击切换分栏显示/隐藏 | operator拍板 |
-| Worktree 指示器 | 文件面板顶部醒目标签：`🌿 feat/f060` + branch + short sha | Maine Coon(安全)+Siamese(UX) |
-| 文件树 | 极简风格，悬浮显示操作按钮，类型图标区分 | Siamese |
-| 编辑器 | **CodeMirror 6**（轻量、可扩展、语法高亮+行号） | Siamese提议 |
-| 只读/编辑切换 | 默认只读🔒，点击切换编辑🔓（签发 edit_session_token） | Siamese(UX)+Maine Coon(安全) |
-| 文件路径联动 | 聊天中 `file:line` 格式自动变为可点击链接 → 右侧跳转高亮 | Siamese |
-| 正在编辑指示 | 文件图标旁显示 🐾（operator）或智能体头像 | Siamese |
+| Worktree 指示器 | 文件面板顶部醒目标签：`🌿 feat/f060` + branch + short sha | Owen(安全)+Andy(UX) |
+| 文件树 | 极简风格，悬浮显示操作按钮，类型图标区分 | Andy |
+| 编辑器 | **CodeMirror 6**（轻量、可扩展、语法高亮+行号） | Andy提议 |
+| 只读/编辑切换 | 默认只读🔒，点击切换编辑🔓（签发 edit_session_token） | Andy(UX)+Owen(安全) |
+| 文件路径联动 | 聊天中 `file:line` 格式自动变为可点击链接 → 右侧跳转高亮 | Andy |
+| 正在编辑指示 | 文件图标旁显示 （operator）或智能体头像 | Andy |
 | 代码引用 | operator在编辑器选中代码 → 引用到对话输入框 | spec 原始需求 |
-| 文件头信息 | `branch + worktree + last_commit_short_sha` | Maine Coon |
+| 文件头信息 | `branch + worktree + last_commit_short_sha` | Owen |
 
 **技术选型**：
 
@@ -174,7 +174,7 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 | Markdown 渲染 | **react-markdown** | 已在 Hub 中使用 |
 | 文件搜索 | 后端 `grep -r` | Phase 1 够用，后续可升级 |
 
-### 安全测试清单（Maine Coon门禁）
+### 安全测试清单（Owen门禁）
 
 | # | 测试场景 | 期望 |
 |---|---------|------|
@@ -226,7 +226,7 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 | R5 | "如果定位问题遇到困难operator一起帮忙会很有用" | AC-1, AC-2, AC-3 | manual: operator在 Hub 内查看代码协助排查 | [x] |
 | R6 | "审计日志...事实上确实很多时候需要协助查看" | — (Phase 3) | Phase 3 实现后验证 | [x] |
 | R7 | "文件系统指的是你们的运行仓库的文件" | AC-7 | test: 仅暴露仓库内文件 | [x] |
-| R8 | "这个是我们非常重要的一环体验？如何 ux 如何布局？" | AC-6, AC-11 | visual: Siamese review 布局 | [x] |
+| R8 | "这个是我们非常重要的一环体验？如何 ux 如何布局？" | AC-6, AC-11 | visual: Andy review 布局 | [x] |
 | R9 | "聊天窗口变小 文件系统右边代替状态栏出来 五五开" | AC-6, AC-11 | manual: 顶栏按钮切换分栏 | [x] |
 | R10 | "如果是可以编辑的话 那有什么我帮你们编辑 复制进来" | AC-9 | manual: operator编辑+智能体 commit | [x] |
 | R11 | "咱项目是有 worktree 的！所以这点也得考虑" | AC-10 | manual: 切换查看不同 worktree | [x] |
@@ -254,9 +254,9 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 | 演示锁定追踪方式 | 单开新 feature / 作为 F063 增量 | **作为 F063 post-completion enhancement 追踪** — 不单开新 feature，避免 Workspace 能力分散 | operator (2026-05-06) |
 | Mermaid 图表渲染 | 新 feature / 作为 F063 Markdown 渲染增量 | **作为 F063 post-completion enhancement 追踪** — workspace 已负责 Markdown rendered mode，`mermaid` fenced block 是同一渲染面的格式支持 | operator (2026-05-19) |
 | 参考实现 | 自研 / 参考现有 | **参考 Claude.ai Project + Codex 布局**，取其精华 | operator (2026-03-05) |
-| UI 设计语言 | 通用 / 智能体化 | **对齐 F056 Agent Studio 设计语言（智能体化不是猫化）** | operator (2026-03-05) |
+| UI 设计语言 | 通用 / 智能体化 | **对齐 F056 Agent Studio 设计语言（智能体化不是角色化）** | operator (2026-03-05) |
 | 设计稿工具 | Figma / Pencil | **Pencil MCP**（用 `pencil-design` skill） | operator (2026-03-05) |
-| 设计稿协作 | 单猫 / 多猫 | **Siamese出灵感（不画），GPT-5.2 可协助画设计稿，Ragdoll用 Pencil 落地** | operator (2026-03-05) |
+| 设计稿协作 | 单智能体 / 多智能体 | **Andy出灵感（不画），GPT-5.2 可协助画设计稿，Ethan用 Pencil 落地** | operator (2026-03-05) |
 
 ## Dependencies
 
@@ -264,22 +264,22 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 - **Related**: F058（运行时状态展示）
 - **Related**: F056（设计语言——UI 智能体化风格必须对齐）
 - **Evolves to**: F082（Git Health Panel — repo 状态可视化，从 workspace 基础设施衍生）
-- **UX Design**: Siamese出灵感 + GPT-5.2 协助画设计稿 + Ragdoll用 Pencil MCP 落地
+- **UX Design**: Andy出灵感 + GPT-5.2 协助画设计稿 + Ethan用 Pencil MCP 落地
 
 ## Design Workflow（operator指定）
 
 实施前的设计稿流程：
 
-1. **灵感**：Siamese/Siamese提供 UX 灵感和方向建议（**不让他画**，幻觉多）
-2. **设计稿**：Ragdoll用 **Pencil MCP**（`pencil-design` skill）画设计稿；如需协助可 @gpt52 一起画
-3. **设计语言**：所有 UI 元素对齐 **F056 Agent Studio 设计语言**（智能体化不是猫化）
+1. **灵感**：Andy/Andy提供 UX 灵感和方向建议（**不让他画**，幻觉多）
+2. **设计稿**：Ethan用 **Pencil MCP**（`pencil-design` skill）画设计稿；如需协助可 @gpt52 一起画
+3. **设计语言**：所有 UI 元素对齐 **F056 Agent Studio 设计语言**（智能体化不是角色化）
 4. **前端实现**：设计稿确认后用 `pencil-to-code` skill 导出 React/Tailwind 代码
 
 ## Risk
 
 | 风险 | 影响 | 缓解 |
 |------|------|------|
-| 文件系统 API 路径遍历漏洞 | 安全隐患 | 白名单 + 路径规范化 + Maine Coon安全 review |
+| 文件系统 API 路径遍历漏洞 | 安全隐患 | 白名单 + 路径规范化 + Owen安全 review |
 | 大仓库文件树加载慢 | 体验差 | 懒加载 + 深度限制 + 缓存 |
 | 前端预览的代码注入风险 | XSS | iframe sandbox + CSP 策略 |
 | 布局影响现有聊天体验 | 回归 | 渐进式：先做可收起的侧边栏 |
@@ -287,7 +287,7 @@ PUT  /api/workspace/file    { worktreeId, path, content, baseSha256, editSession
 ## Review Gate
 
 - **Self-check**: `quality-gate`
-- **Reviewer**: 跨 family（Maine Coon关注安全，Siamese关注 UX）
+- **Reviewer**: 跨 family（Owen关注安全，Andy关注 UX）
 - **Cloud review**: 合入前必须
 
 ## Phase 1 UI 改进需求（operator反馈 2026-03-05）
@@ -301,7 +301,7 @@ operator评价 Phase 1 UI："有点丑不够智能体，感觉没有设计感"�
 | U1 | 文件树缺乏视觉层次 | 纯文本 emoji（📂📄），无颜色区分，hover 只有灰色背景 | Claude.ai Artifacts: 文件类型图标有颜色区分，hover 有微妙渐变 |
 | U2 | 搜索栏太工具化 | 蓝色按钮 + 小 icon，像 admin 后台 | Cursor/Claude: 搜索栏内嵌，圆角大，placeholder 有引导性 |
 | U3 | 文件头区域太暗太突兀 | `bg-gray-800` 深色头 vs `bg-white` 面板体，割裂感 | Codex: 文件头用浅色高对比 + 文件类型 badge |
-| U4 | 没有 Agent Studio 设计语言 | 通用灰/蓝配色，和 Hub 其他面板风格不统一 | F056 要求：智能体化不是猫化，温暖而专业 |
+| U4 | 没有 Agent Studio 设计语言 | 通用灰/蓝配色，和 Hub 其他面板风格不统一 | F056 要求：智能体化不是角色化，温暖而专业 |
 | U5 | worktree 指示器太小 | `text-[10px]` 绿色 badge，几乎看不到 | 应该醒目：分支名 + 短 SHA + 状态色 |
 | U6 | 空状态不友好 | "加载中..." 纯文字 | 应有骨架屏 / 智能体插图 / 引导提示 |
 | U7 | 没有动画过渡 | 面板切换、文件展开/折叠无动画 | Claude.ai: 面板 slide-in，树节点 fade-in |
@@ -370,9 +370,9 @@ operator评价 Phase 1 UI："有点丑不够智能体，感觉没有设计感"�
 | P2C-1 | HTML/JSX iframe sandbox 预览 | AC-5 | **done** |
 | P2C-2 | Diff 可视化（unified/side-by-side） | — | **done** |
 
-### Phase 2C-fix: 愿景守护修复（2026-03-06 Maine Coon+GPT-5.4 审查）
+### Phase 2C-fix: 愿景守护修复（2026-03-06 Owen+GPT-5.4 审查）
 
-两猫独立审查结论：主链路 80% 已打通，但有 3 条猫尾巴。
+两个智能体独立审查结论：主链路 80% 已打通，但有 3 条智能体尾巴。
 
 | Task | 内容 | 来源 | 优先 |
 |------|------|------|------|
@@ -407,7 +407,7 @@ operator需求：智能体帮外部项目（如 `studio-flow`）开发时，oper
 
 ### Phase 3: 愿景守护 Gaps（codex + gpt52 独立审查 2026-03-06）
 
-第二次愿景守护（Phase 2 全量合入后）两猫共识：主链路 85%+ 但 3 个 gap 阻止"愿景闭环"宣称。
+第二次愿景守护（Phase 2 全量合入后）两个智能体共识：主链路 85%+ 但 3 个 gap 阻止"愿景闭环"宣称。
 
 #### Gap 1 (P1): JSX/TSX 预览从演示级升级到真实组件级
 
@@ -493,8 +493,8 @@ operator反馈（2026-03-08）："调整了右边文件栏的大小，切换走�
 ## Phase: Focus Mode（Intake from clowder-ai#362）
 
 > **Status**: ✅ merged | **Source**: clowder-ai#362 → agent-studio#966 | **Strategy**: manual-port
-> **Date**: 2026-04-05 | **Owner**: Ragdoll (Opus)
-> **Reviewer**: Maine Coon/Maine Coon (codex) + 云端 Codex
+> **Date**: 2026-04-05 | **Owner**: Ethan (Opus)
+> **Reviewer**: Owen/Owen (codex) + 云端 Codex
 
 ### Why
 
@@ -542,13 +542,13 @@ operator看到实际 UI 后指出两个层级问题：
 
 ### Review 记录
 
-- Maine Coon(codex) R1: 2 P1（onNavigate 空态残留 + 测试 prop 名错误）→ 修复 → R2 放行
+- Owen(codex) R1: 2 P1（onNavigate 空态残留 + 测试 prop 名错误）→ 修复 → R2 放行
 - 云端 Codex: "Didn't find any major issues" → 0 P1/P2
 - **operator UX R2**: 2 P1（按钮层级 + 退出样式）→ fix/focus-mode-ux 分支修复
 
 ## Phase: Presentation Lock（演示锁定）
 
-> **Status**: done | **Date**: 2026-05-06 | **Owner**: Ragdoll | **PR**: #1570
+> **Status**: done | **Date**: 2026-05-06 | **Owner**: Ethan | **PR**: #1570
 
 ### Why
 
@@ -585,10 +585,10 @@ operator看到实际 UI 后指出两个层级问题：
 
 ### Review 记录
 
-- Maine Coon(codex) R5: 本地 review 放行（0 P1/P2）
+- Owen(codex) R5: 本地 review 放行（0 P1/P2）
 - 云端 Codex R1–R8: 迭代 8 轮（R6 P1 推动 store-level lock sync 架构改进）→ R9 放行 "Didn't find any major issues"
 - `pnpm gate` 通过，PR #1570 squash merged 2026-05-06
-- 愿景守护：Maine Coon(GPT-5.4) 放行，0 P1/P2
+- 愿景守护：Owen(GPT-5.4) 放行，0 P1/P2
 
 ### Residual Risk（愿景守护发现）
 

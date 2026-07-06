@@ -769,7 +769,7 @@ function multiVariantConfig() {
         displayName: 'Lead Architect',
         avatar: '/avatars/opus.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@opus', '@Lead Architect', '@布偶'],
+        mentionPatterns: ['@opus', '@Lead Architect', '@Ethan'],
         roleDescription: '主架构师',
         defaultVariantId: 'opus-default',
         variants: [
@@ -833,7 +833,7 @@ describe('F32-b: toAllAgentConfigs (multi-variant)', () => {
   it('default variant inherits role mentionPatterns', () => {
     const config = loadAgentConfig(writeTempConfig(multiVariantConfig()));
     const all = toAllAgentConfigs(config);
-    assert.deepEqual(all.opus.mentionPatterns, ['@opus', '@Lead Architect', '@布偶']);
+    assert.deepEqual(all.opus.mentionPatterns, ['@opus', '@Lead Architect', '@Ethan']);
   });
 
   it('non-default variant uses its own mentionPatterns (not role)', () => {
@@ -1001,11 +1001,11 @@ describe('F32-b: mentionPattern validation', () => {
 
   it('accepts role mentionPatterns without canonical @agentId (custom aliases allowed)', () => {
     const cfg = multiVariantConfig();
-    cfg.roles[0].mentionPatterns = ['@Lead Architect', '@布偶'];
+    cfg.roles[0].mentionPatterns = ['@Lead Architect', '@Ethan'];
     const path = writeTempConfig(cfg);
     const config = loadAgentConfig(path);
     const allConfigs = toAllAgentConfigs(config);
-    assert.deepEqual(allConfigs.opus.mentionPatterns, ['@Lead Architect', '@布偶']);
+    assert.deepEqual(allConfigs.opus.mentionPatterns, ['@Lead Architect', '@Ethan']);
   });
 
   it('accepts variant mentionPatterns without canonical @agentId (custom aliases allowed)', () => {
@@ -1395,8 +1395,8 @@ describe('#772: template roles must not leak into runtime', () => {
       {
         id: 'lead-architect',
         agentId: 'opus',
-        name: 'Ragdoll',
-        displayName: 'Ragdoll',
+        name: 'Ethan',
+        displayName: 'Ethan',
         avatar: '/avatars/opus.png',
         color: { primary: '#000', secondary: '#fff' },
         mentionPatterns: ['@opus'],
@@ -1426,8 +1426,8 @@ describe('#772: template roles must not leak into runtime', () => {
       {
         id: 'lead-architect',
         agentId: 'opus',
-        name: 'Ragdoll',
-        displayName: 'Ragdoll',
+        name: 'Ethan',
+        displayName: 'Ethan',
         avatar: '/avatars/opus.png',
         color: { primary: '#000', secondary: '#fff' },
         mentionPatterns: ['@opus'],
@@ -1504,8 +1504,8 @@ describe('#772: template roles must not leak into runtime', () => {
       {
         id: 'lead-architect',
         agentId: 'opus',
-        name: 'Ragdoll',
-        displayName: 'Ragdoll',
+        name: 'Ethan',
+        displayName: 'Ethan',
         avatar: '/avatars/opus.png',
         color: { primary: '#000', secondary: '#fff' },
         mentionPatterns: ['@opus'],
@@ -1554,8 +1554,8 @@ describe('#772: template roles must not leak into runtime', () => {
       {
         id: 'lead-architect',
         agentId: 'opus',
-        name: 'Ragdoll',
-        displayName: 'Ragdoll',
+        name: 'Ethan',
+        displayName: 'Ethan',
         avatar: '/avatars/opus.png',
         color: { primary: '#000', secondary: '#fff' },
         mentionPatterns: ['@opus'],

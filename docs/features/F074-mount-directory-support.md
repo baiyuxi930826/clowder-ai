@@ -10,7 +10,7 @@ status: done
 
 # F074: Mount Directory Support — 挂载/共享目录支持
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 **Completed: 2026-03-11**
 **Implementation**: PR #273 (`3c067fd3`)
 > **Evolved from**: F068（新建对话 UX）
@@ -70,5 +70,5 @@ operator通过共享目录（SMB/NFS）将同事电脑挂载到本机，想在�
 
 ## Review Gate
 
-- 跨家族 review（Maine Coon优先）
+- 跨家族 review（Owen优先）
 - 云端 Codex review

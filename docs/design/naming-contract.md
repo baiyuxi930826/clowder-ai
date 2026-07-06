@@ -2,10 +2,10 @@
 
 > 一页纸定死命名边界。所有公开文档、sync 脚本、UI 文案、品牌资产的命名决策，都以这一页为准。
 
-**决策时间**: 2026-03-18  
-**参与智能体**: Ragdoll(Opus)、Maine Coon(GPT-5.4)、金渐层(OpenCode)  
-**operator拍板**: You  
-**依据**: F059 开源计划 §命名与品牌、三猫共识讨论
+**决策时间**: 2026-03-18
+**参与智能体**: Ethan(Opus)、Owen(GPT-5.4)、Nora(OpenCode)
+**operator拍板**: You
+**依据**: F059 开源计划 §命名与品牌、团队共识讨论
 
 ---
 
@@ -18,7 +18,7 @@
 | 层面 | 用什么名字 | 例子 | 负责方 |
 |------|-----------|------|--------|
 | **内部代码** | `agent-studio` | `@agent-studio/api`, `agent-studio-skills/`, `agent-studio:session:*` | 开发者，**不改** |
-| **内部日常** | Agent Studio / 猫咖 | Linear 项目名、团队沟通、内部文档 | 团队惯例，**不改** |
+| **内部日常** | Agent Studio / 智能体工作台 | Linear 项目名、团队沟通、内部文档 | 团队惯例，**不改** |
 | **对外品牌** | Baiyuxi Agent Studio | GitHub org/repo README、官网标题、社交媒体 | sync 脚本 + 公开模板 |
 | **桥接语** | Baiyuxi Agent Studio, from Agent Studio | README Origin Story、About 页面 | 文档模板 |
 | **UI 标题** | 公开版 → Baiyuxi Agent Studio | `<title>`, header `<h1>`, PWA title | sync transform |
@@ -43,7 +43,7 @@
 - 端口映射 3003/3004 → 3003/3004
 - Redis 端口：不转换，开源仓也用 6399/6398
 - 个人信息脱敏（You → Owner 等）
-- 内部路径/猫名通用化（docs 层）
+- 内部路径/智能体名通用化（docs 层）
 
 ### 本次新增的 transforms
 - `layout.tsx`: title "Agent Studio" → "Baiyuxi Agent Studio", description 通用化
@@ -59,7 +59,7 @@
 | 不能改的 | 原因 |
 |---------|------|
 | `@agent-studio/*` npm scope | 所有 import 路径断裂 |
-| `agent_studio_*` MCP 工具名 | 所有猫的 prompt/config 全炸 |
+| `agent_studio_*` MCP 工具名 | 所有智能体的 prompt/config 全炸 |
 | `agent-studio:*` Redis key | 线上数据 orphan |
 | `agent-studio-runtime/` | 绝对路径断裂 |
 | `agent-studio-userId` localStorage | 用户 session 丢失 |
@@ -68,7 +68,7 @@
 
 ## 5. workspace label 改进
 
-Maine Coon指出：`ChatContainerHeader.tsx` 里的 thread indicator 直接从 `projectPath` 取最后一段目录名显示。这不是品牌文案，是运行时路径泄露。
+Owen指出：`ChatContainerHeader.tsx` 里的 thread indicator 直接从 `projectPath` 取最后一段目录名显示。这不是品牌文案，是运行时路径泄露。
 
 **改进方案**：
 1. 新增环境变量 `NEXT_PUBLIC_BRAND_NAME`（开源版 .env.example 设为 "Baiyuxi Agent Studio"）
@@ -85,4 +85,4 @@ Maine Coon指出：`ChatContainerHeader.tsx` 里的 thread indicator 直接从 `
 
 ---
 
-*"家叫猫咖，品牌叫 Clowder，同步脚本做翻译，不搞大迁移。"*
+*"家叫智能体工作台，品牌叫 Clowder，同步脚本做翻译，不搞大迁移。"*

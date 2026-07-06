@@ -19,10 +19,10 @@ describe('Magic Word Runtime Detector (F192 Phase G AC-G12)', () => {
     assert.equal(hits[0].word, '绕路了');
   });
 
-  it('detects 喵约 in user message', () => {
-    const hits = detectMagicWords('喵约！你忘了我们的约定');
+  it('detects 协作约定 in user message', () => {
+    const hits = detectMagicWords('协作约定！你忘了我们的约定');
     assert.ok(hits.length > 0);
-    assert.equal(hits[0].word, '喵约');
+    assert.equal(hits[0].word, '协作约定');
   });
 
   it('detects 星星罐子 (P0 emergency brake)', () => {

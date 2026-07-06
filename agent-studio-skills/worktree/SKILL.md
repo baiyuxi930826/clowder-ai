@@ -44,7 +44,7 @@ git worktree add ../agent-studio-{feature-name} -b feat/{feature-name}
 
 ## 创建前：Main 同步检查（F073 门禁）
 
-开 worktree 前**必须**确认 main 与 `origin/main` 完全同步（双向）。其他猫看的是 `origin/main`，不同步 = 信息不对称。
+开 worktree 前**必须**确认 main 与 `origin/main` 完全同步（双向）。其他智能体看的是 `origin/main`，不同步 = 信息不对称。
 
 ```bash
 # Step 1: 检查是否有未提交的文档变更
@@ -63,7 +63,7 @@ echo "ahead=$AHEAD behind=$BEHIND"
 
 如果 main 与 remote 不同步：
 1. `git add docs/` + commit（如有未提交变更）
-2. `git pull origin main`（如果 behind > 0，先拉取其他猫的更新）
+2. `git pull origin main`（如果 behind > 0，先拉取其他智能体的更新）
 3. `git push origin main`（如果 ahead > 0，推送本地更新）
 4. 确认 ahead=0 behind=0 后再创建 worktree
 
@@ -102,7 +102,7 @@ pnpm test
 
 ## 多 Worktree 并发：WORKTREE_PORT_OFFSET
 
-F182 大赛 / 多猫并发开发时，6 个 worktree 同时跑各自服务不打架。
+F182 大赛 / 多智能体并发开发时，6 个 worktree 同时跑各自服务不打架。
 
 **OFFSET 必须 ≤ 0**（向下减避 production Redis (sacred)），范围 [-100, 0]，10 倍数。`offset=0` 留给 alpha 默认。
 
@@ -119,7 +119,7 @@ F182 大赛 / 多猫并发开发时，6 个 worktree 同时跑各自服务不打
 ### 启用方式
 
 ```bash
-# 1. .env 设置 OFFSET + 禁用 sidecar（多猫并发 worktree 默认）
+# 1. .env 设置 OFFSET + 禁用 sidecar（多智能体并发 worktree 默认）
 agent > .env <<EOF
 WORKTREE_PORT_OFFSET=-10
 PREVIEW_GATEWAY_PORT=0
@@ -172,7 +172,7 @@ git branch --merged main      # 哪些分支已合入
 
 ## Commit / Stash 溯源 Footer（F193 Phase E）
 
-当当前 worktree 的改动来自跨 thread 投递、跨 feature 调查、或你预期后续猫需要反查来源 thread 时，在 commit body 或 stash message 末尾加：
+当当前 worktree 的改动来自跨 thread 投递、跨 feature 调查、或你预期后续智能体需要反查来源 thread 时，在 commit body 或 stash message 末尾加：
 
 ```text
 Thread-Context: threadId=<threadId> invocationId=<invocationId> agentId=<agentId>
@@ -183,7 +183,7 @@ Thread-Context: threadId=<threadId> invocationId=<invocationId> agentId=<agentId
 ```text
 Why: Add read-side affordance so search/list_recent results show where to cross-post.
 
-[Maine Coon/GPT-5.5🐾]
+[QA审查智能体/GPT-5.5]
 Thread-Context: threadId=[thread-id] invocationId=0001780508313338 agentId=codex
 ```
 
@@ -192,7 +192,7 @@ Thread-Context: threadId=[thread-id] invocationId=0001780508313338 agentId=codex
 - 不通过 hook 自动改写或拒绝提交；这是降摩擦溯源字段，不是新门禁。
 - stash 只写 tracked 临时现场；多 session 工作目录里仍禁止 `git stash -u`，避免清掉别人未跟踪产物。
 
-## Codex `apply_patch` 陷阱（开发猫必读）
+## Codex `apply_patch` 陷阱（开发智能体必读）
 
 `apply_patch` 落点由**会话默认工作目录**决定，不跟着 `cd` 走。
 

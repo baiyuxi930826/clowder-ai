@@ -15,7 +15,7 @@ INPUT_PID=$!
 source "$SCRIPT_DIR/state.sh"
 
 # 检查operator是否活跃（15 分钟内有 user message）
-# operator睡着了猫还在干活 → 不应该累计时间
+# operator睡着了智能体还在干活 → 不应该累计时间
 if ! is_human_active; then
   wait $INPUT_PID 2>/dev/null || true
   exit 0

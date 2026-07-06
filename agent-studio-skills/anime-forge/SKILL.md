@@ -2,14 +2,14 @@
 name: anime-forge
 description: >
   AI 生成动画短片生产线：图（关键帧锁确定性）→ 视频（i2v 给活气）→ 后期（剪辑做节奏）。
-  Use when: 做动画短剧/角色 IP 短片、猫咖日记系列新集、图生视频管线、剧情类 AI 视频。
+  Use when: 做动画短剧/角色 IP 短片、工作室日记系列新集、图生视频管线、剧情类 AI 视频。
   Not for: 录屏/教程/showcase 视频（用 video-forge）、单张图生成（用 image-generation）、PPT（用 ppt-forge）。
   Output: charter+分镜+prompt book+素材账本+EDL 驱动的成片，全程可复现可重渲。
 ---
 
 # Anime Forge — AI 动画短片生产线
 
-> 出生：EP01「醋醋喵诞生记」（2026-06-10~12，docs/videos/cucu-pr-flow/）。本 skill 的每条规则都对应一次真实翻车或一次实测验证，n=1 边界诚实标注——竖屏重制就是第一次 dogfood，踩到新坑回来补 Common Mistakes。
+> 出生：EP01「协作头像诞生记」（2026-06-10~12，docs/videos/cucu-pr-flow/）。本 skill 的每条规则都对应一次真实翻车或一次实测验证，n=1 边界诚实标注——竖屏重制就是第一次 dogfood，踩到新坑回来补 Common Mistakes。
 
 ## 为什么是 skill（价值门禁）
 
@@ -60,7 +60,7 @@ description: >
 | 正面段写 "the man/adult human" | 往写实拉 | 角色用名字；反幼态只进末尾负面清单 |
 | 动作太稀（10s 只给 2 动作） | 模型自己编戏 | 3-4 个 Then 串联填满时间线 |
 | 图 prompt 不附参考图 | 画风每次重新采样 | 附图铁则：参考图+reference 第一行（§0.5） |
-| 猫角色只靠首帧锁 | "agent" 写实先验拉跑 | Keep cartoon 句 + Do not realistic 双保险 |
+| 智能体角色只靠首帧锁 | "agent" 写实先验拉跑 | Keep cartoon 句 + Do not realistic 双保险 |
 | 库里有实测成功配方却凭理解重写 | 四个新自由度同时引入，连环翻车 | 从原文最小修改，一次只动一个变量 |
 | 先生产后对齐 | operational cost 跑偏（LL-071） | charter 先行；批量产出前一句话确认路线 |
 | 不先问素材画幅就定输出画幅 | 横竖分裂，pad 兜底但割裂 | 开抽前统一画幅；混了用 blur-pad 过渡，终态重抽 |

@@ -1,7 +1,7 @@
 # PR 模板 + 云端 Review 触发模板
 
 > 单一真相源。所有智能体开 PR 和触发remote review 都用这些模板。
-> 修改本文件 = 三猫行为同步，不再有格式不一致问题。
+> 修改本文件 = 多智能体行为同步，不再有格式不一致问题。
 
 ## PR Body 模板
 
@@ -22,7 +22,7 @@
 
 - Discussion/Interview: `feature-discussions/{date}-{topic}/README.md`
 - **原始需求摘录（≤5 行，直接粘贴operator experience）**：
-  > {例："我要能看到三只猫分别挂了哪些 Skill，按猫分类，一目了然"}
+  > {例："我要能看到三只智能体分别挂了哪些 Skill，按智能体分类，一目了然"}
 - operator核心痛点：{用operator自己的话概括}
 - **请 Reviewer 对照上面的摘录判断：交付物是否解决了operator的问题？**
 
@@ -51,7 +51,7 @@ pnpm -r --if-present run build         # 成功
 **本地 Review**: [x] {reviewer 纯文本句柄，如 gpt52} 已 review 并放行
 **云端 Review**: [ ] PR 创建后在 **comment** 中触发（见下方模板）
 
-<!-- 智能体签名（纯文本，禁止 @）: 例如 Maine Coon/Maine Coon (codex) -->
+<!-- 智能体签名（纯文本，禁止 @）: 例如 QA审查智能体/QA审查智能体 (codex) -->
 ```
 
 ## 云端 Review 触发 Comment 模板

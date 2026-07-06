@@ -52,7 +52,7 @@ const ITEMS_RESPONSE = {
   ok: true,
   json: async () => ({
     items: MOCK_ITEMS,
-    agentFamilies: [{ id: 'lead-architect', name: 'Ragdoll', agentIds: ['opus'] }],
+    agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
     projectPath: '/test/project',
     skillHealth: null,
   }),
@@ -256,7 +256,7 @@ describe('McpManageContent', () => {
             description: 'Plugin owned MCP',
           },
         ],
-        agentFamilies: [{ id: 'lead-architect', name: 'Ragdoll', agentIds: ['opus'] }],
+        agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
         projectPath: '/test/project',
         skillHealth: null,
       }),
@@ -304,7 +304,7 @@ describe('McpManageContent', () => {
       ok: true,
       json: async () => ({
         items: [{ ...MOCK_ITEMS[1], id: 'fast-mcp' }],
-        agentFamilies: [{ id: 'lead-architect', name: 'Ragdoll', agentIds: ['opus'] }],
+        agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
         projectPath: '/tmp/fast-project',
         skillHealth: null,
       }),
@@ -333,7 +333,7 @@ describe('McpManageContent', () => {
     await act(async () => {
       resolveSlowJson({
         items: [{ ...MOCK_ITEMS[1], id: 'slow-mcp' }],
-        agentFamilies: [{ id: 'lead-architect', name: 'Ragdoll', agentIds: ['opus'] }],
+        agentFamilies: [{ id: 'lead-architect', name: 'Ethan', agentIds: ['opus'] }],
         projectPath: '/tmp/slow-project',
         skillHealth: null,
       });

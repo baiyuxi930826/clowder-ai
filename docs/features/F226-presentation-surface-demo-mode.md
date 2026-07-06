@@ -8,7 +8,7 @@ created: 2026-06-06
 
 # F226: Presentation Surface / Demo Mode
 
-> **Status**: Phase A merged (#2126) + 尺寸快捷 enhancement merged (#2131, operator dogfood 验收满意) | **Owner**: Ragdoll Opus-4.8 | **Priority**: P1
+> **Status**: Phase A merged (#2126) + 尺寸快捷 enhancement merged (#2131, operator dogfood 验收满意) | **Owner**: Ethan Opus-4.8 | **Priority**: P1
 
 ## Why
 
@@ -24,7 +24,7 @@ operator做华为 AutoHarness 这类汇报时，演法是：右侧 workspace 打
 
 ## Current State / 现状基线
 
-实测代码证据（2026-06-06，Ragdoll + Maine Coon双猫核实）：
+实测代码证据（2026-06-06，Ethan + Owen双智能体核实）：
 
 - **右侧是单格子双层状态**：`rightPanelMode: status|workspace|transcript` + `workspaceMode: dev|recall|schedule|tasks|community`（`chatStore.ts`）。PPT(dev)、记忆(recall)、定时任务(schedule)、毛线球(tasks)、社区(community) 共享同一右侧格子，由 `WorkspacePanel.tsx:714-815` 的 mode 按钮**原地轮换**，互相替换。
 - **F063 Presentation Lock 已存在但跨路由失效**：它锁 workspace 内容、切 thread 时保持（已测），但 `WorkspacePanel` 经 `ChatContainer` 挂在 `(chat)/layout.tsx`，**只在 `/` 和 `/thread/*` 内存活**。切到 `/memory`、`/mission-hub`、`/settings`(Eval Hub) 等全屏独立路由时，`(chat)` layout 整个卸载 → `WorkspacePanel` 从 DOM 消失（`AppShell.tsx:42,64` + `(chat)/layout.tsx:15-21`）。
@@ -36,8 +36,8 @@ operator做华为 AutoHarness 这类汇报时，演法是：右侧 workspace 打
 ### Phase A: Floating Presentation Surface Host（MVP — 文件/图片/PPT 图）
 
 - 新增 **AppShell/root 级 `FloatingPresentationSurfaceHost`**，mount 在 `(chat)` route group **之上**、在 `WorkspacePanel` **之外**——无论 ① 切 workspace mode tab（开发→定时/记忆/任务，主场景）还是 ② 切全屏路由（`/memory` 等）都**不卸载**（KD-1）。
-- 新增全局 `presentationSurface` 状态：`{ placement: 'docked'|'floating', content: fileSnapshot{worktreeId, filePath, tabs?, fileKind, renderMode:'rendered'|'raw', line?, scrollTop?, title}, pos{x,y}, size{w,h}, minimized }`，挂全局 store，不绑 `(chat)`。**snapshot 限文件相关字段、不带 `workspaceMode`**——否则实现者可能意外把 recall/tasks/schedule 也做成可浮，破坏 KD-4 边界（Maine Coon P2）。
-- **回坞/关闭契约**（核心流程，Maine Coon P1）：`dock back` = 把 docked workspace 切回 `dev` mode + 恢复浮窗文件快照（worktreeId/filePath/tabs/renderMode/line/scrollTop）；`close`/`minimize` **不改**当前 docked mode——演示时 docked 可能正停在「定时任务」，收回讲稿浮窗不该把它踢回 dev。
+- 新增全局 `presentationSurface` 状态：`{ placement: 'docked'|'floating', content: fileSnapshot{worktreeId, filePath, tabs?, fileKind, renderMode:'rendered'|'raw', line?, scrollTop?, title}, pos{x,y}, size{w,h}, minimized }`，挂全局 store，不绑 `(chat)`。**snapshot 限文件相关字段、不带 `workspaceMode`**——否则实现者可能意外把 recall/tasks/schedule 也做成可浮，破坏 KD-4 边界（Owen P2）。
+- **回坞/关闭契约**（核心流程，Owen P1）：`dock back` = 把 docked workspace 切回 `dev` mode + 恢复浮窗文件快照（worktreeId/filePath/tabs/renderMode/line/scrollTop）；`close`/`minimize` **不改**当前 docked mode——演示时 docked 可能正停在「定时任务」，收回讲稿浮窗不该把它踢回 dev。
 - **tear-off content snapshot**（KD-2）：detach 时把当前右侧内容**快照成浮窗副本**，docked workspace **保留**——右侧格子仍可切 dev/recall/schedule/tasks/community。不是搬走唯一 panel。
 - 拖拽/resize/回坞复用 `react-rnd`（F195 先例）。
 - 入口：`WorkspacePanel` header 的 detach 按钮（F063 锁按钮旁）+ **全局召回开关放 ActivityBar**（跨路由可见，在 Memory Hub 时也能召回/收起浮窗）。
@@ -81,7 +81,7 @@ operator做华为 AutoHarness 这类汇报时，演法是：右侧 workspace 打
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 浮窗 host 必须 mount 在 AppShell/root 层，不在 ChatContainer 下 | `createPortal` 只改 DOM 插入点、不改 React owner 生命周期；跨路由存活由 host 层级决定（Maine Coon纠正Ragdoll误判） | 2026-06-06 |
+| KD-1 | 浮窗 host 必须 mount 在 AppShell/root 层，不在 ChatContainer 下 | `createPortal` 只改 DOM 插入点、不改 React owner 生命周期；跨路由存活由 host 层级决定（Owen纠正Ethan误判） | 2026-06-06 |
 | KD-2 | tear-off content snapshot，docked workspace 保留 | operator要「两份同框」（PPT 浮 + 右侧切证据）；搬走唯一 panel 会让右侧空掉 | 2026-06-06 |
 | KD-3 | 开新 F 号，不挂 F063 Phase | 跨 AppShell / rightPanelMode / workspaceMode / F195 / F102 / F139 / F160 六域，挂 Phase 会模糊 F063 边界（operator signoff） | 2026-06-06 |
 | KD-4 | 浮窗对象 = 文件/图片/md（PPT 本质是 md）；记忆/定时/任务用 workspace docked mode tab 展示，不浮、不需全屏路由 | operator精确化 + 截图：演示在 workspace panel 内切 mode tab，浮 md 腾生态位即满足。用的是 workspace recall mode 不是完整 Memory Hub，不违反 F102 | 2026-06-06 |
@@ -89,4 +89,4 @@ operator做华为 AutoHarness 这类汇报时，演法是：右侧 workspace 打
 
 ## Review Gate
 
-- Phase A: 前端实现 → Maine Coon跨族 review（工程 + 测试覆盖）+ Siamese/gemini25 UX 守护
+- Phase A: 前端实现 → Owen跨族 review（工程 + 测试覆盖）+ Andy/gemini25 UX 守护

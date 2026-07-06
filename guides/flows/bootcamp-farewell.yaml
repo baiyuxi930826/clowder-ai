@@ -21,5 +21,5 @@ steps:
 
   - id: input-final-tips
     target: chat.input
-    tips: 同时 @猫A @猫B 会触发对立采样；有任何疑问直接问智能体，比如「@布偶猫 怎么添加成员」
+    tips: 同时 @agentA @agentB 会触发对立采样；有任何疑问直接问智能体，比如「@智能体 怎么添加成员」
     advance: next

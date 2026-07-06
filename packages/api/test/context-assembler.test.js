@@ -34,25 +34,25 @@ describe('formatMessage', () => {
 
   test('formats agent message with display name', async () => {
     const { formatMessage } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
-    const msg = mockMsg({ agentId: 'opus', content: '喵', timestamp: new Date('2026-02-07T14:03:00Z').getTime() });
+    const msg = mockMsg({ agentId: 'opus', content: '收到', timestamp: new Date('2026-02-07T14:03:00Z').getTime() });
     const result = formatMessage(msg);
     assert.ok(result.includes('14:03 UTC'));
-    assert.ok(result.includes('Lead Architect'));
-    assert.ok(result.includes('喵'));
+    assert.ok(result.includes('Ethan（任务主控与实现）'));
+    assert.ok(result.includes('收到'));
   });
 
   test('formats codex agent message', async () => {
     const { formatMessage } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
     const msg = mockMsg({ agentId: 'codex', content: 'review done' });
     const result = formatMessage(msg);
-    assert.ok(result.includes('Code Reviewer'));
+    assert.ok(result.includes('Owen（验证与审查）'));
   });
 
   test('formats gemini agent message', async () => {
     const { formatMessage } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
     const msg = mockMsg({ agentId: 'gemini', content: 'design ready' });
     const result = formatMessage(msg);
-    assert.ok(result.includes('Frontend Designer'));
+    assert.ok(result.includes('Andy（界面与视觉）'));
   });
 
   test('truncates long content with head+tail preservation', async () => {
@@ -106,14 +106,14 @@ describe('assembleContext', () => {
   test('formats mixed user and agent messages', async () => {
     const { assembleContext } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
     const msgs = [
-      mockMsg({ agentId: null, content: '@布偶 你好', timestamp: 1000 }),
+      mockMsg({ agentId: null, content: '@Ethan 你好', timestamp: 1000 }),
       mockMsg({ agentId: 'opus', content: '你好co-creator', timestamp: 2000 }),
       mockMsg({ agentId: 'codex', content: '我也在', timestamp: 3000 }),
     ];
     const result = assembleContext(msgs);
     assert.ok(result.contextText.includes('co-creator'));
-    assert.ok(result.contextText.includes('Lead Architect'));
-    assert.ok(result.contextText.includes('Code Reviewer'));
+    assert.ok(result.contextText.includes('Ethan（任务主控与实现）'));
+    assert.ok(result.contextText.includes('Owen（验证与审查）'));
     assert.equal(result.messageCount, 3);
   });
 
@@ -410,14 +410,14 @@ describe('cross-post sender variant: distinguish same-family agents', () => {
     assert.ok(!result.includes('Spark(Spark)'), `should avoid duplicate variant label, got: ${result}`);
   });
 
-  test('formatMessage for opus (main) still shows Lead Architect without extra variant noise', async () => {
+  test('formatMessage for opus (main) still shows Ethan without extra variant noise', async () => {
     const { formatMessage } = await import('../dist/domains/agents/services/context/ContextAssembler.js');
     const msg = mockMsg({
       agentId: 'opus',
       content: 'Hello from opus',
     });
     const result = formatMessage(msg);
-    assert.ok(result.includes('Lead Architect'), `should still show Lead Architect for opus, got: ${result}`);
+    assert.ok(result.includes('Ethan（任务主控与实现）'), `should still show Ethan for opus, got: ${result}`);
   });
 });
 
@@ -436,7 +436,7 @@ describe('F052: cross-thread source annotation', () => {
       result.includes('← from thread:source-t'),
       'should contain source thread annotation (truncated to 8 chars)',
     );
-    assert.ok(result.includes('Code Reviewer'), 'should still show agent name');
+    assert.ok(result.includes('Owen（验证与审查）'), 'should still show agent name');
   });
 
   test('formatMessage does NOT add annotation for local messages', async () => {
@@ -546,7 +546,7 @@ describe('#699: inline reply-to preview', () => {
     const messageMap = buildMessageMap([parent, reply]);
     const result = formatMessage(reply, { messageMap });
     assert.ok(result.includes('↩'), 'should have reply indicator');
-    assert.ok(result.includes('Lead Architect'), 'should show parent sender name');
+    assert.ok(result.includes('Ethan（任务主控与实现）'), 'should show parent sender name');
     assert.ok(result.includes('原始消息内容'), 'should include parent content preview');
     assert.ok(result.includes('回复内容'), 'should still include reply content');
   });
@@ -605,7 +605,7 @@ describe('#699: inline reply-to preview', () => {
     const reply = mockMsg({ id: 'ctx-r', agentId: null, content: '收到', replyTo: 'ctx-p', timestamp: 2000 });
     const result = assembleContext([parent, reply]);
     assert.ok(result.contextText.includes('↩'), 'assembled context should include reply indicator');
-    assert.ok(result.contextText.includes('Code Reviewer'), 'should show parent sender in preview');
+    assert.ok(result.contextText.includes('Owen（验证与审查）'), 'should show parent sender in preview');
     assert.ok(result.contextText.includes('review 完成'), 'should include parent content preview');
   });
 

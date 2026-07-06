@@ -464,7 +464,7 @@ ThreadItem 内 `LabelDots` 渲染 `w-1.5 h-1.5` 色点堆叠，视觉区分度�
 
 ## Phase G: Token 收敛 + 视觉降噪（能力保留）
 
-> **Status**: ✅ merged (PR #1712) | **Trigger**: 2026-05-16 三猫对比审计收敛 + operator 拍板
+> **Status**: ✅ merged (PR #1712) | **Trigger**: 2026-05-16 团队对比审计收敛 + operator 拍板
 > **原则**：能力保留，视觉降噪。不为好看砍功能——开源天然清爽是因为能力少，我们的路线是 token 收敛让现有功能视觉统一。
 > **根因**：studio-/console-/cocreator- 三套 token 并存，globals.css 623 行（开源 300 行），13 个组件同文件混用多套 token → 系统性视觉熵
 
@@ -534,7 +534,7 @@ G-1~G-6 全是 CSS class 替换，无逻辑改动。一个 PR 让 reviewer 做�
 |---|------|------|----------|--------|
 | D-7 | AppShell / ChatContainer（🔴 红区） | desktop sidebar owner 错位 | AppShell 接管 desktop ThreadSidebar | **Deferred**（operator 2026-05-17: "先不做，记录一下"） |
 | S-2 | Hub/Settings 重复 | IM/Env/Governance 三处 | Hub 改为摘要 + deep-link | ✅ **已清理** (PR #1742)：AgentStudioHub modal + 8 Hub-only 组件 + 6 test 删除（~3,100 行）；3 callers 重定向到 `/settings` deep-link；OpsContent URL deep-linking (`ops=`/`obs=`) |
-| S-4 | Console tokens | font / color token drift | 字号五档收敛（见下方 spec）；消灭 raw px 值 | ✅ PR #1748 merged（133 files CSS-only，Maine Coon review PASS + cloud review 0 P1/P2） |
+| S-4 | Console tokens | font / color token drift | 字号五档收敛（见下方 spec）；消灭 raw px 值 | ✅ PR #1748 merged（133 files CSS-only，Owen review PASS + cloud review 0 P1/P2） |
 | S-5 | Thread/Top/Status visual | 视觉不一致 | 间距/圆角 role-based 规范（见下方 spec）；不一刀切 | ✅ PR #1748 merged（同 PR，border-radius 四档统一） |
 
 #### P1 — Visual Design Pattern 跟进（operator 2026-05-15 确认）
@@ -559,11 +559,11 @@ G-1~G-6 全是 CSS class 替换，无逻辑改动。一个 PR 让 reviewer 做�
 | ~~W-2~~ | Signal 页面布局 | Dashboard 卡片式 vs Console panel 式 | **已拍板**：保留家里全部功能（stats/batch/timeline/tier），可学习开源样式 |
 | ~~W-3~~ | 字体/Thread 管理栏/顶栏视觉 | 未完成对比 | **已被 S-4/S-5 spec 覆盖**（字号 + 间距规范解决大部分视觉差异） |
 
-### S-4/S-5 执行 Spec（三猫讨论收敛 2026-05-17）
+### S-4/S-5 执行 Spec（团队讨论收敛 2026-05-17）
 
 > 参与：opus（提案）+ codex（review 意见）+ opus-47（独立观点）。operator 授权智能体自决，约束："别太夸张"、gap-4 保留。
 > 原则：**role-based 规范**，不一刀切。Console 是密集工具界面，header/sidebar/settings panel 密度本来不同。
-> 分歧裁决：16px 保留（Maine Coon ✓）；圆角 md=8px（Maine Coon ✓）；gap-3 保留（Maine Coon ✓）；10px budget + lint（47 ✓）；density scale 命名（47 ✓）。
+> 分歧裁决：16px 保留（Owen ✓）；圆角 md=8px（Owen ✓）；gap-3 保留（Owen ✓）；10px budget + lint（47 ✓）；density scale 命名（47 ✓）。
 
 #### 字号体系（S-4）
 

@@ -131,9 +131,9 @@ terms:
         - "烁烁"
     public:
       variants:
-        - "Ragdoll"
-        - "Maine Coon"
-        - "Siamese"
+        - "Ethan"
+        - "Owen"
+        - "Andy"
     note: "Private agent nicknames are home identity, not public product copy."
 
   - id: persona.breed_labels
@@ -147,10 +147,10 @@ terms:
         - "Runtime Engineer"
     public:
       variants:
-        - "Ragdoll"
-        - "Maine Coon"
-        - "Siamese"
-        - "Bengal"
+        - "Ethan"
+        - "Owen"
+        - "Andy"
+        - "Nora"
     note: "Public product may intentionally keep a agent metaphor; each exception must be path-scoped."
 
   - id: l4.redis_sanctum
@@ -189,6 +189,7 @@ terms:
     home:
       variants:
         - "家里"
+        - "开发团队"
         - "三角协作"
         - "智能体是开发团队成员"
     public:

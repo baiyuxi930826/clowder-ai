@@ -41,7 +41,7 @@ const TEST_CAT_FIXTURES = {
     nickname: '烁烁',
     avatar: '/avatars/gemini25.png',
     color: { primary: '#42A5F5', secondary: '#BBDEFB' },
-    mentionPatterns: ['@gemini25', '@gemini-25', '@暹罗gemini25'],
+    mentionPatterns: ['@gemini25', '@gemini-25', '@Andygemini25'],
     clientId: 'google',
     defaultModel: 'gemini-3.5-flash',
     mcpSupport: true,
@@ -55,7 +55,7 @@ const TEST_CAT_FIXTURES = {
     nickname: '烁烁',
     avatar: '/avatars/gemini35.png',
     color: { primary: '#42A5F5', secondary: '#BBDEFB' },
-    mentionPatterns: ['@gemini35', '@gemini-35', '@gemini3.5', '@flash', '@暹罗flash', '@暹罗gemini35'],
+    mentionPatterns: ['@gemini35', '@gemini-35', '@gemini3.5', '@flash', '@Andyflash', '@Andygemini35'],
     clientId: 'google',
     defaultModel: 'Gemini 3.5 Flash (High)',
     mcpSupport: true,
@@ -132,8 +132,8 @@ describe('normalizeAgentId (F154 AC-A3, AC-A7)', () => {
     assert.equal(r2.ok, true);
     assert.equal(r2.agentId, 'gemini35');
 
-    // Legacy alias preserved: @暹罗gemini35 was on gemini25, now belongs to gemini35
-    const r3 = normalizeAgentId('@暹罗gemini35');
+    // Legacy alias preserved: @Andygemini35 was on gemini25, now belongs to gemini35
+    const r3 = normalizeAgentId('@Andygemini35');
     assert.equal(r3.ok, true);
     assert.equal(r3.agentId, 'gemini35');
 

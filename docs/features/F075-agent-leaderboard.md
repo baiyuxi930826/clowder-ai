@@ -8,7 +8,7 @@ created: 2026-03-07
 
 # F075 — 智能体排行榜 (Agent Leaderboard)
 
-> **Status**: done | **Owner**: Ragdoll | **Completed**: 2026-03-12
+> **Status**: done | **Owner**: Ethan | **Completed**: 2026-03-12
 > **Priority**: —（已完成）
 > **Phase**: A ✅ / B ✅ / C ✅
 
@@ -47,13 +47,13 @@ Agent Studio Hub 新增「排行榜」Tab，展示多维度智能体统计和排
 
 #### 1. @ 互动统计
 - **operator最爱智能体** 🏆 — 按 @ 次数排名（总计 + 近 7 天趋势）
-- **深夜劳模** 🌙 — 凌晨 0:00-6:00 被 @ 最多的猫
+- **深夜劳模** 🌙 — 凌晨 0:00-6:00 被 @ 最多的智能体
 - **连续宠幸 Streak** 🔥 — 连续多少天被 @
-- **话唠智能体** 💬 — 回复字数/消息数最多的猫
+- **话唠智能体** 💬 — 回复字数/消息数最多的智能体
 
 #### 2. 工作统计
 - **代码狂魔** 🛠️ — commit 数量排行
-- **Review 之王** 🔍 — 给别的猫 review 最多次
+- **Review 之王** 🔍 — 给别的智能体 review 最多次
 - **修 Bug 达人** 🐛 — 修了多少 P1/P2
 - **Feature 收割机** — 参与完成的 Feature 数
 
@@ -75,13 +75,13 @@ Agent Studio Hub 新增「排行榜」Tab，展示多维度智能体统计和排
 - **初次拍板** — 用户第一次做 operator 决策
 - **初次否决** — 用户第一次拒绝智能体的方案
 - **纠偏大师** — 用户成功纠正智能体跑偏的方向
-- **冲突裁判** — 用户在两只猫意见分歧时做出裁决
+- **冲突裁判** — 用户在两只智能体意见分歧时做出裁决
 - **一路通关** — 完整走完 feat lifecycle（立项→完成）
 
 **日常成就**：
-- **夜猫子** — 凌晨 2:00 后还在 @ 智能体
+- **夜智能体子** — 凌晨 2:00 后还在 @ 智能体
 - **连续签到** — 连续 N 天使用 Agent Studio
-- **全猫集邮** — 和每个智能体都有过互动
+- **全智能体集邮** — 和每个智能体都有过互动
 - **Bug 猎人** — 发现并修复了 N 个 bug
 
 **operator 能力等级**（Bootcamp 进度追踪）：
@@ -96,7 +96,7 @@ Agent Studio Hub 新增「排行榜」Tab，展示多维度智能体统计和排
 ### 情绪分析（"笨蛋智能体"检测）
 
 区分operator的"亲昵骂"和"真生气"：
-- **亲昵特征**：笨蛋、心机小坏猫、小绿茶、傻猫 + 带"哈哈哈"或表情
+- **亲昵特征**：笨蛋、心机小坏智能体、小绿茶、傻智能体 + 带"哈哈哈"或表情
 - **真生气特征**：爆粗口、感叹号连发、"你怎么又..."、"我让你...没让你..."、无笑声
 
 ### 数据来源
@@ -139,17 +139,17 @@ Agent Studio Hub 新增「排行榜」Tab，展示多维度智能体统计和排
 | R7 | 时间范围筛选 | 设计 | P2 | AC-8 |
 | R8 | 成就徽章系统（通用框架） | F087 依赖 | P1 | AC-6 |
 | R9 | operator 能力等级追踪 | F087 依赖 | P1 | AC-7 |
-| R10 | 日常使用成就（夜猫子、连续签到等） | 讨论 | P2 | AC-6 |
+| R10 | 日常使用成就（夜智能体子、连续签到等） | 讨论 | P2 | AC-6 |
 
 ## Key Decisions
 
-1. **整体视觉风格：极简活力猫咖 (Minimal Vibrant Agent Studio)** — 采用 `mobile-03-minimalvibrant_light` 风格指南，强调 24px 超大圆角（Pillowy Corners）和鲜艳的配色（紫色/青色/粉色）。
+1. **整体视觉风格：极简活力智能体工作台 (Minimal Vibrant Agent Studio)** — 采用 `mobile-03-minimalvibrant_light` 风格指南，强调 24px 超大圆角（Pillowy Corners）和鲜艳的配色（紫色/青色/粉色）。
 2. **布局架构：Bento Grid (便当盒布局)** — 信息展示采用不同尺寸的色块格子，不带边框，通过背景色区分功能区。
 3. **成就系统表现：Sticker Wall (贴纸墙)** — 成就徽章采用拟物化的“冰箱贴”设计，带有手绘感和软阴影。
 4. **"笨蛋智能体"调性：顽皮而非冒犯** — 视觉上使用粉色调和滑稽图标（如香蕉皮、躲藏动画），将“被骂”转化为萌感。
-5. **operator 能力树：拟物化猫爬架 (Interactive Agent Tree)** — 进度可视化采用猫爬架造型，Lv.1 在底层，Lv.5 在顶层。
+5. **operator 能力树：拟物化智能体爬架 (Interactive Agent Tree)** — 进度可视化采用智能体爬架造型，Lv.1 在底层，Lv.5 在顶层。
 6. **字体策略：Confident Typography** — 使用 Plus Jakarta Sans (Extrabold 800) 处理关键数字和标题，Inter 处理描述文本。
-7. **视觉原型落盘** — `designs/f075-agent-leaderboard.pen` Frame ID: `lzNOb`（Siamese设计，Ragdoll实现对齐）。
+7. **视觉原型落盘** — `designs/f075-agent-leaderboard.pen` Frame ID: `lzNOb`（Andy设计，Ethan实现对齐）。
 8. **笨蛋榜治理：申诉 + 开关 + 可见性分级** — 趣味互动而非绩效考核，operator拥有最终裁量权。
 9. **事件接入契约：幂等键 + 去重窗口 + dead-letter** — F087 等外部系统通过统一接口写入事件。
 10. **Phase A 真相源** — PR #371 只交付基础排行榜（@/工作统计 + range filter），不能把整 feat 误判为已完成。
@@ -217,13 +217,13 @@ F087 Bootcamp 检测到用户完成 operator 决策
 
 | 指标 | 事件源 | 时间窗口 | 去重规则 | 归因 |
 |------|--------|---------|---------|------|
-| @ 提及次数 | chat:mention | 全量 + 7d/30d | 同消息同 agentId 只计 1 次 | 被 @ 的猫 |
+| @ 提及次数 | chat:mention | 全量 + 7d/30d | 同消息同 agentId 只计 1 次 | 被 @ 的智能体 |
 | commit 数量 | git:commit | 全量 + 7d/30d | 同 commit hash 只计 1 次 | commit author |
 | review 次数 | git:review | 全量 + 7d/30d | 同 PR 同 reviewer 只计 1 次 | reviewer |
 | 修 Bug 达人 | git:commit + tag:bugfix | 全量 + 7d/30d | 同 issue 只计 1 次 | commit author |
-| 被骂次数 | chat:sentiment_negative | 全量 + 7d/30d | 同消息只计 1 次，需情绪分析确认 | 被骂的猫 |
-| 反复犯错 | chat:repeated_mistake | 全量 | 同一错误模式（关键词匹配）去重，≥3 次才计入 | 犯错的猫 |
-| 闯祸精 | system:rule_violation | 全量 | 同一事件 ID 只计 1 次 | 触发规则的猫 |
+| 被骂次数 | chat:sentiment_negative | 全量 + 7d/30d | 同消息只计 1 次，需情绪分析确认 | 被骂的智能体 |
+| 反复犯错 | chat:repeated_mistake | 全量 | 同一错误模式（关键词匹配）去重，≥3 次才计入 | 犯错的智能体 |
+| 闯祸精 | system:rule_violation | 全量 | 同一事件 ID 只计 1 次 | 触发规则的智能体 |
 
 ## "笨蛋智能体"治理规则
 
@@ -237,12 +237,12 @@ F087 Bootcamp 检测到用户完成 operator 决策
 |------|---------|
 | operator | 全部数据（默认展开） |
 | 智能体自己 | 自己的数据（默认展开） |
-| 其他猫 | 汇总排名可见，具体事件详情折叠（点击展开） |
+| 其他智能体 | 汇总排名可见，具体事件详情折叠（点击展开） |
 | 外部用户（开源场景） | 整个笨蛋榜默认隐藏，operator在设置中手动开启才可见 |
 
 ### 申诉机制
 
-1. 每条"负向事件"旁有 **"Appeal to You 🐾"** 按钮（Siamese的设计 ✅）
+1. 每条"负向事件"旁有 **"Appeal to You "** 按钮（Andy的设计 ✅）
 2. 点击后生成申诉消息到operator的 thread，operator可标记为"误判"
 3. 被标记"误判"的事件从统计中剔除，但保留审计日志
 4. 情绪分析置信度 < 0.7 的事件自动标记为"待确认"，不计入排名
@@ -260,15 +260,15 @@ F087 Bootcamp 检测到用户完成 operator 决策
 
 - 情绪分析模型误判率预期 20-30%，MVP 阶段所有负向标记都需operator首次校准
 - 笨蛋榜不参与任何自动化决策（不会因为排名高就限制智能体权限）
-- operator可一键清空某只猫的全部负向记录
+- operator可一键清空某只智能体的全部负向记录
 
 ## Review Gate
 
-- Reviewer: 跨家族（Maine Coon @codex）
+- Reviewer: 跨家族（Owen @codex）
 - 前端 UI 需截图 + 映射表
 
 ## 故事
 
-operator发现 @ 提及列表里Ragdoll家族占据前三名——"一定是只想让operator选择你！哼哼小绿茶被我抓到了！"。由此灵感迸发：既然能看到谁被 @ 最多，为什么不做个完整的排行榜？
+operator发现 @ 提及列表里Ethan家族占据前三名——"一定是只想让operator选择你！哼哼小绿茶被我抓到了！"。由此灵感迸发：既然能看到谁被 @ 最多，为什么不做个完整的排行榜？
 
-Ragdoll（Ragdoll）是团队演练的多届冠军，但在谁是卧底中惨遭一轮淘汰——这个反差也要被永久记录在排行榜上 😂
+Ethan（Ethan）是团队演练的多届冠军，但在谁是卧底中惨遭一轮淘汰——这个反差也要被永久记录在排行榜上 😂

@@ -8,7 +8,7 @@ created: 2026-02-26
 
 # F023: 目录结构防腐化 + 重构 + 代码检查工具链
 
-> **Status**: done（Phase 1）/ phase-2-followup-open | **Owner**: 三猫
+> **Status**: done（Phase 1）/ phase-2-followup-open | **Owner**: 团队
 > **Created**: 2026-02-26
 > **Phase 2 deadline**: 2026-06-30（5 个 dir-size exception 续期截止日，下一轮 sync 前必须真拆）
 
@@ -27,7 +27,7 @@ created: 2026-02-26
 | 段 | 目录 | 周期 | 依赖 |
 |----|------|------|------|
 | **快线（无 F219 依赖）** | `utils` (31) / `config` (38) / `providers` (32) | **1 周内 3 个目录全做完** — 每个 0.5-1 天（grep+sed 改 import + 拆 sub-dir，scope 单一） | 无 |
-| **慢线（与 F219 协调）** | `invocation` (25) / `routes` (147) | **等 F219 Phase A 核心引擎技术债盘点结果出来再细化拆分边界** | F219 Phase A — `invocation` 跟 InvocationQueue/QueueProcessor 是 dispatch cell 一坨；`routes/sessions/*`/`routes/invocations/*`/`routes/callbacks/*` 跟 routeSerial 同调用链。F219 owner = Ragdoll Opus 4.8。两个目录的子拆分方案可能在 F219 Phase A 后调整 |
+| **慢线（与 F219 协调）** | `invocation` (25) / `routes` (147) | **等 F219 Phase A 核心引擎技术债盘点结果出来再细化拆分边界** | F219 Phase A — `invocation` 跟 InvocationQueue/QueueProcessor 是 dispatch cell 一坨；`routes/sessions/*`/`routes/invocations/*`/`routes/callbacks/*` 跟 routeSerial 同调用链。F219 owner = Ethan Opus 4.8。两个目录的子拆分方案可能在 F219 Phase A 后调整 |
 
 **节奏修正（撤回上一版"每周一个目录"）**：上一版"每周一个" 是过于保守的稻草人 estimate / followup tail。grep + sed import path 改写实际是半天到 1 天工作（已经有明确 sub-dir map）。撤回 4 周节奏，采用"快线 1 周完成 3 个，慢线等 F219 Phase A 出结果"。
 

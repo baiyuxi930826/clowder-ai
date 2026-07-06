@@ -8,7 +8,7 @@ created: 2026-04-22
 
 # F172: Generated Image Publication — 内建生图产物归档与富块发布
 
-> **Status**: done (Phase H merged 2026-04-24) | **Owner**: Ragdoll/opus | **Priority**: P1
+> **Status**: done (Phase H merged 2026-04-24) | **Owner**: Ethan/opus | **Priority**: P1
 >
 > **Phase G alpha smoke 通过 (2026-04-23 23:59)**: operator前端直接看到 antig-opus 生图 + F5 刷新还在 = R9 闭环 ✅
 >
@@ -26,12 +26,12 @@ created: 2026-04-22
 
 ## Why
 
-目前猫用 built-in `image_gen` 生成图片时，文件默认落在 `~/.codex/generated_images/...`。图片本身能生成，但**没有自动晋升为 Agent Studio 的一等产物**：
+目前智能体用 built-in `image_gen` 生成图片时，文件默认落在 `~/.codex/generated_images/...`。图片本身能生成，但**没有自动晋升为 Agent Studio 的一等产物**：
 
 1. 前端 rich block / message content 的真资源链路以 `/uploads/...` 为准，`.codex` 路径不在当前 runtime 服务范围内。
-2. 猫如果想展示这张图，只能靠手工把本地文件搬进当前 `uploadDir`，再自己发 `media_gallery` rich block。
-3. Bengal/Antigravity 虽然本来就有图片生成能力，但其 provider 输出同样还没有接到 Agent Studio 的统一图片 artifact 发布链路上。
-4. `image-generation` / `rich-messaging` 等家里 skill 现在仍在教猫“手工搬图 + 手工写 `/uploads/...`”，这说明契约还停留在人工约定，没有下沉成基础设施。
+2. 智能体如果想展示这张图，只能靠手工把本地文件搬进当前 `uploadDir`，再自己发 `media_gallery` rich block。
+3. Andy/Antigravity 虽然本来就有图片生成能力，但其 provider 输出同样还没有接到 Agent Studio 的统一图片 artifact 发布链路上。
+4. `image-generation` / `rich-messaging` 等家里 skill 现在仍在教智能体“手工搬图 + 手工写 `/uploads/...`”，这说明契约还停留在人工约定，没有下沉成基础设施。
 5. jsonl / thread artifact / connector outbound 缺少统一的“生成图已发布”记录，导致“生成成功但没有归档/展示”的前端感知断裂。
 
 operator已经明确拍板方向：不要把这件事留在 skill 约定层，而要收敛成基础设施能力。
@@ -46,7 +46,7 @@ operator已经明确拍板方向：不要把这件事留在 skill 约定层，�
 - 输出：发布到**当前 active runtime** 的 `uploadDir`，获得稳定 `/uploads/...` URL
 - 副产物：可持久化 rich block / archive / outbound 所需元数据
 
-这层是 F172 的核心，不归属某一只猫，也不绑定某一个 provider。
+这层是 F172 的核心，不归属某一个智能体，也不绑定某一个 provider。
 
 核心要求：
 - 发布目标必须跟随当前 runtime 的 `UPLOAD_DIR` / `getDefaultUploadDir()`，不能假设源码树里的固定目录。
@@ -62,7 +62,7 @@ operator已经明确拍板方向：不要把这件事留在 skill 约定层，�
 
 ### Phase C: Antigravity 图片输出接入
 
-把Bengal/Antigravity 的图片生成结果，接到同一条共享发布内核上。
+把Andy/Antigravity 的图片生成结果，接到同一条共享发布内核上。
 
 注意边界：
 - F061 继续拥有 Antigravity provider/bridge/step taxonomy 本身
@@ -74,7 +74,7 @@ operator已经明确拍板方向：不要把这件事留在 skill 约定层，�
 
 - `agent-studio-skills/image-generation`：不再把“下载到本地后手工 cp”当成终态
 - `agent-studio-skills/rich-messaging` / `refs/rich-blocks.md`：从“手工搬运指南”升级为“共享发布内核的消费规则”
-- 对猫的最终使用体验是：不管走 Codex built-in、Antigravity，还是浏览器自动化生成，只要产物要进 thread，就统一晋升为 `/uploads/...` + `media_gallery`
+- 对智能体的最终使用体验是：不管走 Codex built-in、Antigravity，还是浏览器自动化生成，只要产物要进 thread，就统一晋升为 `/uploads/...` + `media_gallery`
 
 ### Phase F: extractAbsoluteImagePaths trailing punctuation 修复（reopen — 修 Phase C regex bug）
 
@@ -92,7 +92,7 @@ Antigravity built-in `generate_image` 的真实交付链路：
 
 - Step type: `CORTEX_STEP_TYPE_GENERATE_IMAGE`（专属，不走 tool_call/tool_result）
 - Step status: `CORTEX_STEP_STATUS_DONE` 时 metadata 完整
-- 关键字段: `step.generateImage.imageName`（如 `"bengal_cat_alpha_smoke"`）+ `step.generateImage.generatedMedia.mimeType`
+- 关键字段: `step.generateImage.imageName`（如 `"andy_cat_alpha_smoke"`）+ `step.generateImage.generatedMedia.mimeType`
 - 文件落点: `~/.gemini/antigravity/brain/<cascadeId>/<imageName>_<unixMs>.<ext>`
 - **没有** `step.toolResult.output` 字段——Phase F 的 trailing-punctuation regex 在这里完全无用
 
@@ -154,7 +154,7 @@ Antigravity built-in `generate_image` 的真实交付链路：
 
 ### Phase C（Antigravity 接入）
 - [x] AC-C1: Antigravity 图片生成完成后，产物可接入同一个 publication contract
-- [x] AC-C2: Bengal生成的图片与 Codex 生图在 thread 中采用同一种 `/uploads/...` + `media_gallery` 呈现方式
+- [x] AC-C2: Andy生成的图片与 Codex 生图在 thread 中采用同一种 `/uploads/...` + `media_gallery` 呈现方式
 
 #### Phase C 实施证据（2026-04-23）
 
@@ -214,8 +214,8 @@ Antigravity built-in `generate_image` 的真实交付链路：
 |----|---------------------------|---------|----------|------|
 | R1 | “生成的图片我记得位置是在 user 下面的 .codex 并没有归档的” | AC-A1, AC-A2, AC-B2 | manual + test | [x] |
 | R2 | “基础设置帮你生成的图片自动放过来” | AC-A1, AC-A3, AC-A4 | test | [x] |
-| R3 | “包括孟加拉他的图片生成我估计也得对接到你这套基础设施” | AC-C1, AC-C2 | integration test | [x] |
-| R4 | “这样你们生成完成之后 两只猫都能够直接呈现给我” | AC-B1, AC-C2, AC-E1 | manual + integration test | [x] |
+| R3 | “包括Andy他的图片生成我估计也得对接到你这套基础设施” | AC-C1, AC-C2 | integration test | [x] |
+| R4 | “这样你们生成完成之后 两只智能体都能够直接呈现给我” | AC-B1, AC-C2, AC-E1 | manual + integration test | [x] |
 | R5 | “图片生成 skills 也得挂在 F172 这里进行优化” | AC-D1, AC-D2 | doc + skill test | [x] |
 | R6 | 能自动把你产出的图片归档 + 用富文本呈现 | AC-E2, AC-E3 | test + manual | [x] |
 | R7 | 既有 rich block / connector 媒体链路继续复用 | AC-E4 | integration test | [x] |
@@ -231,7 +231,7 @@ Antigravity built-in `generate_image` 的真实交付链路：
 ## Dependencies
 
 - **Evolved from**: F060（已解决 MCP `output_image` 自动转 `media_gallery`，但未覆盖多 provider 的生成图 artifact publication）
-- **Related**: F061（Bengal provider 本身继续拥有图片生成能力与 bridge 主线；F172 只接它的图片发布后半段）
+- **Related**: F061（Andy provider 本身继续拥有图片生成能力与 bridge 主线；F172 只接它的图片发布后半段）
 - **Related**: F088（`/uploads/...` 是 connector outbound 的媒体真相源）
 
 ## Risk
@@ -250,7 +250,7 @@ Antigravity built-in `generate_image` 的真实交付链路：
 |---|------|------|------|
 | KD-1 | 新开 F172，不回填到 F060 | F060 已闭环且边界明确为 MCP `output_image` 自动渲染；本需求新增 artifact publication / archive / outbound 语义，scope 更大 | 2026-04-22 |
 | KD-2 | 继续复用 `media_gallery`，不新增图片块类型 | 现有前端与 outbound 已围绕 `/uploads/...` + `media_gallery` 打通，新增类型只会制造第二套链路 | 2026-04-22 |
-| KD-3 | F172 覆盖 Codex built-in、Antigravity、repo-local skills 三个入口，但只统一“生成完成后的图片发布链路” | operator明确要求两只猫都能直接呈现；真正共享的不是各自的生图方式，而是 artifact publication contract | 2026-04-22 |
+| KD-3 | F172 覆盖 Codex built-in、Antigravity、repo-local skills 三个入口，但只统一“生成完成后的图片发布链路” | operator明确要求两只智能体都能直接呈现；真正共享的不是各自的生图方式，而是 artifact publication contract | 2026-04-22 |
 | KD-4 | 发布后的图片默认只写 `media_gallery` rich block，不重复写 image `contentBlocks` | rich block 已足以覆盖前端展示、history replay 与 F088 outbound；重复写 contentBlocks 只会制造上下文与存储重复 | 2026-04-22 |
 | KD-5 | ~~Phase F 改用「brain 目录 scanner」~~ **撤回**——后续 sample 验证 OQ-2 假设是对的（output 含绝对路径），真问题是 regex token 处理 bug | 二次诊断更正：Antigravity `generate_image` 实际 output 是 `"Generated image is saved at <abs_path>."`，路径**确实**在里面，不需要 fs scanner | 2026-04-23 (撤回) |
 | KD-6 | 单测的 toolResult.output fixture 必须以**真实 cascade 抓回的样本**为准，不允许用想象 shape | Phase C 单测的 `"Saved /tmp/a.png"` 太简化，错过了 trailing period edge case，导致 16 个测试全绿但真实 cascade 失败——典型的「测的是想象 shape 不是真实 shape」反模式。后续 provider-related 单测必须至少有一条 verbatim 真实 sample | 2026-04-23 |

@@ -8,7 +8,7 @@ created: 2026-04-15
 
 # F164: Thread Snapshot Persistence — 刷新不失忆
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: done | **Owner**: Ethan | **Priority**: P1
 
 **Completed: 2026-04-16**
 
@@ -45,7 +45,7 @@ F080 当时明确写了"不做前端本地缓存"，当时的决策是合理的�
 - 三态连接指示器：本地 API / 实时 Socket / 外部上游（已有 `/health`、`/ready` API 支撑）
 - 离线模式下发送降级为"排队草稿"或只读提示
 - CDN 资源自托管（jsDelivr VAD wasm、Google Fonts、unpkg esbuild.wasm）
-- 离线视觉模式（Siamese出设计，Phase A 先用简单 badge）
+- 离线视觉模式（Andy出设计，Phase A 先用简单 badge）
 
 ## Acceptance Criteria
 
@@ -81,15 +81,15 @@ F080 当时明确写了"不做前端本地缓存"，当时的决策是合理的�
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 持久化 `threadStates` 而非新建 `offlineSnapshotStore` | threadStates 已是 thread 级缓存结构，少一层映射（Ragdoll提议，Maine Coon确认） | 2026-04-15 |
+| KD-1 | 持久化 `threadStates` 而非新建 `offlineSnapshotStore` | threadStates 已是 thread 级缓存结构，少一层映射（Ethan提议，Owen确认） | 2026-04-15 |
 | KD-2 | 用 IndexedDB 不用 localStorage | 体积、性能、结构化查询，消息多了 localStorage 会炸 | 2026-04-15 |
-| KD-3 | 不改 Service Worker API 缓存策略 | `/api/*` NetworkOnly 是合理的，全局缓存容易把旧会话/旧队列缓存脏（Ragdoll+Maine Coon共识） | 2026-04-15 |
+| KD-3 | 不改 Service Worker API 缓存策略 | `/api/*` NetworkOnly 是合理的，全局缓存容易把旧会话/旧队列缓存脏（Ethan+Owen共识） | 2026-04-15 |
 | KD-4 | 不做完全离线聊天 | 核心价值是智能体回复，离线发消息没意义，scope 控制 | 2026-04-15 |
 
 ## Review Gate
 
-- Phase A: 跨 family review（Maine Coon review Ragdoll代码）
-- Phase B: 前端 UX 需Siamese设计确认 + Maine Coon review
+- Phase A: 跨 family review（Owen review Ethan代码）
+- Phase B: 前端 UX 需Andy设计确认 + Owen review
 
 ## 需求点 Checklist
 
@@ -99,7 +99,7 @@ F080 当时明确写了"不做前端本地缓存"，当时的决策是合理的�
 | R2 | "就是有多少 thread 啊我们的聊天内容啊就都没了" | AC-A1, AC-A2 | 断网 + F5 验证 thread 列表和消息可见 | [x] |
 | R3 | 联网时 F5 体验无退化 | AC-A3 | 联网 F5 测试，确认先显示再替换 | [x] |
 | R4 | 用户能区分离线快照和实时数据 | AC-A4 | 截图验证离线标记 | [x] |
-| R5 | 连接状态可区分（Maine Coon+Siamese提议） | AC-B1 | 截图验证三态指示器 | [x] |
+| R5 | 连接状态可区分（Owen+Andy提议） | AC-B1 | 截图验证三态指示器 | [x] |
 
 ### 覆盖检查
 - [x] 每个需求点都能映射到至少一个 AC

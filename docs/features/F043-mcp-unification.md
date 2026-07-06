@@ -9,7 +9,7 @@ created: 2026-02-27
 
 # F043: MCP 归一化 — Server 拆分 + 协作工具补全
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 > **Priority**: P1
 > **依赖**: F041（能力看板 + 配置编排，现已就位）
 > **Completed**: 2026-03-04
@@ -17,23 +17,23 @@ created: 2026-02-27
 
 ## 与 F041 的关系
 
-- **F041**：operator视角 — 能力看板 UI + 配置编排器 + 全局/每猫开关
-- **F043**：猫的视角 — MCP server 本身怎么拆分、新增哪些协作工具
+- **F041**：operator视角 — 能力看板 UI + 配置编排器 + 全局/每智能体开关
+- **F043**：智能体的视角 — MCP server 本身怎么拆分、新增哪些协作工具
 - F041 提供配置编排基础设施，F043 在此基础上重组 MCP server 架构
 
 ## Why
 
 ### 现状问题
 
-1. **1 个 MCP server 挂 27 个 tools 平铺**：所有 tool schema 注入系统提示，prompt 臃肿，猫选工具认知负担大
-2. **协作工具缺口**：猫不能按 agentId 过滤消息、不知道有哪些 thread、不能跨 thread 通知、没有 feat→thread 索引
+1. **1 个 MCP server 挂 27 个 tools 平铺**：所有 tool schema 注入系统提示，prompt 臃肿，智能体选工具认知负担大
+2. **协作工具缺口**：智能体不能按 agentId 过滤消息、不知道有哪些 thread、不能跨 thread 通知、没有 feat→thread 索引
 3. **file tools 冗余**：宿主 CLI 自带文件操作，MCP 再包一层无意义
 
-### 猫的实际痛点（Ragdoll 4.5 + 4.6 共同反馈）
+### 智能体的实际痛点（Ethan 4.5 + 4.6 共同反馈）
 
 - **近视眼**：只能看到当前 thread，不知道其他 thread 的决策
 - **接力棒丢了**：feat 接力时找不到前序 feat 的讨论在哪个 thread
-- **肉眼找猫**：想看"Maine Coon说了什么"只能 `get_thread_context(limit=100)` 然后肉眼翻
+- **肉眼找智能体**：想看"Owen说了什么"只能 `get_thread_context(limit=100)` 然后肉眼翻
 - **隔墙喊话**：在 thread-A 做完了阻塞 thread-B 的工作，没有直接通知方式
 
 ## What
@@ -45,7 +45,7 @@ created: 2026-02-27
   agent-studio-mcp (1 server, 27 tools 平铺)
 
 目标:
-  ① agent-studio-collab  (协作核心, ~14 tools)  ← 三猫必装
+  ① agent-studio-collab  (协作核心, ~14 tools)  ← 团队必装
   ② agent-studio-memory   (记忆与回溯, ~9 tools) ← 按需
   ③ agent-studio-signals  (信号猎手, 5 tools)    ← 按需
 ```
@@ -71,7 +71,7 @@ created: 2026-02-27
 
 现有：signal_list_inbox, signal_get_article, signal_search, signal_mark_read, signal_summarize
 
-**注意**：Signals 是智能体日报功能（F21++），三猫共用，不是某只猫专属。
+**注意**：Signals 是智能体日报功能（F21++），团队共用，不是某只智能体专属。
 
 #### file tools
 
@@ -85,7 +85,7 @@ created: 2026-02-27
 
 ```typescript
 // 新增参数
-agentId?: AgentId | 'user'   // 按猫过滤（'user' = operator消息）
+agentId?: AgentId | 'user'   // 按智能体过滤（'user' = operator消息）
 keyword?: string          // 内容包含关键词
 ```
 
@@ -109,7 +109,7 @@ interface ThreadSummary {
   title?: string;
   lastActiveAt: number;
   messageCount: number | null;  // Phase A: null（后续 countByThread 增强）
-  participants: AgentId[];  // 参与过的猫
+  participants: AgentId[];  // 参与过的智能体
 }
 ```
 
@@ -152,7 +152,7 @@ content: string    // 消息内容
 ```typescript
 interface ListTasksInput {
   threadId?: string;     // 过滤特定 thread
-  agentId?: AgentId;         // 过滤特定猫
+  agentId?: AgentId;         // 过滤特定智能体
   status?: TaskStatus;   // 过滤状态
 }
 ```
@@ -231,7 +231,7 @@ Layer 0: Knowledge Engineering Research (Done)
 
 ## 讨论来源
 
-2026-02-27 operator + Ragdoll (Opus 4.6) + Ragdoll (Opus 4.5)，F037 Agent Swarm 后续讨论。
+2026-02-27 operator + Ethan (Opus 4.6) + Ethan (Opus 4.5)，F037 Agent Swarm 后续讨论。
 
 核心问题由operator提出："agent 之间的协作，在 thread 之内和跨 thread 会用到什么功能？现在的搜 codebase 够吗？Agent Studio如何进化给你们更多可能性？"
 
@@ -243,8 +243,8 @@ Layer 0: Knowledge Engineering Research (Done)
 
 | 智能体 | 读了哪些文档 | 三问结论 | 签收 |
 |------|-------------|---------|------|
-| Ragdoll (Opus 4.6) | F043 spec, VISION.md, tool-registration.test.js, callback-tools.test.js | ① operator不想当人肉路由器 ② 7/7 AC 通过，愿景对齐 4/5 ③ 猫能自主搜消息/发现 thread/跨 thread 通知/查 feat 映射 | ✅ |
-| Maine Coon (GPT-5.2) | F043 spec, VISION.md, tool-registration.test.js (50/50), capability-orchestrator.test.js (51/51) | ① operator不想当路由器+猫要自主找上下文 ② 交付物直接贡献愿景 #1/#2/#3/#5 ③ 查证据/找入口/发接力棒/管任务四条链路可用 | ✅ |
+| Ethan (Opus 4.6) | F043 spec, VISION.md, tool-registration.test.js, callback-tools.test.js | ① operator不想当人肉路由器 ② 7/7 AC 通过，愿景对齐 4/5 ③ 智能体能自主搜消息/发现 thread/跨 thread 通知/查 feat 映射 | ✅ |
+| Owen (GPT-5.2) | F043 spec, VISION.md, tool-registration.test.js (50/50), capability-orchestrator.test.js (51/51) | ① operator不想当路由器+智能体要自主找上下文 ② 交付物直接贡献愿景 #1/#2/#3/#5 ③ 查证据/找入口/发接力棒/管任务四条链路可用 | ✅ |
 
 ### GPT-5.2 Open Questions 立场（记录）
 

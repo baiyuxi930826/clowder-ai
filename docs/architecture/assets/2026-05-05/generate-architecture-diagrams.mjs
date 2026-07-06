@@ -211,9 +211,9 @@ function heroDiagram() {
   ${box(155, 575, 395, 200, { fill: C.white, stroke: C.purple, r: 24 })}
   ${box(702, 575, 395, 200, { fill: C.white, stroke: C.purple, r: 24 })}
   ${box(1249, 575, 395, 200, { fill: C.white, stroke: C.purple, r: 24 })}
-  ${agent(355, 615, 0.9, C.purple, 'Ragdoll', '布偶/Claude', { face: '#f8fafc', eye: '#334155' })}
-  ${agent(900, 615, 0.9, C.blue, 'Maine Coon', '缅因/GPT', { face: '#fef3c7', mane: '#d6a45f' })}
-  ${agent(1445, 615, 0.9, C.teal, 'Siamese', '暹罗/Gemini', { face: '#e0f2fe', eye: '#0f172a' })}
+  ${agent(355, 615, 0.9, C.purple, 'Ethan', 'Ethan/Claude', { face: '#f8fafc', eye: '#334155' })}
+  ${agent(900, 615, 0.9, C.blue, 'Owen', 'Owen/GPT', { face: '#fef3c7', mane: '#d6a45f' })}
+  ${agent(1445, 615, 0.9, C.teal, 'Andy', 'Andy/Gemini', { face: '#e0f2fe', eye: '#0f172a' })}
   ${lines(['IDE + 蓝图'], 355, 808, { size: 25, weight: 800, anchor: 'middle', fill: C.muted })}
   ${lines(['放大镜 + checklist'], 900, 808, { size: 25, weight: 800, anchor: 'middle', fill: C.muted })}
   ${lines(['画板 + 调色盘'], 1445, 808, { size: 25, weight: 800, anchor: 'middle', fill: C.muted })}
@@ -221,7 +221,7 @@ function heroDiagram() {
   ${simpleArrow(1095, 695, 1250, 695, { color: C.purple, sw: 6 })}
   ${yarn(626, 695, 34)}
   ${yarn(1175, 695, 34)}
-  ${lines(['毛线球 = 球权，任何猫都能接'], 900, 560, { size: 24, weight: 800, anchor: 'middle', fill: C.purple })}
+  ${lines(['毛线球 = 球权，任何智能体都能接'], 900, 560, { size: 24, weight: 800, anchor: 'middle', fill: C.purple })}
   ${lines(['工位物品只暗示观察习惯，不是岗位边界'], 900, 834, { size: 24, weight: 850, anchor: 'middle', fill: C.purple })}
 
   ${box(78, 895, 1644, 235, { fill: '#ecfdf5', stroke: C.green, label: '共享基础设施', labelColor: C.green })}
@@ -269,7 +269,7 @@ function harnessMapDiagram() {
   const ANT = { tag: 'ANT', fill: '#f5f3ff', stroke: C.purple };
   const FOW = { tag: 'FOW', fill: '#ffedd5', stroke: C.orange };
   const body = `
-  ${sectionTitle('Baiyuxi Agent Studio Harness Engineering：六大件 + 第七类', '行业六大构件我们全有落地；多猫协作还需要协作语义与球权治理', w)}
+  ${sectionTitle('Baiyuxi Agent Studio Harness Engineering：六大件 + 第七类', '行业六大构件我们全有落地；多智能体协作还需要协作语义与球权治理', w)}
   ${pill(720, 132, 'Agent Quality = Model Capability × Environment Fit', C.purpleSoft, C.purple, { w: 760, size: 26, textFill: C.purple })}
 
   ${componentBox(
@@ -365,7 +365,7 @@ function harnessMapDiagram() {
       'SystemPromptBuilder',
       '入口硬 gate (F086)',
       'Dynamic Injection',
-      '猫砂盆放在猫已经去的地方',
+      '临时目录放在智能体已经去的地方',
     ],
     C.purple,
     '→ L1/L3 Tooling',
@@ -412,7 +412,7 @@ function harnessMapDiagram() {
     1225,
     { size: 32, weight: 760, fill: C.ink, leading: 1.25 },
   )}
-  ${agent(1690, 1238, 0.78, C.purple, '多猫', '协作协议', { face: '#fef3c7', mane: '#e7b76b' })}
+  ${agent(1690, 1238, 0.78, C.purple, '多智能体', '协作协议', { face: '#fef3c7', mane: '#e7b76b' })}
   ${yarn(1565, 1310, 42, C.orange)}
   ${simpleArrow(1470, 1310, 1525, 1310, { color: C.orange })}
   ${simpleArrow(1605, 1310, 1662, 1310, { color: C.orange })}
@@ -447,8 +447,8 @@ function a2aDiagram() {
 
   ${box(70, 160, 1810, 610, { fill: '#f8fafc', stroke: C.blue, r: 30, label: '正常流：接球 → 执行 → 交棒', labelColor: C.blue })}
   ${timelineLane(260, 'operator', C.orange)}
-  ${timelineLane(390, 'Ragdoll', C.purple)}
-  ${timelineLane(520, 'Maine Coon', C.blue)}
+  ${timelineLane(390, 'Ethan', C.purple)}
+  ${timelineLane(520, 'Owen', C.blue)}
   ${timelineLane(650, 'Shared', C.green)}
   ${eventDot(330, 260, C.orange, '愿景输入', ['做 F183', 'Magic Words 可拉闸'])}
   ${simpleArrow(330, 285, 420, 360, { color: C.orange, sw: 4 })}
@@ -461,24 +461,24 @@ function a2aDiagram() {
   ${simpleArrow(1490, 545, 1600, 405, { color: C.blue, sw: 4 })}
   ${eventDot(1630, 390, C.purple, 'merge', ['合入 / 归档', '现实动作 ✓'])}
   <line x1="280" y1="650" x2="1720" y2="650" stroke="${C.green}" stroke-width="12" opacity="0.18"/>
-  ${lines(['thread · task · docs · evidence · InvocationQueue：所有猫读写同一份，不靠消息口口相传'], 1000, 690, { size: 25, weight: 800, fill: C.green, anchor: 'middle' })}
+  ${lines(['thread · task · docs · evidence · InvocationQueue：所有智能体读写同一份，不靠消息口口相传'], 1000, 690, { size: 25, weight: 800, fill: C.green, anchor: 'middle' })}
 
   ${box(1410, 206, 400, 170, { fill: C.redSoft, stroke: C.red, r: 22, shadow: false, dash: '10 8' })}
   ${lines(['旁路：hold_ball', '仅用于 CLI 退出 / 等外部条件', 'wake 后续接；不是正常接球动作'], 1610, 255, { size: 22, weight: 800, fill: C.red, anchor: 'middle', leading: 1.2 })}
 
   ${box(70, 830, 1810, 390, { fill: '#fff7ed', stroke: C.red, r: 30, label: '反例：乒乓球死循环', labelColor: C.red })}
-  ${pill(150, 920, '猫 A', C.purpleSoft, C.purple, { w: 130, textFill: C.purple })}
-  ${pill(150, 1038, '猫 B', C.blueSoft, C.blue, { w: 130, textFill: C.blue })}
+  ${pill(150, 920, '智能体 A', C.purpleSoft, C.purple, { w: 130, textFill: C.purple })}
+  ${pill(150, 1038, '智能体 B', C.blueSoft, C.blue, { w: 130, textFill: C.blue })}
   <line x1="320" y1="940" x2="1200" y2="940" stroke="${C.purple}" stroke-width="4" opacity="0.35"/>
   <line x1="320" y1="1058" x2="1200" y2="1058" stroke="${C.blue}" stroke-width="4" opacity="0.35"/>
   ${simpleArrow(370, 940, 565, 1058, { color: C.red, dash: '10 8', red: true })}
   ${simpleArrow(600, 1058, 795, 940, { color: C.red, dash: '10 8', red: true })}
   ${simpleArrow(830, 940, 1025, 1058, { color: C.red, dash: '10 8', red: true })}
   ${simpleArrow(1060, 1058, 1215, 940, { color: C.red, dash: '10 8', red: true })}
-  ${lines(['@猫B'], 485, 902, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
-  ${lines(['@猫A'], 700, 1120, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
-  ${lines(['@猫B'], 945, 902, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
-  ${lines(['@猫A'], 1140, 1120, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
+  ${lines(['@agentB'], 485, 902, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
+  ${lines(['@agentA'], 700, 1120, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
+  ${lines(['@agentB'], 945, 902, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
+  ${lines(['@agentA'], 1140, 1120, { size: 23, weight: 850, fill: C.red, anchor: 'middle' })}
   ${lines(['纯文字声明', '没有 tool call', '没有 commit / verdict', '不产生状态迁移'], 1375, 925, { size: 28, weight: 850, fill: C.red, leading: 1.24 })}
   <circle cx="1665" cy="1015" r="82" fill="${C.red}" opacity="0.92"/>
   <path d="M 1620 970 L 1710 1060 M 1710 970 L 1620 1060" stroke="white" stroke-width="18" stroke-linecap="round"/>
@@ -664,7 +664,7 @@ function flywheelExpansionDiagram() {
   ${pill(915, 1038, '经验从外部回来了', C.orangeSoft, C.orange, { w: 370, size: 24, textFill: C.orange })}
 
   ${box(90, 1110, 2020, 390, { fill: C.blueSoft, stroke: C.blue, r: 34, label: 'F186 联：让所有知识互通', labelColor: C.blue })}
-  ${lines(['问题：回流经验散落在不同项目 / 方法论库里，猫开工时搜不到'], 1100, 1177, { size: 27, weight: 850, fill: C.ink, anchor: 'middle' })}
+  ${lines(['问题：回流经验散落在不同项目 / 方法论库里，智能体开工时搜不到'], 1100, 1177, { size: 27, weight: 850, fill: C.ink, anchor: 'middle' })}
   ${lines(['解法：多域联邦检索，不统一存储，但统一发现和路由'], 1100, 1222, { size: 25, weight: 850, fill: C.blue, anchor: 'middle' })}
   ${projectBox(210, 1280, 'Baiyuxi Agent Studio', '本项目 docs', C.green)}
   ${projectBox(510, 1280, '项目 A', '外部项目知识', C.purple)}
@@ -811,8 +811,8 @@ function memoryPipelineDiagram() {
     layerW,
     layerH,
     5,
-    'Recall Surfaces 给猫用的面',
-    '猫开工前不是猜，而是从共享记忆接住上下文',
+    'Recall Surfaces 给智能体用的面',
+    '智能体开工前不是猜，而是从共享记忆接住上下文',
     [
       'SessionBootstrap：窄口上下文 + task snapshot + recall instructions',
       'search_evidence：主动检索；raw drill-down：thread/session/event 原文追溯',
@@ -873,7 +873,7 @@ function memoryPipelineDiagram() {
       '5. 知识能证明自己仍成立',
       '   authority × activation × criticality × verify_date',
       '',
-      '6. 人和猫都能浏览关系',
+      '6. 人和智能体都能浏览关系',
       '   Memory Lens / Typed Graph / Graph tab',
     ],
     1788,
@@ -908,11 +908,11 @@ function globalArchitectureDiagram() {
   const layerH = 170;
   const ys = [150, 345, 540, 735, 930, 1125, 1320];
   const body = `
-  ${sectionTitle('Baiyuxi Agent Studio 全局架构总图 2026-05', '从 operator 到猫、从产品面到队列、从记忆到治理：一张看全貌', w)}
+  ${sectionTitle('Baiyuxi Agent Studio 全局架构总图 2026-05', '从 operator 到智能体、从产品面到队列、从记忆到治理：一张看全貌', w)}
 
   ${globalLayer(x, ys[0], layerW, layerH, 1, 'operator / Human Direction Layer', ['愿景 · 拍板 · 纠偏 · Magic Words · 验收 · eval 信号', '人不是逐步审批器，而是方向与判断力的来源'], C.orange, '☕')}
   ${globalLayer(x, ys[1], layerW, layerH, 2, 'Product Surfaces Layer', ['Hub / Workspace：对话 · 监控 · 知识 · 导航', 'Rich Block / Preview / Audio / image gallery · 外部 IM：飞书 · 企微 · Telegram · Email'], C.purple, '🖥')}
-  ${globalLayer(x, ys[2], layerW, layerH, 3, 'Collaboration Semantics Layer', ['智能体身份：布偶/Claude · 缅因/GPT · 暹罗/Gemini（身份/引擎，不是岗位）', 'A2A：@ 行首路由 · targetAgents · multi_mention · hold_ball · 接/退/升 · 跨族 review · operator 终裁'], C.teal, '🧶')}
+  ${globalLayer(x, ys[2], layerW, layerH, 3, 'Collaboration Semantics Layer', ['智能体身份：Ethan/Claude · Owen/GPT · Andy/Gemini（身份/引擎，不是岗位）', 'A2A：@ 行首路由 · targetAgents · multi_mention · hold_ball · 接/退/升 · 跨族 review · operator 终裁'], C.teal, '🧶')}
   ${globalLayer(x, ys[3], layerW, layerH, 4, 'Unified Execution Plane', ['InvocationQueue：user / agent / multi_mention 统一入队', 'QueueProcessor：自动执行、暂停、恢复、取消 · InvocationTracker：谁在跑/等/完成 · SessionBootstrap：窄口上下文'], C.blue, '⚙')}
   ${globalLayer(x, ys[4], layerW, layerH, 5, 'Shared State / Memory Layer', ['Thread / Task / Workflow / Session Chain · docs 真相源 · evidence.sqlite · LibraryCatalog', 'Knowledge Feed · F163 熵减 · F186 图书馆联邦 · F152 外部项目冷启动与经验回流'], C.green, '📚')}
   ${globalLayer(x, ys[5], layerW, layerH, 6, 'Runtime / Tools / Storage Layer', ['Hub React + Zustand → API Fastify · Provider Adapters：Claude / GPT / Gemini / OpenCode', 'MCP Servers：core / collab / memory / signals / external · Tools：exec / browser / GitHub / image_gen / Pencil · Redis production Redis (sacred) / 6398 隔离 / SQLite / git'], C.blue, '🔌')}
@@ -1026,7 +1026,7 @@ function harnessLoadingSequenceDiagram() {
     '构建静态身份 candidate',
     'buildStaticIdentity() 只产出 Session-level candidate，实际注入在 Phase F 决策',
     [
-      '10 项：猫身份 / 限制声明 / Pack Masks / A2A 格式 / 队友名册',
+      '10 项：智能体身份 / 限制声明 / Pack Masks / A2A 格式 / 队友名册',
       '工作流触发 / operator 信息 / L0 治理摘要 / Pack 护栏 / MCP 工具说明',
       '关键：不是 --append-system-prompt；后面按条件 string prepend',
     ],
@@ -1046,7 +1046,7 @@ function harnessLoadingSequenceDiagram() {
     '构建动态上下文',
     'buildInvocationContext() · Per-invocation，每次重新组装',
     [
-      'C.1 路由/球权 6：身份常量、A2A 直传、乒乓预警、参与猫、退出检查、路由反馈',
+      'C.1 路由/球权 6：身份常量、A2A 直传、乒乓预警、参与智能体、退出检查、路由反馈',
       'C.2 模式/阶段 4：serial / parallel / independent、prompt 标签、SOP 阶段、训练营状态',
       'C.3 提示/引导 4：skill 提示、活跃参与者、路由策略、引导候选',
       'C.4 知识/内容 4：Voice Mode、世界上下文、宪法知识、信号文章',

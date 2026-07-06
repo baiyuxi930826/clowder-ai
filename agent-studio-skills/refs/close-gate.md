@@ -77,16 +77,16 @@ close_gate_report:
 
 ## operator Signoff 机制
 
-operator的实际交互模式：猫提出 tradeoff + 判断 → operator自然语言表态（"ok"/"全部 ok"/"同意"）→ 猫录入。
+operator的实际交互模式：智能体提出 tradeoff + 判断 → operator自然语言表态（"ok"/"全部 ok"/"同意"）→ 智能体录入。
 
 **有效条件**：
-1. 猫的 proposal 消息已明确列出 tradeoff 和 AC 范围
+1. 智能体的 proposal 消息已明确列出 tradeoff 和 AC 范围
 2. operator的表态消息可追溯（有消息 ID）
 3. 单独一句"ok"但找不到前置 proposal = **不允许当降级证据**
 
-## 愿景守护猫检查项
+## 愿景守护智能体检查项
 
-守护猫 close 验收时必须检查：
+守护智能体 close 验收时必须检查：
 1. CloseGateReport 是否存在（缺矩阵 = BLOCKED）
 2. 每个 unmet AC 是否已三选一处置
 3. 有无 follow-up tail 关键词命中

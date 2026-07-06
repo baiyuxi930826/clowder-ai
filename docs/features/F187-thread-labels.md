@@ -8,7 +8,7 @@ created: 2026-05-06
 
 # F187: Thread Labels — 用户自定义标签 + Sidebar 筛选 + 智能体辅助分类
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-05-08
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-05-08
 
 ## Why
 
@@ -50,7 +50,7 @@ UI：
 - **双入口**：
   1. sidebar "未分类" pill 旁 ✨ 按钮 → 创建/打开专属功能 thread（"Thread 整理助手"） → 智能体在该 thread 中分析未分类 thread 并建议标签
   2. 用户在任意 thread 中说"帮我整理" → 智能体加载 organize-threads skill → 当场整理
-- **路由**：走现有消息路由（上一只活跃猫 > thread 首选猫 > 全局首选猫），不引入独立 API 端点
+- **路由**：走现有消息路由（上一只活跃智能体 > thread 首选智能体 > 全局首选智能体），不引入独立 API 端点
 - **功能 thread**：专属 thread 承载分类交互，消息只在该 thread 内，不污染其他 thread 的聊天记录
 - **展示**：智能体分析后在 thread 消息中输出建议 + 浮层面板(ThreadOrganizerModal)供用户批量确认/修改
 - **流程**：触发 → 智能体调 MCP 工具获取未分类 thread 标题+标签列表 → 分析标题/元数据 → 输出建议 → 用户确认/修改 → 批量应用标签
@@ -104,12 +104,12 @@ Why: F187 改的是用户面向的 thread 组织/分类/Sidebar 筛选语义，�
 | KD-4 | 筛选条溢出策略：inline 5-6 个 + "..." 下拉 | 标签数可能 10+，全部内联会挤爆筛选条 | 2026-05-06 |
 | KD-5 | 智能体分类走现有消息路由，禁止独立 API 端点调 LLM | "我们家没有 api 只有 cli"——架构一致性，复用 agent routing（operator否决独立端点方案） | 2026-05-07 |
 | KD-6 | Phase C 用功能 thread 承载分类工作 | 专属 thread 隔离分类交互，不污染用户正在开发的 thread（operator拍板） | 2026-05-07 |
-| KD-7 | 走现有消息路由（上一只猫 > 首选猫 > 全局首选猫） | 复用已有机制，不需要新调度逻辑（operator确认路由规则） | 2026-05-07 |
+| KD-7 | 走现有消息路由（上一个智能体 > 首选智能体 > 全局首选智能体） | 复用已有机制，不需要新调度逻辑（operator确认路由规则） | 2026-05-07 |
 | KD-8 | 双入口：✨按钮→功能 thread、对话说"帮我整理"→skill | operator拍板两条路并行，灵活触发 | 2026-05-07 |
 
 ## Review Gate
 
-- Phase A: Maine Coon review 数据模型 + API
+- Phase A: Owen review 数据模型 + API
 - Phase B: 前端 UI → operator确认后实现
 - Phase C: interactive rich block 交互设计 → operator确认
 
@@ -120,4 +120,4 @@ Why: F187 改的是用户面向的 thread 组织/分类/Sidebar 筛选语义，�
 | R1 | operator | thread 可按用途分类 | AC-A1, AC-A2 | A |
 | R2 | operator | sidebar 可按分类筛选 | AC-B1, AC-B2, AC-B3 | B |
 | R3 | operator | 智能体帮忙一键分类 | AC-C1, AC-C2, AC-C3, AC-C4 | C |
-| R4 | Ragdoll+Maine Coon | 用 Label 不用 Folder | KD-1 | — |
+| R4 | Ethan+Owen | 用 Label 不用 Folder | KD-1 | — |

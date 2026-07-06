@@ -8,7 +8,7 @@ created: 2026-05-07
 
 # F193: Cross-Thread Communication Unification
 
-> **Status**: in-progress (Phase E; E1/E2/E4/E5 merged, E3 pending) | **Owner**: Ragdoll(Opus 4.6) | **Priority**: P1 | **Phase A-D Completed**: 2026-05-09 | **Reopened**: 2026-06-03 (operator approved)
+> **Status**: in-progress (Phase E; E1/E2/E4/E5 merged, E3 pending) | **Owner**: Ethan(Opus 4.6) | **Priority**: P1 | **Phase A-D Completed**: 2026-05-09 | **Reopened**: 2026-06-03 (operator approved)
 
 ## Why
 
@@ -16,16 +16,16 @@ operator 2026-05-07 原话：
 > "我们家的跨线程通讯这个功能 ... 让你们跨线程通讯，或者什么 有的时候想不到需要用这个 有的时候 跨线程的方式不太对 比如没at对面线程的智能体等等 这个特性太早了和我们家harness实践脱节了。"
 
 operator第二轮原话（接收侧补充）：
-> "你们的跨线程通讯skills的优化  是不是也要考虑这个 ... 收到这个消息的猫丝毫没有意识到自己要发消息回去不能at自己thread内的那只得at 来自其他线程的那只"
+> "你们的跨线程通讯skills的优化  是不是也要考虑这个 ... 收到这个消息的智能体丝毫没有意识到自己要发消息回去不能at自己thread内的那只得at 来自其他线程的那只"
 
 **Motivation evidence**: `/uploads/1778169018738-4cf75cfd.png` — 46 收到 47 跨线程传话后正确处理内容，但回复停在本 thread，47 thread 零回馈。证明缺**接收侧 reply hint**。
 
-三猫审计（2026-05-07）共识：跨线程通讯不好用的根因不是 skill 写得不够细，而是**四件叠加**：
+团队审计（2026-05-07）共识：跨线程通讯不好用的根因不是 skill 写得不够细，而是**四件叠加**：
 
-1. **F043 / F052 / F178 三契约衰减**：`post_message` 重新出现 `threadId`（F178 引入合法用例），但没保留 F043 #316 防误投禁令；`cross_post_message` schema 缺 `targetAgents`，skill 文档让猫填一个不存在的参数（[callback-tools.ts:355-366](../../packages/mcp-server/src/tools/callback-tools.ts) vs [SKILL.md:87](../../agent-studio-skills/cross-thread-sync/SKILL.md)）
+1. **F043 / F052 / F178 三契约衰减**：`post_message` 重新出现 `threadId`（F178 引入合法用例），但没保留 F043 #316 防误投禁令；`cross_post_message` schema 缺 `targetAgents`，skill 文档让智能体填一个不存在的参数（[callback-tools.ts:355-366](../../packages/mcp-server/src/tools/callback-tools.ts) vs [SKILL.md:87](../../agent-studio-skills/cross-thread-sync/SKILL.md)）
 2. **System prompt 缺工具**：[SystemPromptBuilder.ts:274-285](../../packages/api/src/domains/agents/services/context/SystemPromptBuilder.ts) MCP 工具列表没有 `agent_studio_cross_post_message`——工具不在认知面 = 不存在
 3. **配置双重注册**：.mcp.json + .codex/config.toml 同时挂了 all-in-one (`agent-studio`) 和 split 三 server，每个工具暴露至少两次
-4. **接收侧无 reply hint**：F052 后端注入了 `extra.crossPost.sourceThreadId`（[callbacks.ts:712](../../packages/api/src/routes/callbacks.ts)），但 invocation context / system prompt 没把这个数据 push 给收信猫——猫不知道消息来自哪个 thread、回复要 @ 哪只猫
+4. **接收侧无 reply hint**：F052 后端注入了 `extra.crossPost.sourceThreadId`（[callbacks.ts:712](../../packages/api/src/routes/callbacks.ts)），但 invocation context / system prompt 没把这个数据 push 给收信智能体——智能体不知道消息来自哪个 thread、回复要 @ 哪只智能体
 
 修复方向不是补认知脚手架，而是**砍冗余 + 让正确路径成为最低阻力路径**：恢复 F043 安全契约 + 把 `cross_post_message` 修成一等公民 + server 主动 push 接收侧数据 + split-only 配置。
 
@@ -39,14 +39,14 @@ operator第二轮原话（接收侧补充）：
 - MCP handler 层 fail-closed：invocation-token caller 调 `post_message` 传 `threadId` → reject + 提示 `use agent_studio_cross_post_message for cross-thread delivery`
 - API route 层 fail-closed：`CallbackPrincipal` × `threadId` × `targetAgents` hard check（保护安全边界 + 维护 F052 溯源链路）
 - `cross_post_message` 缺 `targetAgents` **且** content 无行首 @ → reject (400) + 错误体附 `alternatives[]`
-- 不做 silent strip——silent strip 会丢 F052 `sourceThreadId` 溯源 + 丢同名猫跨线程豁免（`isCrossThread ? undefined : senderAgentId`）
+- 不做 silent strip——silent strip 会丢 F052 `sourceThreadId` 溯源 + 丢同名智能体跨线程豁免（`isCrossThread ? undefined : senderAgentId`）
 
 ### Phase B: 认知路径修复（system prompt 三处更新）
 
 - `SystemPromptBuilder.MCP_TOOLS_SECTION` 协作工具列表补 `agent_studio_cross_post_message`，含最小认知路径示例：`list_threads → cross_post_message(threadId, targetAgents, content) → get_thread_context 验证`
 - **接收侧 reply hint**（operator motivation evidence 直击点）：检测到当前 invocation 由跨线程消息触发（`extra.crossPost.sourceThreadId` 存在）时，SystemPromptBuilder 注入一段 reply hint：
   - 来源 thread ID
-  - 发送猫 agentId（句柄）
+  - 发送智能体 agentId（句柄）
   - 提示文案："回复请用 `cross_post_message(threadId=<sourceThreadId>, targetAgents=[<senderAgentId>])`，本 thread 内的 @ 不会路由回对方"
 - `MCP_TOOLS_SECTION` 中 `post_message` 描述同步更新，写明 invocation-token / agent-key 两种 principal 下的 threadId 语义（呼应 KD-1）
 
@@ -81,7 +81,7 @@ operator第二轮原话（接收侧补充）：
   | `cross_post_message` × invocation-token | **必填** | **二选一必填**（缺 → reject） | F052 cross-thread relay（注入 `extra.crossPost.sourceThreadId`） |
   | `cross_post_message` × agent-key | **必填** | **二选一必填**（缺 → reject） | target-thread notification requiring routing（**不注入** sourceThreadId — 见 KD-1 边界） |
 - [x] AC-A4: `cross_post_message` 缺 `targetAgents` AND 无行首 @ → reject (400) + alternatives — commit `a5a04e8fe`
-- [x] AC-A5: 测试覆盖 principal × threadId × targetAgents 全组合矩阵；F052 sourceThreadId 注入仍正确；同名猫跨线程豁免不退化 — commit `55edbe9b4`
+- [x] AC-A5: 测试覆盖 principal × threadId × targetAgents 全组合矩阵；F052 sourceThreadId 注入仍正确；同名智能体跨线程豁免不退化 — commit `55edbe9b4`
 
 ### Phase B（认知路径修复）
 - [x] AC-B1: `SystemPromptBuilder.MCP_TOOLS_SECTION` 协作工具列表新增 `agent_studio_cross_post_message` 并附最小认知路径示例 — commit `85a714d03`
@@ -114,7 +114,7 @@ operator第二轮原话（接收侧补充）：
 ## Dependencies
 
 - **Evolved from**: F043（MCP normalization — `post_message` / `cross_post_message` 原始契约的来源；本 feature 恢复 #316 防误投并 reconcile F178）
-- **Related**: F052（cross-thread identity isolation — `sourceThreadId` 溯源链路 + 同名猫跨线程豁免，本 feature 接收侧 reply hint 直接消费 F052 后端注入数据）
+- **Related**: F052（cross-thread identity isolation — `sourceThreadId` 溯源链路 + 同名智能体跨线程豁免，本 feature 接收侧 reply hint 直接消费 F052 后端注入数据）
 - **Related**: F178（persistent MCP agent-key auth — agent-key principal 必须显式 `threadId` 的契约由本 feature 在 KD-1 中显式 reconcile）
 
 ## Architecture Cell
@@ -127,30 +127,30 @@ operator第二轮原话（接收侧补充）：
 
 ### Phase E: 发现即投递 — 跨 thread 信息流转改善（2026-06-03 reopened）
 
-> **背景**：三猫思辨（46/47/Maine Coon）收敛的短期方案。
-> **核心诊断**：猫发现跨 scope 问题时默认"记 TODO"不投递——根因是投递摩擦高
+> **背景**：团队思辨（46/47/Owen）收敛的短期方案。
+> **核心诊断**：智能体发现跨 scope 问题时默认"记 TODO"不投递——根因是投递摩擦高
 > （5 步 vs 1 步）+ L0 文字和 Magic Word 同构会失效。需要 affordance 改造。
 
 **E1. dispatch gate（TODO 端强制二选一）** ✅ PR #2079 merged 2026-06-04
-TODO/毛线球/task 含 `F\d+` 且不等于当前 feature 时，强制猫选择：
+TODO/毛线球/task 含 `F\d+` 且不等于当前 feature 时，强制智能体选择：
 - `dispatched: thread_xxx`（已投递）
 - `not_dispatched_reason: ...`（说明为什么不投递）
 
-把隐性跳过变成显性决策。实现：`create_task` MCP schema + handler auto-extract F号 + `status: missing` 落库 + warning + `update_task` patch path。Maine Coon 3 轮 review。
+把隐性跳过变成显性决策。实现：`create_task` MCP schema + handler auto-extract F号 + `status: missing` 落库 + warning + `update_task` patch path。Owen 3 轮 review。
 
 **E2. affordance hint（搜索端自动提示）** ✅ PR #2080 merged 2026-06-04
 `search_evidence` / `list_recent` / `feat_index` 返回非当前 thread 的结果时，
 payload 附带 `suggestedAction: { type: 'cross_post', threadId, featureId }` hint。
-让工具主动把投递动作放到猫面前。
+让工具主动把投递动作放到智能体面前。
 
 **Phase E E2 implementation status（2026-06-03）**:
 - [x] `search_evidence` / `/api/evidence/search` 读取当前 thread context，跨 thread 结果附 `suggestedAction`
 - [x] `list_recent` / `/api/library/recent` 仅对 `kind === 'thread'` 的跨 thread item 附 `suggestedAction`
-- [x] MCP text output 渲染稳定 `suggested_action: agent_studio_cross_post_message(...)` 行，避免猫从自然语言里猜动作
+- [x] MCP text output 渲染稳定 `suggested_action: agent_studio_cross_post_message(...)` 行，避免智能体从自然语言里猜动作
 
 **E3. 共享环境异常外部化触发**
 SessionStart / shell hook 检测到 main 上有 unexpected 状态（untracked docs /
-意外 stash / 陌生 commit）→ 系统主动注入 prompt 提示溯源。不依赖猫记得检查。
+意外 stash / 陌生 commit）→ 系统主动注入 prompt 提示溯源。不依赖智能体记得检查。
 
 **E4. 降摩擦基建** ✅ PR #2080 merged 2026-06-04
 - commit / stash message 标准化带 `threadId`（溯源从"猜"变"读"）
@@ -167,7 +167,7 @@ SessionStart / shell hook 检测到 main 上有 unexpected 状态（untracked do
 - 判断顺序：先 `list_threads keyword=<关键词>` 查有没有 → 有就 cross_post → 没有才 propose
 - thread-orchestration / cross-thread-sync skill 互相指向
 
-**KD（三猫讨论收敛）**：
+**KD（团队讨论收敛）**：
 - KD-E1: thread ≠ feat（thread = attention container，feat = responsibility unit）
 - KD-E2: 传球 ≠ 投递（任务责任转移 vs 信息事件传播）
 - KD-E3: L0 文字不能独立改变行为（和 Magic Word 同构）→ affordance 改造是核心
@@ -251,15 +251,15 @@ sibling PR / thread per F209 D.0 delegation matrix):
 - [x] **AC-PCFU-5**: `.mcp.json` + `.codex/config.toml` regeneration sequence preserves any user-added external (non-`source=agent-studio`) MCP entries untouched. — AC-PCFU-5 unit test confirms unrelated externals (`filesystem`, `github-mcp`) pass through `ensureAgentStudioMainServer` verbatim (args/enabled preserved); `generateCliConfigs` already respects external entries from Phase C R7 work.
 
 **Owner**: F193 / MCP topology thread — suggested handoff to Opus-47 or
-后端协议猫（per F209 spec line 184 delegation matrix）. F193 itself stays
+后端协议智能体（per F209 spec line 184 delegation matrix）. F193 itself stays
 closed; this is a follow-up bug-fix track, not a Phase E reopen.
 
 ## Risk
 
 | 风险 | 缓解 |
 |------|------|
-| 改 MCP handler reject 行为可能 break 现有调用模式（猫的旧习惯） | grep 历史调用模式（搜 `post_message.*threadId`）+ reject 错误消息附明确替代指引 + Phase A 单独 PR 灰度 |
-| Limb 迁移破坏Ragdoll pair 协作 | tool-registration 测试守护 + KD-2 决议时若选 B（limb 暂不进默认 harness），spec 必须列明用户可见影响 + 回滚预案 |
+| 改 MCP handler reject 行为可能 break 现有调用模式（智能体的旧习惯） | grep 历史调用模式（搜 `post_message.*threadId`）+ reject 错误消息附明确替代指引 + Phase A 单独 PR 灰度 |
+| Limb 迁移破坏Ethan pair 协作 | tool-registration 测试守护 + KD-2 决议时若选 B（limb 暂不进默认 harness），spec 必须列明用户可见影响 + 回滚预案 |
 | 两个 harness 配置改动可能漏一个 | AC-C2 + AC-C3 分开列；merge-gate 检查清单加"两个配置都改了吗" |
 | 接收侧 reply hint 数据源错误（从截断 prompt 文本解析 vs structured `StoredMessage`） | AC-B2 已显式约束 — 必须按 trigger message id 从 `StoredMessage.extra.crossPost` + `StoredMessage.agentId` hydrate；测试覆盖 worklist + queue 两条 a2aTriggerMessageId 路径 |
 
@@ -267,15 +267,15 @@ closed; this is a follow-up bug-fix track, not a Phase E reopen.
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | **Principal-conditioned threadId semantics**（含 cross-thread relay 边界）：见 AC-A3 4 格允许/拒绝矩阵。两层 enforcement（MCP handler + API route）。**关键边界**：F052 cross-thread relay 语义（注入 `extra.crossPost.sourceThreadId` + 同名猫跨线程豁免 + 接收侧 reply hint）**只对 invocation-token 调用 `cross_post_message` 生效**。agent-key `post_message(threadId)` 是 target-thread write 而非 relay，**不注入** sourceThreadId（[callbacks.ts:430](../../packages/api/src/routes/callbacks.ts) 当前 agent-key 路径只写 richExtra + targetAgentsExtra，不带 crossPost metadata，本 spec 维持此边界）。agent-key `cross_post_message` 定义为"target-thread notification requiring routing"——必填 targetAgents/行首 @，但**不**与 invocation-token relay 共享 sourceThreadId / reply hint 链路。reject 优于 silent strip：silent strip 会丢 F052 sourceThreadId 溯源 + 同名猫跨线程豁免。 | F043/F178/F052 三契约 reconcile，证据齐全。Agent-key 无 source thread 概念——把 relay 语义投射给它会引入幽灵 sourceThreadId，违反 F052 设计前提。 | 2026-05-07 |
-| KD-2 | **Limb tool harness placement** — **选项 A**：新增 `agent-studio-limb` server entry point（独立 server，按需加载）。备选 B（暂不进默认 harness）/ C（合并到 collab）已拒绝。 | 三猫审计 + review 一致选 A：A 最小破坏现有 split-only 设计意图（F043 立项原意），limb 是Ragdoll专属能力，独立 server 更符合 F041 配置编排"按猫加载"模型；B 弱化默认 harness 能力；C 把 limb 边界塞进 collab 不清晰。 | 2026-05-07 |
+| KD-1 | **Principal-conditioned threadId semantics**（含 cross-thread relay 边界）：见 AC-A3 4 格允许/拒绝矩阵。两层 enforcement（MCP handler + API route）。**关键边界**：F052 cross-thread relay 语义（注入 `extra.crossPost.sourceThreadId` + 同名智能体跨线程豁免 + 接收侧 reply hint）**只对 invocation-token 调用 `cross_post_message` 生效**。agent-key `post_message(threadId)` 是 target-thread write 而非 relay，**不注入** sourceThreadId（[callbacks.ts:430](../../packages/api/src/routes/callbacks.ts) 当前 agent-key 路径只写 richExtra + targetAgentsExtra，不带 crossPost metadata，本 spec 维持此边界）。agent-key `cross_post_message` 定义为"target-thread notification requiring routing"——必填 targetAgents/行首 @，但**不**与 invocation-token relay 共享 sourceThreadId / reply hint 链路。reject 优于 silent strip：silent strip 会丢 F052 sourceThreadId 溯源 + 同名智能体跨线程豁免。 | F043/F178/F052 三契约 reconcile，证据齐全。Agent-key 无 source thread 概念——把 relay 语义投射给它会引入幽灵 sourceThreadId，违反 F052 设计前提。 | 2026-05-07 |
+| KD-2 | **Limb tool harness placement** — **选项 A**：新增 `agent-studio-limb` server entry point（独立 server，按需加载）。备选 B（暂不进默认 harness）/ C（合并到 collab）已拒绝。 | 团队审计 + review 一致选 A：A 最小破坏现有 split-only 设计意图（F043 立项原意），limb 是Ethan专属能力，独立 server 更符合 F041 配置编排"按智能体加载"模型；B 弱化默认 harness 能力；C 把 limb 边界塞进 collab 不清晰。 | 2026-05-07 |
 
 ## Review Gate
 
-- Phase A: 跨家族 review（Maine Coon已声明 review 责任）+ 云端 codex review
-- Phase B: 跨家族 review（Maine Coon）+ 接收侧 reply hint 由Siamese做 UX 文案审视（猫看到 reply hint 会不会困惑？）
-- Phase C: 跨家族 review（Maine Coon）+ tool-registration 测试守护必须通过
-- Phase D: 跨家族 review（Maine Coon）
+- Phase A: 跨家族 review（Owen已声明 review 责任）+ 云端 codex review
+- Phase B: 跨家族 review（Owen）+ 接收侧 reply hint 由Andy做 UX 文案审视（智能体看到 reply hint 会不会困惑？）
+- Phase C: 跨家族 review（Owen）+ tool-registration 测试守护必须通过
+- Phase D: 跨家族 review（Owen）
 
 ## Close Gate Report
 
@@ -291,7 +291,7 @@ close_gate_report:
     - { ac_id: AC-A2, status: met, evidence: [{ kind: commit, ref: "85b94cf00" }, { kind: commit, ref: "8fea021f1", description: "LL-054 hotfix" }] }
     - { ac_id: AC-A3, status: met, evidence: [{ kind: doc, ref: "F193 spec Tasks 2+3 union 覆盖", description: "API route cross-post 缺凭证 + MCP handler invocation+threadId reject 两层 enforce" }] }
     - { ac_id: AC-A4, status: met, evidence: [{ kind: commit, ref: "a5a04e8fe", description: "cross_post_message 缺 targetAgents+无行首@ → 400+alternatives" }] }
-    - { ac_id: AC-A5, status: met, evidence: [{ kind: commit, ref: "55edbe9b4", description: "principal × threadId × targetAgents 矩阵 + sourceThreadId + 同名猫豁免测试" }] }
+    - { ac_id: AC-A5, status: met, evidence: [{ kind: commit, ref: "55edbe9b4", description: "principal × threadId × targetAgents 矩阵 + sourceThreadId + 同名智能体豁免测试" }] }
     - { ac_id: AC-B1, status: met, evidence: [{ kind: commit, ref: "85a714d03", description: "SystemPromptBuilder MCP 工具列表加 cross_post_message" }] }
     - { ac_id: AC-B2, status: met, evidence: [{ kind: commit, ref: "1d1547376" }, { kind: commit, ref: "198bae30b", description: "typed crossThreadReplyHint + worklist hydrate" }] }
     - { ac_id: AC-B3, status: met, evidence: [{ kind: commit, ref: "85a714d03", description: "post_message 描述 principal-conditioned 语义" }] }
@@ -310,5 +310,5 @@ close_gate_report:
     - API 路由 /api/reflect, /api/callbacks/reflect, /api/callbacks/guide-resolve
       保留: MCP 工具下线后无调用方，但 endpoint 自身保留以避免连带破坏。
     - callback-memory-tools.ts handleCallbackReflect helper 保留:
-      callback-tools.test.js 有覆盖，Maine Coon review 同意。
+      callback-tools.test.js 有覆盖，Owen review 同意。
 ```

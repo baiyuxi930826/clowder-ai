@@ -8,7 +8,7 @@ created: 2026-05-18
 
 # F206: Settings UI Convergence — 组件语言归一
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-05-21
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-05-21
 
 ## Why
 
@@ -18,7 +18,7 @@ operator experience（2026-05-18）：
 
 PR #1758 完成了颜色 token 迁移（hex→semantic），但组件级视觉语言仍碎片化。本 feat 解决结构层归一，完成后才做全量 outbound sync 到开源。
 
-三猫共识（opus-46 + opus-47 + codex）：**归一 ≠ 砍功能学开源**。开源一致是因为功能简单，我们要"功能保留 + 抽象到 primitives"。
+团队共识（opus-46 + opus-47 + codex）：**归一 ≠ 砍功能学开源**。开源一致是因为功能简单，我们要"功能保留 + 抽象到 primitives"。
 
 ## What
 
@@ -95,7 +95,7 @@ Phase E 后审计显示 `mission-control/` 目录有 356 处 raw hex，是全仓
 
 ### Phase G: Border sweep + data-viz UI chrome ✅
 
-Phase F 后Maine Coon post-merge audit 识别 5 个文件的边界残留 + data-viz 豁免标注缺失。
+Phase F 后Owen post-merge audit 识别 5 个文件的边界残留 + data-viz 豁免标注缺失。
 
 1. **CollectionGraphParts border 迁移**：3 处 `border-[#eee3d6]` → `border-[var(--console-border-soft)]`（UI chrome section dividers）
 2. **RebuildButton 进度条 token**：`bg-[#6BAF8D]` → `bg-[var(--memory-progress-fill)]`（新增 dedicated token，不复用 field-scoped）
@@ -105,7 +105,7 @@ Phase F 后Maine Coon post-merge audit 识别 5 个文件的边界残留 + data-
 
 ### Phase H: Workspace browser chrome hex → ws-* semantic tokens ✅
 
-Phase G 后Maine Coon post-merge audit 识别 workspace/browser chrome 5 文件共 31 处 raw hex。
+Phase G 后Owen post-merge audit 识别 workspace/browser chrome 5 文件共 31 处 raw hex。
 
 1. **10 新 `--ws-*` CSS token**：7 warm UI chrome（surface/hover/warm/alert/accent/accent-hover/text）+ 3 dark editor（editor-bg/editor-surface/editor-hover），7 dark-mode `color-mix()` overrides
 2. **BrowserPanel 迁移**：6 hex → ws-* tokens（main container bg, HMR status, text, accent）
@@ -118,7 +118,7 @@ Phase G 后Maine Coon post-merge audit 识别 workspace/browser chrome 5 文件�
 
 ### Phase I: Workspace editor/terminal hex → 16 always-dark semantic tokens ✅
 
-Phase H 后Maine Coon post-merge audit 识别 workspace editor/terminal 7 文件共 43 处 raw hex。
+Phase H 后Owen post-merge audit 识别 workspace editor/terminal 7 文件共 43 处 raw hex。
 
 1. **16 新 always-dark CSS tokens**：3 `ws-editor-*` extensions（deep/fg/gutter）+ 13 `terminal-*`（chrome/fg/text/btn/status），无 dark-mode overrides
 2. **CodeViewer 迁移**：6 hex → ws-editor-*/ws-accent tokens（EditorView.theme）
@@ -132,7 +132,7 @@ Phase H 后Maine Coon post-merge audit 识别 workspace editor/terminal 7 文件
 
 ### Phase J: Hub visual raw-hex sweep + ChangesPanel ws-editor-deep fix ✅
 
-Phase I 后Maine Coon post-merge audit 识别 Hub/Leaderboard/Quota 6 文件共 ~152 处 raw hex + ChangesPanel 1 处 workspace 漏网。
+Phase I 后Owen post-merge audit 识别 Hub/Leaderboard/Quota 6 文件共 ~152 处 raw hex + ChangesPanel 1 处 workspace 漏网。
 
 1. **45 新 `--hub-*` CSS tokens**（light + dark mode）到 `console-shell.css`：
    - `--hub-surface-*`（6 tokens）— Hub 面板/页脚/表单背景
@@ -154,7 +154,7 @@ Phase I 后Maine Coon post-merge audit 识别 Hub/Leaderboard/Quota 6 文件共 
 
 ### Phase K: Hub residual mini sweep + exempt annotations ✅
 
-Phase J post-merge audit（Maine Coon）识别 5 个 Hub 文件仍有 ~27 处 real UI raw hex + 3 个文件需 exempt 标注。原定 text-[10px] bulk 顺延 Phase L。
+Phase J post-merge audit（Owen）识别 5 个 Hub 文件仍有 ~27 处 real UI raw hex + 3 个文件需 exempt 标注。原定 text-[10px] bulk 顺延 Phase L。
 
 1. **HubLeaderboardTab 迁移**：~5 hex → 复用 Phase J 的 hub-lb-*/hub-surface-* tokens
 2. **hub-tag-editor 迁移**：~8 hex → hub-*/field-* tokens（tag/status UI 色）
@@ -166,7 +166,7 @@ Phase J post-merge audit（Maine Coon）识别 5 个 Hub 文件仍有 ~27 处 re
 
 ### Phase L: text-[10px] bulk migration → text-micro ✅
 
-Phase K post-merge audit（Maine Coon）确认 `text-[10px]` 精确 510 处 across 135 files。Phase D 已注册 `text-micro` token（`10px/14px`），仅迁移了 2 处作为 proof-of-concept。本 Phase 完成全量迁移。
+Phase K post-merge audit（Owen）确认 `text-[10px]` 精确 510 处 across 135 files。Phase D 已注册 `text-micro` token（`10px/14px`），仅迁移了 2 处作为 proof-of-concept。本 Phase 完成全量迁移。
 
 1. **全量替换 `text-[10px]` → `text-micro`**：135 files, 510 occurrences，纯 className 字符串替换
 2. **分布**：root 185 / workspace 100 / mission-control 80 / memory 46 / ThreadSidebar 38 / signals 23 / game 20 / audit 12 / settings 6
@@ -182,7 +182,7 @@ operator 2026-05-21 指出两个视觉问题：成员管理里所有已启用智
 
 ### Phase P: Settings residual primitive sweep ✅
 
-Phase O post-merge audit（Maine Coon）识别 5 个 Settings/Voice 文件仍有 legacy studio-* token + custom eyebrow pattern。
+Phase O post-merge audit（Owen）识别 5 个 Settings/Voice 文件仍有 legacy studio-* token + custom eyebrow pattern。
 
 1. **VoiceSettingsPanel 迁移**：4x `focus:border-studio-accent` → `focus:border-[var(--console-border-strong)]`、2x `border-studio-accent/40` → `border-[var(--console-border-soft)]`、2x `bg-studio-surface-elevated` code pills → `bg-[var(--console-panel-bg)]`
 2. **InstallPreviewModal 迁移**：1x `border-studio` input → `border-[var(--console-border-soft)]`
@@ -356,7 +356,7 @@ operator 2026-05-20 追加口径：Thread 栏、对话栏、底部/右侧状态�
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 不走remote review，opus coding + codex review + opus-47 愿景守护 | operator directive：快速路，减少社区分叉。Guardian 47 是同 family (ragdoll) 不同个体（fallback path per 五条铁律 #2），operator 指定。理想 cross-family 选项是 @gemini，本次因速度优先 + 47 未参与 review 而采用 fallback。 | 2026-05-18 |
+| KD-1 | 不走remote review，opus coding + codex review + opus-47 愿景守护 | operator directive：快速路，减少社区分叉。Guardian 47 是同 family (ethan) 不同个体（fallback path per 五条铁律 #2），operator 指定。理想 cross-family 选项是 @gemini，本次因速度优先 + 47 未参与 review 而采用 fallback。 | 2026-05-18 |
 | KD-2 | 归一 ≠ 砍功能学开源 | 开源一致是功能简单，我们要功能保留+抽象到 primitives | 2026-05-18 |
 | KD-3 | 先归一再 outbound sync | 同步出去的代码是社区二次参考点，混乱版污染下游 | 2026-05-18 |
 | KD-4 | 框架边界可用极淡统一线条，内容卡片避免四周包边 | operator 2026-05-20 明确：Thread 栏/对话栏/状态栏可统一底色 + 淡线分隔；状态栏等内容块仍应”能不要框线就不要框线”，避免改着改着忘回卡片包边 | 2026-05-20 |

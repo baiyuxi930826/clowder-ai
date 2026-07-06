@@ -185,7 +185,7 @@ describe('Pack Routes', () => {
             {
               id: 'lead-architect',
               agentId: 'opus',
-              displayName: 'Ragdoll',
+              displayName: 'Ethan',
               defaultVariantId: 'v1',
               variants: [{ id: 'v1', roleDescription: 'Architect', strengths: ['design'] }],
             },
@@ -268,7 +268,7 @@ describe('Pack Routes', () => {
           {
             id: 'lead-architect',
             agentId: 'opus',
-            displayName: 'Ragdoll',
+            displayName: 'Ethan',
             defaultVariantId: 'v1',
             variants: [{ id: 'v1', roleDescription: 'Architect', strengths: ['design'] }],
           },

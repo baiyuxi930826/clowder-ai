@@ -8,7 +8,7 @@ created: 2026-03-11
 
 # F096: Interactive Rich Blocks — 可交互富文本组件
 
-> **Status**: done | **Owner**: Ragdoll | **Completed**: 2026-03-13
+> **Status**: done | **Owner**: Ethan | **Completed**: 2026-03-13
 > **Priority**: P1 | **Evolved from**: F022（Rich Block 基础架构） | **Related**: F087（智能体训练营）
 
 ## Why
@@ -90,7 +90,7 @@ interface InteractiveOption {
 
 | 场景 | interactiveType | 来源 Feature |
 |------|----------------|-------------|
-| 训练营选引导猫 | `card-grid` | F087 |
+| 训练营选引导智能体 | `card-grid` | F087 |
 | 训练营选任务 | `card-grid` + `allowRandom` | F087 |
 | operator 拍板方案 | `select` | 通用 |
 | 环境检测确认 | `confirm` | F087 |

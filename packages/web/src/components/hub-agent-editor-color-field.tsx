@@ -59,7 +59,7 @@ export function AgentColorField({ value, onChange }: { value: string; onChange: 
               style={bubbleStyle}
               title={`${label}模式预览`}
             >
-              <span className="text-label font-bold">喵～消息</span>
+              <span className="text-label font-bold">消息预览</span>
             </div>
           ))}
         </div>

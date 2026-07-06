@@ -29,7 +29,7 @@
   
   
   <text x="1100" y="70" text-anchor="middle" opacity="1" class="title"><tspan x="1100" dy="0" fill="#263238" font-weight="850" font-size="48">Agent Studio Harness Engineering：六大件 + 第七类</tspan></text>
-  <text x="1100" y="112" text-anchor="middle" opacity="1" class=""><tspan x="1100" dy="0" fill="#667085" font-weight="600" font-size="24">行业六大构件我们全有落地；多猫协作还需要协作语义与球权治理</tspan></text>
+  <text x="1100" y="112" text-anchor="middle" opacity="1" class=""><tspan x="1100" dy="0" fill="#667085" font-weight="600" font-size="24">行业六大构件我们全有落地；多智能体协作还需要协作语义与球权治理</tspan></text>
   <rect x="720" y="132" width="760" height="44" rx="22" fill="#ede7ff" stroke="#7c3aed" stroke-width="2"/>
   <text x="1100" y="162.84" text-anchor="middle" font-size="26" font-weight="700" fill="#7c3aed">Agent Quality = Model Capability × Environment Fit</text>
 
@@ -141,7 +141,7 @@
   
   <rect x="807" y="650" width="586" height="44" rx="22" fill="#7c3aed22" stroke="#7c3aed" stroke-width="2"/>
   <text x="1100" y="680.16" text-anchor="middle" font-size="24" font-weight="700" fill="#7c3aed">5. Tool Mediation</text>
-  <text x="819" y="722" text-anchor="start" opacity="1" class=""><tspan x="819" dy="0" fill="#263238" font-weight="650" font-size="23">MCP + Skill 认知路标</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">SystemPromptBuilder</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">入口硬 gate (F086)</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">Dynamic Injection</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">猫砂盆放在猫已经去的地方</tspan></text>
+  <text x="819" y="722" text-anchor="start" opacity="1" class=""><tspan x="819" dy="0" fill="#263238" font-weight="650" font-size="23">MCP + Skill 认知路标</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">SystemPromptBuilder</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">入口硬 gate (F086)</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">Dynamic Injection</tspan><tspan x="819" dy="28.75" fill="#263238" font-weight="650" font-size="23">临时目录放在智能体已经去的地方</tspan></text>
   <line x1="815" y1="869" x2="1385" y2="869" stroke="#7c3aed" stroke-width="2" opacity="0.24"/>
   <text x="819" y="899" text-anchor="start" opacity="1" class=""><tspan x="819" dy="0" fill="#7c3aed" font-weight="850" font-size="17">外部概念锚点</tspan></text>
   
@@ -206,7 +206,7 @@
     <path d="M 1727.44 1244.24 L 1756.3 1238" stroke="#344054" stroke-width="1.56" stroke-linecap="round"/>
     <path d="M 1727.44 1252.04 L 1755.52 1256.72" stroke="#344054" stroke-width="1.56" stroke-linecap="round"/>
     <rect x="1629.16" y="1292.6" width="121.68" height="45.24" rx="17.16" fill="#7c3aed" opacity="0.96"/>
-    <text x="1690" y="1314.44" text-anchor="middle" font-size="18.72" font-weight="800" fill="white">多猫</text>
+    <text x="1690" y="1314.44" text-anchor="middle" font-size="18.72" font-weight="800" fill="white">多智能体</text>
     <text x="1690" y="1334.72" text-anchor="middle" font-size="14.040000000000001" font-weight="600" fill="white" opacity="0.92">协作协议</text>
   </g>
   

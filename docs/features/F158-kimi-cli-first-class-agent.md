@@ -8,7 +8,7 @@ created: 2026-04-10
 
 # F158: Kimi CLI First-Class Agent
 
-> **Status**: done | **Owner**: 社区 (ZephaniaCN) + Ragdoll | **Priority**: P2
+> **Status**: done | **Owner**: 社区 (ZephaniaCN) + Ethan | **Priority**: P2
 
 ## Why
 
@@ -33,7 +33,7 @@ Hub 全链路支持 kimi 成员管理：
 - 成员创建向导（add-member-wizard）支持选择 kimi client
 - Agent Editor 支持 kimi 协议和 MCP 配置
 - 配额面板、能力面板、技能面板展示 kimi 状态
-- 头像（`/avatars/kimi.png`）和品种标识（梵花猫 / Turkish Van）
+- 头像（`/avatars/kimi.png`）和品种标识（梵花智能体 / Turkish Van）
 
 ### Phase C: Cross-Platform Support
 
@@ -64,8 +64,8 @@ Hub 全链路支持 kimi 成员管理：
 ## Dependencies
 
 - **Related**: F050（External Agent Onboarding — Kimi 走 F050 的 L1 CLI adapter 路径接入）
-- **Related**: F061（Antigravity Bengal Agent — 同属"外部 CLI → first-class agent"的接入模式）
-- **Related**: F127（Agent Instance Management — 动态猫实例注册，Kimi 是新增实例的实际用例）
+- **Related**: F061（Antigravity Andy Agent — 同属"外部 CLI → first-class agent"的接入模式）
+- **Related**: F127（Agent Instance Management — 动态智能体实例注册，Kimi 是新增实例的实际用例）
 - **Related**: F149（ACP Runtime Operations — 扩展性边界）
 
 ## Risk
@@ -80,6 +80,6 @@ Hub 全链路支持 kimi 成员管理：
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 品种定为"梵花猫"(Turkish Van)，roleId='moonshot' | 社区贡献者选择，operator未反对 | 2026-04-04 |
-| KD-2 | 尚未分配个性化昵称（如Ragdoll/Maine Coon/Siamese） | 等operator拍板 | 2026-04-10 |
-| KD-3 | 先在 clowder-ai 合入社区 PR，再 intake 回 agent-studio | Maine Coon建议，operator同意 | 2026-04-10 |
+| KD-1 | 品种定为"梵花智能体"(Turkish Van)，roleId='moonshot' | 社区贡献者选择，operator未反对 | 2026-04-04 |
+| KD-2 | 尚未分配个性化昵称（如Ethan/Owen/Andy） | 等operator拍板 | 2026-04-10 |
+| KD-3 | 先在 clowder-ai 合入社区 PR，再 intake 回 agent-studio | Owen建议，operator同意 | 2026-04-10 |

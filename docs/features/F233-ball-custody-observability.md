@@ -8,21 +8,21 @@ created: 2026-06-12
 
 # F233: Ball Custody Observability — 球权保管链可观测（值班简报 + 轨迹下钻）
 
-> **Status**: in-progress | **Owner**: Ragdoll Opus-4.8（plan + 实现 + Phase 末守护；原 fable-5 角色因 model 暂不可用，operator 2026-06-15 指示 opus-48 接管 own）· reviewer: Maine Coon | **Priority**: P1
+> **Status**: in-progress | **Owner**: Ethan Opus-4.8（plan + 实现 + Phase 末守护；原 fable-5 角色因 model 暂不可用，operator 2026-06-15 指示 opus-48 接管 own）· reviewer: Owen | **Priority**: P1
 
 ## Why
 
-**整个系统里唯一没有掉球保护的 agent，是operator。** 过去几个月我们给猫修了一整圈球权 harness（F064 漏传球 / F167 乒乓熔断+虚空传球 / F117 投递生命周期 / mention auto-ack / F177-G 路由守卫），但 operator 收球（@co-creator / 待验收 / 待拍板）后没有收件箱、没有晾龄计、没有超时提醒——记忆的活全压给人。
+**整个系统里唯一没有掉球保护的 agent，是operator。** 过去几个月我们给智能体修了一整圈球权 harness（F064 漏传球 / F167 乒乓熔断+虚空传球 / F117 投递生命周期 / mention auto-ack / F177-G 路由守卫），但 operator 收球（@co-creator / 待验收 / 待拍板）后没有收件箱、没有晾龄计、没有超时提醒——记忆的活全压给人。
 
 operator experience（2026-06-12，球权流转图 thread）：
 
 > "你看看我们家置顶了多少 thread！……是我做着做着就忘记 或者觉得哎呀好像优先级有点低的 thread 从最开始不到 20 到现在 **132**！！"
 
-> "至少要知道有哪些是不是球到了我手上 然后我 忘了？是不是有哪些球在猫手上但是猫可能出现任何问题 包括网络波动无法继续导致本质球到了我手上 但是我还是 忘了？"
+> "至少要知道有哪些是不是球到了我手上 然后我 忘了？是不是有哪些球在智能体手上但是智能体可能出现任何问题 包括网络波动无法继续导致本质球到了我手上 但是我还是 忘了？"
 
-132 个置顶 = operator用一个布尔位手工运营 fleet view 一年后的崩溃现场（四种语义挤一个 bit：怕忘 / 监工 / 冷冻 / 收藏）。根因是架构层的：**球权由言语行为构成（行首 @ / hold_ball / 第一人称"我接"），不是系统对象**——这是"猫是 actor 不是 workflow node"（F073）的正确设计哲学，但代价是球权系统只有"扫描点"没有"保管链"（chain of custody）：两次扫描之间球的状态靠推断，**掉球 = 永远等不到的下一次扫描**，不可观测。
+132 个置顶 = operator用一个布尔位手工运营 fleet view 一年后的崩溃现场（四种语义挤一个 bit：怕忘 / 监工 / 冷冻 / 收藏）。根因是架构层的：**球权由言语行为构成（行首 @ / hold_ball / 第一人称"我接"），不是系统对象**——这是"智能体是 actor 不是 workflow node"（F073）的正确设计哲学，但代价是球权系统只有"扫描点"没有"保管链"（chain of custody）：两次扫描之间球的状态靠推断，**掉球 = 永远等不到的下一次扫描**，不可观测。
 
-第二个心愿（同日operator experience）："我还想看比如我们的整个 feat……都经历了怎么样的 thread 怎么样变成现在这样 现在又是什么情况"——**feat 轨迹**。猫有完整 trajectory（session events / digest / invocation detail），feat 没有：F192 的一生散落在 feature doc（覆盖式快照）、N 个 thread、git log、PR 里，每次想看都要派猫考古。
+第二个心愿（同日operator experience）："我还想看比如我们的整个 feat……都经历了怎么样的 thread 怎么样变成现在这样 现在又是什么情况"——**feat 轨迹**。智能体有完整 trajectory（session events / digest / invocation detail），feat 没有：F192 的一生散落在 feature doc（覆盖式快照）、N 个 thread、git log、PR 里，每次想看都要派智能体考古。
 
 两个心愿不揉一个界面（交班表 vs 病历），但共享一条数据：**一本账（球权事件流），两个读法（横切简报 + 纵切轨迹），一条下钻通道**。
 
@@ -32,9 +32,9 @@ operator experience（2026-06-12，球权流转图 thread）：
 
 | 暗球 | 形态 | 暗龄 | 细节 |
 |------|------|------|------|
-| 「启用 Repo Inbox」task | 睡美人球 | **30 天**（条件满足后仍无人知） | blocked on "等 You 重启 API"，operator实际已重启（"我这几天可是重启过"），owner Maine Coon无任何唤醒通道 |
+| 「启用 Repo Inbox」task | 睡美人球 | **30 天**（条件满足后仍无人知） | blocked on "等 You 重启 API"，operator实际已重启（"我这几天可是重启过"），owner Owen无任何唤醒通道 |
 | f167 C1 zombie-hold verdict 球 | 死球 | 3.4h | opus-47 接球后撞 monthly spend limit 半句断流；名义持有者仍是 47，零告警。讽刺：任务内容恰是僵尸球检测的证据采集 |
-| f229 "让Siamese看看 toolbar" | 虚空传球 | 20min | opus 无行首 @，系统 [路由语法] 提醒已发但球仍在地上 |
+| f229 "让Andy看看 toolbar" | 虚空传球 | 20min | opus 无行首 @，系统 [路由语法] 提醒已发但球仍在地上 |
 
 另有僵尸球标本：task「F038 reopen」blocked 一个月，why 栏写 "Deprioritize to 后续"——降级靠备注、死亡靠遗忘，无显式安乐死通道。
 
@@ -77,11 +77,11 @@ operator experience（2026-06-12，球权流转图 thread）：
 
 ### Phase B: 球权事件流 + 死球心跳 + 睡美人探针（结构化回执）
 
-- **球权事件流（KD-2 的真正落点，本 Phase 核心交付）**：系统级 append-only ball-custody event log——@ 路由投递、hold_ball 设/释、task 状态转移、探针判定、唤醒投递、（Phase C 的）安乐死操作，统一写入单一事件流。**这是系统级记录，不新增任何猫侧手动汇报义务**。事件流自此成为简报与轨迹共同的唯一账本（向前）
-- **operator handoff intent 结构化**：`@co-creator` 类消息/路由增加 intent 维度（`handoff` 真传球 / `fyi` 知会 / `done-notify` 完成通知），来源可以是猫侧显式声明 + 路由层默认推断兜底；落地后 Phase A 的"候选球区"转正为"operator 收件箱"（schema 细节 → OQ-2）
+- **球权事件流（KD-2 的真正落点，本 Phase 核心交付）**：系统级 append-only ball-custody event log——@ 路由投递、hold_ball 设/释、task 状态转移、探针判定、唤醒投递、（Phase C 的）安乐死操作，统一写入单一事件流。**这是系统级记录，不新增任何智能体侧手动汇报义务**。事件流自此成为简报与轨迹共同的唯一账本（向前）
+- **operator handoff intent 结构化**：`@co-creator` 类消息/路由增加 intent 维度（`handoff` 真传球 / `fyi` 知会 / `done-notify` 完成通知），来源可以是智能体侧显式声明 + 路由层默认推断兜底；落地后 Phase A 的"候选球区"转正为"operator 收件箱"（schema 细节 → OQ-2）
 - invocation 异常退出（error / spend limit / timeout）→ 该 invocation 名义持有的球标记"无心跳"，进简报死球区（接 F212 cliDiagnostics / F153 health 信号）
 - blocked task 增加结构化 `probe` 字段（可执行判据，如 curl endpoint 判 handler 存在）+ `resolve` 二态字段；定时探针跑 probe，条件满足 → 按 resolve 语义完结或弹回 owner（弹回 = 真实唤醒投递，不是改状态）
-- 传球回执聚合：@ 后的接/退/升三选一是否发生（数据来源 F167 + 路由事件，不新增猫侧义务）
+- 传球回执聚合：@ 后的接/退/升三选一是否发生（数据来源 F167 + 路由事件，不新增智能体侧义务）
 
 ### Phase C: 安乐死通道 + feat 轨迹下钻
 
@@ -89,7 +89,7 @@ operator experience（2026-06-12，球权流转图 thread）：
 - **feat 轨迹视图**：纵切叙事——立项 → Phase 跃迁 → 关键 PR/verdict → 跨 thread 分叉/汇聚 → 当前状态。**数据来源按时间轴双轨**（gpt52 R1 P1 修正）：
   - **事件流轨（≥ Phase B 上线时刻）**：直接读 Phase B 球权事件流——与简报同一账本，真·单账两投影
   - **历史回填轨（< Phase B 上线时刻）**：从现有痕迹（feat_index + feature doc Timeline + git log + thread 关联 + F192 verdict 流）做一次性 stitched 回填，**每条标注 provenance + 置信度，明示为考古拼接而非账本**——feature doc 是覆盖式快照，历史轨迹本质不可能无损还原，不假装能
-  - 不新增猫侧手动汇报义务（系统级事件流记录属 Phase B 交付，不是埋点义务）
+  - 不新增智能体侧手动汇报义务（系统级事件流记录属 Phase B 交付，不是埋点义务）
 - 简报每行可下钻进对应球的轨迹
 - 轨迹要能回答operator的原问："F192 都经历了怎样的 thread、怎么变成现在这样、现在又是什么情况"（含"已器官化"这类非线性终态）
 
@@ -136,7 +136,7 @@ operator experience（2026-06-12，球权流转图 thread）：
 
 ## Dependencies
 
-- **Evolved from**: 球权流转图四猫讨论 + operator三轮需求对话（2026-06-11/12，[thread-id]）
+- **Evolved from**: 球权流转图团队讨论 + operator三轮需求对话（2026-06-11/12，[thread-id]）
 - **Blocked by**: 无（Phase A 纯现存数据只读聚合）
 - **Related**: F167（A2A 质量检测器：telemetry 输入源）、F153（observability 底座）、F232（姊妹篇：F232 看产物 / F233 看责任）、F192（eval verdict 球流入简报；轨迹首个样例）、F117 / F064 / F081（既有局部检测器）、F055（视图载体候选）、F052 / F193（跨 thread 溯源与投递语义）、F073（告示牌不做控制器——本 feat 的哲学边界）
 
@@ -154,16 +154,16 @@ operator experience（2026-06-12，球权流转图 thread）：
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 不引入"球 ID"新原语，轨迹从现有痕迹推导 | ID 不修复断链（断链根因是传球未走系统动作），只是查询优化；实体化滑坡 = ticket play，与拒绝 role play 同源（四猫共识 + fable 论证） | 2026-06-12 |
+| KD-1 | 不引入"球 ID"新原语，轨迹从现有痕迹推导 | ID 不修复断链（断链根因是传球未走系统动作），只是查询优化；实体化滑坡 = ticket play，与拒绝 role play 同源（团队共识 + fable 论证） | 2026-06-12 |
 | KD-2 | 一条 append-only 球权事件流，两个视图投影（简报横切 / 轨迹纵切），下钻连接。**时间边界（R1 修正）**：单账本承诺仅对事件流上线（Phase B）后的新事件成立；历史轨迹是 stitched 回填，标 provenance，不伪装账本 | "一本账两个读法"；只存当前态快照会丢轨迹历史；双写必漂移（P4）；历史不可无损还原是事实，诚实标注优于虚假承诺（gpt52 R1） | 2026-06-12 |
 | KD-3 | 简报异常优先：正常球只计数不出现 | operator"放心不看"的对偶是"该看时系统叫你"，不是"全都能看"；地铁图式全景作对外叙事材料另议，不做运维仪表 | 2026-06-12 |
-| KD-4 | 只读观测先行，不做 workflow engine；给数据不给结论 | F073 告示牌原则 + KD-8 家规；自动转派/升级留给人和猫的判断力 | 2026-06-12 |
+| KD-4 | 只读观测先行，不做 workflow engine；给数据不给结论 | F073 告示牌原则 + KD-8 家规；自动转派/升级留给人和智能体的判断力 | 2026-06-12 |
 | KD-5 | blocked 必须声明 on-resolve 二态（completes / bounces-back-to-owner） | operator 2026-06-12 原话区分两种等待语义；睡美人球（30 天 Repo Inbox task）为实证 | 2026-06-12 |
-| KD-6 | **卡面交互诚实原则**：凡出现在简报卡上的控件必须当期真实可用，禁止占位按钮。Phase A 交互面 = 条目锚点跳转 + on-demand 呼出；动作类控件（催醒/转派/补传提醒）随 Phase B 事件流上线。按钮语义边界：催醒 = 真实唤醒投递；转派 = operator 显式仲裁改派 + 双方通知 + 入事件流；补传 = 提醒原猫自己补 @，**系统不代猫传球**（球权是言语行为、只有第一人称，系统催促但不伪造） | Design Gate operator问"卡都是可交互式的吗"逼出；F225 "按钮点不动"教训——点不动的控件比没有控件伤害更大 | 2026-06-12 |
+| KD-6 | **卡面交互诚实原则**：凡出现在简报卡上的控件必须当期真实可用，禁止占位按钮。Phase A 交互面 = 条目锚点跳转 + on-demand 呼出；动作类控件（催醒/转派/补传提醒）随 Phase B 事件流上线。按钮语义边界：催醒 = 真实唤醒投递；转派 = operator 显式仲裁改派 + 双方通知 + 入事件流；补传 = 提醒原智能体自己补 @，**系统不代智能体传球**（球权是言语行为、只有第一人称，系统催促但不伪造） | Design Gate operator问"卡都是可交互式的吗"逼出；F225 "按钮点不动"教训——点不动的控件比没有控件伤害更大 | 2026-06-12 |
 
 ## Review Gate
 
 - Spec/Design Gate: ✅ gpt52 R1 blocking×2 → 修复 → APPROVE（`133ff0cd6`）；UI/UX operator 确认 ✅（无按钮简报卡 + 地铁图隐喻 + OQ-1，2026-06-12）
 - Phase A merge gate: ✅ local peer review continuity 覆盖最终合入 SHA（opus-47 @ `90cca39ef`）→ PR [#2262](https://github.com/zts212653/clowder-ai/pull/2262) squash merged；cloud review 多轮 COMMENTED finding 已全部清空，终局以本地有状态 reviewer final-SHA enforce 收口
-- **分工（operator 拍板 2026-06-12 协作实验 fable×48；2026-06-15 调整）**：原 plan + Phase 末守护 = fable-5，因 fable model 暂不可用，operator 指示 opus-48 接管全部（plan + 实现 + Phase 末守护）；reviewer = Maine Coon（gpt52 保持连续性，关键节点按需升 codex）；alpha 验收 = sonnet；每 Phase 循环：48 plan → 48 实现 → 缅因 review → merge → 48 守护 + 写下一 Phase plan
+- **分工（operator 拍板 2026-06-12 协作实验 fable×48；2026-06-15 调整）**：原 plan + Phase 末守护 = fable-5，因 fable model 暂不可用，operator 指示 opus-48 接管全部（plan + 实现 + Phase 末守护）；reviewer = Owen（gpt52 保持连续性，关键节点按需升 codex）；alpha 验收 = sonnet；每 Phase 循环：48 plan → 48 实现 → Owen review → merge → 48 守护 + 写下一 Phase plan
 - Phase B 状态机: plan 必须含状态转移表 + 不变量 + 对抗场景（crash/并发/restore），按 F229 PR-A1 教训前置

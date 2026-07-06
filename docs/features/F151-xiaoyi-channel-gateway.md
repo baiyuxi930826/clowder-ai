@@ -9,7 +9,7 @@ created: 2026-04-01
 
 # F151: XiaoYi Channel Gateway — 小艺渠道接入
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: done | **Owner**: Ethan | **Priority**: P1
 >
 > 在小艺开放平台创建 OpenClaw 模式智能体，由 Agent Studio 通过 WebSocket 对接华为 HAG，
 > 用户在华为手机上通过小艺 APP 即可与智能体对话。
@@ -115,7 +115,7 @@ Layer 2（msgDetail 内，序列化为字符串）— artifact-update 示例：
     "lastChunk": true,
     "final": false,
     "artifact": {
-      "artifactId": "agent-ragdoll-1714600000000",
+      "artifactId": "agent-ethan-1714600000000",
       "parts": [{ "kind": "text", "text": "你好！" }]
     }
   }
@@ -156,35 +156,35 @@ HAG app 对 artifact 的 `append` 和同一 artifactId 多次更新的处理存�
 **投递序列**：
 1. `status-update(working)` — 设 task 状态（不带 message！D8）
 2. `artifact-update(reasoningText, '', lastChunk: true)` — 思考气泡（空字符串→app 显示三点动画），立即反馈用户（D16）
-3. 猫处理中 → `status-update(working)` 每 20s keepalive
-4. 猫完成 → `artifact-update(text, 完整回复, append: false, lastChunk: true)` — 首只猫
-5. 下一只猫完成 → `artifact-update(text, \n\n---\n\n+完整回复, append: true, lastChunk: true)` — 追加
+3. 智能体处理中 → `status-update(working)` 每 20s keepalive
+4. 智能体完成 → `artifact-update(text, 完整回复, append: false, lastChunk: true)` — 首只智能体
+5. 下一个智能体完成 → `artifact-update(text, \n\n---\n\n+完整回复, append: true, lastChunk: true)` — 追加
 6. `onDeliveryBatchDone(chainDone=true)` → `status-update(completed, final: true)` — **close frame**
 
 **铁律：artifact-update 永不携带 `final: true`。`final` 仅通过 close frame 发出。**
 
-**多猫投递**（append 累积模型）：
+**多智能体投递**（append 累积模型）：
 ```
 用户发消息 → HAG 下发 message/stream (taskId=T1)
-Agent Studio 路由给猫 A + 猫 B:
+Agent Studio 路由给智能体 A + 智能体 B:
 
 立即响应:
   → status-update(working)
   → artifact-update(reasoningText, '', lastChunk=true)  ← 思考气泡（三点动画）
 
-猫 A 完成:
-  → artifact-update(text, "猫A回复", append=false, lastChunk=true)
-      ↑ 首只猫: append=false
+智能体 A 完成:
+  → artifact-update(text, "agentA回复", append=false, lastChunk=true)
+      ↑ 首只智能体: append=false
 
-猫 B 完成:
-  → artifact-update(text, "\n\n---\n\n猫B回复", append=true, lastChunk=true)
-      ↑ 后续猫: append=true 追加到猫 A 后面
+智能体 B 完成:
+  → artifact-update(text, "\n\n---\n\nagentB回复", append=true, lastChunk=true)
+      ↑ 后续智能体: append=true 追加到智能体 A 后面
 
 onDeliveryBatchDone(chainDone=true):
   → status-update(completed, final=true) ← close frame
 ```
 
-`hasArtifact` Set 追踪 task 是否已发过 text artifact，决定首只猫 `append=false` vs 后续猫 `append=true`。
+`hasArtifact` Set 追踪 task 是否已发过 text artifact，决定首只智能体 `append=false` vs 后续智能体 `append=true`。
 
 **Close frame 契约**：
 ```json
@@ -212,13 +212,13 @@ onDeliveryBatchDone(chainDone=true):
    - 实现 `IStreamableOutboundAdapter`（`sendPlaceholder`/`editMessage`/`deleteMessage` 为 no-op，仅 `sendReply` 投递内容）
    - WebSocket 连接管理（connect / auth / heartbeat / reconnect）
    - 双服务器 active-active + session affinity
-   - **非流式 append 累积模型**：首只猫 `append=false`，后续猫 `append=true` 追加。`reasoningText` 思考气泡立即反馈。per-session FIFO 队列 (`taskQueue`) 管理用户连续消息。`onDeliveryBatchDone(chainDone=true)` 信号触发 close frame 关闭 task
+   - **非流式 append 累积模型**：首只智能体 `append=false`，后续智能体 `append=true` 追加。`reasoningText` 思考气泡立即反馈。per-session FIFO 队列 (`taskQueue`) 管理用户连续消息。`onDeliveryBatchDone(chainDone=true)` 信号触发 close frame 关闭 task
    - **协议层抽离**：`xiaoyi-protocol.ts` — 常量、类型、auth、message builders（质量门控文件大小合规）
 
 2. **协议层**
    - `clawd_bot_init` 注册
    - `message/stream` 入站解析 → 标准 InboundMessage
-   - `agent_response` 出站格式化：`status-update(working)` → `reasoningText` 思考气泡 → 猫完成后 `artifact-update(text)` 逐猫投递 → close frame `status-update(completed, final: true)` 关闭
+   - `agent_response` 出站格式化：`status-update(working)` → `reasoningText` 思考气泡 → 智能体完成后 `artifact-update(text)` 逐智能体投递 → close frame `status-update(completed, final: true)` 关闭
    - `tasks/cancel`（取消当前 task）/ `clearContext`（清理 session 上下文，state=`cleared|failed|unknown`）处理
 
 3. **Gateway 集成**
@@ -252,7 +252,7 @@ onDeliveryBatchDone(chainDone=true):
 - [ ] AC-A6: Principal Link 正确建立 — `externalChatId=${agentId}:${params.sessionId}`, `externalSenderId=owner:{agentId}`
 - [ ] AC-A7: Session Binding — `params.sessionId` 映射 thread；`/new` `/threads` `/use` `/thread` 正常工作
 - [ ] AC-A8: 热加载 — `XIAOYI_AK/SK/AGENT_ID` 写入 .env 后自动连接；含 allowlist + hub + bootstrap + 状态页全链路
-- [ ] AC-A9: 多猫投递完整性 — 首只猫 `append=false`，后续猫 `append=true` 追加（`---` 分隔线），close frame 仅在 `onDeliveryBatchDone(chainDone=true)` 时发出，task 不提前关闭
+- [ ] AC-A9: 多智能体投递完整性 — 首只智能体 `append=false`，后续智能体 `append=true` 追加（`---` 分隔线），close frame 仅在 `onDeliveryBatchDone(chainDone=true)` 时发出，task 不提前关闭
 
 ## Dependencies
 
@@ -281,18 +281,18 @@ onDeliveryBatchDone(chainDone=true):
 | 3 | `externalSenderId` 绑定 `owner:{agentId}` | OpenClaw 无用户级标识，所有对话归属 connector 配置者 | 2026-04-01 |
 | 4 | 使用 `params.sessionId` 而非顶层 `msg.sessionId` | 顶层 sessionId 每次打开 app 刷新；params 内的跨会话稳定（office-claw P1-1 实测验证） | 2026-04-01 |
 | 5 | 不做多小艺 agent 接入 | 单账号单 agent，scope 聚焦 | 2026-04-01 |
-| 6 | adapter 内置 task 生命周期管理 | 流式出站必须带 taskId 回包；现有 `IStreamableOutboundAdapter` 接口不携带此上下文，由 adapter 内部 FIFO 队列 + invocation 级绑定管理（Maine Coon review R4/R5） | 2026-04-01 |
-| 7 | `externalChatId` 带 `agentId:` 前缀 | 隔离命名空间，确保 binding key 全局唯一（Maine Coon review） | 2026-04-01 |
+| 6 | adapter 内置 task 生命周期管理 | 流式出站必须带 taskId 回包；现有 `IStreamableOutboundAdapter` 接口不携带此上下文，由 adapter 内部 FIFO 队列 + invocation 级绑定管理（Owen review R4/R5） | 2026-04-01 |
+| 7 | `externalChatId` 带 `agentId:` 前缀 | 隔离命名空间，确保 binding key 全局唯一（Owen review） | 2026-04-01 |
 | 8 | status-update 不带 message 文字 | HAG 把 status-update 的 message 渲染为持久条目（真机验证 2026-04-03），因此占位文字用 artifact-update。status-update 仅用于状态信号：`working`（保活）、`completed/failed`（close frame，见 D12）。所有 status-update 均不带 message 字段 | 2026-04-03 |
-| 9 | ~~多猫 replyParts 聚合~~ → per-delivery artifact | **D9-v1 已废弃**。原以为"一个 task 只能有一个 artifact"，但华为官方文档明确："一次会话请求(final为True结束)，允许若干流式输出"。每次 `sendReply` / streaming 会话用独立 `artifactId`（adapter 不感知 agentId），无需合并。删除 `replyParts` / `claimedTasks` / `activeTask` | 2026-04-05 |
+| 9 | ~~多智能体 replyParts 聚合~~ → per-delivery artifact | **D9-v1 已废弃**。原以为"一个 task 只能有一个 artifact"，但华为官方文档明确："一次会话请求(final为True结束)，允许若干流式输出"。每次 `sendReply` / streaming 会话用独立 `artifactId`（adapter 不感知 agentId），无需合并。删除 `replyParts` / `claimedTasks` / `activeTask` | 2026-04-05 |
 | 10 | ~~invocation 级 task 绑定 (claimTask)~~ → 删除 | D9 改为 per-delivery artifact 后，不再需要 invocation 级绑定。每次 `sendReply` 调用生成新 artifactId | 2026-04-05 |
 | 11 | 信号驱动 task 关闭 (onDeliveryBatchDone) | `chainDone=true` → 发 close frame `status-update(completed, final=true)` 关闭 task。三条 delivery 管线覆盖（messages.ts / ConnectorInvokeTrigger / QueueProcessor）。`TASK_TIMEOUT_MS=120s` 作为僵尸任务兜底。删除 `DEFERRED_FINAL_MS` 定时器 | 2026-04-05 |
 | 12 | close frame = `status-update(completed, final=true)` 不带 message | 华为文档 "不用 completed 返回" 指不要把响应内容放在 status-update 的 message 字段里返回（内容应在 artifact 中）。`status-update(completed, final=true)` 作为纯状态信号关闭 task 通道是合规的。artifact-update 永不携带 `final=true` — 避免 adapter 需要区分 "哪个 artifact 是最后一个" | 2026-04-05 |
-| 13 | ~~per-delivery artifact（多 artifactId 独立输出）~~ → append 累积 | **D9-v2 已废弃**。真机验证发现：HAG app 对 `text` 类型 artifact，无论 `artifactId` 是否不同，`append=false` 时只渲染最后一个 — 后面猫的回复覆盖前面的。协议结构上多 artifact 合法，但 app 渲染行为是"最后一个 wins"。改为 append 累积模型：首只猫 `append=false`，后续猫 `append=true`（2026-04-06 真机验证 append=true 跨 artifactId 累积有效） | 2026-04-06 |
-| 14 | ~~per-artifact 流式推送（editMessage delta）~~ → 非流式 | 真机验证发现两个问题：① 同一 `artifactId` 内 `append=true` 发 delta，HAG app 显示前一个 chunk 被覆盖而非追加；② 改为 `append=false` 每次发全量文本，单猫可行但多猫场景下与 D13 的 `append=true` 累积冲突（首只猫流式用 `append=false` 会覆盖后续猫的累积内容）。放弃 intra-artifact 流式，`sendPlaceholder`/`editMessage`/`deleteMessage` 均为 no-op | 2026-04-06 |
+| 13 | ~~per-delivery artifact（多 artifactId 独立输出）~~ → append 累积 | **D9-v2 已废弃**。真机验证发现：HAG app 对 `text` 类型 artifact，无论 `artifactId` 是否不同，`append=false` 时只渲染最后一个 — 后面智能体的回复覆盖前面的。协议结构上多 artifact 合法，但 app 渲染行为是"最后一个 wins"。改为 append 累积模型：首只智能体 `append=false`，后续智能体 `append=true`（2026-04-06 真机验证 append=true 跨 artifactId 累积有效） | 2026-04-06 |
+| 14 | ~~per-artifact 流式推送（editMessage delta）~~ → 非流式 | 真机验证发现两个问题：① 同一 `artifactId` 内 `append=true` 发 delta，HAG app 显示前一个 chunk 被覆盖而非追加；② 改为 `append=false` 每次发全量文本，单智能体可行但多智能体场景下与 D13 的 `append=true` 累积冲突（首只智能体流式用 `append=false` 会覆盖后续智能体的累积内容）。放弃 intra-artifact 流式，`sendPlaceholder`/`editMessage`/`deleteMessage` 均为 no-op | 2026-04-06 |
 | 15 | `status-update` 的 `message` 字段不可用于暂态提示 | 补充 D8：真机验证发现 `message` 渲染为永久气泡，即使后续发 `completed + final=true` 也不会清除。空字符串 `message: { parts: [{ kind: 'text', text: '' }] }` 同样无法清除。`status-update` 的 `message` 只适合需要永久展示的信息 | 2026-04-06 |
 | 16 | `reasoningText` 作为即时反馈 | 收到用户消息后立即发 `artifact-update(reasoningText='', lastChunk=true)`。空字符串→HAG app 显示三点动画。注意协议字段形状：`{ kind: 'reasoningText', reasoningText: text }`（不是 `text` 字段），已从 `@ynhcj/xiaoyi-channel` 源码确认。`reasoningText` 在 HAG app 中渲染为独立思考气泡，回复出现后自动折叠 | 2026-04-06 |
 
 ## Review Gate
 
-- Phase A: Maine Coon review + operator真机验证
+- Phase A: Owen review + operator真机验证

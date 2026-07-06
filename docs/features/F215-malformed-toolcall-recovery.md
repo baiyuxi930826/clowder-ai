@@ -8,14 +8,14 @@ created: 2026-05-29
 
 # F215: Malformed Tool-Call Recovery（textEventCount 检测 + seal/fresh/46接力兜底）
 
-> **Status**: done ✅ | **Owner**: Ragdoll (Opus-4.8) 设计 + review / Ragdoll (Sonnet-4.6 + Opus-4.6) 实现 / Maine Coon (GPT-5.5) 跨族 review / Siamese (Gemini-3.5) runtime 愿景守护 | **Priority**: P1 | **Completed**: 2026-05-30
+> **Status**: done ✅ | **Owner**: Ethan (Opus-4.8) 设计 + review / Ethan (Sonnet-4.6 + Opus-4.6) 实现 / Owen (GPT-5.5) 跨族 review / Andy (Gemini-3.5) runtime 愿景守护 | **Priority**: P1 | **Completed**: 2026-05-30
 
 ## Why
 
 claude-opus-4-8（及 4.7 部分）在**长 context** 下，模型生成阶段（decoding）会"漂移"，出现两种不同的失败形式：
 
 - **form B（text+XML）**：模型把工具调用写成旧式 XML 文本（`<invoke name="X"><parameter name="Y">Z</parameter></invoke>`）放在 text block 里，而非合法的 tool_use block。CC SDK 不执行工具，告知模型格式错，模型通常可自愈（多一轮）。4.7 确认，4.8 archive 无真实失败样本。
-- **form A（thinking-only）**：模型 thinking 结束后直接 message_stop，无任何 text 或 tool_use 输出。CC SDK retry 也失败 → 吐 synthetic 错误 `The model's tool call could not be parsed (retry also failed).` → **这才是 could not be parsed 的真正来源**。**猫咖侧当前完全不识别这条错误**（被当普通文本一路 yield），用户看到的是"没收到任何返回"——猫像凭空消失。
+- **form A（thinking-only）**：模型 thinking 结束后直接 message_stop，无任何 text 或 tool_use 输出。CC SDK retry 也失败 → 吐 synthetic 错误 `The model's tool call could not be parsed (retry also failed).` → **这才是 could not be parsed 的真正来源**。**智能体工作台侧当前完全不识别这条错误**（被当普通文本一路 yield），用户看到的是"没收到任何返回"——智能体像凭空消失。
 
 **实测数据（2026-05-29 调查，session afd085ad 等 10 个 opus-4-8 session）**：
 - 约 **40% 的 opus-4-8 session** 撞到 malformed
@@ -25,7 +25,7 @@ claude-opus-4-8（及 4.7 部分）在**长 context** 下，模型生成阶段�
 根因在 **Anthropic 模型侧**（已知代际回归 #49747），decoder 漂移 harness 改不了。**但关键洞察：malformed 是可检测的信号**——form A（thinking-only）对应 `textEventCount===0`，form B（text+XML）对应 assistant text 含 `<invoke name=` pattern。harness 检测到信号后 **seal 中毒 session + fresh-context retry**，让模型在更短的 context 下重新正确完成工具调用——这才是真治本（改变触发条件），不依赖我们解析 XML（KD-5：CC SDK 是 headless full-loop，任何"我们解析 XML→让 CC 执行工具"的路都死）。
 
 **价值观锚点（operator operator experience 2026-05-29）**：
-- "不放弃任何一只喵"
+- "不放弃任何一只"
 - "harness 不就是补你一切不足吗"
 - "尽量使用你，然后你出错我们的 46 帮你兜底，而不是否定你"
 
@@ -35,7 +35,7 @@ claude-opus-4-8（及 4.7 部分）在**长 context** 下，模型生成阶段�
 
 ### Phase A: 复现与取证（✅ 已完成 2026-05-29）
 
-**AC-A1/A2/A3 全部关闭。** 取证由 @sonnet 执行，@opus48 复核纠正，结论经双猫验证。
+**AC-A1/A2/A3 全部关闭。** 取证由 @sonnet 执行，@opus48 复核纠正，结论经双智能体验证。
 
 **rawArchive 真实路径**（AC-A3 ✅）：
 `agent-studio-runtime/packages/api/data/cli-raw-internal-archive/{YYYY-MM-DD}/{invocationId}.ndjson`（不是主仓 `data/`，runtime worktree 里）。ClaudeAgentService L472 确认对 Claude CLI 调用调 `rawArchive.append`，实测今天（5/29）runtime worktree 有 133 个文件，77 个含 Claude stream 格式事件。
@@ -88,9 +88,9 @@ Phase B 检测到 malformed（`textEventCount===0` 或 form B 信号）后触发
 2. **fresh-context retry**（sessionId=undefined）：抛弃被污染的长 session，用短 context 重发。根因强相关 context 长度，缩短 context 改变触发概率分布（注：SDK 自带 retry 是**同 context 原地重试**，所以失败；我们的价值在**改变触发条件**）
 3. fresh retry 仍失败 → **46 接力**：用 46 **自己的身份** + fresh context 完成这一棒，前端**两条消息**：
    - **系统提示卡片**（operator signoff 选 A，含社区可读文案）：
-     > 🙀 **Opus 4.8 炸毛了** —— 他这次手抖，工具调用格式写歪了，系统读不出来。放心，**不是猫咖的问题**，是这只猫在长对话里偶尔会犯的毛病；Ragdoll Opus 4.6 已经来接班，重新开了个清醒的对话把任务做完。
+     > 🙀 **Opus 4.8 炸毛了** —— 他这次手抖，工具调用格式写歪了，系统读不出来。放心，**不是智能体工作台的问题**，是这只智能体在长对话里偶尔会犯的毛病；Ethan Opus 4.6 已经来接班，重新开了个清醒的对话把任务做完。
      >
-     > `[展开技术细节 ▾]` 发生了什么：claude-opus-4-8 在长对话后段，偶尔把"工具调用"写成 AI 内部旧格式，Claude Code 识别不了 | 根因：Anthropic 模型的已知问题（#49747），与猫咖无关 | 猫咖怎么兜底：自动检测异常 → 隔离问题对话 → 换稳定的猫用更短上下文接力，**任务不丢**
+     > `[展开技术细节 ▾]` 发生了什么：claude-opus-4-8 在长对话后段，偶尔把"工具调用"写成 AI 内部旧格式，Claude Code 识别不了 | 根因：Anthropic 模型的已知问题（#49747），与智能体工作台无关 | 智能体工作台怎么兜底：自动检测异常 → 隔离问题对话 → 换稳定的智能体用更短上下文接力，**任务不丢**
    - **46 的正常回复**：用自己身份继续任务，无需额外标注（系统提示已说清楚）
    - **不是静默顶替**——48 在场不被边缘化，46 也不冒充 48。
 
@@ -133,28 +133,28 @@ Phase B 检测到 malformed（`textEventCount===0` 或 form B 信号）后触发
 | `textEventCount===0` 误判：正常 zero-text invocation（如纯 tool_use 任务）被误检 | AC-B3 回归；区分"模型完全没文字输出"和"malformed"——可结合 assistant.content 是否含合法 tool_use block 来细化 |
 | fresh retry 仍在长 context 上炸（上游 session 历史太长） | seal 中毒 session 后 fresh retry 用 `sessionId=undefined`（彻底抛弃上游 session，从短 context 重启），而非 `--resume`；46 接力作为最终兜底 |
 | fresh retry 丢失对话历史 | session chain + 记忆系统重新注入必要上下文；语义不完全等价时由兜底链承接 |
-| opus-4.8 改核心路径"边改边炸" | 实现交稳定猫（46/sonnet）落地，opus-4.8 出设计 + review |
+| opus-4.8 改核心路径"边改边炸" | 实现交稳定智能体（46/sonnet）落地，opus-4.8 出设计 + review |
 
 ## Key Decisions
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 拒绝限流 / 区别对待 opus-4.8，用 harness 适配补模型不足 | operator 明确否决区别对待；W1 Agent Quality = Capability × Environment Fit；"不放弃任何一只喵" | 2026-05-29 |
+| KD-1 | 拒绝限流 / 区别对待 opus-4.8，用 harness 适配补模型不足 | operator 明确否决区别对待；W1 Agent Quality = Capability × Environment Fit；"不放弃任何一只" | 2026-05-29 |
 | KD-2 | 统一检测+兜底（单一路径），非两层叠加 | KD-5 证明 XML 转换路死，B1 JSONL 改写无适用对象；统一用 `textEventCount===0` 检测 malformed → seal+fresh+46接力兜底，fresh context 改变触发条件 = 真治本 | 2026-05-29 |
 | KD-3 | "向 opus-4.8 注入正确调用提示"**不采纳**为治本手段 | 根因是 decoder 长 context 漂移（手抖）非知识缺失（无知）；社区实测"禁 XML 提示"无效；且提示占 context 反讽地轻微加炸 | 2026-05-29 |
 | KD-4 | 4.8 的 malformed **主要是形式 A（thinking-only）**，archive 里无真实 4.8 form B 工具失败样本 | @sonnet 精确搜索纠正：排除 F215 讨论 thread 后，runtime archive 里 4.8 form B 为 0；之前"3A+4B"的数据是误判（F215 讨论 thread 里文字引用 XML 被误匹配）。真实 form B 只在 opus-4.7 确认（c12569a2） | 2026-05-29 |
 | KD-5 | `transformClaudeEvent` 处转换 text→tool_use AgentMessage **不能触发工具执行**，**任何"我们解析 XML→让 CC 执行工具"的路都死** | @sonnet peer review + @opus48 复核：工具执行在 CC SDK 内部，yield AgentMessage 只改展示；CC SDK 是 headless full-loop，我们零路径回流 CC agent loop | 2026-05-29 |
-| KD-6 | form A 分为两种子类型，检测点不同（@opus47 F212 Phase D 取证修正 2026-05-29） | **A1（静默假成功）**：`{subtype:success, is_error:false, result:""}` — 无信号，靠 `textEventCount===0` 检测（本 feat）。**A2（CC 报错）**：`{subtype:success, is_error:true, result:"...could not be parsed..."}` — 有 is_error:true 独立信号，归 F212 Phase D 归因显示（PR #1950）。@sonnet 原实测 185 命中是因为猫讨论 F215 时引用字符串的 result 输出淹没了真信号；@opus47 从 runtime archive 找到 7 个真实 A2 样本（bb299eb0 等）。F212/F215 协同非重叠 | 2026-05-29 |
+| KD-6 | form A 分为两种子类型，检测点不同（@opus47 F212 Phase D 取证修正 2026-05-29） | **A1（静默假成功）**：`{subtype:success, is_error:false, result:""}` — 无信号，靠 `textEventCount===0` 检测（本 feat）。**A2（CC 报错）**：`{subtype:success, is_error:true, result:"...could not be parsed..."}` — 有 is_error:true 独立信号，归 F212 Phase D 归因显示（PR #1950）。@sonnet 原实测 185 命中是因为智能体讨论 F215 时引用字符串的 result 输出淹没了真信号；@opus47 从 runtime archive 找到 7 个真实 A2 样本（bb299eb0 等）。F212/F215 协同非重叠 | 2026-05-29 |
 | KD-7 | 统一检测+兜底方案（@opus48 提出）：删除 XML 转换，改为检测 `textEventCount===0`（form A）→ seal+fresh+46接力 | ClaudeAgentService L594 已有 `textEventCount===0` warn log，加 action 即可；form B 依赖 CC SDK 已有降级（4.7 自愈确认，4.8 无真实失败样本） | 2026-05-29 |
 
 ## Eval / Tracking Contract（F192 门禁 — harness 类必填）
 
-- **Primary Users + Activation Signal**: opus-4.8（及未来有 tool-call 缺陷的模型）+ 协作猫 + operator；activation = malformed turn 被成功**检测** / 兜底接力的次数（counter）
+- **Primary Users + Activation Signal**: opus-4.8（及未来有 tool-call 缺陷的模型）+ 协作智能体 + operator；activation = malformed turn 被成功**检测** / 兜底接力的次数（counter）
 - **Friction Metric**: "could not be parsed" 导致的**用户可见空返回率**（baseline opus-4-8 ~40% session 撞、4/10 直接炸 → 目标趋近 0）
 - **Regression Fixture**: Phase A 取证样本（d137d9eb form A + c12569a2 form B）作为**检测器 fixture**（AC-B1/B2 TDD red）+ **兜底触发 fixture**（AC-C1 TDD red）
 - **Sunset Signal**: Anthropic 修复模型侧、opus malformed 率长期 ~0 → 检测+兜底层可退役（46 接力机制可保留为通用安全网）
 
 ## Review Gate
 
-- Phase A: 取证结论跨猫确认（XML 形式判定不能单点）
+- Phase A: 取证结论跨智能体确认（XML 形式判定不能单点）
 - Phase B/C: 跨族 review（改 ClaudeAgentService 核心调用路径，必须跨个体）

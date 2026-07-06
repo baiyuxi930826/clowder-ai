@@ -899,9 +899,9 @@ describe('AgentRouter', () => {
     const { AgentRouter } = await import('../dist/domains/agents/services/agents/routing/AgentRouter.js');
 
     const testCases = [
-      { mention: '@布偶', expectedCat: 'opus' },
-      { mention: '@缅因', expectedCat: 'codex' },
-      { mention: '@暹罗', expectedCat: 'gemini' },
+      { mention: '@Ethan', expectedCat: 'opus' },
+      { mention: '@Owen', expectedCat: 'codex' },
+      { mention: '@Andy', expectedCat: 'gemini' },
     ];
 
     for (const { mention, expectedCat } of testCases) {
@@ -2352,7 +2352,7 @@ describe('F078: Group mentions', () => {
         displayName: 'Lead Architect',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@sonnet', '@布偶sonnet'],
+        mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
@@ -2553,7 +2553,7 @@ describe('F078: Group mentions', () => {
         displayName: 'Lead Architect',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@sonnet', '@布偶sonnet'],
+        mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,
@@ -2819,7 +2819,7 @@ describe('#58: preferredAgents candidate scope (not dispatch list)', () => {
         displayName: 'Lead Architect',
         avatar: '/avatars/sonnet.png',
         color: { primary: '#9B7EBD', secondary: '#E8DFF5' },
-        mentionPatterns: ['@sonnet', '@布偶sonnet'],
+        mentionPatterns: ['@sonnet', '@Ethansonnet'],
         provider: 'anthropic',
         defaultModel: 'claude-sonnet-4-6',
         mcpSupport: true,

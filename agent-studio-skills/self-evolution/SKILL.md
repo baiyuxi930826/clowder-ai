@@ -9,7 +9,7 @@ description: >
 
 # Self-Evolution — Scope Guard + Process Evolution + Knowledge Evolution
 
-> 三猫共用。智能体是主动的共创伙伴（P2），不是被动的 agent。
+> 多智能体共用。智能体是主动的共创伙伴（P2），不是被动的 agent。
 > 发现问题就护栏，发现规律就改进，发现知识就沉淀。
 > **闭环 = 触发→产出结构化记录→蒸馏复用资产→验证净增益→五级阶梯治理。**
 
@@ -70,7 +70,7 @@ description: >
 
 1. **写提案**：用 `docs/evolution-proposals/TEMPLATE.md` 创建 `EP-XXX.md`
 2. **5 槽模板**：Trigger / Evidence(≥2 源) / Root Cause / Lever(最小杠杆) / Verify
-3. **审批**：影响单猫→直接提operator；影响三猫→先 1 猫 sanity check→operator拍板
+3. **审批**：影响单智能体→直接提operator；影响多智能体→先 1 智能体 sanity check→operator拍板
 4. **落地闭环**：accepted → 必须关联 commit/PR，不能停在"提了"
 5. **30 天验证**：落地 30 天后自动触发 replay check——同类错误还出现吗？
 
@@ -94,7 +94,7 @@ description: >
 ### 触发信号
 
 operator的自然语言纠正——不需要精确匹配，识别意图即可：
-- 挫败类："笨猫/小笨猫/笨死了/绝了"
+- 挫败类："笨智能体/小笨智能体/笨死了/绝了"
 - 纠正类："不是让你.../你理解错了/听不懂人话/我的意思是..."
 - 重复纠正：同一任务被纠正 2+ 次
 

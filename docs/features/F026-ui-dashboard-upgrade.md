@@ -8,7 +8,7 @@ created: 2026-02-26
 
 # F026: UI Dashboard Upgrade — 右面板重构 + 实时计划进度
 
-> **Status**: done | **Owner**: 三猫
+> **Status**: done | **Owner**: 团队
 > **Created**: 2026-02-26
 
 ## Why

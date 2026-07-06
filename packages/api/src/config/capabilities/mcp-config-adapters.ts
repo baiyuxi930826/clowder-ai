@@ -79,7 +79,7 @@ const KIMI_AGENT_STUDIO_ENV_PLACEHOLDERS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Resolve the workspace root that Bengal will operate inside (where pwd/git
+ * Resolve the workspace root that Andy will operate inside (where pwd/git
  * commands run). Conceptually distinct from the runtime binary root
  * (where MCP server code lives) — codex review (PR #1414).
  *
@@ -90,7 +90,7 @@ const KIMI_AGENT_STUDIO_ENV_PLACEHOLDERS: Readonly<Record<string, string>> = {
  *
  * Runtime-mode safeguard: when AGENT_STUDIO_RUNTIME_ROOT is set but no workspace
  * env is set, process.cwd() == runtime worktree (not the user workspace).
- * That would scope Bengal's shell tools to runtime internals — wrong. We
+ * That would scope Andy's shell tools to runtime internals — wrong. We
  * log a warning so misconfigured runtime startup is loud instead of silent.
  */
 let workspaceRuntimeMisconfigWarned = false;
@@ -108,7 +108,7 @@ export function resolveWorkspaceRoot(): string {
       `[mcp-config] AGENT_STUDIO_RUNTIME_ROOT=${runtimeRoot} is set but neither ` +
         `AGENT_STUDIO_WORKSPACE_ROOT nor ALLOWED_WORKSPACE_DIRS is exported. Falling back ` +
         `to process.cwd() (${process.cwd()}) which equals the runtime worktree — ` +
-        `Bengal's MCP shell tools will operate on runtime internals instead of the ` +
+        `Andy's MCP shell tools will operate on runtime internals instead of the ` +
         `user workspace. Update runtime startup to export AGENT_STUDIO_WORKSPACE_ROOT.`,
     );
   }

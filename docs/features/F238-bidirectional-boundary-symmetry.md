@@ -8,8 +8,8 @@ created: 2026-06-16
 
 # F238: Bidirectional Boundary Symmetry
 
-> **Status**: closed | **Owner**: Maine Coon/Maine Coon (@codex) + agent-studio maintainers | **Priority**: P0 | **Source**: F237 intake blocker  
-> **Vision Guardian**: Siamese/gemini-3.5-flash-high 🐾 (Siamese) — 2026-06-17 ✅ RELEASE (operator assigned full verification: 33/33 tests pass, all 5 phases fully complete, reverse-sanitizer reciprocity verified, dual-repo boundary secured; co-signed by Ragdoll/claude-sonnet-4-6)
+> **Status**: closed | **Owner**: Owen/Owen (@codex) + agent-studio maintainers | **Priority**: P0 | **Source**: F237 intake blocker
+> **Vision Guardian**: Andy/gemini-3.5-flash-high  (Andy) — 2026-06-17 ✅ RELEASE (operator assigned full verification: 33/33 tests pass, all 5 phases fully complete, reverse-sanitizer reciprocity verified, dual-repo boundary secured; co-signed by Ethan/claude-sonnet-4-6)
 
 ## Why
 
@@ -22,7 +22,7 @@ F237 Round-3 audit found a real dual-repo boundary gap while reviewing clowder-a
 | Surface | Evidence |
 |---------|----------|
 | PWA manifest | `packages/web/public/manifest.json` exported `Agent Studio`, `智能体`, and `三只 AI 智能体的协作空间`. |
-| Concierge pet skin | `packages/web/public/concierge/skins/ragdoll-v1/pet.json` exported `Ragdoll v1` and `Agent Studio default concierge skin`. |
+| Concierge pet skin | `packages/web/public/concierge/skins/ethan-v1/pet.json` exported `Ethan v1` and `Agent Studio default concierge skin`. |
 | L0 compiler | `scripts/compile-system-prompt-l0.mjs` exported `operator/operator`, Chinese agent-family governance, and `Agent Studio MCP`. |
 | Native L0 | `assets/system-prompts/system-prompt-l0.md` exported residual `production data boundary` and `operator`. |
 | YAML roots | `sop-definitions/development.yaml` exported `Agent Studio`, `operator`, and `operator`; `plugins/github/plugin.yaml` exported `Agent Studio`. |
@@ -151,7 +151,7 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 
 ## Close Gate Report
 
-**Generated**: 2026-06-17. Author: Ragdoll/Ragdoll (@opus) + Maine Coon/Maine Coon (@codex). Vision Guardian: Siamese/gemini-3.5-flash-high 🐾 (Siamese).
+**Generated**: 2026-06-17. Author: Ethan/Ethan (@opus) + Owen/Owen (@codex). Vision Guardian: Andy/gemini-3.5-flash-high  (Andy).
 
 ### AC status
 

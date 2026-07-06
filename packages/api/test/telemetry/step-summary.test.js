@@ -88,7 +88,7 @@ test('F153 Phase I: telemetry routes expose /api/telemetry/step-summary endpoint
   assert.ok(src.includes('computeStepSummary'), 'Should import computeStepSummary');
 });
 
-// ── Maine Coon review round 1 P1 fixes ─────────────────────────────
+// ── Owen review round 1 P1 fixes ─────────────────────────────
 
 test('F153 Phase I (P1-1): callback-a2a-trigger lazy-creates dispatch span only when actually dispatching', () => {
   const src = readFileSync(resolve(__dirname, '../../src/routes/callback-a2a-trigger.ts'), 'utf8');
@@ -111,7 +111,7 @@ test('F153 Phase I (P1-2): step-summary route reads full buffer, not capped at 5
     !/traceStore\.query\(\{\s*traceId\s*,\s*limit:\s*500\s*\}\)/.test(src),
     'step-summary must not silently truncate long traces at 500 spans',
   );
-  // Maine Coon round-2 non-blocking: prefer stats().maxSpans over a hardcoded constant so
+  // Owen round-2 non-blocking: prefer stats().maxSpans over a hardcoded constant so
   // tests / future configurations with non-default buffer capacity are honored.
   assert.ok(
     src.includes('traceStore.stats().maxSpans'),

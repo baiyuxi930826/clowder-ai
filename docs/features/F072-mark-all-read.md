@@ -8,7 +8,7 @@ created: 2026-03-07
 
 # F072: Mark All Read — 一键清理未读 Badge
 
-> **Status**: done | **Owner**: 三猫
+> **Status**: done | **Owner**: 团队
 **Completed: 2026-03-07**
 **PR**: #270 (commit `3071eb14`)
 
@@ -73,5 +73,5 @@ operator在日常使用中，Thread 侧栏的未读数字 badge 累积过多（�
 
 | 智能体 | 读了哪些文档 | 三问结论 | 签收 |
 |------|-------------|---------|------|
-| Ragdoll/Ragdoll (opus) | F072 spec, thread 03:00 原话, threads.ts, ThreadSidebar.tsx, chatStore.ts | 核心问题=badge 噪音; 交付物=一键清零+状态色保留; 体验=点一次数字消失猫色仍在 | ✅ |
-| Maine Coon/Maine Coon (codex) | F072 spec, thread 03:00 原话, threads.ts:382, ThreadSidebar.tsx:279, chatStore.ts:898 | 同上，独立验证对齐 | ✅ |
+| Ethan/Ethan (opus) | F072 spec, thread 03:00 原话, threads.ts, ThreadSidebar.tsx, chatStore.ts | 核心问题=badge 噪音; 交付物=一键清零+状态色保留; 体验=点一次数字消失智能体色仍在 | ✅ |
+| Owen/Owen (codex) | F072 spec, thread 03:00 原话, threads.ts:382, ThreadSidebar.tsx:279, chatStore.ts:898 | 同上，独立验证对齐 | ✅ |

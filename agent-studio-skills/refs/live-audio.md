@@ -1,7 +1,7 @@
 # Live Audio — 实时音频采集与转写
 
 > 来源：F195 Phase B
-> 用途：底层能力 skill，教猫使用 audio_* MCP 工具进行音频采集和转写
+> 用途：底层能力 skill，教智能体使用 audio_* MCP 工具进行音频采集和转写
 > 场景 skill（如 meeting-copilot）引用此 ref 获取底层能力
 
 ## 能力概述
@@ -35,7 +35,7 @@ operator说"监听XX"时，先确认采集模式：
 
 ### 2. 开始采集
 
-**必须传 `thread_id`**——不传则转写不会持久化到 MD 文件，猫也收不到 transcript path hint。
+**必须传 `thread_id`**——不传则转写不会持久化到 MD 文件，智能体也收不到 transcript path hint。
 
 ```
 agent_studio_audio_capture_start({

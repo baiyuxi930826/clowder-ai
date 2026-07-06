@@ -29,7 +29,7 @@
 
 
   <text x="1200" y="70" text-anchor="middle" opacity="1" class="title"><tspan x="1200" dy="0" fill="#263238" font-weight="850" font-size="48">Agent Studio 全局架构总图 2026-05</tspan></text>
-  <text x="1200" y="112" text-anchor="middle" opacity="1" class=""><tspan x="1200" dy="0" fill="#667085" font-weight="600" font-size="24">从 CVO 到猫、从产品面到队列、从记忆到治理：一张看全貌</tspan></text>
+  <text x="1200" y="112" text-anchor="middle" opacity="1" class=""><tspan x="1200" dy="0" fill="#667085" font-weight="600" font-size="24">从 CVO 到智能体、从产品面到队列、从记忆到治理：一张看全貌</tspan></text>
 
 
 
@@ -59,7 +59,7 @@
     <circle cx="152" cy="625" r="38" fill="white" stroke="#0f766e" stroke-width="4"/>
     <text x="152" y="638" text-anchor="middle" font-size="36" font-weight="900" fill="#0f766e">3</text>
     <text x="208" y="588" font-size="30" font-weight="900" fill="#0f766e">Collaboration Semantics Layer</text>
-    <text x="220" y="632" text-anchor="start" opacity="1" class=""><tspan x="220" dy="0" fill="#263238" font-weight="760" font-size="23">猫猫身份：布偶/Claude · 缅因/GPT · 暹罗/Gemini（身份/引擎，不是岗位）</tspan><tspan x="220" dy="27.139999999999997" fill="#263238" font-weight="760" font-size="23">A2A：@ 行首路由 · targetAgents · multi_mention · hold_ball · 接/退/升 · 跨族 review · CVO 终裁</tspan></text>
+    <text x="220" y="632" text-anchor="start" opacity="1" class=""><tspan x="220" dy="0" fill="#263238" font-weight="760" font-size="23">智能体身份：Ethan/Claude · Owen/GPT · Andy/Gemini（身份/引擎，不是岗位）</tspan><tspan x="220" dy="27.139999999999997" fill="#263238" font-weight="760" font-size="23">A2A：@ 行首路由 · targetAgents · multi_mention · hold_ball · 接/退/升 · 跨族 review · CVO 终裁</tspan></text>
 
 
 

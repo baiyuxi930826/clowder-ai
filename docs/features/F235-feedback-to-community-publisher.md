@@ -8,7 +8,7 @@ created: 2026-06-15
 
 # F235: Feedback-to-Community Publisher — 一键发布反馈到社区
 
-> **Status**: in-progress | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: in-progress | **Owner**: Ethan | **Priority**: P1
 
 ## Architecture Ownership
 
@@ -19,7 +19,7 @@ Map delta: update required（community-ops cell 从纯 inbound 扩展为双向�
 
 operator experience（2026-06-15）："社区小伙伴让智能体整理完问题，或者你们 F222 这里的卡片他们填写完，这两个场景之后他们可以要么让智能体发送到社区，要么就是前者智能体整理完问题变成类似 F128 或者 F225 的卡片，我点 submit 这样直接按照我们开源社区的格式提过来。"
 
-Maine Coon（2026-06-15）实测确认：F222 的"确认提交"只写入本地 Redis FrustrationIssueStore（6 条 confirmed 记录在 `frustration-issue:{issueId}`），**没有任何外发到 GitHub/社区的路径**。用户点了"已提交"以为问题反馈出去了，实际只是本地存了一条 eval 信号——"已提交"这个文案本身就在误导用户。
+Owen（2026-06-15）实测确认：F222 的"确认提交"只写入本地 Redis FrustrationIssueStore（6 条 confirmed 记录在 `frustration-issue:{issueId}`），**没有任何外发到 GitHub/社区的路径**。用户点了"已提交"以为问题反馈出去了，实际只是本地存了一条 eval 信号——"已提交"这个文案本身就在误导用户。
 
 核心痛点：**本地反馈池和社区看板之间缺一座桥**。F222 是 producer（检测+采集+本地存储），F168 是 inbound engine（GitHub→Agent Studio），但 outbound（Agent Studio→GitHub）这个方向完全没有。
 
@@ -32,7 +32,7 @@ Maine Coon（2026-06-15）实测确认：F222 的"确认提交"只写入本地 R
 
 ## What
 
-### 架构管线（KD-6，Ragdoll×Maine Coon收敛）
+### 架构管线（KD-6，Ethan×Owen收敛）
 
 ```text
 Source adapter                          ← F222 confirmed / 智能体整理 / 未来其他来源
@@ -128,11 +128,11 @@ CommunityIssueStore / F168 projection  ← 幂等回写，防重复 triage
 
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
-| KD-1 | 独立 F 号，不放进 F222 | F222 是 producer（检测+本地存储），F235 是 publisher（外发+社区接入），安全语义完全不同（本地 vs 公开副作用），Maine Coon分析 + operator 同意 | 2026-06-15 |
+| KD-1 | 独立 F 号，不放进 F222 | F222 是 producer（检测+本地存储），F235 是 publisher（外发+社区接入），安全语义完全不同（本地 vs 公开副作用），Owen分析 + operator 同意 | 2026-06-15 |
 | KD-2 | Phase A 用 bot token，不用 OAuth | 社区用户未必有 clowder-ai 仓库写权限，OAuth 绑定/撤权是新复杂度。issue body 标明 "Reported via Agent Studio"，不伪装用户。Phase B 可选加 OAuth | 2026-06-15 |
 | KD-3 | 目标仓库：配置式 default + allowlist，Phase A 单默认仓库 | 不硬编码 repo 名。Phase A 一个默认仓库 + allowlist 配置；Phase B 加 repo picker UI | 2026-06-15 |
 | KD-4 | 脱敏策略：白名单 + fail-closed + 服务端 re-sanitize | 可放：用户编辑后的描述/标题/复现步骤/公开错误摘要。不可放：threadId/userId/agentId/invocationId/cardMessageId/Redis key/callback token/session id/完整 recentMessages/debugRef/绝对路径/API key。submit 时服务端必须重新 sanitize，不信前端预览 | 2026-06-15 |
-| KD-5 | Phase B 触发：用户主动请求优先，猫可主动建议但发布必须用户二次确认 | 猫可以弹 draft 卡，但不能自动外发。公开发布 = 不可逆外部副作用，必须 opt-in | 2026-06-15 |
+| KD-5 | Phase B 触发：用户主动请求优先，智能体可主动建议但发布必须用户二次确认 | 智能体可以弹 draft 卡，但不能自动外发。公开发布 = 不可逆外部副作用，必须 opt-in | 2026-06-15 |
 | KD-6 | 架构：通用发布管线（CommunityIssuePublisher），F222 只是一个 source adapter | 管线只接受结构化 draft，不关心来源。成功发布后写本地 board projection + 用 GitHub issue number/url 幂等。F168 后续 polling 保留 reconcile/update，跳过重复 triage | 2026-06-15 |
 
 ## Review Gate

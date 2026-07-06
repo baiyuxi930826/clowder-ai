@@ -890,7 +890,7 @@ describe('SystemPromptBuilder', () => {
       }
       const prompt = buildStaticIdentity('opus');
       const rosterLines = prompt.split('\n').filter((l) => l.trim().startsWith('|'));
-      const geminiLine = rosterLines.find((l) => /@gemini|@烁烁|@暹罗/.test(l));
+      const geminiLine = rosterLines.find((l) => /@gemini|@烁烁|@Andy/.test(l));
       const codexLine = rosterLines.find((l) => /@codex/.test(l));
       assert.ok(geminiLine && /硬限制/.test(geminiLine), `gemini row must include 硬限制; got: ${geminiLine}`);
       assert.ok(

@@ -1,5 +1,5 @@
 /**
- * F203 Phase I — OpenCode (金渐层) Native L0 Guard Tests
+ * F203 Phase I — OpenCode (Nora) Native L0 Guard Tests
  *
  * Covers AC-I1 through AC-I7:
  * - AC-I2: opencode-config-template outputs `instructions` array
@@ -124,7 +124,7 @@ describe('F203 Phase I — tooling-engineer workflow triggers', () => {
     const { compileL0 } = await import('../../../scripts/compile-system-prompt-l0.mjs');
     const l0 = await compileL0({ agentId: 'opencode' });
 
-    assert.ok(l0.includes('金渐层家族治理'), 'must contain tooling-engineer governance section');
+    assert.ok(l0.includes('Nora家族治理'), 'must contain tooling-engineer governance section');
     assert.ok(l0.includes('OMOC Sisyphus'), 'must mention OMOC orchestration boundary');
     assert.ok(!l0.includes('（无 per-role 触发点配置）'), 'must NOT fall back to empty triggers');
   });
@@ -133,7 +133,7 @@ describe('F203 Phase I — tooling-engineer workflow triggers', () => {
     const { compileL0 } = await import('../../../scripts/compile-system-prompt-l0.mjs');
     const l0 = await compileL0({ agentId: 'opencode' });
 
-    assert.ok(l0.includes('金渐层'), 'must contain 金渐层 identity');
+    assert.ok(l0.includes('Nora'), 'must contain Nora identity');
     assert.ok(l0.includes('@opencode'), 'must contain @opencode mention');
   });
 
@@ -143,7 +143,7 @@ describe('F203 Phase I — tooling-engineer workflow triggers', () => {
 
     assert.ok(l0.includes('队友名册'), 'must contain teammate roster section');
     // opencode should not list itself in roster
-    assert.ok(!l0.includes('| 金渐层'), 'opencode must not appear in its own roster');
+    assert.ok(!l0.includes('| Nora'), 'opencode must not appear in its own roster');
   });
 
   test('opencode L0 contains governance', async () => {

@@ -71,7 +71,7 @@ export const READONLY_ALLOWED_TOOLS = new Set([
 /**
  * F178 Phase C: Tools unlocked when agent-key credentials are available in
  * READONLY mode. These are the KD-8 allowlist — callback-authenticated write
- * tools that persistent agents (Bengal) need. File/shell mutators stay blocked.
+ * tools that persistent agents (Andy) need. File/shell mutators stay blocked.
  */
 export const AGENT_KEY_TOOLS = new Set([
   'agent_studio_post_message',

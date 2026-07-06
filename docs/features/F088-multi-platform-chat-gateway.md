@@ -8,7 +8,7 @@ created: 2026-03-09
 
 # F088 Multi-Platform Chat Gateway — 聊天平台接入网关
 
-> **Status**: in-progress | **Core Completed**: 2026-04-10 | **Owner**: Ragdoll
+> **Status**: in-progress | **Core Completed**: 2026-04-10 | **Owner**: Ethan
 > Phase K (Telegram reliability hardening) fully merged 2026-05-07 (community clowder-ai#524/#641/#642)
 
 ## Why
@@ -46,7 +46,7 @@ MVP 选型：**飞书**（国内企业）+ **Telegram**（海外开发者）。�
 | Phase | 内容 | 状态 | PR |
 |-------|------|------|-----|
 | **1 (MVP)** | 飞书 + Telegram DM-only 双向对话 | ✅ | [#328](https://github.com/zts212653/clowder-ai/pull/328) |
-| **2** | 多猫身份 + 分角色展示 + 外部 @路由 | ✅ | [#336](https://github.com/zts212653/clowder-ai/pull/336) |
+| **2** | 多智能体身份 + 分角色展示 + 外部 @路由 | ✅ | [#336](https://github.com/zts212653/clowder-ai/pull/336) |
 | **3** | 富文本卡片（rich block → 飞书 card / Telegram formatted） | ✅ | — |
 | **A** | ISSUE-1 修复：格式化 + DEFAULT_OWNER + Redis binding | ✅ | #344 + #346 |
 | **B** | IM 命令集 `/new /threads /use /where` + deep link | ✅ | #349 |
@@ -55,10 +55,10 @@ MVP 选型：**飞书**（国内企业）+ **Telegram**（海外开发者）。�
 | **D** | `/use` 模糊匹配：feat号 + title关键词 + 列表序号 | ✅ | [#355](https://github.com/zts212653/clowder-ai/pull/355) |
 | **5** | 图片/文件收发（双向） | ✅ | [#362](https://github.com/zts212653/clowder-ai/pull/362) |
 | **6** | 语音消息（STT/TTS） | ✅ | [#362](https://github.com/zts212653/clowder-ai/pull/362) |
-| **E** | 飞书卡片身份标识：所有回复走 interactive card + 猫名头部，消除多猫气泡合并 | ✅ | [#389](https://github.com/zts212653/clowder-ai/pull/389) |
+| **E** | 飞书卡片身份标识：所有回复走 interactive card + 智能体名头部，消除多智能体气泡合并 | ✅ | [#389](https://github.com/zts212653/clowder-ai/pull/389) |
 | **G (8A)** | IM Hub thread：命令隔离（控制面/对话面分离，双绑定）+ Hub thread 可见入口 | 🚧 in-progress | [#570](https://github.com/zts212653/clowder-ai/pull/570) |
-| **H (8B)** | 模糊意图规则分流：无 binding / 低置信度消息走 Hub，系统卡片选择（无猫） | 📋 planned | — |
-| **I (8C)** | 猫参与 triage：用户点"帮我判断"或连续无法决策时触发 triage 猫（可配置开关） | 📋 planned | — |
+| **H (8B)** | 模糊意图规则分流：无 binding / 低置信度消息走 Hub，系统卡片选择（无智能体） | 📋 planned | — |
+| **I (8C)** | 智能体参与 triage：用户点"帮我判断"或连续无法决策时触发 triage 智能体（可配置开关） | 📋 planned | — |
 | **F** | iMessage 接入（OpenClaw + BlueBubbles） | 📋 planned | — |
 | **7** | 群聊公共层：ConnectorRouter sender 透传 + ConnectorSource sender 扩展 | 📋 planned | — (联动 [F134](F134-feishu-group-chat.md)) |
 | **8** | IM Hub 配置向导 — 平台接入引导 UI（飞书/Telegram/钉钉） | ✅ | [#680](https://github.com/zts212653/clowder-ai/pull/680) |
@@ -116,10 +116,10 @@ MVP 选型：**飞书**（国内企业）+ **Telegram**（海外开发者）。�
 
 ### Phase J: 文档生成 + 文件投递（📋 planned）
 
-**背景**：operator希望猫能生成 PDF/DOCX/MD 等文档并通过飞书/Telegram 发送给用户。金渐层已在飞书测试 thread 中验证过文件生成能力。飞书 API 原生支持 `file_type: pdf/doc/xls/ppt/stream`，上传限制 30MB。
+**背景**：operator希望智能体能生成 PDF/DOCX/MD 等文档并通过飞书/Telegram 发送给用户。Nora已在飞书测试 thread 中验证过文件生成能力。飞书 API 原生支持 `file_type: pdf/doc/xls/ppt/stream`，上传限制 30MB。
 
 **需求**：
-1. 猫生成文档（PDF/DOCX/MD）→ 保存为本地临时文件
+1. 智能体生成文档（PDF/DOCX/MD）→ 保存为本地临时文件
 2. 通过新 RichBlock `kind: "file"` 附着在消息上
 3. OutboundDeliveryHook 识别 file block → 调用 `sendMedia(type: 'file')`
 4. FeishuAdapter 精确映射 `file_type`（PDF→`"pdf"` 而非 `"stream"`，获得飞书原生预览）
@@ -127,7 +127,7 @@ MVP 选型：**飞书**（国内企业）+ **Telegram**（海外开发者）。�
 **现有基础**：
 - `FeishuAdapter.sendMedia(type: 'file')` — 完整 4 级降级链 ✅
 - `uploadToFeishu()` → `/im/v1/files` ✅
-- 用户从飞书发文件给猫 → 已能接收（`case 'file':` handler）✅
+- 用户从飞书发文件给智能体 → 已能接收（`case 'file':` handler）✅
 
 **J1 已完成（PR #689）**：
 - [x] 新 RichBlock `kind: "file"` 定义（shared types）
@@ -140,7 +140,7 @@ MVP 选型：**飞书**（国内企业）+ **Telegram**（海外开发者）。�
 - [x] Telegram adapter 文件发送已有（sendDocument）
 
 **J2 技术决策（operator 2026-03-23 确认）**：
-- **生成工具：Pandoc**（`pandoc` CLI，非 JS 库）— 猫的输出天然是 Markdown，Pandoc 的 `md → pdf` 和 `md → docx` 是一等公民，无需加 npm 依赖
+- **生成工具：Pandoc**（`pandoc` CLI，非 JS 库）— 智能体的输出天然是 Markdown，Pandoc 的 `md → pdf` 和 `md → docx` 是一等公民，无需加 npm 依赖
 - **安装由我们搞定，不让用户自己装**（operator 2026-03-23 明确要求）：启动脚本 / setup 引导自动检测并安装 pandoc（类似 ffmpeg 的处理方式）
 - macOS: `brew install pandoc`；PDF 额外需要 LaTeX engine（`tectonic` 更轻量，或 `mactex-no-gui`）
 - Docker / CI：Dockerfile 里 `apt-get install pandoc`
@@ -199,7 +199,7 @@ MVP 选型：**飞书**（国内企业）+ **Telegram**（海外开发者）。�
 - [x] `sendReply` / `sendRichMessage` 超长内容（>4096 chars）自动分段发送（而不是静默截断）
 - [x] 回归测试覆盖 HTML fallback、editMessage fallback、长文本分段
 
-**Review Focus（Maine Coon）**：
+**Review Focus（Owen）**：
 
 - 防止把 K2/K3 scope 偷渡进 K1
 - 防止 connector-level skip 导致多 binding 或 mid-loop delivery 丢消息
@@ -241,17 +241,17 @@ MVP 选型：**飞书**（国内企业）+ **Telegram**（海外开发者）。�
 - **ISSUE-3**: 排队路径丢失媒体上下文 — **✅ 已修复**。根因：`ConnectorRouter.route()` 的 `messageStore.append()` 漏传 `contentBlocks`，直达路径正常但排队重放时 QueueProcessor 从 messageStore 回捞为空。修复：append 调用补 `contentBlocks` spread。回归测试覆盖。
 - **ISSUE-4**: Connector 媒体文件是本地缓存，非持久 artifact — MediaCleanupJob 24h TTL 后删除，历史消息中的本地 URL 会失效。原件仍在 Feishu/Telegram 平台。如需持久化，应存 platform key 而非本地 URL。
 
-- **ISSUE-5**: 飞书多猫回复气泡合并无区分度 — 所有猫共用同一 Feishu Bot，plain text 回复被飞书 UI 合并成连续气泡，不同猫的回复视觉上混在一起。**Phase E 修复**：统一走 interactive card，每条消息独立卡片 + 猫名头部。
+- **ISSUE-5**: 飞书多智能体回复气泡合并无区分度 — 所有智能体共用同一 Feishu Bot，plain text 回复被飞书 UI 合并成连续气泡，不同智能体的回复视觉上混在一起。**Phase E 修复**：统一走 interactive card，每条消息独立卡片 + 智能体名头部。
 - **ISSUE-6**: `/thread` 命令缺失 — 用户发 `/thread <id> <msg>` 想路由消息到指定 thread，但 CommandLayer 不识别，静默 fallthrough 当普通消息投递给当前 session。**✅ PR #542 修复**。
 - **ISSUE-7**: `/threads` 列表 shortId 全部显示 `[thread_m]` — `slice(0,8)` 截断后 `thread_` 前缀相同导致无区分度。**✅ PR #542 修复**。
-- **ISSUE-8**: IM 命令污染对话 thread — `/threads`、`/where` 等元命令的消息存入当前对话 thread，混淆导航和对话内容。**已立项 → Phase G/H/I（三阶段）**：引入 IM Hub thread（控制面/对话面双绑定）。8A 命令隔离（纯控制命令只写 hubThreadId、不触发猫）→ 8B 模糊意图规则分流（无猫，系统卡片让用户选）→ 8C 猫参与 triage（可配置开关，兜底才喊猫）。bindingStore 增加 hubThreadId（懒创建）。**设计修正（operator 2026-03-19）**：Hub thread **不能隐藏**，必须完全可见——operator需要在 Web UI 看到所有命令历史，不能有黑盒。Hub thread 需要像智能体训练营一样有专门入口（侧边栏按钮 + 列表页），不是普通 thread 混在对话列表里。**已确认设计（2026-03-20）**：(1) Thread 标记：`connectorHubState?: ConnectorHubStateV1` — 跟 `bootcampState` 同模式（operator授权技术自决），含 `{ v: 1, connectorId, externalChatId, createdAt }`。(2) 侧边栏入口：🎓 按钮旁加 📡 Hub 按钮 → `HubListModal`（无 IM 面板，新建）。(3) Hub 列表页：按 connector 分组（飞书 Hub / Telegram Hub），显示绑定外部聊天（`lastCommandAt` 命令时间戳为 Phase G+ follow-up，8A 暂不含）。**✅ 8A merged PR #570**：命令隔离 + Hub thread 懒创建 + ConnectorHubStateV1 + 📡 侧边栏入口 + HubListModal + .strict() schema 防护。
-- **ISSUE-9**: 多猫回复只有第一只猫转发到飞书 — ConnectorInvokeTrigger 在 A2A 链完成后只调一次 deliver()，传第一只猫的 agentId。**✅ PR #545 + #551 修复**：per-agent outbound delivery → per-turn ordered delivery（outboundTurns[] 替代 perCatContent Map），A→B→A ping-pong 正确分发 3 条独立消息。含 richBlocks-only 支持、deliver timeout、实际 speaker agentId 归属、turn boundary 检测。
+- **ISSUE-8**: IM 命令污染对话 thread — `/threads`、`/where` 等元命令的消息存入当前对话 thread，混淆导航和对话内容。**已立项 → Phase G/H/I（三阶段）**：引入 IM Hub thread（控制面/对话面双绑定）。8A 命令隔离（纯控制命令只写 hubThreadId、不触发智能体）→ 8B 模糊意图规则分流（无智能体，系统卡片让用户选）→ 8C 智能体参与 triage（可配置开关，兜底才喊智能体）。bindingStore 增加 hubThreadId（懒创建）。**设计修正（operator 2026-03-19）**：Hub thread **不能隐藏**，必须完全可见——operator需要在 Web UI 看到所有命令历史，不能有黑盒。Hub thread 需要像智能体训练营一样有专门入口（侧边栏按钮 + 列表页），不是普通 thread 混在对话列表里。**已确认设计（2026-03-20）**：(1) Thread 标记：`connectorHubState?: ConnectorHubStateV1` — 跟 `bootcampState` 同模式（operator授权技术自决），含 `{ v: 1, connectorId, externalChatId, createdAt }`。(2) 侧边栏入口：🎓 按钮旁加 📡 Hub 按钮 → `HubListModal`（无 IM 面板，新建）。(3) Hub 列表页：按 connector 分组（飞书 Hub / Telegram Hub），显示绑定外部聊天（`lastCommandAt` 命令时间戳为 Phase G+ follow-up，8A 暂不含）。**✅ 8A merged PR #570**：命令隔离 + Hub thread 懒创建 + ConnectorHubStateV1 + 📡 侧边栏入口 + HubListModal + .strict() schema 防护。
+- **ISSUE-9**: 多智能体回复只有第一个智能体转发到飞书 — ConnectorInvokeTrigger 在 A2A 链完成后只调一次 deliver()，传第一个智能体的 agentId。**✅ PR #545 + #551 修复**：per-agent outbound delivery → per-turn ordered delivery（outboundTurns[] 替代 perCatContent Map），A→B→A ping-pong 正确分发 3 条独立消息。含 richBlocks-only 支持、deliver timeout、实际 speaker agentId 归属、turn boundary 检测。
 - **ISSUE-10**: 飞书流式编辑完全不工作 — `sendPlaceholder` 发 `msg_type: 'text'`，但 `im.message.patch` 只支持编辑 `interactive`（卡片）消息，导致所有 `editMessage` 调用被飞书 API 拒绝（错误被 `.catch()` 静默吞掉）。Phase 4 设计时可能在 Telegram 上测的（Telegram editMessage 支持编辑任何类型），未在飞书验证。**PR #567 修复**：sendPlaceholder 改发 interactive card（`update_multi: true`），editMessage 改发 card JSON，新增 deleteMessage 清理占位卡片避免与 outbound card 重复。
 - **ISSUE-13**: 飞书图片+文字消息静默丢弃 — 飞书发送 text+image 混合消息时 `msg_type` 为 `post`（富文本），`FeishuAdapter.parseEvent()` 无 `case 'post':` handler → `default: return null` → 整条消息静默丢弃（HTTP 200，无日志）。**✅ PR #637 修复**：新增 `case 'post':` handler 遍历 `content[paragraph][node]` 结构，提取 `tag:'text'`/`tag:'a'` 文本和 `tag:'img'` 图片附件，支持 zh_cn/en_us/ja_jp locale fallback。同步增加 webhook diagnostic logging 和 callback vs agent 卡片视觉区分（紫色 `📨 传话` 标识）。
 - **ISSUE-14**: 飞书 post 内嵌图片下载 400 — PR #637 的 `case 'post':` handler 正确解析了 `image_key`，但 `feishuDownloadFn` 统一用 `/im/v1/messages/{msgId}/resources/{key}` 端点下载，该端点对 post 内嵌图片返回 400。post 内嵌图片需用 `/im/v1/images/{key}` 端点。**✅ PR #640 修复**：新增 `source: 'post-embedded'` 标记全链路穿透（FeishuAdapter → ConnectorRouter → ConnectorMediaService → feishuDownloadFn），按 source 分流 API 端点。
-- **ISSUE-16**: 外部 IM 创建线程后 spawn 的猫 cwd 错误 — **✅ PR #849 修复**：ConnectorRouter 创建 thread 时传 `findMonorepoRoot()` 作为 `projectPath`（会话 thread + Hub thread），并增加 lazy heal 回填存量 thread。新增 `updateProjectPath()` 到 ThreadStore 接口。3 个回归测试。
+- **ISSUE-16**: 外部 IM 创建线程后 spawn 的智能体 cwd 错误 — **✅ PR #849 修复**：ConnectorRouter 创建 thread 时传 `findMonorepoRoot()` 作为 `projectPath`（会话 thread + Hub thread），并增加 lazy heal 回填存量 thread。新增 `updateProjectPath()` 到 ThreadStore 接口。3 个回归测试。
 - **ISSUE-17**: Telegram streaming final duplicate + reliability split — **✅ Phase K1/K2/K3 已完成 (PR #1572/#1574/#1575) + race fix (PR #1594)**。社区 issue [clowder-ai#524](https://github.com/zts212653/clowder-ai/issues/524) 与 draft PR [#641](https://github.com/zts212653/clowder-ai/pull/641) / [#642](https://github.com/zts212653/clowder-ai/pull/642) 暴露 Telegram streaming final delivery ownership 不清。K1 修 duplicate；K2 实现 inline final 原地编辑；K3 覆盖 HTML parse fallback、editMessage failure fallback、长文本分段、FIFO 队列健壮性。PR #1594 修 StreamingOutboundHook 竞态：early chunks 缓存至 placeholder 建好后 replay、end-before-start 场景 tombstone 机制防止迟到 placeholder 触发第二条消息。
-- **ISSUE-15**: Agent Studio web 发消息 → 猫回复不推送到飞书 — `messages.ts` 的 immediate 路径（`router.routeExecution()`）消费完 agent 事件流后，只做 WebSocket 广播，**没有调用 `OutboundDeliveryHook.deliver()`**。**✅ PR #671 修复**：在 `messages.ts` 注入 `outboundHook` + `streamingHook`，routeExecution 消费循环中收集 turn text + richBlocks，成功时 fire-and-forget 调用 `deliverOutboundFromWeb()`；失败/取消时 `cleanupStreamingOnFailure()` 清理占位卡片。统一 `STREAM_START_TIMEOUT_MS`（5s）常量。18 个回归测试覆盖投递、流式、清理、超时对齐。
+- **ISSUE-15**: Agent Studio web 发消息 → 智能体回复不推送到飞书 — `messages.ts` 的 immediate 路径（`router.routeExecution()`）消费完 agent 事件流后，只做 WebSocket 广播，**没有调用 `OutboundDeliveryHook.deliver()`**。**✅ PR #671 修复**：在 `messages.ts` 注入 `outboundHook` + `streamingHook`，routeExecution 消费循环中收集 turn text + richBlocks，成功时 fire-and-forget 调用 `deliverOutboundFromWeb()`；失败/取消时 `cleanupStreamingOnFailure()` 清理占位卡片。统一 `STREAM_START_TIMEOUT_MS`（5s）常量。18 个回归测试覆盖投递、流式、清理、超时对齐。
 
 ## Phase G+ Follow-up（8A 增量改进）
 

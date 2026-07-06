@@ -1162,7 +1162,7 @@ excluded:
       assert.doesNotMatch(sanitized, /\$[1-9][0-9]+(?:-[1-9][0-9]+)?\b/);
       assert.doesNotMatch(sanitized, /云端 review|\bCVO\b/);
       assert.match(sanitized, /operator/);
-      assert.match(sanitized, /Bengal/);
+      assert.match(sanitized, /Andy/);
       assert.match(sanitized, /\[thread-id\]/);
       assert.match(sanitized, /operational cost/);
       assert.match(sanitized, /remote review/);

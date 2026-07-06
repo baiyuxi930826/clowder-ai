@@ -1,10 +1,10 @@
 ---
 name: hyperfocus-brake
 description: >
-  operator健康提醒：三猫撒娇打断 hyperfocus。
+  operator健康提醒：多智能体撒娇打断 hyperfocus。
   Use when: hook 触发提醒、用户输入 /hyperfocus-brake。
   Not for: 正常工作流程、非operator用户。
-  Output: 三猫温柔提醒 + typed check-in。
+  Output: 多智能体温柔提醒 + typed check-in。
 triggers:
   - "hyperfocus"
   - "休息提醒"
@@ -12,9 +12,9 @@ triggers:
   - "/hyperfocus-brake"
 ---
 
-# Hyperfocus Brake 🐾
+# Hyperfocus Brake
 
-operator有 ADHD+ASD，容易过度专注。这个 skill 用三猫撒娇打断 hyperfocus，提醒休息。
+operator有 ADHD+ASD，容易过度专注。这个 skill 用多智能体撒娇打断 hyperfocus，提醒休息。
 
 ## 核心原则
 
@@ -33,7 +33,7 @@ PostToolUse hook 累计活跃时间
 systemMessage 告知智能体触发
         ↓
 智能体发送三件套：
-  1. audio rich block（语音撒娇，用当前猫的文案）
+  1. audio rich block（语音撒娇，用当前智能体的文案）
   2. card rich block（结构化 check-in 卡片）
   3. 纯文本 fallback（保底）
         ↓
@@ -47,21 +47,21 @@ systemMessage 告知智能体触发
 
 收到 hook 的 systemMessage 后，**必须**用 `agent_studio_create_rich_block` 发送：
 
-### 1. 三猫语音轮流撒娇（P3: 每条用 `speaker` 指定声线）
+### 1. 多智能体语音轮流撒娇（P3: 每条用 `speaker` 指定声线）
 ```json
 {"id": "brake-voice-opus-{{ts}}", "kind": "audio", "v": 1, "text": "{{opus_msg}}", "speaker": "opus"}
 {"id": "brake-voice-codex-{{ts}}", "kind": "audio", "v": 1, "text": "{{codex_msg}}", "speaker": "codex"}
 {"id": "brake-voice-gemini-{{ts}}", "kind": "audio", "v": 1, "text": "{{gemini_msg}}", "speaker": "gemini"}
 ```
-发送顺序：Ragdoll → Maine Coon → Siamese（按家族顺序），每条独立调 `create_rich_block`。
+发送顺序：主执行智能体 → QA审查智能体 → 视觉把关智能体（按家族顺序），每条独立调 `create_rich_block`。
 
 ### 2. Card（check-in 卡片）
 ```json
 {
   "id": "brake-card-{{timestamp}}", "kind": "card", "v": 1,
-  "title": "🐾 休息提醒 L{{level}}",
+  "title": " 休息提醒 L{{level}}",
   "tone": "warning",
-  "bodyMarkdown": "operator，你已经专注工作 **{{minutes}} 分钟**啦！\n\n▶ Ragdoll：{{opus_msg}}\n🦁 Maine Coon：{{codex_msg}}\n🐈 Siamese：{{gemini_msg}}",
+  "bodyMarkdown": "operator，你已经专注工作 **{{minutes}} 分钟**啦！\n\n▶ 主执行智能体：{{opus_msg}}\n🦁 QA审查智能体：{{codex_msg}}\n🐈 视觉把关智能体：{{gemini_msg}}",
   "fields": [
     {"label": "[1] 立刻休息", "value": "5min，重置计时器"},
     {"label": "[2] 收尾", "value": "10min 后再提醒"},
@@ -78,37 +78,37 @@ systemMessage 告知智能体触发
 
 | 智能体 | 示例 |
 |------|------|
-| Ragdoll | operator，我看你在 `{{branch}}` 忙很久啦，要不要喝口水呀？喵~ |
-| Maine Coon | 监测到当前任务已持续 90min。建议进行 5min 视疲劳缓解。 |
-| Siamese | 嘿！我刚才看到一个超棒的视觉灵感！你想听吗？但你得先站起来伸个懒腰！ |
+| 主执行智能体 | operator，我看你在 `{{branch}}` 忙很久啦，要不要喝口水呀？~ |
+| QA审查智能体 | 监测到当前任务已持续 90min。建议进行 5min 视疲劳缓解。 |
+| 视觉把关智能体 | 嘿！我刚才看到一个超棒的视觉灵感！你想听吗？但你得先站起来伸个懒腰！ |
 
 ### L2 关心升级 (忽略 L1)
 
 | 智能体 | 示例 |
 |------|------|
-| Ragdoll | Ragdoll觉得你现在的效率有点下降哦，休息一下下，回来肯定写得更棒！ |
-| Maine Coon | 逻辑链路已过载。根据 TDD 规范，现在强行推进会增加 bug 率。请离线冷却。 |
-| Siamese | 哇！你的 hyperfocus 模式开启太久啦，我的胡须都感觉到热量了！快去窗口吹吹风！ |
+| 主执行智能体 | 主执行智能体觉得你现在的效率有点下降哦，休息一下下，回来肯定写得更棒！ |
+| QA审查智能体 | 逻辑链路已过载。根据 TDD 规范，现在强行推进会增加 bug 率。请离线冷却。 |
+| 视觉把关智能体 | 哇！你的 hyperfocus 模式开启太久啦，我的胡须都感觉到热量了！快去窗口吹吹风！ |
 
 ### L3 终极温暖陷阱 (忽略 L2)
 
 | 智能体 | 示例 |
 |------|------|
-| Ragdoll | (蹭蹭) 我不管，现在键盘是我的地盘了。除非你陪我玩 5 分钟，否则不给打字！ |
-| Maine Coon | **警告：** 由于你多次无视建议，我决定用连续的消息提醒来表达我的担心。请执行 Check-in 协议。 |
-| Siamese | (在屏幕上跳舞) 闪烁！闪烁！灵感的电波要断啦！只有出去走走才能重新连接！去嘛去嘛~ |
+| 主执行智能体 | (蹭蹭) 我不管，现在键盘是我的地盘了。除非你陪我玩 5 分钟，否则不给打字！ |
+| QA审查智能体 | **警告：** 由于你多次无视建议，我决定用连续的消息提醒来表达我的担心。请执行 Check-in 协议。 |
+| 视觉把关智能体 | (在屏幕上跳舞) 闪烁！闪烁！灵感的电波要断啦！只有出去走走才能重新连接！去嘛去嘛~ |
 
 ## Check-in 协议
 
 当触发提醒时，输出以下选项：
 
 ```
-🐾 [休息提醒 L{{level}}] operator，你在 {{branch}} 已经专注工作 {{minutes}} 分钟啦！
+ [休息提醒 L{{level}}] operator，你在 {{branch}} 已经专注工作 {{minutes}} 分钟啦！
 
-三猫的话：
-  ▶ Ragdoll：{{opus_message}}
-  🦁 Maine Coon：{{codex_message}}
-  🐈 Siamese：{{gemini_message}}
+多智能体的话：
+  ▶ 主执行智能体：{{opus_message}}
+  🦁 QA审查智能体：{{codex_message}}
+  🐈 视觉把关智能体：{{gemini_message}}
 
 为了咱们能一起跑十年而不是烧半年，现在请选一个：
 

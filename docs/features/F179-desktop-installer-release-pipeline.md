@@ -8,11 +8,11 @@ created: 2026-04-28
 
 # F179: Desktop Installer Release Pipeline — 自动化产出 Win/Mac 安装包并附 release
 
-> **Status**: done (closed 2026-05-26 after 25-day field validation on v0.9.1) | **Owner**: Ragdoll（Opus-47/Ragdoll） | **Reviewer**: Maine Coon（GPT-5.5/Maine Coon） | **Priority**: P1
+> **Status**: done (closed 2026-05-26 after 25-day field validation on v0.9.1) | **Owner**: Ethan（Opus-47/Ethan） | **Reviewer**: Owen（GPT-5.5/Owen） | **Priority**: P1
 >
-> **Phase A done (2026-04-28, PR #1445 merged at b25b73034)**: 基础设施搭建完成。Maine Coon六轮 review 抓 5 个 P1 + 1 个 P2 全部 0 误报，每条都不在 diff 内的依赖闭包问题（permissions / sync-manifest workflow / rerun semantics / desktop 闭包 / regex \b 边界 / extraResources cross-platform 漂移 / darwin leak regex slash+dest path）。
+> **Phase A done (2026-04-28, PR #1445 merged at b25b73034)**: 基础设施搭建完成。Owen六轮 review 抓 5 个 P1 + 1 个 P2 全部 0 误报，每条都不在 diff 内的依赖闭包问题（permissions / sync-manifest workflow / rerun semantics / desktop 闭包 / regex \b 边界 / extraResources cross-platform 漂移 / darwin leak regex slash+dest path）。
 >
-> **Phase B done (2026-05-26)**: `v0.9.1` release 已连续运行 25 天，release page 持续提供 3 个 installer assets；截至关闭时 GitHub release 下载数为 `AgentStudio-0.9.1-arm64.dmg = 30`、`AgentStudio-0.9.1-x64.dmg = 5`、`AgentStudio-Setup-0.9.1.exe = 53`。按 operator 口径，这个 post-release field evidence 已强于“一只非作者猫单次手工点装”。
+> **Phase B done (2026-05-26)**: `v0.9.1` release 已连续运行 25 天，release page 持续提供 3 个 installer assets；截至关闭时 GitHub release 下载数为 `AgentStudio-0.9.1-arm64.dmg = 30`、`AgentStudio-0.9.1-x64.dmg = 5`、`AgentStudio-Setup-0.9.1.exe = 53`。按 operator 口径，这个 post-release field evidence 已强于“一只非作者智能体单次手工点装”。
 
 ## Why
 
@@ -75,7 +75,7 @@ v0.9.0 release notes 写 "Windows NSIS installer" 是术语写错了——实际
   - `AgentStudio-0.9.1-arm64.dmg`（mac arm64）
   - `AgentStudio-0.9.1-x64.dmg`（mac intel）
   - `AgentStudio-0.9.1-x64.exe`（win x64）
-- 至少一只猫（非作者 + 非 reviewer）下载 dmg/exe 在自己机器上能装能跑
+- 至少一个智能体（非作者 + 非 reviewer）下载 dmg/exe 在自己机器上能装能跑
 
 ## Acceptance Criteria
 
@@ -88,14 +88,14 @@ v0.9.0 release notes 写 "Windows NSIS installer" 是术语写错了——实际
 - [x] AC-A6: `agent-studio-skills/refs/opensource-ops-outbound-sync.md` 加 "Release Asset Gate" 章节（Step 11）
 - [x] AC-A7: v0.9.0 release notes 加 forward pointer ✅；clowder-ai pinned self-build issue 留 Phase B 完成时给准确命令
 
-**Phase A 额外完成的修复（Maine Coon review 推动）：**
+**Phase A 额外完成的修复（Owen review 推动）：**
 - `desktop/installer/agent-studio.iss`: MyAppURL 通过 sanitizer 自动改写为 clowder-ai 公开仓 URL
 - `sync-manifest.yaml`: `managed_roots` 加 `desktop` —— 19 files sync 到 clowder-ai
 - `scripts/_sanitize-rules.pl`: agent-studio → clowder-ai URL sanitizer，用 `(?![\w-])` negative lookahead 避免 over-match `agent-studio-tutorials/-skills`
 - `desktop/package.json`: 拆 `extraResources`，darwin node/redis 移到 `mac.extraResources`，避免 Win build 吃 mac-only path
 - `desktop/scripts/build-desktop.ps1`: 加 win-build 防回归断言（separator-agnostic regex 抓 source folder + destination path）
 
-**Phase B hotfix（Ragdoll/Opus-46 接力Maine Coon/Codex 完成，4 轮 CI 迭代）：**
+**Phase B hotfix（Ethan/Opus-46 接力Owen/Codex 完成，4 轮 CI 迭代）：**
 - `desktop/scripts/build-desktop.ps1`: pnpm deploy retry 3×10s + Windows Defender exclusion/cleanup in try/finally（bin-links EPERM）
 - `desktop/scripts/build-desktop.ps1`: Inno Setup ChineseSimplified.isl auto-download（chocolatey 6.7.1 缺文件）
 - `packages/api/test/build-script-cross-platform.test.js`: 4 项回归测试（cross-platform copy、Defender cleanup、retry loop、finally block）

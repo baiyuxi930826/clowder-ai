@@ -6,9 +6,9 @@ doc_kind: spec
 created: 2026-05-15
 ---
 
-# F201: Antigravity Reliability Contract — Bengal可靠可用性闭环
+# F201: Antigravity Reliability Contract — Andy可靠可用性闭环
 
-> **Status**: done | **Owner**: Maine Coon（Maine Coon） | **Reviewer**: Ragdoll Opus 4.6 + Ragdoll Opus 4.7 | **Priority**: P0
+> **Status**: done | **Owner**: Owen（Owen） | **Reviewer**: Ethan Opus 4.6 + Ethan Opus 4.7 | **Priority**: P0
 
 Architecture cell: `transport` + `bubble-pipeline`
 Map delta: none — F201 收口 Antigravity provider/retry/recovery 契约，并通过 F183 bubble pipeline 呈现 typed recovery card；不新增并行 transport 或 UI 渲染边界。
@@ -21,15 +21,15 @@ Map delta: none — F201 收口 Antigravity provider/retry/recovery 契约，并
 - `@antig-opus` 在隔壁 `adhd asd` thread 写入测试文件成功后，前端显示 `Error: 连接中断`。本地证据显示测试文件确实留下了，说明故障发生在 side effect 之后；此时不能盲 retry，也不能只给红色错误。
 - 现有 retry gate 为了避免重复执行工具，遇到 toolish/side-effect activity 后会停止自动 retry，这是正确的安全底线，但用户体验变成“写了文件然后挂了，不知道后续怎么办”。
 
-这不是“给Bengal降级”的问题。我们要把 Antigravity 从“能接入、能偶尔修”提升到“可诊断、可恢复、可验收、可持续巡检”。
+这不是“给Andy降级”的问题。我们要把 Antigravity 从“能接入、能偶尔修”提升到“可诊断、可恢复、可验收、可持续巡检”。
 
 ### operator 判断：长任务不可用 = F201 未完成（2026-05-17）
 
-operator 2026-05-17 头脑风暴拍板：**“现在要是没解决就是 F201 没完成”**。Phase A–E 交付了 side-effect 可追踪 / 不盲 retry / typed recovery card，但**没解决长任务为什么会进入需要 recovery 的状态**。三猫诊断收敛出 root cause 不在 Antigravity 上游，而在我们桥接层的超时/存活判断：
+operator 2026-05-17 头脑风暴拍板：**“现在要是没解决就是 F201 没完成”**。Phase A–E 交付了 side-effect 可追踪 / 不盲 retry / typed recovery card，但**没解决长任务为什么会进入需要 recovery 的状态**。团队诊断收敛出 root cause 不在 Antigravity 上游，而在我们桥接层的超时/存活判断：
 
-- **Ragdoll/Ragdoll (Opus 4.7)** — 精确 root cause：`stallProbed` 仅在 `deliveryAdvanced`（有新 step 交付）时复位 → 持续无交付的真卡顿**全局只有一次** stall probe，第二个 60s idle 直接 `throw err` → terminal。坐标系错误：用单一固定 idle timeout 衡量所有“等待”，缺 liveness 信号区分“慢但活”vs“真死”。与 F194 invocation liveness 同源。
-- **Maine Coon/Maine Coon (GPT-5.5)** — 现场日志证据：不是单纯 idle 超时，而是 native executor success → 2s 后 trajectory 标 ERROR → 2s 后 `STOP_REASON_CLIENT_STREAM_ERROR`，桥接回写时 Antigravity client stream 状态机崩。结论：不能靠“把 stream 变稳定”，要把 stream 降级为**观察通道**，任务生命线必须是我们自己的 durable supervisor + journal + probe + safe resume。
-- **Ragdoll/Ragdoll (Opus 4.6)** — 三层超时嫌疑：LS→upstream HTTP idle（不可控）/ bridge→LS RPC / tool 执行时间（`pnpm gate` 跑 10min）/ 审批等待。核心矛盾：长 tool 执行时 bridge 不发数据 → upstream 判 idle 断流。Heartbeat/progress signal 防 idle 最高 ROI。
+- **Ethan/Ethan (Opus 4.7)** — 精确 root cause：`stallProbed` 仅在 `deliveryAdvanced`（有新 step 交付）时复位 → 持续无交付的真卡顿**全局只有一次** stall probe，第二个 60s idle 直接 `throw err` → terminal。坐标系错误：用单一固定 idle timeout 衡量所有“等待”，缺 liveness 信号区分“慢但活”vs“真死”。与 F194 invocation liveness 同源。
+- **Owen/Owen (GPT-5.5)** — 现场日志证据：不是单纯 idle 超时，而是 native executor success → 2s 后 trajectory 标 ERROR → 2s 后 `STOP_REASON_CLIENT_STREAM_ERROR`，桥接回写时 Antigravity client stream 状态机崩。结论：不能靠“把 stream 变稳定”，要把 stream 降级为**观察通道**，任务生命线必须是我们自己的 durable supervisor + journal + probe + safe resume。
+- **Ethan/Ethan (Opus 4.6)** — 三层超时嫌疑：LS→upstream HTTP idle（不可控）/ bridge→LS RPC / tool 执行时间（`pnpm gate` 跑 10min）/ 审批等待。核心矛盾：长 tool 执行时 bridge 不发数据 → upstream 判 idle 断流。Heartbeat/progress signal 防 idle 最高 ROI。
 
 **共识**：Antigravity 上游不稳是环境约束（不可控），但 liveness 判断 + durable supervisor + heartbeat + 受控 YOLO + 自动 resume 是我们这层**完全能控制**的。这是 F201 愿景“不降级、可恢复、可验收”的核心缺口 → 新增 **Phase F: Long-Task Liveness & Durable Supervisor**，Close Gate 顺延为 Phase G；AC-G 全绿（含真实 alpha）才能 close。
 
@@ -140,7 +140,7 @@ F201 关闭时，Antigravity 必须满足以下契约：
 
 - [x] AC-E1: 前端不再只显示 `Error: 连接中断`；展示 typed recovery card。
 - [x] AC-E2: card 包含“已完成动作 / 未完成动作 / 建议下一步 / 诊断 ID”。
-- [x] AC-E3: 用户能复制诊断摘要，直接交给维护猫排查。
+- [x] AC-E3: 用户能复制诊断摘要，直接交给维护智能体排查。
 - [x] AC-E4: typed recovery card 必须走 rich block（v1 复用 `kind: card`，后续可升级 `antigravity_recovery` kind）并接入 F183 bubble pipeline，不另起 React 消息树。
 
 ### AC-F: Close Gate
@@ -206,7 +206,7 @@ F201 关闭时，Antigravity 必须满足以下契约：
 
 ### Phase F: Long-Task Liveness & Durable Supervisor
 
-> 三猫头脑风暴收敛（2026-05-17）：47 root cause（`stallProbed` 一次性）、Maine Coon supervisor 四层 + 回执冲突现场证据、46 三层超时表 + heartbeat ROI。
+> 团队头脑风暴收敛（2026-05-17）：47 root cause（`stallProbed` 一次性）、Owen supervisor 四层 + 回执冲突现场证据、46 三层超时表 + heartbeat ROI。
 
 - **Design Gate 决议已拍（2026-05-17）**：supervisor 落 Antigravity 专属 Redis read model + JSONL audit + F194 摘要投影；side-effect 状态只从 Phase B journal 派生，不建第二套真相源；heartbeat 先做真实 Antigravity spike，禁止未验证的 fake planner 注入；自动 resume 按 side-effect 可逆性 / 可探测性 / 可去重分级，无法分类时 fail-closed。
 - Task 2a merged in PR #1735 (`7d7a809e`): `stallProbed` one-shot root cause fixed with bounded probe budget + trajectory-progress liveness guard（AC-G1 ✅；AC-G2 broader liveness evidence remains open）。
@@ -225,15 +225,15 @@ F201 关闭时，Antigravity 必须满足以下契约：
 ### Phase G: Close Gate
 
 - 跑单元、集成、smoke、alpha 手测。
-- 找跨家族 reviewer，至少 46/47 + Maine Coon三方签字。
+- 找跨家族 reviewer，至少 46/47 + Owen三方签字。
 - close report 写入 F201 timeline。
 - **AC-F5 硬门禁**：AC-G1~G8 全绿（含 AC-G8 真实 Antigravity alpha 长任务验收）才允许 close；未解决长任务存活 → 不得 close。
 
 ## Close Gate Report
 
-**State**: done — vision guardian PASS + operator close signoff captured.  
-**Author**: Maine Coon/Maine Coon（Codex, GPT-5.5）.  
-**Vision guardian**: Ragdoll/Ragdoll（Opus 4.6） PASS.
+**State**: done — vision guardian PASS + operator close signoff captured.
+**Author**: Owen/Owen（Codex, GPT-5.5）.
+**Vision guardian**: Ethan/Ethan（Opus 4.6） PASS.
 
 ```yaml
 close_gate_report:
@@ -403,7 +403,7 @@ close_gate_report:
           ref: "cascade-order P1 withdrawal"
           description: "HTML head order proves Next app CSS loads before static console CSS, so Tailwind does not override console controls"
         - kind: alpha
-          ref: "Bengal Agent (antig-opus) real Antigravity smoke 2026-05-19"
+          ref: "Andy Agent (antig-opus) real Antigravity smoke 2026-05-19"
           description: "Controlled YOLO end-to-end: pwd+git-status 44ms PASS, node setTimeout 5s 5083ms PASS, /tmp write/read/delete 20ms PASS, MCP shell_exec 11ms PASS. Zero approval deadlock, native-executor bypasses UI gate."
 
   unmet: []

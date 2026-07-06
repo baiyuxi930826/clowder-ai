@@ -97,9 +97,9 @@ describe('SqliteEvidenceStore lexical backfill', () => {
         anchor: 'doc:cucu-story',
         kind: 'lesson',
         status: 'active',
-        title: '醋醋喵诞生记：大Code Reviewer醋意 max 与一张头像的标准 PR 流程',
+        title: '协作头像诞生记：Code Reviewer 头像标准 PR 流程',
         summary: '给 Fable 5 换头像引发的故事。',
-        keywords: ['醋醋喵', '大Code Reviewer醋意 max'],
+        keywords: ['协作头像', 'Code Reviewer 头像标准 PR'],
         updatedAt: '2026-06-11T00:00:00Z',
       },
       {
@@ -123,7 +123,7 @@ describe('SqliteEvidenceStore lexical backfill', () => {
       'INSERT OR REPLACE INTO global_ctr_baseline (doc_kind, mean_ctr, sample_count, updated_at) VALUES (?, ?, 100, ?)',
     ).run('feature', 0.2, Date.now());
 
-    const results = await store.search('大Code Reviewer醋意 max', {
+    const results = await store.search('Code Reviewer 头像标准 PR', {
       mode: 'lexical',
       scope: 'docs',
       limit: 5,

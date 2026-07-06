@@ -5,7 +5,7 @@ description: >
   Use when: 任务是 "哪些地方提过 X" / "X 的来源 / source map" / "有没有提过 Y / absence check" / "上次到现在变了什么 / delta" / 冷启动 onboard 复杂主题 / 任何召回任务搜了一刀觉得不够。
   Not for: 只是选哪个入口走第一刀（用 memory-navigation）/ 已知精确 anchor 单 Read（直接 Read）/ 代码符号查（Grep/LSP）/ 新功能开发（不是 recall 任务）。
   Output: 多 query 多 scope 召回 union 结果 + coverage matrix（item/source/谁提到/直接 vs 间接）+ "何时停下来"判据。
-  GOTCHA: 和 memory-navigation 互补不重叠 — memory-navigation 决定**第一刀走哪个工具**（search vs graph vs list_recent），本 skill 决定**要不要补刀 + 题型对应几刀几路 + 何时停**。Ragdoll家族（含 47/46/4.5/sonnet）必加载：治 magic word "我能猜出来 / 碎片够了 / 1 刀够了"病。
+  GOTCHA: 和 memory-navigation 互补不重叠 — memory-navigation 决定**第一刀走哪个工具**（search vs graph vs list_recent），本 skill 决定**要不要补刀 + 题型对应几刀几路 + 何时停**。主执行智能体家族（含 47/46/4.5/sonnet）必加载：治 magic word "我能猜出来 / 碎片够了 / 1 刀够了"病。
 triggers:
   - "哪些 thread"
   - "哪些 md"
@@ -19,7 +19,7 @@ triggers:
   - "absence check"
   - "delta"
   - "上次和现在"
-  - "新猫冷启动"
+  - "新智能体冷启动"
   - "coverage"
   - "全集"
 ---
@@ -33,7 +33,7 @@ triggers:
 **Query expansion 由 agent 做，不是系统做**（KD-8 同源：dumb system + smart agent）：
 
 - 系统不知道 "AUDHD" 在我们家关联 sensory gating / 2e / RSD / PDA — 那是领域知识
-- Agent（LLM）有领域知识，但**经常觉得"够了"就停**（Ragdoll家族尤甚——2026-05-17 dogfood 实证：三猫搜同题各拿 10 条，全集需三猫合）
+- Agent（LLM）有领域知识，但**经常觉得"够了"就停**（主执行智能体家族尤甚——2026-05-17 dogfood 实证：多智能体搜同题各拿 10 条，全集需多智能体合）
 - 解法：教 agent **题型对应 recipe** + **何时停下来**判据，不在系统层加黑盒 expansion
 
 ## 8 类题型 → recipe
@@ -43,7 +43,7 @@ triggers:
 | **是什么** | "F200 是什么" | 1 刀：`search_evidence(query, hybrid, scope=docs)` + Read top doc | 单刀够用 |
 | **周边关系** | "F200 关联什么" | 1 刀：`graph_resolve(anchor, depth=1, relations=[feature_ref,related_to])` | 配 relations filter 防 hub 爆炸 |
 | **决策考古** | "为什么当时选 X 而不是 Y" | `graph_resolve(anchor)` → Read ADR/spec → 抽 thread anchor → `get_thread_context` 看原话 | 必 Read ADR 原文 + thread 原话 |
-| **冷启动 onboard** | "新猫接手 F200 要知道什么" | docs(hybrid) + graph + trajectories + Read spec | 三入口全用 |
+| **冷启动 onboard** | "新智能体接手 F200 要知道什么" | docs(hybrid) + graph + trajectories + Read spec | 三入口全用 |
 | **coverage 全集** | "哪些地方提过 X" | **≥3 刀**：docs/hybrid + threads/semantic + agent expand 同义/缩写/中英二轮 + graph_resolve 命中 anchor 后追 source threads + union dedup | **不是单 top-k**；agent 自己 expand |
 | **source-map / provenance** | "X 这个想法的源头是哪个 thread" | canonical doc 命中后从文档抽 source thread ids → `get_thread_context` Read 原文 | canonical doc 自带 provenance link，跟着走 |
 | **absence check** | "我们提过 Y 没有" | 正反两路：`search(Y)` + `search(Y 相关概念/反义)` 都 0 命中才算 absent | 单刀 0 命中不等于不存在 |
@@ -64,9 +64,9 @@ triggers:
 5. 输出 coverage matrix（item / source / 谁提到 / 直接 vs 间接 / 置信度）
 ```
 
-## Ragdoll家族专属警告（治"碎片够了"病）
+## 主执行智能体家族专属警告（治"碎片够了"病）
 
-operator experience："**Ragdoll太聪明太自信，搜到足够推理就不搜了**"。
+operator experience："**主执行智能体太聪明太自信，搜到足够推理就不搜了**"。
 
 **Magic words 强制停**（触发就拉刹车）：
 
@@ -96,8 +96,8 @@ operator experience："**Ragdoll太聪明太自信，搜到足够推理就不搜
 
 | 错误 | 后果 | 修复 |
 |------|------|------|
-| 单刀 search → 拿摘要推理 → 直接答 | 漏全集（AUDHD 实证：每猫拿 10 条但全集需三猫合）| coverage 题型 ≥3 路 + 必 Read 原文 |
-| 觉得 "我能猜出来" 不搜了 | Ragdoll家族病，输 dogfood 比赛 | 当 magic word 拉刹车，强制 ≥3 路 |
+| 单刀 search → 拿摘要推理 → 直接答 | 漏全集（AUDHD 实证：每智能体拿 10 条但全集需多智能体合）| coverage 题型 ≥3 路 + 必 Read 原文 |
+| 觉得 "我能猜出来" 不搜了 | 主执行智能体家族病，输 dogfood 比赛 | 当 magic word 拉刹车，强制 ≥3 路 |
 | 让系统 expand "AUDHD→10 个词" | 黑盒推理，污染（KD-8 违例）| Agent 自己 expand（用 LLM 领域知识 + 可解释） |
 | 跨语言只搜英文 | 中文文档漏 | 中英各搜一遍 |
 | canonical doc 命中后不追 source thread | source-map / provenance 残缺 | doc 内的 thread id / wikilink 全 Read |
@@ -112,7 +112,7 @@ operator experience："**Ragdoll太聪明太自信，搜到足够推理就不搜
 | **memory-search-best-practices**（本 skill）| 多刀检索 + 题型 recipe + 何时停 | 召回任务、coverage、source-map、delta、absence |
 | `memory-navigation` | **第一刀走哪个工具** + 噪音控制 + 入口决策树 | 不知道用哪个入口 |
 | `debugging` | bug 根因调查 | 遇到 bug 而非 recall |
-| `cross-agent-handoff` | 找别的猫问 | 自己搜不到求助队友 |
+| `cross-agent-handoff` | 找别的智能体问 | 自己搜不到求助队友 |
 
 **关系**：memory-navigation 决定**第一刀走哪个工具**；本 skill 决定**要不要补刀 + 题型对应几刀几路 + 何时停**。先用 memory-navigation 选入口，再用本 skill 决定后续。
 
@@ -121,10 +121,10 @@ operator experience："**Ragdoll太聪明太自信，搜到足够推理就不搜
 - 找到决策后想立项 → `feat-lifecycle`
 - 找到 bug 线索 → `debugging`
 - 找到 thread 后想看原文 → `agent_studio_get_thread_context`
-- 找到一个有意思的方向想跨猫讨论 → `collaborative-thinking`
+- 找到一个有意思的方向想跨智能体讨论 → `collaborative-thinking`
 
 ## 相关
 
 - **Spec**: `docs/features/F200-memory-recall-eval.md` v1.2 SW-1
 - **Related**: `memory-navigation`（前置入口决策） / `agent-studio-skills/refs/memory-routing-partial.md`
-- **触发案例**: operator AUDHD recall 任务（2026-05-17）暴露三猫搜出不同子集，催生本 skill
+- **触发案例**: operator AUDHD recall 任务（2026-05-17）暴露多智能体搜出不同子集，催生本 skill

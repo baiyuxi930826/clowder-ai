@@ -310,7 +310,7 @@ These services are disabled by default. Set the corresponding `*_ENABLED=1` flag
 **Starting voice services:**
 ```bash
 # TTS (Text-to-Speech) — requires Python 3, creates venv at ~/.agent-studio/tts-venv
-./scripts/tts-server.sh                    # default: Qwen3-TTS (三猫声线)
+./scripts/tts-server.sh                    # default: Qwen3-TTS (团队声线)
 TTS_PROVIDER=edge-tts ./scripts/tts-server.sh  # edge-tts fallback (no GPU needed)
 
 # ASR (Speech-to-Text) — requires Python 3 + ffmpeg
@@ -406,7 +406,7 @@ GITHUB_MCP_PAT=ghp_...
 
 **How routing works (3-tier):**
 1. **PR Registration** (primary): Agents register PRs via `register_pr_tracking` MCP tool when they open a PR. When a review email arrives, it routes directly to that agent's thread.
-2. **Title Tag** (fallback): If no registration found, the system looks for a agent name tag in the PR title (e.g., `[宪宪🐾]`) and routes to that agent's Review Inbox.
+2. **Title Tag** (fallback): If no registration found, the system looks for a agent name tag in the PR title (e.g., `[宪宪]`) and routes to that agent's Review Inbox.
 3. **Triage** (last resort): If no agent can be identified, the review goes to a Triage thread for manual assignment.
 
 Review content is fetched via GitHub API (using `GITHUB_MCP_PAT`) for automatic severity extraction (P0/P1/P2 labeling).
@@ -441,7 +441,7 @@ Each agent CLI (Claude Code, Codex, Gemini CLI) has its own configuration. Clowd
 
 ### Codex CLI — "Stuck in a Box" Fix
 
-If Codex (Maine Coon / 缅因猫) reports being unable to access files or tools, it's likely running in sandbox mode. Add these settings to your **user-level** Codex config (`~/.codex/config.toml`):
+If Codex (Owen / Owen) reports being unable to access files or tools, it's likely running in sandbox mode. Add these settings to your **user-level** Codex config (`~/.codex/config.toml`):
 
 ```toml
 approval_policy = "on-request"         # ask before dangerous ops

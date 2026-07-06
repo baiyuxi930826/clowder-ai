@@ -8,7 +8,7 @@ created: 2026-03-10
 
 # F094: Feature 文档债务清理 — 全量迁移到黄金模板标准
 
-> **Status**: done | **Owner**: Ragdoll | **Priority**: P1 | **Completed**: 2026-03-11
+> **Status**: done | **Owner**: Ethan | **Priority**: P1 | **Completed**: 2026-03-11
 
 ## Why
 
@@ -36,7 +36,7 @@ operator experience（2026-03-10）：
 
 1. F058 Mission Hub Dashboard parser 需要统一格式才能可靠解析
 2. 文档越积越多，债务只会越来越大
-3. 新猫 onboarding 时看到参差不齐的文档会困惑
+3. 新智能体 onboarding 时看到参差不齐的文档会困惑
 
 ## What
 
@@ -94,8 +94,8 @@ operator experience（2026-03-10）：
 ## Acceptance Criteria
 
 ### Phase A（审计 + 模板升级）
-- [x] AC-A1: 全量审计报告产出（97 个 feat 的 Green/Yellow/Red 分档）— Maine CoonMaine Coon已交付
-- [x] AC-A2: `docs/features/TEMPLATE.md` 更新为最新标准模板 — Maine CoonMaine Coon已完成
+- [x] AC-A1: 全量审计报告产出（97 个 feat 的 Green/Yellow/Red 分档）— OwenOwen已交付
+- [x] AC-A2: `docs/features/TEMPLATE.md` 更新为最新标准模板 — OwenOwen已完成
 - [x] AC-A3: 审计报告含每个 feat 的具体缺失项清单 — 机器读(JSON) + 人读(Markdown)
 
 ### Phase B（迁移执行）
@@ -139,7 +139,7 @@ operator experience（2026-03-10）：
 ## Phase A 执行总结（2026-03-10）
 
 ### 审计脚本成果
-- **脚本位置**：`scripts/audit-feature-doc-template.mjs`（由Maine CoonMaine Coon实现）
+- **脚本位置**：`scripts/audit-feature-doc-template.mjs`（由OwenOwen实现）
 - **脚本命令**：`pnpm audit:feature-docs`
 - **检查项**：13 项模板合规性检查
   - YAML Frontmatter 完整性
@@ -155,7 +155,7 @@ operator experience（2026-03-10）：
 1. **Red 7 份优先修复**（作为第一批验证流程）
    - 风险最低（数量少）
    - 债务最重（<50% 合规）
-   - 包括：F064（Risk Management）、F051（猫粮看板）等
+   - 包括：F064（Risk Management）、F051（配额看板）等
 2. **Yellow 70 份批量迁移**（按缺失项分组处理）
    - Status 行格式化：一轮脚本半自动化（94 份需要）
    - AC 格式补齐：逐个手写（90 份需要）
@@ -215,5 +215,5 @@ operator experience（2026-03-10）：
 ## Review Gate
 
 - Phase A: 审计报告 → operator确认分档合理
-- Phase B: 每批迁移 → 跨猫 review（确认没丢内容）
-- Phase C: lint 脚本 → 跨猫 review
+- Phase B: 每批迁移 → 跨智能体 review（确认没丢内容）
+- Phase C: lint 脚本 → 跨智能体 review

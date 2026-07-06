@@ -9,11 +9,11 @@ status: done
 
 # F079 Voting System (v2 — UX 重写)
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 
 ## Why
 
-多猫协作时经常需要投票决策（如"谁最绿茶"、狼人杀投票等），目前只能人工统计。需要系统化的投票机制 + 自动汇总 + rich block 展示。
+多智能体协作时经常需要投票决策（如"谁最绿茶"、狼人杀投票等），目前只能人工统计。需要系统化的投票机制 + 自动汇总 + rich block 展示。
 
 ## What
 
@@ -39,8 +39,8 @@ status: done
 VoteConfigModal 弹窗打开
   ├── 投票问题（textarea，必填）
   ├── 选项列表（动态增删，≥2 个，可拖拽排序）
-  ├── AgentSelector（复用现有组件，选哪些猫参与投票）
-  │   └── 含 AT 猫（antigravity, antig-opus）
+  ├── AgentSelector（复用现有组件，选哪些智能体参与投票）
+  │   └── 含 AT 智能体（antigravity, antig-opus）
   ├── 匿名/实名 toggle（默认实名）
   └── 超时时间 select（30s / 1min / 2min / 5min，默认 2min）
     ↓
@@ -49,7 +49,7 @@ VoteConfigModal 弹窗打开
 POST /api/threads/:threadId/vote/start
   body: { question, options, anonymous, timeoutSec, voters: AgentId[] }
     ↓
-系统自动 @ 每只被选中的猫，发投票通知消息：
+系统自动 @ 每只被选中的智能体，发投票通知消息：
   "🗳️ 投票请求：{question}\n选项：{options.join(' | ')}\n请回复 [VOTE:你的选项]"
     ↓
 智能体回复消息中包含 [VOTE:选项]
@@ -162,11 +162,11 @@ const timer = setTimeout(async () => {
 
 存储 timer ref 在内存 Map 中（`voteTimers: Map<string, NodeJS.Timeout>`），close 时 clearTimeout。
 
-#### 4. AT 猫支持
+#### 4. AT 智能体支持
 
-AT 猫（antigravity, antig-opus）通过 CDP bridge 通信，回复文本一样经过 message pipeline → `[VOTE:xxx]` regex 同样生效。无需特殊处理，但需要：
-- AgentSelector 中正确显示 AT 猫（已有）
-- 投票通知消息能路由到 AT 猫（复用现有 @ mention routing）
+AT 智能体（antigravity, antig-opus）通过 CDP bridge 通信，回复文本一样经过 message pipeline → `[VOTE:xxx]` regex 同样生效。无需特殊处理，但需要：
+- AgentSelector 中正确显示 AT 智能体（已有）
+- 投票通知消息能路由到 AT 智能体（复用现有 @ mention routing）
 
 ## Acceptance Criteria
 
@@ -175,12 +175,12 @@ AT 猫（antigravity, antig-opus）通过 CDP bridge 通信，回复文本一样
 - [x] AC-A3: Deadline enforcement（Phase 1 已完成）
 - [x] AC-A4: `/vote` 命令打开 VoteConfigModal 弹窗
 - [x] AC-A5: 弹窗含：问题、选项增删、AgentSelector、匿名 toggle、超时 select
-- [x] AC-A6: 发起后系统自动 @ 每只被选中的猫发投票通知
+- [x] AC-A6: 发起后系统自动 @ 每只被选中的智能体发投票通知
 - [x] AC-A7: 路由层 regex 拦截 `[VOTE:xxx]` 自动计票
 - [x] AC-A8: 全员投完自动 close + 生成 rich block card
 - [x] AC-A9: 超时自动 close + 生成 rich block card
 - [x] AC-A10: 投票进行中指示器（ChatInput 上方）
-- [x] AC-A11: AT 猫（antigravity, antig-opus）能参与投票
+- [x] AC-A11: AT 智能体（antigravity, antig-opus）能参与投票
 - [x] AC-A12: VoteResultCard 正确渲染投票结果（含进度条）
 
 ## Gap 3: 投票结果 Connector 气泡（独立系统通知样式）
@@ -246,7 +246,7 @@ Thread `[thread-id]` (2026-03-08 07:25) — operator看到手动发的投票汇�
 
 **提示词**：
 - Skills 中告知智能体有 `agent_studio_start_vote` 工具
-- 使用场景：多猫讨论需要投票决策时
+- 使用场景：多智能体讨论需要投票决策时
 
 ### Acceptance Criteria
 
@@ -263,7 +263,7 @@ Thread `[thread-id]` (2026-03-08 18:13) — operator提出智能体也该能发�
 ## Key Decisions
 
 1. 用 `/vote` 命令触发（不用自然语言，避免误触发）
-2. 汇总由系统完成（不是某只猫负责）
+2. 汇总由系统完成（不是某只智能体负责）
 3. 默认实名，匿名是可选项
 4. 复用 AgentSelector 组件选择投票参与者
 5. `[VOTE:xxx]` regex 拦截（不需要智能体学新命令，自然嵌入回复）
@@ -274,22 +274,22 @@ Thread `[thread-id]` (2026-03-08 18:13) — operator提出智能体也该能发�
 - **Related**: rich block 系统（已有）
 - **Related**: 路由层消息处理 pipeline（已有）
 - **Related**: AgentSelector 组件（已有）
-- **Evolved from**: AT 猫 routing（F061 已完成 Phase 1）
+- **Evolved from**: AT 智能体 routing（F061 已完成 Phase 1）
 
 ## Risk
 
 - 低风险：功能独立，不影响核心流程
-- AT 猫 CDP bridge 延迟 ~3s，投票通知和响应都经过 pipeline，无特殊风险
+- AT 智能体 CDP bridge 延迟 ~3s，投票通知和响应都经过 pipeline，无特殊风险
 
 ## Known Bugs (2026-03-08)
 
 ### Bug 1: 投票结果卡片重复显示
 
-**现象**：投票结束后，结果卡片出现了两次——一次是系统发的"投票结果" connector 气泡，一次是最后投票的猫（Siamese）的回复里又嵌了一份相同的结果卡片。
+**现象**：投票结束后，结果卡片出现了两次——一次是系统发的"投票结果" connector 气泡，一次是最后投票的智能体（Andy）的回复里又嵌了一份相同的结果卡片。
 
-**预期**：结果卡片只应由系统发一次。最后一只猫的回复应该只包含 `[VOTE:xxx]` 和猫自己说的话，不应重复嵌入结果。
+**预期**：结果卡片只应由系统发一次。最后一个智能体的回复应该只包含 `[VOTE:xxx]` 和智能体自己说的话，不应重复嵌入结果。
 
-**可能根因**：最后一票触发 auto-close 时，close 逻辑生成了 rich block 并广播，但同时最后投票的猫的回复也被注入了结果卡片（可能是 vote close 回调 + 猫回复 pipeline 各生成了一份）。
+**可能根因**：最后一票触发 auto-close 时，close 逻辑生成了 rich block 并广播，但同时最后投票的智能体的回复也被注入了结果卡片（可能是 vote close 回调 + 智能体回复 pipeline 各生成了一份）。
 
 ### Bug 2: 投票结果需要 F5 刷新才显示
 
@@ -302,8 +302,8 @@ Thread `[thread-id]` (2026-03-08 18:13) — operator提出智能体也该能发�
 - 或者结果消息走了 `message_append` 事件但前端没正确处理 connector 类型的消息实时插入
 - 需要检查 `vote_closed` → 前端 WS listener → message list 更新的完整链路
 
-**复现**：2026-03-08 21:05 投票"我们开源仓叫什么好呢？"，Siamese最后投票后触发。
+**复现**：2026-03-08 21:05 投票"我们开源仓叫什么好呢？"，Andy最后投票后触发。
 
 ## Review Gate
 
-- 跨猫 review：@codex
+- 跨智能体 review：@codex

@@ -386,7 +386,7 @@ describe('#949: Verdict-without-pass suppression for connector source', () => {
 
 检视结果: **LGTM ✅**
 
-[Lead Architect Sonnet (claude-sonnet-4-6) 🐾]`;
+[Lead Architect Sonnet (claude-sonnet-4-6) ]`;
 
     // Without any ball-pass, the function SHOULD trigger (baseline)
     const shouldWarn = shouldWarnVerdictWithoutPass({

@@ -10,13 +10,13 @@ updated: 2026-04-16
 
 # F156: Security Hardening — 实时通道 + 本机信任边界加固
 
-> **Status**: spec (Phase E planned) | **Owner**: Ragdoll | **Priority**: P0 | **Completed**: 2026-04-12 (Phase A~D) | **Reopened**: 2026-04-16 (Phase E)
+> **Status**: spec (Phase E planned) | **Owner**: Ethan | **Priority**: P0 | **Completed**: 2026-04-12 (Phase A~D) | **Reopened**: 2026-04-16 (Phase E)
 
 **重新打开原因**：2026-04-16 对 relay-claw `issue #20` 做反向审计时确认：我们家已经没有 F156 A/B/D 修掉的那条“恶意网页直连 WebSocket/terminal → 后台 shell”攻击链，但同一条本机信任边界下，`resolveUserId()` 的 non-browser header/body fallback 仍留下了一批 **敏感 API 身份入口残余债**。按 feat 归属，这不是新 feature，而是 F156 的后续 Phase E。
 
 ## Why
 
-2026-04-10 安全审计发现：Agent Studio Hub 的 Socket.IO 实时通道存在 Cross-Site WebSocket Hijacking (CSWSH) 风险。Maine Coon(GPT-5.4) 实测验证：从 `Origin: https://evil.example` 发起 WebSocket-only 连接到 `127.0.0.1:3004`，**连接成功**。
+2026-04-10 安全审计发现：Agent Studio Hub 的 Socket.IO 实时通道存在 Cross-Site WebSocket Hijacking (CSWSH) 风险。Owen(GPT-5.4) 实测验证：从 `Origin: https://evil.example` 发起 WebSocket-only 连接到 `127.0.0.1:3004`，**连接成功**。
 
 根因：Socket.IO v4 的 `cors` 配置仅对 HTTP long-polling 生效，**不校验 WebSocket upgrade 请求的 Origin 头**（Socket.IO 官方文档 2026-02-16 明确标注）。加上身份自报（`handshake.auth.userId`）、Room 无 ACL，攻击者可以：
 - 从任何恶意网页发现并连接本机 WebSocket
@@ -40,7 +40,7 @@ updated: 2026-04-16
 
 ### Phase B: 授权层加固（堵监听/干扰） ✅
 
-> Maine Coon(GPT-5.4) review 后重新排序：plain WS 端点比 Socket.IO room 收口更紧急（read-write PTY > 被动泄漏）
+> Owen(GPT-5.4) review 后重新排序：plain WS 端点比 Socket.IO room 收口更紧急（read-write PTY > 被动泄漏）
 
 **B-1: Plain WebSocket Origin + 身份校验**
 1. **terminal WS Origin gate** — `@fastify/websocket` 的 `/api/terminal/sessions/:id/ws` 和 `/api/terminal/agent-panes/:id/ws` 补 Origin 校验（复用 `isOriginAllowed`）。这两个端点完全绕过 Socket.IO `allowRequest`，恶意网页可直连 read-write PTY
@@ -52,7 +52,7 @@ updated: 2026-04-16
 **B-3: 全局 room 收口**
 1. **Room ACL 扩展** — `workspace:global` 和 `preview:global` 在多用户模式下需认证后才能加入（带文件路径、worktreeId、preview 端口等元数据）
 
-### Phase D: Local Trust Boundary Hardening（三猫安全审计产出）
+### Phase D: Local Trust Boundary Hardening（团队安全审计产出）
 
 **D-1: HTTP 身份从"自报"升级为服务端 session** (P0)
 1. 浏览器侧停用 `userId query param` 作为身份源

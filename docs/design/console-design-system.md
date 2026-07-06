@@ -204,7 +204,7 @@ source: clowder-ai#645 docs/design/console-design-system.md
 - 智能体头像：28px 圆形，左侧 bottom-aligned
 - 气泡最大宽度 70%
 - 时间戳 `text-[10px]`，用户消息 `rgba(255,255,255,0.7)`，智能体消息 `text-studio-muted`
-- Chat 工具入口（下载、语音、发送等）放在底部输入区工具组；Thread Header 只保留 thread 标题和当前猫/上下文切换。
+- Chat 工具入口（下载、语音、发送等）放在底部输入区工具组；Thread Header 只保留 thread 标题和当前智能体/上下文切换。
 - 右侧 Inspector 是一个 L2 槽位，不堆叠独立白卡；状态、统计、健康信息使用 soft chips / rows 直接排布。
 
 ### 3.8 连接器卡片（纵向列表）
@@ -462,7 +462,7 @@ MCP 弹窗不是普通 4 字段编辑框，必须按服务类型呈现对应配�
 | 内部术语 | 用户面展示 | 说明 |
 |---------|----------|------|
 | thread | 对话 | 持久化的对话上下文，用户日常交互的主单元 |
-| session | 会话 | 猫的一次唤醒周期，技术概念，用户面少用 |
+| session | 会话 | 智能体的一次唤醒周期，技术概念，用户面少用 |
 | signal | 信号 | — |
 | memory / knowledge | 记忆 | — |
 | mission / task hub | Mission Hub / 任务 | 任务管理一级入口 |

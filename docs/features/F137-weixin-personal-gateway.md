@@ -9,10 +9,10 @@ created: 2026-03-23
 
 # F137: WeChat Personal Gateway — 微信个人号 iLink Bot 接入
 
-> **Status**: done | **Completed**: 2026-03-28 | **Owner**: 金渐层 | **Priority**: P1
+> **Status**: done | **Completed**: 2026-03-28 | **Owner**: Nora | **Priority**: P1
 >
-> **分工**：金渐层（@opencode）实现 → Maine Coon（@codex）review → Ragdoll（@opus）愿景守护
-> 实现过程中不 @ Ragdoll，保持 owner 上下文干净。每个 Phase PR merge 后触发愿景守护。
+> **分工**：Nora（@opencode）实现 → Owen（@codex）review → Ethan（@opus）愿景守护
+> 实现过程中不 @ Ethan，保持 owner 上下文干净。每个 Phase PR merge 后触发愿景守护。
 
 ## Why
 
@@ -136,7 +136,7 @@ operator确认已被灰度到 ClawBot（iLink Bot）功能。
 
 **更正**：iLink `sendmessage` API **支持发送图片/文件/语音/视频**——通过 `item_list` 中的 `image_item`/`file_item`/`voice_item`/`video_item`。需要先调 `getuploadurl` 获取 CDN 上传地址，用 AES-128-ECB 加密后上传，拿到 `filekey` + `encrypt_query_param` + `aes_key` 后放入 item。官方 `@tencent-weixin/openclaw-weixin@2.0.1` 的 `send-media.ts` + `cdn/upload.ts` 有完整实现。
 
-> 纠正来源：2026-03-25 Ragdoll核实 openclaw v2.0.1 源码 `sendImageMessageWeixin` / `uploadFileToWeixin` 确认。
+> 纠正来源：2026-03-25 Ethan核实 openclaw v2.0.1 源码 `sendImageMessageWeixin` / `uploadFileToWeixin` 确认。
 
 #### iLink 富媒体能力矩阵
 
@@ -168,8 +168,8 @@ operator确认已被灰度到 ClawBot（iLink Bot）功能。
 #### 纯文本辨识度方案
 
 在无法发送富文本的限制下，通过以下手段提升消息辨识度：
-- 猫名标识：`【Ragdoll▶】` 中文方括号 + agent emoji 作为前缀
-- 多猫接力时每个智能体独立标识段落，分隔线 `─────────` 提升可读性
+- 智能体名标识：`【Ethan▶】` 中文方括号 + agent emoji 作为前缀
+- 多智能体接力时每个智能体独立标识段落，分隔线 `─────────` 提升可读性
 - stripMarkdown 保留结构（bullet list → `•`、heading → 文本）
 
 ### Phase C: IM Hub 配置向导 + 健壮性
@@ -250,7 +250,7 @@ operator确认已被灰度到 ClawBot（iLink Bot）功能。
 - 7 测试覆盖所有状态转换 (idle→fetching→waiting→scanned→confirmed→error→expired)
 - 自动轮询铁律：`setInterval(2500ms)` + `setTimeout(60000ms)`，扫码后零用户干预
 - Pencil 绘制 SVG 图标，无 emoji
-- Maine Coon (codex) R2 放行 + 云端 Codex review 无 P1/P2
+- Owen (codex) R2 放行 + 云端 Codex review 无 P1/P2
 
 ### Phase D（断开连接 + 解绑）✅
 
@@ -359,7 +359,7 @@ agent-studio:connector-binding:weixin:o9cq8008zWwzHxRSAQqEgo5Sz34g@im.wechat
 **修复时间线**：
 | PR | Commit | 修复内容 |
 |----|--------|---------|
-| #704 | 50b62edb | Token 消费追踪 + debounce 3s 聚合多猫回复 + 跨 token 隔离 |
+| #704 | 50b62edb | Token 消费追踪 + debounce 3s 聚合多智能体回复 + 跨 token 隔离 |
 | #708 | a0a07250 | sendTyping keepalive（typing_ticket → 5s heartbeat）— 排除了 typing 缺失假设 |
 | #710 | 8f1e7fe9 | 禁用分块，单条 sendmessage 发送全部内容 — 排除了 chunking 假设，收敛到协议字段 |
 | #711 | 61f6baf4 | 对齐官方 sendmessage body（补 `client_id/message_type/from_user_id`）+ 200+非 JSON/空 body 硬失败 + raw response 调试日志 |
@@ -382,13 +382,13 @@ agent-studio:connector-binding:weixin:o9cq8008zWwzHxRSAQqEgo5Sz34g@im.wechat
 
 **代码证据**：`ConnectorInvokeTrigger.ts:475` 逐 turn `await deliver()`，但 `sendReply` 的 Promise 在 `flushReply` 完成后（3s）才 resolve。Turn A flush 后 `contextTokens.delete(chatId)` → Turn B 到达 → `!currentToken && !pendingReplies` → silent return。
 
-**修复**：`ConnectorInvokeTrigger` 检测到 WeChat binding 且 `nonEmptyTurns > 1` 时，合并所有 turn 内容（带猫名前缀）为单次 `deliver()` 调用。非 WeChat 连接器保持原有逐 turn 投递逻辑。richBlocks 渲染为纯文本嵌入合并内容（避免 adapter fallback 重复追加）。混合 connector 绑定（如 weixin+feishu）回退到逐 turn 投递。
+**修复**：`ConnectorInvokeTrigger` 检测到 WeChat binding 且 `nonEmptyTurns > 1` 时，合并所有 turn 内容（带智能体名前缀）为单次 `deliver()` 调用。非 WeChat 连接器保持原有逐 turn 投递逻辑。richBlocks 渲染为纯文本嵌入合并内容（避免 adapter fallback 重复追加）。混合 connector 绑定（如 weixin+feishu）回退到逐 turn 投递。
 
 **验证**：4 条新增测试覆盖合并路径 + richBlocks 保留 + 混合 connector 回归 + 非 WeChat 回归。42/42 全绿。PR #717 merged（2026-03-25，commit 2be35f8a）。
 
 **BUG-4b/4c 后续修复**（PR #740，2026-03-25，commit 08c663fb）：
 - **BUG-4b**：`ConnectorInvokeTrigger` 合并判断 `every()` → `some()`。原逻辑要求所有绑定 connector 都是单 token 才合并，但 weixin+feishu 混合绑定时 `every()` 返回 false，导致不合并。修正为 `some()` — 只要有一个是 weixin 就合并。
-- **BUG-4c**：`QueueProcessor` 完全缺失 BUG-4 合并逻辑。当 queued invocations 产出多 turn WeChat 输出时，每个 turn 独立 deliver，第一个消费 token 后后续静默丢失。新增完整合并路径（含 `getConnectorIds` 检测 + `SINGLE_TOKEN_CONNECTORS` + 猫名前缀 + 分隔线）。
+- **BUG-4c**：`QueueProcessor` 完全缺失 BUG-4 合并逻辑。当 queued invocations 产出多 turn WeChat 输出时，每个 turn 独立 deliver，第一个消费 token 后后续静默丢失。新增完整合并路径（含 `getConnectorIds` 检测 + `SINGLE_TOKEN_CONNECTORS` + 智能体名前缀 + 分隔线）。
 - **BUG-4c P1**（remote review 发现）：QueueProcessor merge 路径丢弃 richBlocks。修复：合并循环中用 `renderAllRichBlocksPlaintext` 将 richBlocks 渲染为纯文本后嵌入合并内容。
 - **验证**：83 pass（42 ConnectorInvokeTrigger + 41 QueueProcessor）。Gate 全绿，remote review 两轮通过。
 
@@ -406,8 +406,8 @@ agent-studio:connector-binding:weixin:o9cq8008zWwzHxRSAQqEgo5Sz34g@im.wechat
 **实验设计**：`flushReply()` 发送成功后，不再执行 `lastConsumedToken.set()` 和 `contextTokens.delete()`——保留 token 给后续 sendReply 调用。
 
 **实验结果**（2026-03-25 16:41 实测）：
-- Ragdoll回复 → 两条消息分别到达微信 ✅
-- 金渐层 + Maine Coon回复 → 也成功到达微信 ✅
+- Ethan回复 → 两条消息分别到达微信 ✅
+- Nora + Owen回复 → 也成功到达微信 ✅
 - **同一个 context_token 支持多次 sendmessage 调用！**
 
 **修复**：将实验代码正式化——`flushReply()` 不再消费/删除 token。每个智能体的回复作为独立微信消息发送。
@@ -469,6 +469,6 @@ F137 下一轮修复应把 **file attachment 作为默认成功路径**，把 `v
 
 ## Review Gate
 
-- Phase A: 跨 family review（Maine Coon @codex）
-- Phase B: 跨 family review（Maine Coon @codex）— AES 加解密需额外审查
+- Phase A: 跨 family review（Owen @codex）
+- Phase B: 跨 family review（Owen @codex）— AES 加解密需额外审查
 - Phase C: 前端走 Design Gate（IM Hub 配置向导 UX → operator确认）

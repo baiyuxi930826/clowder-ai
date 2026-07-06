@@ -8,7 +8,7 @@ created: 2026-03-11
 
 # F104: 本地全感知升级 — Qwen Omni + VL MoE 替换管道
 
-> **Status**: spec | **Owner**: Ragdoll | **Priority**: P1
+> **Status**: spec | **Owner**: Ethan | **Priority**: P1
 
 ## Why
 
@@ -22,14 +22,14 @@ operator experience："我们能做什么！？他们能帮你们干嘛？"
 
 用 **Qwen3-Omni-30B-A3B**（MoE，3B 激活，~18GB@4bit）替换现有三模型管道：
 
-- **现状**：语音输入 → Qwen3-ASR-1.7B(9876) → Qwen3-4B-Instruct 后修(9878) → 文本 → 猫处理 → Qwen3-TTS-1.7B(9879) → 语音输出
+- **现状**：语音输入 → Qwen3-ASR-1.7B(9876) → Qwen3-4B-Instruct 后修(9878) → 文本 → 智能体处理 → Qwen3-TTS-1.7B(9879) → 语音输出
 - **目标**：语音输入 → Qwen3-Omni（听+理解+说）→ 语音/文本输出
 
 关键工作：
 1. 调研 Qwen3-Omni 的 MLX 适配情况（mlx-community 是否有量化版）
 2. 搭建 Omni serving（MLX/vLLM/本地推理）
 3. 实现 OmniAudioProvider（替换 MlxAudioTtsProvider + ASR + LLM后修）
-4. 保持 clone voice 能力（三猫声线不能丢，关联 F103）
+4. 保持 clone voice 能力（团队声线不能丢，关联 F103）
 5. 回退机制：Omni 不可用时 fallback 到现有三模型管道
 
 ### Phase B: VL 视觉理解 — 智能体获得"眼睛"
@@ -52,7 +52,7 @@ operator experience："我们能做什么！？他们能帮你们干嘛？"
 ### Phase A（Omni 听说一体化）
 - [ ] AC-A1: Qwen3-Omni-30B-A3B 在 M4 Max 128GB 上成功运行推理
 - [ ] AC-A2: 语音输入 → Omni → 文本输出，延迟 < 现有 ASR+LLM后修总延迟
-- [ ] AC-A3: 文本 → Omni → 语音输出，三猫声线可区分（不退化于现有 TTS 效果）
+- [ ] AC-A3: 文本 → Omni → 语音输出，团队声线可区分（不退化于现有 TTS 效果）
 - [ ] AC-A4: 现有三模型管道保留为 fallback，可通过环境变量切换
 - [ ] AC-A5: 现有语音功能（F066/F092）全部正常工作
 
@@ -94,4 +94,4 @@ operator experience："我们能做什么！？他们能帮你们干嘛？"
 ## Review Gate
 
 - Phase A: 跨家族 review（优先 @codex/@gpt52）
-- Phase B: 跨家族 review + Siamese视觉验证
+- Phase B: 跨家族 review + Andy视觉验证

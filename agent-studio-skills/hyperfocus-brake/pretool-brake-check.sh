@@ -26,7 +26,7 @@ if [[ -n "$PENDING" ]] && [[ "$PENDING" != "null" ]]; then
   handle_checkin "1" 2>/dev/null
 
   # 不用 "ask" 弹窗（CLI only，Agent Studio里收不到）
-  # 改用 systemMessage 让猫通过富文本 rich block 发 check-in card
+  # 改用 systemMessage 让智能体通过富文本 rich block 发 check-in card
   if [[ "$NIGHT" == "true" ]]; then
     MSG="[Hyperfocus Brake L${LEVEL}] operator已连续工作 ${MINS} 分钟，现在是深夜了！请立即用 agent_studio_create_rich_block 发一张 check-in card 提醒operator休息。计时器已重置。"
   else

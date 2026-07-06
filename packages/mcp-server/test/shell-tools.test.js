@@ -117,7 +117,7 @@ test('handleShellExec — pwd runs successfully + reports cwd/duration/stdout', 
   assert.match(text, /\S/);
 });
 
-test('handleShellExec — default cwd lands in an allowed workspace dir (Bengal UX fix)', async () => {
+test('handleShellExec — default cwd lands in an allowed workspace dir (Andy UX fix)', async () => {
   // Antigravity spawns MCP servers with cwd=`/`, so process.cwd() lands outside
   // ALLOWED_WORKSPACE_DIRS and every cwd-less call would self-reject. Default
   // now picks the first non-agent-studio-data allowed dir.
@@ -130,7 +130,7 @@ test('handleShellExec — default cwd lands in an allowed workspace dir (Bengal 
   assert.match(text, /Status: success/);
 });
 
-test('handleShellExec — default cwd is NOT process.cwd when MCP runs from `/` (regression for Bengal Bug)', async () => {
+test('handleShellExec — default cwd is NOT process.cwd when MCP runs from `/` (regression for Andy Bug)', async () => {
   // Simulate Antigravity behavior: real cwd is `/` but ALLOWED_WORKSPACE_DIRS
   // contains workspace root. Verify pickDefaultCwd skips process.cwd() in
   // favor of allowed dir.

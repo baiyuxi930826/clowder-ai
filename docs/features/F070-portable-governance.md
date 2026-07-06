@@ -6,30 +6,30 @@ doc_kind: spec
 created: 2026-03-06
 ---
 
-# F070: Portable Governance — 猫咖方法论的可复制输出
+# F070: Portable Governance — 智能体工作台方法论的可复制输出
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 > **Completed**: 2026-03-08
 > **Evolved from**: F041（能力Hub）+ F042（三层架构）+ F046（愿景守护）
 
 ## Why
 
-猫咖的猫被派遣到外部项目（如 studio-flow）工作时，完全"失忆"——不知道 3001 端口是猫咖的、不知道 Redis production Redis (sacred)、不知道 SOP，甚至把 dev server 起在 3001 上导致猫咖前端 404。
+智能体工作台的智能体被派遣到外部项目（如 studio-flow）工作时，完全"失忆"——不知道 3001 端口是智能体工作台的、不知道 Redis production Redis (sacred)、不知道 SOP，甚至把 dev server 起在 3001 上导致智能体工作台前端 404。
 
-根因不是"某个配置没带过去"，而是**能力注入 ≠ 治理继承**：现有能力 Hub（F041）已经能跨项目同步 MCP 配置，但 Skills、SOP、铁律、文档架构、Backlog 治理方法论——这些猫咖知识工程的核心——完全没有跨项目携带机制。
+根因不是"某个配置没带过去"，而是**能力注入 ≠ 治理继承**：现有能力 Hub（F041）已经能跨项目同步 MCP 配置，但 Skills、SOP、铁律、文档架构、Backlog 治理方法论——这些智能体工作台知识工程的核心——完全没有跨项目携带机制。
 
-operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是operator的永久团队，无论出征哪个项目，都带着完整的知识工程方法论。不需要打开其他 coding agent，不需要从零教规则。**
+operator的愿景：**智能体工作台不只是一个项目，是共创工作站。智能体是operator的永久团队，无论出征哪个项目，都带着完整的知识工程方法论。不需要打开其他 coding agent，不需要从零教规则。**
 
 ## What
 
-在现有能力 Hub 基础上，扩展"治理层同步"能力：当猫首次被派遣到外部项目时，自动 bootstrap 猫咖的知识工程骨架，让派遣猫带着完整方法论工作。
+在现有能力 Hub 基础上，扩展"治理层同步"能力：当智能体首次被派遣到外部项目时，自动 bootstrap 智能体工作台的知识工程骨架，让派遣智能体带着完整方法论工作。
 
 ### 定位
 
 - Agent Studio = **方法论中枢**（methodology hub）：SOP/Skills/协作规范/愿景守护的真相源
-- 外部项目 = **独立执行面**（independent execution plane）：用猫咖方法论模板，但拥有自己的 BACKLOG/Feature/ADR
-- **分区控制模型**：猫咖治理的是"怎么做"（方法论），外部项目治理的是"做什么"（自己的 backlog/feature）
-- 猫咖不是外部项目的 BACKLOG 真相源——猫咖只输出方法论模板和工作流规范
+- 外部项目 = **独立执行面**（independent execution plane）：用智能体工作台方法论模板，但拥有自己的 BACKLOG/Feature/ADR
+- **分区控制模型**：智能体工作台治理的是"怎么做"（方法论），外部项目治理的是"做什么"（自己的 backlog/feature）
+- 智能体工作台不是外部项目的 BACKLOG 真相源——智能体工作台只输出方法论模板和工作流规范
 
 ## Scope: 携带什么
 
@@ -37,7 +37,7 @@ operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是o
 
 | 层 | 内容 | 形式 |
 |----|------|------|
-| 硬约束 | 端口保留表（3001=猫咖前端）、Redis production Redis (sacred)、禁止 self-review、身份不可冒充 | managed block in CLAUDE.md/AGENTS.md/GEMINI.md |
+| 硬约束 | 端口保留表（3001=智能体工作台前端）、Redis production Redis (sacred)、禁止 self-review、身份不可冒充 | managed block in CLAUDE.md/AGENTS.md/GEMINI.md |
 | 文档架构 | 三层信息架构（CLAUDE.md/Skills/refs）、frontmatter 契约、归档规则 | 模板 + 规范文档 |
 | Backlog 治理 | Feature lifecycle 方法论（立项→讨论→开发→review→完成）、热/温/冷层 | ROADMAP.md 模板 + Feature 聚合文件模板 |
 | SOP 工作流 | 6 步流程导航 + Skills 路由表 | SOP 模板 + manifest |
@@ -45,20 +45,20 @@ operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是o
 | 协作规范 | A2A 交接五件套、愿景守护协议、review 流程 | shared-rules.md |
 | 任务态上下文 | 当前 feat 的 AC、链接、phase | 派遣 thread 首条消息注入 |
 
-### 不携带（各项目独立 or 猫咖私有）
+### 不携带（各项目独立 or 智能体工作台私有）
 
-- MEMORY.md 项目细节（猫咖私有上下文）
-- 猫咖自己的 ROADMAP.md 条目（猫咖自己的功能规划）
-- 猫咖自己的 Feature 聚合文件（猫咖自己的 spec）
-- 猫咖自己的 ADR/lessons-learned 条目（但方法论模板会输出）
+- MEMORY.md 项目细节（智能体工作台私有上下文）
+- 智能体工作台自己的 ROADMAP.md 条目（智能体工作台自己的功能规划）
+- 智能体工作台自己的 Feature 聚合文件（智能体工作台自己的 spec）
+- 智能体工作台自己的 ADR/lessons-learned 条目（但方法论模板会输出）
 - SystemPromptBuilder 实现细节
 
-注：外部项目会有**自己独立的** ROADMAP.md / Feature 文件 / ADR，由外部项目的猫独立管理。猫咖输出的是方法论模板（"怎么写"），不是具体条目（"写什么"）。
+注：外部项目会有**自己独立的** ROADMAP.md / Feature 文件 / ADR，由外部项目的智能体独立管理。智能体工作台输出的是方法论模板（"怎么写"），不是具体条目（"写什么"）。
 
 ## Non-goals
 
 - 不做整仓镜像（不把 `docs/` 全部 symlink 过去）
-- 不做 BACKLOG 双向同步（外部项目用猫咖方法论但独立管理自己的 backlog）
+- 不做 BACKLOG 双向同步（外部项目用智能体工作台方法论但独立管理自己的 backlog）
 - 不新建并行配置系统（复用现有 capability-orchestrator）
 - 不强制外部项目改变已有的 build/test/style 规则
 
@@ -106,13 +106,13 @@ operator的愿景：**猫咖不只是一个项目，是共创工作站。猫是o
 - 本地 codex: R4 放行 (0 P1/P2)
 - 云端 codex: R1(1P2 frontmatter) → R2(0 P1/P2)
 
-> **一句话**：让出征的猫不只"会守规矩"，还"知道自己来干嘛"。
+> **一句话**：让出征的智能体不只"会守规矩"，还"知道自己来干嘛"。
 >
-> 三猫讨论共识（2026-03-07, opus + gpt52）
+> 团队讨论共识（2026-03-07, opus + gpt52）
 
 ~~**2a. 派遣任务包注入**（AC-11 部分）~~ ✅ PR #274
 
-猫被派遣到外部项目时，system prompt 注入结构化任务包：
+智能体被派遣到外部项目时，system prompt 注入结构化任务包：
 
 ```
 mission:    1-3 句，这次去干嘛
@@ -122,12 +122,12 @@ done_when:  最多 3 条完成标准
 links:      相关入口链接
 ```
 
-原则：**带方法，不带猫咖私有账本；带这次任务包，不灌整份 spec**。
+原则：**带方法，不带智能体工作台私有账本；带这次任务包，不灌整份 spec**。
 技术路径：invoke-single-agent 从 thread metadata 提取 → system prompt injection。
 
 ~~**2b. Provider-agnostic Hooks 契约**（AC-1 完整版, TD099）~~ ✅ PR #274
 
-- **目标层**：定义一套 provider-agnostic 的"猫咖标准 hooks 契约"（commit guard、quality gate pre-check）
+- **目标层**：定义一套 provider-agnostic 的"智能体工作台标准 hooks 契约"（commit guard、quality gate pre-check）
 - **适配层**：按 provider 做 adapter（`.claude/hooks/` / `.codex/hooks/` / `.gemini/hooks/`）
 - **交付层**：实现可以分批，但 spec 目标是三家一致，不降级为 claude-only
 
@@ -140,7 +140,7 @@ managed block 扩充协作方法论段落：
 
 ### Phase 3: 回流 + 闭环验证
 
-> **一句话**：让猫咖不只"知道同步过没有"，还"知道这次出征带回了什么"。
+> **一句话**：让智能体工作台不只"知道同步过没有"，还"知道这次出征带回了什么"。
 
 **3a. 执行结果最小回流** ✅（AC-17）
 
@@ -155,7 +155,7 @@ managed block 扩充协作方法论段落：
 
 **3b. 真实出征闭环验证**（AC-11 完整版）— 待出征后验证
 
-- 选一个真实外部项目，刻意按猫咖 SOP 跑完整闭环
+- 选一个真实外部项目，刻意按智能体工作台 SOP 跑完整闭环
 - 验证：feat 立项 → 讨论 → worktree → TDD → quality gate → review → merge
 - 记录卡点，作为后续迭代输入
 - 这是验证任务，不是代码任务
@@ -180,9 +180,9 @@ managed block 扩充协作方法论段落：
 
 | 类别 | 优先级 |
 |------|--------|
-| 猫咖安全铁律（端口/Redis/身份） | 不可覆盖 |
-| 猫咖协作规范（A2A/review/愿景守护） | 不可覆盖 |
-| 猫咖 SOP 工作流 | 安全/协作底线不可替换，执行流程可由外部项目映射/裁剪 |
+| 智能体工作台安全铁律（端口/Redis/身份） | 不可覆盖 |
+| 智能体工作台协作规范（A2A/review/愿景守护） | 不可覆盖 |
+| 智能体工作台 SOP 工作流 | 安全/协作底线不可替换，执行流程可由外部项目映射/裁剪 |
 | 外部项目 build/test/style/架构约束 | 外部项目优先 |
 | 任务态上下文 | 仅对当次派遣生效 |
 
@@ -203,7 +203,7 @@ managed block 扩充协作方法论段落：
 - [x] AC-8: 外部项目获得 Backlog 治理模板（ROADMAP.md + Feature 聚合文件模板）— **Phase 1 ✅**
 - [x] AC-9: 外部项目获得 SOP 工作流模板 + Skills 路由 — **Phase 1 ✅**
 - [x] AC-10: 外部项目获得协作规范（shared-rules + A2A + 愿景守护）— **Phase 1 (skills symlink) + Phase 2c ✅ (managed block 显式引用)**
-- [x] AC-11: 派遣猫能在外部项目按猫咖 feat/backlog/SOP 跑完整闭环 — **Phase 2a ✅ (任务包注入), Phase 3b 待验证**
+- [x] AC-11: 派遣智能体能在外部项目按智能体工作台 feat/backlog/SOP 跑完整闭环 — **Phase 2a ✅ (任务包注入), Phase 3b 待验证**
 
 ### 审计 AC（codex 硬要求）
 - [x] AC-12: Bootstrap 触发点双保险（dispatch + invoke 前校验）— **Phase 1 ✅**
@@ -213,7 +213,7 @@ managed block 扩充协作方法论段落：
 - [x] AC-16: Bootstrap 结果落盘可回放（做了什么、跳过什么、冲突什么）— **Phase 1 ✅**
 
 ### 回流与闭环 AC（gpt52 P1-3 修复）
-- [x] AC-17: 外部项目执行结果可回流猫咖追踪（派遣任务状态在 Mission Hub 可见，不需要去外部项目找）— **Phase 3a ✅ + Phase 3c ✅**
+- [x] AC-17: 外部项目执行结果可回流智能体工作台追踪（派遣任务状态在 Mission Hub 可见，不需要去外部项目找）— **Phase 3a ✅ + Phase 3c ✅**
 - [x] AC-18: Bootstrap 支持 dry-run 模式 + 回滚清单（已有文件无损策略）— **Phase 1 ✅（dry-run + report 含清单）**
 
 ### 跨 provider AC（gpt52 P2-2 修复）
@@ -260,7 +260,7 @@ managed block 扩充协作方法论段落：
 | R8 | Backlog 治理模板输出 | AC-8 | done | 1 ✅ |
 | R9 | SOP + Skills 路由输出 | AC-9 | done | 1 ✅ |
 | R10 | 协作规范输出 | AC-10 | done | 1(symlink) + P2c ✅ |
-| R11 | 派遣猫完整闭环 | AC-11 | partial | P2a ✅ + P3b(验证) |
+| R11 | 派遣智能体完整闭环 | AC-11 | partial | P2a ✅ + P3b(验证) |
 | R12 | 双保险触发点 | AC-12 | done | 1 ✅ |
 | R13 | 复用 capability-orchestrator | AC-13 | done | 1 ✅ |
 | R14 | versioned portable pack | AC-14 | done | 1 ✅ |
@@ -284,11 +284,11 @@ managed block 扩充协作方法论段落：
 
 | 决策 | 理由 | 来源 |
 |------|------|------|
-| 能力注入 ≠ 治理继承 | MCP 同步不等于方法论同步 | 三猫讨论 2026-03-06 |
-| methodology hub 留猫咖（分区控制模型） | 避免真相源分裂 | gpt52 建议 |
+| 能力注入 ≠ 治理继承 | MCP 同步不等于方法论同步 | 团队讨论 2026-03-06 |
+| methodology hub 留智能体工作台（分区控制模型） | 避免真相源分裂 | gpt52 建议 |
 | 复用 capability-orchestrator | 不新建并行系统 | codex 硬约束 |
 | TD099 并入 Phase A | hook 归一化是闭环关键 | codex 建议 |
-| 分区控制模型 | 猫咖管"怎么做"（方法论），外部项目管"做什么"（自己的 backlog） | gpt52 P1-1 修复 |
+| 分区控制模型 | 智能体工作台管"怎么做"（方法论），外部项目管"做什么"（自己的 backlog） | gpt52 P1-1 修复 |
 | 无损 bootstrap | 已有文件不覆盖，支持 dry-run + 回滚 | gpt52 P1-2 修复 |
 | 回流路径验收化 | 外部执行结果必须在 Mission Hub 可追踪 | gpt52 P1-3 修复 |
 | 能力 Hub 集成方法论更新 | 复用现有多项目管理 UI | operator指出 |

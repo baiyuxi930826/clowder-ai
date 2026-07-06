@@ -8,7 +8,7 @@ created: 2026-03-27
 
 # F155: Scene-Based Bidirectional Guidance Engine
 
-> **Status**: done (Phase A accepted / frozen; F155 closed 2026-05-26) | **Owner**: Ragdoll/Ragdoll | **Priority**: P1
+> **Status**: done (Phase A accepted / frozen; F155 closed 2026-05-26) | **Owner**: Ethan/Ethan | **Priority**: P1
 
 ## Why
 
@@ -98,7 +98,7 @@ interface OrchestrationStep {
 
 | 方向 | 归属 | 说明 |
 |------|------|------|
-| 自动观测 substrate | 独立 feature 待立项 | 不只服务 guide，可被 guide/debug/diagnostics 复用。含 observe.fields、idle 检测、verifier 契约、猫眼指示灯 |
+| 自动观测 substrate | 独立 feature 待立项 | 不只服务 guide，可被 guide/debug/diagnostics 复用。含 observe.fields、idle 检测、verifier 契约、智能体眼指示灯 |
 | 新增外部配置页签 / 全新外部画布 | 按场景单独设计 | 仅当某流程无法复用当前 Hub / IM Hub UI、需要新增专门配置 surface 时，才不走 Guide Engine 遮罩引导 |
 
 ### 当前进展与阶段判断（2026-04-20）
@@ -107,7 +107,7 @@ interface OrchestrationStep {
 |------|---------|------|
 | 核心引擎 | ✅ 完成 | tag-based runtime、YAML flow、前端遮罩/镂空、auto-advance、exit-only HUD 已跑通 |
 | P0 内部场景 | ✅ 完成 | `add-member` 已收口为 4 步：`hub.trigger → agents.overview → agents.add-member → member-editor.profile(confirm)` |
-| 完成态闭环 | ✅ 完成 | 前端 `complete` → 后端 `guideState=completed` → Socket 通知猫 → 一次性消费 ack |
+| 完成态闭环 | ✅ 完成 | 前端 `complete` → 后端 `guideState=completed` → Socket 通知智能体 → 一次性消费 ack |
 | Esc 误退修复 | ✅ 完成 | KD-14：GuideOverlay preventDefault + AgentStudioHub guideActive guard |
 | operator 验收 | ✅ 通过 | 2026-04-09 operator 手动测试”添加成员”流程，确认链路通畅 |
 | gpt52 review | ✅ 放行 | completion callback 6 轮 + 收尾 2 轮，全部 P1/P2 已修复 |
@@ -125,7 +125,7 @@ interface OrchestrationStep {
 ### 触发与发现规范
 
 当前阶段只保留一条触发路径：
-1. **对话意图触发**：用户在正常对话中表达配置/求助意图 → 猫先判断是直接解释还是适合走引导 → 调用 MCP `agent_studio_get_available_guides()` 获取当前可用场景目录 → 基于场景描述建议引导 → [🐾 带我去做] 卡片 → 用户确认后启动
+1. **对话意图触发**：用户在正常对话中表达配置/求助意图 → 智能体先判断是直接解释还是适合走引导 → 调用 MCP `agent_studio_get_available_guides()` 获取当前可用场景目录 → 基于场景描述建议引导 → [ 带我去做] 卡片 → 用户确认后启动
 
 说明：
 - 路由层不直接根据原始消息关键词或显式命令触发 guide
@@ -154,7 +154,7 @@ interface OrchestrationStep {
 
 **Guide Registry**（`guides/registry.yaml`）：注册所有可用引导，含 keywords + 意图映射。
 **MCP Tool**：`agent_studio_get_available_guides()` → 读取 registry + 当前上下文可用性 → 返回可用引导列表。
-**Skill Manifest**：猫检测到配置意图（"怎么/如何/配置"）后，先判断是否需要交互引导；需要时调用 `agent_studio_get_available_guides` 查看可用场景目录，再问用户"要我带你走一遍吗？"。
+**Skill Manifest**：智能体检测到配置意图（"怎么/如何/配置"）后，先判断是否需要交互引导；需要时调用 `agent_studio_get_available_guides` 查看可用场景目录，再问用户"要我带你走一遍吗？"。
 **Routing Boundary**：`GuideRoutingInterceptor` 仅负责续接已有 guideState（offered/awaiting_choice/active/completed），不从普通消息或显式命令直接创建新 guide offer。
 
 ## Acceptance Criteria
@@ -165,7 +165,7 @@ interface OrchestrationStep {
 - [x] AC-A3: Guide Engine 前端组件：遮罩 + 高亮 + 自动推进（v2: 无手动导航，HUD 仅退出）
 - [x] AC-A4: MCP resolve/start/control 工具 + 前端 action routes（start/cancel/complete）
 - [x] AC-A5: "添加成员" 引导流程端到端可运行（含 confirm 步骤 + 保存成功回调）
-- [x] AC-A6: 对话触发：猫建议引导 → InteractiveBlock → 用户确认 → 启动
+- [x] AC-A6: 对话触发：智能体建议引导 → InteractiveBlock → 用户确认 → 启动
 - [x] AC-A7: 完成回调：前端 complete → 后端 guideState completed → Socket.io 通知智能体
 
 ### Phase B（平台内场景扩展）
@@ -175,7 +175,7 @@ interface OrchestrationStep {
 ### 已拆出（不再属于 F155 scope）
 - ~~AC-B1(旧): observe 层~~ → 独立 feature "自动观测 substrate" 待立项
 - ~~AC-B2(旧): MCP guide_observe~~ → 同上
-- ~~AC-B4(旧): 猫眼观测指示灯~~ → 同上
+- ~~AC-B4(旧): 智能体眼观测指示灯~~ → 同上
 - ~~AC-B5: 飞书外部平台完整 E2E~~ → 保持拆分；当前 F155 只覆盖 Hub / IM Hub 内已有 surface 的 guide flow，不覆盖外部平台联调自动化
 - ~~AC-S1: Sensitive Data Containment~~ → 随独立 observe feature 走
 - ~~AC-S2: Verifier Permission Boundary~~ → 随独立 observe feature 走
@@ -241,5 +241,5 @@ interface OrchestrationStep {
 
 ## Review Gate
 
-- Phase A: Maine Coon/gpt52 负责安全边界 + 可测性 review
-- Phase B: Maine Coon/gpt52 安全 review + Siamese/gemini25 视觉 review
+- Phase A: Owen/gpt52 负责安全边界 + 可测性 review
+- Phase B: Owen/gpt52 安全 review + Andy/gemini25 视觉 review

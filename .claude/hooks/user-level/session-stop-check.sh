@@ -1,7 +1,7 @@
 #!/bin/bash
 # Session Stop Hook — 收工前闭环检查
 # 用户级 hook：所有项目都生效，出征也带着走
-# 归属：F050 系统提示词同步 + 猫猫行为规范
+# 归属：F050 系统提示词同步 + 智能体智能体行为规范
 
 CODEX_JSON=0
 for arg in "$@"; do
@@ -25,7 +25,7 @@ WARNINGS=""
 DIRTY_DOCS=$(git diff --name-only -- docs/ cat-cafe-skills/ assets/system-prompts/ 2>/dev/null | head -10)
 if [ -n "$DIRTY_DOCS" ]; then
   WARNINGS="${WARNINGS}
-⚠️ 收尾检查：你有未 commit 的共享文档改动（可能是你或其他猫改的）：
+⚠️ 收尾检查：你有未 commit 的共享文档改动（可能是你或其他智能体改的）：
 ${DIRTY_DOCS}
 → 如果是你改的，先 commit push 再收工！
 "
@@ -55,7 +55,7 @@ fi
 UNTRACKED_DOCS=$(git ls-files --others --exclude-standard -- 'docs/*.md' 'docs/**/*.md' 2>/dev/null | head -10)
 if [ -n "$UNTRACKED_DOCS" ]; then
   WARNINGS="${WARNINGS}
-⚠️ 收尾检查：docs/ 下有未跟踪的 .md 文件（你或其他猫生成了但忘记 commit push）：
+⚠️ 收尾检查：docs/ 下有未跟踪的 .md 文件（你或其他智能体生成了但忘记 commit push）：
 ${UNTRACKED_DOCS}
 → 别走！先向co-creator汇报这些文件，商量处理方式
 "
@@ -85,7 +85,7 @@ fi
 
 # 输出提醒（只在有警告时才输出）
 if [ -n "$WARNINGS" ]; then
-  MESSAGE="🐾 收工自检：${WARNINGS}"
+  MESSAGE=" 收工自检：${WARNINGS}"
   if [ "$CODEX_JSON" = "1" ]; then
     printf '%s' "$MESSAGE" | node -e 'let input = ""; process.stdin.setEncoding("utf8"); process.stdin.on("data", (chunk) => { input += chunk; }); process.stdin.on("end", () => { process.stdout.write(`${JSON.stringify({ systemMessage: input })}\n`); });'
   else

@@ -689,8 +689,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       },
       body: JSON.stringify({
         agentId: 'runtime-opencode-crossproto',
-        name: '运行时金渐层',
-        displayName: '运行时金渐层',
+        name: '运行时Nora',
+        displayName: '运行时Nora',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@runtime-opencode-crossproto'],
@@ -869,8 +869,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-bare-inferred',
-        name: '金渐层A',
-        displayName: '金渐层A',
+        name: 'NoraA',
+        displayName: 'NoraA',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-bare-inferred'],
@@ -889,8 +889,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-bare-unknown',
-        name: '金渐层A2',
-        displayName: '金渐层A2',
+        name: 'NoraA2',
+        displayName: 'NoraA2',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-bare-unknown'],
@@ -910,8 +910,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-slash-no-provider',
-        name: '金渐层B',
-        displayName: '金渐层B',
+        name: 'NoraB',
+        displayName: 'NoraB',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-slash-no-provider'],
@@ -930,8 +930,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-bare-with-provider',
-        name: '金渐层C',
-        displayName: '金渐层C',
+        name: 'NoraC',
+        displayName: 'NoraC',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-bare-with-provider'],
@@ -953,8 +953,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-trailing-slash',
-        name: '金渐层D',
-        displayName: '金渐层D',
+        name: 'NoraD',
+        displayName: 'NoraD',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-trailing-slash'],
@@ -977,8 +977,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-trailing-slash-unk',
-        name: '金渐层D2',
-        displayName: '金渐层D2',
+        name: 'NoraD2',
+        displayName: 'NoraD2',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-trailing-slash-unk'],
@@ -1007,8 +1007,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-namespaced-no-provider',
-        name: '金渐层E',
-        displayName: '金渐层E',
+        name: 'NoraE',
+        displayName: 'NoraE',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-namespaced-no-provider'],
@@ -1037,8 +1037,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-canonical-in-list',
-        name: '金渐层F',
-        displayName: '金渐层F',
+        name: 'NoraF',
+        displayName: 'NoraF',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-canonical-in-list'],
@@ -1072,8 +1072,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-canonical-only',
-        name: '金渐层G',
-        displayName: '金渐层G',
+        name: 'NoraG',
+        displayName: 'NoraG',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-canonical-only'],
@@ -1103,8 +1103,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
       headers: { 'content-type': 'application/json', 'x-agent-studio-user': 'codex' },
       body: JSON.stringify({
         agentId: 'oc-multi-canonical',
-        name: '金渐层H',
-        displayName: '金渐层H',
+        name: 'NoraH',
+        displayName: 'NoraH',
         avatar: '/avatars/opencode.png',
         color: { primary: '#0f172a', secondary: '#e2e8f0' },
         mentionPatterns: ['@oc-multi-canonical'],
@@ -1235,8 +1235,8 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
     const { createRuntimeAgent } = await import('../dist/config/runtime-agent-catalog.js');
     createRuntimeAgent(projectRoot, {
       agentId: 'legacy-oc-member',
-      name: '旧金渐层',
-      displayName: '旧金渐层',
+      name: '旧Nora',
+      displayName: '旧Nora',
       avatar: '/avatars/opencode.png',
       color: { primary: '#0f172a', secondary: '#e2e8f0' },
       mentionPatterns: ['@legacy-oc'],
@@ -1702,7 +1702,7 @@ describe('agents routes runtime CRUD', { concurrency: false }, () => {
         'x-agent-studio-user': 'codex',
       },
       body: JSON.stringify({
-        nickname: '金渐层审计版',
+        nickname: 'Nora审计版',
       }),
     });
     assert.equal(res.statusCode, 200);

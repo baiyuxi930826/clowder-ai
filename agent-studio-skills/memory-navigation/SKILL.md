@@ -104,7 +104,7 @@ Not for:
 
 - **`search_evidence` 不是默认万能**——历史 hook 只提它是 one-trick legacy。三入口按场景选才是 Phase F 设计。
 - **看到 search_evidence payload 的 🧭 Memory navigation nudge**——这是低命中信号，立刻试 graph 或 recent，不要继续盲搜。
-- **猫的认知成本**来自"工具间互相找"而非"工具总数"，cross-reference 直接解决。
+- **智能体的认知成本**来自"工具间互相找"而非"工具总数"，cross-reference 直接解决。
 - **没有 anchor 就走 recent**——比反复构造关键词 prompt search 高效。
 
 ## 隐私边界（KD-8）

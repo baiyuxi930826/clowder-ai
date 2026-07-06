@@ -1068,7 +1068,7 @@ describe('writeAntigravityMcpConfig', () => {
         { name: 'agent-studio', command: 'node', args: ['/runtime/dist/collab.js'], enabled: true, source: 'agent-studio' },
       ]);
       const raw = JSON.parse(await readFile(file, 'utf-8'));
-      // Workspace env reflects AGENT_STUDIO_WORKSPACE_ROOT (where Bengal operates)
+      // Workspace env reflects AGENT_STUDIO_WORKSPACE_ROOT (where Andy operates)
       assert.equal(
         raw.mcpServers['agent-studio'].env.ALLOWED_WORKSPACE_DIRS,
         '/home/user/agent-studio',
@@ -1118,7 +1118,7 @@ describe('writeAntigravityMcpConfig', () => {
     // workspace root are different (true production runtime config),
     // generated Antigravity config MUST split them. Binary path = runtime
     // dist (where freshly-built code lives), workspace env = active user
-    // workspace (where Bengal runs git/ls/agent).
+    // workspace (where Andy runs git/ls/agent).
     const file = join(dir, 'mcp_config.json');
     const originalAwd = process.env.ALLOWED_WORKSPACE_DIRS;
     const originalWs = process.env.AGENT_STUDIO_WORKSPACE_ROOT;

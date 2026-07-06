@@ -136,7 +136,7 @@ VERIFY 完所有 findings 之后、动手修之前，做一次 failure-mode 判�
 
 **R2+ 额外检查**：如果本轮的 finding 和上轮是**同型**——不管数量多少，**强制 audit**。同型第二次出现 = author 上轮没泛化，这次必须补上。
 
-**≥3 轮升级规则（F229 PR-A1 20 轮教训）🔴**：同一状态对象的 finding 连续 **≥3 轮**出现（哪怕每轮都"修好了"）= 不是你修得不对，是 **plan/spec 层欠状态机的边**——代码层 audit 扫不出"spec 没定义 restore boundary"这种上游缺失。停手，@ plan/spec 作者按 writing-plans「Stateful Object Gate」补状态转移表 + 不变量，补完再继续修。**别一个人打到 R20**（PR #2202：实现猫每轮诚实修好当轮 finding，但缺这个升级出口，20 轮才合入）。
+**≥3 轮升级规则（F229 PR-A1 20 轮教训）🔴**：同一状态对象的 finding 连续 **≥3 轮**出现（哪怕每轮都"修好了"）= 不是你修得不对，是 **plan/spec 层欠状态机的边**——代码层 audit 扫不出"spec 没定义 restore boundary"这种上游缺失。停手，@ plan/spec 作者按 writing-plans「Stateful Object Gate」补状态转移表 + 不变量，补完再继续修。**别一个人打到 R20**（PR #2202：实现智能体每轮诚实修好当轮 finding，但缺这个升级出口，20 轮才合入）。
 
 > **为什么在 FIX 之前**：先 audit 再修 = 一次修完所有同类；先修再 audit = 改了一个又发现三个，反复 rebase。
 
@@ -169,7 +169,7 @@ VERIFY 完所有 findings 之后、动手修之前，做一次 failure-mode 判�
 
 | Feedback source | 修复后动作 |
 |-----------------|------------|
-| 本地猫 reviewer | `@reviewer` 发送修复确认请求；等 reviewer 明确放行当前 SHA |
+| 本地智能体 reviewer | `@reviewer` 发送修复确认请求；等 reviewer 明确放行当前 SHA |
 | cloud / GitHub review | 在 GitHub 回复或标注修复证据，push 新 SHA 后**只重新触发 cloud review**，等 PR tracking / review feedback；不要 @ 本地旧 reviewer |
 | CI / PR check | 修复后 rerun/check gate；若只是外部 check gate，不需要本地 reviewer 续签 |
 | operator / 愿景级 feedback | 回读原始需求；需要价值取舍时带 Decision Packet 给operator |
@@ -225,7 +225,7 @@ Reviewer 在 review 过程中发现 author 触发以下任一条件，可直接�
 2. 连续 2 次假绿（声明 fixed 但复验失败）；
 3. 你（reviewer）被迫对同一验收点重复验证 2 次。
 
-**触发后**：在 thread 显式宣布 TAKEOVER → 原 author 停止试错 → 你或另一只猫接手修复。接管猫不得自审，需由另一只猫 review。
+**触发后**：在 thread 显式宣布 TAKEOVER → 原 author 停止试错 → 你或另一只智能体接手修复。接管智能体不得自审，需由另一只智能体 review。
 
 ## Common Mistakes
 

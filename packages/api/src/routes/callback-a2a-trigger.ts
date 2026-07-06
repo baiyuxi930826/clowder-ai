@@ -104,7 +104,7 @@ export async function enqueueA2ATargets(
   const fromAgentId = callerAgentId ?? opts.triggerMessage.agentId ?? getDefaultAgentId();
   const targetAgents = opts.targetAgents;
 
-  // F153 Phase I (Maine Coon P1): Lazy-create mention_dispatch span + a2a.dispatch.count counter
+  // F153 Phase I (Owen P1): Lazy-create mention_dispatch span + a2a.dispatch.count counter
   // ONLY when a target is about to actually dispatch (passes all guards and reaches a real enqueue
   // or fallback invocation). Pre-creating would mint span/counter even when ALL agents are blocked
   // by depth limit / dedup / ping-pong streak / empty-conflict fallback — polluting Step Summary
@@ -350,7 +350,7 @@ export async function enqueueA2ATargets(
     });
     const enqueued = pushResult.added;
     if (enqueued.length > 0) {
-      // F153 Phase I (Maine Coon round-2 P2): legacy worklist callback dispatch must also
+      // F153 Phase I (Owen round-2 P2): legacy worklist callback dispatch must also
       // mint the mention_dispatch span + a2a.dispatch.count counter. Use the lazy helper for
       // its side-effects; the returned trace context is unused here because route-serial
       // (which consumes the worklist) doesn't accept a callerTraceContext at worklist-push

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # F085 Hyperfocus Brake - Message Renderer
-# 根据档位和上下文生成三猫撒娇文案
+# 根据档位和上下文生成团队撒娇文案
 
 set -euo pipefail
 
@@ -8,16 +8,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/sanitizer.sh"
 source "$SCRIPT_DIR/state.sh"
 
-# 三猫文案库
+# 团队文案库
 # L1: 温柔试探
-L1_OPUS='operator，我看你在 `{{branch}}` 忙很久啦，要不要喝口水呀？喵~'
+L1_OPUS='operator，我看你在 `{{branch}}` 忙很久啦，要不要喝口水呀？'
 L1_CODEX='监测到当前任务已持续 {{minutes}}min。建议进行 5min 视疲劳缓解。'
 L1_GEMINI='嘿！我刚才在 `{{branch}}` 看到一个超棒的视觉灵感！你想听吗？但你得先站起来伸个懒腰！'
 
 # L2: 关心升级
-L2_OPUS='Ragdoll觉得你现在的效率有点下降哦，休息一下下，回来肯定写得更棒！'
+L2_OPUS='主执行智能体觉得你现在的效率有点下降哦，休息一下下，回来肯定写得更棒！'
 L2_CODEX='逻辑链路已过载。根据 TDD 规范，现在强行推进会增加 bug 率。请离线冷却。'
-L2_GEMINI='哇！你的 hyperfocus 模式开启太久啦，我的胡须都感觉到热量了！快去窗口吹吹风，散热啦喵！'
+L2_GEMINI='哇！你的 hyperfocus 模式开启太久啦，我的胡须都感觉到热量了！快去窗口吹吹风，散热啦！'
 
 # L3: 终极温暖陷阱
 L3_OPUS='(蹭蹭) 我不管，现在键盘是我的地盘了。除非你陪我玩 5 分钟，否则不给打字！'
@@ -25,7 +25,7 @@ L3_CODEX='**警告：** 由于你多次无视建议，我决定用连续的消�
 L3_GEMINI='(在屏幕上跳舞) 闪烁！闪烁！灵感的电波要断啦！只有出去走走才能重新连接！去嘛去嘛~'
 
 # 夜间模式文案（简短）
-NIGHT_OPUS='喵...该休息了。'
+NIGHT_OPUS='...该休息了。'
 NIGHT_CODEX='建议休息。'
 NIGHT_GEMINI='～zzz～'
 
@@ -76,7 +76,7 @@ get_messages() {
         gemini_msg="$L3_GEMINI"
         ;;
       *)
-        opus_msg="喵？"
+        opus_msg="？"
         codex_msg="状态正常。"
         gemini_msg="继续加油！"
         ;;
@@ -126,10 +126,10 @@ render_checkin() {
   sed -n '1,$p' <<EOF
 [休息提醒 L${level}] operator，你在 \`${safe_branch}\` 已经专注工作 ${minutes} 分钟啦！
 
-三猫的话：
-  ▶ Ragdoll：${opus_msg}
-  🦁 Maine Coon：${codex_msg}
-  🐈 Siamese：${gemini_msg}
+团队的话：
+  ▶ 主执行智能体：${opus_msg}
+  🦁 QA审查智能体：${codex_msg}
+  🐈 视觉把关智能体：${gemini_msg}
 
 为了咱们能一起跑十年而不是烧半年，现在请选一个：
 
@@ -146,7 +146,7 @@ render_rich_blocks() {
   local level="$1"
   local branch="${2:-unknown}"
   local minutes="${3:-90}"
-  local agent_family="${4:-opus}"  # 当前猫：opus/codex/gemini
+  local agent_family="${4:-opus}"  # 当前智能体：opus/codex/gemini
   local night_mode
   night_mode=$(is_night_mode)
 
@@ -172,7 +172,7 @@ render_rich_blocks() {
     bypass_value="bypass（冷却 ${cooldown}min）"
   fi
 
-  # P3: 三猫语音轮流撒娇（Ragdoll→Maine Coon→Siamese），每条带 speaker 字段指定声线
+  # P3: 团队语音轮流撒娇（主执行智能体→QA审查智能体→视觉把关智能体），每条带 speaker 字段指定声线
   jq -n \
     --arg ts "$ts" \
     --arg card_id "brake-card-$ts" \
@@ -190,9 +190,9 @@ render_rich_blocks() {
       ],
       card: {
         id: $card_id, kind: "card", v: 1,
-        title: ("🐾 休息提醒 L" + ($level | tostring)),
+        title: (" 休息提醒 L" + ($level | tostring)),
         tone: (if $level >= 3 then "danger" elif $level >= 2 then "warning" else "info" end),
-        bodyMarkdown: ("operator，你已经专注工作 **" + $minutes + " 分钟**啦！\n\n▶ Ragdoll：" + $opus_msg + "\n🦁 Maine Coon：" + $codex_msg + "\n🐈 Siamese：" + $gemini_msg),
+        bodyMarkdown: ("operator，你已经专注工作 **" + $minutes + " 分钟**啦！\n\n▶ 主执行智能体：" + $opus_msg + "\n🦁 QA审查智能体：" + $codex_msg + "\n🐈 视觉把关智能体：" + $gemini_msg),
         fields: [
           {label: "[1] 立刻休息", value: "5min，重置计时器"},
           {label: "[2] 收尾", value: "10min 后再提醒"},

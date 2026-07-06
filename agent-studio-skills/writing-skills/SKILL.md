@@ -25,14 +25,14 @@ triggers:
 
 ## 铁律：软硬同重
 
-**Skill 和 MCP 的质量 = 代码的质量。** 写得烂的 skill/MCP description → 猫选错工具 → 用户体验差。
-写 skill = 为未来的猫写路标；写 MCP description = 为模型写路由信号。两者都不是日记。
+**Skill 和 MCP 的质量 = 代码的质量。** 写得烂的 skill/MCP description → 智能体选错工具 → 用户体验差。
+写 skill = 为未来的智能体写路标；写 MCP description = 为模型写路由信号。两者都不是日记。
 
-## 价值门禁：别教聪明猫写 for 循环
+## 价值门禁：别教聪明智能体写 for 循环
 
 写 skill 前先判定：它是不是在给聪明 agent 复述训练集里已经很强的通用知识？
 
-> 好 skill 不是教聪明猫写 for 循环；好 skill 是把领域 know-how、历史坑、证据标准、行为刹车放到猫会自然经过的位置。
+> 好 skill 不是教聪明智能体写 for 循环；好 skill 是把领域 know-how、历史坑、证据标准、行为刹车放到智能体会自然经过的位置。
 
 必须至少命中一项，否则不要写成 skill：
 
@@ -42,7 +42,7 @@ triggers:
 | **历史坑** | 家里真实踩过的错误、rationalization、反例库 | 作者想象的最佳实践 |
 | **证据标准** | 要读哪些源、怎样证明完成、何时升级 | “要认真”“要高质量” |
 | **行为刹车** | 模型会但压力下会跳过的动作，如 TDD、查证、review、球权 | 模型本来稳定会做的步骤 |
-| **认知路径** | 让猫想到该用的工具/MCP/真相源 | 把现成 docs 复制进上下文 |
+| **认知路径** | 让智能体想到该用的工具/MCP/真相源 | 把现成 docs 复制进上下文 |
 
 更完整判据见 `writing-skills/agent-studio-skill-quality-principles.md`。
 
@@ -77,8 +77,8 @@ Skill 不是知识垃圾桶。写之前先选择正确载体：
 
 ### T0-1：Description 是路由信号，不是摘要（Anthropic + 知识工程指南）
 
-Description 决定猫"要不要触发"。三层加载机制：
-1. **常驻层**：猫只看到 `name + description`（所有 skill/tool 的元数据常驻 system prompt）
+Description 决定智能体"要不要触发"。三层加载机制：
+1. **常驻层**：智能体只看到 `name + description`（所有 skill/tool 的元数据常驻 system prompt）
 2. **加载层**：被判定相关时，SKILL.md 正文才进入上下文
 3. **按需层**：refs/scripts/assets 再按需读取
 
@@ -90,10 +90,10 @@ Description 决定猫"要不要触发"。三层加载机制：
 
 ### T0-2：Gotchas 是最高价值内容（Anthropic）
 
-Skill/MCP 里最值钱的不是流程描述，是 **Common Mistakes / GOTCHA** 段落。这是猫犯过的错的沉淀。
+Skill/MCP 里最值钱的不是流程描述，是 **Common Mistakes / GOTCHA** 段落。这是智能体犯过的错的沉淀。
 - 每个 skill 必须有 `Common Mistakes` 段
 - 每个 MCP tool description 必须有 `GOTCHA` 段（和相似工具的区别）
-- **持续迭代**：猫踩了新坑就补进去，不是写完就不管
+- **持续迭代**：智能体踩了新坑就补进去，不是写完就不管
 
 ### T0-3：不惊吓原则（知识工程指南）
 
@@ -174,18 +174,18 @@ description: >
 | 错误 | 后果 | 修复 |
 |------|------|------|
 | 凭空写，不看范本 | 风格不一致、质量参差 | **先看范本表里的好例子** |
-| Description 含流程摘要 | 猫走捷径不读 SKILL.md | 只写触发条件（T0-1） |
-| 没有 GOTCHA/Common Mistakes 段 | 猫反复踩同一个坑 | **必须有**，持续补（T0-2） |
+| Description 含流程摘要 | 智能体走捷径不读 SKILL.md | 只写触发条件（T0-1） |
+| 没有 GOTCHA/Common Mistakes 段 | 智能体反复踩同一个坑 | **必须有**，持续补（T0-2） |
 | 写通用教程 | 浪费 token、锚定到平庸模板 | 只保留领域 know-how / 历史坑 / 证据标准 / 行为刹车 |
 | 把 high-risk 行为只写进 prompt | 模型压力下仍会绕过 | 能机械检测就做 hook/runtime guard |
 | 没有 RED 场景 | 不知道 skill 防住了什么 | 先看 agent 在无 skill 时怎么失败 |
 | 设计 rigid debate 流程 | 限制模型思辨，讨论像演戏 | 只保护独立思考、证据、分歧保留和收敛 |
 | 只写 Use when 不写 Not for | 误触发 | 反例写两次：description + 正文（T0-4） |
-| 忘了问"和谁容易混" | 猫选错工具 | 看概念边界指南，写 GOTCHA（T0-6） |
+| 忘了问"和谁容易混" | 智能体选错工具 | 看概念边界指南，写 GOTCHA（T0-6） |
 | 文件 >150 行 | 超 token 预算 | 重材料移到 refs/（T0-5） |
 | 功能实现时产出了 skill 但没加载 writing-skills | 漏 sync、漏 manifest | **动了 agent-studio-skills/ 就必须加载本 skill** |
-| MCP description 缺要素 | 猫路由失败 | 用五要素检查清单审查（T0-6） |
-| 小改 skill 直接 push 不跑检查 | 可能把 raw first-party `curl localhost` 主路径带进 main，下一只合 PR 的猫才踩雷 | 只要 skill/MCP description 涉及 API / localhost / script / CLI / 第一方执行面，即使 ≤5 行也跑 `pnpm check` |
+| MCP description 缺要素 | 智能体路由失败 | 用五要素检查清单审查（T0-6） |
+| 小改 skill 直接 push 不跑检查 | 可能把 raw first-party `curl localhost` 主路径带进 main，下一只合 PR 的智能体才踩雷 | 只要 skill/MCP description 涉及 API / localhost / script / CLI / 第一方执行面，即使 ≤5 行也跑 `pnpm check` |
 
 ## 深入学习（按需阅读）
 

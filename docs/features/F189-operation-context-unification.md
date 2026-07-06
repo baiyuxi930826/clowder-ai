@@ -8,7 +8,7 @@ created: 2026-05-06
 
 # F189: Operation Context Unification — 操作上下文单点化
 
-> **Status**: spec | **Owner**: Ragdoll | **Priority**: P2
+> **Status**: spec | **Owner**: Ethan | **Priority**: P2
 
 ## Why
 

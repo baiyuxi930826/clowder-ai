@@ -8,7 +8,7 @@ created: 2026-03-04
 
 # F057: Thread 可发现性 — 排序 + 搜索 + 智能体工具
 
-> **Status**: done | **Owner**: Ragdoll
+> **Status**: done | **Owner**: Ethan
 > **Priority**: P1
 > **Completed**: 2026-03-05
 > **Evolved from**: F052（跨线程消息暴露了"找不到 thread"的痛点）
@@ -29,7 +29,7 @@ created: 2026-03-04
 ### 期望体验
 
 operator打开 Agent Studio Hub 侧边栏：
-1. **置顶区**里最近有猫回复的 thread 自动浮到最前面，不用翻
+1. **置顶区**里最近有智能体回复的 thread 自动浮到最前面，不用翻
 2. **非置顶区**也按活跃度排序，刚有动静的在上面
 3. 想找特定 thread 时，**搜索框**输入名字或 ID 就能找到
 4. 问智能体"哪个 thread 做过 X"，智能体能用 `list_threads` 工具查到并回答
@@ -83,7 +83,7 @@ operator打开 Agent Studio Hub 侧边栏：
 - 返回：thread ID、名称、最后活跃时间、置顶状态、消息数
 - 智能体可以用来回答"哪个 thread 做过 X"
 
-#### C2: 猫 @ operator能力
+#### C2: 智能体 @ operator能力
 - MCP `post_message` 支持 `@user` mention
 - 前端 thread 列表对有 `@user` 未读的 thread 加强高亮
 
@@ -140,12 +140,12 @@ operator打开 Agent Studio Hub 侧边栏：
 
 ## Review Gate
 
-- 跨家族 review（Maine Coon codex 或 gpt52）
-- Phase B2 的 badge 设计需Siamese视觉确认
+- 跨家族 review（Owen codex 或 gpt52）
+- Phase B2 的 badge 设计需Andy视觉确认
 
 ## 签收表
 
 | 智能体 | 读了哪些文档 | 三问结论 | 签收 |
 |------|-------------|---------|------|
-| Ragdoll (opus) | F057 spec, thread-utils.ts, ThreadSidebar.tsx, ChatMessage.tsx, callback-tools.ts, user-mention.ts | 7/7 AC 代码已实现，operator体验路径完整 | ✅ |
-| Maine Coon (codex) | F057 spec, thread-utils.ts:42, ThreadSidebar.tsx:220, ChatMessage.tsx:385, callbacks.ts:230+551, ThreadAgentStatus.tsx:45, chatStore.ts:592 | 7/7 AC 独立核实，operator体验完整 | ✅ |
+| Ethan (opus) | F057 spec, thread-utils.ts, ThreadSidebar.tsx, ChatMessage.tsx, callback-tools.ts, user-mention.ts | 7/7 AC 代码已实现，operator体验路径完整 | ✅ |
+| Owen (codex) | F057 spec, thread-utils.ts:42, ThreadSidebar.tsx:220, ChatMessage.tsx:385, callbacks.ts:230+551, ThreadAgentStatus.tsx:45, chatStore.ts:592 | 7/7 AC 独立核实，operator体验完整 | ✅ |

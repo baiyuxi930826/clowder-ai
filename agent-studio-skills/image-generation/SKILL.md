@@ -10,7 +10,7 @@ description: >
 # AI 图片生成 Skill
 
 > 用途：生成 AI 图片——优先原生 tool call，降级浏览器自动化
-> 适用智能体：所有猫
+> 适用智能体：所有智能体
 
 ## 何时使用
 
@@ -33,7 +33,7 @@ Codex `image_gen` 不只是“概念图/素材生成器”。当前实测能力�
 
 ### Codex SVG 复发熔断闸
 
-对 Codex / Maine Coon尤其重要：命中以下任一条件时，**禁止**先写 SVG/HTML/Canvas/脚本合成：
+对 Codex / QA审查智能体尤其重要：命中以下任一条件时，**禁止**先写 SVG/HTML/Canvas/脚本合成：
 
 - 用户要“架构设计图 / 架构图 / PPT 页面 / 华为风 / 白底红黑 / 精美图 / 最终稿”
 - 已有低保真草图、ASCII 蓝图或设计规格，用户要生成“精美版 / 设计图 / 图片”
@@ -93,7 +93,7 @@ Codex `image_gen` 不只是“概念图/素材生成器”。当前实测能力�
 
 ### Codex CLI — `image_gen` tool call
 
-**谁能用**：Codex CLI 主执行猫（内置）
+**谁能用**：Codex CLI 主执行智能体（内置）
 
 **用法**：直接在当前 invocation 里调用内置 `image_gen` tool。这是一个 native tool call，不是 shell 命令，也不是再开一个 `codex exec` 子进程。
 
@@ -117,7 +117,7 @@ image_gen tool call
 
 ### Antigravity — `generate_image` tool call
 
-**谁能用**：对应猫（Antigravity 内置）
+**谁能用**：对应智能体（Antigravity 内置）
 
 **用法**：直接在对话中调用内置 `generate_image` tool。
 
@@ -133,14 +133,14 @@ generate_image tool call
 
 ### 跨引擎借用（实验性）
 
-没有原生图片生成能力的猫（如 Claude）可以通过 shell out 借用其他引擎的 CLI：
+没有原生图片生成能力的智能体（如 Claude）可以通过 shell out 借用其他引擎的 CLI：
 
 ```bash
 # 前提：codex CLI 在 PATH 中且已配置
-codex exec "生成一张猫咖全景图，手绘水彩风格"
+codex exec "生成一张工作室全景图，手绘水彩风格"
 ```
 
-注意：跨引擎借用目前只适合**离线资产生成**。它会创建另一个 Codex session，产物通常不会被当前猫的 F172 scanner 自动拾取，也不会自动出现在当前气泡里。需要气泡内展示时，优先把球权交给有原生能力的猫，或显式走 artifact promotion / rich block 路径。
+注意：跨引擎借用目前只适合**离线资产生成**。它会创建另一个 Codex session，产物通常不会被当前智能体的 F172 scanner 自动拾取，也不会自动出现在当前气泡里。需要气泡内展示时，优先把球权交给有原生能力的智能体，或显式走 artifact promotion / rich block 路径。
 
 ---
 
@@ -231,7 +231,7 @@ codex exec "生成一张猫咖全景图，手绘水彩风格"
 
 ### 通用
 
-1. **优先原生 tool call**：有内置 `image_gen` / `generate_image` 的猫，必须用原生路径。浏览器路径只在需要风格选择器、inpainting、局部编辑时使用
+1. **优先原生 tool call**：有内置 `image_gen` / `generate_image` 的智能体，必须用原生路径。浏览器路径只在需要风格选择器、inpainting、局部编辑时使用
 2. **F172 自动发布**：原生路径产物由 scanner 自动拾取 → `publishGeneratedImage()` → `/uploads/` 稳定 URL + `media_gallery` 富块。零手动操作
 3. **禁止 CLI 命令替代 tool call**：`codex exec --image` 不等于内置 `image_gen` tool call。`--image` 是 nested CLI 的输入附件，不是当前 invocation 的 native reference-image 通道；前者的产物不会被当前气泡的 F172 scanner 自动发布
 

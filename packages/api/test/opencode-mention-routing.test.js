@@ -22,10 +22,10 @@ ensureFakeCliOnPath('opencode');
 
 /** Full pattern map including opencode — mirrors production agentRegistry */
 const allPatterns = new Map([
-  ['opus', ['@opus', '@Lead Architect', '@布偶', '@宪宪']],
-  ['codex', ['@codex', '@Code Reviewer', '@缅因', '@砚砚']],
-  ['gemini', ['@gemini', '@Frontend Designer', '@暹罗', '@烁烁']],
-  ['opencode', ['@opencode', '@金渐层', '@golden', '@tooling-engineer']],
+  ['opus', ['@opus', '@Lead Architect', '@Ethan', '@宪宪']],
+  ['codex', ['@codex', '@Code Reviewer', '@Owen', '@砚砚']],
+  ['gemini', ['@gemini', '@Frontend Designer', '@Andy', '@烁烁']],
+  ['opencode', ['@opencode', '@Nora', '@golden', '@tooling-engineer']],
 ]);
 
 /** Display names for realistic system prompt output */
@@ -33,7 +33,7 @@ const agentDisplayNames = {
   opus: 'Lead Architect',
   codex: 'Code Reviewer',
   gemini: 'Frontend Designer',
-  opencode: '金渐层',
+  opencode: 'Nora',
 };
 
 /** Minimal AgentConfig stub for agentRegistry tests */
@@ -61,8 +61,8 @@ describe('parseMentions — opencode patterns', () => {
     assert.equal(result.targetAgentId, 'opencode');
   });
 
-  it('resolves @金渐层 to opencode', () => {
-    const result = parseMentions('@金渐层 帮我看看', allPatterns, 'opus');
+  it('resolves @Nora to opencode', () => {
+    const result = parseMentions('@Nora 帮我看看', allPatterns, 'opus');
     assert.equal(result.targetAgentId, 'opencode');
   });
 
@@ -101,8 +101,8 @@ describe('parseMentions — opencode patterns', () => {
     assert.equal(result.targetAgentId, 'opencode');
   });
 
-  it('matches @金渐层 followed by CJK full-width comma', () => {
-    const result = parseMentions('@金渐层，帮忙看下', allPatterns, 'opus');
+  it('matches @Nora followed by CJK full-width comma', () => {
+    const result = parseMentions('@Nora，帮忙看下', allPatterns, 'opus');
     assert.equal(result.targetAgentId, 'opencode');
   });
 
@@ -134,7 +134,7 @@ describe('parseA2AMentions — opencode A2A chain', () => {
   });
 
   it('detects @opencode at line start from opus response', () => {
-    const text = '分析完了，交给金渐层\n@opencode 请继续分析';
+    const text = '分析完了，交给Nora\n@opencode 请继续分析';
     const result = parseA2AMentions(text, 'opus');
     assert.deepEqual(result, ['opencode']);
   });
@@ -151,14 +151,14 @@ describe('parseA2AMentions — opencode A2A chain', () => {
     assert.deepEqual(result, []); // self-mention filtered
   });
 
-  it('detects @金渐层 at line start (CJK A2A)', () => {
-    const text = '请金渐层接手\n@金渐层 帮忙看看这段代码';
+  it('detects @Nora at line start (CJK A2A)', () => {
+    const text = '请Nora接手\n@Nora 帮忙看看这段代码';
     const result = parseA2AMentions(text, 'opus');
     assert.deepEqual(result, ['opencode']);
   });
 
   it('F690 intake: repairs whitespace split inside line-start CJK handles', () => {
-    const text = '交给金渐层\n@金\n\n渐\n\n层 帮忙看看这段代码';
+    const text = '交给Nora\n@金\n\n渐\n\n层 帮忙看看这段代码';
     const result = parseA2AMentions(text, 'opus');
     assert.deepEqual(result, ['opencode']);
   });
@@ -210,7 +210,7 @@ describe('System prompt — opencode context injection', () => {
 
   it('buildStaticIdentity produces identity for opencode', () => {
     const identity = buildStaticIdentity('opencode');
-    assert.ok(identity.includes('金渐层'), 'should include displayName');
+    assert.ok(identity.includes('Nora'), 'should include displayName');
     assert.ok(identity.length > 10, 'should be non-trivial');
   });
 
@@ -233,7 +233,7 @@ describe('System prompt — opencode context injection', () => {
       teammates: [],
       mcpAvailable: false,
     });
-    assert.ok(ctx.includes('金渐层'), 'should include opencode displayName');
+    assert.ok(ctx.includes('Nora'), 'should include opencode displayName');
     assert.ok(ctx.includes('opencode'), 'should include agentId');
   });
 
@@ -246,7 +246,7 @@ describe('System prompt — opencode context injection', () => {
       directMessageFrom: 'opencode',
     });
     assert.ok(ctx.includes('Direct message from'), 'should include DM context');
-    assert.ok(ctx.includes('金渐层'), 'should include opencode displayName');
+    assert.ok(ctx.includes('Nora'), 'should include opencode displayName');
   });
 });
 
@@ -369,12 +369,12 @@ describe('OpenCodeAgentService — routed prompt with system context', () => {
     const effectivePrompt = `${staticIdentity}\n\n---\n\n${prompt}`;
 
     // Verify structure matches production assembly
-    assert.ok(staticIdentity.includes('金渐层'), 'staticIdentity includes opencode displayName');
+    assert.ok(staticIdentity.includes('Nora'), 'staticIdentity includes opencode displayName');
     assert.ok(invocationContext.includes('Direct message from'), 'invocationContext includes DM context');
     assert.ok(invocationContext.includes('Lead Architect'), 'invocationContext includes sender displayName');
 
     // Verify ordering: staticIdentity → invocationContext → userMessage
-    const idxIdentity = effectivePrompt.indexOf('金渐层');
+    const idxIdentity = effectivePrompt.indexOf('Nora');
     const idxDM = effectivePrompt.indexOf('Direct message from');
     const idxUser = effectivePrompt.indexOf(userMessage);
     assert.ok(idxIdentity < idxDM, 'staticIdentity precedes invocationContext');
@@ -435,7 +435,7 @@ describe('OpenCodeAgentService — routed prompt with system context', () => {
     assert.equal(spawnFn.mock.calls.length, 1, 'spawnFn called once');
     const args = spawnFn.mock.calls[0].arguments[1];
     const lastArg = args[args.length - 1];
-    assert.ok(lastArg.includes('金渐层'), 'CLI arg includes opencode identity');
+    assert.ok(lastArg.includes('Nora'), 'CLI arg includes opencode identity');
     assert.ok(lastArg.includes('Direct message from'), 'CLI arg includes DM context');
     assert.ok(lastArg.includes(userMessage), 'CLI arg includes user message');
   });
@@ -484,13 +484,13 @@ describe('OpenCodeAgentService — routed prompt with system context', () => {
     // Verify prompt was delivered matching route-serial assembly
     const cliArgs = spawnFn.mock.calls[0].arguments[1];
     const deliveredPrompt = cliArgs[cliArgs.length - 1];
-    assert.ok(deliveredPrompt.includes('金渐层'), 'opencode identity injected');
+    assert.ok(deliveredPrompt.includes('Nora'), 'opencode identity injected');
     assert.ok(deliveredPrompt.includes('Direct message from'), 'DM context injected');
     assert.ok(deliveredPrompt.includes(userText), 'original user message preserved');
 
     // Verify structure: identity → DM → user message (matching production order)
     // Use the full userText to avoid matching @opencode in Identity line
-    const idxId = deliveredPrompt.indexOf('金渐层');
+    const idxId = deliveredPrompt.indexOf('Nora');
     const idxDm = deliveredPrompt.indexOf('Direct message from');
     const idxUsr = deliveredPrompt.indexOf(userText);
     assert.ok(idxId < idxDm && idxDm < idxUsr, 'production ordering: identity → invocationContext → user message');
