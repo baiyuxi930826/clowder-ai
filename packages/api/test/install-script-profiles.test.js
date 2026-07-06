@@ -43,8 +43,8 @@ function withRepoWorktree(repoPrefix, worktreePrefix, branchName, callback) {
 
 test('resolve_provider_profiles_dir uses the canonical repo root for git worktrees', () => {
   withRepoWorktree(
-    'clowder-install-profiles-root-',
-    'clowder-install-profiles-worktree',
+    'agent-studio-install-profiles-root-',
+    'agent-studio-install-profiles-worktree',
     'feature/profiles-root',
     ({ canonicalRepoRoot, worktreeRoot }) => {
       const output = runSourceOnlySnippet(`
@@ -61,8 +61,8 @@ printf '%s' "$(resolve_provider_profiles_dir)"
 
 test('resolve_provider_profiles_dir stays local when the canonical repo root is outside PROJECT_ALLOWED_ROOTS', () => {
   withRepoWorktree(
-    'clowder-install-profiles-allowlist-root-',
-    'clowder-install-profiles-allowlist-worktree',
+    'agent-studio-install-profiles-allowlist-root-',
+    'agent-studio-install-profiles-allowlist-worktree',
     'feature/profiles-allowlist',
     ({ worktreeRoot }) => {
       const output = runSourceOnlySnippet(`
@@ -79,8 +79,8 @@ printf '%s' "$(resolve_provider_profiles_dir)"
 
 test('resolve_provider_profiles_dir accepts non-canonical allowlist roots that resolve to the repo root', () => {
   withRepoWorktree(
-    'clowder-install-profiles-normalized-root-',
-    'clowder-install-profiles-normalized-worktree',
+    'agent-studio-install-profiles-normalized-root-',
+    'agent-studio-install-profiles-normalized-worktree',
     'feature/profiles-normalized-root',
     ({ canonicalRepoRoot, worktreeRoot }) => {
       const canonicalRepoRootForBash = toBashPath(canonicalRepoRoot);
@@ -98,12 +98,12 @@ printf '%s' "$(resolve_provider_profiles_dir)"
 });
 
 test('resolve_provider_profiles_dir rejects symlink-only allowlist aliases that runtime would not match', () => {
-  const aliasBase = mkdtempSync(join(tmpdir(), 'clowder-install-profiles-symlink-alias-'));
+  const aliasBase = mkdtempSync(join(tmpdir(), 'agent-studio-install-profiles-symlink-alias-'));
 
   try {
     withRepoWorktree(
-      'clowder-install-profiles-symlink-root-',
-      'clowder-install-profiles-symlink-worktree',
+      'agent-studio-install-profiles-symlink-root-',
+      'agent-studio-install-profiles-symlink-worktree',
       'feature/profiles-symlink-root',
       ({ canonicalRepoRoot, worktreeRoot }) => {
         const aliasRoot = join(aliasBase, 'repo-alias');
@@ -139,7 +139,7 @@ fi
 });
 
 test('resolve_provider_profiles_dir stays local for submodules (not the parent repo)', () => {
-  const parentRepo = mkdtempSync(join(tmpdir(), 'clowder-install-parent-'));
+  const parentRepo = mkdtempSync(join(tmpdir(), 'agent-studio-install-parent-'));
   const childDir = join(parentRepo, 'vendor', 'child');
 
   try {
@@ -174,13 +174,13 @@ printf '%s' "$(resolve_provider_profiles_dir)"
 });
 
 test('resolve_provider_profiles_dir stays local for nested archive inside another checkout', () => {
-  const outerRepo = mkdtempSync(join(tmpdir(), 'clowder-install-outer-'));
-  const archiveDir = join(outerRepo, 'unpacked', 'clowder-ai');
+  const outerRepo = mkdtempSync(join(tmpdir(), 'agent-studio-install-outer-'));
+  const archiveDir = join(outerRepo, 'unpacked', 'baiyuxi-agent-studio');
 
   try {
     initGitRepo(outerRepo, 'outer\n');
     mkdirSync(archiveDir, { recursive: true });
-    writeFileSync(join(archiveDir, 'package.json'), '{"name":"clowder-ai"}\n', 'utf8');
+    writeFileSync(join(archiveDir, 'package.json'), '{"name":"baiyuxi-agent-studio"}\n', 'utf8');
 
     const output = runSourceOnlySnippet(`
 PROJECT_DIR="${toBashPath(archiveDir)}"
@@ -196,9 +196,9 @@ printf '%s' "$(resolve_provider_profiles_dir)"
 });
 
 test('resolve_provider_profiles_dir rejects forged .git file pointing at another repo worktree', () => {
-  const victimRepo = mkdtempSync(join(tmpdir(), 'clowder-install-victim-'));
-  const realWorktreeDir = mkdtempSync(join(tmpdir(), 'clowder-install-realwt-'));
-  const impostorDir = mkdtempSync(join(tmpdir(), 'clowder-install-impostor-'));
+  const victimRepo = mkdtempSync(join(tmpdir(), 'agent-studio-install-victim-'));
+  const realWorktreeDir = mkdtempSync(join(tmpdir(), 'agent-studio-install-realwt-'));
+  const impostorDir = mkdtempSync(join(tmpdir(), 'agent-studio-install-impostor-'));
 
   try {
     initGitRepo(victimRepo, 'victim\n');
@@ -206,7 +206,7 @@ test('resolve_provider_profiles_dir rejects forged .git file pointing at another
 
     const worktreeRegistryDir = join(victimRepo, '.git', 'worktrees', basename(realWorktreeDir));
     writeFileSync(join(impostorDir, '.git'), `gitdir: ${worktreeRegistryDir}\n`, 'utf8');
-    writeFileSync(join(impostorDir, 'package.json'), '{"name":"clowder-ai"}\n', 'utf8');
+    writeFileSync(join(impostorDir, 'package.json'), '{"name":"baiyuxi-agent-studio"}\n', 'utf8');
     mkdirSync(join(impostorDir, 'scripts'), { recursive: true });
     writeFileSync(join(impostorDir, 'scripts', 'install.sh'), '', 'utf8');
 

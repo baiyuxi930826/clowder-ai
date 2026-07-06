@@ -547,9 +547,9 @@ describe('GET /api/messages', () => {
   });
 });
 
-// Auto-summary disabled (clowder-ai#343): summaries no longer merged into GET timeline.
+// Auto-summary disabled (baiyuxi-agent-studio#343): summaries no longer merged into GET timeline.
 // SummaryStore still persisted for memory infrastructure / future Thread Recap.
-describe('GET /api/messages — summary NOT in timeline (clowder-ai#343)', () => {
+describe('GET /api/messages — summary NOT in timeline (baiyuxi-agent-studio#343)', () => {
   let app;
   let messageStore;
   let summaryStore;
@@ -641,8 +641,8 @@ describe('GET /api/messages summary + pagination contract', () => {
     if (app) await app.close();
   });
 
-  // Auto-summary disabled (clowder-ai#343): summaries no longer merged into timeline
-  it('timeline does NOT inject summaries (clowder-ai#343)', async () => {
+  // Auto-summary disabled (baiyuxi-agent-studio#343): summaries no longer merged into timeline
+  it('timeline does NOT inject summaries (baiyuxi-agent-studio#343)', async () => {
     for (let i = 0; i < 5; i++) {
       messageStore.append({
         userId: 'default-user',

@@ -1209,7 +1209,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
       );
     }
 
-    // clowder-ai#340: Protocol is fully derived from client/provider identity — account.protocol retired.
+    // baiyuxi-agent-studio#340: Protocol is fully derived from client/provider identity — account.protocol retired.
     // Non-opencode clients have a fixed protocol. OpenCode derives protocol from the
     // variant's model provider name or model string prefix, defaulting to anthropic.
     const protocolForProvider: Record<string, string> = {
@@ -1341,7 +1341,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
     const modelProviderName = agentConfig?.provider?.trim() || undefined;
     const parsedOpenCodeModel =
       provider === 'opencode' && trimmedDefaultModel ? parseOpenCodeModel(trimmedDefaultModel) : null;
-    // clowder-ai#223 intake: determine effective provider + model.
+    // baiyuxi-agent-studio#223 intake: determine effective provider + model.
     // Three cases for defaultModel shape:
     //   1. Canonical "provider/model" where parsed provider === modelProviderName → use as-is
     //   2. Namespaced "ns/model" where parsed prefix ≠ modelProviderName → prefix with modelProviderName
@@ -1389,7 +1389,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
         'Resolved OpenCode runtime inputs',
       );
     }
-    // fix(#280): explicit provider name means we must force the clowder-ai#223 path so the
+    // fix(#280): explicit provider name means we must force the baiyuxi-agent-studio#223 path so the
     // effective "provider/model" string is injected into opencode, even for builtin
     // providers. For legacy members without provider name, only synthesize runtime
     // config when the fully-qualified model is not already routable by `opencode models`.
@@ -1668,7 +1668,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
     const userVisibleOutputSessionIds = new Set<string>();
     const userVisibleOutputCountedSessionIds = new Set<string>();
 
-    // clowder#915 R4 cloud P1 #3 (defer seal): when a mid-stream agent_loop
+    // agent-studio#915 R4 cloud P1 #3 (defer seal): when a mid-stream agent_loop
     // crosses the seal threshold (opencode step_finish ≥ 0.85 fillRatio),
     // we capture the seal intent here instead of firing requestSeal inline.
     // The actual sealer.requestSeal + sessionManager.delete + finalize is
@@ -1710,7 +1710,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
     const processMessage = async (msg: AgentMessage): Promise<AgentMessage[]> => {
       const outputs: AgentMessage[] = [];
 
-      // clowder#915 (cloud P1): F8/F24 usage + context_health block extracted so
+      // agent-studio#915 (cloud P1): F8/F24 usage + context_health block extracted so
       // it can run from BOTH the `done` branch (existing behavior) AND the
       // `agent_loop` branch (NEW — opencode's step_finish event carries
       // mid-stream token usage via agent_loop). Before this extraction, the
@@ -1721,7 +1721,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
       // outer param so all the existing `msg.metadata.usage.*` refs resolve
       // correctly to whatever message we're processing.
       //
-      // clowder#915 R4 cloud P1 #3 (defer seal): callers from the agent_loop
+      // agent-studio#915 R4 cloud P1 #3 (defer seal): callers from the agent_loop
       // branch pass `deferSealForMidStream: true` so the seal case CAPTURES
       // intent into `pendingMidStreamSeal` instead of firing `requestSeal`
       // immediately. The actual seal is executed at the `done` boundary, so
@@ -1798,12 +1798,12 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
           // Use lastTurnInputTokens (per-API-call) for accurate context fill,
           // then fallback to aggregated inputTokens, and finally totalTokens
           // for providers (Gemini CLI) that only expose a total count.
-          // clowder#915 R5 cloud P2: 3-tier window resolution.
+          // agent-studio#915 R5 cloud P2: 3-tier window resolution.
           // 1) Explicit `usage.contextWindowSize` (CLI-reported — Claude's exact value)
           // 2) Fallback table by bare model name (handles prefix-strip for
           //    account-routing path's `provider/model` form per R2 P1 #2)
           // 3) opencode-only last-resort default for unknown/custom-provider
-          //    models (GLM-5.1, openrouter customs — the role clowder#915
+          //    models (GLM-5.1, openrouter customs — the role agent-studio#915
           //    actually targets). Crucially this is LAST so known opencode
           //    models like the default claude-opus-4-6 get their precise 200k
           //    from the table, NOT the 128k conservative default.
@@ -1936,7 +1936,7 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
                     case 'seal':
                     case 'seal_after_compress': {
                       if (activeRecord) {
-                        // clowder#915 R4 cloud P1 #3: when called from agent_loop
+                        // agent-studio#915 R4 cloud P1 #3: when called from agent_loop
                         // (deferSealForMidStream=true), CAPTURE the seal intent
                         // and let the `done` branch execute it. Firing inline
                         // here would clear the active session pointer and break
@@ -2390,11 +2390,11 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
           }
         }
 
-        // F8/F24 usage + context_health (extracted to helper for clowder#915
+        // F8/F24 usage + context_health (extracted to helper for agent-studio#915
         // — see processUsageAndContextHealth declaration at top of processMessage).
         await processUsageAndContextHealth(msg);
 
-        // clowder#915 R4 cloud P1 #3 (defer seal execution): if an earlier
+        // agent-studio#915 R4 cloud P1 #3 (defer seal execution): if an earlier
         // agent_loop captured a pending seal intent and the done-branch
         // helper above didn't already fire its own seal (which would have
         // cleared pendingMidStreamSeal), execute the deferred seal NOW at
@@ -2486,13 +2486,13 @@ export async function* invokeSingleAgent(deps: InvocationDeps, params: Invocatio
         // is the correct way to skip the remaining branches and transcript writer below.
         if (msg.type === 'agent_loop') {
           if (invocationSpan) recordAgentLoop(invocationSpan);
-          // clowder#915: opencode emits step_finish (mid-stream LLM-call boundary)
+          // agent-studio#915: opencode emits step_finish (mid-stream LLM-call boundary)
           // as agent_loop carrying token usage. Route through F8/F24 so
           // context_health computes + seal can fire BEFORE the CLI hits its context
           // window. For agent_loop messages without usage (other producers under
           // F153 Phase I semantics), the helper returns early — no behavior change.
           //
-          // clowder#915 R4 cloud P1 #3: deferSealForMidStream=true so the helper
+          // agent-studio#915 R4 cloud P1 #3: deferSealForMidStream=true so the helper
           // CAPTURES seal intent into pendingMidStreamSeal instead of firing
           // requestSeal inline. The actual seal executes at the `done` boundary
           // below — preserving transcript writes for the rest of the opencode

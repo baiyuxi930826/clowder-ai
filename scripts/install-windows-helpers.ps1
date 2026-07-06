@@ -425,7 +425,7 @@ function Ensure-WindowsRedis {
     Write-Warn "Redis not found - attempting portable install into .agent-studio/redis/windows"
     try {
         $layout = Resolve-PortableRedisLayout -ProjectRoot $ProjectRoot
-        $headers = @{ "User-Agent" = "ClowderAI-Installer" }
+        $headers = @{ "User-Agent" = "BaiyuxiAgentStudio-Installer" }
         $redisReleaseApi = if ($env:AGENT_STUDIO_WINDOWS_REDIS_RELEASE_API) {
             $env:AGENT_STUDIO_WINDOWS_REDIS_RELEASE_API.Trim()
         } else {

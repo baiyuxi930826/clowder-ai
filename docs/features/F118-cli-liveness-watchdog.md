@@ -169,11 +169,11 @@ created: 2026-03-14
 > **Triage 报告**：`docs/ops/2026-03-14-community-issue-triage-tokenfelix.md`
 > **贡献者**：TokenFelix (whutzefengxie-ops)
 
-| clowder-ai Issue | 问题 | 与 F118 的关系 | 社区已有修复 |
+| baiyuxi-agent-studio Issue | 问题 | 与 F118 的关系 | 社区已有修复 |
 |------------------|------|---------------|-------------|
-| [#86](https://github.com/zts212653/clowder-ai/issues/86) | Session 上下文溢出死循环 — resume 无熔断器 | **主线**：直接对应 liveness + overflow circuit breaker | — |
-| [#98](https://github.com/zts212653/clowder-ai/issues/98) | 有毒 session 绑定无自愈 — active record 无健康检查 | **主线**：resume health check + auto-seal | — |
-| [#99](https://github.com/zts212653/clowder-ai/issues/99) | `finally` 块审计缺失 — generator `.return()` 不写 `CAT_ERROR` | **伴生**：liveness 链的审计闭环 | fork commit `465f64d` |
+| [#86](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/86) | Session 上下文溢出死循环 — resume 无熔断器 | **主线**：直接对应 liveness + overflow circuit breaker | — |
+| [#98](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/98) | 有毒 session 绑定无自愈 — active record 无健康检查 | **主线**：resume health check + auto-seal | — |
+| [#99](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/99) | `finally` 块审计缺失 — generator `.return()` 不写 `CAT_ERROR` | **伴生**：liveness 链的审计闭环 | fork commit `465f64d` |
 
 ### 扩展后的因果链
 

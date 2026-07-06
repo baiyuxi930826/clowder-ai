@@ -121,7 +121,7 @@ beforeEach(async () => {
   process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = testGlobalConfigRoot;
   // Isolate homedir so the homedir migration doesn't pick up real ~/.agent-studio/ files
   process.env.HOME = testGlobalConfigRoot;
-  // clowder-ai#340: reset global accounts migration cache between tests
+  // baiyuxi-agent-studio#340: reset global accounts migration cache between tests
   const { resetMigrationState } = await import('../dist/config/catalog-accounts.js');
   resetMigrationState();
 });
@@ -1754,10 +1754,10 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.ok(payload.health.fillRatio > 0 && payload.health.fillRatio <= 1);
   });
 
-  it('clowder#915: agent_loop with metadata.usage triggers context_health (opencode mid-stream handoff path)', async () => {
+  it('agent-studio#915: agent_loop with metadata.usage triggers context_health (opencode mid-stream handoff path)', async () => {
     // GIVEN opencode emits step_finish (mid-stream LLM-call boundary) → transformer
     // returns AgentMessage of type=agent_loop carrying token usage. Before the
-    // clowder#915 fix the F8/F24 usage+context_health block lived only inside the
+    // agent-studio#915 fix the F8/F24 usage+context_health block lived only inside the
     // `done` branch of processMessage, so agent_loop's early-return in the `else`
     // branch silently DROPPED metadata.usage → contextHealth never computed →
     // seal never requested → opencode session never sealed → CLI hung at its
@@ -1818,7 +1818,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
         return false;
       }
     });
-    assert.equal(healthInfos.length, 1, 'agent_loop with usage MUST emit context_health (clowder#915)');
+    assert.equal(healthInfos.length, 1, 'agent_loop with usage MUST emit context_health (agent-studio#915)');
     const payload = JSON.parse(healthInfos[0].content);
     assert.equal(payload.agentId, 'opus');
     assert.equal(payload.health.usedTokens, 36928, 'must use lastTurnInputTokens for per-call accuracy');
@@ -1843,7 +1843,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.equal(agentLoopVisible.length, 0, 'agent_loop must stay telemetry-only — no user-visible output');
   });
 
-  it('clowder#915 R4 cloud P1 #3: agent_loop above seal threshold DEFERS seal to done (transcript continuity)', async () => {
+  it('agent-studio#915 R4 cloud P1 #3: agent_loop above seal threshold DEFERS seal to done (transcript continuity)', async () => {
     // Cloud's failing scenario: an opencode tool loop with step_finish.reason='tool-calls'
     // crosses the seal threshold mid-stream. If we fire requestSeal inline, the active
     // session pointer is cleared immediately and the remaining text/tool events from
@@ -1967,7 +1967,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.equal(postThresholdText.length, 1, 'post-threshold text must reach outputs (transcript continuity)');
   });
 
-  it('clowder#915 R5 cloud P2: 3-tier window resolution — known opencode model uses fallback table (NOT clobbered by default)', async () => {
+  it('agent-studio#915 R5 cloud P2: 3-tier window resolution — known opencode model uses fallback table (NOT clobbered by default)', async () => {
     // Cloud's R5 regression catch: R4's unconditional 128k attach in the
     // transformer would prevent claude-opus-4-6 (default opencode role
     // model per agent-template.json) from resolving to its true 200k via the
@@ -2036,10 +2036,10 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.ok(healthInfos[0].health.fillRatio < 0.8, 'fillRatio must reflect true 200k window');
   });
 
-  it('clowder#915 R5 cloud P2: 3-tier window resolution — unknown opencode model falls back to default', async () => {
+  it('agent-studio#915 R5 cloud P2: 3-tier window resolution — unknown opencode model falls back to default', async () => {
     // Counterpart to the known-model test: when the model is NOT in the
     // fallback table (GLM-5.1, openrouter customs — the actual role
-    // clowder#915 targets), the opencode last-resort default (128_000)
+    // agent-studio#915 targets), the opencode last-resort default (128_000)
     // kicks in so handoff still fires. This is tier 3 of the chain.
     const { SessionChainStore } = await import('../dist/domains/agents/services/stores/ports/SessionChainStore.js');
     const sessionChainStore = new SessionChainStore();
@@ -2093,7 +2093,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.equal(healthInfos[0].health.windowTokens, 128_000, 'unknown opencode model resolves to last-resort 128k');
   });
 
-  it('clowder#915 R2 cloud P1: agent_loop with provider-prefixed model (account-routing path) triggers context_health', async () => {
+  it('agent-studio#915 R2 cloud P1: agent_loop with provider-prefixed model (account-routing path) triggers context_health', async () => {
     // Production opencode invocation path: invoke-single-agent.ts:1459 sets
     // callbackEnv.AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE to `safeProvider/safeModel`
     // form. OpenCodeAgentService.ts:139 then propagates that as effectiveModel.
@@ -2154,7 +2154,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.equal(
       healthInfos.length,
       1,
-      'prefixed-model agent_loop with usage MUST emit context_health (clowder#915 R2 P1)',
+      'prefixed-model agent_loop with usage MUST emit context_health (agent-studio#915 R2 P1)',
     );
     const payload = JSON.parse(healthInfos[0].content);
     assert.equal(payload.health.windowTokens, 200_000, 'fallback must resolve anthropic/claude-opus-4-6 → 200k');
@@ -4595,7 +4595,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     const codexBreed = runtimeCatalog.roles.find((role) => role.agentId === 'codex');
     assert.equal(codexBreed?.variants[0]?.accountRef, 'codex');
 
-    // clowder-ai#340: "activation" = updating the catalog variant's accountRef binding.
+    // baiyuxi-agent-studio#340: "activation" = updating the catalog variant's accountRef binding.
     // The old activate API was a no-op; explicitly bind the variant instead.
     const codexVariant = codexBreed?.variants[0];
     if (codexVariant) codexVariant.accountRef = activatedProfile.id;
@@ -4838,7 +4838,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     await mkdir(apiDir, { recursive: true });
     await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n', 'utf-8');
 
-    // clowder-ai#340: Seed builtin codex account in global accounts store
+    // baiyuxi-agent-studio#340: Seed builtin codex account in global accounts store
     const globalAgentStudio = join(testGlobalConfigRoot, '.agent-studio');
     await mkdir(globalAgentStudio, { recursive: true });
     await writeFile(
@@ -5113,7 +5113,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     }
   });
 
-  it('clowder-ai#329: rejects api_key account with no API key before spawning child process', async () => {
+  it('baiyuxi-agent-studio#329: rejects api_key account with no API key before spawning child process', async () => {
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     const root = await mkdtemp(join(tmpdir(), 'f329-missing-apikey-'));
     const apiDir = join(root, 'packages', 'api');
@@ -5256,7 +5256,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.equal(callbackEnv.OPENROUTER_API_KEY, 'sk-openrouter-key');
   });
 
-  it('clowder-ai#223: unknown canonical provider/model without ocProviderName writes invocation-scoped OPENCODE_CONFIG and cleans it up', async () => {
+  it('baiyuxi-agent-studio#223: unknown canonical provider/model without ocProviderName writes invocation-scoped OPENCODE_CONFIG and cleans it up', async () => {
     const mod = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
     mod._resetOpenCodeKnownModels(new Set(['anthropic/claude-opus-4-6']));
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
@@ -5340,7 +5340,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     await assert.rejects(readFile(seenConfigPath, 'utf-8'));
   });
 
-  it('clowder-ai#223: bare model + provider assembles composite model for custom provider routing', async () => {
+  it('baiyuxi-agent-studio#223: bare model + provider assembles composite model for custom provider routing', async () => {
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
     const root = await mkdtemp(join(tmpdir(), 'f189-oc-bare-model-'));
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = root;
@@ -5422,7 +5422,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     await assert.rejects(readFile(seenConfigPath, 'utf-8'));
   });
 
-  it('clowder-ai#223-fix: builtin ocProviderName with custom baseUrl still generates OPENCODE_CONFIG', async () => {
+  it('baiyuxi-agent-studio#223-fix: builtin ocProviderName with custom baseUrl still generates OPENCODE_CONFIG', async () => {
     // Regression: ocProviderName="anthropic" + baseUrl="https://api.minimax.io/v1"
     // was skipped by BUILTIN_OPENCODE_PROVIDERS guard, leaving opencode without custom config.
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
@@ -5585,10 +5585,10 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     await assert.rejects(readFile(seenConfigPath, 'utf-8'));
   });
 
-  it('known model with mcpServerPath enters clowder-ai#223 gate for deterministic MCP injection', async () => {
+  it('known model with mcpServerPath enters baiyuxi-agent-studio#223 gate for deterministic MCP injection', async () => {
     // When a model IS in the known-models set (so !knownModels.has(model) is false)
     // but resolveDefaultClaudeMcpServerPath() returns a path (mcpServerPath exists),
-    // the || mcpServerPath branch should trigger clowder-ai#223 config generation.
+    // the || mcpServerPath branch should trigger baiyuxi-agent-studio#223 config generation.
     // This ensures known models get deterministic MCP in game sessions.
     const mod = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
     mod._resetOpenCodeKnownModels(new Set(['anthropic/claude-opus-4-6']));
@@ -5691,7 +5691,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
   });
 
   it(
-    'known model with AGENT_STUDIO_MCP_SERVER_PATH enters clowder-ai#223 gate without default candidates',
+    'known model with AGENT_STUDIO_MCP_SERVER_PATH enters baiyuxi-agent-studio#223 gate without default candidates',
     { concurrency: false },
     async () => {
       const mod = await import('../dist/domains/agents/services/agents/invocation/invoke-single-agent.js');
@@ -6074,7 +6074,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.equal(callbackEnv.AGENT_STUDIO_ANTHROPIC_MODEL_OVERRIDE, undefined);
   });
 
-  it('clowder-ai#223-P1: provider takes priority over parseOpenCodeModel for namespaced models', async () => {
+  it('baiyuxi-agent-studio#223-P1: provider takes priority over parseOpenCodeModel for namespaced models', async () => {
     // Regression (砚砚 review): defaultModel="z-ai/glm-4.7" + provider="openrouter"
     // parseOpenCodeModel parses "z-ai" as providerName, but the real provider is "openrouter".
     // provider must take priority when set — the "/" in the model is a namespace separator.
@@ -6159,7 +6159,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     assert.ok(seenRuntimeConfig?.provider?.openrouter, 'runtime config provider must be openrouter, not z-ai');
   });
 
-  it('clowder-ai#223-P1-2: same-provider prefix in defaultModel + provider must NOT double-prefix', async () => {
+  it('baiyuxi-agent-studio#223-P1-2: same-provider prefix in defaultModel + provider must NOT double-prefix', async () => {
     // Regression (砚砚 review R2): defaultModel="openai/gpt-5.4" + provider="openai"
     // Must produce effectiveModel="openai/gpt-5.4", NOT "openai/openai/gpt-5.4".
     const { createProviderProfile } = await import('./helpers/create-test-account.js');
@@ -6242,7 +6242,7 @@ describe('invokeSingleAgent audit events (P1 fix)', () => {
     const apiDir = join(root, 'packages', 'api');
     await mkdir(apiDir, { recursive: true });
     await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n', 'utf-8');
-    // clowder-ai#340: Use well-known ID 'claude' so resolveForClient('anthropic') discovers it.
+    // baiyuxi-agent-studio#340: Use well-known ID 'claude' so resolveForClient('anthropic') discovers it.
     await createProviderProfile(root, {
       provider: 'anthropic',
       name: 'claude',

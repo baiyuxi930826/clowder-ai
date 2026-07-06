@@ -207,7 +207,7 @@ describe('PUT /api/config/default-agent network guard (#794)', () => {
   });
 });
 
-describe('getDefaultAgentId reads DEFAULT_CAT_ID env (clowder-ai#543)', () => {
+describe('getDefaultAgentId reads DEFAULT_CAT_ID env (baiyuxi-agent-studio#543)', () => {
   before(() => {
     resetDefaultAgentTestState();
   });
@@ -258,7 +258,7 @@ describe('getDefaultAgentId reads DEFAULT_CAT_ID env (clowder-ai#543)', () => {
   });
 });
 
-describe('PUT /api/config/default-agent persists to .env (clowder-ai#543)', () => {
+describe('PUT /api/config/default-agent persists to .env (baiyuxi-agent-studio#543)', () => {
   let app;
   const OWNER_ID = 'persist-test-owner';
   let tmpEnvPath;

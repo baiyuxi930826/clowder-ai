@@ -131,7 +131,7 @@ export function ThreadItem({
     }
   }, [onRename, draftTitle, title, id]);
 
-  // Build hover tooltip: full title + participants + time (clowder-ai#29)
+  // Build hover tooltip: full title + participants + time (baiyuxi-agent-studio#29)
   const displayTitle = title ?? (id === 'default' ? '大厅' : '未命名对话');
   const hasDraft = !isActive && (threadState?.hasDraft ?? false);
   const participantNames = participants.map((agentId) => getAgentById(agentId)?.displayName ?? agentId).join(', ');

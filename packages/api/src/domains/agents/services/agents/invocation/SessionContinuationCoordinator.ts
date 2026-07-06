@@ -9,7 +9,7 @@
  * F220 Phase 2 的 invocation-hang 轴揉进来——以后谁想加 tracker/cancel，deps 类型就编译不过。
  *
  * 本文件是 A 方案的 maintainer-owned skeleton（KD-3 hybrid）：钉死坐标系第一刀，
- * Phase A 局部实现可由社区 follow-up patch 接（clowder-ai#834 吴浪）。
+ * Phase A 局部实现可由社区 follow-up patch 接（baiyuxi-agent-studio#834 吴浪）。
  *
  * 接口契约 **全 async**（砚砚 review P1）：真实 threadStore 是 Redis async（`IThreadStore`
  * 已用 `T | Promise<T>`，Phase A 需要 Redis Lua 原子 consume）。一次把 contract 钉成 async，

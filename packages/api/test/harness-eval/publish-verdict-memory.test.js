@@ -118,7 +118,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
         const stageResult = await opts.stage(isoStub);
         return {
           commitSha: 'mem-sha-1234',
-          prUrl: 'https://github.com/zts212653/clowder-ai/pull/9100',
+          prUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9100',
           stageResult,
         };
       },
@@ -139,7 +139,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
 
     assert.ok(!('error' in result), `expected success, got: ${JSON.stringify(result)}`);
     assert.equal(result.commitSha, 'mem-sha-1234');
-    assert.equal(result.prUrl, 'https://github.com/zts212653/clowder-ai/pull/9100');
+    assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9100');
     assert.equal(result.verdictPath, 'docs/harness-feedback/verdicts/vhp-mem-e2e-test.md');
     assert.equal(result.bundleDir, 'docs/harness-feedback/bundles/vhp-mem-e2e-test');
 
@@ -200,7 +200,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
           readFileSync(join(root, 'eval-domains', 'eval-memory.yaml'), 'utf8'),
         );
         await opts.stage(isoStub);
-        return { commitSha: 'mem-actionable-sha', prUrl: 'https://github.com/zts212653/clowder-ai/pull/9101' };
+        return { commitSha: 'mem-actionable-sha', prUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9101' };
       },
     };
 
@@ -284,7 +284,7 @@ describe('handlePublishVerdict end-to-end with eval:memory generator', () => {
           readFileSync(join(root, 'eval-domains', 'eval-memory.yaml'), 'utf8'),
         );
         await opts.stage(isoStub);
-        return { commitSha: 'mem-f188-sha', prUrl: 'https://github.com/zts212653/clowder-ai/pull/9102' };
+        return { commitSha: 'mem-f188-sha', prUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9102' };
       },
     };
 

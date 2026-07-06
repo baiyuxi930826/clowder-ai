@@ -51,7 +51,7 @@ function buildAllowedHosts(origins: (string | RegExp)[], apiBaseUrl?: string): H
 }
 
 function extractHostname(rawHost: string): string {
-  // Strip port: "studio.clowder-ai.com:443" → "studio.clowder-ai.com"
+  // Strip port: "studio.baiyuxi.local:443" → "studio.baiyuxi.local"
   // Handle IPv6: "[::1]:3004" → "[::1]"
   if (rawHost.startsWith('[')) {
     const bracketEnd = rawHost.indexOf(']');

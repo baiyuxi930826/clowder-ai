@@ -22,9 +22,9 @@ describe('workflow capability profile', () => {
       assert.equal(ids.has(requiredId), true, `${requiredId} should be present`);
     }
 
-    const jdSignals = profile.capabilities.flatMap((capability) => capability.jdSignals);
+    const capabilitySignals = profile.capabilities.flatMap((capability) => capability.capabilitySignals);
     for (const requiredSignal of ['SSE streaming', 'RAG evaluation', 'Guardrails', 'HITL']) {
-      assert.equal(jdSignals.includes(requiredSignal), true, `${requiredSignal} should be represented`);
+      assert.equal(capabilitySignals.includes(requiredSignal), true, `${requiredSignal} should be represented`);
     }
   });
 

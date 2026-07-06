@@ -121,7 +121,7 @@ function buildMockGitPublisher(isoName, commitSha, prNumber) {
       );
       await (await opts.stage(iso)).afterPublish?.();
       rmSync(iso, { recursive: true, force: true });
-      return { commitSha, prUrl: `https://github.com/zts212653/clowder-ai/pull/${prNumber}` };
+      return { commitSha, prUrl: `https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/${prNumber}` };
     },
   };
 }
@@ -157,7 +157,7 @@ describe('handlePublishVerdict end-to-end with task-outcome generator', () => {
 
     assert.ok(!('error' in result), `expected success, got: ${JSON.stringify(result)}`);
     assert.equal(result.commitSha, 'task-sha-1234');
-    assert.equal(result.prUrl, 'https://github.com/zts212653/clowder-ai/pull/9001');
+    assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9001');
     assert.equal(result.verdictPath, 'docs/harness-feedback/verdicts/vhp-task-outcome-e2e-test.md');
     assert.equal(result.bundleDir, 'docs/harness-feedback/bundles/vhp-task-outcome-e2e-test');
   });

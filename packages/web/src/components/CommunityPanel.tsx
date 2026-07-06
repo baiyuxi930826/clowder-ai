@@ -235,7 +235,7 @@ function PrRow({
 export function CommunityPanel({ threadId }: { threadId?: string }) {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [repo, setRepo] = useState('baiyuxi930826/clowder-ai');
+  const [repo, setRepo] = useState('baiyuxi930826/baiyuxi-agent-studio');
   const [collapsedIssues, setCollapsedIssues] = useState<Record<string, boolean>>({
     accepted: true,
     declined: true,

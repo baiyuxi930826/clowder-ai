@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-describe('flushDirtyThreads passage indexing (clowder-ai#652)', () => {
+describe('flushDirtyThreads passage indexing (baiyuxi-agent-studio#652)', () => {
   let tmpDir;
   let docsDir;
   let store;

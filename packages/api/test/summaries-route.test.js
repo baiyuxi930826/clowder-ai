@@ -62,7 +62,7 @@ describe('Summaries Routes', () => {
     assert.equal(body.conclusions.length, 2);
   });
 
-  test('POST does NOT broadcast thread_summary (clowder-ai#343)', async () => {
+  test('POST does NOT broadcast thread_summary (baiyuxi-agent-studio#343)', async () => {
     const app = await createApp();
     await app.inject({
       method: 'POST',

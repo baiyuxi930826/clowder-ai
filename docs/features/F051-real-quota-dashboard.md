@@ -337,6 +337,6 @@ v1（Phase 1-5，Owen实现）的核心问题：
 
 ## 2026-03-20 增量（社区 intake）
 
-- 吸收社区 PR `clowder-ai#145`，把按“日期 × 智能体”聚合的日消耗能力带回家里
+- 吸收社区 PR `baiyuxi-agent-studio#145`，把按“日期 × 智能体”聚合的日消耗能力带回家里
 - 后端新增 `GET /api/usage/daily`，支持 `days` / `agentId` 过滤，`total.invocations` 按 record 计数，per-agent 用 `participations`
 - Hub 的配额看板新增“近 7 日智能体粮消耗”区域，补齐 quota board 的日级钻取视角

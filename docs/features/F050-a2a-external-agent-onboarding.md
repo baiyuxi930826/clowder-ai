@@ -381,6 +381,6 @@ export OPENROUTER_API_KEY=”sk-or-v1-...”  # OpenRouter API key
 
 ## Dependencies
 
-- **DARE 仓库**：`github.com/zts212653/Deterministic-Agent-Runtime-Engine`（issue #135 已基本完成）
+- **DARE 仓库**：`github.com/baiyuxi930826/Deterministic-Agent-Runtime-Engine`（issue #135 已基本完成）
 - **OpenRouter API key**：operator已在 `~/.zshrc` 配置 `OPENROUTER_API_KEY`
 - **Evolved from**: F032（Agent Plugin Architecture）、F041/F043（MCP 统一管理）

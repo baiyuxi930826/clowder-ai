@@ -141,7 +141,7 @@ describe('findGroupKeyForThread', () => {
     expect(findGroupKeyForThread('unknown', groups)).toBeUndefined();
   });
 
-  // clowder-ai#89: thread in both recent + project should prefer project
+  // baiyuxi-agent-studio#89: thread in both recent + project should prefer project
   it('prefers project group over recent when thread appears in both', () => {
     const groupsWithRecent = [
       { groupKey: 'pinned', threadIds: ['p1'], type: 'pinned' as const },

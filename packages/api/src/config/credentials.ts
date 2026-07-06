@@ -1,5 +1,5 @@
 /**
- * clowder-ai#340 — Credential keychain
+ * baiyuxi-agent-studio#340 — Credential keychain
  *
  * Pure read/write layer for {projectRoot}/.agent-studio/credentials.json.
  * Override: AGENT_STUDIO_GLOBAL_CONFIG_ROOT env → uses that root instead.

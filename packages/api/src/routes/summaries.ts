@@ -47,7 +47,7 @@ export const summariesRoutes: FastifyPluginAsync<SummariesRoutesOptions> = async
     };
     const summary = await summaryStore.create(input);
 
-    // Auto-summary disabled (clowder-ai#343): no longer broadcast to chat flow.
+    // Auto-summary disabled (baiyuxi-agent-studio#343): no longer broadcast to chat flow.
     // Summary is still persisted for memory infrastructure / future Thread Recap.
 
     reply.status(201);

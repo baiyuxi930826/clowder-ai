@@ -18,7 +18,7 @@ const validInput = {
   sourceId: 'fi_rollback_test',
   title: 'Rollback test',
   bodyMarkdown: '## Test',
-  targetRepo: 'clowder-ai/agent-studio',
+  targetRepo: 'baiyuxi930826/baiyuxi-agent-studio',
   labels: ['test'],
   threadId: 'thread_t1',
   userId: 'usr_u1',

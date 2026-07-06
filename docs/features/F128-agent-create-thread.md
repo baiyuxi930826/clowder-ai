@@ -6,13 +6,13 @@ topics: [mcp, thread, autonomy, orchestration, community, approval, rich-block]
 doc_kind: spec
 created: 2026-03-19
 source: community
-community_issue: https://github.com/zts212653/clowder-ai/issues/82
-community_pr: https://github.com/zts212653/clowder-ai/pull/85
+community_issue: https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/82
+community_pr: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/85
 ---
 
 # F128: Agent-Proposed Thread Creation — 智能体提议创建 Thread
 
-> **Status**: active (Phase AA merged 2026-06-07 PR #2134) | **Source**: clowder-ai #82 (bouillipx) / PR #85 | **Priority**: P2
+> **Status**: active (Phase AA merged 2026-06-07 PR #2134) | **Source**: baiyuxi-agent-studio #82 (bouillipx) / PR #85 | **Priority**: P2
 > **Design correction (2026-05-22)**: supersedes direct `agent_studio_create_thread` with Proposal-First flow per ADR-035.
 
 ## Why
@@ -97,7 +97,7 @@ F128 遵循 ADR-035 Proposal-First Agent Actions：
 - [x] AC-A9: skill/system prompt 明确教智能体何时 propose、何时不要 propose
 - [x] AC-A10: 测试覆盖 happy path、重复 approve、跨用户 parentThreadId、reject、proposal card state update
 
-### Phase B: 后端实现（clowder-ai#85 intake，2026-05-27）
+### Phase B: 后端实现（baiyuxi-agent-studio#85 intake，2026-05-27）
 
 - [x] AC-B1: `RedisProposalStore` implements create/get/listByUser/listPending/markApproved/markRejected with proper Redis indices
 - [x] AC-B2: `POST /api/callbacks/propose-thread` creates proposal, does NOT create thread, returns `proposalId`, supports `clientRequestId` idempotency, enforces stale guard, validates parent ownership

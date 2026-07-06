@@ -70,8 +70,8 @@ describe('F235: Community Issue Draft Routes', () => {
       frustrationIssueStore,
       publisher: mockPublisher,
       config: {
-        defaultRepo: 'clowder-ai/agent-studio',
-        repoAllowlist: ['clowder-ai/agent-studio'],
+        defaultRepo: 'baiyuxi930826/baiyuxi-agent-studio',
+        repoAllowlist: ['baiyuxi930826/baiyuxi-agent-studio'],
       },
     });
     await app.ready();
@@ -511,7 +511,7 @@ describe('F235: Community Issue Draft Routes', () => {
         communityIssueDraftStore: slowDraftStore,
         frustrationIssueStore: slowFrustrationStore,
         publisher: slowPublisher,
-        config: { defaultRepo: 'clowder-ai/agent-studio', repoAllowlist: ['clowder-ai/agent-studio'] },
+        config: { defaultRepo: 'baiyuxi930826/baiyuxi-agent-studio', repoAllowlist: ['baiyuxi930826/baiyuxi-agent-studio'] },
       });
       await slowApp.ready();
 

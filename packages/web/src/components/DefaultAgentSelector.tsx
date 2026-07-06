@@ -17,7 +17,7 @@ interface DefaultAgentSelectorProps {
 
 /**
  * F154 Phase B (AC-B2): Dropdown for choosing the global default responder agent.
- * clowder-ai#543: Migrated from card grid to dropdown for scalability.
+ * baiyuxi-agent-studio#543: Migrated from card grid to dropdown for scalability.
  */
 export function DefaultAgentSelector({
   agents,

@@ -15,7 +15,7 @@ export interface WorkflowCapability {
   maturity: WorkflowCapabilityMaturity;
   implementation: string;
   evidencePaths: string[];
-  jdSignals: string[];
+  capabilitySignals: string[];
 }
 
 export interface WorkflowGuardrail {
@@ -36,7 +36,7 @@ export interface WorkflowCapabilityProfile {
   schemaVersion: '2026-07-06';
   project: {
     name: 'Baiyuxi Agent Studio';
-    repository: 'https://github.com/baiyuxi930826/clowder-ai';
+    repository: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio';
     positioning: string;
   };
   stack: {
@@ -76,7 +76,7 @@ const capabilities: WorkflowCapability[] = [
       'packages/api/src/routes/invocations.ts',
       'packages/shared/src/registry/AgentRegistry.ts',
     ],
-    jdSignals: ['Agent orchestration', 'tool calling', 'multi-turn decision loops', 'human-agent collaboration'],
+    capabilitySignals: ['Agent orchestration', 'tool calling', 'multi-turn decision loops', 'human-agent collaboration'],
   },
   {
     id: 'model-runtime-integration',
@@ -91,7 +91,7 @@ const capabilities: WorkflowCapability[] = [
       'packages/api/src/domains/agents/services/agents/invocation/InvocationRegistry.ts',
       'packages/api/src/domains/agents/services/agents/providers',
     ],
-    jdSignals: ['OpenAI/Claude-style integration', 'model routing', 'production API boundaries'],
+    capabilitySignals: ['OpenAI/Claude-style integration', 'model routing', 'production API boundaries'],
   },
   {
     id: 'sse-normalizing-proxy',
@@ -101,7 +101,7 @@ const capabilities: WorkflowCapability[] = [
     implementation:
       'Normalizes streaming upstream responses, retries transient provider failures, preserves identity encoding, and rewrites usage fields for downstream parsers.',
     evidencePaths: ['scripts/anthropic-proxy.mjs', 'scripts/check-env-example.test.mjs'],
-    jdSignals: ['SSE streaming', 'LLM API integration', 'fallback handling', 'token usage extraction'],
+    capabilitySignals: ['SSE streaming', 'LLM API integration', 'fallback handling', 'token usage extraction'],
   },
   {
     id: 'memory-recall-evaluation',
@@ -116,7 +116,7 @@ const capabilities: WorkflowCapability[] = [
       'packages/api/src/domains/memory/CrossAgentMetricsComputer.ts',
       'docs/features/F200-memory-recall-eval.md',
     ],
-    jdSignals: ['RAG evaluation', 'Golden Set thinking', 'quality drift monitoring', 'knowledge retrieval'],
+    capabilitySignals: ['RAG evaluation', 'Golden Set thinking', 'quality drift monitoring', 'knowledge retrieval'],
   },
   {
     id: 'workflow-telemetry',
@@ -131,7 +131,7 @@ const capabilities: WorkflowCapability[] = [
       'packages/api/src/routes/usage.ts',
       'packages/api/src/domains/agents/services/usage-aggregator.ts',
     ],
-    jdSignals: ['workflow observability', 'latency monitoring', 'token cost tracking', 'degraded health states'],
+    capabilitySignals: ['workflow observability', 'latency monitoring', 'token cost tracking', 'degraded health states'],
   },
   {
     id: 'guarded-review-gates',
@@ -146,7 +146,7 @@ const capabilities: WorkflowCapability[] = [
       'agent-studio-skills/merge-gate/SKILL.md',
       'AGENTS.md',
     ],
-    jdSignals: ['Guardrails', 'HITL', 'code review', 'safe production workflow'],
+    capabilitySignals: ['Guardrails', 'HITL', 'code review', 'safe production workflow'],
   },
   {
     id: 'workspace-delivery-loop',
@@ -161,7 +161,7 @@ const capabilities: WorkflowCapability[] = [
       'packages/api/src/routes/preview.ts',
       'desktop/service-manager.js',
     ],
-    jdSignals: ['full-stack delivery', 'container/runtime operations', 'developer workflow automation'],
+    capabilitySignals: ['full-stack delivery', 'container/runtime operations', 'developer workflow automation'],
   },
 ];
 
@@ -217,7 +217,7 @@ export function buildWorkflowCapabilityProfile(): WorkflowCapabilityProfile {
     schemaVersion: '2026-07-06',
     project: {
       name: 'Baiyuxi Agent Studio',
-      repository: 'https://github.com/baiyuxi930826/clowder-ai',
+      repository: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio',
       positioning:
         'A local-first AI workflow workbench for multi-agent engineering, memory recall, observable model invocation, and human-reviewed delivery.',
     },

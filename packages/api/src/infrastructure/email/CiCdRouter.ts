@@ -1,5 +1,5 @@
 /**
- * F133 + clowder-ai#320: CiCdRouter — route CI/CD poll results to the correct thread.
+ * F133 + baiyuxi-agent-studio#320: CiCdRouter — route CI/CD poll results to the correct thread.
  *
  * #320: Reads from unified TaskStore instead of PrTrackingStore.
  */

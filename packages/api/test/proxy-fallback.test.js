@@ -47,7 +47,7 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = root;
     process.env.HOME = root;
 
-    // clowder-ai#340: Use well-known 'claude' ID so resolveForClient('anthropic') discovers it.
+    // baiyuxi-agent-studio#340: Use well-known 'claude' ID so resolveForClient('anthropic') discovers it.
     // Protocol retired — derived at runtime from BUILTIN_ACCOUNT_MAP.
     await writeFile(
       join(agentStudioDir, 'agent-catalog.json'),
@@ -166,7 +166,7 @@ describe('F115 AC-C3: proxy fallback to direct upstream', () => {
     process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT = root;
     process.env.HOME = root;
 
-    // clowder-ai#340: Use well-known 'claude' ID so resolveForClient('anthropic') discovers it.
+    // baiyuxi-agent-studio#340: Use well-known 'claude' ID so resolveForClient('anthropic') discovers it.
     await writeFile(
       join(agentStudioDir, 'agent-catalog.json'),
       JSON.stringify(

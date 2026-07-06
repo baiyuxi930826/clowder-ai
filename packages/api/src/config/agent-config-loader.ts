@@ -95,7 +95,7 @@ const agentVariantSchema = z.object({
   agyProfile: agyProfileSchema,
   commandArgs: z.array(z.string().min(1)).optional(), // F127: explicit bridge args (e.g. Antigravity)
   cliConfigArgs: z.array(z.string().min(1)).optional(), // F127: extra CLI args per member
-  /** clowder-ai#340 P5: Model provider name (renamed from ocProviderName). */
+  /** baiyuxi-agent-studio#340 P5: Model provider name (renamed from ocProviderName). */
   provider: z
     .string()
     .trim()
@@ -249,7 +249,7 @@ const agentStudioConfigSchemaV2 = z
 /** Union of all versions — loader handles migration */
 const agentStudioConfigSchema = z.union([agentStudioConfigSchemaV1, agentStudioConfigSchemaV2]);
 
-/** clowder-ai#340: Read agent-template.json directly — agent-config.json is no longer a runtime source. */
+/** baiyuxi-agent-studio#340: Read agent-template.json directly — agent-config.json is no longer a runtime source. */
 function readTemplate(templatePath: string): string {
   try {
     return readFileSync(templatePath, 'utf-8');

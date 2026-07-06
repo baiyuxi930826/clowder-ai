@@ -100,7 +100,7 @@ GitHub webhook POST → /api/connectors/github-repo-event/webhook
 | **profile** | `poller`（同其他 repo-watcher 任务） |
 | **trigger** | `interval: 300_000`（5min，低频补偿即可） |
 | **gate** | `gh api` 查 open PRs/Issues → 过滤已通知（delivery id 去重表）→ 返回 `WorkItem<RepoInboxSignal>[]` |
-| **subjectKey** | `repo-{owner/repo}#{type}-{number}`（如 `repo-zts212653/clowder-ai#pr-259`） |
+| **subjectKey** | `repo-{owner/repo}#{type}-{number}`（如 `repo-baiyuxi930826/baiyuxi-agent-studio#pr-259`） |
 | **execute** | `deliverConnectorMessage()` 投递到 inbox thread（与 Phase A 共用投递路径） |
 | **actor** | `role: 'repo-watcher'`, `costTier: 'cheap'` |
 | **outcome** | `whenNoSignal: 'record'`（记录空闲周期，可观测） |

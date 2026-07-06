@@ -66,7 +66,7 @@ CommunityIssueStore / F168 projection  ← 幂等回写，防重复 triage
 1. **智能体主动整理**：用户描述问题，智能体采集上下文（对话历史 + 错误日志 + 环境信息），整理成结构化的 issue draft
 2. **发布卡片**（类似 F128 propose_thread）：rich block 卡片，含标题/正文/仓库/labels/可编辑区域
 3. **submit 流程**：同 Phase A 的预览→脱敏→发布→回链
-4. **多目标**：支持选择目标仓库（clowder-ai/agent-studio、clowder-ai/agent-studio-tutorials 等）
+4. **多目标**：支持选择目标仓库（baiyuxi930826/baiyuxi-agent-studio、baiyuxi930826/baiyuxi-agent-studio-tutorials 等）
 
 **入口**：智能体在对话中主动生成 `kind: community_issue_draft` rich block
 
@@ -129,7 +129,7 @@ CommunityIssueStore / F168 projection  ← 幂等回写，防重复 triage
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | 独立 F 号，不放进 F222 | F222 是 producer（检测+本地存储），F235 是 publisher（外发+社区接入），安全语义完全不同（本地 vs 公开副作用），Owen分析 + operator 同意 | 2026-06-15 |
-| KD-2 | Phase A 用 bot token，不用 OAuth | 社区用户未必有 clowder-ai 仓库写权限，OAuth 绑定/撤权是新复杂度。issue body 标明 "Reported via Agent Studio"，不伪装用户。Phase B 可选加 OAuth | 2026-06-15 |
+| KD-2 | Phase A 用 bot token，不用 OAuth | 社区用户未必有 baiyuxi-agent-studio 仓库写权限，OAuth 绑定/撤权是新复杂度。issue body 标明 "Reported via Agent Studio"，不伪装用户。Phase B 可选加 OAuth | 2026-06-15 |
 | KD-3 | 目标仓库：配置式 default + allowlist，Phase A 单默认仓库 | 不硬编码 repo 名。Phase A 一个默认仓库 + allowlist 配置；Phase B 加 repo picker UI | 2026-06-15 |
 | KD-4 | 脱敏策略：白名单 + fail-closed + 服务端 re-sanitize | 可放：用户编辑后的描述/标题/复现步骤/公开错误摘要。不可放：threadId/userId/agentId/invocationId/cardMessageId/Redis key/callback token/session id/完整 recentMessages/debugRef/绝对路径/API key。submit 时服务端必须重新 sanitize，不信前端预览 | 2026-06-15 |
 | KD-5 | Phase B 触发：用户主动请求优先，智能体可主动建议但发布必须用户二次确认 | 智能体可以弹 draft 卡，但不能自动外发。公开发布 = 不可逆外部副作用，必须 opt-in | 2026-06-15 |

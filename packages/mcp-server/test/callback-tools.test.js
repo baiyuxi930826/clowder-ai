@@ -1375,10 +1375,10 @@ describe('MCP Callback Tools', () => {
       return { ok: true, json: async () => ({ status: 'ok' }) };
     };
 
-    await handleRegisterPrTracking({ repoFullName: 'zts212653/agent-studio', prNumber: 832 });
+    await handleRegisterPrTracking({ repoFullName: 'baiyuxi930826/agent-studio', prNumber: 832 });
 
     const body = JSON.parse(capturedOptions.body);
-    assert.equal(body.repoFullName, 'zts212653/agent-studio');
+    assert.equal(body.repoFullName, 'baiyuxi930826/agent-studio');
     assert.equal(body.prNumber, 832);
     assert.equal(body.agentId, undefined, 'agentId must not appear in body when omitted');
     assert.equal(capturedOptions.headers['x-invocation-id'], 'test-invocation');
@@ -1394,11 +1394,11 @@ describe('MCP Callback Tools', () => {
       return { ok: true, json: async () => ({ status: 'ok' }) };
     };
 
-    await handleRegisterPrTracking({ repoFullName: 'zts212653/agent-studio', prNumber: 100, agentId: 'opus' });
+    await handleRegisterPrTracking({ repoFullName: 'baiyuxi930826/agent-studio', prNumber: 100, agentId: 'opus' });
 
     const body = JSON.parse(capturedOptions.body);
     assert.equal(body.agentId, 'opus', 'agentId must be forwarded when caller provides it');
-    assert.equal(body.repoFullName, 'zts212653/agent-studio');
+    assert.equal(body.repoFullName, 'baiyuxi930826/agent-studio');
     assert.equal(body.prNumber, 100);
   });
 

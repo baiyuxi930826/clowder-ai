@@ -78,7 +78,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 
 - **`GET /api/recall/events`**（`packages/api/src/routes/recall-metrics.ts`）：原守卫 `thread.createdBy !== 'system' && thread.createdBy !== userId` 把**所有** `createdBy === 'system'` 的 thread 当 public，任何登录用户可读其 recall events。
   - **已修复**（Owen GPT-5.5，2026-05-28 合入 main）：收紧为 `canAccessThread(thread, userId)`（owner + 默认大厅 `DEFAULT_THREAD_ID`）**或** `system thread 且在 caller thread 索引里`（`threadStore.list(userId)`）——非默认 system thread 不再无条件 public，对齐 Phase 1 What #8「默认公共大厅收口」。带 84 行 `recall-events-route.test.js` 覆盖。
-  - 溯源：clowder-ai #786 Owenremote review（2026-05-27）发现 → Owen修复 → 本 PR 合入 agent-studio main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
+  - 溯源：baiyuxi-agent-studio #786 Owenremote review（2026-05-27）发现 → Owen修复 → 本 PR 合入 agent-studio main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
 
 ## Key Decisions
 

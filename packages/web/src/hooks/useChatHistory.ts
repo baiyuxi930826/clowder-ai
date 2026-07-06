@@ -31,7 +31,7 @@ type SavedScrollState = {
   anchor: 'bottom' | 'offset';
 };
 
-// clowder-ai#27: route navigation remounts the page, so scroll memory must live
+// baiyuxi-agent-studio#27: route navigation remounts the page, so scroll memory must live
 // outside React refs to survive /thread/A → /thread/B → /thread/A.
 const scrollPositionsByThread = new Map<string, SavedScrollState>();
 const taskCacheByThread = new Map<string, TaskItem[]>();
@@ -1426,7 +1426,7 @@ export function useChatHistory(threadId: string) {
 
     if (messages.length === 0) return;
 
-    // clowder-ai#27: wait for store to sync before acting on scroll.
+    // baiyuxi-agent-studio#27: wait for store to sync before acting on scroll.
     // On remount, threadId (prop) updates immediately but store.currentThreadId
     // is still the OLD thread until ChatContainer's useEffect calls setCurrentThread().
     // If we act now, we'd restore scroll on the wrong DOM content, then the store
@@ -1444,7 +1444,7 @@ export function useChatHistory(threadId: string) {
     prevFirstIdRef.current = currentFirstId;
 
     // Initial load (includes remount after thread switch — prevCountRef resets to 0).
-    // clowder-ai#27: check module-level Map for a saved position before scrolling to bottom.
+    // baiyuxi-agent-studio#27: check module-level Map for a saved position before scrolling to bottom.
     if (prevCount === 0) {
       // Default scroll-restore. A pending cross-post jump is handled by the dedicated effect
       // below (it runs after this one and cancels this restore on a hit) — kept separate so the
@@ -1552,12 +1552,12 @@ export function useChatHistory(threadId: string) {
     };
   }, [followBottomAnchor]);
 
-  // Load more when scrolled to top + clowder-ai#27 continuous scroll save
+  // Load more when scrolled to top + baiyuxi-agent-studio#27 continuous scroll save
   const handleScroll = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
 
-    // clowder-ai#27: continuously save scroll position for this thread.
+    // baiyuxi-agent-studio#27: continuously save scroll position for this thread.
     // Guard: don't save during store swap (DOM content may not match threadId,
     // and browser may fire scroll events with scrollTop=0 during content swap).
     if (useChatStore.getState().currentThreadId === threadIdRef.current) {

@@ -7,7 +7,7 @@ import test from 'node:test';
 import { runHelper } from './install-auth-config-test-helpers.js';
 
 test('env-apply clears stale OAuth/API env keys when switching back to OAuth', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-env-oauth-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-env-oauth-'));
 
   try {
     const envFile = join(envRoot, '.env');
@@ -55,7 +55,7 @@ CAT_GEMINI_MODEL='gemini-old'
 });
 
 test('env-apply clears stale Codex and Gemini overrides when default values are selected', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-env-defaults-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-env-defaults-'));
 
   try {
     const envFile = join(envRoot, '.env');
@@ -103,7 +103,7 @@ CAT_GEMINI_MODEL='gemini-old'
 });
 
 test('env-apply writes apostrophes with dotenv-compatible double quotes', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-env-apostrophe-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-env-apostrophe-'));
 
   try {
     const envFile = join(envRoot, '.env');
@@ -121,7 +121,7 @@ test('env-apply writes apostrophes with dotenv-compatible double quotes', () => 
 });
 
 test('env-apply escapes CR/LF so one logical key stays on one line', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-env-crlf-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-env-crlf-'));
 
   try {
     const envFile = join(envRoot, '.env');

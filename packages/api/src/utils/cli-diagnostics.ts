@@ -91,7 +91,7 @@ const REASON_TEXT: Record<CliErrorReasonCode, { summary: string; hint: string }>
     hint: '不是你的额度问题——是 CLI 上游 provider 服务器侧临时限流（provider 错误里通常会明示如 "not your usage limit" / "529 Overloaded"）。等 30-60 秒重试或换一个智能体（不同 provider）；反复出现去你用的 provider 状态页（Anthropic / OpenAI / Google / DeepSeek 各有 status 页）。',
   },
   // F212 Phase G (AC-G1): silent_completion — CLI 正常完成但事件流里没有 text event
-  // (e.g. OpenCode + DeepSeek 用户撞的 step_start-only NDJSON, clowder-ai#875)。NOT 真错误
+  // (e.g. OpenCode + DeepSeek 用户撞的 step_start-only NDJSON, baiyuxi-agent-studio#875)。NOT 真错误
   // 但走 cliDiagnostics surface 让用户拿到结构化证据替代 generic "completed without
   // textual output"。具体 evidence (event count + types + model + session prefix) 在
   // metadata 的 cliDiagnostics 字段里，hint 给可操作建议。
@@ -446,7 +446,7 @@ export function buildCliExitDiagnostic(input: {
 }
 
 // =============================================================================
-// F212 Phase G — silent_completion diagnostic builder (clowder-ai#875)
+// F212 Phase G — silent_completion diagnostic builder (baiyuxi-agent-studio#875)
 // =============================================================================
 
 /**
@@ -472,7 +472,7 @@ export function buildSilentCompletionDiagnostic(input: {
   invocationId?: string;
   /** Total events received from the CLI stream */
   eventCount: number;
-  /** Unique event type strings observed (e.g. ['step_start'] for the clowder-ai#875 case) */
+  /** Unique event type strings observed (e.g. ['step_start'] for the baiyuxi-agent-studio#875 case) */
   eventTypes: readonly string[];
   /** Model name if known (e.g. 'deepseek-chat') */
   model?: string;

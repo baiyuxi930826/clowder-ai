@@ -23,7 +23,7 @@ function renderNotice(message: Partial<ChatMessageType> & Pick<ChatMessageType, 
 }
 
 describe('SystemNoticeBar', () => {
-  it('uses Clowder studio surface styling for info notices instead of a generic blue card', () => {
+  it('uses Baiyuxi Agent Studio studio surface styling for info notices instead of a generic blue card', () => {
     const html = renderNotice({
       content: '想交接给 @codex？把它单独放到新起一行开头，才能触发交接。',
       timestamp: new Date('2026-04-16T12:34:00+08:00').getTime(),

@@ -37,7 +37,7 @@ related: [F050, ADR-017]
 | 用户级 | `~/.claude/hooks/` | 所有项目（出征也带着走） | SessionStart/Stop 通用纪律 |
 | 项目级 | `.claude/hooks/` | 只在 agent-studio | evidence guard、runtime sanctuary 等项目特有守卫 |
 
-**出征场景**：智能体去 tutorials/clowder-ai 等项目时，用户级 hooks 跟着走（检查脏文件、提醒搜上下文），项目级 hooks 不误触发。
+**出征场景**：智能体去 tutorials/baiyuxi-agent-studio 等项目时，用户级 hooks 跟着走（检查脏文件、提醒搜上下文），项目级 hooks 不误触发。
 
 ### 4. Hook 脚本纳入 sync 管道
 
@@ -62,5 +62,5 @@ related: [F050, ADR-017]
 
 ## 后续
 
-- 开源仓 clowder-ai 的 Outbound Sync 时带上 `.claude/hooks/user-level/` + `.claude/settings.json`
+- 开源仓 baiyuxi-agent-studio 的 Outbound Sync 时带上 `.claude/hooks/user-level/` + `.claude/settings.json`
 - Codex CLI 如果加了 PreToolUse/PostToolUse 支持，重新评估工具级 hook 统一方案

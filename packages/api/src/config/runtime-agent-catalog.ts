@@ -43,7 +43,7 @@ export interface RuntimeAgentInput {
   cliConfigArgs?: string[];
   contextBudget?: ContextBudget;
   voiceConfig?: VoiceConfig;
-  /** clowder-ai#340 P5: Model provider name (renamed from ocProviderName). */
+  /** baiyuxi-agent-studio#340 P5: Model provider name (renamed from ocProviderName). */
   provider?: string;
 }
 
@@ -70,7 +70,7 @@ export interface RuntimeAgentUpdate {
   cliConfigArgs?: string[];
   contextBudget?: ContextBudget | null;
   voiceConfig?: VoiceConfig | null;
-  /** clowder-ai#340 P5: Model provider name (renamed from ocProviderName). */
+  /** baiyuxi-agent-studio#340 P5: Model provider name (renamed from ocProviderName). */
   provider?: string | null;
   available?: boolean;
 }

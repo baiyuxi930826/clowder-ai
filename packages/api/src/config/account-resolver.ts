@@ -86,7 +86,7 @@ export function resolveAnthropicRuntimeProfile(
 }
 
 // Known builtin OAuth account refs — both legacy names and new naming convention.
-// clowder-ai#340: protocol is derived from client identity, no longer stored on accounts.
+// baiyuxi-agent-studio#340: protocol is derived from client identity, no longer stored on accounts.
 const BUILTIN_ACCOUNT_MAP: Record<string, BuiltinAccountClient> = {
   claude: 'anthropic',
   builtin_anthropic: 'anthropic',
@@ -146,7 +146,7 @@ export function resolveByAccountRef(projectRoot: string, accountRef: string): Ru
  * If preferredAccountRef is given, tries that first.
  * Falls back to the well-known builtin account ID for the client.
  *
- * clowder-ai#340: No longer matches by account.protocol — protocol is derived from
+ * baiyuxi-agent-studio#340: No longer matches by account.protocol — protocol is derived from
  * client identity at runtime, not stored on accounts.
  */
 export function resolveForClient(
@@ -175,7 +175,7 @@ export function resolveForClient(
     return null;
   }
 
-  // clowder-ai#340: Walk the full discovery chain; prefer accounts with credentials.
+  // baiyuxi-agent-studio#340: Walk the full discovery chain; prefer accounts with credentials.
   // This ensures installer-${client} (which holds API keys) is chosen over
   // an OAuth builtin that has no stored credential.
   const normalizedClient = normalizeToClient(client);
@@ -235,7 +235,7 @@ function accountToRuntimeProfile(ref: string, account: AccountConfig, projectRoo
   const credential = readCredential(ref, projectRoot);
   const apiKey = credential?.apiKey;
 
-  // clowder-ai#340: Derive client and protocol solely from well-known account ID map.
+  // baiyuxi-agent-studio#340: Derive client and protocol solely from well-known account ID map.
   // account.protocol is retired — not read, not written.
   const builtinClient = BUILTIN_ACCOUNT_MAP[ref];
   const builtinProtocol = builtinClient ? protocolForClient(builtinClient) : null;
@@ -295,7 +295,7 @@ export function validateModelFormatForProvider(
   if (clientId !== 'opencode') return null;
   if (authType === 'api_key') {
     const trimmedProvider = providerName?.trim();
-    // clowder-ai#223 intake: provider/model in defaultModel is the primary path.
+    // baiyuxi-agent-studio#223 intake: provider/model in defaultModel is the primary path.
     // provider name is only required when defaultModel is a bare model name.
     // Must match parseOpenCodeModel logic: slash must have content on both sides
     // (rejects trailing slash like "minimax/" and leading slash like "/model").

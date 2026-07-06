@@ -2990,7 +2990,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 99,
         agentId: 'opus',
       },
@@ -3000,13 +3000,13 @@ describe('Callback Routes', () => {
     const body = JSON.parse(response.body);
     assert.equal(body.status, 'ok');
     assert.equal(body.threadId, 'thread-pr', 'server must resolve threadId from invocation');
-    assert.equal(body.task.subjectKey, 'pr:zts212653/agent-studio#99');
+    assert.equal(body.task.subjectKey, 'pr:baiyuxi930826/agent-studio#99');
     assert.equal(body.task.ownerAgentId, 'opus');
     assert.equal(body.task.threadId, 'thread-pr');
     assert.ok(body.task.createdAt > 0);
 
     // Verify stored in taskStore
-    const found = taskStore.getBySubject('pr:zts212653/agent-studio#99');
+    const found = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#99');
     assert.ok(found, 'task must be stored');
     assert.equal(found.threadId, 'thread-pr');
   });
@@ -3020,7 +3020,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { repoFullName: 'zts212653/agent-studio', prNumber: 101 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 101 },
     });
     assert.equal(response.statusCode, 200);
     const body = JSON.parse(response.body);
@@ -3034,7 +3034,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { repoFullName: 'zts212653/agent-studio', prNumber: 102, intent: 'merge' },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 102, intent: 'merge' },
     });
     assert.equal(response.statusCode, 200);
     assert.equal(JSON.parse(response.body).task.automationState.intent, 'merge');
@@ -3049,14 +3049,14 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers,
-      payload: { repoFullName: 'zts212653/agent-studio', prNumber: 103, intent: 'merge' },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 103, intent: 'merge' },
     });
     // 2) re-register WITHOUT intent — must not silently downgrade to review
     const response = await app.inject({
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers,
-      payload: { repoFullName: 'zts212653/agent-studio', prNumber: 103 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 103 },
     });
     assert.equal(response.statusCode, 200);
     assert.equal(
@@ -3076,7 +3076,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 104,
         instructions: 'Old guidance',
       },
@@ -3087,7 +3087,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 104,
         instructions: '',
       },
@@ -3097,7 +3097,7 @@ describe('Callback Routes', () => {
     const body = JSON.parse(response.body);
     assert.equal(body.task.automationState.trackingInstructions, '');
 
-    const stored = taskStore.getBySubject('pr:zts212653/agent-studio#104');
+    const stored = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#104');
     assert.equal(stored.automationState.trackingInstructions, '');
   });
 
@@ -3139,7 +3139,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: firstHeaders,
-      payload: { repoFullName: 'zts212653/agent-studio', prNumber: 105 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
     });
     assert.equal(first.statusCode, 200);
     assert.equal(JSON.parse(first.body).task.automationState.review.lastCommentCursor, 10);
@@ -3150,7 +3150,7 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/unregister-tracking',
       headers: firstHeaders,
-      payload: { subjectKey: 'pr:zts212653/agent-studio#105' },
+      payload: { subjectKey: 'pr:baiyuxi930826/agent-studio#105' },
     });
     assert.equal(unregister.statusCode, 200);
 
@@ -3162,15 +3162,15 @@ describe('Callback Routes', () => {
         'x-invocation-id': secondInvocation.invocationId,
         'x-callback-token': secondInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/agent-studio', prNumber: 105 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
     });
     assert.equal(second.statusCode, 200);
     assert.deepEqual(boundaryCalls, [
-      { repoFullName: 'zts212653/agent-studio', prNumber: 105 },
-      { repoFullName: 'zts212653/agent-studio', prNumber: 105 },
+      { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
+      { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 105 },
     ]);
 
-    const updated = taskStore.getBySubject('pr:zts212653/agent-studio#105');
+    const updated = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#105');
     assert.equal(updated.threadId, 'thread-pr-new');
     assert.equal(updated.automationState.review.lastCommentCursor, 110);
     assert.equal(updated.automationState.review.lastDecisionCursor, 220);
@@ -3199,12 +3199,12 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
-      payload: { repoFullName: 'zts212653/agent-studio', prNumber: 106 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', prNumber: 106 },
     });
 
     assert.equal(response.statusCode, 503);
     assert.match(JSON.parse(response.body).error, /PR tracking boundary unavailable/);
-    assert.equal(taskStore.getBySubject('pr:zts212653/agent-studio#106'), null);
+    assert.equal(taskStore.getBySubject('pr:baiyuxi930826/agent-studio#106'), null);
   });
 
   test('POST register-pr-tracking rejects invalid credentials', async () => {
@@ -3215,7 +3215,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': 'bogus', 'x-callback-token': 'bogus' },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 1,
         agentId: 'opus',
       },
@@ -3235,7 +3235,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 1,
         agentId: 'nonexistent-agent', // bogus — should be ignored
       },
@@ -3256,7 +3256,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userA.invocationId, 'x-callback-token': userA.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
         agentId: 'opus',
       },
@@ -3270,7 +3270,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userB.invocationId, 'x-callback-token': userB.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
         agentId: 'codex',
       },
@@ -3278,7 +3278,7 @@ describe('Callback Routes', () => {
     assert.equal(regB.statusCode, 409, 'must reject overwrite from different user');
 
     // Original entry should be unchanged
-    const entry = taskStore.getBySubject('pr:zts212653/agent-studio#42');
+    const entry = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
     assert.equal(entry.userId, 'user-A', 'original owner must be preserved');
     assert.equal(entry.threadId, 'thread-A');
   });
@@ -3289,7 +3289,7 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'pr_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'pr:zts212653/agent-studio#406',
+      subjectKey: 'pr:baiyuxi930826/agent-studio#406',
       title: 'Legacy PR tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
@@ -3302,7 +3302,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': attacker.invocationId, 'x-callback-token': attacker.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 406,
         instructions: 'reroute notifications',
       },
@@ -3311,7 +3311,7 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 409);
     assert.match(response.body, /already registered by another user/);
 
-    const entry = taskStore.getBySubject('pr:zts212653/agent-studio#406');
+    const entry = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#406');
     assert.equal(entry.threadId, 'thread-owner', 'legacy task must stay on its original thread');
     assert.equal(entry.ownerAgentId, 'opus', 'legacy task owner must not be overwritten');
     assert.equal(entry.userId, undefined, 'failed takeover must not stamp attacker userId');
@@ -3332,9 +3332,9 @@ describe('Callback Routes', () => {
           return {
             id: 'task-user-a',
             kind: 'pr_tracking',
-            subjectKey: 'pr:zts212653/agent-studio#77',
+            subjectKey: 'pr:baiyuxi930826/agent-studio#77',
             threadId: 'thread-A',
-            title: 'PR tracking: zts212653/agent-studio#77',
+            title: 'PR tracking: baiyuxi930826/agent-studio#77',
             ownerAgentId: 'opus',
             status: 'todo',
             why: 'track pr',
@@ -3362,7 +3362,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userA.invocationId, 'x-callback-token': userA.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 77,
       },
     });
@@ -3374,7 +3374,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': userB.invocationId, 'x-callback-token': userB.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 77,
       },
     });
@@ -3393,7 +3393,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': inv1.invocationId, 'x-callback-token': inv1.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
         agentId: 'opus',
       },
@@ -3406,14 +3406,14 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': inv2.invocationId, 'x-callback-token': inv2.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 42,
         agentId: 'opus',
       },
     });
     assert.equal(res.statusCode, 200);
 
-    const entry = taskStore.getBySubject('pr:zts212653/agent-studio#42');
+    const entry = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#42');
     assert.equal(entry.threadId, 'thread-2', 'same user can update their own registration');
   });
 
@@ -3434,7 +3434,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 1,
         agentId: 'opus',
       },
@@ -3456,7 +3456,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-pr-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         prNumber: 832,
         agentId: 'opus', // ← LLM passed wrong agentId
       },
@@ -3468,7 +3468,7 @@ describe('Callback Routes', () => {
     // Server must use the authoritative agentId from invocation record, not the payload
     assert.equal(body.task.ownerAgentId, 'opencode', 'must use invocation agentId, not payload agentId');
 
-    const stored = taskStore.getBySubject('pr:zts212653/agent-studio#832');
+    const stored = taskStore.getBySubject('pr:baiyuxi930826/agent-studio#832');
     assert.equal(stored.ownerAgentId, 'opencode', 'stored task must have authoritative agentId');
   });
 
@@ -3497,14 +3497,14 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers: { 'x-invocation-id': invocationId, 'x-callback-token': callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 861,
         instructions: 'Watch for maintainer updates',
       },
     });
 
     assert.equal(response.statusCode, 200);
-    assert.deepEqual(cursorCalls, [{ repoFullName: 'zts212653/agent-studio', issueNumber: 861 }]);
+    assert.deepEqual(cursorCalls, [{ repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 861 }]);
 
     const body = JSON.parse(response.body);
     assert.equal(body.task.automationState.issue.lastCommentCursor, 1234);
@@ -3518,7 +3518,7 @@ describe('Callback Routes', () => {
     );
     assert.equal(body.task.automationState.trackingInstructions, 'Watch for maintainer updates');
 
-    const stored = taskStore.getBySubject('issue:zts212653/agent-studio#861');
+    const stored = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#861');
     assert.equal(stored.automationState.issue.lastCommentCursor, 1234);
     assert.equal(
       stored.automationState.issue.lastDeliveredCursor,
@@ -3554,10 +3554,10 @@ describe('Callback Routes', () => {
         'x-invocation-id': firstInvocation.invocationId,
         'x-callback-token': firstInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/agent-studio', issueNumber: 862 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 862 },
     });
 
-    const task = taskStore.getBySubject('issue:zts212653/agent-studio#862');
+    const task = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#862');
     // Simulate active processing: cursor has advanced BEYOND the seed (9999 → 10001)
     // (cursors only move forward; using a value > seed ensures Math.max preserves it correctly)
     taskStore.patchAutomationState(task.id, { issue: { lastCommentCursor: 10001, lastNotifiedAt: 1000 } });
@@ -3571,7 +3571,7 @@ describe('Callback Routes', () => {
         'x-callback-token': secondInvocation.callbackToken,
       },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 862,
         instructions: 'Updated instructions',
       },
@@ -3580,7 +3580,7 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 200);
     assert.equal(cursorCalls, 1, 're-register must not refetch and overwrite an existing cursor');
 
-    const updated = taskStore.getBySubject('issue:zts212653/agent-studio#862');
+    const updated = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#862');
     assert.equal(updated.threadId, 'thread-issue-2');
     assert.equal(updated.automationState.issue.lastCommentCursor, 10001);
     assert.equal(updated.automationState.issue.lastNotifiedAt, 1000);
@@ -3615,10 +3615,10 @@ describe('Callback Routes', () => {
         'x-invocation-id': firstInvocation.invocationId,
         'x-callback-token': firstInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/agent-studio', issueNumber: 864 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 864 },
     });
 
-    const oldTask = taskStore.getBySubject('issue:zts212653/agent-studio#864');
+    const oldTask = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#864');
     taskStore.update(oldTask.id, { status: 'done' });
 
     const secondInvocation = await registry.create('user-1', 'opus', 'thread-issue-new');
@@ -3629,13 +3629,13 @@ describe('Callback Routes', () => {
         'x-invocation-id': secondInvocation.invocationId,
         'x-callback-token': secondInvocation.callbackToken,
       },
-      payload: { repoFullName: 'zts212653/agent-studio', issueNumber: 864 },
+      payload: { repoFullName: 'baiyuxi930826/agent-studio', issueNumber: 864 },
     });
 
     assert.equal(response.statusCode, 200);
     assert.equal(cursorCalls.length, 2, 'reactivating done tracking must seed from the current cursor');
 
-    const updated = taskStore.getBySubject('issue:zts212653/agent-studio#864');
+    const updated = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#864');
     assert.equal(updated.status, 'todo');
     assert.equal(updated.threadId, 'thread-issue-new');
     assert.equal(updated.automationState.issue.lastCommentCursor, 777);
@@ -3664,7 +3664,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 863,
         instructions: 'Old issue guidance',
       },
@@ -3675,7 +3675,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers,
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 863,
         instructions: '',
       },
@@ -3687,7 +3687,7 @@ describe('Callback Routes', () => {
     assert.equal(body.task.automationState.trackingInstructions, '');
     assert.equal(body.task.automationState.issue.lastCommentCursor, 456);
 
-    const stored = taskStore.getBySubject('issue:zts212653/agent-studio#863');
+    const stored = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#863');
     assert.equal(stored.automationState.trackingInstructions, '');
     assert.equal(stored.automationState.issue.lastCommentCursor, 456);
   });
@@ -3710,7 +3710,7 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'issue_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'issue:zts212653/agent-studio#865',
+      subjectKey: 'issue:baiyuxi930826/agent-studio#865',
       title: 'Legacy issue tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
@@ -3723,7 +3723,7 @@ describe('Callback Routes', () => {
       url: '/api/callbacks/register-issue-tracking',
       headers: { 'x-invocation-id': attacker.invocationId, 'x-callback-token': attacker.callbackToken },
       payload: {
-        repoFullName: 'zts212653/agent-studio',
+        repoFullName: 'baiyuxi930826/agent-studio',
         issueNumber: 865,
         instructions: 'reroute issue notifications',
       },
@@ -3732,7 +3732,7 @@ describe('Callback Routes', () => {
     assert.equal(response.statusCode, 409);
     assert.match(response.body, /already registered by another user/);
 
-    const entry = taskStore.getBySubject('issue:zts212653/agent-studio#865');
+    const entry = taskStore.getBySubject('issue:baiyuxi930826/agent-studio#865');
     assert.equal(entry.threadId, 'thread-owner', 'legacy task must stay on its original thread');
     assert.equal(entry.ownerAgentId, 'opus', 'legacy task owner must not be overwritten');
     assert.equal(entry.userId, undefined, 'failed takeover must not stamp attacker userId');
@@ -3749,7 +3749,7 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'pr_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'pr:zts212653/agent-studio#404',
+      subjectKey: 'pr:baiyuxi930826/agent-studio#404',
       title: 'Legacy PR tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
@@ -3761,11 +3761,11 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/unregister-tracking',
       headers: { 'x-invocation-id': attacker.invocationId, 'x-callback-token': attacker.callbackToken },
-      payload: { subjectKey: 'pr:zts212653/agent-studio#404' },
+      payload: { subjectKey: 'pr:baiyuxi930826/agent-studio#404' },
     });
 
     assert.equal(response.statusCode, 403);
-    assert.ok(taskStore.getBySubject('pr:zts212653/agent-studio#404'), 'legacy task must remain registered');
+    assert.ok(taskStore.getBySubject('pr:baiyuxi930826/agent-studio#404'), 'legacy task must remain registered');
   });
 
   test('POST unregister-tracking allows same-thread cleanup for legacy task without userId', async () => {
@@ -3774,7 +3774,7 @@ describe('Callback Routes', () => {
     taskStore.create({
       kind: 'pr_tracking',
       threadId: 'thread-owner',
-      subjectKey: 'pr:zts212653/agent-studio#405',
+      subjectKey: 'pr:baiyuxi930826/agent-studio#405',
       title: 'Legacy PR tracking',
       why: 'legacy task without userId',
       createdBy: 'opus',
@@ -3786,11 +3786,11 @@ describe('Callback Routes', () => {
       method: 'POST',
       url: '/api/callbacks/unregister-tracking',
       headers: { 'x-invocation-id': owner.invocationId, 'x-callback-token': owner.callbackToken },
-      payload: { subjectKey: 'pr:zts212653/agent-studio#405' },
+      payload: { subjectKey: 'pr:baiyuxi930826/agent-studio#405' },
     });
 
     assert.equal(response.statusCode, 200);
-    assert.equal(taskStore.getBySubject('pr:zts212653/agent-studio#405'), null);
+    assert.equal(taskStore.getBySubject('pr:baiyuxi930826/agent-studio#405'), null);
   });
 
   // ---- F052: cross-thread identity isolation ----

@@ -3096,7 +3096,7 @@ export function useAgentMessages() {
   const findCallbackReplacementTarget = useCallback((agentId: string, invocationId: string): { id: string } | null => {
     const currentMessages = useChatStore.getState().messages;
     // Strict match only: exact invocationId. Do NOT adopt unbound placeholders —
-    // per clowder-ai#305 absorb (2026-04-01) the placeholder may belong to a newer
+    // per baiyuxi-agent-studio#305 absorb (2026-04-01) the placeholder may belong to a newer
     // invocation, and silently merging callback into it risks content mixing.
     // invocation_created's rebind step handles the unbound → bound transition.
     // F194 Phase Z3 R4 P1-2 (砚砚): use stable-key match (turn > parent) so same-parent
@@ -5586,7 +5586,7 @@ export function useAgentMessages() {
     //   2) Invocationless flow → fail-open, suppression doesn't drop legitimate output
     //   3) Explicit user stop → handleStop clears (legitimate cancel boundary)
     // Threading/navigation actions never invalidate an in-flight invocation's suppression.
-    // clowder-ai#378: clear ALL ref maps so stale IDs from prior invocation
+    // baiyuxi-agent-studio#378: clear ALL ref maps so stale IDs from prior invocation
     // don't cause findInvocationlessStreamPlaceholder to match old bubbles.
     // Without this, scheduler callbacks (no invocationId) could patch a
     // finalized bubble from the previous invocation after thread switch.

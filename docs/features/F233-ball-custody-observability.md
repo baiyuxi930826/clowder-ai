@@ -164,6 +164,6 @@ operator experience（2026-06-12，球权流转图 thread）：
 ## Review Gate
 
 - Spec/Design Gate: ✅ gpt52 R1 blocking×2 → 修复 → APPROVE（`133ff0cd6`）；UI/UX operator 确认 ✅（无按钮简报卡 + 地铁图隐喻 + OQ-1，2026-06-12）
-- Phase A merge gate: ✅ local peer review continuity 覆盖最终合入 SHA（opus-47 @ `90cca39ef`）→ PR [#2262](https://github.com/zts212653/clowder-ai/pull/2262) squash merged；cloud review 多轮 COMMENTED finding 已全部清空，终局以本地有状态 reviewer final-SHA enforce 收口
+- Phase A merge gate: ✅ local peer review continuity 覆盖最终合入 SHA（opus-47 @ `90cca39ef`）→ PR [#2262](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/2262) squash merged；cloud review 多轮 COMMENTED finding 已全部清空，终局以本地有状态 reviewer final-SHA enforce 收口
 - **分工（operator 拍板 2026-06-12 协作实验 fable×48；2026-06-15 调整）**：原 plan + Phase 末守护 = fable-5，因 fable model 暂不可用，operator 指示 opus-48 接管全部（plan + 实现 + Phase 末守护）；reviewer = Owen（gpt52 保持连续性，关键节点按需升 codex）；alpha 验收 = sonnet；每 Phase 循环：48 plan → 48 实现 → Owen review → merge → 48 守护 + 写下一 Phase plan
 - Phase B 状态机: plan 必须含状态转移表 + 不变量 + 对抗场景（crash/并发/restore），按 F229 PR-A1 教训前置

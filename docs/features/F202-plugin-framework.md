@@ -19,7 +19,7 @@ Why: F202 introduces the first repository-local plugin lifecycle boundary: manif
 
 ## Source
 
-- Community PR: [clowder-ai #686](https://github.com/zts212653/clowder-ai/pull/686)
+- Community PR: [baiyuxi-agent-studio #686](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/686)
 - PR author: `mindfn`
 - Feature ID assignment: `F202`, assigned by You on 2026-05-15.
 
@@ -66,7 +66,7 @@ Phase 2 covers:
 - `weixin-mp` migration is a follow-up slice and must not be bundled into Phase 1.
 - Arbitrary same-power script execution is not part of the plugin contract.
 - Plugin framework does not replace F041/F126/F146; it sits on top of their ownership and activation boundaries.
-- The conflicting standalone feature-number anchor from clowder-ai#844/#846 is not valid for GitHub plugin schedule work; GitHub schedule/resource work is F202 Phase 2.
+- The conflicting standalone feature-number anchor from baiyuxi-agent-studio#844/#846 is not valid for GitHub plugin schedule work; GitHub schedule/resource work is F202 Phase 2.
 - A full GitHub Issue Inbox / community triage product surface is not Phase 2 unless explicitly split and accepted under F141/F133 follow-up or a new feature anchor.
 
 ## Acceptance Criteria
@@ -135,15 +135,15 @@ Phase 2 covers:
 
 | Date | Event |
 |------|-------|
-| 2026-05-31 | clowder-ai#686 absorbed into agent-studio via agent-studio#1999 (squash `11b24d60334789a3f95d12be355d3ddbd196309c`). Intake ledger advanced to clowder-ai merge `60d1dbbfcbf84954000fcfcdbd645fd20948aa5d`. |
+| 2026-05-31 | baiyuxi-agent-studio#686 absorbed into agent-studio via agent-studio#1999 (squash `11b24d60334789a3f95d12be355d3ddbd196309c`). Intake ledger advanced to baiyuxi-agent-studio merge `60d1dbbfcbf84954000fcfcdbd645fd20948aa5d`. |
 | 2026-05-31 | Post-merge follow-ups opened: agent-studio#2000 for P2 deferral re-ranking, agent-studio#2001 for `eval:capability-wakeup` with the new limb/plugin surface. Architecture ownership cell `plugin` added in this doc sync. |
-| 2026-06-08 | Maintainer decision: clowder-ai#844/#846 is re-anchored from its conflicting standalone feature number to F202 Phase 2. The source-truth plan lives here; the open PR must retitle/rewrite body/docs/roadmap before merge review continues. |
+| 2026-06-08 | Maintainer decision: baiyuxi-agent-studio#844/#846 is re-anchored from its conflicting standalone feature number to F202 Phase 2. The source-truth plan lives here; the open PR must retitle/rewrite body/docs/roadmap before merge review continues. |
 
 ## Current Maintainer Position
 
 Phase 1 is accepted and absorbed as the trusted, repository-local plugin framework slice.
 
-Phase 2 is accepted as the correct home for schedule resources and the existing GitHub integration migration. The clowder-ai#844/#846 direction is welcome only after the conflicting standalone anchor is removed and replaced with `F202 Phase 2` in title, body, feature docs, roadmap text, and commits that would enter source truth.
+Phase 2 is accepted as the correct home for schedule resources and the existing GitHub integration migration. The baiyuxi-agent-studio#844/#846 direction is welcome only after the conflicting standalone anchor is removed and replaced with `F202 Phase 2` in title, body, feature docs, roadmap text, and commits that would enter source truth.
 
 Concrete product plugins such as Weixin MP (F204) and MediaHub providers (F205) keep their own feature anchors because they add new user-visible capabilities on top of F202. GitHub schedule migration is different: it moves an existing core integration into the F202 lifecycle boundary and therefore belongs under this feature.
 

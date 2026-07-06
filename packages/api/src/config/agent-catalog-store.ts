@@ -31,7 +31,7 @@ function writeFileAtomic(filePath: string, content: string): void {
   }
 }
 
-/** clowder-ai#340 P5: ClientId values — used to detect old `provider` field holding a clientId. */
+/** baiyuxi-agent-studio#340 P5: ClientId values — used to detect old `provider` field holding a clientId. */
 const CLIENT_ID_VALUES = new Set(['anthropic', 'openai', 'google', 'kimi', 'dare', 'antigravity', 'opencode', 'a2a']);
 
 const SIMPLIFIED_ROLE_IDS = new Set(['architecture-development', 'code-review', 'frontend-visual', 'research-docs']);
@@ -403,7 +403,7 @@ function migrateCatalogRoleFamilies(
 }
 
 /**
- * clowder-ai#340: One-time catalog variant migration — rewrites file on disk then never runs again.
+ * baiyuxi-agent-studio#340: One-time catalog variant migration — rewrites file on disk then never runs again.
  *   1. old `provider` (clientId value) → `clientId` (P5 field rename)
  *   2. old `ocProviderName` → `provider` (P5 field rename)
  *   3. old `providerProfileId` → `accountRef` (P5 field rename)
@@ -510,7 +510,7 @@ function migrateCatalogVariants(
         dirty = true;
       }
 
-      // clowder-ai#340: Do NOT backfill accountRef for unbound runtime variants.
+      // baiyuxi-agent-studio#340: Do NOT backfill accountRef for unbound runtime variants.
       // Runtime catalog entries are authoritative; missing accountRef stays missing
       // until the user explicitly binds one in the editor.
     }

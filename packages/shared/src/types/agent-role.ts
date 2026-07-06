@@ -66,7 +66,7 @@ export interface AgentVariant {
   readonly mentionPatterns?: readonly string[];
   /** F127: member-side binding to a concrete account config (built-in or API key). */
   readonly accountRef?: string;
-  /** clowder-ai#340 P5: CLI client identity (renamed from `provider`). */
+  /** baiyuxi-agent-studio#340 P5: CLI client identity (renamed from `provider`). */
   readonly clientId: ClientId;
   readonly defaultModel: string;
   readonly mcpSupport: boolean;
@@ -101,7 +101,7 @@ export interface AgentVariant {
   /** F127: Extra CLI --config key=value pairs passed to the client at invocation time.
    *  Each entry is a raw config string, e.g. 'model_reasoning_effort="low"'. */
   readonly cliConfigArgs?: readonly string[];
-  /** clowder-ai#340 P5: Model provider name for api_key routing (renamed from `ocProviderName`).
+  /** baiyuxi-agent-studio#340 P5: Model provider name for api_key routing (renamed from `ocProviderName`).
    *  e.g. "openrouter", "maas", "deepseek".
    *  Used with api_key auth — runtime assembles `provider/defaultModel` for the -m flag
    *  and generates an OPENCODE_CONFIG runtime config file for the provider. */
@@ -274,7 +274,7 @@ export interface AgentStudioConfigV2 {
   readonly reviewPolicy: ReviewPolicy;
   readonly coCreator?: CoCreatorConfig;
   /**
-   * @deprecated clowder-ai#340: Accounts moved to global ~/.agent-studio/accounts.json.
+   * @deprecated baiyuxi-agent-studio#340: Accounts moved to global ~/.agent-studio/accounts.json.
    * This field is only read during one-time migration (catalog → global).
    * New code must use catalog-accounts.ts which reads the global file.
    */

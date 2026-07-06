@@ -40,7 +40,7 @@ export interface NarratorDriverDeps {
 export interface NarratorSpawnParams {
   /** Internal community issue ID — narrator needs this to call POST /triage-complete. */
   readonly caseId: string;
-  /** Canonical subject key for the case (e.g. 'issue:clowder-ai#912'). */
+  /** Canonical subject key for the case (e.g. 'issue:baiyuxi-agent-studio#912'). */
   readonly subjectKey: string;
   /**
    * Source event ID of the trigger event (e.g. 'dispatch:{id}:{at}').

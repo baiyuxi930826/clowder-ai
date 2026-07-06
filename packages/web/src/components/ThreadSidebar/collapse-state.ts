@@ -85,7 +85,7 @@ export function collapseAllGroups(allKnownKeys: string[]): Set<string> {
 /**
  * Find the group key that contains a given thread ID.
  * When a thread appears in multiple groups (e.g. both 'recent' and a project group),
- * prefer project/pinned groups over 'recent' to avoid sidebar jumping. (clowder-ai#89)
+ * prefer project/pinned groups over 'recent' to avoid sidebar jumping. (baiyuxi-agent-studio#89)
  */
 export function findGroupKeyForThread(
   threadId: string,

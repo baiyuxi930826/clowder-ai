@@ -36,46 +36,46 @@ describe('ReconciliationDedup', () => {
   });
 
   it('returns false for a new item', async () => {
-    const result = await dedup.isNotified('zts212653/agent-studio', 'pr', 42);
+    const result = await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 42);
     assert.equal(result, false);
   });
 
   it('returns true after markNotified', async () => {
-    await dedup.markNotified('zts212653/agent-studio', 'pr', 42);
-    const result = await dedup.isNotified('zts212653/agent-studio', 'pr', 42);
+    await dedup.markNotified('baiyuxi930826/agent-studio', 'pr', 42);
+    const result = await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 42);
     assert.equal(result, true);
   });
 
   it('tracks PRs and Issues independently', async () => {
-    await dedup.markNotified('zts212653/agent-studio', 'pr', 10);
-    assert.equal(await dedup.isNotified('zts212653/agent-studio', 'pr', 10), true);
-    assert.equal(await dedup.isNotified('zts212653/agent-studio', 'issue', 10), false);
+    await dedup.markNotified('baiyuxi930826/agent-studio', 'pr', 10);
+    assert.equal(await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 10), true);
+    assert.equal(await dedup.isNotified('baiyuxi930826/agent-studio', 'issue', 10), false);
   });
 
   it('tracks repos independently', async () => {
-    await dedup.markNotified('zts212653/agent-studio', 'pr', 5);
-    assert.equal(await dedup.isNotified('zts212653/agent-studio', 'pr', 5), true);
-    assert.equal(await dedup.isNotified('zts212653/clowder-ai', 'pr', 5), false);
+    await dedup.markNotified('baiyuxi930826/agent-studio', 'pr', 5);
+    assert.equal(await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 5), true);
+    assert.equal(await dedup.isNotified('baiyuxi930826/baiyuxi-agent-studio', 'pr', 5), false);
   });
 
   it('uses correct key prefix', async () => {
-    await dedup.markNotified('zts212653/agent-studio', 'pr', 99);
-    assert.ok(redis.store.has('f141:notified:zts212653/agent-studio#pr-99'));
+    await dedup.markNotified('baiyuxi930826/agent-studio', 'pr', 99);
+    assert.ok(redis.store.has('f141:notified:baiyuxi930826/agent-studio#pr-99'));
   });
 
   it('tracks repo baseline independently from item notifications', async () => {
-    assert.equal(await dedup.isBaselineEstablished('zts212653/agent-studio'), false);
+    assert.equal(await dedup.isBaselineEstablished('baiyuxi930826/agent-studio'), false);
 
-    await dedup.markBaselineEstablished('zts212653/agent-studio');
+    await dedup.markBaselineEstablished('baiyuxi930826/agent-studio');
 
-    assert.equal(await dedup.isBaselineEstablished('zts212653/agent-studio'), true);
-    assert.equal(await dedup.isBaselineEstablished('zts212653/clowder-ai'), false);
-    assert.equal(await dedup.isNotified('zts212653/agent-studio', 'pr', 99), false);
+    assert.equal(await dedup.isBaselineEstablished('baiyuxi930826/agent-studio'), true);
+    assert.equal(await dedup.isBaselineEstablished('baiyuxi930826/baiyuxi-agent-studio'), false);
+    assert.equal(await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 99), false);
   });
 
   it('stores notified markers without TTL', async () => {
-    await dedup.markNotified('zts212653/agent-studio', 'issue', 100);
-    const entry = redis.store.get('f141:notified:zts212653/agent-studio#issue-100');
+    await dedup.markNotified('baiyuxi930826/agent-studio', 'issue', 100);
+    const entry = redis.store.get('f141:notified:baiyuxi930826/agent-studio#issue-100');
 
     assert.equal(entry.value, '1');
     assert.equal(entry.exToken, undefined);
@@ -83,8 +83,8 @@ describe('ReconciliationDedup', () => {
   });
 
   it('stores baseline markers without TTL', async () => {
-    await dedup.markBaselineEstablished('zts212653/agent-studio');
-    const entry = redis.store.get('f141:baseline:zts212653/agent-studio');
+    await dedup.markBaselineEstablished('baiyuxi930826/agent-studio');
+    const entry = redis.store.get('f141:baseline:baiyuxi930826/agent-studio');
 
     assert.equal(entry.value, '1');
     assert.equal(entry.exToken, undefined);
@@ -92,10 +92,10 @@ describe('ReconciliationDedup', () => {
   });
 
   it('migrates old TTL markers to persistent markers when observed', async () => {
-    await redis.set('f141:notified:zts212653/agent-studio#pr-101', '1', 'EX', 604800);
+    await redis.set('f141:notified:baiyuxi930826/agent-studio#pr-101', '1', 'EX', 604800);
 
-    assert.equal(await dedup.isNotified('zts212653/agent-studio', 'pr', 101), true);
-    const entry = redis.store.get('f141:notified:zts212653/agent-studio#pr-101');
+    assert.equal(await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 101), true);
+    const entry = redis.store.get('f141:notified:baiyuxi930826/agent-studio#pr-101');
     assert.equal(entry.value, '1');
     assert.equal(entry.exToken, undefined);
     assert.equal(entry.ttl, undefined);

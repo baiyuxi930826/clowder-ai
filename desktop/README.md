@@ -250,4 +250,4 @@ pnpm desktop:installer
 
 ## 相关文档
 
-- [PR #540: Electron Desktop 桌面化](https://github.com/zts212653/clowder-ai/pull/540)
+- [PR #540: Electron Desktop 桌面化](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/540)

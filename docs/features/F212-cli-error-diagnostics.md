@@ -173,9 +173,9 @@ Owen当时挡掉过同样的 `stderrTail` 直传方案：
 
 **与 F215 / F210 边界**：F215 是 malformed tool-call 检测 + 接力兜底（模型行为），F210 是 Antigravity migration（runtime 切换），都与 F212 平行。Phase F 只动 `cli-spawn.ts` + `cli-diagnostics.ts` + 对应 web 文案，不碰 F215 / F210 路径。
 
-### Phase G: Silent-stdout observability follow-up（2026-06-08 Owen cross-thread packet 自 clowder-ai#875）
+### Phase G: Silent-stdout observability follow-up（2026-06-08 Owen cross-thread packet 自 baiyuxi-agent-studio#875）
 
-**触发**：社区 issue clowder-ai#875 — OpenCode + DeepSeek 用户撞到 silent-stdout case：fresh OpenCode CLI 直接 reproduce — NDJSON stream 只有 1 个 `{"type":"step_start"}` event，无 text，无 explicit error。新 API key/新智能体 rebind 不解决。当前 Agent Studio surface 给用户 generic `"{catName} completed without textual output."`（route-serial:2165 + route-parallel:1193），**所有诊断证据丢失**：event count、event 类型、model/provider、session id prefix、exit status、stderr presence 都拿不到。Owen跨 thread 投递完整 packet + verify scope。
+**触发**：社区 issue baiyuxi-agent-studio#875 — OpenCode + DeepSeek 用户撞到 silent-stdout case：fresh OpenCode CLI 直接 reproduce — NDJSON stream 只有 1 个 `{"type":"step_start"}` event，无 text，无 explicit error。新 API key/新智能体 rebind 不解决。当前 Agent Studio surface 给用户 generic `"{catName} completed without textual output."`（route-serial:2165 + route-parallel:1193），**所有诊断证据丢失**：event count、event 类型、model/provider、session id prefix、exit status、stderr presence 都拿不到。Owen跨 thread 投递完整 packet + verify scope。
 
 **根因（verified in main `92433bcc0`）**：
 1. `OpenCodeAgentService.ts:322` — `textEventCount === 0` 只 backend `log.warn`，**不 yield 任何 cliDiagnostics surface** 给前端

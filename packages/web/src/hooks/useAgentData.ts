@@ -21,7 +21,7 @@ export interface AgentData {
   mentionPatterns: string[];
   roleId?: string;
   accountRef?: string;
-  /** clowder-ai#340 P5: CLI client identity (renamed from provider). */
+  /** baiyuxi-agent-studio#340 P5: CLI client identity (renamed from provider). */
   clientId: string;
   defaultModel: string;
   cli?: {
@@ -32,7 +32,7 @@ export interface AgentData {
   };
   commandArgs?: string[];
   cliConfigArgs?: string[];
-  /** clowder-ai#340 P5: Model provider name (renamed from ocProviderName). */
+  /** baiyuxi-agent-studio#340 P5: Model provider name (renamed from ocProviderName). */
   provider?: string;
   contextBudget?: {
     maxPromptTokens: number;

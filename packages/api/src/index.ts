@@ -2577,7 +2577,7 @@ async function main(): Promise<void> {
   // F235: Community issue draft routes (publish to community flow)
   {
     const { GitHubIssuePublisher } = await import('./domains/community/GitHubIssuePublisher.js');
-    const defaultRepo = process.env.COMMUNITY_PUBLISH_DEFAULT_REPO ?? 'clowder-ai/agent-studio';
+    const defaultRepo = process.env.COMMUNITY_PUBLISH_DEFAULT_REPO ?? 'baiyuxi930826/baiyuxi-agent-studio';
     const repoAllowlist = (process.env.COMMUNITY_PUBLISH_REPO_ALLOWLIST ?? defaultRepo).split(',').map((s) => s.trim());
     // Lazy token factory: resolves at publish time so late-binding plugin config is picked up (P1-1 cloud R6).
     const publisher = new GitHubIssuePublisher({ token: getGitHubToken, repoAllowlist });
@@ -3360,12 +3360,12 @@ async function main(): Promise<void> {
     app.log.warn(`[api] CLI config regeneration failed (best-effort): ${String(err)}`);
   }
 
-  // clowder-ai#340: Account startup — fail-fast (LL-043 / migration conflict / corrupt credentials).
+  // baiyuxi-agent-studio#340: Account startup — fail-fast (LL-043 / migration conflict / corrupt credentials).
   // Errors propagate to main().catch → process.exit(1).
   {
     const { accountStartupHook } = await import('./config/account-startup.js');
     const startupResult = accountStartupHook(findMonorepoRoot(process.cwd()));
-    app.log.info(`[api] clowder-ai#340 accounts: ${startupResult.accountCount} account(s) loaded`);
+    app.log.info(`[api] baiyuxi-agent-studio#340 accounts: ${startupResult.accountCount} account(s) loaded`);
   }
 
   // F101 Phase G: Recover auto-play loops for active games after restart.
@@ -3891,7 +3891,7 @@ async function main(): Promise<void> {
   if (memoryServices.markerQueue) {
     wiredPublishDomains.add('eval:memory');
   }
-  // Direction B (clowder-ai#923 fix): per-domain publish-prereq probe.
+  // Direction B (baiyuxi-agent-studio#923 fix): per-domain publish-prereq probe.
   // wiredPublishDomains answers "is the generator registered?" but a stale runtime can
   // have the generator AND lack the sourceRefs validator that current eval agents expect.
   // This probe runs once per (domain, cron fire) — its first call dynamically imports
@@ -3985,7 +3985,7 @@ async function main(): Promise<void> {
     invokeTrigger,
     socketManager,
     defaultUserId: 'default-user' as const,
-    // clowder-ai#910 + cloud P1: pass a getter (not a value) so runtime
+    // baiyuxi-agent-studio#910 + cloud P1: pass a getter (not a value) so runtime
     // `PUT /api/config/default-agent` (which calls `setRuntimeDefaultAgentId` →
     // updates `_runtimeDefaultAgentId`) propagates to ConnectorRouter's
     // per-message parseMentions resolve, without needing a gateway restart.

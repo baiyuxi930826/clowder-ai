@@ -2608,13 +2608,13 @@ test('emits wrapped thinking from local Gemini session snapshots when available'
   const service = new GeminiAgentService({ spawnFn, adapter: 'gemini-cli' });
 
   const fakeHome = mkdtempSync(join(tmpdir(), 'gemini-home-'));
-  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'clowder-ai', 'chats');
+  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'baiyuxi-agent-studio', 'chats');
   mkdirSync(sessionDir, { recursive: true });
   const previousHome = process.env.HOME;
   process.env.HOME = fakeHome;
 
   try {
-    const promise = collect(service.invoke('test thinking', { workingDirectory: '/home/user/clowder-ai' }));
+    const promise = collect(service.invoke('test thinking', { workingDirectory: '/home/user/baiyuxi-agent-studio' }));
 
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 'gem-s1', model: 'gemini-3.1-pro-preview' },
@@ -2662,13 +2662,13 @@ test('skips Gemini local thinking hydration when the latest session content does
   const service = new GeminiAgentService({ spawnFn, adapter: 'gemini-cli' });
 
   const fakeHome = mkdtempSync(join(tmpdir(), 'gemini-home-'));
-  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'clowder-ai', 'chats');
+  const sessionDir = join(fakeHome, '.gemini', 'tmp', 'baiyuxi-agent-studio', 'chats');
   mkdirSync(sessionDir, { recursive: true });
   const previousHome = process.env.HOME;
   process.env.HOME = fakeHome;
 
   try {
-    const promise = collect(service.invoke('test mismatch', { workingDirectory: '/home/user/clowder-ai' }));
+    const promise = collect(service.invoke('test mismatch', { workingDirectory: '/home/user/baiyuxi-agent-studio' }));
 
     emitGeminiEvents(proc, [
       { type: 'init', session_id: 'gem-s2', model: 'gemini-3.1-pro-preview' },

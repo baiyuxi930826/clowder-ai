@@ -184,7 +184,7 @@ describe('runtime governance creates project-level skill links (ADR-025)', () =>
  * When install/setup scripts get renumbered (e.g. removing a step), user-facing
  * step markers like `[1/5]` or `Write-Step "Step 5/7"` MUST stay internally
  * consistent within each script. Past blockers:
- *   - clowder-ai#931 missed `install.ps1` help block "skills mount" wording
+ *   - baiyuxi-agent-studio#931 missed `install.ps1` help block "skills mount" wording
  *     while step bodies were already renumbered 8→7
  *   - agent-studio#2323 absorb missed `setup.sh` `[4b/6]` sidecar sub-step
  *     while main steps were renumbered 6→5

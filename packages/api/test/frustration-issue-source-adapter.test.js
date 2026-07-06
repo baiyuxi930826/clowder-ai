@@ -30,8 +30,8 @@ const confirmedIssue = {
 };
 
 const defaultConfig = {
-  defaultRepo: 'clowder-ai/agent-studio',
-  repoAllowlist: ['clowder-ai/agent-studio'],
+  defaultRepo: 'baiyuxi930826/baiyuxi-agent-studio',
+  repoAllowlist: ['baiyuxi930826/baiyuxi-agent-studio'],
 };
 
 describe('F235: FrustrationIssueSourceAdapter', () => {
@@ -54,7 +54,7 @@ describe('F235: FrustrationIssueSourceAdapter', () => {
     assert.ok(draft.draftId.startsWith('cid_'));
     assert.equal(draft.sourceType, 'frustration_issue');
     assert.equal(draft.sourceId, 'fi_test1');
-    assert.equal(draft.targetRepo, 'clowder-ai/agent-studio');
+    assert.equal(draft.targetRepo, 'baiyuxi930826/baiyuxi-agent-studio');
     assert.equal(draft.threadId, 'thread_t1');
     assert.equal(draft.userId, 'usr_u1');
     // Title should contain something meaningful from the issue

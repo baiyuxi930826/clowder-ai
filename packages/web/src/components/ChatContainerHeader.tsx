@@ -183,7 +183,7 @@ export function ThreadIndicator({ threadId }: { threadId: string }) {
   // 'default' is a sentinel for threads without a real projectPath — match exact value, not basename
   const rawBasename = rawPath === 'default' ? '' : (rawPath.split(/[/\\]/).pop() ?? '');
   // Map known internal repo basenames to brand name; preserve real project paths for multi-workspace
-  const INTERNAL_BASENAMES = ['agent-studio', 'agent-studio-runtime', 'clowder-ai'];
+  const INTERNAL_BASENAMES = ['agent-studio', 'agent-studio-runtime', 'baiyuxi-agent-studio'];
   const brandName = process.env.NEXT_PUBLIC_BRAND_NAME ?? '';
   const projectName = INTERNAL_BASENAMES.includes(rawBasename) && brandName ? brandName : rawBasename;
   const displayName = tailTruncate(projectName);

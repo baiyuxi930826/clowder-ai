@@ -23,7 +23,7 @@ pnpm --filter @agent-studio/web exec tsc --noEmit --pretty false
 Primary repository:
 
 ```bash
-git clone https://github.com/baiyuxi930826/clowder-ai.git
+git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
 ```
 
 Required MIT license notices are retained in `LICENSE`.

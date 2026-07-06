@@ -270,9 +270,9 @@ Phase 4 终态（2026-03-28 决策，F171 校准后的实际落地）:
 - 3 worktree-aware 回归测试
 - Cloud review: @gpt52 审放行（无 P1/P2）
 
-## Follow-up: Hub Sensitive Env Write — ✅ Implemented (PR #853, absorb clowder-ai PR #285)
+## Follow-up: Hub Sensitive Env Write — ✅ Implemented (PR #853, absorb baiyuxi-agent-studio PR #285)
 
-**来源**：社区 PR clowder-ai#285 提出 Hub 可写 sensitive env（OPENAI_API_KEY / F102_API_KEY / GITHUB_MCP_PAT）。Owen评估后认为有 4 个防御点值得吸收，但实现形式与我们 accounts/credentials 主线冲突，不宜原样 intake。
+**来源**：社区 PR baiyuxi-agent-studio#285 提出 Hub 可写 sensitive env（OPENAI_API_KEY / F102_API_KEY / GITHUB_MCP_PAT）。Owen评估后认为有 4 个防御点值得吸收，但实现形式与我们 accounts/credentials 主线冲突，不宜原样 intake。
 
 **实现**（PR #853, merged 2026-03-29）：
 1. sensitive env `runtimeEditable: true` fail-closed whitelist — 3 env-owning secrets（OPENAI_API_KEY, GITHUB_MCP_PAT, F102_API_KEY）

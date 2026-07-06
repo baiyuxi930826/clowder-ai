@@ -86,7 +86,7 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     if (skipIfNoRedis()) return;
 
     const input = {
-      repoFullName: 'zts212653/agent-studio',
+      repoFullName: 'baiyuxi930826/agent-studio',
       prNumber: 42,
       agentId: 'opus',
       threadId: 'thread-1',
@@ -94,15 +94,15 @@ describe('RedisPrTrackingStore', { skip: redisIsolationSkipReason(REDIS_URL) }, 
     };
 
     const entry = await store.register(input);
-    assert.strictEqual(entry.repoFullName, 'zts212653/agent-studio');
+    assert.strictEqual(entry.repoFullName, 'baiyuxi930826/agent-studio');
     assert.strictEqual(entry.prNumber, 42);
     assert.strictEqual(entry.agentId, 'opus');
     assert.strictEqual(entry.threadId, 'thread-1');
     assert.strictEqual(typeof entry.registeredAt, 'number');
 
-    const found = await store.get('zts212653/agent-studio', 42);
+    const found = await store.get('baiyuxi930826/agent-studio', 42);
     assert.ok(found);
-    assert.strictEqual(found.repoFullName, 'zts212653/agent-studio');
+    assert.strictEqual(found.repoFullName, 'baiyuxi930826/agent-studio');
     assert.strictEqual(found.prNumber, 42);
     assert.strictEqual(found.agentId, 'opus');
   });

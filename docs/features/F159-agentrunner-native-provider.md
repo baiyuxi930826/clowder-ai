@@ -4,7 +4,7 @@ related_features: [F143, F149, F153]
 topics: [provider, agent-runtime, api-path, architecture, security, community]
 doc_kind: spec
 created: 2026-04-11
-community_issue: "zts212653/clowder-ai#434"
+community_issue: "baiyuxi930826/baiyuxi-agent-studio#434"
 ---
 
 # F159: AgentRunner Native Provider — Opt-in API Path
@@ -13,9 +13,9 @@ community_issue: "zts212653/clowder-ai#434"
 
 ## Why
 
-社区在 `clowder-ai#397` 中提交了一个 AgentRunner 薄运行时 spike，试图用 Anthropic API 直连方式提供一条 opt-in agent path。maintainer review 已经确认这条 PR 不能直接合入：原实现同时混杂了架构层级漂移、account-binding 绕过、workspace 边界不严、以及 ADR-001 未闭环等问题。
+社区在 `baiyuxi-agent-studio#397` 中提交了一个 AgentRunner 薄运行时 spike，试图用 Anthropic API 直连方式提供一条 opt-in agent path。maintainer review 已经确认这条 PR 不能直接合入：原实现同时混杂了架构层级漂移、account-binding 绕过、workspace 边界不严、以及 ADR-001 未闭环等问题。
 
-但 `clowder-ai#434` RFC 也证明了另一个事实：如果把这件事重新表述为 **F143 宿主抽象下的 native provider**，而不是“平台再造一套独立 runtime”，那么它就不再是错误方向，而是一个值得单独立项、逐步收敛的产品能力。
+但 `baiyuxi-agent-studio#434` RFC 也证明了另一个事实：如果把这件事重新表述为 **F143 宿主抽象下的 native provider**，而不是“平台再造一套独立 runtime”，那么它就不再是错误方向，而是一个值得单独立项、逐步收敛的产品能力。
 
 因此 F159 的目标不是“重启 #397”，而是把这条社区方向收敛成一个**受约束的 first-party provider feature**：CLI 仍是默认主路径，AgentRunner 只作为 opt-in API path 存在，并且必须先满足宿主层安全边界和治理约束。
 
@@ -23,7 +23,7 @@ community_issue: "zts212653/clowder-ai#434"
 
 ### Phase A: RFC 收敛 + ADR 边界
 
-把 `clowder-ai#434` 从“讨论概念”收敛成可以进入实现的正式提案：
+把 `baiyuxi-agent-studio#434` 从“讨论概念”收敛成可以进入实现的正式提案：
 
 1. 明确定位：AgentRunner 是 **F143 下的 native provider**，不是独立 runtime
 2. 明确与 F143 / F149 / F050 的边界
@@ -69,7 +69,7 @@ community_issue: "zts212653/clowder-ai#434"
 ## Acceptance Criteria
 
 ### Phase A（RFC 收敛 + ADR 边界）
-- [ ] AC-A1: `clowder-ai#434` 标题/正文完成定位修正，统一使用 “native provider / opt-in API path” 口径
+- [ ] AC-A1: `baiyuxi-agent-studio#434` 标题/正文完成定位修正，统一使用 “native provider / opt-in API path” 口径
 - [ ] AC-A2: ADR-001 修订草案落盘，明确 CLI 仍是默认主路径，API path 仅为 opt-in
 - [ ] AC-A3: F143 / F149 / F050 边界写入 spec/RFC，不再混成“另一套 runtime”
 - [ ] AC-A4: 正式 feature 编号分配完成，agent-studio 真相源与社区 issue 双向链接

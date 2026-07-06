@@ -88,7 +88,7 @@ export function useChatSocketCallbacks({
         if (t.threadId !== threadId || t.kind === 'pr_tracking') return;
         updateTask(task as unknown as TaskItem);
       },
-      // onThreadSummary removed (clowder-ai#343): summaries no longer injected into chat flow.
+      // onThreadSummary removed (baiyuxi-agent-studio#343): summaries no longer injected into chat flow.
       onHeartbeat: (data) => {
         if (data.threadId === threadId) resetTimeout();
       },

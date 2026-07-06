@@ -13,7 +13,7 @@ status: accepted
 
 ## 背景
 
-3/13 下午在 clowder-ai 同步验收中发生一连串 runtime 事故（proxy 被杀、sidecar 假阳性、529 透传、依赖缺失）。复盘后两个智能体独立分析并收敛了 4 个优化方向，同时明确否决了 4 条替代方案。
+3/13 下午在 baiyuxi-agent-studio 同步验收中发生一连串 runtime 事故（proxy 被杀、sidecar 假阳性、529 透传、依赖缺失）。复盘后两个智能体独立分析并收敛了 4 个优化方向，同时明确否决了 4 条替代方案。
 
 ## 否决决策
 
@@ -31,7 +31,7 @@ status: accepted
 
 ### N3: 不分叉 `start-dev.sh` 成两份真相源
 
-**否决理由**：方案 B（clowder-ai 有自己的 start-dev.sh）会创造两份启动链真相源，未来必然漂移，且 sync transform 需要额外维护这个分叉点。
+**否决理由**：方案 B（baiyuxi-agent-studio 有自己的 start-dev.sh）会创造两份启动链真相源，未来必然漂移，且 sync transform 需要额外维护这个分叉点。
 
 **采纳方案**：Profile 化 `start-dev.sh --profile=dev|opensource`，一份脚本、不同 profile 决定默认值和 sidecar/proxy 策略。`.env` 只做显式 override，不负责定义环境身份。
 

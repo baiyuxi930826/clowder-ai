@@ -1133,7 +1133,7 @@ export const getGitHubPermissionInputSchema = {
     .string()
     .min(1)
     .regex(/^[^/]+\/[^/]+$/, 'Must be owner/repo format')
-    .describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/clowder-ai")'),
+    .describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/baiyuxi-agent-studio")'),
 };
 
 export async function handleGetGitHubPermission(input: { repoFullName: string }): Promise<ToolResult> {
@@ -1144,7 +1144,7 @@ export async function handleGetGitHubPermission(input: { repoFullName: string })
 
 // TD091: PR tracking registration — server resolves threadId from invocation record
 export const registerPrTrackingInputSchema = {
-  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "zts212653/agent-studio")'),
+  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/agent-studio")'),
   prNumber: z.number().int().positive().describe('PR number'),
   // F202 Phase 2C (AC-C1): tracking instructions appended to trigger messages
   instructions: z
@@ -1194,7 +1194,7 @@ export async function handleRegisterPrTracking(input: {
 
 // F202 Phase 2D (AC-D3): Register issue tracking
 export const registerIssueTrackingInputSchema = {
-  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "zts212653/agent-studio")'),
+  repoFullName: z.string().min(1).describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/agent-studio")'),
   issueNumber: z.number().int().positive().describe('Issue number'),
   instructions: z
     .string()
@@ -1571,7 +1571,7 @@ export const proposeThreadInputSchema = {
     .max(500)
     .optional()
     .describe(
-      'Optional absolute project directory the child thread belongs to (e.g. "/home/user/clowder-ai"). This decides the working directory agents use when invoked in the new thread. Omit to inherit THIS thread\'s project; if THIS thread is default/未分类/eval/lobby and the child will do repo or implementation work, set projectPath explicitly. Invalid/non-existent paths are rejected (400), never silently defaulted. The user can also change it on the approval card.',
+      'Optional absolute project directory the child thread belongs to (e.g. "/home/user/baiyuxi-agent-studio"). This decides the working directory agents use when invoked in the new thread. Omit to inherit THIS thread\'s project; if THIS thread is default/未分类/eval/lobby and the child will do repo or implementation work, set projectPath explicitly. Invalid/non-existent paths are rejected (400), never silently defaulted. The user can also change it on the approval card.',
     ),
   clientRequestId: z
     .string()

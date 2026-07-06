@@ -160,7 +160,7 @@ updated: 2026-04-16
 
 **修改**：`resolveApiUrl()` 增加对称 mismatch 检测：
 - `NEXT_PUBLIC_API_URL` 是云域名 + 浏览器是 `localhost`/`127.0.0.1` → 跳过 env，回到 auto-detect → `localhost:{port+1}`
-- 其他场景行为完全不变（Host allowlist、WeixinAdapter callback URL、`studio.clowder-ai.com` 远程访问、开源 `localhost:3004` 默认配置）
+- 其他场景行为完全不变（Host allowlist、WeixinAdapter callback URL、`studio.baiyuxi.local` 远程访问、开源 `localhost:3004` 默认配置）
 
 **对社区用户的影响**：
 | 用户场景 | 是否受影响 |
@@ -220,7 +220,7 @@ API 重启后，用户在浏览器中看到所有 thread 消失、发消息 401�
 
 ### operator担忧
 
-**如果推送到社区（clowder-ai），所有用户都会遭遇同样的惊吓**。社区小伙伴不像operator知道可以查 Redis，他们只会看到"thread 全没了 + 401"→ 以为数据丢失 → 提 issue / 放弃使用。
+**如果推送到社区（baiyuxi-agent-studio），所有用户都会遭遇同样的惊吓**。社区小伙伴不像operator知道可以查 Redis，他们只会看到"thread 全没了 + 401"→ 以为数据丢失 → 提 issue / 放弃使用。
 
 ### 建议修复
 

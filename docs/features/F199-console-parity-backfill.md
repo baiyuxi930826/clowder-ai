@@ -21,7 +21,7 @@ Map delta: none — F199 backfills existing Console settings surfaces; D-2 is re
 
 ## Why
 
-F190 close (`1039d68a4`) 后 operator 重启 runtime 用 `/settings` 实测，对比 clowder-ai 开源最新 main，发现 settings/ 目录组件 diff：
+F190 close (`1039d68a4`) 后 operator 重启 runtime 用 `/settings` 实测，对比 baiyuxi-agent-studio 开源最新 main，发现 settings/ 目录组件 diff：
 
 ```
 开源 settings/: 20 components

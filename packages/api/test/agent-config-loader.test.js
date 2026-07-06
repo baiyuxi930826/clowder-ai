@@ -388,7 +388,7 @@ describe('agent-config-loader', () => {
       try {
         const config = loadAgentConfig();
         const variant = config.roles[0].variants[0];
-        // clowder-ai#340: catalog's provider='anthropic' is kept (matches clientId, but retained to
+        // baiyuxi-agent-studio#340: catalog's provider='anthropic' is kept (matches clientId, but retained to
         // prevent template's stale provider='openai' from leaking through the merge).
         assert.equal(variant.clientId, 'anthropic');
         assert.equal(variant.provider, 'anthropic', 'catalog provider must override template provider');

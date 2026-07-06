@@ -39,7 +39,7 @@ export interface EvalDomainScheduleOpts {
    */
   wiredPublishDomains?: ReadonlySet<EvalDomainRegistryEntry['domainId']>;
   /**
-   * Direction B (clowder-ai#923 fix): pre-invocation prerequisite probe.
+   * Direction B (baiyuxi-agent-studio#923 fix): pre-invocation prerequisite probe.
    *
    * `wiredPublishDomains` answers "is the generator wired?" but NOT "does this runtime's
    * publish-verdict tool actually support the current sourceRefs contract?". A stale
@@ -47,7 +47,7 @@ export interface EvalDomainScheduleOpts {
    * `verdictGenerators` map yet lack the sourceRefs validation added by later commits.
    * When that mismatch happens, the eval agent receives the full publish + cross-post
    * instructions, hits an infra blocker at publish time, and (per its prompt) cross-posts
-   * the blocker into a feature thread — exactly the leak clowder-ai#923 reported.
+   * the blocker into a feature thread — exactly the leak baiyuxi-agent-studio#923 reported.
    *
    * The probe runs PER DOMAIN, PER CRON FIRE, BEFORE the agent is invoked. If it returns
    * `false` (or throws), the cron writes a "blocked status" message to the domain's own
@@ -102,7 +102,7 @@ interface EvalDomainSpecConfig extends EvalDomainScheduleOpts {
 }
 
 /**
- * Direction B (clowder-ai#923): build the "publish prereq missing" status message that
+ * Direction B (baiyuxi-agent-studio#923): build the "publish prereq missing" status message that
  * gets posted to the domain's OWN system thread when the cron skips agent invocation.
  *
  * The message is intentionally human-readable + has a stable header (`SKIPPED (publish
@@ -120,7 +120,7 @@ function buildPublishPrereqSkippedMessage(domain: EvalDomainRegistryEntry): stri
     '',
     'Why this matters: invoking the eval agent without the prerequisites would let it hit',
     'an infra blocker at publish time, and (per its prompt) cross-post that blocker into',
-    'a feature thread — exactly the leak [clowder-ai#923] reported. The fail-closed skip',
+    'a feature thread — exactly the leak [baiyuxi-agent-studio#923] reported. The fail-closed skip',
     'keeps the failure contained in this eval domain thread.',
     '',
     'Next action: ensure the runtime that hosts the eval cron has the publish-verdict',
@@ -193,7 +193,7 @@ function createEvalDomainSpec(config: EvalDomainSpecConfig): TaskSpec_P1<EvalDom
           );
         }
 
-        // Direction B (clowder-ai#923 fix): publish-prereq gate.
+        // Direction B (baiyuxi-agent-studio#923 fix): publish-prereq gate.
         // Runs BEFORE legacy-gate / override / buildEvalAgentInvocation so that a runtime
         // missing publish-verdict prerequisites never invokes the eval agent. The agent
         // (LLM) is the only path through which the cross_post_message prompt instruction

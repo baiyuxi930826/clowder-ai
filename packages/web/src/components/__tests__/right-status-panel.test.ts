@@ -337,7 +337,7 @@ describe('RightStatusPanel', () => {
     expect(html).toContain('Write tests');
   });
 
-  // clowder-ai#28: resize width prop regression tests
+  // baiyuxi-agent-studio#28: resize width prop regression tests
   it('renders with custom width via style attribute', () => {
     const html = render({
       intentMode: null,

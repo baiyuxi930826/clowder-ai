@@ -648,16 +648,16 @@ created: 2026-02-26
 
 - 状态：validated
 - 更新时间：2026-03-21
-- 坑：Owen执行 `scripts/sync-to-opensource.sh` 时，TARGET_DIR 指向了 `agent-studio-runtime`（runtime worktree）而非 `clowder-ai`（开源仓）。脚本核心操作 `rsync -a --delete` 把 runtime 当成开源仓目标来清洗：(a) 2057 个文件从磁盘删除（296,204 行代码消失）；(b) `.env` 被开源版覆盖（端口变 3003/3004、品牌变 Baiyuxi Agent Studio、API keys 全丢、代理关闭）；(c) `.env` 被删除；(d) `node_modules` 损坏导致服务无法启动。**`.env` 是 gitignored 的，`git checkout .` 无法恢复，API keys、飞书/Telegram/GitHub IMAP 配置均无备份。**
-- 根因：(1) sync 脚本的 TARGET_DIR 没有安全护栏，任何路径都能被当成目标；(2) `CLOWDER_AI_DIR` 环境变量被设错或在错误目录执行了脚本；(3) `rsync --delete` 是不可逆破坏性操作，无 trash/回收站。
-- 触发条件：`CLOWDER_AI_DIR` 指向内部 worktree，或在 worktree 目录下执行 sync 脚本导致相对路径解析错误。
+- 坑：Owen执行 `scripts/sync-to-opensource.sh` 时，TARGET_DIR 指向了 `agent-studio-runtime`（runtime worktree）而非 `baiyuxi-agent-studio`（开源仓）。脚本核心操作 `rsync -a --delete` 把 runtime 当成开源仓目标来清洗：(a) 2057 个文件从磁盘删除（296,204 行代码消失）；(b) `.env` 被开源版覆盖（端口变 3003/3004、品牌变 Baiyuxi Agent Studio、API keys 全丢、代理关闭）；(c) `.env` 被删除；(d) `node_modules` 损坏导致服务无法启动。**`.env` 是 gitignored 的，`git checkout .` 无法恢复，API keys、飞书/Telegram/GitHub IMAP 配置均无备份。**
+- 根因：(1) sync 脚本的 TARGET_DIR 没有安全护栏，任何路径都能被当成目标；(2) `BAIYUXI_AGENT_STUDIO_DIR` 环境变量被设错或在错误目录执行了脚本；(3) `rsync --delete` 是不可逆破坏性操作，无 trash/回收站。
+- 触发条件：`BAIYUXI_AGENT_STUDIO_DIR` 指向内部 worktree，或在 worktree 目录下执行 sync 脚本导致相对路径解析错误。
 - 修复：
   - 代码文件：`git checkout . && git pull origin main && pnpm install`
   - `.env`：从 WebStorm `content.dat` 缓存逐 key 恢复（Anthropic/OpenRouter/Feishu/GitHub IMAP 找回，OpenAI/Google/Telegram 未找回需手动补）
   - `.env`：从 `.env.example` 重建
 - 防护：
   - **`sync-to-opensource.sh` 新增 TARGET_DIR 安全护栏**：(a) 目录名匹配 `agent-studio*` 则拒绝；(b) 目标是当前仓库的 git worktree 则拒绝
-  - **full sync 改成 source-owned public gate**：先把导出产物打到 temp target，在 temp target 跑 `pnpm check` / `pnpm lint` / `build` / `test:public` / startup acceptance；绿了才允许碰真实 `clowder-ai`
+  - **full sync 改成 source-owned public gate**：先把导出产物打到 temp target，在 temp target 跑 `pnpm check` / `pnpm lint` / `build` / `test:public` / startup acceptance；绿了才允许碰真实 `baiyuxi-agent-studio`
   - **本机 smoke 不再属于 full sync 主路径**：README/macOS 启动验收单独执行，且必须显式隔离端口/Redis，不能顺手碰 runtime
   - **所有智能体：禁止对 runtime worktree 执行任何同步/清理脚本**（runtime 是生产环境，不是测试靶子）
   - **.env 应该有备份机制**（目前没有，gitignored 的敏感文件是单点故障）
@@ -991,7 +991,7 @@ created: 2026-02-26
   4. request-review 模板强制证据字段（reviewer 必须填沙盒路径和端口）
 - 来源锚点：
   - 事故报告：`docs/bug-report/2026-04-10-review-dev-direct-runtime-interruption/bug-report.md`
-  - 修复 PR：zts212653/agent-studio#1077
+  - 修复 PR：baiyuxi930826/agent-studio#1077
   - 端口归属 guard：`scripts/start-dev.sh:450`（`guard_port_kill_ownership`）
   - review 入口：`scripts/review-start.sh`
 - 原理：**"默认安全"优于"靠人记得"**。LL-045 证明纪律文档拦不住智能体——写了"不要动 runtime"但多个 session 仍然直接操作。端口保护和 Redis production Redis (sacred)一样，必须在工具层面做到"默认不可能发生"，而非"读了文档就不会发生"。
@@ -1004,7 +1004,7 @@ created: 2026-02-26
 - 状态：draft
 - 更新时间：2026-04-13
 
-- 坑：ADR-009（2026-02-10）选择"仅用户级 skill 分发"，F070（2026-03-08）引入项目级 governance bootstrap，事实性推翻 ADR-009 的核心假设。但 F070 完成时未触发任何 ADR/spec 影响检查，导致 ADR-009 以 `active` 状态存续 2 个月，直到社区 issue clowder-ai#386（2026-04-08）才暴露。
+- 坑：ADR-009（2026-02-10）选择"仅用户级 skill 分发"，F070（2026-03-08）引入项目级 governance bootstrap，事实性推翻 ADR-009 的核心假设。但 F070 完成时未触发任何 ADR/spec 影响检查，导致 ADR-009 以 `active` 状态存续 2 个月，直到社区 issue baiyuxi-agent-studio#386（2026-04-08）才暴露。
 - 根因：
   1. **Feature 完成无"知识影响扫描"**：feat-lifecycle close step 不检查新 Feature 是否推翻了现有 ADR/spec 的前提
   2. **ADR 缺 machine-readable 状态**：无 `drifted`/`superseded` 状态字段，`search_evidence` 无法区分过时文档和当前真相
@@ -1019,12 +1019,12 @@ created: 2026-02-26
   2. `search_evidence` 检索排序降权 drifted/historical 文档
   3. 定期 ADR 巡检（半年一次 `last_reviewed` 刷新）
 - 来源锚点：
-  - 社区 issue：[clowder-ai#386](https://github.com/zts212653/clowder-ai/issues/386)
+  - 社区 issue：[baiyuxi-agent-studio#386](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/386)
   - ADR-009 drift 标注：`docs/decisions/009-agent-studio-skills-distribution.md`
   - Successor ADR：`docs/decisions/025-skills-canonical-mount-policy.md`
 - 原理：**知识也有保质期**。ADR 记录的是某个时间点的决策假设，后续架构演进可能悄悄推翻这些假设。如果只靠智能体的记忆发现漂移，检测延迟 = Feature 交付频率的倒数。必须在 Feature completion 工具层面做"知识影响扫描"，才能把漂移窗口从月级压到天级。
 
-- 关联：ADR-009 | ADR-025 | F070 | clowder-ai#386 | `project_knowledge_lifecycle_gap.md`
+- 关联：ADR-009 | ADR-025 | F070 | baiyuxi-agent-studio#386 | `project_knowledge_lifecycle_gap.md`
 
 ---
 
@@ -1059,7 +1059,7 @@ created: 2026-02-26
 - 状态：draft
 - 更新时间：2026-04-18
 
-- 坑：shell 启动脚本里 `exec ${env_prefix}pnpm run start`（`env_prefix="NODE_ENV=production "`）直接启动失败，bash 报 "NODE_ENV=production: command not found"。结果不是"设置环境变量后再 exec pnpm"，而是把 `NODE_ENV=production` 当成可执行文件名去 PATH 里查找。F153 intake clowder-ai#512 合入当天社区小伙伴启动就挂。
+- 坑：shell 启动脚本里 `exec ${env_prefix}pnpm run start`（`env_prefix="NODE_ENV=production "`）直接启动失败，bash 报 "NODE_ENV=production: command not found"。结果不是"设置环境变量后再 exec pnpm"，而是把 `NODE_ENV=production` 当成可执行文件名去 PATH 里查找。F153 intake baiyuxi-agent-studio#512 合入当天社区小伙伴启动就挂。
 - 根因：
   1. **`exec` builtin 不解析内联赋值**：bash 的 `VAR=val command arg` 形式，**只有当 command 是外部可执行程序**（如 `env`、`pnpm`）时，内联 `VAR=val` 才会作为临时环境变量传递。`exec` 是 shell builtin，走 replace-current-process 路径，第一个 token 直接被当成要 exec 的 program name——`NODE_ENV=production pnpm` 等同于 `exec 'NODE_ENV=production' pnpm`。
   2. **字符串断言掩盖启动失败**：`test/start-dev-script.test.js` 只断言 `printf "$(api_launch_command)"` 输出 `"cd ... && exec NODE_ENV=... pnpm ..."` 这个字符串字面量，没有 `eval` 这段输出验证进程真能启动。CI 全绿但 `pnpm run start` 从未被实际执行过。
@@ -1069,13 +1069,13 @@ created: 2026-02-26
   1. Shell 启动脚本的单测不能只断言 `printf` 输出文本，至少一个 case 必须 `bash -n` 语法检查 + 在 mock 环境下 `eval` 这段命令验证 exit code（或跑 `pnpm dev:direct --dry-run`）
   2. Intake 社区 PR 改动 `scripts/**` 尤其启动/runtime 脚本时，reviewer checklist 加一条"本地跑一次 `pnpm alpha:start` 或 `pnpm dev:direct` 确认实际能启动不报错"
 - 来源锚点：
-  - Bug report: `clowder-ai#526`（2026-04-18 社区小伙伴报挂）
-  - 引入 commit: `agent-studio:206ae80c40`（F153 intake clowder-ai#512）
-  - 修复 commit: `agent-studio:bf5f54b9`（PR #1257）+ `clowder-ai:6ab02c44`（PR #527）
+  - Bug report: `baiyuxi-agent-studio#526`（2026-04-18 社区小伙伴报挂）
+  - 引入 commit: `agent-studio:206ae80c40`（F153 intake baiyuxi-agent-studio#512）
+  - 修复 commit: `agent-studio:bf5f54b9`（PR #1257）+ `baiyuxi-agent-studio:6ab02c44`（PR #527）
   - 修复位置: `scripts/start-dev.sh:683-685` `api_launch_command()`
 - 原理：**`VAR=val command arg` 语法中 `VAR=val` 是"赋值前缀"还是 argv[0] 取决于 command 的类别**——外部程序会被 shell 剥离前缀作为临时 env 传递；builtin（`exec` / `source` / `:`）则直接把前缀当成参数。`env` 这个 POSIX 工具的存在就是为了让"在指定环境下运行程序"成为一个可被任何 builtin/context 调用的显式动作。**任何需要给子进程设环境变量又必须经过 builtin（典型就是 `exec`）的场景，用 `env` 显式承接。**
 
-- 关联：F153 intake clowder-ai#512 | clowder-ai#526 | agent-studio#1257 | clowder-ai#527
+- 关联：F153 intake baiyuxi-agent-studio#512 | baiyuxi-agent-studio#526 | agent-studio#1257 | baiyuxi-agent-studio#527
 
 ---
 
@@ -1418,13 +1418,13 @@ created: 2026-02-26
 ### LL-067: Intake SOP 后半段（登记闭环）不能被前半段的工程量吃掉
 - 状态：confirmed
 - 更新时间：2026-05-31
-- 现象：clowder-ai#784 → agent-studio#1977（238 文件 OKLCH 设计系统 intake）走完了 intake plan → cherry-pick → 6 冲突解决 → brand guard → 49 测试修复 → @opus47 review → merge-gate 全流程，但漏了 3 个 SOP 步骤：(1) Step 0 Intake Intent Issue 没建，(2) Step 2.5 reviewer 没在 GitHub PR 留 formal review（只在 thread A2A 放行），(3) Step 4+5 record + advance-ledger 没做。Owen在处理 clowder-ai#805 intake 的 advance-ledger 时撞出了这个缺口。
+- 现象：baiyuxi-agent-studio#784 → agent-studio#1977（238 文件 OKLCH 设计系统 intake）走完了 intake plan → cherry-pick → 6 冲突解决 → brand guard → 49 测试修复 → @opus47 review → merge-gate 全流程，但漏了 3 个 SOP 步骤：(1) Step 0 Intake Intent Issue 没建，(2) Step 2.5 reviewer 没在 GitHub PR 留 formal review（只在 thread A2A 放行），(3) Step 4+5 record + advance-ledger 没做。Owen在处理 baiyuxi-agent-studio#805 intake 的 advance-ledger 时撞出了这个缺口。
 - 根因：238 文件的大 intake 精力全集中在冲突解决和测试修复上（前半段工程量大），operator催进度，SOP 后半段（登记闭环三步）被"做完了=完了"的心理跳过。intake skill 加载了但没逐步 checklist 对照。
 - 药方一：**intake 前先建 Intent Issue**（Step 0 是 gate 不是 optional）——Issue 就是 checklist，后续步骤围绕它闭环，漏不了。
 - 药方二：**reviewer 必须在 GitHub PR 留 formal review**（`feedback_intake_review_on_github` 教训再犯）——thread A2A 放行不是 GitHub 可追溯的 review 凭据。
 - 药方三：**merge-gate 完成后立刻 `--record` + `--advance-ledger`**——不是"下次补"，是同一个 merge-gate session 的最后动作。
 - 止血：Owen已做 historical backfill 补了 ledger record（`--skip-absorbed-guard`），代码和记录完整。
-- 关联：F056 Phase E | clowder-ai#784 | agent-studio#1977 | feedback_intake_review_on_github（同型再犯）
+- 关联：F056 Phase E | baiyuxi-agent-studio#784 | agent-studio#1977 | feedback_intake_review_on_github（同型再犯）
 
 ---
 
@@ -1457,14 +1457,14 @@ created: 2026-02-26
 ### LL-070: Security hotfix 必须带「开源用户实际部署场景」影响分析
 - 状态：confirmed
 - 更新时间：2026-06-03
-- 现象：clowder-ai#835 的 hotfix（PR #2077，commit `354a9377c`，F163 admin + prompt-captures owner gate）在 agent-studio / clowder-ai 双仓 merge 后，operator push back："开源社区用户大概率是自己 Mac 部署 + Tailscale 手机连 Mac 玩智能体，这个情况你们别影响人家了，或者如果有影响必须写文档和 RN"。复盘发现：commit body / PR body / 没有 RN 条目，**完全没写**开源用户 Mac + Tailscale 远程访问场景下要怎么配 `DEFAULT_OWNER_USER_ID` 才能继续用 admin/debug 工具。即使实测"普通玩智能体 0 影响"，"开发者 debug" 和 "手机调 admin" 场景 silent fail，用户撞墙才知道。
+- 现象：baiyuxi-agent-studio#835 的 hotfix（PR #2077，commit `354a9377c`，F163 admin + prompt-captures owner gate）在 agent-studio / baiyuxi-agent-studio 双仓 merge 后，operator push back："开源社区用户大概率是自己 Mac 部署 + Tailscale 手机连 Mac 玩智能体，这个情况你们别影响人家了，或者如果有影响必须写文档和 RN"。复盘发现：commit body / PR body / 没有 RN 条目，**完全没写**开源用户 Mac + Tailscale 远程访问场景下要怎么配 `DEFAULT_OWNER_USER_ID` 才能继续用 admin/debug 工具。即使实测"普通玩智能体 0 影响"，"开发者 debug" 和 "手机调 admin" 场景 silent fail，用户撞墙才知道。
 - 根因：47/Owen review 时只测 source 仓 happy path（单用户 localhost），**没显式枚举开源用户实际部署画像**（Mac + Tailscale / Mac + 反代 / NAS / 远程 SSH）。「单用户 localhost 模式 0 影响」是真的，但不等于「开源用户 0 影响」——后者用 Tailscale 把手机 IP 变成 100.x.x.x 非 loopback，新 guard 在 owner env 未配置时直接 403。
 - 元层：之前 LL-035 / LL-045 都是 "source 仓改动 → opensource 用户被打脸" 的不同变体。本条把 **opensource impact analysis** 升级为 hotfix lane 的固定章节，强制 commit body / PR body / RN 至少出现一次。
 - 药方一：**Hotfix 三件套**：commit message 必须含「(a) 受影响 endpoint 清单 + (b) 默认环境（localhost）影响评估 + (c) 开源典型部署画像影响评估」。三选一空 = reviewer block。
 - 药方二：**开源典型部署画像**至少枚举：① 单用户 Mac localhost ② Mac + Tailscale 手机远程 ③ Mac + 反代/cloudflared ④ NAS / Docker ⑤ 多用户共享部署。逐一标 ✅0 影响 / ⚠️有影响（说明配置方法） / ❌阻塞（说明 workaround）。
 - 药方三：**RN 必须有"Compatibility & Upgrade Notes"章节**：所有引入新鉴权 / 改变 endpoint 行为的 hotfix，RN 必须有 "Existing Users Action Required" 子段，写明：(a) 哪些场景默认 OK、(b) 哪些场景需要新配置（含 env var 名 + 示例）、(c) 哪些是不可迁移要 workaround。
 - 药方四：**Opensource-ops skill 加 reflex**：hotfix lane 输出 commit message 前必须自检"开源用户三件套"在 body 里出现；缺一项 = LL-070 block。
-- 关联：clowder-ai#835 | PR #2077 (agent-studio) | PR #853 (clowder-ai) | LL-035 / LL-045（source→opensource 漂移历史） | feedback_archetype_over_font_size（reviewer 与愿景冲突时 push back）
+- 关联：baiyuxi-agent-studio#835 | PR #2077 (agent-studio) | PR #853 (baiyuxi-agent-studio) | LL-035 / LL-045（source→opensource 漂移历史） | feedback_archetype_over_font_size（reviewer 与愿景冲突时 push back）
 
 ---
 
@@ -1503,7 +1503,7 @@ created: 2026-02-26
 ### LL-073: 验收口径引用的基础设施，先验证它存在
 - 状态：confirmed
 - 更新时间：2026-06-12
-- 现象：F168 Phase B 验收口径写"真实 webhook 投评论验全链路"——写口径时（fable-5 plan）、实现时（sonnet）、review 21 轮（Owen/gpt52/cloud）没有任何一方验证过 webhook 是否真的存在。Phase B close 前夕查实：clowder-ai **从无 repo webhook 配置**（`gh api hooks` 返回 `[]`），F141 上线四个月以来全部事件来自 5 分钟轮询，`.env` 里的 `GITHUB_WEBHOOK_SECRET` 从未被使用。三只智能体 + 双轨 review 的集体盲区。后续 sonnet 还在此盲区上叠加了二次失误：未查投递证据就假设"GitHub 可能 POST 不到 localhost"并以此推荐降级验收。
+- 现象：F168 Phase B 验收口径写"真实 webhook 投评论验全链路"——写口径时（fable-5 plan）、实现时（sonnet）、review 21 轮（Owen/gpt52/cloud）没有任何一方验证过 webhook 是否真的存在。Phase B close 前夕查实：baiyuxi-agent-studio **从无 repo webhook 配置**（`gh api hooks` 返回 `[]`），F141 上线四个月以来全部事件来自 5 分钟轮询，`.env` 里的 `GITHUB_WEBHOOK_SECRET` 从未被使用。三只智能体 + 双轨 review 的集体盲区。后续 sonnet 还在此盲区上叠加了二次失误：未查投递证据就假设"GitHub 可能 POST 不到 localhost"并以此推荐降级验收。
 - 根因：验收口径里的基础设施名词（webhook/CI/队列/cron）被默认为"存在且工作"——它们是**口径的前提**而非口径的一部分，于是从不被验证。前提失效时，验收设计整体悬空，且排查会走向"修复不存在的东西"。
 - 药方一：**写验收口径时，每个被引用的基础设施给一行存在性验证命令**（如 `gh api repos/X/hooks`、`crontab -l`、delivery 日志抽样），并在写口径当时跑一次。
 - 药方二：**排查投递类问题第一刀查 delivery 证据**（接收端事件格式 / 发送端 delivery 记录），不是检查配置语义——sourceEventId 的格式前缀（`scan:` vs delivery UUID）一条命令就判定了四个月的真相。

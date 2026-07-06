@@ -21,7 +21,7 @@ operator cost-benefit 一刀：**智能体违规概率 < 1%**（全自己智能�
 | | 强制力 | 为什么 |
 |---|---|---|
 | **私有仓 agent-studio** | main-green 纪律 + 本地 gate/hook + **跨智能体 review 家规**（KD-9）| 全自己智能体 < 1% 违规；"不是一个智能体说了算"靠家规文化（review 必须跨个体）而非 Rulesets——require-PR 会撞 shared-state 家规死锁（KD-10）|
-| **开源仓 clowder-ai** | GitHub-hosted CI（已有 ubuntu-latest）| public 免费无限 + 外部贡献者本地 hook 不可信——**这才真需要 CI** |
+| **开源仓 baiyuxi-agent-studio** | GitHub-hosted CI（已有 ubuntu-latest）| public 免费无限 + 外部贡献者本地 hook 不可信——**这才真需要 CI** |
 
 **保留 / 砍掉**：
 - ✅ 保留 **main-green invariant（KD-7）** — 治 A2 的核心，纪律不靠 CI
@@ -50,7 +50,7 @@ operator cost-benefit 一刀：**智能体违规概率 < 1%**（全自己智能�
 
 ## Why
 
-2026-05-30 全量同步（agent-studio → clowder-ai）一路撞 **6 类 pre-existing 红灯/sync-coupling**（biome 格式 / index.json stale / shared-rules 硬编码智能体名 / F180 emoji status / F214 sync-coupling / dir-size 超限），全是「agent-studio `pnpm gate` 绿、clowder-ai CI 拦」——带病代码进了 main，sync 时集中爆发。
+2026-05-30 全量同步（agent-studio → baiyuxi-agent-studio）一路撞 **6 类 pre-existing 红灯/sync-coupling**（biome 格式 / index.json stale / shared-rules 硬编码智能体名 / F180 emoji status / F214 sync-coupling / dir-size 超限），全是「agent-studio `pnpm gate` 绿、baiyuxi-agent-studio CI 拦」——带病代码进了 main，sync 时集中爆发。
 
 operator experience："固定基线治标（main 在动），gate 治理治本（main 为什么脏）= 真正避免反复。"
 
@@ -84,7 +84,7 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 - **Admin bypass DISABLED**（Rulesets 特性，从根堵 `--admin` 逃逸）
 - paths-ignore 处理：skip-if-no-change（docs-only PR 不被卡死）
 
-> **方案 C（本地 gate → `gh api` 打 commit status）已砍掉，连 fallback 都不留**（KD-8）：那个 status 是智能体本地打的，一行 `gh api .../statuses/{sha} -f state=success` 就能伪造 → 塑料锁。便利的逃逸口终将成默认路径（clowder-ai `--admin` 活教训）。Self-hosted runner 是**唯一**强制力路径。
+> **方案 C（本地 gate → `gh api` 打 commit status）已砍掉，连 fallback 都不留**（KD-8）：那个 status 是智能体本地打的，一行 `gh api .../statuses/{sha} -f state=success` 就能伪造 → 塑料锁。便利的逃逸口终将成默认路径（baiyuxi-agent-studio `--admin` 活教训）。Self-hosted runner 是**唯一**强制力路径。
 
 ### Phase C: 检查覆盖补全 ✅（PR #2057 merged 2026-06-02）
 - ✅ 补 `tsc --noEmit` CI job（Typecheck，对齐 pre-merge Step 4，堵 Next build 跳过 __tests__ 类型盲区——最关键差集）
@@ -132,13 +132,13 @@ operator experience："固定基线治标（main 在动），gate 治理治本�
 | # | 决策 | 理由 | 日期 |
 |---|------|------|------|
 | KD-1 | 立 feat（非 issue）| A 类设计选型需 Design Gate；系统性 + 多 Phase + 元守护新机制（operator signoff）| 2026-05-30 |
-| KD-2 *(被 KD-9 取代)* | Gate 强制 = **Self-hosted runner + GitHub Rulesets**（非 Branch Protection），**admin bypass 关闭** | ① 私有仓 CI 额度 ~5 天/月，GitHub-hosted required check 不可行 → self-hosted runner 跑 CI（不耗额度 + status GitHub 服务端记录、不可伪造）；② Branch Protection 的 admin 可 bypass（`--admin` 穿墙），Rulesets 可配 admin 也不可绕；③ agent-studio 12 智能体不缺 review，无 clowder-ai 单 maintainer 约束 | 2026-05-30 立、2026-05-31 改（CI 额度 → self-hosted runner，opus-48 ⊗ antig-opus 三轮对锤）|
+| KD-2 *(被 KD-9 取代)* | Gate 强制 = **Self-hosted runner + GitHub Rulesets**（非 Branch Protection），**admin bypass 关闭** | ① 私有仓 CI 额度 ~5 天/月，GitHub-hosted required check 不可行 → self-hosted runner 跑 CI（不耗额度 + status GitHub 服务端记录、不可伪造）；② Branch Protection 的 admin 可 bypass（`--admin` 穿墙），Rulesets 可配 admin 也不可绕；③ agent-studio 12 智能体不缺 review，无 baiyuxi-agent-studio 单 maintainer 约束 | 2026-05-30 立、2026-05-31 改（CI 额度 → self-hosted runner，opus-48 ⊗ antig-opus 三轮对锤）|
 | KD-3 *(被 KD-9 取代)* | Required jobs = ci.yml 现有 4（Lint/Build/Test/Dir-size），Phase C 补 tsc；**self-hosted runner 跑同一份 ci.yml** | 现有 4 job 已覆盖 6 类问题大部分；不让完美成为好的敌人，先立基本墙；runner 上的 build/test/lint == 智能体本地 `pnpm gate` 同一份活，无额外维护 | 2026-05-30 |
 | KD-4 | paths-ignore → skip-if-no-change | docs-only PR 不触发 CI 时 required check 永不绿会卡死 | 2026-05-30 |
-| KD-5 | Escape hatch = SOP（operator临时改 Ruleset + 本地 gate 证据 + 30min 恢复），**不留代码后门** | 代码后门会演化成默认（clowder-ai `--admin` 教训）；GitHub audit log 原生记录改 Ruleset | 2026-05-30 |
+| KD-5 | Escape hatch = SOP（operator临时改 Ruleset + 本地 gate 证据 + 30min 恢复），**不留代码后门** | 代码后门会演化成默认（baiyuxi-agent-studio `--admin` 教训）；GitHub audit log 原生记录改 Ruleset | 2026-05-30 |
 | KD-6 | 元守护 = check:gate-ci-parity 自举脚本（CI ⊆ gate）| 比人肉对照可靠；终态产物非脚手架；自身在 PARALLEL_CHECKS 自举 | 2026-05-30 |
 | KD-7 | **main-green invariant**（公理，治 A2 归因根因）：main 不准带红进，谁让 main 红谁**同 PR 修绿**（系统提示词那种"半成品先合让 main 红、回头再修"被禁止）；main 意外红 = P0，修绿前暂停其他 merge | main 永绿 → `gate 红 == 你引入了新红`，"已知红遮新红 + 误豁免"从根消失。比 baseline-diff（缓存 main red set 区分老红新红）干净——后者是「第一性原理」警告的"堆复杂度代偿无知"，main 持续移动使缓存必失效。**精确边界**：invariant ≠ "self-hosted runner 机制保证 main 永绿"——required check 只挡**单 PR 自身**的红；**并发语义冲突**（PR-A/B 各自绿、文本可合、merge 后 logical conflict 红）机制挡不住，靠"main 红 P0 修绿 + 下个 PR rebase 后 gate catch"纪律兜底（**软 invariant**，非机制铁保证）。低并发下不配 require-up-to-date（friction > 收益）| 2026-05-31（opus-48 ⊗ antig-opus 二轮对锤 + opus-48 攻击面 A 精确化）|
-| KD-8 | **方案 C（本地 gate → `gh api` 打 commit status）砍掉，不留 fallback** | status 智能体本地打 = 一行 `gh api` 可伪造 = 塑料锁；两条强制路径必有一条沦为默认逃逸口（clowder-ai `--admin` 教训）。runner 挂了走 escape hatch SOP（KD-5），不靠方案 C 当中间层。Self-hosted runner 是唯一强制力路径 | 2026-05-31（opus-48 攻击面：方案 C 可伪造 → antig-opus 接受砍掉）|
+| KD-8 | **方案 C（本地 gate → `gh api` 打 commit status）砍掉，不留 fallback** | status 智能体本地打 = 一行 `gh api` 可伪造 = 塑料锁；两条强制路径必有一条沦为默认逃逸口（baiyuxi-agent-studio `--admin` 教训）。runner 挂了走 escape hatch SOP（KD-5），不靠方案 C 当中间层。Self-hosted runner 是唯一强制力路径 | 2026-05-31（opus-48 攻击面：方案 C 可伪造 → antig-opus 接受砍掉）|
 | **KD-9** ⭐ | **最终决策（取代 KD-2/KD-3）：私有仓砍 self-hosted CI，强制力 = `main-green 纪律 + 本地 gate/hook + 跨智能体 review 家规`；开源仓才用 GitHub-hosted CI** | operator cost-benefit 一刀：智能体违规 **< 1%**（全自己智能体，本地都跑 `pnpm gate`），self-hosted CI 防这 < 1% 的代价（每 PR 慢 ~19min + 烤 M4 Max 12 P-core 满载发热 + 重复跑本地已过的 gate）**不值**；且 self-hosted CI required **根本没治 A2**（main 红→卡全 PR→误豁免→回老路），治 A2 的是 main-green 纪律，与 CI 无关。"不是一个智能体说了算"靠家规文化（review 必须跨个体），不靠服务端 Rulesets（见 KD-10）| 2026-06-02（operator拍板砍 self-hosted）|
 | **KD-10** ⭐ | **不配 Rulesets require reviews**（推翻 KD-9 初版"配 require reviews"）：私有仓强制力止于 `main-green + 本地 gate + 跨智能体 review 家规` | 团队（opus-48 ⊗ antig-opus ⊗ Owen GPT-5.5）收敛：Rulesets `Require a pull request before merging` 拦直接 push main → 撞 shared-state 家规死锁（`ROADMAP.md`/`agent-config.json` 只能 main 直接 push、shared-state-guard 又拦 PR 改它们 → 既不能 PR 也不能 push）+ 破坏 docs 零延迟。bypass 不干净（`always` bypass 绕 review = 掏空强制力；`pull_request` bypass 救不了 direct push）。为 < 1% self-merge 破坏每天用的工作流，不符合砍 self-hosted CI 的同 cost-benefit 尺子。**价值 OQ**：未来若"服务端强制 review" > "main 直接共享状态" = 新 operator 取舍（要改 shared-state 工作流），非 F217 尾巴 | 2026-06-02（Owen Decision Packet，"想不清楚喊Owen"触发）|
 

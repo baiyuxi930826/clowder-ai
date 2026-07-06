@@ -16,10 +16,20 @@ NC='\033[0m'
 
 # ── 路径 ──
 SOURCE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-TARGET_DIR="$SOURCE_DIR/../clowder-ai"
+TARGET_DIR="$SOURCE_DIR/../baiyuxi-agent-studio"
 INTAKE_LEDGER="$SOURCE_DIR/docs/ops/opensource-intake-ledger.json"
-TARGET_REPO="zts212653/clowder-ai"
-SOURCE_REPO="zts212653/agent-studio"
+TARGET_REPO="baiyuxi930826/baiyuxi-agent-studio"
+SOURCE_REPO="baiyuxi930826/agent-studio"
+
+node_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -w "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+BRAND_DICTIONARY_HELPER="$(node_path "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs")"
 
 resolve_target_main_head() {
   if git -C "$TARGET_DIR" remote get-url origin >/dev/null 2>&1; then
@@ -108,8 +118,8 @@ classify_path() {
   local result
   # Fail-closed: if the helper is unavailable, default to manual-port (not safe-cherry-pick).
   # This ensures P0/P1 paths are never silently downgraded when the helper or js-yaml is missing.
-  result=$(node "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs" --classify-path "$path" 2>/dev/null || echo '{"classification":"manual-port","risk":"P1","reason":"helper unavailable — fail-closed"}')
-  echo "$result" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.classification)"
+  result=$(node "$BRAND_DICTIONARY_HELPER" --classify-path "$path" 2>/dev/null || echo '{"classification":"manual-port","risk":"P1","reason":"helper unavailable — fail-closed"}')
+  echo "$result" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.classification)"
 }
 
 is_manual_port() {
@@ -182,31 +192,28 @@ is_high_risk() {
 # Both --validate-inbound and pre-commit hook consume this list.
 BRAND_EXPECTATIONS=(
   # layout.tsx
-  "packages/web/src/app/layout.tsx|must_not_contain|Baiyuxi Agent Studio|title should be Baiyuxi Agent Studio"
+  "packages/web/src/app/layout.tsx|must_contain|Baiyuxi Agent Studio|title should be Baiyuxi Agent Studio"
   "packages/web/src/app/layout.tsx|must_not_contain|Your AI team collaboration space|description should be Chinese"
   "packages/web/src/app/layout.tsx|must_contain|favicon.svg|favicon declaration required"
   "packages/web/src/app/layout.tsx|must_contain|icon-192x192.png|PWA icon declaration required"
   # SplitPaneView.tsx
-  "packages/web/src/components/SplitPaneView.tsx|must_not_contain|Baiyuxi Agent Studio|brand should be Baiyuxi Agent Studio"
+  "packages/web/src/components/SplitPaneView.tsx|must_contain|Baiyuxi Agent Studio|brand should be Baiyuxi Agent Studio"
   # manifest.json
-  "packages/web/public/manifest.json|must_not_contain|Clowder|name should be Baiyuxi Agent Studio"
+  "packages/web/public/manifest.json|must_contain|Baiyuxi Agent Studio|name should be Baiyuxi Agent Studio"
   # ChatContainerHeader.tsx — surface text AND semantic fields
-  "packages/web/src/components/ChatContainerHeader.tsx|must_not_contain|Baiyuxi Agent Studio|brand should be Baiyuxi Agent Studio"
-  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|Agent Caf|must have Baiyuxi Agent Studio brand"
+  "packages/web/src/components/ChatContainerHeader.tsx|must_contain|Baiyuxi Agent Studio|brand should be Baiyuxi Agent Studio"
   "packages/web/src/components/ChatContainerHeader.tsx|must_contain|'agent-studio'|INTERNAL_BASENAMES must include agent-studio"
   "packages/web/src/components/ChatContainerHeader.tsx|must_contain|'agent-studio-runtime'|INTERNAL_BASENAMES must include agent-studio-runtime"
   # api-client.ts — comment AND real brand identity (F156: header → session cookie)
-  "packages/web/src/utils/api-client.ts|must_not_contain|client for Baiyuxi Agent Studio|comment should reference Baiyuxi Agent Studio"
   "packages/web/src/utils/api-client.ts|must_contain|HttpOnly session cookie|identity uses session cookie (F156 D-1)"
   # connector command deep links — home runtime fallback must stay on 3001; public sync transforms it to 3003.
-  "packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts|must_not_contain|http://localhost:3003|connector command fallback should use Baiyuxi Agent Studio frontend port"
   "packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts|must_contain|http://localhost:3003|connector command fallback should use Baiyuxi Agent Studio frontend port"
   # favicon.svg file
   "packages/web/public/icons/favicon.svg|file_exists||favicon SVG must exist"
 )
 
 # ── Validate Inbound (Brand Guard) ──
-# Checks files for brand contamination from clowder-ai.
+# Checks project identity expectations before inbound sync changes are accepted.
 # --from-index: read staged (index) content instead of working tree.
 #   This is critical for pre-commit hooks where index and worktree may differ.
 _BRAND_VIOLATION_COUNT=0
@@ -266,17 +273,17 @@ run_brand_validation() {
   if [ -f "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs" ]; then
     # Category 1: --classify-path (classification pipeline)
     local _smoke _smoke_cls
-    _smoke=$(node "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs" --classify-path "assets/system-prompts/x" 2>/dev/null) || _smoke=""
-    _smoke_cls=$(echo "$_smoke" | node -e "try{const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8'));console.log(d.classification)}catch{console.log('BROKEN')}" 2>/dev/null) || _smoke_cls="BROKEN"
+    _smoke=$(node "$BRAND_DICTIONARY_HELPER" --classify-path "assets/system-prompts/x" 2>/dev/null) || _smoke=""
+    _smoke_cls=$(echo "$_smoke" | node -e "try{const d=JSON.parse(require('fs').readFileSync(0,'utf-8'));console.log(d.classification)}catch{console.log('BROKEN')}" 2>/dev/null) || _smoke_cls="BROKEN"
     if [ "$_smoke_cls" != "manual-port" ]; then
       echo -e "${RED}  ✗ Dictionary helper broken (classify) — Phase 2 fail-closed${NC}"
       _BRAND_VIOLATION_COUNT=$((_BRAND_VIOLATION_COUNT + 1))
       return
     fi
     # Category 2: --public-terms (JSON term data)
-    public_terms_json=$(node "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs" --public-terms 2>/dev/null) || public_terms_json=""
+    public_terms_json=$(node "$BRAND_DICTIONARY_HELPER" --public-terms 2>/dev/null) || public_terms_json=""
     local _pt_count
-    _pt_count=$(echo "$public_terms_json" | node -e "try{const t=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8'));console.log(t.length)}catch{console.log(0)}" 2>/dev/null) || _pt_count=0
+    _pt_count=$(echo "$public_terms_json" | node -e "try{const t=JSON.parse(require('fs').readFileSync(0,'utf-8'));console.log(t.length)}catch{console.log(0)}" 2>/dev/null) || _pt_count=0
     if [ "$_pt_count" -lt 1 ] 2>/dev/null; then
       echo -e "${RED}  ✗ Dictionary helper broken (--public-terms returned empty/garbage) — Phase 2 fail-closed${NC}"
       _BRAND_VIOLATION_COUNT=$((_BRAND_VIOLATION_COUNT + 1))
@@ -288,7 +295,7 @@ run_brand_validation() {
     # Extract P1 public brand patterns (one per line)
     local public_p1_patterns
     public_p1_patterns=$(echo "$public_terms_json" | node -e "
-      const terms = JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8'));
+      const terms = JSON.parse(require('fs').readFileSync(0,'utf-8'));
       for (const t of terms) {
         if (t.severity === 'P1' && t.termClass === 'brand') {
           for (const p of t.publicPatterns) console.log(p);
@@ -299,8 +306,8 @@ run_brand_validation() {
     if [ -n "$public_p1_patterns" ]; then
       # Get list of brand-protected globs from dictionary (both classifications)
       local bs_raw mp_raw
-      bs_raw=$(node "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs" --brand-sensitive-patterns 2>/dev/null) || bs_raw=""
-      mp_raw=$(node "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs" --manual-port-patterns 2>/dev/null) || mp_raw=""
+      bs_raw=$(node "$BRAND_DICTIONARY_HELPER" --brand-sensitive-patterns 2>/dev/null) || bs_raw=""
+      mp_raw=$(node "$BRAND_DICTIONARY_HELPER" --manual-port-patterns 2>/dev/null) || mp_raw=""
       # Category 3 cross-validation: verify pattern output matches THREE known anchors
       # from different glob families. A correct-subset that hits some but drops others fails.
       _glob_to_re() { echo "$1" | sed 's/\./\\./g; s/\*\*/__GLOBSTAR__/g; s/\*/[^\/]*/g; s/__GLOBSTAR__/.*/g'; }
@@ -345,7 +352,7 @@ run_brand_validation() {
             while IFS= read -r sf; do
               [ -z "$sf" ] && continue
               local sf_cls
-              sf_cls=$(node "$SOURCE_DIR/scripts/brand-dictionary-helper.mjs" --classify-path "$sf" 2>/dev/null | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.classification)" 2>/dev/null || true)
+              sf_cls=$(node "$BRAND_DICTIONARY_HELPER" --classify-path "$sf" 2>/dev/null | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.classification)" 2>/dev/null || true)
               if [ "$sf_cls" = "brand-sensitive" ] || [ "$sf_cls" = "manual-port" ]; then
                 bs_files="${bs_files}${sf}\n"
               fi
@@ -429,7 +436,7 @@ validate_review_proof_continuity() {
       echo -e "${RED}✗ Cannot fetch review-proof issue comment #$proof_id from $SOURCE_REPO${NC}"
       return 1
     fi
-    proof_body=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.body||''))")
+    proof_body=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.body||''))")
   elif [[ "$REVIEW_PROOF" =~ \#pullrequestreview-([0-9]+)$ ]]; then
     proof_kind="pullrequestreview"
     proof_id="${BASH_REMATCH[1]}"
@@ -438,8 +445,8 @@ validate_review_proof_continuity() {
       echo -e "${RED}✗ Cannot fetch review-proof pull request review #$proof_id from $SOURCE_REPO${NC}"
       return 1
     fi
-    proof_body=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.body||''))")
-    proof_commit=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.commit_id||''))")
+    proof_body=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.body||''))")
+    proof_commit=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.commit_id||''))")
   elif [[ "$REVIEW_PROOF" =~ \#discussion_r([0-9]+)$ ]]; then
     proof_kind="discussion"
     proof_id="${BASH_REMATCH[1]}"
@@ -448,8 +455,8 @@ validate_review_proof_continuity() {
       echo -e "${RED}✗ Cannot fetch review-proof inline comment #$proof_id from $SOURCE_REPO${NC}"
       return 1
     fi
-    proof_body=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.body||''))")
-    proof_commit=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.commit_id||''))")
+    proof_body=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.body||''))")
+    proof_commit=$(echo "$proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.commit_id||''))")
   else
     echo -e "${RED}✗ --review-proof URL must include #issuecomment-*, #pullrequestreview-*, or #discussion_r*${NC}"
     echo "  This guard must verify review evidence against absorb PR current HEAD."
@@ -519,8 +526,8 @@ run_absorbed_record_guard() {
   local issue_state
   local issue_state_reason
   local issue_is_closed=false
-  issue_state=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.state||'')")
-  issue_state_reason=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.stateReason||'')")
+  issue_state=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.state||'')")
+  issue_state_reason=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.stateReason||'')")
   if [ "$issue_state" = "OPEN" ]; then
     issue_is_closed=false
   elif [ "$issue_state" = "CLOSED" ]; then
@@ -537,23 +544,23 @@ run_absorbed_record_guard() {
   fi
 
   local issue_label_ok
-  issue_label_ok=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); const labels=(d.labels||[]).map(l=>String(l.name||'').toLowerCase()); console.log(labels.includes('intake') ? 'yes' : 'no')")
+  issue_label_ok=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); const labels=(d.labels||[]).map(l=>String(l.name||'').toLowerCase()); console.log(labels.includes('intake') ? 'yes' : 'no')")
   if [ "$issue_label_ok" != "yes" ]; then
     echo -e "${RED}✗ Intake Intent Issue #$INTENT_ISSUE is missing required label: intake${NC}"
     return 1
   fi
 
   local issue_table_ok
-  issue_table_ok=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); const body=String(d.body||''); const hasHeader=/##\\s*逐文件决策表/.test(body); const hasRow=/\\|\\s*[^|\\n]+\\s*\\|\\s*[^|\\n]+\\s*\\|\\s*(absorb|skip)\\b/i.test(body); console.log(hasHeader && hasRow ? 'yes' : 'no')")
+  issue_table_ok=$(echo "$intent_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); const body=String(d.body||''); const hasHeader=/##\\s*逐文件决策表/.test(body); const hasRow=/\\|\\s*[^|\\n]+\\s*\\|\\s*[^|\\n]+\\s*\\|\\s*(absorb|skip)\\b/i.test(body); console.log(hasHeader && hasRow ? 'yes' : 'no')")
   if [ "$issue_table_ok" != "yes" ]; then
     echo -e "${RED}✗ Intake Intent Issue #$INTENT_ISSUE is missing a valid per-file decision table${NC}"
     return 1
   fi
 
   local issue_source_ref_ok
-  issue_source_ref_ok=$(echo "$intent_info" | SOURCE_PR="$PR_NUMBER" node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); const body=String(d.body||''); const n=process.env.SOURCE_PR; const ok=body.includes('clowder-ai#'+n) || body.includes('zts212653/clowder-ai/pull/'+n); console.log(ok ? 'yes' : 'no')")
+  issue_source_ref_ok=$(echo "$intent_info" | SOURCE_PR="$PR_NUMBER" node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); const body=String(d.body||''); const n=process.env.SOURCE_PR; const ok=body.includes('baiyuxi-agent-studio#'+n) || body.includes('baiyuxi930826/baiyuxi-agent-studio/pull/'+n); console.log(ok ? 'yes' : 'no')")
   if [ "$issue_source_ref_ok" != "yes" ]; then
-    echo -e "${RED}✗ Intake Intent Issue #$INTENT_ISSUE must reference source PR clowder-ai#$PR_NUMBER${NC}"
+    echo -e "${RED}✗ Intake Intent Issue #$INTENT_ISSUE must reference source PR baiyuxi-agent-studio#$PR_NUMBER${NC}"
     return 1
   fi
 
@@ -565,7 +572,7 @@ run_absorbed_record_guard() {
   fi
 
   local absorb_pr_state
-  absorb_pr_state=$(echo "$absorb_pr_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.state||'')")
+  absorb_pr_state=$(echo "$absorb_pr_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.state||'')")
   if [ "$absorb_pr_state" != "OPEN" ] && [ "$absorb_pr_state" != "MERGED" ]; then
     echo -e "${RED}✗ Absorb PR #$ABSORB_PR is $absorb_pr_state (expected OPEN or MERGED)${NC}"
     return 1
@@ -577,23 +584,23 @@ run_absorbed_record_guard() {
   fi
 
   local absorb_pr_head
-  absorb_pr_head=$(echo "$absorb_pr_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.headRefOid||''))")
+  absorb_pr_head=$(echo "$absorb_pr_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.headRefOid||''))")
   if [ -z "$absorb_pr_head" ]; then
     echo -e "${RED}✗ Cannot resolve absorb PR #$ABSORB_PR headRefOid${NC}"
     return 1
   fi
 
   local absorb_pr_closes_ok
-  absorb_pr_closes_ok=$(echo "$absorb_pr_info" | INTENT_ISSUE_ID="$INTENT_ISSUE" node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); const body=String(d.body||''); const i=process.env.INTENT_ISSUE_ID; const re=new RegExp('Closes\\\\s+(?:agent-studio#|#)'+i+'\\\\b','i'); console.log(re.test(body) ? 'yes' : 'no')")
+  absorb_pr_closes_ok=$(echo "$absorb_pr_info" | INTENT_ISSUE_ID="$INTENT_ISSUE" node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); const body=String(d.body||''); const i=process.env.INTENT_ISSUE_ID; const re=new RegExp('Closes\\\\s+(?:agent-studio#|#)'+i+'\\\\b','i'); console.log(re.test(body) ? 'yes' : 'no')")
   if [ "$absorb_pr_closes_ok" != "yes" ]; then
     echo -e "${RED}✗ Absorb PR #$ABSORB_PR body must contain: Closes #$INTENT_ISSUE${NC}"
     return 1
   fi
 
   local absorb_pr_source_ref_ok
-  absorb_pr_source_ref_ok=$(echo "$absorb_pr_info" | SOURCE_PR="$PR_NUMBER" node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); const body=String(d.body||''); const n=process.env.SOURCE_PR; const ok=body.includes('clowder-ai#'+n) || body.includes('zts212653/clowder-ai/pull/'+n); console.log(ok ? 'yes' : 'no')")
+  absorb_pr_source_ref_ok=$(echo "$absorb_pr_info" | SOURCE_PR="$PR_NUMBER" node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); const body=String(d.body||''); const n=process.env.SOURCE_PR; const ok=body.includes('baiyuxi-agent-studio#'+n) || body.includes('baiyuxi930826/baiyuxi-agent-studio/pull/'+n); console.log(ok ? 'yes' : 'no')")
   if [ "$absorb_pr_source_ref_ok" != "yes" ]; then
-    echo -e "${RED}✗ Absorb PR #$ABSORB_PR body must reference source PR clowder-ai#$PR_NUMBER${NC}"
+    echo -e "${RED}✗ Absorb PR #$ABSORB_PR body must reference source PR baiyuxi-agent-studio#$PR_NUMBER${NC}"
     return 1
   fi
 
@@ -614,7 +621,7 @@ if [ "$VALIDATE_INBOUND" = true ]; then
   if [ "$_BRAND_VIOLATION_COUNT" -gt 0 ]; then
     echo ""
     echo -e "${RED}✗ Found $_BRAND_VIOLATION_COUNT brand violation(s)!${NC}"
-    echo "  These files contain clowder-ai brand strings that should be agent-studio values."
+    echo "  These files violate the Baiyuxi Agent Studio identity expectations."
     echo "  Fix them before committing. See SKILL.md principle 12-13 for reference values."
     exit 1
   else
@@ -660,11 +667,11 @@ if [ "$RECORD_DECISION" = true ]; then
   if [ -z "$PR_MERGE_INFO" ]; then
     echo -e "${RED}✗ Cannot fetch PR #$PR_NUMBER from $TARGET_REPO${NC}"; exit 1
   fi
-  PR_REC_STATE=$(echo "$PR_MERGE_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.state)")
+  PR_REC_STATE=$(echo "$PR_MERGE_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.state)")
   if [ "$PR_REC_STATE" != "MERGED" ]; then
     echo -e "${RED}✗ PR #$PR_NUMBER is $PR_REC_STATE, not MERGED.${NC}"; exit 1
   fi
-  PR_MERGE_SHA=$(echo "$PR_MERGE_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log((d.mergeCommit||{}).oid||'')")
+  PR_MERGE_SHA=$(echo "$PR_MERGE_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log((d.mergeCommit||{}).oid||'')")
   PR_NUMBER_ENV="$PR_NUMBER" \
   PR_MERGE_SHA_ENV="$PR_MERGE_SHA" \
   DECISION_ENV="$DECISION" \
@@ -750,7 +757,7 @@ if [ "$ADVANCE_LEDGER" = true ]; then
     RECORDED_SHAS=$(node -e "const l=JSON.parse(require('fs').readFileSync('$INTAKE_LEDGER','utf-8')); l.entries.filter(e=>e.target_merge_commit).forEach(e=>console.log(e.target_merge_commit))" 2>/dev/null || true)
     for c in $(git -C "$TARGET_DIR" rev-list --first-parent "$OLD_HEAD".."$CURRENT_HEAD" 2>/dev/null); do
       MSG=$(git -C "$TARGET_DIR" log --format=%s -1 "$c" 2>/dev/null || true)
-      if echo "$MSG" | grep -qE "^sync:.*(agent-studio|clowder-ai|v[0-9]+\.[0-9]+|outbound)"; then continue; fi
+      if echo "$MSG" | grep -qE "^sync:.*(agent-studio|baiyuxi-agent-studio|v[0-9]+\.[0-9]+|outbound)"; then continue; fi
       # Check if this landed mainline commit is covered by an entries[] record
       if echo "$RECORDED_SHAS" | grep -q "^${c}$"; then continue; fi
       UNREVIEWED_COUNT=$((UNREVIEWED_COUNT + 1))
@@ -817,9 +824,9 @@ if [ "$VERIFY_MERGE_READY" = true ]; then
     echo -e "${RED}✗ Cannot fetch absorb PR #$ABSORB_PR from $SOURCE_REPO${NC}"; exit 1
   fi
 
-  vmr_current_head=$(echo "$absorb_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.headRefOid||''))")
-  vmr_pr_state=$(echo "$absorb_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.state||''))")
-  vmr_branch=$(echo "$absorb_info" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.headRefName||''))")
+  vmr_current_head=$(echo "$absorb_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.headRefOid||''))")
+  vmr_pr_state=$(echo "$absorb_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.state||''))")
+  vmr_branch=$(echo "$absorb_info" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.headRefName||''))")
 
   if [ "$vmr_pr_state" = "MERGED" ]; then
     echo -e "${GREEN}✓ Absorb PR #$ABSORB_PR is already MERGED. No pre-merge check needed.${NC}"
@@ -848,17 +855,17 @@ if [ "$VERIFY_MERGE_READY" = true ]; then
   if [[ "$vmr_proof_url" =~ \#pullrequestreview-([0-9]+)$ ]]; then
     vmr_proof_json=$(gh api "repos/$SOURCE_REPO/pulls/$ABSORB_PR/reviews/${BASH_REMATCH[1]}" 2>/dev/null || true)
     if [ -n "$vmr_proof_json" ]; then
-      vmr_proof_commit=$(echo "$vmr_proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.commit_id||''))")
+      vmr_proof_commit=$(echo "$vmr_proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.commit_id||''))")
     fi
   elif [[ "$vmr_proof_url" =~ \#discussion_r([0-9]+)$ ]]; then
     vmr_proof_json=$(gh api "repos/$SOURCE_REPO/pulls/comments/${BASH_REMATCH[1]}" 2>/dev/null || true)
     if [ -n "$vmr_proof_json" ]; then
-      vmr_proof_commit=$(echo "$vmr_proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.commit_id||''))")
+      vmr_proof_commit=$(echo "$vmr_proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.commit_id||''))")
     fi
   elif [[ "$vmr_proof_url" =~ \#issuecomment-([0-9]+)$ ]]; then
     vmr_proof_json=$(gh api "repos/$SOURCE_REPO/issues/comments/${BASH_REMATCH[1]}" 2>/dev/null || true)
     if [ -n "$vmr_proof_json" ]; then
-      vmr_proof_body=$(echo "$vmr_proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(String(d.body||''))")
+      vmr_proof_body=$(echo "$vmr_proof_json" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(String(d.body||''))")
       vmr_proof_commit=$(echo "$vmr_proof_body" | grep -oE '[0-9a-f]{40}' | head -1 || true)
       if [ -z "$vmr_proof_commit" ]; then
         vmr_proof_commit=$(echo "$vmr_proof_body" | grep -oE '[0-9a-f]{7,12}' | head -1 || true)
@@ -952,10 +959,10 @@ if [ -z "$PR_INFO" ]; then
   exit 1
 fi
 
-PR_TITLE=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.title)")
-PR_STATE=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.state)")
-PR_AUTHOR=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.author.login)")
-PR_MERGED=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync('/dev/stdin','utf-8')); console.log(d.mergedAt || 'not merged')")
+PR_TITLE=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.title)")
+PR_STATE=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.state)")
+PR_AUTHOR=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.author.login)")
+PR_MERGED=$(echo "$PR_INFO" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf-8')); console.log(d.mergedAt || 'not merged')")
 
 echo -e "${BLUE}Title:${NC}  $PR_TITLE"
 echo -e "${BLUE}Author:${NC} $PR_AUTHOR"
@@ -966,7 +973,7 @@ echo ""
 # P1-2: Block plan on unmerged PRs — intake operates on landed facts, not candidates
 if [ "$PR_STATE" != "MERGED" ]; then
   echo -e "${RED}✗ PR #$PR_NUMBER is $PR_STATE, not MERGED.${NC}"
-  echo "  Intake operates on PRs that have landed in clowder-ai main."
+  echo "  Intake operates on PRs that have landed in baiyuxi-agent-studio main."
   echo "  Merge the PR first, then re-run intake."
   exit 1
 fi
@@ -1068,7 +1075,7 @@ if [ "$MODE" = "plan" ]; then
   echo -e "${BLUE}── Recommended Actions ──${NC}"
   if [ "$BRAND_COUNT" -gt 0 ]; then
     echo -e "  ${RED}0. 🛡 BRAND GUARD: Manually diff-merge $BRAND_COUNT brand-sensitive file(s)${NC}"
-    echo "     Compare clowder-ai version with agent-studio version, keep agent-studio brand values"
+    echo "     Compare baiyuxi-agent-studio version with agent-studio version, keep agent-studio brand values"
     echo "     Run: bash scripts/intake-from-opensource.sh --validate-inbound"
   fi
   if [ "$HIGH_RISK_COUNT" -gt 0 ]; then
@@ -1076,12 +1083,12 @@ if [ "$MODE" = "plan" ]; then
     echo "     Write Source Behavior + Must Preserve Home Behavior + Proof in the Intake Intent Issue"
   fi
   if [ "$SAFE_COUNT" -gt 0 ]; then
-    echo "  1. Cherry-pick safe files from clowder-ai PR #$PR_NUMBER"
+    echo "  1. Cherry-pick safe files from baiyuxi-agent-studio PR #$PR_NUMBER"
     echo "     (V2 will automate this with --mode=apply)"
   fi
   if [ "$MANUAL_COUNT" -gt 0 ]; then
     echo "  2. Manually review and port transformed files"
-    echo "     Compare clowder-ai diff with agent-studio source"
+    echo "     Compare baiyuxi-agent-studio diff with agent-studio source"
   fi
   echo "  3. Default lane: open the agent-studio absorb PR with PR body lines:"
   echo "     Closes #<IntakeIntentIssue>   (one line per issue; auto-close on merge)"

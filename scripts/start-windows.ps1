@@ -24,7 +24,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# clowder-ai#269: ensure UTF-8 output on CJK locale systems.
+# baiyuxi-agent-studio#269: ensure UTF-8 output on CJK locale systems.
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -201,14 +201,14 @@ function Get-ProcessCommandLine {
     }
 }
 
-function Test-ClowderOwnedProcess {
+function Test-AgentStudioOwnedProcess {
     param([int]$ProcessId, [string]$ProjectRoot)
     $commandLine = Get-ProcessCommandLine -ProcessId $ProcessId
     if (-not $commandLine) {
         return $false
     }
     # Normalize ProjectRoot with trailing separator to avoid substring false positives
-    # e.g. C:\projects\clowder must not match C:\projects\clowder-test
+    # e.g. C:\projects\agent-studio must not match C:\projects\agent-studio-test
     $normalizedRoot = $ProjectRoot.TrimEnd('\', '/') + '\'
     return ($commandLine -like "*$normalizedRoot*") -or ($commandLine -like "*$ProjectRoot`"*") -or ($commandLine -like "*$ProjectRoot'*")
 }
@@ -220,10 +220,10 @@ function Stop-PortProcess {
         $managedPid = Get-ManagedProcessId -PidFile $PidFile
         foreach ($conn in $connections) {
             $isManagedPid = $managedPid -and ($conn.OwningProcess -eq $managedPid)
-            $isClowderOwned = $isManagedPid -or (Test-ClowderOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
-            if (-not $isClowderOwned) {
-                Write-Err "Port $Port ($Name) is in use by non-Clowder PID $($conn.OwningProcess). Stop it manually or change the configured port."
-                throw "Port $Port ($Name) is in use by a non-Clowder process"
+            $isAgentStudioOwned = $isManagedPid -or (Test-AgentStudioOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
+            if (-not $isAgentStudioOwned) {
+                Write-Err "Port $Port ($Name) is in use by non-Baiyuxi Agent Studio PID $($conn.OwningProcess). Stop it manually or change the configured port."
+                throw "Port $Port ($Name) is in use by a non-Baiyuxi Agent Studio process"
             }
             Write-Warn "Port $Port ($Name) in use by PID $($conn.OwningProcess) - stopping"
             Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
@@ -336,20 +336,20 @@ if ($useRedis) {
         if (Test-RedisReachable -RedisUrl $localUrl) {
             # Redis already listening on our managed port; verify ownership.
             $redisConnections = Get-NetTCPConnection -LocalPort $RedisPort -State Listen -ErrorAction SilentlyContinue
-            $hasNonClowder = $false
+            $hasNonAgentStudio = $false
             if ($redisConnections) {
                 $managedRedisPid = Get-ManagedProcessId -PidFile $redisPidFile
                 foreach ($conn in $redisConnections) {
                     $isManagedPid = $managedRedisPid -and ($conn.OwningProcess -eq $managedRedisPid)
-                    $isClowderOwned = $isManagedPid -or (Test-ClowderOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
-                    if (-not $isClowderOwned) {
-                        Write-Err "Redis port $RedisPort is in use by non-Clowder PID $($conn.OwningProcess). Stop it manually or change REDIS_PORT."
-                        $hasNonClowder = $true
+                    $isAgentStudioOwned = $isManagedPid -or (Test-AgentStudioOwnedProcess -ProcessId $conn.OwningProcess -ProjectRoot $ProjectRoot)
+                    if (-not $isAgentStudioOwned) {
+                        Write-Err "Redis port $RedisPort is in use by non-Baiyuxi Agent Studio PID $($conn.OwningProcess). Stop it manually or change REDIS_PORT."
+                        $hasNonAgentStudio = $true
                     }
                 }
             }
-            if ($hasNonClowder) {
-                throw "Redis port $RedisPort is in use by a non-Clowder process"
+            if ($hasNonAgentStudio) {
+                throw "Redis port $RedisPort is in use by a non-Baiyuxi Agent Studio process"
             }
             Write-Ok "Redis already running on port $RedisPort"
             if ($configuredRedisUrl) {
@@ -409,7 +409,7 @@ if ($useRedis) {
                     $useRedis = $false
                 }
             } catch {
-                if ($_.Exception -and $_.Exception.Message -like "Redis port $RedisPort is in use by a non-Clowder process") {
+                if ($_.Exception -and $_.Exception.Message -like "Redis port $RedisPort is in use by a non-Baiyuxi Agent Studio process") {
                     throw
                 }
                 Write-Warn "Redis start failed - using memory storage"

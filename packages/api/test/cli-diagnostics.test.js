@@ -508,7 +508,7 @@ test('AC-F4/F5 backward-compat: buildCliDiagnostics omitting stderrEmpty keeps l
 });
 
 // =============================================================================
-// F212 Phase G — silent_completion diagnostic (clowder-ai#875)
+// F212 Phase G — silent_completion diagnostic (baiyuxi-agent-studio#875)
 // =============================================================================
 
 test('AC-G2: buildSilentCompletionDiagnostic returns silent_completion reasonCode + REASON_TEXT', () => {

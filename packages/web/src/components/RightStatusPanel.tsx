@@ -37,7 +37,7 @@ export interface RightStatusPanelProps {
     evidence: number;
     followup: number;
   };
-  /** Panel width in px (clowder-ai#28: drag-to-resize). Falls back to 304. */
+  /** Panel width in px (baiyuxi-agent-studio#28: drag-to-resize). Falls back to 304. */
   width?: number;
   /** Allow tests to render history section expanded (SSR default: collapsed). */
   initialHistoryOpen?: boolean;

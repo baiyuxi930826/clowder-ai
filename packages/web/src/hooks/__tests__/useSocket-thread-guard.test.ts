@@ -1192,7 +1192,7 @@ describe('useSocket thread guard (P1 regression: cross-thread event leakage)', (
     expect(new Set(joinedRooms)).toEqual(new Set(['thread:thread-A', 'thread:thread-B']));
   });
 
-  // thread_summary tests removed (clowder-ai#343): listener and callback no longer exist.
+  // thread_summary tests removed (baiyuxi-agent-studio#343): listener and callback no longer exist.
 
   it('does not restore rooms persisted by another user id', () => {
     window.sessionStorage.setItem('agent-studio:ws:joined-rooms:v1:alice', JSON.stringify(['thread:alice-secret']));

@@ -1,5 +1,5 @@
 /**
- * Accounts API Routes — F136 Phase 4d → clowder-ai#340 renamed
+ * Accounts API Routes — F136 Phase 4d → baiyuxi-agent-studio#340 renamed
  *
  * Reads/writes via global ~/.agent-studio/accounts.json + credentials.json.
  */
@@ -21,7 +21,7 @@ import { findMonorepoRoot } from '../utils/monorepo-root.js';
 import { validateProjectPath } from '../utils/project-path.js';
 import { resolveUserId } from '../utils/request-identity.js';
 
-// clowder-ai#340: Derive client identity from well-known account IDs, not stored protocol.
+// baiyuxi-agent-studio#340: Derive client identity from well-known account IDs, not stored protocol.
 const BUILTIN_CLIENT_FOR_ID: Record<string, string> = {
   claude: 'anthropic',
   codex: 'openai',
@@ -271,7 +271,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
 
     const body = parsed.data;
     try {
-      // clowder-ai#340: protocol not persisted on new accounts. Custom accounts use explicit
+      // baiyuxi-agent-studio#340: protocol not persisted on new accounts. Custom accounts use explicit
       // accountRef binding; system callers use well-known builtin IDs.
       const account: AccountConfig = {
         authType: (body.authType as 'oauth' | 'api_key') ?? 'api_key',
@@ -330,7 +330,7 @@ export const accountsRoutes: FastifyPluginAsync = async (app) => {
         reply.status(404);
         return { error: `Account "${params.profileId}" not found` };
       }
-      // clowder-ai#340: protocol not persisted — derived at runtime from well-known account IDs.
+      // baiyuxi-agent-studio#340: protocol not persisted — derived at runtime from well-known account IDs.
       const account: AccountConfig = {
         authType: (parsed.data.authType as 'oauth' | 'api_key') ?? existing.authType,
         ...(parsed.data.clientId

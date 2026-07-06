@@ -202,7 +202,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
   }, []);
   // F063: resizable split pane — chatBasis as percentage (20-80), persisted
   const [chatBasis, setChatBasis, resetChatBasis] = usePersistedState('agent-studio:chatBasis', 50);
-  // clowder-ai#28: right status panel width in px, persisted
+  // baiyuxi-agent-studio#28: right status panel width in px, persisted
   const STATUS_PANEL_DEFAULT = 288; // w-72
   const [statusPanelWidth, setStatusPanelWidth, resetStatusPanelWidth] = usePersistedState(
     'agent-studio:statusPanelWidth',
@@ -219,7 +219,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
     },
     [setChatBasis],
   );
-  // clowder-ai#28: drag-to-resize for right status panel (negative delta = panel wider)
+  // baiyuxi-agent-studio#28: drag-to-resize for right status panel (negative delta = panel wider)
   const handleStatusPanelResize = useCallback(
     (delta: number) => {
       setStatusPanelWidth((prev) => Math.min(480, Math.max(200, prev - delta)));

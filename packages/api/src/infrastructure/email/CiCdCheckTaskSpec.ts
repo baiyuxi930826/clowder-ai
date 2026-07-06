@@ -1,5 +1,5 @@
 /**
- * F139 + clowder-ai#320: CiCdCheckTaskSpec — poll tracked PRs' CI status as a TaskSpec_P1.
+ * F139 + baiyuxi-agent-studio#320: CiCdCheckTaskSpec — poll tracked PRs' CI status as a TaskSpec_P1.
  *
  * #320: Reads from unified TaskStore (kind=pr_tracking) instead of PrTrackingStore.
  *

@@ -61,7 +61,7 @@ operator 2026-05-18 反馈：重启 runtime 后发现 Signals 等非 Settings �
 
 ### Phase D: #723 视觉残留收敛（线条/边框/背景/字体）✅
 
-社区 clowder-ai#723 + operator 2026-05-20 反馈：Phase A-C 后仍有视觉碎片化残留。
+社区 baiyuxi-agent-studio#723 + operator 2026-05-20 反馈：Phase A-C 后仍有视觉碎片化残留。
 
 1. **线条色值统一**：全局 border token 归一到 `--console-border-soft` / `border-studio-subtle/20`，消除各处自造 raw hex 边框
 2. **Memory/Signals 背景边框**：MemoryHub/MemoryNav/SignalNav/SignalSourcesView 的 raw colors、独立 gradient、硬编码 border 改走 semantic token

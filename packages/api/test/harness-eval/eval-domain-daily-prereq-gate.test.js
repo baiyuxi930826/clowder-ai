@@ -6,7 +6,7 @@ import { createEvalDomainDailySpec } from '../../dist/infrastructure/harness-eva
 const repoHarnessFeedbackRoot = fileURLToPath(new URL('../../../../docs/harness-feedback', import.meta.url));
 
 /**
- * Direction B (clowder-ai#923 fix): publish-prereq gate
+ * Direction B (baiyuxi-agent-studio#923 fix): publish-prereq gate
  *
  * Bug class: when the scheduled eval cron lands on a runtime whose publish-verdict
  * machinery is missing prerequisites (e.g. dogfood worktree on a stale branch lacking
@@ -18,7 +18,7 @@ const repoHarnessFeedbackRoot = fileURLToPath(new URL('../../../../docs/harness-
  * Split out of eval-domain-daily.test.js to keep both files under the 350-line cap
  * (砚砚 R1 P1#2 on PR #2297).
  */
-describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)', () => {
+describe('eval-domain-daily — Direction B publish-prereq gate (baiyuxi-agent-studio#923)', () => {
   it('probe omitted → backward compat (agent invoked as before)', async () => {
     const spec = createEvalDomainDailySpec({
       harnessFeedbackRoot: repoHarnessFeedbackRoot,
@@ -171,7 +171,7 @@ describe('eval-domain-daily — Direction B publish-prereq gate (clowder-ai#923)
   it('all-domains-skip invariant: blocked message threadId never leaks to feature thread', async () => {
     // Run execute() against every daily domain when probe returns false. For each one
     // the SKIPPED message must land on the domain's OWN systemThreadId, never on a
-    // feature thread. This is the exact failure mode clowder-ai#923 was about:
+    // feature thread. This is the exact failure mode baiyuxi-agent-studio#923 was about:
     // the eval agent was cross_post_message-ing infra blockers into F-thread space.
     const spec = createEvalDomainDailySpec({
       harnessFeedbackRoot: repoHarnessFeedbackRoot,

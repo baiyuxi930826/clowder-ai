@@ -306,7 +306,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       fetchComments: async () => [
         {
           id: 1,
-          author: 'zts212653',
+          author: 'baiyuxi930826',
           body: '@codex review\n\nPlease review latest commit abc123',
           createdAt: '2026-01-01',
           commentType: 'conversation',
@@ -338,7 +338,7 @@ describe('ReviewFeedbackTaskSpec', () => {
       fetchComments: async () => [
         {
           id: 1,
-          author: 'zts212653',
+          author: 'baiyuxi930826',
           body: '@codex review\n\nPlease review latest commit abc123',
           createdAt: '2026-01-01',
           commentType: 'conversation',
@@ -364,7 +364,7 @@ describe('ReviewFeedbackTaskSpec', () => {
         return [
           {
             id: 10,
-            author: 'zts212653',
+            author: 'baiyuxi930826',
             body: '@codex review\n\nPlease review abc',
             createdAt: '2026-01-01',
             commentType: 'conversation',
@@ -389,7 +389,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('echo filter with author check does not filter external reviewer comments (P1 regression)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const selfLogin = 'zts212653';
+    const selfLogin = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [
@@ -576,7 +576,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('self-authored ordinary comment is filtered (Rule A)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const self = 'zts212653';
+    const self = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [
@@ -597,7 +597,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('self-authored review decision is filtered (Rule A + isEchoReview)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const self = 'zts212653';
+    const self = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [],
@@ -618,7 +618,7 @@ describe('ReviewFeedbackTaskSpec', () => {
   it('external human "@opus review ..." is NOT filtered (Rule A negative)', async () => {
     const { createReviewFeedbackTaskSpec } = await import('../../dist/infrastructure/email/ReviewFeedbackTaskSpec.js');
     const { router } = stubRouter();
-    const self = 'zts212653';
+    const self = 'baiyuxi930826';
     const spec = createReviewFeedbackTaskSpec({
       taskStore: mockTaskStore([mockTaskItem]),
       fetchComments: async () => [

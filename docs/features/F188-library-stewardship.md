@@ -212,7 +212,7 @@ Why: Phase F 不创建新 store/queue/router/adapter cell — graph_resolve 复�
 
 ### Phase K: Memory Center Config Health Surface（2026-06-09 reopen）
 
-社区 clowder-ai 用户 #880（`funkdog`）dogfood 后报告：**Memory Center 显示 `healthy=true` 但实际半瘫**（`vectors=0`、`edges=0`、`embedding_model=null`、docs scope 可疑）。截图状态 = API 活着 + 记忆能力实际不可用，但 UI 显示绿勾误导用户。
+社区 baiyuxi-agent-studio 用户 #880（`funkdog`）dogfood 后报告：**Memory Center 显示 `healthy=true` 但实际半瘫**（`vectors=0`、`edges=0`、`embedding_model=null`、docs scope 可疑）。截图状态 = API 活着 + 记忆能力实际不可用，但 UI 显示绿勾误导用户。
 
 外部 healthcheck 客户端依赖 `healthy` 字段做 liveness 判断，**不能动它的语义**；但内部 Memory Center health panel 必须把 "API running" 和 "Memory capabilities degraded" 区分开。
 

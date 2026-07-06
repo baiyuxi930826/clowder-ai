@@ -203,7 +203,7 @@ export class OpenCodeAgentService implements L0InjectableAgentService {
 
       let eventCount = 0;
       let textEventCount = 0;
-      // F212 Phase G (AC-G3, clowder-ai#875): track unique event types so the
+      // F212 Phase G (AC-G3, baiyuxi-agent-studio#875): track unique event types so the
       // silent_completion diagnostic can surface them when textEventCount===0.
       const uniqueEventTypes = new Set<string>();
       // F212 Phase G: skip silent_completion if ANY error event already yielded.
@@ -335,7 +335,7 @@ export class OpenCodeAgentService implements L0InjectableAgentService {
             sessionInitEmitted = true;
             if (result.sessionId) metadata.sessionId = result.sessionId;
           }
-          // clowder#915 R1 P1 (砚砚): transformer may carry `metadata.usage`
+          // agent-studio#915 R1 P1 (砚砚): transformer may carry `metadata.usage`
           // (from step_finish). The naive `metadata: yieldMetadata` below would
           // strip it because spread can't see nested keys. Merge `usage` onto
           // the service-level metadata (which has correct provider + model) so
@@ -350,7 +350,7 @@ export class OpenCodeAgentService implements L0InjectableAgentService {
         { agentId: this.agentId, totalEvents: eventCount, textEvents: textEventCount, sessionId: metadata.sessionId },
         'OpenCode CLI invocation completed',
       );
-      // F212 Phase G (AC-G3, clowder-ai#875): surface silent_completion via cliDiagnostics.
+      // F212 Phase G (AC-G3, baiyuxi-agent-studio#875): surface silent_completion via cliDiagnostics.
       // Only when eventCount > 0 (CLI actually produced events) AND no other diagnostic
       // already surfaced (don't double-yield on cli error / stream error / timeout — they
       // carry the REAL reasonCode like model_not_found or auth_failed, silent_completion
@@ -435,7 +435,7 @@ export class OpenCodeAgentService implements L0InjectableAgentService {
   private buildEnv(callbackEnv?: Record<string, string>): Record<string, string | null> {
     const env: Record<string, string | null> = { ...callbackEnv };
 
-    // clowder-ai#223: When OPENCODE_CONFIG is set (custom provider via runtime config file),
+    // baiyuxi-agent-studio#223: When OPENCODE_CONFIG is set (custom provider via runtime config file),
     // credentials are injected via {env:AGENT_STUDIO_OC_*} substitution in the config.
     // Clear anthropic env vars to prevent opencode from using the builtin anthropic provider.
     //

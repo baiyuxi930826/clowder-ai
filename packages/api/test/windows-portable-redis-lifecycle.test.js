@@ -69,20 +69,20 @@ test('Windows startup quotes portable Redis file arguments before Start-Process'
   assert.match(helpersScript, /Quote-WindowsProcessArgument -Value \$AclFilePath/);
 });
 
-test('Windows stop script only stops Clowder-owned API and frontend listeners', () => {
+test('Windows stop script only stops Baiyuxi Agent Studio-owned API and frontend listeners', () => {
   assert.match(
     stopWindowsScript,
     /\$RunDir = if \(\$ProjectRoot\) \{ Join-Path \$ProjectRoot "\.agent-studio\/run\/windows" \} else \{ \$null \}/,
   );
   assert.match(stopWindowsScript, /Get-ManagedProcessId/);
-  assert.match(stopWindowsScript, /Test-ClowderOwnedProcess/);
+  assert.match(stopWindowsScript, /Test-AgentStudioOwnedProcess/);
   assert.match(
     stopWindowsScript,
-    /\$isClowderOwned = \$isManagedPid -or \(Test-ClowderOwnedProcess -ProcessId \$conn\.OwningProcess -ClowderProjectRoot \$ProjectRoot\)/,
+    /\$isAgentStudioOwned = \$isManagedPid -or \(Test-AgentStudioOwnedProcess -ProcessId \$conn\.OwningProcess -AgentStudioProjectRoot \$ProjectRoot\)/,
   );
-  assert.match(stopWindowsScript, /Write-Warn "Skipping non-Clowder \$Name listener on port \$Port/);
-  assert.match(stopWindowsScript, /Write-Warn "\$Name \(port \$Port\) - no Clowder-owned listener found"/);
-  assert.match(stopWindowsScript, /\$normalizedRoot = \$ClowderProjectRoot\.TrimEnd\('\\', '\/'\) \+ '\\'/);
+  assert.match(stopWindowsScript, /Write-Warn "Skipping non-Baiyuxi Agent Studio \$Name listener on port \$Port/);
+  assert.match(stopWindowsScript, /Write-Warn "\$Name \(port \$Port\) - no Baiyuxi Agent Studio-owned listener found"/);
+  assert.match(stopWindowsScript, /\$normalizedRoot = \$AgentStudioProjectRoot\.TrimEnd\('\\', '\/'\) \+ '\\'/);
 });
 
 test('Windows startup preserves runtime Redis overrides, validates artifacts, and exits when service jobs stop', () => {
@@ -121,7 +121,7 @@ test('Windows startup preserves configured REDIS_URL when provided', () => {
   assert.match(startWindowsScript, /Write-Ok "Redis reachable at \$safeConfiguredRedisUrl"/);
 });
 
-test('Windows startup refuses non-Clowder Redis listeners before reusing port 6399', () => {
+test('Windows startup refuses non-Baiyuxi Agent Studio Redis listeners before reusing port 6399', () => {
   assert.match(
     startWindowsScript,
     /\$redisConnections = Get-NetTCPConnection -LocalPort \$RedisPort -State Listen -ErrorAction SilentlyContinue/,
@@ -129,23 +129,23 @@ test('Windows startup refuses non-Clowder Redis listeners before reusing port 63
   assert.match(startWindowsScript, /\$managedRedisPid = Get-ManagedProcessId -PidFile \$redisPidFile/);
   assert.match(
     startWindowsScript,
-    /\$isClowderOwned = \$isManagedPid -or \(Test-ClowderOwnedProcess -ProcessId \$conn\.OwningProcess -ProjectRoot \$ProjectRoot\)/,
+    /\$isAgentStudioOwned = \$isManagedPid -or \(Test-AgentStudioOwnedProcess -ProcessId \$conn\.OwningProcess -ProjectRoot \$ProjectRoot\)/,
   );
   assert.match(
     startWindowsScript,
-    /Write-Err "Redis port \$RedisPort is in use by non-Clowder PID \$\(\$conn\.OwningProcess\)\. Stop it manually or change REDIS_PORT\."/,
+    /Write-Err "Redis port \$RedisPort is in use by non-Baiyuxi Agent Studio PID \$\(\$conn\.OwningProcess\)\. Stop it manually or change REDIS_PORT\."/,
   );
-  assert.match(startWindowsScript, /throw "Redis port \$RedisPort is in use by a non-Clowder process"/);
+  assert.match(startWindowsScript, /throw "Redis port \$RedisPort is in use by a non-Baiyuxi Agent Studio process"/);
 });
 
-test('Windows startup only stops Clowder-owned listeners and records managed service PIDs', () => {
+test('Windows startup only stops Baiyuxi Agent Studio-owned listeners and records managed service PIDs', () => {
   assert.match(startWindowsScript, /\$RunDir = Join-Path \$ProjectRoot "\.agent-studio\/run\/windows"/);
   assert.match(startWindowsScript, /\$ApiPidFile = Join-Path \$RunDir "api-\$ApiPort\.pid"/);
   assert.match(startWindowsScript, /function Get-ManagedProcessId/);
   assert.match(startWindowsScript, /function Set-ManagedProcessId/);
-  assert.match(startWindowsScript, /function Test-ClowderOwnedProcess/);
+  assert.match(startWindowsScript, /function Test-AgentStudioOwnedProcess/);
   assert.match(startWindowsScript, /Get-CimInstance Win32_Process -Filter "ProcessId = \$ProcessId"/);
-  assert.match(startWindowsScript, /Port \$Port \(\$Name\) is in use by non-Clowder PID/);
+  assert.match(startWindowsScript, /Port \$Port \(\$Name\) is in use by non-Baiyuxi Agent Studio PID/);
   assert.match(
     startWindowsScript,
     /Stop-PortProcess -Port \(\[int\]\$ApiPort\) -Name "API" -PidFile \$ApiPidFile -ProjectRoot \$ProjectRoot/,
@@ -209,9 +209,9 @@ test('Windows stop script resolves Redis through RESP instead of redis-cli', () 
   assert.match(stopWindowsScript, /\$managedRedisPid = Get-ManagedProcessId -ManagedPidFile \$redisPidFile/);
   assert.match(
     stopWindowsScript,
-    /\$isClowderOwned = \$isManagedPid -or \(Test-ClowderOwnedProcess -ProcessId \$conn\.OwningProcess -ClowderProjectRoot \$ProjectRoot\)/,
+    /\$isAgentStudioOwned = \$isManagedPid -or \(Test-AgentStudioOwnedProcess -ProcessId \$conn\.OwningProcess -AgentStudioProjectRoot \$ProjectRoot\)/,
   );
-  assert.match(stopWindowsScript, /Write-Warn "Skipping non-Clowder Redis listener on port \$RedisPort/);
+  assert.match(stopWindowsScript, /Write-Warn "Skipping non-Baiyuxi Agent Studio Redis listener on port \$RedisPort/);
   assert.doesNotMatch(stopWindowsScript, /& redis-cli/);
   assert.doesNotMatch(stopWindowsScript, /@redisAuthArgs/);
 });

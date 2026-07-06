@@ -14,7 +14,7 @@ created: 2026-03-14
 
 operator experience（2026-03-14 00:15~00:25）：
 
-> "以后社区管理能交给你们，PR 和 issue 来了你们知道如何分类，你们知道如何归档，怎么打规范的 tag。知道如何把Agent Studio的同步到那边，如何把开源的吸收回家。最重要的还有你们要知道我们说 clowder 是开源说Agent Studio是自己家，别搞混乱。"
+> "以后社区管理能交给你们，PR 和 issue 来了你们知道如何分类，你们知道如何归档，怎么打规范的 tag。知道如何把Agent Studio的同步到那边，如何把开源的吸收回家。最重要的还有你们要知道我们说 agent-studio 是开源说Agent Studio是自己家，别搞混乱。"
 
 > "不是 community 管理，而是一个 skills 里有各个场景的 if 和 ref 到具体的 md，和其他那些 feat 生命周期管理等管理类的 skills 一样。"
 
@@ -37,19 +37,19 @@ opensource-ops
 │   ref: feat-lifecycle Step 0, F059 CEP 编号决策
 │
 ├── 场景 B: Inbound PR（社区 PR 评估 + 合入 + 吸收）
-│   触发：社区 PR 提交到 clowder-ai
+│   触发：社区 PR 提交到 baiyuxi-agent-studio
 │   流程：B1 Merge Gate（质量 + 方向 + intake 预判）
 │         → B2 Merge 执行
 │         → B3 Intake（跑脚本 + ledger 登记）
 │   ref: scripts/intake-from-opensource.sh, ledger gate
 │
 ├── 场景 C: Outbound PR（我们往开源仓提 PR）
-│   触发：agent-studio 代码要发布到 clowder-ai
+│   触发：agent-studio 代码要发布到 baiyuxi-agent-studio
 │   流程：原 community-pr skill 已完全吸收为 ref 文档
 │   ref: refs/opensource-ops-outbound-pr.md
 │
 ├── 场景 D: Outbound Sync（定期同步）
-│   触发：agent-studio 有新代码要 sync 到 clowder-ai
+│   触发：agent-studio 有新代码要 sync 到 baiyuxi-agent-studio
 │   流程：pre-sync gate → diff preview → sync → post-sync validation
 │         → PR 记录（必须列清同步了哪些 feat/bugfix/改动）
 │   ref: scripts/sync-to-opensource.sh, sync-manifest.yaml
@@ -61,12 +61,12 @@ opensource-ops
 │
 ├── 场景 F: Hotfix Lane（Bug 快修通道）
 │   触发：社区报 bug，需要精准修复而非全量 sync
-│   流程：worktree(sync tag) → 修 bug → sync-hotfix.sh → clowder-ai PR
+│   流程：worktree(sync tag) → 修 bug → sync-hotfix.sh → baiyuxi-agent-studio PR
 │         → cherry-pick 回 main → intake record + advance-ledger
 │   ref: scripts/sync-hotfix.sh, SOP Hotfix Lane 段落
 │
 └── 贯穿规则：双仓边界
-    agent-studio = 家 | clowder-ai = 开源仓
+    agent-studio = 家 | baiyuxi-agent-studio = 开源仓
     哪些操作在哪个仓做，标签在哪里打，PR 在哪里 review
 ```
 
@@ -97,7 +97,7 @@ opensource-ops
 - [x] AC-A5: 场景 E（Label & 归档）包含：标签真相源表（区分"概念语义"和"GitHub 上实际存在的 label"）、缺失标签的创建指引、双仓标签归属规则、互链评论模板
 - [x] AC-A6: 贯穿规则"双仓边界"明确：每个操作步骤标注在哪个仓执行
 - [x] AC-A7: Skill 加载后，智能体能按场景路由找到对应操作步骤，不需要去翻 F059 spec 或 SOP
-- [x] AC-A8: 场景 F（Hotfix Lane）包含：worktree 基于 sync tag 创建、sync-hotfix.sh 用法、clowder-ai PR 流程、cherry-pick 回 main、intake 登记全链路
+- [x] AC-A8: 场景 F（Hotfix Lane）包含：worktree 基于 sync tag 创建、sync-hotfix.sh 用法、baiyuxi-agent-studio PR 流程、cherry-pick 回 main、intake 登记全链路
 - [x] AC-A9: `sync-manifest.yaml` excluded 列表包含 `agent-studio-skills/opensource-ops/`，确保 skill 不同步到开源仓
 - [x] AC-A10: 场景 D Post-Sync Community Reconciliation：全量同步后按 Feature 分包搜社区 issue → 两个智能体对齐 → 逐包推operator核验 → 核验全过后执行关单/打标签/评论。全量同步完成 ≠ 技术发布完成，社区收敛做完才算闭环
 
@@ -118,7 +118,7 @@ opensource-ops
 | 风险 | 缓解 |
 |------|------|
 | Skill 写得太长，智能体加载后找不到需要的场景 | 场景路由表置顶，每个场景独立 section，按触发条件快速定位 |
-| 双仓操作步骤写错仓库 | 每个步骤强制标注 `[agent-studio]` 或 `[clowder-ai]`，review 时逐条检查 |
+| 双仓操作步骤写错仓库 | 每个步骤强制标注 `[agent-studio]` 或 `[baiyuxi-agent-studio]`，review 时逐条检查 |
 | community-pr 迁移遗漏 | 迁移前 diff 对照，Phase B 独立 review |
 | 社区 bug fix 误走全量 sync 而非 hotfix lane | 场景 F 单列 Hotfix Lane，触发条件明确区分 |
 | 内部运营 playbook 泄露到开源仓 | KD-5 + AC-A9：sync-manifest.yaml excluded 硬卡 |

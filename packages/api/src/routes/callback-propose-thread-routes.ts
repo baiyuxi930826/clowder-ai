@@ -145,7 +145,7 @@ export function registerCallbackProposeThreadRoutes(app: FastifyInstance, deps: 
     // F128: resolve the child thread's project ownership (the cwd/runtime-sanctuary bug's
     // root cause was child threads inheriting a `default` projectPath). Fail loud on an
     // invalid explicit path — never silently fall back to source/default, or a agent that
-    // thinks it pinned `clowder-ai` would land in `default` (砚砚 review push-back #1).
+    // thinks it pinned `baiyuxi-agent-studio` would land in `default` (砚砚 review push-back #1).
     let resolvedProjectPath = parentThread.projectPath; // omitted → inherit effective parent thread
     if (explicitProjectPath !== undefined) {
       const validatedProjectPath = await validateProjectPath(explicitProjectPath);

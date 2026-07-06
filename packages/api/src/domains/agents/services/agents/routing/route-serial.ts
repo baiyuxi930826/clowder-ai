@@ -1798,7 +1798,7 @@ export async function* routeSerial(
         // Line-start @mention = always actionable (no keyword gate)
         a2aMentions = parseA2AMentions(storedContent, agentId);
 
-        // clowder-ai#489: baseline counter — line-start mentions
+        // baiyuxi-agent-studio#489: baseline counter — line-start mentions
         if (a2aMentions.length > 0) {
           lineStartDetected.add(a2aMentions.length, { 'agent.id': agentId as string });
         }
@@ -1905,7 +1905,7 @@ export async function* routeSerial(
         }
 
         // #417 / F064 AC-B3: Write-side feedback for inline action-like @mentions
-        // clowder-ai#489: counters for detection, shadow, feedback, hint
+        // baiyuxi-agent-studio#489: counters for detection, shadow, feedback, hint
         if (deps.invocationDeps.threadStore) {
           const {
             strictHits: inlineHits,

@@ -532,7 +532,7 @@ export class ClaudeAgentService implements AgentService {
 
       let eventCount = 0;
       let textEventCount = 0;
-      // F212 Phase G (AC-G4, clowder-ai#875 sibling sweep): track unique event types
+      // F212 Phase G (AC-G4, baiyuxi-agent-studio#875 sibling sweep): track unique event types
       // so silent_completion diagnostic surfaces them when textEventCount===0.
       const uniqueEventTypes = new Set<string>();
       // F212 Phase G: skip silent_completion when any error event already yielded (mirror
@@ -781,7 +781,7 @@ export class ClaudeAgentService implements AgentService {
         // tool_use block = legitimate, skip silent_completion.
         !(hasAssistantEvent && lastAssistantHasToolUseBlock)
       ) {
-        // F212 Phase G (AC-G4, clowder-ai#875 sibling sweep): surface silent_completion
+        // F212 Phase G (AC-G4, baiyuxi-agent-studio#875 sibling sweep): surface silent_completion
         // via cliDiagnostics instead of just backend warn. Mirrors OpenCodeAgentService
         // AC-G3 fix exactly — LL-069 spec-text-driven sweep ensures sibling parity. Guard
         // mirrors OpenCode: skip when other diagnostic already surfaced (model_not_found,

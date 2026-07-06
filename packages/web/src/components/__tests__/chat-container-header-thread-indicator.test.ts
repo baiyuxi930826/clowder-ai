@@ -157,7 +157,7 @@ describe('ChatContainerHeader thread indicator', () => {
       {
         ...TEST_THREADS[0],
         title: 'A'.repeat(120),
-        projectPath: '/home/user/clowder-ai',
+        projectPath: '/home/user/baiyuxi-agent-studio',
       },
     ];
     const html = renderToStaticMarkup(React.createElement(ThreadIndicator, { threadId: 'thread_xyz' }));
@@ -165,7 +165,7 @@ describe('ChatContainerHeader thread indicator', () => {
     expect(html).toMatch(/class="flex min-w-0[^"]*"/);
     expect(html).toMatch(/<span class="truncate min-w-0[^"]*"[^>]*>A{120}<\/span>/);
     expect(html).toContain('flex-shrink-0');
-    expect(html).toContain('· clowder-ai');
+    expect(html).toContain('· baiyuxi-agent-studio');
   });
 
   it('bounds the project chip and tail-truncates long basenames while preserving the full path tooltip', () => {
@@ -189,7 +189,7 @@ describe('ChatContainerHeader thread indicator', () => {
   });
 
   it('does not throw when navigator.clipboard is unavailable or writeText rejects', async () => {
-    mockStore.threads = [{ ...TEST_THREADS[0], projectPath: '/home/user/clowder-ai' }];
+    mockStore.threads = [{ ...TEST_THREADS[0], projectPath: '/home/user/baiyuxi-agent-studio' }];
     root = createRoot(container);
 
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
@@ -295,7 +295,7 @@ describe('ChatContainerHeader thread indicator', () => {
   });
 
   it('tailTruncate preserves short names and leading-ellipsis truncates long names', () => {
-    expect(tailTruncate('clowder-ai')).toBe('clowder-ai');
+    expect(tailTruncate('baiyuxi-agent-studio')).toBe('baiyuxi-agent-studio');
     expect(tailTruncate('a'.repeat(24))).toBe('a'.repeat(24));
     expect(tailTruncate('a'.repeat(40), 24)).toBe(`…${'a'.repeat(23)}`);
     expect(tailTruncate('agent-studio-experimental-build-2026-spring', 24)).toBe('…ental-build-2026-spring');

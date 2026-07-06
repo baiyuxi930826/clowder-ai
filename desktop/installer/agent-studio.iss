@@ -21,7 +21,7 @@
   #define MyAppVersion "0.10.1"
 #endif
 #define MyAppPublisher "Agent Studio"
-#define MyAppURL       "https://github.com/zts212653/agent-studio"
+#define MyAppURL       "https://github.com/baiyuxi930826/agent-studio"
 #define MyAppExeName   "Agent Studio.exe"
 
 [Setup]

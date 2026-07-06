@@ -79,8 +79,8 @@ describe('transformOpenCodeEvent', () => {
     assert.strictEqual(result.toolName, 'read');
   });
 
-  // ── step_finish → agent_loop + usage metadata (clowder#915 fix) ──
-  test('maps step_finish → agent_loop carrying metadata.usage (clowder#915)', () => {
+  // ── step_finish → agent_loop + usage metadata (agent-studio#915 fix) ──
+  test('maps step_finish → agent_loop carrying metadata.usage (agent-studio#915)', () => {
     const event = {
       type: 'step_finish',
       timestamp: 1773304958508,
@@ -94,7 +94,7 @@ describe('transformOpenCodeEvent', () => {
     };
     const result = transformOpenCodeEvent(event, agentId);
     // Must NOT be null — previously usage was discarded so contextHealth never fired,
-    // handoff never triggered, and opencode crashed at context limit (clowder#915).
+    // handoff never triggered, and opencode crashed at context limit (agent-studio#915).
     assert.ok(result, 'step_finish must emit a message so downstream contextHealth path lights up');
     assert.strictEqual(result.type, 'agent_loop', 'use telemetry-only type (no user-visible bubble)');
     assert.strictEqual(result.agentId, agentId);
@@ -108,7 +108,7 @@ describe('transformOpenCodeEvent', () => {
     // lastTurnInputTokens is the per-call signal used by F24 for accurate context fill.
     // step_finish reports per-step input which IS per-API-call from opencode's perspective.
     assert.strictEqual(result.metadata.usage.lastTurnInputTokens, 36928);
-    // clowder#915 R5 cloud P2: transformer must NOT attach a default
+    // agent-studio#915 R5 cloud P2: transformer must NOT attach a default
     // contextWindowSize — that would override `getContextWindowFallback`'s
     // precise lookup for known opencode models (e.g. claude-opus-4-6 → 200k).
     // The unknown-model default is now applied as a LAST RESORT inside
@@ -116,7 +116,7 @@ describe('transformOpenCodeEvent', () => {
     assert.strictEqual(result.metadata.usage.contextWindowSize, undefined);
   });
 
-  test('clowder#915 R4 cloud P1 #1: step_finish includes cache.read/cache.write in inputTokens', () => {
+  test('agent-studio#915 R4 cloud P1 #1: step_finish includes cache.read/cache.write in inputTokens', () => {
     // opencode CLI reports cached prompt tokens under tokens.cache.{read,write}
     // SEPARATELY from tokens.input (which is only fresh-this-step). Per shared
     // TokenUsage contract, inputTokens/lastTurnInputTokens MUST represent the
@@ -154,7 +154,7 @@ describe('transformOpenCodeEvent', () => {
     assert.strictEqual(result.metadata.usage.cacheCreationTokens, undefined);
   });
 
-  test('clowder#915 R4 cloud P1 #1: step_finish with cache.write only (first-time cache population)', () => {
+  test('agent-studio#915 R4 cloud P1 #1: step_finish with cache.write only (first-time cache population)', () => {
     // Edge case: cache.write reports prompt tokens being CACHED for first time
     // (paid as fresh input + cached for next step). MUST also count toward
     // inputTokens for accurate fillRatio.
@@ -180,12 +180,12 @@ describe('transformOpenCodeEvent', () => {
     assert.strictEqual(result.metadata.usage.cacheCreationTokens, 10_000);
   });
 
-  test('clowder#915 R5 cloud P2: transformer leaves contextWindowSize blank — invoke-single-agent resolves via 3-tier chain', () => {
+  test('agent-studio#915 R5 cloud P2: transformer leaves contextWindowSize blank — invoke-single-agent resolves via 3-tier chain', () => {
     // After R5: transformer never sets contextWindowSize. Window resolution
     // happens in invoke-single-agent.ts via:
     //   usage.contextWindowSize ?? getContextWindowFallback(model) ?? (provider==='opencode' ? OPENCODE_DEFAULT : undefined)
     // This test pins the transformer's contract; the full chain is tested
-    // end-to-end in invoke-single-agent.test.js (clowder#915 R5 fallback test).
+    // end-to-end in invoke-single-agent.test.js (agent-studio#915 R5 fallback test).
     const event = {
       type: 'step_finish',
       timestamp: 1773304958508,

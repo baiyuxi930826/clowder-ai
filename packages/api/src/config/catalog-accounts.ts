@@ -1,5 +1,5 @@
 /**
- * clowder-ai#340 — Accounts read/write layer
+ * baiyuxi-agent-studio#340 — Accounts read/write layer
  *
  * Storage: {projectRoot}/.agent-studio/accounts.json (project-local by default).
  * Override: AGENT_STUDIO_GLOBAL_CONFIG_ROOT env → uses that root instead.
@@ -301,7 +301,7 @@ function migrateLegacyFrom(
     const displayName = normalizeDisplayName(typeof p.displayName === 'string' ? p.displayName : undefined);
     const baseUrl = normalizeBaseUrl(typeof p.baseUrl === 'string' ? p.baseUrl : undefined);
     const models = normalizeModels(Array.isArray(p.models) ? p.models.map(String) : undefined);
-    // clowder-ai#340: protocol not migrated — derived at runtime from well-known account IDs.
+    // baiyuxi-agent-studio#340: protocol not migrated — derived at runtime from well-known account IDs.
     const account: AccountConfig = {
       authType: inferLegacyAuthType(p),
       ...(displayName ? { displayName } : {}),
@@ -415,7 +415,7 @@ function migrateProjectAccountsToGlobal(projectRoot: string): void {
       skipConflicts: true,
     });
 
-    // clowder-ai#340: project catalog.accounts is intentionally left untouched.
+    // baiyuxi-agent-studio#340: project catalog.accounts is intentionally left untouched.
     // Runtime only reads global accounts.json, so the project section is
     // inert — keeping it provides free rollback compatibility and avoids
     // unnecessary writes to the project catalog file.
@@ -431,7 +431,7 @@ function migrateProjectAccountsToGlobal(projectRoot: string): void {
   }
 }
 
-// ── Homedir legacy migration (picks up secrets written by pre-clowder-ai#340 installer without --project-dir) ──
+// ── Homedir legacy migration (picks up secrets written by pre-baiyuxi-agent-studio#340 installer without --project-dir) ──
 
 const migratedHomedirLegacy = new Set<string>();
 
@@ -468,7 +468,7 @@ function migrateHomedirLegacyProviderProfiles(projectRoot?: string): void {
   }
 }
 
-// ── Homedir credentials.json migration (pre-clowder-ai#340 credentials written directly to homedir) ──
+// ── Homedir credentials.json migration (pre-baiyuxi-agent-studio#340 credentials written directly to homedir) ──
 
 const migratedHomedirCredentials = new Set<string>();
 

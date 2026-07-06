@@ -18,7 +18,7 @@ operator experience：
 > "以后对接某些 agent 是不是就可以不用我们写那么多适配代码？而是他们符合某些要求就能接入？"
 > "本地接任何一个，无论是 CLI 的 Agent，还是比如说别人是 WebSocket 写的那种 Agent……我们是不是得抽象一套什么样的东西给我们自己用？"
 
-playground 分支的 ACP 实现验证了"配置接入"的可行性（填表 → 自动 probe → agent 可用），但它是 Clowder 自研协议，不是行业标准。我们需要设计一套**不锁定某个协议、但能让符合契约的 agent 配置接入**的宿主抽象。
+playground 分支的 ACP 实现验证了"配置接入"的可行性（填表 → 自动 probe → agent 可用），但它是 Baiyuxi Agent Studio 自研协议，不是行业标准。我们需要设计一套**不锁定某个协议、但能让符合契约的 agent 配置接入**的宿主抽象。
 
 ## What
 

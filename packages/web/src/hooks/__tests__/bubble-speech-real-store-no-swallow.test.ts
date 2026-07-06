@@ -5,7 +5,7 @@
  * bubbles split/swallowed while F5 showed the truth. Deterministic repro in
  * thread_mq81iu28rgplrd3q: 3 persisted messages, only 1 visible live (defer-Map
  * overwrite + stable-key replacement chain). These tests were extracted from
- * that incident; the fix itself landed via clowder-ai#834 intake (0727e30a5,
+ * that incident; the fix itself landed via baiyuxi-agent-studio#834 intake (0727e30a5,
  * isExplicitPost mechanism — explicit posts are invocationless and exempt from
  * every stable-key merge path). This file pins the incident's behavior surface
  * against the REAL chatStore (no mock — a mocked addMessage hid the TD112

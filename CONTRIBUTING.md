@@ -5,8 +5,8 @@ This is Baiyuxi's personal development workspace. External contributions are acc
 ## Local Setup
 
 ```bash
-git clone https://github.com/baiyuxi930826/clowder-ai.git
-cd clowder-ai
+git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
+cd baiyuxi-agent-studio
 pnpm install
 pnpm dev
 ```

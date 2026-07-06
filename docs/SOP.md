@@ -206,7 +206,7 @@ PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 智能体自�
 
 ## 开源社区 Issue 处理（F059）
 
-开源仓 `clowder-ai` 的社区 issue 由智能体 triage，**operator决定是否立项**。
+开源仓 `baiyuxi-agent-studio` 的社区 issue 由智能体 triage，**operator决定是否立项**。
 
 ### 角色分工
 
@@ -222,7 +222,7 @@ PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 智能体自�
 ```
 社区开 issue → 智能体 triage（加 label）→ operator拍板
     ├─ Feature → ROADMAP.md 加 F{NNN} → Feature Doc → 实现 → 全量 sync 推送
-    └─ Bug fix → worktree(sync tag) → 修 → sync-hotfix.sh → clowder-ai PR → cherry-pick 回 main
+    └─ Bug fix → worktree(sync tag) → 修 → sync-hotfix.sh → baiyuxi-agent-studio PR → cherry-pick 回 main
 ```
 
 ### Hotfix Lane（Bug 快修通道）
@@ -232,7 +232,7 @@ PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 智能体自�
 1. `git worktree add -b fix/xxx ../agent-studio-hotfix-xxx sync/LATEST-TAG`
 2. 在 worktree 里修 bug
 3. `cd ../agent-studio-hotfix-xxx && bash scripts/sync-hotfix.sh fix/xxx <changed-files>`
-4. 在 clowder-ai 上开 PR、review、merge
+4. 在 baiyuxi-agent-studio 上开 PR、review、merge
 5. Cherry-pick fix 回 agent-studio main
 6. `intake-from-opensource.sh --record --pr <N> --decision <absorbed|public-only>`
    - 若 `--decision absorbed`：hotfix 是我们自己 outbound 提的（没有 agent-studio 的 Intake Intent Issue / absorb PR），必须加 `--skip-absorbed-guard` 跳过 strict guard
@@ -243,24 +243,24 @@ PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 智能体自�
 
 ### Full Sync Gate（Source-Owned）
 
-全量同步到 `clowder-ai` 时，**不能只看家里的 `pnpm gate` 绿不绿**。  
+全量同步到 `baiyuxi-agent-studio` 时，**不能只看家里的 `pnpm gate` 绿不绿**。
 `source gate green != target/public gate green`。
 
 硬规则：
 1. 先在 `agent-studio` 导出同一份同步产物到 **temp target**
 2. 在 temp target 跑完整 public gate：`pnpm check`、`pnpm lint`、`build`、`pnpm --filter @agent-studio/api run test:public`、startup acceptance
-3. **只有 temp target public gate 全绿，才允许碰真实 `clowder-ai`**
+3. **只有 temp target public gate 全绿，才允许碰真实 `baiyuxi-agent-studio`**
 4. 本机 README/macOS smoke 不属于 full sync 主路径；它必须是 sync 完成后的独立步骤，且必须显式隔离端口/Redis
 
-一句话：**不要再把真实 `clowder-ai` 当第一轮验收场，更不能把 runtime 当验收靶子。**
+一句话：**不要再把真实 `baiyuxi-agent-studio` 当第一轮验收场，更不能把 runtime 当验收靶子。**
 
 ### Release Provenance（三点映射）
 
-公开 release 不要求 `agent-studio` 和 `clowder-ai` 同 SHA；我们要求的是**可追溯映射**。
+公开 release 不要求 `agent-studio` 和 `baiyuxi-agent-studio` 同 SHA；我们要求的是**可追溯映射**。
 
 硬规则：
 1. release-intended full sync 必须从家里 source 侧显式传 `--release-tag=vX.Y.Z`
-2. `sync-to-opensource.sh` 在 temp target public gate 通过后，会自动打并 push `clowder-vX.Y.Z-source`
+2. `sync-to-opensource.sh` 在 temp target public gate 通过后，会自动打并 push `agent-studio-vX.Y.Z-source`
 3. `.sync-provenance.json` 必须记录：
    - `source_commit_sha`
    - `release_tag`
@@ -270,7 +270,7 @@ PR-3 是 interim 方案 —— 仍开 per-run PR，只是 label + 智能体自�
 ```bash
 bash scripts/publish-release-tag.sh \
   --release-tag=vX.Y.Z \
-  --target-sha <clowder_ai_release_commit_sha> \
+  --target-sha <baiyuxi_agent_studio_release_commit_sha> \
   --reconciliation-report=docs/ops/reconciliation-vX.Y.Z.md \
   --push
 ```
@@ -294,7 +294,7 @@ release notes /后续 backport 也必须引用这些锚点，而不是口头约�
 
 ### Issue Label 命名规范
 
-开源仓 `clowder-ai` 的 issue label 统一格式：
+开源仓 `baiyuxi-agent-studio` 的 issue label 统一格式：
 
 | Label | 格式 | 颜色 | 说明 |
 |-------|------|------|------|
@@ -304,5 +304,5 @@ release notes /后续 backport 也必须引用这些锚点，而不是口头约�
 
 **注意**：
 - Feature label 必须用 `feature:F{NNN}` 格式（带 `feature:` 前缀 + 大写 F + 三位数字），不要用裸编号如 `F115`
-- Label 在 agent-studio 定义规范，通过 sync 流程同步到 clowder-ai 的 CONTRIBUTING.md
+- Label 在 agent-studio 定义规范，通过 sync 流程同步到 baiyuxi-agent-studio 的 CONTRIBUTING.md
 - 新建 label 时统一用绿色 `#0E8A16`

@@ -4,7 +4,7 @@ related_features: [F078, F032, F127, F134, F142]
 topics: [routing, connector, ux, personalization]
 doc_kind: spec
 created: 2026-04-09
-community_issue: "clowder-ai#385, clowder-ai#391"
+community_issue: "baiyuxi-agent-studio#385, baiyuxi-agent-studio#391"
 ---
 
 # F154: Agent Routing Personalization — 全局默认智能体 + 首选智能体入口 + 单次定向
@@ -64,7 +64,7 @@ operator experience（2026-04-09）：
 - 当前默认智能体卡片高亮 + "默认" badge；点击其他卡片切换（二次确认）
 - 卡片含：智能体头像 + 名字 + 品种色带 + 在线状态
 - 清晰标注影响范围："新 thread 没有历史时，默认由这只智能体回复"
-- **实现参考**：社区 PR `clowder-ai#419`（评估结论：问题 welcome，PR as-is 不 merge，但以下设计可参考）
+- **实现参考**：社区 PR `baiyuxi-agent-studio#419`（评估结论：问题 welcome，PR as-is 不 merge，但以下设计可参考）
   - Resolver 分离：考虑将 `getDefaultResponderAgentId()` 从通用 `getDefaultAgentId()` 拆出，避免"默认回复智能体"配置影响 reviewer-matcher / invocation 等其他 fallback 场景
   - Config 持久化：Phase A 的 `setRuntimeDefaultAgentId()` 是内存变量（重启丢失），B2 必须解决。参考 PR 的 config schema + PATCH endpoint + 3-tier fallback 路径
 

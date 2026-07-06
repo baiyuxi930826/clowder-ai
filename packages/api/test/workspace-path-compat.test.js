@@ -11,11 +11,11 @@ before(async () => {
 
 describe('workspace path compatibility helpers', () => {
   it('accepts Windows drive-letter absolute paths', () => {
-    assert.equal(sharedMod.isAbsoluteFilesystemPath('D:\\code\\clowder-ai'), true);
+    assert.equal(sharedMod.isAbsoluteFilesystemPath('D:\\code\\baiyuxi-agent-studio'), true);
   });
 
   it('rejects relative Windows-looking paths', () => {
-    assert.equal(sharedMod.isAbsoluteFilesystemPath('code\\clowder-ai'), false);
+    assert.equal(sharedMod.isAbsoluteFilesystemPath('code\\baiyuxi-agent-studio'), false);
   });
 
   it('normalizes Windows separators to POSIX separators', () => {

@@ -4,7 +4,7 @@ related_features: [F155, F020, F092, F111, F128, F226, F227, F102, F099]
 topics: [concierge, desktop-pet, pet-skin, routing, small-model, voice, memory, ux, community]
 doc_kind: spec
 created: 2026-06-09
-community_issue: "clowder-ai#841"
+community_issue: "baiyuxi-agent-studio#841"
 ---
 
 # F229: 任务球 — 前台智能体常驻入口（Agent Ball Concierge）
@@ -26,7 +26,7 @@ Agent Studio 三个多月迭代 200+ feature，"一句话的事"和"一个 featu
 
 **一句话愿景**：任务球 = 家里的前台智能体。Thread 是工作间，任务球是前台——你不知道找谁、不想走进工作间、只想喊一嗓子的时候，找它。它把"从想法到触达"的距离缩短到一句话，并把智能体吃了半年红利的记忆系统第一次开放给operator本人。
 
-社区输入：clowder-ai#841（arthas4ever）独立提出了同坐标系的"悬浮球 Interactive Assistant"——入口形态一致，但其方案重心（OpenCLI 页面操作演示）被重定为远期 Phase；真正的灵魂是功能发现 + 前台分诊（operator 2026-06-09 收敛）。
+社区输入：baiyuxi-agent-studio#841（arthas4ever）独立提出了同坐标系的"悬浮球 Interactive Assistant"——入口形态一致，但其方案重心（OpenCLI 页面操作演示）被重定为远期 Phase；真正的灵魂是功能发现 + 前台分诊（operator 2026-06-09 收敛）。
 
 ## Current State / 现状基线
 

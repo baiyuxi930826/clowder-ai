@@ -10,7 +10,7 @@ import type { VoiceConfig } from './tts.js';
 
 /**
  * CLI client identity used to invoke a agent (e.g. 'anthropic' → claude CLI, 'openai' → codex CLI).
- * Renamed from AgentProvider in clowder-ai#340 P5.
+ * Renamed from AgentProvider in baiyuxi-agent-studio#340 P5.
  */
 export type ClientId =
   | 'anthropic'
@@ -23,7 +23,7 @@ export type ClientId =
   | 'a2a'
   | 'agentrunner';
 
-/** @deprecated clowder-ai#340: Use {@link ClientId} instead. Kept as alias for backward compatibility. */
+/** @deprecated baiyuxi-agent-studio#340: Use {@link ClientId} instead. Kept as alias for backward compatibility. */
 export type AgentProvider = ClientId;
 
 /**
@@ -65,7 +65,7 @@ export interface AgentConfig {
   readonly color: AgentColor;
   readonly mentionPatterns: readonly string[];
   readonly accountRef?: string;
-  /** clowder-ai#340 P5: CLI client identity (renamed from `provider`). */
+  /** baiyuxi-agent-studio#340 P5: CLI client identity (renamed from `provider`). */
   readonly clientId: ClientId;
   readonly defaultModel: string;
   readonly mcpSupport: boolean;
@@ -100,7 +100,7 @@ export interface AgentConfig {
   readonly voiceConfig?: VoiceConfig;
   /** F127: Extra CLI --config key=value pairs passed to the client at invocation time. */
   readonly cliConfigArgs?: readonly string[];
-  /** clowder-ai#340 P5: Model provider name for api_key routing (renamed from `ocProviderName`).
+  /** baiyuxi-agent-studio#340 P5: Model provider name for api_key routing (renamed from `ocProviderName`).
    *  e.g. "openrouter", "maas", "deepseek". Runtime assembles provider/model for the -m flag. */
   readonly provider?: string;
 }

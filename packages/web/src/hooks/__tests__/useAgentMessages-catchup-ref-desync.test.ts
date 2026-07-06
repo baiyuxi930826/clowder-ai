@@ -9,7 +9,7 @@
  * This test verifies the resetRefs enhancement: after calling resetRefs(), the
  * hook must NOT try to recover or append to the old bubble from a prior invocation.
  *
- * Intake source: clowder-ai#378 (selective absorb — resetRefs patch only)
+ * Intake source: baiyuxi-agent-studio#378 (selective absorb — resetRefs patch only)
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';

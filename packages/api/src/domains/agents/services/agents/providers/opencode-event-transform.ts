@@ -13,7 +13,7 @@
  *   step_finish → agent_loop + metadata.usage (telemetry-only). Lights up
  *                 invoke-single-agent's F8 token block + F24 contextHealth
  *                 path so handoff can fire BEFORE context fills.
- *                 Pre-clowder#915 this returned null → usage dropped →
+ *                 Pre-agent-studio#915 this returned null → usage dropped →
  *                 contextHealth never produced → handoff never triggered →
  *                 opencode hung at context limit.
  *   Others      → null
@@ -47,7 +47,7 @@ interface OpenCodeEvent {
      *  SEPARATELY from tokens.input. The shared TokenUsage contract requires
      *  inputTokens to be the TOTAL prompt (fresh + cached), so consumers must
      *  sum input + cache.read + cache.write when emitting AgentMessage usage.
-     *  (clowder#915 R4 cloud P1 #1). */
+     *  (agent-studio#915 R4 cloud P1 #1). */
     tokens?: {
       total?: number;
       input?: number;
@@ -125,7 +125,7 @@ export function transformOpenCodeEvent(event: unknown, agentId: AgentId | string
     }
 
     case 'step_finish': {
-      // clowder#915: surface token usage so invoke-single-agent's F8 token block
+      // agent-studio#915: surface token usage so invoke-single-agent's F8 token block
       // and F24 contextHealth path can compute fillRatio and trigger handoff
       // before context fills. Without this, opencode's session-chain machinery
       // sees zero usage signal and never seals → CLI hangs at context limit.
@@ -144,7 +144,7 @@ export function transformOpenCodeEvent(event: unknown, agentId: AgentId | string
       const totalTokens = typeof tokens?.total === 'number' ? tokens.total : undefined;
       const costUsd = typeof event.part?.cost === 'number' ? event.part.cost : undefined;
 
-      // clowder#915 R4 cloud P1 #1: opencode CLI reports cached prompt tokens
+      // agent-studio#915 R4 cloud P1 #1: opencode CLI reports cached prompt tokens
       // (cache.read for resumed-context reuse, cache.write for first-time cache
       // population) SEPARATELY from tokens.input (fresh tokens this step).
       // The shared TokenUsage contract says inputTokens/lastTurnInputTokens
@@ -162,7 +162,7 @@ export function transformOpenCodeEvent(event: unknown, agentId: AgentId | string
       // nothing instead of an empty agent_loop marker.
       if (totalInputTokens == null && outputTokens == null && totalTokens == null) return null;
 
-      // clowder#915 R4 cloud P1 #2: opencode CLI never emits contextWindowSize.
+      // agent-studio#915 R4 cloud P1 #2: opencode CLI never emits contextWindowSize.
       // For models not in getContextWindowFallback's table (GLM-5.1, custom
       // providers), windowSize would be undefined and F24 silently skips. Attach
       // a conservative default so handoff is guaranteed to engage. The
@@ -172,7 +172,7 @@ export function transformOpenCodeEvent(event: unknown, agentId: AgentId | string
       // BUT: we ALSO set contextWindowSize unconditionally so unknown-model
       // runs (the production case for #915) always have a window.
 
-      // clowder#915 R4 cloud P1 #3 (defer seal): handled in invoke-single-agent
+      // agent-studio#915 R4 cloud P1 #3 (defer seal): handled in invoke-single-agent
       // by ALWAYS deferring opencode agent_loop seals to the `done` event,
       // regardless of step_finish.reason ('stop' vs 'tool-calls'). Since
       // `done` arrives after the CLI's final step, "defer to done" achieves
@@ -200,7 +200,7 @@ export function transformOpenCodeEvent(event: unknown, agentId: AgentId | string
             ...(cacheRead ? { cacheReadTokens: cacheRead } : {}),
             ...(cacheWrite ? { cacheCreationTokens: cacheWrite } : {}),
             ...(costUsd != null ? { costUsd } : {}),
-            // clowder#915 R5 cloud P2: do NOT attach a default contextWindowSize
+            // agent-studio#915 R5 cloud P2: do NOT attach a default contextWindowSize
             // here. opencode-event-transform doesn't know whether the model is
             // known to getContextWindowFallback's table (e.g. claude-opus-4-6 has
             // a precise 200k entry). Unconditionally setting a default would

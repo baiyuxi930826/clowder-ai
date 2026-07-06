@@ -16,9 +16,9 @@ operator experience（2026-03-23 thread `ci/cd github tracking`）：
 
 > "你看看我们现在 GitHub 的 Tracking，它能 Tracking CI/CD 的执行结果吗？"
 > "这个 ci cd tracking 应该也和现在的 github 一样消息投递到我们的 channel 或者叫消息管道"
-> "我们的 ci cd 基本只有月初有额度...clowder-ai 都得看 ci cd 过，发版本更是，这个 sop 流程也得好好思考"
+> "我们的 ci cd 基本只有月初有额度...baiyuxi-agent-studio 都得看 ci cd 过，发版本更是，这个 sop 流程也得好好思考"
 
-核心场景：开源仓库 `clowder-ai` 有免费 GitHub Actions 额度，CI/CD 绿灯是发版的前提条件。自有仓库 `agent-studio` 月初有额度时同理。当前 PR Tracking 系统只追踪 Review 通知（IMAP 邮件轮询），CI/CD 结果完全盲区——智能体提交 PR 后不知道 CI 是否通过，需要手动去 GitHub 页面看。
+核心场景：开源仓库 `baiyuxi-agent-studio` 有免费 GitHub Actions 额度，CI/CD 绿灯是发版的前提条件。自有仓库 `agent-studio` 月初有额度时同理。当前 PR Tracking 系统只追踪 Review 通知（IMAP 邮件轮询），CI/CD 结果完全盲区——智能体提交 PR 后不知道 CI 是否通过，需要手动去 GitHub 页面看。
 
 ## What
 
@@ -148,7 +148,7 @@ GitHub API 轮询 → CiCdCheckPoller (新)
    - `refs/cicd-tracking.md`：CI/CD 通知格式、处理策略、配置说明
 
 3. **发版 SOP 闭环**
-   - clowder-ai Outbound PR：合入前需等 CI 通过
+   - baiyuxi-agent-studio Outbound PR：合入前需等 CI 通过
    - Release 发版：tag 前需确认 CI/CD 全绿
    - Hotfix：cherry-pick PR 也需 CI 验证
 

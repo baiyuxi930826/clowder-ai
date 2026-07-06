@@ -13,7 +13,7 @@
  * is skipped because the branch inherits committed diffs from main that aren't
  * actionable ("push" doesn't apply to a feature branch). The **uncommitted**
  * check is kept — dirty shared-state files in a worktree are real, not inherited.
- * (Ported from community fix: clowder-ai#325, closes clowder-ai#324)
+ * (Ported from community fix: baiyuxi-agent-studio#325, closes baiyuxi-agent-studio#324)
  */
 import { execFileSync } from 'node:child_process';
 import { createModuleLogger } from '../infrastructure/logger.js';

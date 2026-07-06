@@ -140,7 +140,7 @@ describe('handlePublishVerdict end-to-end with capability-wakeup generator', () 
         // Stage callback runs generator inside isolated worktree.
         // For e2e, run stage against the LIVE root so generator can find registry + write artifacts.
         await opts.stage(join(root, '..', 'cw-e2e-iso-stub'));
-        return { commitSha: 'cw-sha-1234', prUrl: 'https://github.com/zts212653/clowder-ai/pull/9000' };
+        return { commitSha: 'cw-sha-1234', prUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9000' };
       },
     };
     // Pre-create the isolated stub so cw generator's loadDomains() works
@@ -191,7 +191,7 @@ sla:
 
     assert.ok(!('error' in result), `expected success, got: ${JSON.stringify(result)}`);
     assert.equal(result.commitSha, 'cw-sha-1234');
-    assert.equal(result.prUrl, 'https://github.com/zts212653/clowder-ai/pull/9000');
+    assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9000');
     // 砚砚 R12 P2 cloud: repo-relative paths (deterministic from packet.id)
     assert.equal(result.verdictPath, 'docs/harness-feedback/verdicts/vhp-cw-e2e-test.md');
     assert.equal(result.bundleDir, 'docs/harness-feedback/bundles/vhp-cw-e2e-test');

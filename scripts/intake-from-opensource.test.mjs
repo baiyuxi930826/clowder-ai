@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
@@ -9,7 +9,20 @@ const SOURCE_SCRIPT = resolve(process.cwd(), 'scripts/intake-from-opensource.sh'
 const HOOK_SCRIPT = resolve(process.cwd(), '.githooks/pre-commit');
 const DICTIONARY_HELPER = resolve(process.cwd(), 'scripts/brand-dictionary-helper.mjs');
 const DICTIONARY_YAML = resolve(process.cwd(), 'assets/brand-dictionary.yaml');
-const JSYAML_DIR = resolve(process.cwd(), 'node_modules/js-yaml');
+function resolveYamlDir() {
+  const candidates = [
+    resolve(process.cwd(), 'node_modules/yaml'),
+    resolve(process.cwd(), 'node_modules/.pnpm/node_modules/yaml'),
+    resolve(process.cwd(), 'node_modules/.pnpm/yaml@2.8.2/node_modules/yaml'),
+  ];
+  const found = candidates.find((candidate) => existsSync(candidate));
+  if (!found) {
+    throw new Error(`Cannot locate yaml test fixture dependency. Checked: ${candidates.join(', ')}`);
+  }
+  return found;
+}
+
+const YAML_DIR = resolveYamlDir();
 
 function run(cmd, args, cwd, extraEnv = {}) {
   return execFileSync(cmd, args, {
@@ -37,21 +50,21 @@ function git(cwd, ...args) {
 function makeFixture() {
   const sandboxRoot = mkdtempSync(join(tmpdir(), 'cc-intake-ledger-'));
   const repoRoot = join(sandboxRoot, 'agent-studio');
-  const targetRoot = join(sandboxRoot, 'clowder-ai');
+  const targetRoot = join(sandboxRoot, 'baiyuxi-agent-studio');
 
   mkdirSync(join(repoRoot, 'scripts'), { recursive: true });
   mkdirSync(join(repoRoot, 'docs', 'ops'), { recursive: true });
   cpSync(SOURCE_SCRIPT, join(repoRoot, 'scripts', 'intake-from-opensource.sh'));
   chmodSync(join(repoRoot, 'scripts', 'intake-from-opensource.sh'), 0o755);
 
-  // F238 Phase C: dictionary helper + YAML + js-yaml for classify_path()
+  // F238 Phase C: dictionary helper + YAML package for classify_path()
   cpSync(DICTIONARY_HELPER, join(repoRoot, 'scripts', 'brand-dictionary-helper.mjs'));
   mkdirSync(join(repoRoot, 'assets'), { recursive: true });
   cpSync(DICTIONARY_YAML, join(repoRoot, 'assets', 'brand-dictionary.yaml'));
   mkdirSync(join(repoRoot, 'node_modules'), { recursive: true });
-  cpSync(JSYAML_DIR, join(repoRoot, 'node_modules', 'js-yaml'), { recursive: true });
+  cpSync(YAML_DIR, join(repoRoot, 'node_modules', 'yaml'), { recursive: true });
 
-  git(sandboxRoot, 'init', '-b', 'main', 'clowder-ai');
+  git(sandboxRoot, 'init', '-b', 'main', 'baiyuxi-agent-studio');
   git(targetRoot, 'config', 'user.name', 'Baiyuxi Agent Studio Test');
   git(targetRoot, 'config', 'user.email', 'agent-studio@example.com');
 
@@ -66,16 +79,16 @@ function makeFixture() {
 function makeRemoteFixture() {
   const sandboxRoot = mkdtempSync(join(tmpdir(), 'cc-intake-ledger-remote-'));
   const repoRoot = join(sandboxRoot, 'agent-studio');
-  const remoteRoot = join(sandboxRoot, 'clowder-ai-remote.git');
-  const targetRoot = join(sandboxRoot, 'clowder-ai');
+  const remoteRoot = join(sandboxRoot, 'baiyuxi-agent-studio-remote.git');
+  const targetRoot = join(sandboxRoot, 'baiyuxi-agent-studio');
 
   mkdirSync(join(repoRoot, 'scripts'), { recursive: true });
   mkdirSync(join(repoRoot, 'docs', 'ops'), { recursive: true });
   cpSync(SOURCE_SCRIPT, join(repoRoot, 'scripts', 'intake-from-opensource.sh'));
   chmodSync(join(repoRoot, 'scripts', 'intake-from-opensource.sh'), 0o755);
 
-  git(sandboxRoot, 'init', '--bare', 'clowder-ai-remote.git');
-  git(sandboxRoot, 'clone', remoteRoot, 'clowder-ai');
+  git(sandboxRoot, 'init', '--bare', 'baiyuxi-agent-studio-remote.git');
+  git(sandboxRoot, 'clone', remoteRoot, 'baiyuxi-agent-studio');
   git(targetRoot, 'config', 'user.name', 'Baiyuxi Agent Studio Test');
   git(targetRoot, 'config', 'user.email', 'agent-studio@example.com');
   git(targetRoot, 'checkout', '-b', 'main');
@@ -264,8 +277,8 @@ describe('intake-from-opensource.sh --advance-ledger', () => {
     const oldHead = commitFile(fixture.targetRoot, 'README.md', 'base\n', 'chore: base');
     git(fixture.targetRoot, 'push', '-u', 'origin', 'main');
 
-    const writerRoot = join(fixture.sandboxRoot, 'clowder-ai-writer');
-    git(fixture.sandboxRoot, 'clone', fixture.remoteRoot, 'clowder-ai-writer');
+    const writerRoot = join(fixture.sandboxRoot, 'baiyuxi-agent-studio-writer');
+    git(fixture.sandboxRoot, 'clone', fixture.remoteRoot, 'baiyuxi-agent-studio-writer');
     git(writerRoot, 'config', 'user.name', 'Baiyuxi Agent Studio Test');
     git(writerRoot, 'config', 'user.email', 'agent-studio@example.com');
     git(writerRoot, 'checkout', '-b', 'main', 'origin/main');
@@ -336,7 +349,7 @@ const BRAND_GOOD = {
   'packages/web/public/manifest.json': '{"name": "Baiyuxi Agent Studio", "short_name": "Baiyuxi Agent Studio"}',
   'packages/web/src/components/SplitPaneView.tsx': '<h1>Baiyuxi Agent Studio</h1>',
   'packages/web/src/components/ChatContainerHeader.tsx':
-    "const INTERNAL_BASENAMES = ['agent-studio', 'agent-studio-runtime', 'clowder-ai'];\n<h1>Baiyuxi Agent Studio</h1>",
+    "const INTERNAL_BASENAMES = ['agent-studio', 'agent-studio-runtime', 'baiyuxi-agent-studio'];\n<h1>Baiyuxi Agent Studio</h1>",
   'packages/web/src/utils/api-client.ts':
     '/** Unified API client for Baiyuxi Agent Studio frontend. */\n// Auth uses HttpOnly session cookie.',
   'packages/api/src/infrastructure/connectors/connector-gateway-bootstrap.ts':
@@ -454,7 +467,7 @@ describe('intake-from-opensource.sh --validate-inbound', () => {
   it('catches polluted INTERNAL_BASENAMES even when title text is correct', () => {
     const f = makeBrandFixture({
       'packages/web/src/components/ChatContainerHeader.tsx':
-        "const INTERNAL_BASENAMES = ['clowder-ai'];\n<h1>Baiyuxi Agent Studio</h1>",
+        "const INTERNAL_BASENAMES = ['baiyuxi-agent-studio'];\n<h1>Baiyuxi Agent Studio</h1>",
     });
     fixtures.push(f.sandboxRoot);
     const err = captureValidateFailure(f.repoRoot);
@@ -678,7 +691,7 @@ describe('pre-commit hook brand guard (--from-index)', () => {
     // Stage content with public brand contamination (missing HttpOnly session cookie)
     writeFileSync(
       apiClient,
-      "/** Unified API client for Baiyuxi Agent Studio frontend. */\nheaders.set('X-Clowder-User', getUserId());",
+      "/** Unified API client for Baiyuxi Agent Studio frontend. */\nheaders.set('X-Baiyuxi-User', getUserId());",
       'utf-8',
     );
     git(f.repoRoot, 'add', 'packages/web/src/utils/api-client.ts');
@@ -732,15 +745,15 @@ function makeRecordFixture(mock = {}) {
         mock.issueBody ??
         [
           '## 社区 PR 信息',
-          '- Source: clowder-ai#495',
+          '- Source: baiyuxi-agent-studio#495',
           '',
           '## 逐文件决策表',
           '| File | 社区改动摘要 | 决策 | 理由 |',
           '| packages/web/src/components/hub-accounts.view.ts | fix | absorb | keep truthfulness |',
           '| .env.example | generated | skip | public-only |',
         ].join('\n'),
-      url: 'https://github.com/zts212653/clowder-ai/issues/1234',
-      title: 'intake(clowder-ai#495): test fixture',
+      url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/1234',
+      title: 'intake(baiyuxi-agent-studio#495): test fixture',
     },
     null,
     2,
@@ -748,8 +761,8 @@ function makeRecordFixture(mock = {}) {
   const mockAbsorbPrJson = JSON.stringify(
     {
       state: mock.absorbPrState ?? 'OPEN',
-      body: mock.absorbPrBody ?? 'Closes #1234\nSource: clowder-ai#495',
-      url: 'https://github.com/zts212653/clowder-ai/pull/1236',
+      body: mock.absorbPrBody ?? 'Closes #1234\nSource: baiyuxi-agent-studio#495',
+      url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236',
       title: 'intake fixture absorb PR',
       headRefOid: absorbPrHead,
     },
@@ -806,7 +819,7 @@ for ((i=1; i<=$#; i++)); do
 done
 
 if [ "\${1:-}" = "issue" ] && [ "\${2:-}" = "view" ]; then
-  if [ "$repo" != "zts212653/agent-studio" ]; then
+  if [ "$repo" != "baiyuxi930826/agent-studio" ]; then
     exit 1
   fi
   agent <<'JSON'
@@ -816,13 +829,13 @@ JSON
 fi
 
 if [ "\${1:-}" = "pr" ] && [ "\${2:-}" = "view" ]; then
-  if [ "$repo" = "zts212653/agent-studio" ]; then
+  if [ "$repo" = "baiyuxi930826/agent-studio" ]; then
     agent <<'JSON'
 ${mockAbsorbPrJson}
 JSON
     exit 0
   fi
-  if [ "$repo" = "zts212653/clowder-ai" ]; then
+  if [ "$repo" = "baiyuxi930826/baiyuxi-agent-studio" ]; then
     agent <<'JSON'
 ${mockTargetPrJson}
 JSON
@@ -832,19 +845,19 @@ fi
 
 if [ "\${1:-}" = "api" ]; then
   path="\${2:-}"
-  if [[ "$path" =~ ^repos/zts212653/agent-studio/issues/comments/ ]]; then
+  if [[ "$path" =~ ^repos/baiyuxi930826/agent-studio/issues/comments/ ]]; then
     agent <<'JSON'
 ${mockIssueCommentJson}
 JSON
     exit 0
   fi
-  if [[ "$path" =~ ^repos/zts212653/agent-studio/pulls/1236/reviews/ ]]; then
+  if [[ "$path" =~ ^repos/baiyuxi930826/agent-studio/pulls/1236/reviews/ ]]; then
     agent <<'JSON'
 ${mockPullReviewJson}
 JSON
     exit 0
   fi
-  if [[ "$path" =~ ^repos/zts212653/agent-studio/pulls/comments/ ]]; then
+  if [[ "$path" =~ ^repos/baiyuxi930826/agent-studio/pulls/comments/ ]]; then
     agent <<'JSON'
 ${mockDiscussionCommentJson}
 JSON
@@ -892,7 +905,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
 
   it('blocks absorbed record when absorb PR body misses Closes #intent-issue', () => {
     const f = makeRecordFixture({
-      absorbPrBody: 'Source: clowder-ai#495\n(no auto-close line)',
+      absorbPrBody: 'Source: baiyuxi-agent-studio#495\n(no auto-close line)',
     });
     fixtures.push(f.sandboxRoot);
     const env = { PATH: `${f.mockBin}:${process.env.PATH}` };
@@ -908,7 +921,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
@@ -931,7 +944,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
@@ -944,7 +957,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
     assert.ok(record);
     assert.equal(record.intake_intent_issue, 1234);
     assert.equal(record.absorb_pr, 1236);
-    assert.equal(record.review_proof, 'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1');
+    assert.equal(record.review_proof, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1');
     assert.equal(record.intent_issue, undefined, 'must use intake_intent_issue (existing schema), not intent_issue');
   });
 
@@ -966,7 +979,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#pullrequestreview-42',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#pullrequestreview-42',
       ],
       env,
     );
@@ -977,7 +990,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
     const ledger = JSON.parse(readFileSync(f.ledgerPath, 'utf-8'));
     const record = ledger.entries.find((entry) => entry.pr_number === 495);
     assert.ok(record);
-    assert.equal(record.review_proof, 'https://github.com/zts212653/clowder-ai/pull/1236#pullrequestreview-42');
+    assert.equal(record.review_proof, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#pullrequestreview-42');
   });
 
   it('allows post-merge record when intake intent issue is CLOSED and absorb PR is MERGED', () => {
@@ -1000,7 +1013,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
@@ -1030,7 +1043,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
@@ -1057,7 +1070,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
@@ -1080,7 +1093,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/9999#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9999#issuecomment-1',
       ],
       env,
     );
@@ -1105,7 +1118,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
@@ -1165,11 +1178,11 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
     assert.equal(record.notes, undefined, 'schema uses singular "note" not "notes"');
   });
 
-  it('rejects intent issue that references wrong-repo /pull/<N> without clowder-ai prefix', () => {
+  it('rejects intent issue that references wrong-repo /pull/<N> without baiyuxi-agent-studio prefix', () => {
     const f = makeRecordFixture({
       issueBody: [
         '## 社区 PR 信息',
-        '- Source: https://github.com/zts212653/clowder-ai/pull/495',
+        '- Source: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/495',
         '',
         '## 逐文件决策表',
         '| File | 社区改动摘要 | 决策 | 理由 |',
@@ -1190,16 +1203,16 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
-    assert.match(err.stdout, /must reference source PR clowder-ai#495/);
+    assert.match(err.stdout, /must reference source PR baiyuxi-agent-studio#495/);
   });
 
-  it('rejects absorb PR body that references wrong-repo /pull/<N> without clowder-ai prefix', () => {
+  it('rejects absorb PR body that references wrong-repo /pull/<N> without baiyuxi-agent-studio prefix', () => {
     const f = makeRecordFixture({
-      absorbPrBody: 'Closes #1234\nSource: https://github.com/zts212653/clowder-ai/pull/495',
+      absorbPrBody: 'Closes #1234\nSource: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/495',
     });
     fixtures.push(f.sandboxRoot);
     const env = { PATH: `${f.mockBin}:${process.env.PATH}` };
@@ -1215,11 +1228,11 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
-    assert.match(err.stdout, /Absorb PR #1236 body must reference source PR clowder-ai#495/);
+    assert.match(err.stdout, /Absorb PR #1236 body must reference source PR baiyuxi-agent-studio#495/);
   });
 
   it('preserves caller-supplied metadata when --skip-absorbed-guard is used with --intent-issue/--absorb-pr/--review-proof', () => {
@@ -1239,7 +1252,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
         '--absorb-pr',
         '1236',
         '--review-proof',
-        'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+        'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       ],
       env,
     );
@@ -1255,7 +1268,7 @@ describe('intake-from-opensource.sh --record strict guard (absorbed)', () => {
     assert.equal(record.absorb_pr, 1236, 'caller-supplied absorb PR must be preserved in skip mode');
     assert.equal(
       record.review_proof,
-      'https://github.com/zts212653/clowder-ai/pull/1236#issuecomment-1',
+      'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1236#issuecomment-1',
       'caller-supplied review proof must be preserved in skip mode',
     );
     assert.ok(

@@ -348,7 +348,7 @@ describe('OpenCodeAgentService', () => {
       await promise;
 
       const opts = spawnFn.mock.calls[0].arguments[2];
-      // Full custom-provider config: auth MUST be cleared (clowder-ai#223 behavior preserved)
+      // Full custom-provider config: auth MUST be cleared (baiyuxi-agent-studio#223 behavior preserved)
       assert.strictEqual(opts.env.ANTHROPIC_API_KEY, undefined, 'full provider config must clear ANTHROPIC_API_KEY');
     } finally {
       if (previousAnthropicApiKey === undefined) delete process.env.ANTHROPIC_API_KEY;
@@ -453,12 +453,12 @@ describe('OpenCodeAgentService', () => {
     assert.strictEqual(textMsg.metadata.model, 'claude-sonnet-4-6');
   });
 
-  test('step_finish yields agent_loop with usage AND service-level model (clowder#915 R1 P1)', async () => {
+  test('step_finish yields agent_loop with usage AND service-level model (agent-studio#915 R1 P1)', async () => {
     // 砚砚 R1 P1 (#2271): transformer carries metadata.usage but pre-fix the
     // service layer's `metadata: yieldMetadata` clobbered the transformer's
     // metadata via spread-with-override. Without this merge, usage never
     // reached invoke-single-agent → F24 contextHealth never fired → handoff
-    // never triggered → opencode hung at context limit (the clowder#915 bug).
+    // never triggered → opencode hung at context limit (the agent-studio#915 bug).
     //
     // This test asserts the END-TO-END contract: step_finish → service yield →
     // a yielded message that carries BOTH (a) the usage payload from the
@@ -622,7 +622,7 @@ describe('OpenCodeAgentService', () => {
     );
   });
 
-  // ── clowder-ai#223: OPENCODE_CONFIG passthrough clears anthropic env vars ──
+  // ── baiyuxi-agent-studio#223: OPENCODE_CONFIG passthrough clears anthropic env vars ──
 
   test('OPENCODE_CONFIG in callbackEnv clears ANTHROPIC env vars', async () => {
     const proc = createMockProcess();
@@ -726,7 +726,7 @@ describe('OpenCodeAgentService', () => {
     }
   });
 
-  // F212 Phase G (AC-G3, clowder-ai#875): silent-stdout case where OpenCode produces
+  // F212 Phase G (AC-G3, baiyuxi-agent-studio#875): silent-stdout case where OpenCode produces
   // only step_start events and no text. Reporter's direct OpenCode CLI checks proved
   // this is upstream behavior (fresh CLI reproduces), so Baiyuxi Agent Studio responsibility is
   // surfacing the diagnostic instead of swallowing it into generic message.
@@ -738,9 +738,9 @@ describe('OpenCodeAgentService', () => {
       spawnFn,
       model: 'deepseek-chat',
     });
-    const promise = collect(service.invoke('Test silent', { invocationId: 'inv-silent-clowder-875' }));
+    const promise = collect(service.invoke('Test silent', { invocationId: 'inv-silent-agent-studio-875' }));
     proc.stderr.write('Warning: upstream stderr without text output\n');
-    // Emit only step_start — exactly the clowder-ai#875 reporter's NDJSON
+    // Emit only step_start — exactly the baiyuxi-agent-studio#875 reporter's NDJSON
     emitOpenCodeEvents(proc, [STEP_START]);
     const messages = await promise;
 
@@ -757,7 +757,7 @@ describe('OpenCodeAgentService', () => {
       !messages.some((m) => m.type === 'error' && m.metadata?.cliDiagnostics?.reasonCode === 'silent_completion'),
       'silent_completion is observability-only and MUST NOT travel as provider error',
     );
-    assert.equal(silentNotice.metadata.cliDiagnostics.debugRef.invocationId, 'inv-silent-clowder-875');
+    assert.equal(silentNotice.metadata.cliDiagnostics.debugRef.invocationId, 'inv-silent-agent-studio-875');
     assert.equal(
       silentNotice.metadata.cliDiagnostics.debugRef.exitCode,
       0,

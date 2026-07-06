@@ -2014,7 +2014,7 @@ export const messagesRoutes: FastifyPluginAsync<MessagesRoutesOptions> = async (
       }
     }
 
-    // Auto-summary disabled (clowder-ai#343): regex-based summaries removed from chat flow.
+    // Auto-summary disabled (baiyuxi-agent-studio#343): regex-based summaries removed from chat flow.
     // Scheduled compaction (SummaryCompactionTask) continues for memory infrastructure.
 
     return {

@@ -387,7 +387,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'COMMUNITY_PUBLISH_DEFAULT_REPO',
-    defaultValue: 'clowder-ai/agent-studio',
+    defaultValue: 'baiyuxi930826/baiyuxi-agent-studio',
     description: 'F235 社区发布默认 GitHub 仓库（owner/repo 格式）',
     category: 'server',
     sensitive: false,
@@ -395,7 +395,7 @@ export const ENV_VARS: EnvDefinition[] = [
   },
   {
     name: 'COMMUNITY_PUBLISH_REPO_ALLOWLIST',
-    defaultValue: 'clowder-ai/agent-studio',
+    defaultValue: 'baiyuxi930826/baiyuxi-agent-studio',
     description: 'F235 社区发布允许的 GitHub 仓库列表（逗号分隔 owner/repo）',
     category: 'server',
     sensitive: false,
@@ -1103,7 +1103,7 @@ export const ENV_VARS: EnvDefinition[] = [
   {
     name: 'GITHUB_REPO_ALLOWLIST',
     defaultValue: '(未设置)',
-    description: '允许的仓库列表，逗号分隔（如 baiyuxi930826/clowder-ai）',
+    description: '允许的仓库列表，逗号分隔（如 baiyuxi930826/baiyuxi-agent-studio）',
     category: 'connector',
     sensitive: false,
   },

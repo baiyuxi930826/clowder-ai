@@ -16,7 +16,7 @@ created: 2026-04-28
 
 ## Why
 
-**社区反馈触发**：v0.9.0 release notes 写了 "Windows NSIS installer + macOS DMG packaging pipeline"（卖点之一），但 [release page](https://github.com/zts212653/clowder-ai/releases/tag/v0.9.0) 0 个 assets。社区小伙伴提问「release 里好像没看到 exe 安装包，是我看漏了吗」——他没看漏，是我们写得超前于交付。
+**社区反馈触发**：v0.9.0 release notes 写了 "Windows NSIS installer + macOS DMG packaging pipeline"（卖点之一），但 [release page](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases/tag/v0.9.0) 0 个 assets。社区小伙伴提问「release 里好像没看到 exe 安装包，是我看漏了吗」——他没看漏，是我们写得超前于交付。
 
 **operator experience（2026-04-28）**：
 > 「也就是我们的开源社区管理 skills 里要新增一个发版本要发安装包？exe 和 mac 的？两个？」
@@ -26,7 +26,7 @@ created: 2026-04-28
 > 「我建议基础设施完成之后直接发 v0.9.1 有安装包的就行了啊」
 
 **为什么现在做**：
-- v0.9.0 已经把 Electron Desktop Shell 写成 release notes 卖点（intake clowder-ai#540），用户期待已经形成
+- v0.9.0 已经把 Electron Desktop Shell 写成 release notes 卖点（intake baiyuxi-agent-studio#540），用户期待已经形成
 - 当前 `desktop/package.json` win target 是 `dir`（出文件夹），不是 `nsis`（出 .exe 安装包），实际产物配置错位
 - 没有任何 GitHub Actions workflow 触发跨平台 build，pipeline 只是声明
 - 历史所有 release（v0.5/v0.6/v0.7/v0.8/v0.9）都是 zero assets，这个缺口拖到 v0.10.0 才补会进一步累积期待
@@ -61,13 +61,13 @@ v0.9.0 release notes 写 "Windows NSIS installer" 是术语写错了——实际
 
 **A4. Self-build 临时止血**
 - 在 v0.9.0 release notes 末尾加一行 forward pointer：`> Installer assets coming in v0.9.1.`
-- clowder-ai 开 pinned issue《Self-build desktop installer until v0.9.1》给完整本地 build 步骤
+- baiyuxi-agent-studio 开 pinned issue《Self-build desktop installer until v0.9.1》给完整本地 build 步骤
 
 ### Phase B: v0.9.1 验证
 
 **B1. 触发 v0.9.1 release**
-- agent-studio 起 chore PR 升 desktop/package.json version（0.2.0 → 0.9.1 对齐 release tag），sync 到 clowder-ai
-- 在 clowder-ai 创建 v0.9.1 release（empty payload，主要是验证 pipeline）
+- agent-studio 起 chore PR 升 desktop/package.json version（0.2.0 → 0.9.1 对齐 release tag），sync 到 baiyuxi-agent-studio
+- 在 baiyuxi-agent-studio 创建 v0.9.1 release（empty payload，主要是验证 pipeline）
 - workflow 自动触发 → upload assets
 
 **B2. 验收**
@@ -86,12 +86,12 @@ v0.9.0 release notes 写 "Windows NSIS installer" 是术语写错了——实际
 - [x] AC-A4: workflow 双 job（macos-latest + windows-latest）build 成功（v0.9.1 workflow 实测验证）
 - [x] AC-A5: build artifacts 自动 upload 到触发 workflow 的 release（softprops/action-gh-release@v2，release event 才 upload，dispatch event 走 artifact）
 - [x] AC-A6: `agent-studio-skills/refs/opensource-ops-outbound-sync.md` 加 "Release Asset Gate" 章节（Step 11）
-- [x] AC-A7: v0.9.0 release notes 加 forward pointer ✅；clowder-ai pinned self-build issue 留 Phase B 完成时给准确命令
+- [x] AC-A7: v0.9.0 release notes 加 forward pointer ✅；baiyuxi-agent-studio pinned self-build issue 留 Phase B 完成时给准确命令
 
 **Phase A 额外完成的修复（Owen review 推动）：**
-- `desktop/installer/agent-studio.iss`: MyAppURL 通过 sanitizer 自动改写为 clowder-ai 公开仓 URL
-- `sync-manifest.yaml`: `managed_roots` 加 `desktop` —— 19 files sync 到 clowder-ai
-- `scripts/_sanitize-rules.pl`: agent-studio → clowder-ai URL sanitizer，用 `(?![\w-])` negative lookahead 避免 over-match `agent-studio-tutorials/-skills`
+- `desktop/installer/agent-studio.iss`: MyAppURL 通过 sanitizer 自动改写为 baiyuxi-agent-studio 公开仓 URL
+- `sync-manifest.yaml`: `managed_roots` 加 `desktop` —— 19 files sync 到 baiyuxi-agent-studio
+- `scripts/_sanitize-rules.pl`: agent-studio → baiyuxi-agent-studio URL sanitizer，用 `(?![\w-])` negative lookahead 避免 over-match `agent-studio-tutorials/-skills`
 - `desktop/package.json`: 拆 `extraResources`，darwin node/redis 移到 `mac.extraResources`，避免 Win build 吃 mac-only path
 - `desktop/scripts/build-desktop.ps1`: 加 win-build 防回归断言（separator-agnostic regex 抓 source folder + destination path）
 

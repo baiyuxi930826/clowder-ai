@@ -488,7 +488,7 @@ if [ "$ENABLE_ASR" = true ] || [ "$ENABLE_TTS" = true ] || [ "$ENABLE_LLM_PP" = 
 fi
 
 echo "  Documentation / 文档: SETUP.md"
-echo "  Issues: https://github.com/your-org/clowder-ai/issues"
+echo "  Issues: https://github.com/your-org/baiyuxi-agent-studio/issues"
 echo ""
 
 # ─── F239 Phase B: stale HOME-level skill link detection (ADR-025 第 8 条) ───

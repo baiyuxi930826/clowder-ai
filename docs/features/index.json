@@ -339,7 +339,7 @@
     {
       "id": "F056",
       "name": "Baiyuxi Agent Studio 设计语言 — 智能体化不是角色化",
-      "status": "doing（Phase E 11/12 done + Phase E Sweep 2026-05-25~28 完成：bubble routing 统一 / variant slug 补齐 / 350-line split / clowder-ai#784 review-response — AC-E12 Playwright baseline deferred 到集成验证） | **Owner**: Owen/GPT-5.2 + Ethan 主导设计执行 + Ethan工程架构 + Andy概念方向",
+      "status": "doing（Phase E 11/12 done + Phase E Sweep 2026-05-25~28 完成：bubble routing 统一 / variant slug 补齐 / 350-line split / baiyuxi-agent-studio#784 review-response — AC-E12 Playwright baseline deferred 到集成验证） | **Owner**: Owen/GPT-5.2 + Ethan 主导设计执行 + Ethan工程架构 + Andy概念方向",
       "file": "F056-agent-studio-design-language.md"
     },
     {
@@ -381,7 +381,7 @@
     {
       "id": "F062",
       "name": "Ethan账号配置中枢（订阅 / 赞助 API 切换）",
-      "status": "done → **superseded by F136/clowder-ai#340** | **Owner**: 团队",
+      "status": "done → **superseded by F136/baiyuxi-agent-studio#340** | **Owner**: 团队",
       "file": "F062-ethan-provider-profile-hub.md"
     },
     {
@@ -693,7 +693,7 @@
     {
       "id": "F113",
       "name": "Multi-Platform One-Click Deploy",
-      "status": "done | **Source**: clowder-ai #14 (mindfn) | **Priority**: P2",
+      "status": "done | **Source**: baiyuxi-agent-studio #14 (mindfn) | **Priority**: P2",
       "file": "F113-multi-platform-one-click-deploy.md"
     },
     {
@@ -783,7 +783,7 @@
     {
       "id": "F128",
       "name": "Agent-Proposed Thread Creation — 智能体提议创建 Thread",
-      "status": "active (Phase AA merged 2026-06-07 PR #2134) | **Source**: clowder-ai #82 (bouillipx) / PR #85 | **Priority**: P2",
+      "status": "active (Phase AA merged 2026-06-07 PR #2134) | **Source**: baiyuxi-agent-studio #82 (bouillipx) / PR #85 | **Priority**: P2",
       "file": "F128-agent-create-thread.md"
     },
     {
@@ -1359,7 +1359,7 @@
     {
       "id": "F224",
       "name": "A2A 协作的会话/消息状态可靠性（会话延续协调器 + 消息去重 + 触发合并 + 重生会话）",
-      "status": "spec | **Owner**: Ethan (Opus-4.8) | **Priority**: P1 | **Source**: community [clowder-ai#834](https://github.com/zts212653/clowder-ai/pull/834)",
+      "status": "spec | **Owner**: Ethan (Opus-4.8) | **Priority**: P1 | **Source**: community [baiyuxi-agent-studio#834](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/834)",
       "file": "F224-a2a-session-message-reliability.md"
     },
     {

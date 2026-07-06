@@ -269,7 +269,7 @@ describe('RepoScanTaskSpec', () => {
     it('filters out OWNER PRs and issues — repo owner actions should not trigger community intake', async () => {
       const ownerPr = {
         number: 50,
-        title: 'sync: agent-studio → clowder-ai',
+        title: 'sync: agent-studio → baiyuxi-agent-studio',
         html_url: 'https://github.com/r/p/pull/50',
         user: 'repoowner',
         author_association: 'OWNER',

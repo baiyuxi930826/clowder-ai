@@ -52,7 +52,7 @@ describe('F168 Phase C C2.2: NarratorDriver', () => {
         log: { info: () => {}, warn: () => {}, error: () => {} },
       });
 
-      const subjectKey = 'issue:clowder-ai#912';
+      const subjectKey = 'issue:baiyuxi-agent-studio#912';
       const sourceEventId = 'dispatch:abc123:1718000000000';
 
       await driver.spawnNarrator({
@@ -263,7 +263,7 @@ describe('F168 Phase C C2.2: NarratorDriver', () => {
 
       await driver.spawnNarrator({
         caseId: 'ci-912',
-        subjectKey: 'issue:clowder-ai#912',
+        subjectKey: 'issue:baiyuxi-agent-studio#912',
         sourceEventId: 'ev-1',
         briefingContext: 'Dark mode request',
       });

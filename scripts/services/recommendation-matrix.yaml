@@ -655,12 +655,12 @@ services:
   # repo (agent-studio) 里。安装脚本本身已经就绪 (audio-capture-install.{sh,ps1}
   # / audio-capture-server.{sh,ps1} / audio-capture-uninstall.{sh,ps1})
   # 但点击安装会因为找不到 audio-service.py 而 fail-fast。在 F195 runtime
-  # port 到 clowder-ai 之前，把 audio-capture 在 modal 里标成
+  # port 到 baiyuxi-agent-studio 之前，把 audio-capture 在 modal 里标成
   # unsupported——这样用户看到的是清晰的 "暂不支持" panel 而不是一个
   # 看起来能装但实际 100% 失败的服务（codex P1 2026-05-26）。
   audio-capture:
     - match: {}
       unsupported:
-        reason: F195 会议音频采集的运行时（scripts/meeting-copilot/audio-service.py）尚未在 clowder-ai 仓库 bundle，暂时无法安装。
+        reason: F195 会议音频采集的运行时（scripts/meeting-copilot/audio-service.py）尚未在 baiyuxi-agent-studio 仓库 bundle，暂时无法安装。
         userAction: 等待 F195 runtime port-over 完成后再启用此服务；当前可以使用浏览器自带的 MediaRecorder 接口做基础录音。
         retryHint: F195 runtime 落地后，重新打开此弹窗会自动显示安装入口。

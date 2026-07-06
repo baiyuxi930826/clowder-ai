@@ -358,7 +358,7 @@ describe('agents routes read runtime catalog', { concurrency: false }, () => {
     bootstrapAgentCatalog(projectRoot, process.env.CAT_TEMPLATE_PATH);
     // F171: bootstrap creates empty catalog — seed roles so codex appears as 'seed'.
     seedCatalogFromTemplate(projectRoot, repoTemplate);
-    // clowder-ai#340: Custom accounts require well-known ID or explicit accountRef binding.
+    // baiyuxi-agent-studio#340: Custom accounts require well-known ID or explicit accountRef binding.
     // Overwrite the 'codex' well-known account with an api_key sponsor account.
     writeCatalogAccount(projectRoot, 'codex', {
       authType: 'api_key',

@@ -12,7 +12,7 @@ created: 2026-04-10
 
 ## Why
 
-Kimi (Moonshot AI) 是国内主流 AI 提供商之一。社区贡献者 ZephaniaCN 提交了完整的 Kimi CLI 集成 PR（clowder-ai#361），将 Kimi 作为第五个 first-class CLI agent 接入 Agent Studio 运行时，补齐了国产大模型的 CLI 支持。
+Kimi (Moonshot AI) 是国内主流 AI 提供商之一。社区贡献者 ZephaniaCN 提交了完整的 Kimi CLI 集成 PR（baiyuxi-agent-studio#361），将 Kimi 作为第五个 first-class CLI agent 接入 Agent Studio 运行时，补齐了国产大模型的 CLI 支持。
 
 ## What
 
@@ -73,7 +73,7 @@ Hub 全链路支持 kimi 成员管理：
 | 风险 | 缓解 |
 |------|------|
 | kimi CLI 未安装时 agent service 测试全 skip | CI 加 stub binary + test:public 排除 |
-| 社区 PR 基于 accounts refactor (clowder-ai#340) 之前的代码，字段名过时 | maintainer commit 统一对齐 provider→clientId |
+| 社区 PR 基于 accounts refactor (baiyuxi-agent-studio#340) 之前的代码，字段名过时 | maintainer commit 统一对齐 provider→clientId |
 | SystemPromptBuilder size 超限 | 阈值 +100 适配新 agent roster |
 
 ## Key Decisions
@@ -82,4 +82,4 @@ Hub 全链路支持 kimi 成员管理：
 |---|------|------|------|
 | KD-1 | 品种定为"梵花智能体"(Turkish Van)，roleId='moonshot' | 社区贡献者选择，operator未反对 | 2026-04-04 |
 | KD-2 | 尚未分配个性化昵称（如Ethan/Owen/Andy） | 等operator拍板 | 2026-04-10 |
-| KD-3 | 先在 clowder-ai 合入社区 PR，再 intake 回 agent-studio | Owen建议，operator同意 | 2026-04-10 |
+| KD-3 | 先在 baiyuxi-agent-studio 合入社区 PR，再 intake 回 agent-studio | Owen建议，operator同意 | 2026-04-10 |

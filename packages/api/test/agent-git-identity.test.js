@@ -89,7 +89,7 @@ describe('buildCatGitIdentityEnv', () => {
     });
   });
 
-  it('does NOT set any email var — email is inherited from git config (zts212653) by design', () => {
+  it('does NOT set any email var — email is inherited from git config (baiyuxi930826) by design', () => {
     const env = buildCatGitIdentityEnv('gpt52', 'code-reviewer', 'gpt-5.4');
     assert.equal('GIT_AUTHOR_EMAIL' in env, false);
     assert.equal('GIT_COMMITTER_EMAIL' in env, false);

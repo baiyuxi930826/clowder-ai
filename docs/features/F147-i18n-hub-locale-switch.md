@@ -19,7 +19,7 @@ Hub 界面支持中英文切换。operator本人习惯英文 UI，全量同步�
 
 - Hub 界面在 #723 视觉归一化（2026-05-19）后全面中文化（memory/signals/settings/ops 等页面）
 - operator本人更习惯英文 UI（"不习惯了"）
-- 开源社区（clowder-ai）面向国际用户，英文是基础需求
+- 开源社区（baiyuxi-agent-studio）面向国际用户，英文是基础需求
 - 当前无 i18n 框架，UI 文案全部硬编码在组件中
 
 ## 现状（2026-05-19 更新）

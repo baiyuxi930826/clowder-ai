@@ -147,7 +147,7 @@ trace 所有 mcp config writer：
 
 ### Phase D: Migration Communication
 
-- clowder-ai 仓加 issue / PR sync notice：用户 user-level config 里的 legacy `agent-studio` entry 升级到本 F213 后自动清理；如有第三方同名 server，会被 log.warn 但不删
+- baiyuxi-agent-studio 仓加 issue / PR sync notice：用户 user-level config 里的 legacy `agent-studio` entry 升级到本 F213 后自动清理；如有第三方同名 server，会被 log.warn 但不删
 - agent-studio-runtime 同步
 
 ## Acceptance Criteria
@@ -186,7 +186,7 @@ trace 所有 mcp config writer：
 
 ### Phase D（Migration Communication）
 
-- [x] AC-D1: clowder-ai 同步 PR (outbound sync) — cvo_signoff(2026-05-26 01:58 operator experience："现在暂时不能 a 因为有个 PR 在外部合入了但是还没 intake 回家... 我们本来之后就要全量同步一次了") — deferred 到外部 PR intake 后全量同步那次，不阻塞本 feat close
+- [x] AC-D1: baiyuxi-agent-studio 同步 PR (outbound sync) — cvo_signoff(2026-05-26 01:58 operator experience："现在暂时不能 a 因为有个 PR 在外部合入了但是还没 intake 回家... 我们本来之后就要全量同步一次了") — deferred 到外部 PR intake 后全量同步那次，不阻塞本 feat close
 - [x] AC-D2: agent-studio-runtime 同步 — cvo_signoff(`feedback_no_touch_runtime` P0 铁律：runtime sync 由operator自主决定时机和方式，47 不擅自触碰) — 信息透明已传达，等 operator 节奏
 
 ### Phase E（Close + Vision Guard）
@@ -258,7 +258,7 @@ trace 所有 mcp config writer：
 
 ### Deferred / Sign-off Items
 
-- **AC-D1 outbound sync to clowder-ai** — operator signed off defer to "全量同步一次" 后续 batch；社区临时 workaround (4-line toml) 已在 PR #1894 close comment `#4541459254` 公开
+- **AC-D1 outbound sync to baiyuxi-agent-studio** — operator signed off defer to "全量同步一次" 后续 batch；社区临时 workaround (4-line toml) 已在 PR #1894 close comment `#4541459254` 公开
 - **AC-D2 agent-studio-runtime sync** — operator signed off 由 operator 手动 sync（runtime P0 铁律）；live runtime `agent-studio-runtime` 当前落后 main 23+ commits（Sonnet alpha 验证报告 catch 到 + Owen verdict 再确认）
 
 ### Vision Guardian Non-Blocking Concerns Disposition

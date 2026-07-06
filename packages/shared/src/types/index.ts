@@ -170,7 +170,7 @@ export type {
   AgyProfileConfig,
   AgentColor,
   AgentConfig,
-  /** @deprecated clowder-ai#340: Use ClientId instead. */
+  /** @deprecated baiyuxi-agent-studio#340: Use ClientId instead. */
   AgentProvider,
   AgentState,
   AgentStatus,

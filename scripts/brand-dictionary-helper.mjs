@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import jsYaml from 'js-yaml';
+import { parse as parseYaml } from 'yaml';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DICTIONARY_PATH = resolve(__dirname, '..', 'assets', 'brand-dictionary.yaml');
@@ -27,7 +27,7 @@ let _cached = null;
 function loadDictionary() {
   if (_cached) return _cached;
   const raw = readFileSync(DICTIONARY_PATH, 'utf-8');
-  _cached = jsYaml.load(raw);
+  _cached = parseYaml(raw);
   return _cached;
 }
 

@@ -10,9 +10,9 @@ import { UNKNOWN_AGENT_COLOR } from '@/lib/color-defaults';
 import type { BuiltinAccountClient, ProfileItem } from './hub-accounts.types';
 import type { AgentStrategyEntry, StrategyType } from './hub-strategy-types';
 
-/** clowder-ai#340 P5: Renamed from ClientValue → ClientId (aligned with shared type). */
+/** baiyuxi-agent-studio#340 P5: Renamed from ClientValue → ClientId (aligned with shared type). */
 export type ClientId = 'anthropic' | 'openai' | 'google' | 'kimi' | 'dare' | 'opencode' | 'antigravity' | 'agentrunner';
-/** @deprecated clowder-ai#340: Use {@link ClientId} instead. */
+/** @deprecated baiyuxi-agent-studio#340: Use {@link ClientId} instead. */
 export type ClientValue = ClientId;
 export type SessionChainValue = 'true' | 'false';
 export type CodexSandboxMode = 'read-only' | 'workspace-write' | 'danger-full-access';
@@ -40,7 +40,7 @@ export interface HubAgentEditorFormState {
   commandArgs: string;
   cliConfigArgs: string[];
   cliEffort: CliEffortValue | '';
-  /** clowder-ai#340 P5: Model provider name (renamed from ocProviderName). */
+  /** baiyuxi-agent-studio#340 P5: Model provider name (renamed from ocProviderName). */
   provider: string;
   sessionChain: SessionChainValue;
   maxPromptTokens: string;

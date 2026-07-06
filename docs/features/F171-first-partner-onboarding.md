@@ -4,7 +4,7 @@ related_features: [F059, F087, F110, F127, F155]
 topics: [onboarding, open-source, cold-start, partner-setup, account-config]
 doc_kind: spec
 created: 2026-04-22
-community_pr: ["clowder-ai#520"]
+community_pr: ["baiyuxi-agent-studio#520"]
 ---
 
 # F171: First Partner Onboarding — 领养第一个智能体 / 配置第一位伙伴
@@ -57,7 +57,7 @@ operator判断（2026-04-21）：
 
 ### Phase D: 吸收社区方向（Selective Intake）
 
-- 参考 `clowder-ai#520` 的产品方向，但不照搬其 feature 编号与 bootcamp 命名
+- 参考 `baiyuxi-agent-studio#520` 的产品方向，但不照搬其 feature 编号与 bootcamp 命名
 - 可吸收：
   - `0 active members` 的冷启动契约
   - 首只智能体配置优先于复杂协作概念
@@ -69,7 +69,7 @@ operator判断（2026-04-21）：
 
 ### Phase E: 回家吸收与 follow-up
 
-- `clowder-ai#520` 已合入开源仓，agent-studio 侧通过 intake PR `agent-studio#1395` 吸收可复用实现
+- `baiyuxi-agent-studio#520` 已合入开源仓，agent-studio 侧通过 intake PR `agent-studio#1395` 吸收可复用实现
 - 吸收范围以 “First Partner Onboarding” 产品语意为准：保留 F171 的领养第一个智能体 / 配置第一位伙伴 framing
 - 现有项目迁移、完整 E2E、README/SETUP 公开文档更新仍作为后续闭环，不作为本次 intake 的完成条件
 

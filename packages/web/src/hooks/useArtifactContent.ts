@@ -33,7 +33,7 @@ async function fetchArtifactText(
   worktreeId: string | null,
 ): Promise<string> {
   if (source.kind === 'url') {
-    // hosted 路径下站内资源（uploads/api/avatars）跨域（studio.clowder-ai.com → api.clowder-ai.com）：
+    // hosted 路径下站内资源（uploads/api/avatars）跨域（studio.baiyuxi.local → api.baiyuxi.local）：
     // 裸 fetch 默认 same-origin credentials 不发 session cookie → Cloudflare Access/会话校验 401 →
     // error fallback（云端 review P1）。站内走 apiFetch（credentials + ensureSession + 401 retry），与下方
     // workspace 分支一致；外链原样 fetch，不发 cookie 防泄露给第三方。

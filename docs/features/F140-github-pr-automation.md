@@ -113,7 +113,7 @@ operator补充：
 
 > **愿景**：PR tracking 是面向开源社区的通用功能——社区小伙伴在自己的项目里也能用。注册接口不能假设仓库是哪个，但也不能接受不存在的仓库名（脏数据会让 F139 轮询器查错 repo）。
 >
-> **守护**：不硬编码 `zts212653/agent-studio`，用 `gh repo view` 动态校验。合法 repo 全放行，非法 repo 全拦截。
+> **守护**：不硬编码 `baiyuxi930826/agent-studio`，用 `gh repo view` 动态校验。合法 repo 全放行，非法 repo 全拦截。
 >
 > **根因**：2026-03-25 一次 merge-gate 注册了 `anthropic-agent-studio/agent-studio#743`（repo 不存在），脏数据驻留导致 CI/CD Check 轮询假仓库。
 

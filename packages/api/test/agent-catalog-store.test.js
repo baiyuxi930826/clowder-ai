@@ -281,7 +281,7 @@ describe('agent-catalog-store', () => {
     const catalogPath = bootstrapAgentCatalog(projectRoot, templatePath);
     const hydrated = JSON.parse(readFileSync(catalogPath, 'utf-8'));
     assert.equal(hydrated.roles[0]?.displayName, '运行时Lead Architect');
-    // clowder-ai#340: migration does NOT backfill accountRef — unbound variants stay unbound
+    // baiyuxi-agent-studio#340: migration does NOT backfill accountRef — unbound variants stay unbound
     assert.equal(hydrated.roles[0]?.variants[0]?.accountRef, undefined);
   });
 
@@ -691,8 +691,8 @@ describe('agent-catalog-store', () => {
 
   it('ignores sibling CAT_TEMPLATE_PATH prefixes during runtime agent operations', async () => {
     const parentRoot = mkdtempSync(join(tmpdir(), 'agent-catalog-store-boundary-'));
-    const projectRoot = join(parentRoot, 'clowder-ai');
-    const siblingRoot = join(parentRoot, 'clowder-ai-old');
+    const projectRoot = join(parentRoot, 'baiyuxi-agent-studio');
+    const siblingRoot = join(parentRoot, 'baiyuxi-agent-studio-old');
     mkdirSync(projectRoot, { recursive: true });
     mkdirSync(siblingRoot, { recursive: true });
 
@@ -740,8 +740,8 @@ describe('agent-catalog-store', () => {
 
   it('does not treat sibling-template seeds as local seeds during delete checks', async () => {
     const parentRoot = mkdtempSync(join(tmpdir(), 'agent-catalog-store-delete-boundary-'));
-    const projectRoot = join(parentRoot, 'clowder-ai');
-    const siblingRoot = join(parentRoot, 'clowder-ai-old');
+    const projectRoot = join(parentRoot, 'baiyuxi-agent-studio');
+    const siblingRoot = join(parentRoot, 'baiyuxi-agent-studio-old');
     mkdirSync(projectRoot, { recursive: true });
     mkdirSync(siblingRoot, { recursive: true });
 
@@ -783,7 +783,7 @@ describe('agent-catalog-store', () => {
     );
   });
 
-  // clowder-ai#340: removed api_key bootstrap model fallback test — filterBootstrapCatalog + bootstrapBindings deleted
+  // baiyuxi-agent-studio#340: removed api_key bootstrap model fallback test — filterBootstrapCatalog + bootstrapBindings deleted
 
   it('drops legacy variants whose agentId is a standalone role in the template', () => {
     // Real-world repro: template has been updated to a new shape (opus-47 promoted to

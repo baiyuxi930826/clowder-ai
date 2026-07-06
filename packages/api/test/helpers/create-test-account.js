@@ -1,5 +1,5 @@
 /**
- * clowder-ai#340 — Test helper: writes accounts to global ~/.agent-studio/accounts.json
+ * baiyuxi-agent-studio#340 — Test helper: writes accounts to global ~/.agent-studio/accounts.json
  * + credentials.json (the canonical stores) and returns a profile-like
  * object so existing test assertions on `profile.id` continue to work.
  */
@@ -132,13 +132,13 @@ export async function createProviderProfile(projectRoot, opts) {
   // Ensure catalog exists (for roles/roster, not for accounts)
   await ensureCatalog(projectRoot);
 
-  // clowder-ai#340: Write account to global ~/.agent-studio/accounts.json
+  // baiyuxi-agent-studio#340: Write account to global ~/.agent-studio/accounts.json
   const globalRoot = process.env.AGENT_STUDIO_GLOBAL_CONFIG_ROOT || projectRoot;
   const globalAgentStudioDir = resolve(globalRoot, '.agent-studio');
   mkdirSync(globalAgentStudioDir, { recursive: true });
   const accountsPath = resolve(globalAgentStudioDir, 'accounts.json');
   const accounts = existsSync(accountsPath) ? JSON.parse(readFileSync(accountsPath, 'utf-8')) : {};
-  // clowder-ai#340: protocol not persisted — derived at runtime from well-known account IDs.
+  // baiyuxi-agent-studio#340: protocol not persisted — derived at runtime from well-known account IDs.
   accounts[id] = {
     authType,
     ...(opts.displayName || opts.name ? { displayName: opts.displayName || opts.name } : {}),

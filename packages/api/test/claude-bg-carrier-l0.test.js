@@ -124,7 +124,7 @@ test('#840: bg carrier handles long systemPrompt without inlining into argv', as
 
   // Simulate A2A briefing payload large enough to risk ENAMETOOLONG when
   // inlined into argv (Windows CreateProcess limit is 32,767 chars).
-  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--clowder-ai-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
+  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--baiyuxi-agent-studio-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
   await service.startJob('hi', { systemPrompt: longPayload });
 
   const claudeCall = spawnFn.calls.find((c) => c.args.includes('--bg'));

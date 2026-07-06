@@ -32,7 +32,7 @@ created: 2026-04-18
 
 **验收边界（如实记录）**：wake 分叉（外部用户评论 → wake-owner → thread 唤醒）未做生产实证——测试评论为 OWNER 身份走了 silent 分叉；wake 路径由 Redis e2e Chain B（CONTRIBUTOR → wake）+ IssueCommentRouter 机制数月生产运行覆盖。**外部用户下一条真实评论 = wake 生产首验**，届时在本 doc 补一行观察记录。
 
-**AC1 语义变更（operator 2026-06-12 20:03 签字）**：webhook 主路径 → **opt-in 加速器**；轮询为主路径（多租户零配置——开源用户 Mac+Tailscale 画像无公网域名，webhook 作为主路径违反"自用→开放"硬约束）。生产证据：clowder-ai 从无 repo webhook，F141 至今全部事件来自轮询（事件 log 零 webhook delivery 格式）。
+**AC1 语义变更（operator 2026-06-12 20:03 签字）**：webhook 主路径 → **opt-in 加速器**；轮询为主路径（多租户零配置——开源用户 Mac+Tailscale 画像无公网域名，webhook 作为主路径违反"自用→开放"硬约束）。生产证据：baiyuxi-agent-studio 从无 repo webhook，F141 至今全部事件来自轮询（事件 log 零 webhook delivery 格式）。
 
 **遗留去向（全部有 owner，零悬空）**：
 - `threadStore` 未传 `communityIssueRoutes`（routeAccepted Path 2 静默退出，optional-dep 接线缺失第 4 次）→ **Phase C 前置修复项**（narrator 路由强依赖此路径）
@@ -70,7 +70,7 @@ operator现在是人肉 dispatcher：手动 @ 智能体看 issue/PR、手动分�
 
 **架构约束**：
 > "未来这个 feat 最后一个阶段就是要允许社区其他小伙伴用你们这套管理他们自己的社区！你们在架构设计上必须是解耦的！"
-> "人家也是用自己家里搭建的Agent Studio呀！不是用这本地这个！但是必须是比如说你的 landy 可以管理 clowder-ai 也能管理其他 landy 的自己的仓"
+> "人家也是用自己家里搭建的Agent Studio呀！不是用这本地这个！但是必须是比如说你的 landy 可以管理 baiyuxi-agent-studio 也能管理其他 landy 的自己的仓"
 
 **初版交互策略**：
 > "我建议我们最开始的 A-C 的完整版本，这里的 issue 和 PR 触发别是自动的巡检，而是我手动点击"
@@ -230,7 +230,7 @@ TTL=0（铁律 #5），用户数据默认持久化
 ┌─ 社区系统 Thread（左侧对话）─────┬─ Workspace 右侧面板 ─────────────────┐
 │                                  │ [开发] [记忆] [调度] [任务] [社区]    │
 │ [系统智能体]：                        │                                      │
-│ ┌────────────────────────────┐   │ repo: [clowder-ai v]  [同步状态 ⟳]  │
+│ ┌────────────────────────────┐   │ repo: [baiyuxi-agent-studio v]  [同步状态 ⟳]  │
 │ │ 定方向卡片 #42              │   │                                      │
 │ │ 深色模式支持                 │   │ == Issues ===========================│
 │ │ 关联: F056 (子需求)         │   │                                      │

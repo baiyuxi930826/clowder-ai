@@ -61,12 +61,12 @@ F051 解决了"智能体粮还剩多少"（quota），F075 解决了"谁干了�
 
 ## Origin
 
-社区贡献者 `bouillipx` 在 `clowder-ai` 提交 PR #286（Phase A）和 #295（Phase B），
+社区贡献者 `bouillipx` 在 `baiyuxi-agent-studio` 提交 PR #286（Phase A）和 #295（Phase B），
 经 maintainer review 后从错误的 F142 改挂为 F150。
 
-- 社区 issue 锚点：`clowder-ai#339`
-- Phase A PR：`clowder-ai#286`
-- Phase B PR：`clowder-ai#295`
+- 社区 issue 锚点：`baiyuxi-agent-studio#339`
+- Phase A PR：`baiyuxi-agent-studio#286`
+- Phase B PR：`baiyuxi-agent-studio#295`
 
 ## Risk
 
@@ -99,8 +99,8 @@ F051 解决了"智能体粮还剩多少"（quota），F075 解决了"谁干了�
 ### 交付证据
 
 - Intake PR: `agent-studio#954` → `6accff30e` (MERGED)
-- 社区 PR: `clowder-ai#286` + `clowder-ai#295` (MERGED)
-- 社区 Issue: `clowder-ai#339` (CLOSED)
+- 社区 PR: `baiyuxi-agent-studio#286` + `baiyuxi-agent-studio#295` (MERGED)
+- 社区 Issue: `baiyuxi-agent-studio#339` (CLOSED)
 - Intent Issues: `agent-studio#952` + `agent-studio#953` (CLOSED)
 - Test: `35/35 pass`（classify × 7 + counter × 8 + routes × 6 + archive × 14）
 - Static check: `pnpm check` ✅

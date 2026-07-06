@@ -1,7 +1,7 @@
 /**
  * F154 Phase B — DefaultAgentSelector: dropdown for choosing the global default agent.
  * AC-B2: Member overview has global default agent selector.
- * clowder-ai#543: Migrated from card grid to dropdown.
+ * baiyuxi-agent-studio#543: Migrated from card grid to dropdown.
  */
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';

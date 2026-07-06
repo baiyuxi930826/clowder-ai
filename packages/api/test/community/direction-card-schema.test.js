@@ -49,7 +49,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
         timestamp: Date.now(),
         authoredByRole: 'narrator',
         narrative: 'This issue requests adding dark mode support to the dashboard.',
-        evidenceRefs: ['feat:F121', 'issue:clowder-ai#811'],
+        evidenceRefs: ['feat:F121', 'issue:baiyuxi-agent-studio#811'],
         routeRecommendation: { kind: 'new-thread' },
         recommendedOwnerRole: 'case-owner',
       };
@@ -85,7 +85,7 @@ describe('F168 Phase C C2.1: DirectionCard / TriageEntry schema extension', () =
         verdict: 'WELCOME',
         questions: [],
         timestamp: Date.now(),
-        evidenceRefs: ['feat:F168', 'pr:clowder-ai#2283', 'issue:clowder-ai#912'],
+        evidenceRefs: ['feat:F168', 'pr:baiyuxi-agent-studio#2283', 'issue:baiyuxi-agent-studio#912'],
       };
       assert.ok(Array.isArray(entry.evidenceRefs));
       assert.equal(entry.evidenceRefs.length, 3);

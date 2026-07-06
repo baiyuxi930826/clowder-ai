@@ -265,8 +265,8 @@ describe('session-strategy', () => {
       assert.equal(config.thresholds.action, 0.65);
     });
 
-    test('returns opencode-specific defaults for opencode (clowder#915)', async () => {
-      // clowder#915: before this fix, opencode fell through to GLOBAL_DEFAULT_STRATEGY
+    test('returns opencode-specific defaults for opencode (agent-studio#915)', async () => {
+      // agent-studio#915: before this fix, opencode fell through to GLOBAL_DEFAULT_STRATEGY
       // because DEFAULT_STRATEGY_BY_PROVIDER had no opencode entry. The fallback was
       // technically correct (handoff at 0.75/0.85) but masked an architectural gap:
       // any opencode-specific threshold tuning was silently dropped. We add an explicit

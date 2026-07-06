@@ -11,7 +11,7 @@ drift_note: >
   (.claude/.codex/.gemini/skills), creating a dual-layer mount model
   that ADR-009 did not anticipate. Runtime mount policy, health checks,
   and capabilities board now operate on inconsistent assumptions.
-  See clowder-ai#386 for community report.
+  See baiyuxi-agent-studio#386 for community report.
 ---
 
 # ADR-009: Agent Studio Skills 分发策略

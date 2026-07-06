@@ -54,7 +54,7 @@ export interface PendingCrossPostScroll {
 
 // Module-level (not React state): a /thread/A → /thread/B route change remounts the chat
 // page, so the pending scroll intent must survive a remount — same rationale as
-// scrollPositionsByThread in useChatHistory (clowder-ai#27).
+// scrollPositionsByThread in useChatHistory (baiyuxi-agent-studio#27).
 let pendingScroll: PendingCrossPostScroll | null = null;
 
 /** Record the intent to scroll a thread to a cross-post source bubble after navigation. */

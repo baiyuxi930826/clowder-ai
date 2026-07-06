@@ -54,7 +54,7 @@ describe('F235 R6: CommunityIssueSanitizer absolute path coverage', () => {
 
   // Paths that must NOT be false-positived
   const mustPreserve = [
-    ['https://github.com/clowder-ai/agent-studio/issues/347', 'GitHub URL'],
+    ['https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/347', 'GitHub URL'],
     ['http://localhost:3003/api/issues', 'localhost URL'],
     ['/api/community-issue-drafts/cid_123/publish', 'API route path'],
   ];

@@ -197,7 +197,7 @@ test('#840: long systemPrompt is passed via --append-system-prompt-file, not inl
 
   // Simulate a long pack/briefing payload that would push CreateProcess
   // command line past the Windows 32,767-char limit (ENAMETOOLONG).
-  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--clowder-ai-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
+  const longPayload = `## pack briefing\n${'C:\\Users\\Administrator\\claude\\projects\\D--baiyuxi-agent-studio-packages-api\\memory\\MEMORY.md\n'.repeat(500)}`;
 
   const promise = collect(service.invoke('hi', { systemPrompt: longPayload }));
   emitClaudeEvents(proc, [{ type: 'result', subtype: 'success' }]);
@@ -1525,7 +1525,7 @@ test('native Anthropic model keeps --effort value adjacent when --model is inser
   assert.equal(args[modelIdx + 1], 'claude-opus-4-6');
 });
 
-// F212 Phase G (AC-G4, clowder-ai#875 sibling sweep): ClaudeAgentService no-text branch
+// F212 Phase G (AC-G4, baiyuxi-agent-studio#875 sibling sweep): ClaudeAgentService no-text branch
 // should mirror OpenCode AC-G3 fix — eventCount > 0 && textEventCount === 0 yields
 // silent_completion diagnostic notice. LL-069 sibling-sweep regression guard.
 test('AC-G4: Claude eventCount>0 + textEvents=0 → yields silent_completion system_info diagnostic (sibling sweep)', async () => {

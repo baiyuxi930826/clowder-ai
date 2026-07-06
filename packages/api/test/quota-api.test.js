@@ -172,8 +172,8 @@ describe('GET /api/quota/probes', () => {
     const oldClaudeCredentialsPath = process.env.CLAUDE_CREDENTIALS_PATH;
     const oldCodexCredentialsPath = process.env.CODEX_CREDENTIALS_PATH;
     process.env.QUOTA_OFFICIAL_REFRESH_ENABLED = '1';
-    process.env.CLAUDE_CREDENTIALS_PATH = join(tmpdir(), 'clowder-missing-claude-credentials.json');
-    process.env.CODEX_CREDENTIALS_PATH = join(tmpdir(), 'clowder-missing-codex-credentials.json');
+    process.env.CLAUDE_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-claude-credentials.json');
+    process.env.CODEX_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-codex-credentials.json');
     const app = await buildApp();
     try {
       // No credentials files → 400 with "No OAuth credentials" error
@@ -301,8 +301,8 @@ describe('GET /api/quota/summary', () => {
     const oldClaudeCredentialsPath = process.env.CLAUDE_CREDENTIALS_PATH;
     const oldCodexCredentialsPath = process.env.CODEX_CREDENTIALS_PATH;
     process.env.QUOTA_OFFICIAL_REFRESH_ENABLED = '1';
-    process.env.CLAUDE_CREDENTIALS_PATH = join(tmpdir(), 'clowder-missing-claude-credentials.json');
-    process.env.CODEX_CREDENTIALS_PATH = join(tmpdir(), 'clowder-missing-codex-credentials.json');
+    process.env.CLAUDE_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-claude-credentials.json');
+    process.env.CODEX_CREDENTIALS_PATH = join(tmpdir(), 'agent-studio-missing-codex-credentials.json');
     const app = await buildApp();
     try {
       // Trigger error state to get risk reasons populated

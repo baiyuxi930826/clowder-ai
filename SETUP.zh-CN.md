@@ -21,20 +21,20 @@
 
 | 平台 | 推荐路径 | 说明 |
 |------|----------|------|
-| Windows | 从 [Releases](https://github.com/zts212653/clowder-ai/releases) 下载 `.exe` 安装包 | 自带运行时、便携 Node.js、Redis、桌面快捷方式和首次启动配置生成 |
-| macOS | 从 [Releases](https://github.com/zts212653/clowder-ai/releases) 下载 `.dmg` | 拖到 Applications；如果未签名应用被拦截，右键 → **打开** |
+| Windows | 从 [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) 下载 `.exe` 安装包 | 自带运行时、便携 Node.js、Redis、桌面快捷方式和首次启动配置生成 |
+| macOS | 从 [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) 下载 `.dmg` | 拖到 Applications；如果未签名应用被拦截，右键 → **打开** |
 | Linux | 源码安装或 `bash scripts/install.sh` | 暂时没有桌面 AppImage |
 
 启动桌面应用后，进入 **Hub → 系统配置 → 账号配置**，连接 provider API key 和 CLI 账号。安装包负责准备本地运行时，但不会替你完成第三方 provider 登录。
 
-如果你要开发 Clowder、运行指定分支，或者你的平台暂时没有桌面安装包，再走下面的源码安装。
+如果你要开发 Baiyuxi Agent Studio、运行指定分支，或者你的平台暂时没有桌面安装包，再走下面的源码安装。
 
 ### 源码安装
 
 ```bash
 # 1. 克隆
-git clone https://github.com/zts212653/clowder-ai.git
-cd clowder-ai
+git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
+cd baiyuxi-agent-studio
 
 # 2. 安装依赖
 pnpm install
@@ -63,11 +63,11 @@ pnpm start
 
 ## `pnpm start` 的工作原理（运行时 Worktree）
 
-Clowder 使用**运行时 worktree** 保持开发目录干净：
+Baiyuxi Agent Studio 使用**运行时 worktree** 保持开发目录干净：
 
 ```
 your-projects/
-├── clowder-ai/             # 你的开发目录（feature 分支、编辑）
+├── baiyuxi-agent-studio/             # 你的开发目录（feature 分支、编辑）
 └── agent-studio-runtime/       # 自动创建的运行时 worktree（跟踪 origin/main）
 ```
 
@@ -86,7 +86,7 @@ your-projects/
 
 首次运行自动创建 `../agent-studio-runtime`。后续运行做 fast-forward 同步后启动。
 
-> **自定义运行时路径：** 设置 `AGENT_STUDIO_RUNTIME_DIR` 使用不同位置：`AGENT_STUDIO_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+> **自定义运行时路径：** 设置 `AGENT_STUDIO_RUNTIME_DIR` 使用不同位置：`AGENT_STUDIO_RUNTIME_DIR=../my-agent-studio-runtime pnpm start`
 
 ## 运行指定版本（不自动更新）
 
@@ -94,12 +94,12 @@ your-projects/
 
 ### 方式一：Checkout 到某个 Release Tag
 
-Clowder 在 [Releases 页面](https://github.com/zts212653/clowder-ai/releases)发布带标签的版本（`v0.1.0`、`v0.2.0`、`v0.3.0`、`v0.4.0` 等）。运行指定版本：
+Baiyuxi Agent Studio 在 [Releases 页面](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases)发布带标签的版本（`v0.1.0`、`v0.2.0`、`v0.3.0`、`v0.4.0` 等）。运行指定版本：
 
 ```bash
 # 1. 克隆（或用你已有的 clone）
-git clone https://github.com/zts212653/clowder-ai.git
-cd clowder-ai
+git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
+cd baiyuxi-agent-studio
 
 # 2. 切换到你想要的版本
 git checkout v0.4.0          # 或者 Releases 页面上的任意 tag
@@ -169,7 +169,7 @@ Daemon 模式将日志输出到项目根目录（或运行时 worktree 根目录
 <summary>systemd service 文件示例</summary>
 
 ```ini
-# /etc/systemd/system/clowder-ai.service
+# /etc/systemd/system/baiyuxi-agent-studio.service
 [Unit]
 Description=Baiyuxi Agent Studio (Agent Studio)
 After=network.target
@@ -177,7 +177,7 @@ After=network.target
 [Service]
 Type=simple
 User=your-user
-WorkingDirectory=/path/to/clowder-ai
+WorkingDirectory=/path/to/baiyuxi-agent-studio
 ExecStart=/usr/bin/pnpm start:direct
 Restart=on-failure
 RestartSec=5
@@ -188,8 +188,8 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl enable --now clowder-ai
-sudo journalctl -u clowder-ai -f
+sudo systemctl enable --now baiyuxi-agent-studio
+sudo journalctl -u baiyuxi-agent-studio -f
 ```
 
 </details>
@@ -256,13 +256,13 @@ NEXT_PUBLIC_API_URL=http://localhost:3004
 
 ## 可选功能
 
-只要有模型访问 + Redis（或 `--memory` 模式），Clowder 就能开箱即用。以下功能全是可选的。
+只要有模型访问 + Redis（或 `--memory` 模式），Baiyuxi Agent Studio 就能开箱即用。以下功能全是可选的。
 
 ### 设计工具（Pencil MCP）
 
 设计任务、UI 迭代、截图、设计转代码等工作流需要在编辑器（VS Code、Cursor 或 Antigravity）中安装 [Pencil](https://marketplace.visualstudio.com/items?itemName=highagency.pencildev)。
 
-不装 Pencil：Clowder 照常运行，编码任务不受影响，设计任务退化为纯文本指导。
+不装 Pencil：Baiyuxi Agent Studio 照常运行，编码任务不受影响，设计任务退化为纯文本指导。
 
 **自动配置：** 能力编排器会自动检测你的 Pencil 安装，按以下顺序扫描：
 
@@ -433,7 +433,7 @@ VAPID_SUBJECT=mailto:you@example.com
 
 ## Agent CLI 配置
 
-每个 Agent CLI（Claude Code、Codex、Gemini CLI）有自己的配置。Clowder 提供项目级 MCP server 配置，将 agent 连接到平台：
+每个 Agent CLI（Claude Code、Codex、Gemini CLI）有自己的配置。Baiyuxi Agent Studio 提供项目级 MCP server 配置，将 agent 连接到平台：
 
 - **Claude Code**：读取 `.mcp.json` 获取 MCP 服务器，`CLAUDE.md` 获取项目指令
 - **Codex CLI**：读取 `.codex/config.toml` 获取 MCP 服务器，`AGENTS.md` 获取项目指令
@@ -604,7 +604,7 @@ CORS_ALLOW_PRIVATE_NETWORK=true
 **`pnpm start` 报 "target path exists" 错误？**
 - 运行时 worktree 路径 `../agent-studio-runtime` 已被其他项目或目录占用
 - **快速解决：** 改用 `pnpm start:direct`，跳过 worktree 直接在当前目录启动
-- **替代方案：** 自定义运行时路径：`AGENT_STUDIO_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+- **替代方案：** 自定义运行时路径：`AGENT_STUDIO_RUNTIME_DIR=../my-agent-studio-runtime pnpm start`
 - 不需要 Redis 的话：`pnpm start:direct -- --memory`
 
 **Redis 启动不了？**

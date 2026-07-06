@@ -1,5 +1,5 @@
 /**
- * clowder-ai#789 — React "Maximum update depth exceeded" under 200+ agent_message burst
+ * baiyuxi-agent-studio#789 — React "Maximum update depth exceeded" under 200+ agent_message burst
  *
  * Root cause: useSocket dispatches each socket event synchronously → processThreadSeq
  * calls multiple chatStore.setState → useSyncExternalStore bypasses React 18 automatic

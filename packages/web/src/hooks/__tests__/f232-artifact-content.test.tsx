@@ -83,7 +83,7 @@ describe('F232 AC-A7 useArtifactContent', () => {
     expect(last.content).toBe('# Hello');
     expect(last.isMarkdown).toBe(true);
     // 站内 uploads 走 apiFetch（credentials:'include'），不走裸 fetch——
-    // 否则 hosted 路径 studio→api.clowder-ai.com 跨域无 cookie → Access/会话 401 → error fallback
+    // 否则 hosted 路径 studio→api.baiyuxi.local 跨域无 cookie → Access/会话 401 → error fallback
     expect(vi.mocked(apiFetch)).toHaveBeenCalledWith('/uploads/x.md');
     expect(fetchMock).not.toHaveBeenCalled();
   });

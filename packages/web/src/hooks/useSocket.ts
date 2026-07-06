@@ -406,7 +406,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
 
-  // clowder-ai#789: coalesce synchronous agent_message bursts into one microtask flush.
+  // baiyuxi-agent-studio#789: coalesce synchronous agent_message bursts into one microtask flush.
   // callbacksRef.current is always live (updated above on every render), so the closure
   // never goes stale. One coalescer per socket mount — reset only when the component unmounts.
   const agentMessageCoalescerRef = useRef<AgentMessageCoalescer | null>(null);
@@ -573,7 +573,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
       // F173 Phase E (KD-1 handler unification): single dispatch.
       // useAgentMessages.handleAgentMessage 现在自己路由 active vs background，并管 bg refs。
       // useSocket 只做 socket-event-level 概念（recordInvocationEvent + 转发 callback）。
-      // clowder-ai#789: buffer into microtask coalescer — prevents React "Maximum update
+      // baiyuxi-agent-studio#789: buffer into microtask coalescer — prevents React "Maximum update
       // depth exceeded" when 200+ events arrive synchronously in one macrotask.
       agentMessageCoalescerRef.current?.push(msg);
     });
@@ -718,7 +718,7 @@ export function useSocket(callbacks: SocketCallbacks, threadId?: string) {
       callbacksRef.current.onTaskUpdated?.(task);
     });
 
-    // thread_summary listener removed (clowder-ai#343): summaries no longer injected into chat flow.
+    // thread_summary listener removed (baiyuxi-agent-studio#343): summaries no longer injected into chat flow.
 
     socket.on('heartbeat', (data: { threadId: string; timestamp: number }) => {
       callbacksRef.current.onHeartbeat?.(data);

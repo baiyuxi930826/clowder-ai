@@ -22,7 +22,7 @@ export type CliErrorReasonCode =
   | 'context_window_exceeded'
   | 'tool_call_parse_failed'
   | 'server_overloaded'
-  /** Phase G (clowder-ai#875): CLI exited cleanly with event stream that has events but
+  /** Phase G (baiyuxi-agent-studio#875): CLI exited cleanly with event stream that has events but
    *  no text events (e.g. OpenCode + DeepSeek producing only `step_start`). NOT an error
    *  per se but surfaced via cliDiagnostics so users get evidence instead of generic
    *  "completed without textual output" message. */

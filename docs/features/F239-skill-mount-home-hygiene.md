@@ -18,7 +18,7 @@ ADR-025（2026-04-15）签字的 canonical skill mount policy 设计明确：
 - **第 8 条**："`setup.sh` / `install.sh` 停止将官方 skills 写入用户级目录" + "旧用户级 symlinks → 清理提示（不自动删除）"
 - **实施路线 Phase 5**: "安装脚本迁移 + 旧用户级 symlinks 清理提示 + 智能体主动提醒"
 
-clowder-ai#931 → agent-studio#2323（2026-06-16）完成了 Phase 5 part 1（install/setup 脚本不再默认写 HOME-level skill symlinks）。但**当前 `scripts/sync-skills.sh` 默认行为仍写 HOME-level**，**老用户机器上残留的 HOME-level symlinks 无清理路径**，导致 ADR-025 自相矛盾：spec 说"用户级目录不默认承载官方 skills"，但家里 `pnpm sync:skills` 默认行为正好相反。
+baiyuxi-agent-studio#931 → agent-studio#2323（2026-06-16）完成了 Phase 5 part 1（install/setup 脚本不再默认写 HOME-level skill symlinks）。但**当前 `scripts/sync-skills.sh` 默认行为仍写 HOME-level**，**老用户机器上残留的 HOME-level symlinks 无清理路径**，导致 ADR-025 自相矛盾：spec 说"用户级目录不默认承载官方 skills"，但家里 `pnpm sync:skills` 默认行为正好相反。
 
 operator 2026-06-16 16:17 UTC 拍板："两个都得做"（operator signoff）——拒绝"留 backlog"糖衣，要求实做完成 ADR-025 设计闭环。
 
@@ -119,7 +119,7 @@ DRY_RUN=false
 
 ## Dependencies
 
-- **Evolved from**: ADR-025（canonical skill mount policy，2026-04-15 签字）+ clowder-ai#931 / agent-studio#2323（Phase 5 part 1，2026-06-16）
+- **Evolved from**: ADR-025（canonical skill mount policy，2026-04-15 签字）+ baiyuxi-agent-studio#931 / agent-studio#2323（Phase 5 part 1，2026-06-16）
 - **Blocked by**: 无
 - **Related**: F228（multi-project skill mount management，Console UI 层，本 feat 是 CLI 工具层）/ F038（Skills 梳理 + 按需发现机制，parked）/ F070（portable governance bootstrap，runtime project-level path 由它接管）
 

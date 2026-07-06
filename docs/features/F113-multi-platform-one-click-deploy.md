@@ -4,14 +4,14 @@ topics: [deploy, onboarding, linux, macos, windows, community, directory-picker,
 doc_kind: spec
 created: 2026-03-13
 source: community
-community_issue: https://github.com/zts212653/clowder-ai/issues/14
+community_issue: https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/14
 ---
 
 # F113: Multi-Platform One-Click Deploy
 
-> **Status**: done | **Source**: clowder-ai #14 (mindfn) | **Priority**: P2
+> **Status**: done | **Source**: baiyuxi-agent-studio #14 (mindfn) | **Priority**: P2
 >
-> **Close 2026-05-26**：18/18 AC done。AC-B6 macOS 验收由社区多位小伙伴实际使用验证通过（operator 2026-05-26 确认）。社区 issue clowder-ai#14 已关闭。
+> **Close 2026-05-26**：18/18 AC done。AC-B6 macOS 验收由社区多位小伙伴实际使用验证通过（operator 2026-05-26 确认）。社区 issue baiyuxi-agent-studio#14 已关闭。
 
 ## Why
 
@@ -31,7 +31,7 @@ community_issue: https://github.com/zts212653/clowder-ai/issues/14
 - TTY 安全读取（非交互环境兼容）
 - npm registry fallback（中国镜像）
 - provider-profile 配置引导
-- 2026-03-19：已吸收 `clowder-ai#128` 的 Linux TTY/install/runtime 修复（agent-studio PR #565），保留内部 runtime 语义并补齐回归测试
+- 2026-03-19：已吸收 `baiyuxi-agent-studio#128` 的 Linux TTY/install/runtime 修复（agent-studio PR #565），保留内部 runtime 语义并补齐回归测试
 - 2026-03-19：post-review follow-up（agent-studio PR #566）已合入，补齐 `/workspace` provider-profile sharing 边界，并修正 installer completion banner 的家里端口口径
 
 ### Phase B: macOS 一键安装（PR #174 已合入 main，AC-B6 待验收）
@@ -58,7 +58,7 @@ community_issue: https://github.com/zts212653/clowder-ai/issues/14
 
 `scripts/install.ps1` — 原生 PowerShell 安装器（非 WSL 前置），检测/安装 Node.js、pnpm、Redis、AI CLI 工具。
 
-- 2026-03-19：已吸收 `clowder-ai#113` 的 Windows 一键部署与 CLI spawn 修复（agent-studio PR #572），manual-port 时保留家里 runtime 口径（`3003/3004/6399`），并锁定开源出口口径为 `Frontend 3003 / API 3004 / Redis 6399`
+- 2026-03-19：已吸收 `baiyuxi-agent-studio#113` 的 Windows 一键部署与 CLI spawn 修复（agent-studio PR #572），manual-port 时保留家里 runtime 口径（`3003/3004/6399`），并锁定开源出口口径为 `Frontend 3003 / API 3004 / Redis 6399`
 - 2026-03-19：outbound sync follow-up（agent-studio PR #573）已合入，补齐 Windows deploy 脚本导出 allowlist，并修正 sync parser 对 YAML `#` 的处理，避免公开仓同步时误删脚本或截断合法路径
 
 ### Phase D: 跨平台目录选择器 ✅
@@ -163,7 +163,7 @@ API 契约：
 
 ## Post-QG Delta (Phase E, 2026-03-31)
 
-QG 通过后追加的改动（均已 push 到 clowder-ai PR #299）：
+QG 通过后追加的改动（均已 push 到 baiyuxi-agent-studio PR #299）：
 
 | Commit | 改动 | 原因 |
 |--------|------|------|
@@ -194,9 +194,9 @@ PR #174（已 rebase 到最新 main，CI 状态以 GitHub PR 页面为准）revi
 
 ## Dependencies
 
-- **Evolved from**: clowder-ai #14（社区用户反馈安装门槛高）
+- **Evolved from**: baiyuxi-agent-studio #14（社区用户反馈安装门槛高）
 - **Related**: F115（Runtime 启动链优化）、F070（Portable Governance）
 
 ## Notes
 
-- clowder-ai #12（`buildClaudeEnvOverrides` bug）已于 2026-03-14 关闭，不再阻塞。
+- baiyuxi-agent-studio #12（`buildClaudeEnvOverrides` bug）已于 2026-03-14 关闭，不再阻塞。

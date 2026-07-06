@@ -21,12 +21,12 @@ import {
 } from './install-script-test-helpers.js';
 
 test('install script allows repo-shaped directories without .git', () => {
-  const projectRoot = mkdtempSync(join(tmpdir(), 'clowder-install-nogit-'));
+  const projectRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-nogit-'));
 
   try {
     mkdirSync(join(projectRoot, 'scripts'), { recursive: true });
     mkdirSync(join(projectRoot, 'packages', 'api'), { recursive: true });
-    writeFileSync(join(projectRoot, 'package.json'), '{"name":"clowder-ai"}\n', 'utf8');
+    writeFileSync(join(projectRoot, 'package.json'), '{"name":"baiyuxi-agent-studio"}\n', 'utf8');
 
     const output = runSourceOnlySnippet(`
 resolved="$(resolve_project_dir_from "${join(projectRoot, 'scripts', 'install.sh')}")"
@@ -40,7 +40,7 @@ printf '%s' "$resolved"
 });
 
 test('install script generic env helpers: collect_env + clear_env + write/delete (#340 P6)', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-env-helpers-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-env-helpers-'));
 
   try {
     writeFileSync(
@@ -218,7 +218,7 @@ run_install_auth_config client-auth set --project-dir "${projectRootForBash}" --
 });
 
 test('Claude empty API key removes stale installer-managed profile', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-claude-empty-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-claude-empty-'));
   const agentStudioDir = join(envRoot, '.agent-studio');
 
   try {
@@ -301,7 +301,7 @@ test('install script runs preflight before installer-managed network fetches', (
 });
 
 test('docker reruns add API_SERVER_HOST when missing from existing .env', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-env-docker-missing-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-env-docker-missing-'));
 
   try {
     writeFileSync(join(envRoot, '.env'), "OTHER_KEY='keep-me'\n", 'utf8');
@@ -322,7 +322,7 @@ agent .env
 });
 
 test('docker reruns preserve an existing API_SERVER_HOST value', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-env-docker-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-env-docker-'));
 
   try {
     writeFileSync(
@@ -353,7 +353,7 @@ agent .env
 // AGENT_STUDIO_BOOTSTRAP_SEED_TEMPLATE=1 is dev-only opt-in, not managed by installer.
 
 test('use_registry sets only env vars without writing to user npmrc', () => {
-  const tmpHome = mkdtempSync(join(tmpdir(), 'clowder-install-registry-'));
+  const tmpHome = mkdtempSync(join(tmpdir(), 'agent-studio-install-registry-'));
 
   try {
     const output = runSourceOnlySnippet(`
@@ -471,7 +471,7 @@ agent "${profile}"
 });
 
 test('default_frontend_url prefers the project .env FRONTEND_PORT', () => {
-  const envRoot = mkdtempSync(join(tmpdir(), 'clowder-install-frontend-port-'));
+  const envRoot = mkdtempSync(join(tmpdir(), 'agent-studio-install-frontend-port-'));
 
   try {
     writeFileSync(join(envRoot, '.env'), "FRONTEND_PORT='3123'\n", 'utf8');

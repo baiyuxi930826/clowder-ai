@@ -1,7 +1,7 @@
 /**
  * F194 live A2A post_message no-swallow — ACTIVE-path incident regression net
  * (2026-06-10 incident; see bubble-speech-real-store-no-swallow.test.ts for
- * the full incident provenance). Fix landed via clowder-ai#834 intake
+ * the full incident provenance). Fix landed via baiyuxi-agent-studio#834 intake
  * (isExplicitPost: explicit posts are invocationless → exempt from stable-key
  * merge/defer/replacement). These tests pin the active-thread behavior surface:
  * both posts visible as separate records, work-log bubble survives, posts are

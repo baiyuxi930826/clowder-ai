@@ -4,7 +4,7 @@
  * Checks if an external project is ready for agent dispatch.
  * Returns actionable state (needsBootstrap / needsConfirmation)
  * so the caller can surface instructions instead of silently blocking.
- * Fixes: clowder-ai#123 (preflight blocks new projects without guidance)
+ * Fixes: baiyuxi-agent-studio#123 (preflight blocks new projects without guidance)
  */
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';

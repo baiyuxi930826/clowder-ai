@@ -92,7 +92,7 @@ export function prRefToUrl(ref: string | undefined): string | undefined {
 
 /**
  * 站内资源路径（uploads/api/avatars）判定。
- * fetch() 跨域默认不发 cookie，站内资源在 hosted 路径（studio→api.clowder-ai.com）跨域时必须显式带
+ * fetch() 跨域默认不发 cookie，站内资源在 hosted 路径（studio→api.baiyuxi.local）跨域时必须显式带
  * session cookie；img/audio/a 标签则由浏览器自动带 same-site cookie，无需特殊处理。
  */
 export function isSiteAssetPath(url: string | undefined): boolean {

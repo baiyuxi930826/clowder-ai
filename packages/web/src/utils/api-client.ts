@@ -18,9 +18,9 @@ function getBrowserLocation(): Location | null {
 export function resolveApiUrl(): string {
   const location = getBrowserLocation();
 
-  // Cloudflare Tunnel: API 走 api.clowder-ai.com，Access cookie 在 .clowder-ai.com 上共享
-  if (location?.hostname === 'studio.clowder-ai.com') {
-    return 'https://api.clowder-ai.com';
+  // Cloudflare Tunnel: API uses api.baiyuxi.local and shares Access cookies on .baiyuxi.local.
+  if (location?.hostname === 'studio.baiyuxi.local') {
+    return 'https://api.baiyuxi.local';
   }
   const envUrl = process.env.NEXT_PUBLIC_API_URL;
   if (envUrl) {

@@ -6,7 +6,7 @@ import { URLSearchParams } from 'node:url';
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.AUTH_GATE_PORT || 13003);
 const HTPASSWD_PATH = process.env.AUTH_GATE_HTPASSWD || '/etc/nginx/.htpasswd-jd';
-const CONFIG_PATH = process.env.AUTH_GATE_CONFIG || '/opt/ai-relay/clowder-ai-jd/auth-gate/config.json';
+const CONFIG_PATH = process.env.AUTH_GATE_CONFIG || '/opt/ai-relay/baiyuxi-agent-studio/auth-gate/config.json';
 const COOKIE_NAME = 'jd_gate';
 const config = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
 const ttlSeconds = Number(config.sessionTtlSeconds || 604800);

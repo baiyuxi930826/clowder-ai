@@ -694,7 +694,7 @@ describe('FeishuAdapter', () => {
         header: '▶ Lead Architect/宪宪',
         subtitle: 'T12 飞书登录bug排查 · F088',
         body: '看了一下回调逻辑，问题出在 OAuth token 过期。',
-        footer: '📎 https://studio.clowder-ai.com/t/abc123 · 01:22',
+        footer: '📎 https://studio.baiyuxi.local/t/abc123 · 01:22',
       });
 
       assert.equal(sendCalls.length, 1);
@@ -708,7 +708,7 @@ describe('FeishuAdapter', () => {
       const allContent = JSON.stringify(card.elements);
       assert.ok(allContent.includes('T12 飞书登录bug排查'), 'subtitle should be in elements');
       assert.ok(allContent.includes('OAuth token'), 'body should be in elements');
-      assert.ok(allContent.includes('studio.clowder-ai.com'), 'footer with deep link should be in elements');
+      assert.ok(allContent.includes('studio.baiyuxi.local'), 'footer with deep link should be in elements');
     });
 
     it('renders body with markdown support', async () => {

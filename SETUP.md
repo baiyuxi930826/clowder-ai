@@ -21,20 +21,20 @@ For most non-developer users, start with the desktop installer when a release as
 
 | Platform | Recommended path | Notes |
 |----------|------------------|-------|
-| Windows | Download the `.exe` installer from [Releases](https://github.com/zts212653/clowder-ai/releases) | Bundles the runtime, portable Node.js, Redis, desktop shortcut, and first-run config generation |
-| macOS | Download the `.dmg` from [Releases](https://github.com/zts212653/clowder-ai/releases) | Drag to Applications; if the unsigned app is blocked, right-click → **Open** |
+| Windows | Download the `.exe` installer from [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) | Bundles the runtime, portable Node.js, Redis, desktop shortcut, and first-run config generation |
+| macOS | Download the `.dmg` from [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) | Drag to Applications; if the unsigned app is blocked, right-click → **Open** |
 | Linux | Source setup or `bash scripts/install.sh` | Desktop AppImage is not available yet |
 
 After launching the desktop app, go to **Hub → System Settings → Account Configuration** to connect provider API keys and CLI accounts. The installer prepares the local runtime; it does not complete your third-party provider login for you.
 
-Use the source setup below if you want to develop Clowder, run from a specific branch, or no desktop installer is available for your platform.
+Use the source setup below if you want to develop Baiyuxi Agent Studio, run from a specific branch, or no desktop installer is available for your platform.
 
 ### Source Setup
 
 ```bash
 # 1. Clone
-git clone https://github.com/zts212653/clowder-ai.git
-cd clowder-ai
+git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
+cd baiyuxi-agent-studio
 
 # 2. Install
 pnpm install
@@ -63,11 +63,11 @@ Open `http://localhost:3003` and start talking to your team.
 
 ## How `pnpm start` Works (Runtime Worktree)
 
-Clowder uses a **runtime worktree** to keep your dev checkout clean:
+Baiyuxi Agent Studio uses a **runtime worktree** to keep your dev checkout clean:
 
 ```
 your-projects/
-├── clowder-ai/             # Your development checkout (feature branches, edits)
+├── baiyuxi-agent-studio/             # Your development checkout (feature branches, edits)
 └── agent-studio-runtime/       # Auto-created runtime worktree (tracks origin/main)
 ```
 
@@ -86,7 +86,7 @@ your-projects/
 
 First run creates `../agent-studio-runtime` automatically. Subsequent runs do a fast-forward sync then start.
 
-> **Custom runtime path:** Set `AGENT_STUDIO_RUNTIME_DIR` to use a different location: `AGENT_STUDIO_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+> **Custom runtime path:** Set `AGENT_STUDIO_RUNTIME_DIR` to use a different location: `AGENT_STUDIO_RUNTIME_DIR=../my-agent-studio-runtime pnpm start`
 
 ## Running a Specific Version (Without Auto-Update)
 
@@ -94,12 +94,12 @@ By default, `pnpm start` auto-syncs to the latest `origin/main`. If you want to 
 
 ### Option 1: Checkout a Release Tag
 
-Clowder publishes [tagged releases](https://github.com/zts212653/clowder-ai/releases) (`v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, etc.). To run a specific version:
+Baiyuxi Agent Studio publishes [tagged releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) (`v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, etc.). To run a specific version:
 
 ```bash
 # 1. Clone (or use your existing clone)
-git clone https://github.com/zts212653/clowder-ai.git
-cd clowder-ai
+git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
+cd baiyuxi-agent-studio
 
 # 2. Checkout the version you want
 git checkout v0.4.0          # or any tag from the Releases page
@@ -169,7 +169,7 @@ The daemon writes logs to `agent-studio-daemon.log` in the project root (or runt
 <summary>systemd service file example</summary>
 
 ```ini
-# /etc/systemd/system/clowder-ai.service
+# /etc/systemd/system/baiyuxi-agent-studio.service
 [Unit]
 Description=Baiyuxi Agent Studio (Agent Studio)
 After=network.target
@@ -177,7 +177,7 @@ After=network.target
 [Service]
 Type=simple
 User=your-user
-WorkingDirectory=/path/to/clowder-ai
+WorkingDirectory=/path/to/baiyuxi-agent-studio
 ExecStart=/usr/bin/pnpm start:direct
 Restart=on-failure
 RestartSec=5
@@ -188,8 +188,8 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl enable --now clowder-ai
-sudo journalctl -u clowder-ai -f
+sudo systemctl enable --now baiyuxi-agent-studio
+sudo journalctl -u baiyuxi-agent-studio -f
 ```
 
 </details>
@@ -256,13 +256,13 @@ To add team members (agents) that use specific providers:
 
 ## Optional Features
 
-Clowder works out of the box with model access and Redis (or `--memory` mode). Everything below is opt-in.
+Baiyuxi Agent Studio works out of the box with model access and Redis (or `--memory` mode). Everything below is opt-in.
 
 ### Design Tooling (Pencil MCP)
 
 For design tasks, UI iteration, screenshots, and design-to-code workflows, install [Pencil](https://marketplace.visualstudio.com/items?itemName=highagency.pencildev) in your editor (VS Code, Cursor, or Antigravity).
 
-Without Pencil: Clowder still runs, coding tasks still work, design tasks degrade to plain text guidance.
+Without Pencil: Baiyuxi Agent Studio still runs, coding tasks still work, design tasks degrade to plain text guidance.
 
 **Auto-configuration:** The capability orchestrator automatically detects your Pencil installation by scanning (in order):
 
@@ -433,7 +433,7 @@ Agents use `search_evidence` and `reflect` MCP tools to query this store. No con
 
 ## Agent CLI Configuration
 
-Each agent CLI (Claude Code, Codex, Gemini CLI) has its own configuration. Clowder provides project-level MCP server configs that connect agents to the platform:
+Each agent CLI (Claude Code, Codex, Gemini CLI) has its own configuration. Baiyuxi Agent Studio provides project-level MCP server configs that connect agents to the platform:
 
 - **Claude Code**: reads `.mcp.json` for MCP servers, `CLAUDE.md` for project instructions
 - **Codex CLI**: reads `.codex/config.toml` for MCP servers, `AGENTS.md` for project instructions
@@ -615,7 +615,7 @@ Local (localhost) deployments do **not** need this — all privileged writes wor
 **`pnpm start` fails with "target path exists"?**
 - The runtime worktree path `../agent-studio-runtime` is already occupied by another project or directory
 - **Quick fix:** Use `pnpm start:direct` to bypass the worktree and run directly in your checkout
-- **Alternative:** Set a custom runtime path: `AGENT_STUDIO_RUNTIME_DIR=../my-clowder-runtime pnpm start`
+- **Alternative:** Set a custom runtime path: `AGENT_STUDIO_RUNTIME_DIR=../my-agent-studio-runtime pnpm start`
 - If you don't need Redis: `pnpm start:direct -- --memory`
 
 **Redis won't start?**
