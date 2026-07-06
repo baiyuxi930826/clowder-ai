@@ -380,6 +380,18 @@ describe('GovernanceBootstrapService', () => {
     }
   });
 
+  it('tolerates concurrent bootstrap creating the same skill symlinks', async () => {
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
+
+    await Promise.all([svc.bootstrap(targetProject, { dryRun: false }), svc.bootstrap(targetProject, { dryRun: false })]);
+
+    const linkPath = join(targetProject, '.claude', 'skills', 'tdd');
+    const stat = await lstat(linkPath);
+    assert.equal(stat.isSymbolicLink(), true);
+    const target = await readlink(linkPath);
+    assert.equal(resolve(dirname(linkPath), target), resolve(agentStudioRoot, 'agent-studio-skills', 'tdd'));
+  });
+
   it('creates hooks symlink for claude provider', async () => {
     // Create source hooks dir in agentStudioRoot
     await mkdir(join(agentStudioRoot, '.claude', 'hooks'), { recursive: true });

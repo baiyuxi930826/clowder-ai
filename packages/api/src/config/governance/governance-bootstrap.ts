@@ -6,7 +6,7 @@
  * and bootstrap reporting.
  */
 
-import { lstat, mkdir, readdir, readFile, readlink, stat, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, readlink, realpath, stat, symlink, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import {
   type BootstrapAction,
@@ -90,6 +90,40 @@ function globalSkillMountPolicy(
   if (!cap) return null;
   if (Array.isArray(cap.mountPaths)) return new Set(cap.mountPaths);
   return (cap.globalEnabled ?? cap.enabled) ? new Set(enabledSkillMountTargetIds(rules)) : new Set();
+}
+
+async function symlinkPointsTo(linkPath: string, expectedPath: string): Promise<boolean> {
+  const current = await readlink(linkPath);
+  const resolved = resolve(dirname(linkPath), current);
+  if (pathsEqual(resolved, expectedPath)) return true;
+
+  return pathResolvesTo(resolved, expectedPath);
+}
+
+async function pathResolvesTo(path: string, expectedPath: string): Promise<boolean> {
+  const [resolvedReal, expectedReal] = await Promise.all([
+    realpath(path).catch(() => path),
+    realpath(expectedPath).catch(() => expectedPath),
+  ]);
+  return pathsEqual(resolvedReal, expectedReal);
+}
+
+async function pathResolvesToEventually(path: string, expectedPath: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (await pathResolvesTo(path, expectedPath)) return true;
+    await new Promise((resolveDelay) => {
+      setTimeout(resolveDelay, 10);
+    });
+  }
+  return false;
+}
+
+async function unlinkIfPresent(path: string): Promise<void> {
+  try {
+    await unlink(path);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+  }
 }
 
 async function readDisabledAgentStudioSkillNames(projectRoot: string): Promise<Set<string>> {
@@ -363,18 +397,19 @@ export class GovernanceBootstrapService {
       try {
         const s = await lstat(linkPath);
         if (s.isSymbolicLink()) {
-          const current = await readlink(linkPath);
-          const resolved = resolve(dirname(linkPath), current);
-          if (pathsEqual(resolved, sourceSkill)) {
+          if (await symlinkPointsTo(linkPath, sourceSkill)) {
             actions.push({ file: `${displayDir}/${name}`, action: 'skipped', reason: 'symlink already correct' });
             continue;
           }
           // Wrong target — remove and recreate
           if (!dryRun) {
-            const { unlink } = await import('node:fs/promises');
-            await unlink(linkPath);
+            await unlinkIfPresent(linkPath);
           }
         } else {
+          if (await pathResolvesTo(linkPath, sourceSkill)) {
+            actions.push({ file: `${displayDir}/${name}`, action: 'skipped', reason: 'symlink already correct' });
+            continue;
+          }
           // Exists but not a symlink — skip to avoid damage
           actions.push({
             file: `${displayDir}/${name}`,
@@ -389,7 +424,12 @@ export class GovernanceBootstrapService {
 
       if (!dryRun) {
         const relPath = IS_WIN32 ? sourceSkill : relative(dirname(linkPath), sourceSkill);
-        await symlink(relPath, linkPath, IS_WIN32 ? 'junction' : undefined);
+        try {
+          await symlink(relPath, linkPath, IS_WIN32 ? 'junction' : undefined);
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+          if (!(await pathResolvesToEventually(linkPath, sourceSkill))) throw err;
+        }
       }
       actions.push({ file: `${displayDir}/${name}`, action: 'symlinked', reason: `linked to ${sourceSkill}` });
     }
