@@ -459,24 +459,31 @@ export class GovernanceBootstrapService {
     try {
       const stat = await lstat(targetPath);
       if (stat.isSymbolicLink()) {
-        const currentTarget = await readlink(targetPath);
-        const resolvedCurrent = resolve(dirname(targetPath), currentTarget);
-        if (pathsEqual(resolvedCurrent, sourceHooksPath)) {
+        if (await symlinkPointsTo(targetPath, sourceHooksPath)) {
           return { file: hooksDir, action: 'skipped', reason: 'hooks symlink already correct' };
         }
+        if (!dryRun) await unlinkIfPresent(targetPath);
+      } else if (await pathResolvesTo(targetPath, sourceHooksPath)) {
+        return { file: hooksDir, action: 'skipped', reason: 'hooks symlink already correct' };
+      } else {
+        return { file: hooksDir, action: 'skipped', reason: 'hooks path exists but is not a symlink to agent-studio hooks' };
       }
-      return { file: hooksDir, action: 'skipped', reason: 'hooks path exists but is not a symlink to agent-studio hooks' };
     } catch {
       // Doesn't exist — create
     }
 
     if (!dryRun) {
       await mkdir(dirname(targetPath), { recursive: true });
-      if (IS_WIN32) {
-        await symlink(sourceHooksPath, targetPath, 'junction');
-      } else {
-        const relPath = relative(dirname(targetPath), sourceHooksPath);
-        await symlink(relPath, targetPath);
+      try {
+        if (IS_WIN32) {
+          await symlink(sourceHooksPath, targetPath, 'junction');
+        } else {
+          const relPath = relative(dirname(targetPath), sourceHooksPath);
+          await symlink(relPath, targetPath);
+        }
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+        if (!(await pathResolvesToEventually(targetPath, sourceHooksPath))) throw err;
       }
     }
 

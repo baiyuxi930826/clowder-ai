@@ -404,6 +404,19 @@ describe('GovernanceBootstrapService', () => {
     assert.ok(stat.isSymbolicLink(), '.claude/hooks should be a symlink');
   });
 
+  it('tolerates concurrent bootstrap creating the same hooks symlink', async () => {
+    await mkdir(join(agentStudioRoot, '.claude', 'hooks'), { recursive: true });
+    const svc = new GovernanceBootstrapService(agentStudioRoot);
+
+    await Promise.all([svc.bootstrap(targetProject, { dryRun: false }), svc.bootstrap(targetProject, { dryRun: false })]);
+
+    const hooksPath = join(targetProject, '.claude', 'hooks');
+    const stat = await lstat(hooksPath);
+    assert.equal(stat.isSymbolicLink(), true);
+    const target = await readlink(hooksPath);
+    assert.equal(resolve(dirname(hooksPath), target), resolve(agentStudioRoot, '.claude', 'hooks'));
+  });
+
   it('creates hooks symlink for kimi provider when source exists', async () => {
     await mkdir(join(agentStudioRoot, '.kimi', 'hooks'), { recursive: true });
 
