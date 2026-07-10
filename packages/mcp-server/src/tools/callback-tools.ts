@@ -1133,7 +1133,7 @@ export const getGitHubPermissionInputSchema = {
     .string()
     .min(1)
     .regex(/^[^/]+\/[^/]+$/, 'Must be owner/repo format')
-    .describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/baiyuxi-agent-studio")'),
+    .describe('Repository full name in owner/repo format (e.g. "baiyuxi930826/clowder-ai")'),
 };
 
 export async function handleGetGitHubPermission(input: { repoFullName: string }): Promise<ToolResult> {

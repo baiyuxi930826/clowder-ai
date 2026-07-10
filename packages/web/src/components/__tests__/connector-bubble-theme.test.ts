@@ -193,7 +193,7 @@ describe('ConnectorBubble theme', () => {
         connector: 'github-review',
         label: 'GitHub Review',
         icon: 'github',
-        url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/97',
+        url: 'https://github.com/baiyuxi930826/clowder-ai/pull/97',
       },
     };
     act(() => root.render(React.createElement(ConnectorBubble, { message })));
@@ -213,7 +213,7 @@ describe('ConnectorBubble theme', () => {
         connector: 'github-ci',
         label: 'GitHub CI/CD',
         icon: 'github',
-        url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/actions/runs/123',
+        url: 'https://github.com/baiyuxi930826/clowder-ai/actions/runs/123',
       },
     };
     act(() => root.render(React.createElement(ConnectorBubble, { message })));
@@ -232,7 +232,7 @@ describe('ConnectorBubble theme', () => {
         connector: 'github-issue-comment',
         label: 'Issue Comment',
         icon: 'github',
-        url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/861',
+        url: 'https://github.com/baiyuxi930826/clowder-ai/issues/861',
       },
     };
 

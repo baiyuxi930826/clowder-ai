@@ -34,6 +34,6 @@ chmod +x ~/.claude/hooks/session-*.sh   # macOS/Linux; Windows Git Bash 可跳�
 | 层 | 位置 | 生效范围 | 内容 |
 |---|---|---|---|
 | 用户级 | `~/.claude/hooks/` | 所有项目（出征也带着走） | SessionStart/Stop 通用纪律 |
-| 项目级 | `.claude/hooks/` | 只在 cat-cafe | evidence guard、runtime sanctuary 等项目特有守卫 |
+| 项目级 | `.claude/hooks/` | 只在当前项目 | evidence guard、runtime sanctuary 等项目特有守卫 |
 
 这样智能体智能体出征时基础纪律跟着走，项目特有的不会误触发。

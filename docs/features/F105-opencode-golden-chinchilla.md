@@ -15,7 +15,7 @@ created: 2026-03-11
 
 ## Why
 
-Agent Studio 已有 DARE（狸花智能体，L1 CLI）和 Antigravity（Andy，CDP 桥）两条外部 agent 接入通道。现在需要接入第三位：**opencode** — 一个开源、provider-agnostic 的 AI coding agent。
+Agent Studio 已有 DARE（DARE agent，L1 CLI）和 Antigravity（Andy，CDP 桥）两条外部 agent 接入通道。现在需要接入第三位：**opencode** — 一个开源、provider-agnostic 的 AI coding agent。
 
 opencode 的独特价值：
 
@@ -45,7 +45,7 @@ Agent Studio AgentRouter
 
 ### 接入方式对比
 
-| 维度 | DARE/狸花智能体 (F050) | Antigravity/Andy (F061) | opencode/Nora (F105) |
+| 维度 | DARE/DARE agent (F050) | Antigravity/Andy (F061) | opencode/Nora (F105) |
 |------|---------------------|------------------------------|------------------------|
 | 通信层 | CLI spawn + stdout NDJSON | CDP 桥 + HTTP API | CLI spawn + stdout JSON |
 | 事件流 | headless envelope v1 | DOM snapshot + WebSocket | opencode JSON event stream |

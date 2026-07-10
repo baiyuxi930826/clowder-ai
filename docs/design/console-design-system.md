@@ -4,7 +4,7 @@ related_features: [F056, F199, F206]
 topics: [console, design-system, settings, appshell, community]
 doc_kind: design
 created: 2026-05-19
-source: baiyuxi-agent-studio#645 docs/design/console-design-system.md
+source: clowder-ai#645 docs/design/console-design-system.md
 ---
 
 # Console Design System

@@ -56,7 +56,7 @@ created: 2026-04-10
 | spark | Owen Spark | 冲就完了 | "收到，先把这单接住。" |
 | gemini | Andy | 热血设计师 | "收到！我眼前已经有画面了！" |
 | gemini25 | Andy | 灵感气泡 | "灵感来了！我这就去办！" |
-| dare | 狸花智能体 | 沉默警觉 | "已收到。" |
+| dare | DARE agent | 沉默警觉 | "已收到。" |
 | antigravity | Andy | 精力旺盛 | "收到！我来看看！" |
 | antig-opus | Andy | 沉稳大胆 | "收到，我看看。" |
 | opencode | Nora | 沉稳可靠 | "收到，我来安排。" |

@@ -199,7 +199,7 @@ Owen原话"别加 prompt"，所以 Phase F 不加 prompt——加**输入端的 
 | Phase E 46 hotfix | 紧急修复的跨智能体复核 | 流程 |
 | Phase F Ethan家族 Read-Before-Reason | question → answer 的检索纪律 | 检索 |
 
-GitHub issue: [#1452](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/1452)
+GitHub issue: [#1452](https://github.com/baiyuxi930826/clowder-ai/issues/1452)
 
 ### Phase G: 47 传球守卫 — Session End Hook 路由补全
 
@@ -237,7 +237,7 @@ session end hook:
 | Phase F Ethan家族 Read-Before-Reason | question → answer 的检索纪律 | 检索 |
 | Phase G 47 传球守卫 | 消息出口路由完整性 | 路由 |
 
-GitHub issue: [#1467](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/1467)
+GitHub issue: [#1467](https://github.com/baiyuxi930826/clowder-ai/issues/1467)
 
 ### Phase H: Routing Guard 全角色覆盖 — 非 Claude harness 球权出口拦截
 

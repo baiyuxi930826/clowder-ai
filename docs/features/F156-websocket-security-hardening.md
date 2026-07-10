@@ -220,7 +220,7 @@ API 重启后，用户在浏览器中看到所有 thread 消失、发消息 401�
 
 ### operator担忧
 
-**如果推送到社区（baiyuxi-agent-studio），所有用户都会遭遇同样的惊吓**。社区小伙伴不像operator知道可以查 Redis，他们只会看到"thread 全没了 + 401"→ 以为数据丢失 → 提 issue / 放弃使用。
+**如果推送到社区（clowder-ai），所有用户都会遭遇同样的惊吓**。社区小伙伴不像operator知道可以查 Redis，他们只会看到"thread 全没了 + 401"→ 以为数据丢失 → 提 issue / 放弃使用。
 
 ### 建议修复
 

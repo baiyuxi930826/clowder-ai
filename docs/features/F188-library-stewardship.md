@@ -84,12 +84,12 @@ PR #1790 把 Health Dashboard 的问题数主动 surfacing 到 MemoryNav 后，o
 - 稀疏图应能直接解释关系（边标签或 Inspector 关系列表）；密集图可以隐藏边标签，但必须能通过 hover/click 获得 relation/provenance。
 
 **Graph Query Resolution（Phase C query follow-up）**：
-当前 Graph 输入框实际是精确 anchor lookup，但用户会自然把它当成搜索框使用。`harness`、`operator的工资`、`landy 最喜欢什么智能体` 这类输入不是 anchor，却代表用户想从记忆库里找到一个可画图的知识节点。Graph 入口必须先定义从自然查询到 graph anchor 的解析契约，不能再用 "No graph data for this anchor" 把搜索失败伪装成 graph 为空。
+当前 Graph 输入框实际是精确 anchor lookup，但用户会自然把它当成搜索框使用。`harness`、`operator的工资`、`baiyuxi 最喜欢什么智能体` 这类输入不是 anchor，却代表用户想从记忆库里找到一个可画图的知识节点。Graph 入口必须先定义从自然查询到 graph anchor 的解析契约，不能再用 "No graph data for this anchor" 把搜索失败伪装成 graph 为空。
 
 输入语义：
 - 精确 anchor：`F186` / `f186` / `doc:...` / `thread-...` / `global:...` 等已存在 anchor，直接解析为 graph center。
 - 主题关键词：`harness`、`Redis persistence` 等普通搜索词，先执行 evidence search，返回候选 anchor 列表，由用户选择后再画 graph。
-- 自然语言问题：`landy 最喜欢什么智能体` 这类 query 只能基于已索引 evidence 生成候选；没有证据时明确 no-match，不允许编造节点或答案。
+- 自然语言问题：`baiyuxi 最喜欢什么智能体` 这类 query 只能基于已索引 evidence 生成候选；没有证据时明确 no-match，不允许编造节点或答案。
 
 候选选择：
 - 候选项至少展示 `anchor`、title、kind、collection/source、命中理由（如 title/path/content snippet）。
@@ -212,7 +212,7 @@ Why: Phase F 不创建新 store/queue/router/adapter cell — graph_resolve 复�
 
 ### Phase K: Memory Center Config Health Surface（2026-06-09 reopen）
 
-社区 baiyuxi-agent-studio 用户 #880（`funkdog`）dogfood 后报告：**Memory Center 显示 `healthy=true` 但实际半瘫**（`vectors=0`、`edges=0`、`embedding_model=null`、docs scope 可疑）。截图状态 = API 活着 + 记忆能力实际不可用，但 UI 显示绿勾误导用户。
+社区 clowder-ai 用户 #880（`funkdog`）dogfood 后报告：**Memory Center 显示 `healthy=true` 但实际半瘫**（`vectors=0`、`edges=0`、`embedding_model=null`、docs scope 可疑）。截图状态 = API 活着 + 记忆能力实际不可用，但 UI 显示绿勾误导用户。
 
 外部 healthcheck 客户端依赖 `healthy` 字段做 liveness 判断，**不能动它的语义**；但内部 Memory Center health panel 必须把 "API running" 和 "Memory capabilities degraded" 区分开。
 

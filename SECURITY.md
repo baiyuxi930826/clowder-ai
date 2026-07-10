@@ -92,4 +92,4 @@ We monitor dependencies for known vulnerabilities using:
 ## Contact
 
 - Security reports: **baiyuxi0826@gmail.com**
-- General questions: [GitHub Discussions](https://github.com/baiyuxi930826/baiyuxi-agent-studio/discussions)
+- General questions: [GitHub Discussions](https://github.com/baiyuxi930826/clowder-ai/discussions)

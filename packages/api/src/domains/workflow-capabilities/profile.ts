@@ -36,7 +36,7 @@ export interface WorkflowCapabilityProfile {
   schemaVersion: '2026-07-06';
   project: {
     name: 'Baiyuxi Agent Studio';
-    repository: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio';
+    repository: 'https://github.com/baiyuxi930826/clowder-ai';
     positioning: string;
   };
   stack: {
@@ -217,7 +217,7 @@ export function buildWorkflowCapabilityProfile(): WorkflowCapabilityProfile {
     schemaVersion: '2026-07-06',
     project: {
       name: 'Baiyuxi Agent Studio',
-      repository: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio',
+      repository: 'https://github.com/baiyuxi930826/clowder-ai',
       positioning:
         'A local-first AI workflow workbench for multi-agent engineering, memory recall, observable model invocation, and human-reviewed delivery.',
     },

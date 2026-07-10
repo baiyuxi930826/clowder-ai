@@ -12,7 +12,7 @@ created: 2026-03-14
 
 ## Why
 
-社区 `baiyuxi-agent-studio` 积累了一批未 triaged 的前端 UX issue（6 个团队共识），operator要求以 maintainer 视角逐个侦查：定位是否真的有问题、是否值得做、技术可行性，再决定 accept/reject/duplicate。
+社区 `clowder-ai` 积累了一批未 triaged 的前端 UX issue（6 个团队共识），operator要求以 maintainer 视角逐个侦查：定位是否真的有问题、是否值得做、技术可行性，再决定 accept/reject/duplicate。
 
 operator experience：
 > "不是所有的需求或者所有觉得是 enhance 的都需要 enhance，也不是所有他们认为的 bug 也是 bug，你们得定位清楚是不是有这个问题"
@@ -65,10 +65,10 @@ operator要求检查 #22/#89/#28/#27 是否有社区 PR，以及 PR 是否真的
 PR #40 和 #43 方向正确但都有深层问题（缺测试 + 边界未覆盖 + scope 偏差），按家规 P1（面向终态，不做脚手架），不 merge 社区 PR，改为上游完整修复后一次性 Outbound Sync 出去。
 
 **执行路径**：
-1. `[baiyuxi-agent-studio]` 关闭 PR #40 和 #43，评论感谢 mindfn 并说明上游完整修复
+1. `[clowder-ai]` 关闭 PR #40 和 #43，评论感谢 mindfn 并说明上游完整修复
 2. `[agent-studio]` 开 worktree，4 个 issue 一起修到终态（#22 + #89 + #28 + #27）
 3. `[agent-studio]` 正常 review + merge 到 main
-4. `[agent-studio → baiyuxi-agent-studio]` Scene D Outbound Sync 全量同步，sync PR closes #22/#89/#28/#27
+4. `[agent-studio → clowder-ai]` Scene D Outbound Sync 全量同步，sync PR closes #22/#89/#28/#27
 5. #28 和 #27 的 commit 带 `Co-authored-by: mindfn`（尊重社区贡献者方案）
 6. sync PR 的 squash commit message 也带 `Co-authored-by: mindfn`（防止 squash 压掉记录）
 

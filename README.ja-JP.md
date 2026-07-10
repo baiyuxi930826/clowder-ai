@@ -1,10 +1,12 @@
 # Baiyuxi Agent Studio
 
-Baiyuxi Agent Studio is Baiyuxi's personal multi-agent development workspace.
+Baiyuxi Agent Studio is Baiyuxi's personal, local-first AI engineering workspace.
 
-It organizes development-team roles such as Lead Architect, Code Reviewer, Frontend Designer, Runtime Engineer, Visual QA Agent, Tooling Engineer, and Research Analyst into one local-first engineering workflow.
+It brings implementation, validation, interface work, research context, memory, telemetry, and human review gates into one desktop-oriented workflow.
 
-## Local Development
+![Latest Baiyuxi Agent Studio workspace](./.frontend-redesign-preview.png)
+
+## Local development
 
 ```bash
 pnpm install
@@ -13,17 +15,12 @@ pnpm build
 pnpm test
 ```
 
-Web-only checks:
-
-```bash
-pnpm --filter @agent-studio/web run dev
-pnpm --filter @agent-studio/web exec tsc --noEmit --pretty false
-```
-
 Primary repository:
 
 ```bash
-git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
+git clone https://github.com/baiyuxi930826/clowder-ai.git
 ```
 
-Required MIT license notices are retained in `LICENSE`.
+See [SETUP.md](./SETUP.md) for setup details and [SECURITY.md](./SECURITY.md) for security guidance.
+
+Required MIT license notices are retained in [LICENSE](./LICENSE).

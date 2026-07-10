@@ -9,7 +9,7 @@ created: 2026-03-14
 # F117: Message Delivery Lifecycle — 消息投递生命周期真相源
 
 > **Status**: done | **Owner**: Ethan + Owen | **Priority**: P1
-> **community_issue**: [#20](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/20)
+> **community_issue**: [#20](https://github.com/baiyuxi930826/clowder-ai/issues/20)
 
 ## Why
 
@@ -102,7 +102,7 @@ operator experience：
 ## Dependencies
 
 - **Evolved from**: F039（消息排队投递 — 三模式已完成，但缺 delivery lifecycle 概念）
-- **Related**: F047（Queue Steer）、community issue [#20](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/20)、PR [#25](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/25)
+- **Related**: F047（Queue Steer）、community issue [#20](https://github.com/baiyuxi930826/clowder-ai/issues/20)、PR [#25](https://github.com/baiyuxi930826/clowder-ai/pull/25)
 
 ## Risk
 

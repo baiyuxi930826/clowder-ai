@@ -8059,7 +8059,7 @@
                                   "fill": "$cafe-text-secondary",
                                   "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "content": "~/.cat-cafe/config",
+                                  "content": "~/.agent-studio/config",
                                   "fontFamily": "Inter",
                                   "fontSize": 12,
                                   "fontWeight": "normal"
@@ -43137,7 +43137,7 @@
                   "id": "yLG0X",
                   "name": "Persistence body",
                   "fill": "#C65F3D",
-                  "content": "所有配置修改在运行时即时生效，并自动持久化到 .cat-cafe/cat-catalog.json 文件。重启后自动恢复，无需手动保存。",
+                                      "content": "所有配置修改在运行时即时生效，并自动持久化到 .agent-studio/agent-catalog.json 文件。重启后自动恢复，无需手动保存。",
                   "fontFamily": "Inter",
                   "fontSize": 12,
                   "fontWeight": "700"
@@ -46702,7 +46702,7 @@
                   "id": "am4Zv",
                   "name": "Persistence body",
                   "fill": "#C65F3D",
-                  "content": "所有配置修改在运行时即时生效，并自动持久化到 .cat-cafe/cat-catalog.json 文件。重启后自动恢复，无需手动保存。",
+                                      "content": "所有配置修改在运行时即时生效，并自动持久化到 .agent-studio/agent-catalog.json 文件。重启后自动恢复，无需手动保存。",
                   "fontFamily": "Inter",
                   "fontSize": 12,
                   "fontWeight": "700"
@@ -49896,7 +49896,7 @@
                   "id": "M7NDb",
                   "name": "Persistence body",
                   "fill": "#C65F3D",
-                  "content": "所有配置修改在运行时即时生效，并自动持久化到 .cat-cafe/cat-catalog.json 文件。重启后自动恢复，无需手动保存。",
+                                      "content": "所有配置修改在运行时即时生效，并自动持久化到 .agent-studio/agent-catalog.json 文件。重启后自动恢复，无需手动保存。",
                   "fontFamily": "Inter",
                   "fontSize": 12,
                   "fontWeight": "700"

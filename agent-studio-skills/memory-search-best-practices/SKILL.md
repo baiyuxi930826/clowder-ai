@@ -59,7 +59,7 @@ triggers:
 3. Agent 用领域知识 expand（不让系统猜）:
      audhd → sensory gating / 2e / RSD / PDA / hyperfocus / 倦怠 / 梦境 / 自闭 / 多动 / 神经多样性
    对每个二轮搜（中文一遍 + 英文/缩写一遍）
-4. Read top canonical doc (landy-audhd-operating-manual.md)
+4. Read top canonical doc (baiyuxi-audhd-operating-manual.md)
    → 从文档抽 source thread ids → 二轮 get_thread_context Read 原文
 5. 输出 coverage matrix（item / source / 谁提到 / 直接 vs 间接 / 置信度）
 ```

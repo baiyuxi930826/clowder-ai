@@ -21,8 +21,8 @@
 
 | 平台 | 推荐路径 | 说明 |
 |------|----------|------|
-| Windows | 从 [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) 下载 `.exe` 安装包 | 自带运行时、便携 Node.js、Redis、桌面快捷方式和首次启动配置生成 |
-| macOS | 从 [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) 下载 `.dmg` | 拖到 Applications；如果未签名应用被拦截，右键 → **打开** |
+| Windows | 从 [Releases](https://github.com/baiyuxi930826/clowder-ai/releases) 下载 `.exe` 安装包 | 自带运行时、便携 Node.js、Redis、桌面快捷方式和首次启动配置生成 |
+| macOS | 从 [Releases](https://github.com/baiyuxi930826/clowder-ai/releases) 下载 `.dmg` | 拖到 Applications；如果未签名应用被拦截，右键 → **打开** |
 | Linux | 源码安装或 `bash scripts/install.sh` | 暂时没有桌面 AppImage |
 
 启动桌面应用后，进入 **Hub → 系统配置 → 账号配置**，连接 provider API key 和 CLI 账号。安装包负责准备本地运行时，但不会替你完成第三方 provider 登录。
@@ -33,8 +33,8 @@
 
 ```bash
 # 1. 克隆
-git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
-cd baiyuxi-agent-studio
+git clone https://github.com/baiyuxi930826/clowder-ai.git
+cd clowder-ai
 
 # 2. 安装依赖
 pnpm install
@@ -67,7 +67,7 @@ Baiyuxi Agent Studio 使用**运行时 worktree** 保持开发目录干净：
 
 ```
 your-projects/
-├── baiyuxi-agent-studio/             # 你的开发目录（feature 分支、编辑）
+├── clowder-ai/             # 你的开发目录（feature 分支、编辑）
 └── agent-studio-runtime/       # 自动创建的运行时 worktree（跟踪 origin/main）
 ```
 
@@ -94,12 +94,12 @@ your-projects/
 
 ### 方式一：Checkout 到某个 Release Tag
 
-Baiyuxi Agent Studio 在 [Releases 页面](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases)发布带标签的版本（`v0.1.0`、`v0.2.0`、`v0.3.0`、`v0.4.0` 等）。运行指定版本：
+Baiyuxi Agent Studio 在 [Releases 页面](https://github.com/baiyuxi930826/clowder-ai/releases)发布带标签的版本（`v0.1.0`、`v0.2.0`、`v0.3.0`、`v0.4.0` 等）。运行指定版本：
 
 ```bash
 # 1. 克隆（或用你已有的 clone）
-git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
-cd baiyuxi-agent-studio
+git clone https://github.com/baiyuxi930826/clowder-ai.git
+cd clowder-ai
 
 # 2. 切换到你想要的版本
 git checkout v0.4.0          # 或者 Releases 页面上的任意 tag
@@ -169,7 +169,7 @@ Daemon 模式将日志输出到项目根目录（或运行时 worktree 根目录
 <summary>systemd service 文件示例</summary>
 
 ```ini
-# /etc/systemd/system/baiyuxi-agent-studio.service
+# /etc/systemd/system/clowder-ai.service
 [Unit]
 Description=Baiyuxi Agent Studio (Agent Studio)
 After=network.target
@@ -177,7 +177,7 @@ After=network.target
 [Service]
 Type=simple
 User=your-user
-WorkingDirectory=/path/to/baiyuxi-agent-studio
+WorkingDirectory=/path/to/clowder-ai
 ExecStart=/usr/bin/pnpm start:direct
 Restart=on-failure
 RestartSec=5
@@ -188,8 +188,8 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl enable --now baiyuxi-agent-studio
-sudo journalctl -u baiyuxi-agent-studio -f
+sudo systemctl enable --now clowder-ai
+sudo journalctl -u clowder-ai -f
 ```
 
 </details>

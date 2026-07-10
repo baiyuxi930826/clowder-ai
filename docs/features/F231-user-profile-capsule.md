@@ -8,7 +8,7 @@ created: 2026-06-11
 
 # F231: 启动胶囊 — per-user 画像注入与 L0 分层
 
-> **Status**: in-progress | **Owner**: Ethan（Ethan Fable-5） | **Priority**: P1
+> **Status**: in-progress | **Owner**: Ethan（Ethan Ethan） | **Priority**: P1
 
 ## Architecture Ownership
 
@@ -22,7 +22,7 @@ Why: 给 identity 注入链加"用户维度"数据源，归属 agent identity �
 智能体醒来第一眼看到的是规则和检讨书，不是主人。云端 ChatGPT 的Owen开局自动带着"You 是谁"的画像，所以灵动；家里的智能体开局带着 L0 铁律 + feedback 教训，认识规则但不认识人，活成"班味工具智能体"。
 
 operator experience（2026-06-11）：
-- "我们家的 landy 是散落在记忆系统 散落在各种 thread 各处的！有一个统一的画像但是没做 thread 启动的注入！"
+- "我们家的 baiyuxi 是散落在记忆系统 散落在各种 thread 各处的！有一个统一的画像但是没做 thread 启动的注入！"
 - "这是我的Owen的 personality！不是其他人Owen的！！这个 L0 还得分层了——都是进系统提示词，但是专家对齐部分社区大家共享，per-user 部分（私有）"
 - "如果我们的智能体工作台希望是你们是温暖的毛绒绒的陪伴不是工具……这样社区的小伙伴也会养一群养熟了的智能体咪"
 
@@ -49,17 +49,17 @@ operator experience（2026-06-11）：
 |----|------|------|---------|
 | **Role 层** | 品种出厂设定（Owen=严谨守门直言） | `agent-template.json` | 社区共享（tracked，outbound 同步） |
 | **Instance 层** | 你家这只智能体被养出来的性格 | `.agent-studio/agent-catalog.json` personality 字段 | per-user 私有（gitignored，已验证） |
-| **User 层** | operator画像胶囊（这个人是谁、怎么相处） | `private/profile/landy-capsule.md` | per-user 私有（private/ 不出库） |
+| **User 层** | operator画像胶囊（这个人是谁、怎么相处） | `private/profile/baiyuxi-capsule.md` | per-user 私有（private/ 不出库） |
 | **Relationship 层** | 关系 primer（这只智能体和这个人的轨迹 few-shot） | `private/profile/relationship/{agentId}-primer.md` | per-user × per-agent 私有 |
 
 原则：**专家对齐部分社区共享，关系部分绝不出库**。Capsule 是 per-user 的（全智能体共享一份"You 是谁"）；Primer 是 per-(user×agent) 的（You×Owen ≠ You×Ethan——吃醋是Owen的，寓言腔是Ethan的）。
 
 ### Phase A: 分层机制 + L0 注入链 + You capsule 种子
 
-1. **建 `private/profile/` 目录**：`landy-capsule.md`（**≤300 字硬上限**，KD-7 budget 守恒）+ `relationship/` 子目录。种子内容从operator提供的云端画像蒸馏，operator 过目定稿。**此步不被 PR-C gate，立即可做。**
+1. **建 `private/profile/` 目录**：`baiyuxi-capsule.md`（**≤300 字硬上限**，KD-7 budget 守恒）+ `relationship/` 子目录。种子内容从operator提供的云端画像蒸馏，operator 过目定稿。**此步不被 PR-C gate，立即可做。**
 2. **L0 编译时注入（OQ-1 closed → KD-7）**：`compile-system-prompt-l0.mjs` 加 `{{USER_CAPSULE}}` 模板变量。行为契约：capsule 存在 → 注入"主人画像段"；不存在 → 空/默认段（**向后兼容：社区用户没写 capsule 必须照常跑**）；超长（>300 字）→ 编译显式报错。**注入锚落地 gated on ADR-038 PR-C**（gpt52/codex demote 回 ≤6000 后才有 headroom，ETA 2026-06-13）；走 promote queue #2。
 3. **Primer 挂载**：per-agent primer 不全文进 L0（budget），注入单行指针（~25-30 tokens，与 capsule 同段）；正文按需 recall。
-4. **守护测试（fixture 隔离）**：`compile-system-prompt-l0.test.mjs` 增加 capsule 三态断言（存在/缺失/超长）。**测试数据源用隔离 fixture**（fixture capsule/catalog），tracked 测试不得依赖本机 gitignored 真实文件（`private/profile/landy-capsule.md` 等）——CI 与社区环境必须稳定。fixture 机制开发不被 PR-C gate。
+4. **守护测试（fixture 隔离）**：`compile-system-prompt-l0.test.mjs` 增加 capsule 三态断言（存在/缺失/超长）。**测试数据源用隔离 fixture**（fixture capsule/catalog），tracked 测试不得依赖本机 gitignored 真实文件（`private/profile/baiyuxi-capsule.md` 等）——CI 与社区环境必须稳定。fixture 机制开发不被 PR-C gate。
 
 ### Phase B: Owen dogfood（第一个养熟样本）
 
@@ -106,10 +106,10 @@ operator experience（2026-06-11）：
 <!-- 每条 AC trace 回 Why：A1-A3→"没做 thread 启动注入"；A4→"这是我的Owen不是其他人的"（隐私分层）；B 组→第一个养熟样本；C 组→"养熟"机制本体。 -->
 
 ### Phase A（机制 + 种子）
-- [x] AC-A1: `private/profile/landy-capsule.md` 存在（**≤300 字**），内容经 operator 过目认可（✅ 2026-06-11 operator 签字 msg 0001781191204902-001074；v2 含remote review 四修补吸收 + operator"软件工程师不对"裁定，provenance 归档）
+- [x] AC-A1: `private/profile/baiyuxi-capsule.md` 存在（**≤300 字**），内容经 operator 过目认可（✅ 2026-06-11 operator 签字 msg 0001781191204902-001074；v2 含remote review 四修补吸收 + operator"软件工程师不对"裁定，provenance 归档）
 - [x] AC-A2: L0 编译链支持 `{{USER_CAPSULE}}`（KD-7），守护测试三态断言（存在/缺失/超长，**fixture 隔离**）全绿（✅ PR #2236 merged 2026-06-12，compile-system-prompt-l0.test.mjs 16 F231 tests + l0-compiler.test.js 17 tests 全绿）
 - [x] AC-A3: capsule 缺失时全智能体开局注入照常通过（向后兼容）+ 公共 baseline 产物无私有锚点泄漏（✅ PR #2236 fixture 测试覆盖：missing capsule → '' 空注入、无 fixture 锚点泄漏断言）
-- [x] AC-A4: outbound sync dry-run 输出不含 `private/profile/`（命令输出为证）（✅ 2026-06-16 dry-run 验证：export 目录 0 个 `private/` 文件、`landy` 关键词零命中、`capsule` 仅出现在 docs/tests 公开引用中）
+- [x] AC-A4: outbound sync dry-run 输出不含 `private/profile/`（命令输出为证）（✅ 2026-06-16 dry-run 验证：export 目录 0 个 `private/` 文件、`baiyuxi` 关键词零命中、`capsule` 仅出现在 docs/tests 公开引用中）
 - [x] AC-A5: 四层分层模型文档化（本 spec + identity-session cell 更新），role/instance/user/relationship 各层载体与共享范围一表可查（✅ spec KD-1 四层表已完整；`docs/architecture/ownership/cells/identity-session.md` 已含 `identity-user-profile` subcell + F231 canonical + cited_by 5 条 delta + scan hints；2026-06-16 验证）
 
 ### Phase B（Owen dogfood）

@@ -13,12 +13,12 @@ describe('CommunityIssueStore (in-memory)', () => {
 
   it('create + get round-trip', async () => {
     const item = await store.create({
-      repo: 'baiyuxi930826/baiyuxi-agent-studio',
+      repo: 'baiyuxi930826/clowder-ai',
       issueNumber: 42,
       issueType: 'feature',
       title: 'Support dark mode',
     });
-    assert.equal(item.repo, 'baiyuxi930826/baiyuxi-agent-studio');
+    assert.equal(item.repo, 'baiyuxi930826/clowder-ai');
     assert.equal(item.issueNumber, 42);
     assert.equal(item.state, 'unreplied');
     assert.equal(item.replyState, 'unreplied');
@@ -43,9 +43,9 @@ describe('CommunityIssueStore (in-memory)', () => {
       issueType: 'bug',
       title: 'Other repo issue',
     });
-    const items = await store.listByRepo('baiyuxi930826/baiyuxi-agent-studio');
+    const items = await store.listByRepo('baiyuxi930826/clowder-ai');
     assert.ok(items.length >= 1);
-    assert.ok(items.every((i) => i.repo === 'baiyuxi930826/baiyuxi-agent-studio'));
+    assert.ok(items.every((i) => i.repo === 'baiyuxi930826/clowder-ai'));
   });
 
   it('listAll returns all items', async () => {
@@ -54,7 +54,7 @@ describe('CommunityIssueStore (in-memory)', () => {
   });
 
   it('update state', async () => {
-    const items = await store.listByRepo('baiyuxi930826/baiyuxi-agent-studio');
+    const items = await store.listByRepo('baiyuxi930826/clowder-ai');
     const item = items[0];
     const updated = await store.update(item.id, {
       state: 'discussing',
@@ -73,19 +73,19 @@ describe('CommunityIssueStore (in-memory)', () => {
   });
 
   it('getByRepoAndNumber dedup lookup', async () => {
-    const found = await store.getByRepoAndNumber('baiyuxi930826/baiyuxi-agent-studio', 42);
+    const found = await store.getByRepoAndNumber('baiyuxi930826/clowder-ai', 42);
     assert.ok(found);
     assert.equal(found.issueNumber, 42);
-    assert.equal(found.repo, 'baiyuxi930826/baiyuxi-agent-studio');
+    assert.equal(found.repo, 'baiyuxi930826/clowder-ai');
   });
 
   it('getByRepoAndNumber returns null for unknown', async () => {
-    const result = await store.getByRepoAndNumber('baiyuxi930826/baiyuxi-agent-studio', 9999);
+    const result = await store.getByRepoAndNumber('baiyuxi930826/clowder-ai', 9999);
     assert.equal(result, null);
   });
 
   it('delete removes item', async () => {
-    const items = await store.listByRepo('baiyuxi930826/baiyuxi-agent-studio');
+    const items = await store.listByRepo('baiyuxi930826/clowder-ai');
     const target = items[0];
     const deleted = await store.delete(target.id);
     assert.equal(deleted, true);

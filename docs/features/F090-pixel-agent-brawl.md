@@ -14,7 +14,7 @@ created: 2026-03-09
 
 ## Why
 
-baiyuxi-agent-studio 需要一个震撼的 demo：不是 slides，不是文档，是**智能体自己做了一个游戏然后自己玩**。
+clowder-ai 需要一个震撼的 demo：不是 slides，不是文档，是**智能体自己做了一个游戏然后自己玩**。
 
 operator说了一句"做个像素格斗游戏"，然后四只智能体分工协作、完整走 feat lifecycle、最终产出一个可玩的即时格斗游戏——全程录屏就是最好的 demo video。
 

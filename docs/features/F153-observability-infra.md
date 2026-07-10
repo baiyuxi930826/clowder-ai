@@ -4,7 +4,7 @@ related_features: [F130, F008, F150, F212]
 topics: [observability, telemetry, metrics, health-check, infrastructure]
 doc_kind: spec
 created: 2026-04-09
-community_issue: "baiyuxi930826/baiyuxi-agent-studio#388"
+community_issue: "baiyuxi930826/clowder-ai#388"
 ---
 
 # F153: Observability Infrastructure — 运行时可观测基础设施
@@ -13,7 +13,7 @@ community_issue: "baiyuxi930826/baiyuxi-agent-studio#388"
 
 ## Why
 
-Agent Studio 当前缺乏系统性运行时可观测能力：异常难定位、超时难检测、智能体是否在工作没有可靠信号。F130 解决了日志落盘，但 metrics/tracing/health 这一层还是空白。社区贡献者提交了 baiyuxi-agent-studio#393 实现 Phase 1 基础设施。
+Agent Studio 当前缺乏系统性运行时可观测能力：异常难定位、超时难检测、智能体是否在工作没有可靠信号。F130 解决了日志落盘，但 metrics/tracing/health 这一层还是空白。社区贡献者提交了 clowder-ai#393 实现 Phase 1 基础设施。
 
 operator experience（2026-04-09）："这是可观测性基础设施 PR，核心是在 packages/api 里接入 OTel SDK，补 telemetry redaction、metrics allowlist、Prometheus/OTLP、/ready 健康检查，以及 cli-spawn 参数脱敏。"
 
@@ -21,7 +21,7 @@ operator experience（2026-04-09）："这是可观测性基础设施 PR，核�
 
 ### Phase A: OTel SDK + Metrics + Health Check（社区 PR intake）
 
-从 baiyuxi-agent-studio#393 intake 以下模块：
+从 clowder-ai#393 intake 以下模块：
 
 1. **TelemetryRedactor** — 四级字段分类脱敏
    - Class A（凭证 → `[REDACTED]`）
@@ -36,7 +36,7 @@ operator experience（2026-04-09）："这是可观测性基础设施 PR，核�
 
 ### Phase B: OTel 全链路追踪（社区 PR intake）✅
 
-从 baiyuxi-agent-studio#450 intake 以下模块：
+从 clowder-ai#450 intake 以下模块：
 
 1. **parentSpan 全链路穿透** — invocationSpan → AgentServiceOptions → 6 providers → CliSpawnOptions → spawnCli
 2. **`agent_studio.cli_session` child span** — CLI 子进程生命周期追踪（4 路状态：timeout/error/signal/ok）
@@ -46,7 +46,7 @@ operator experience（2026-04-09）："这是可观测性基础设施 PR，核�
 
 ### Phase C: Inline @mention observability（社区 PR intake）✅
 
-从 baiyuxi-agent-studio#489 intake 以下模块：
+从 clowder-ai#489 intake 以下模块：
 
 1. **8+1 A2A counters** — `inline_action.checked/detected/shadow_miss/feedback_written/feedback_write_failed/hint_emitted/hint_emit_failed/routed_set_skip` + `line_start.detected`
 2. **Shadow detection** — strict/relaxed 双层启发式，区分 `strict hit / shadow miss / narrative mention`
@@ -56,7 +56,7 @@ operator experience（2026-04-09）："这是可观测性基础设施 PR，核�
 
 ### Phase D: Runtime 调试 exporter + 启动语义对齐（社区 PR intake）
 
-从 baiyuxi-agent-studio#512 intake 以下模块：
+从 clowder-ai#512 intake 以下模块：
 
 1. **`TELEMETRY_DEBUG` 调试通道** — 用 `ConsoleSpanExporter` 输出 UNREDACTED spans，供本地维护者排查 tracing
 2. **default-deny guardrail** — 仅 `NODE_ENV=development|test` 默认允许；其他/未设置环境必须显式 `TELEMETRY_DEBUG_FORCE=true`
@@ -98,13 +98,13 @@ Phase E 只回答"发生了什么"（traces、metrics、健康状态），不做
 ### Phase F: Trace 持久化 — 指针关联方案 ✅
 
 > **Status**: merged | **Owner**: Ethan
-> **Provenance**: baiyuxi930826/baiyuxi-agent-studio#592
-> **Implementation PR**: baiyuxi930826/baiyuxi-agent-studio#579 (merged 2026-04-28, commit `8cc6f9a1`)
+> **Provenance**: baiyuxi930826/clowder-ai#592
+> **Implementation PR**: baiyuxi930826/clowder-ai#579 (merged 2026-04-28, commit `8cc6f9a1`)
 > **Agent-studio intake**: baiyuxi930826/agent-studio#1449 (commit `254c6e2fa`)
 > **Trigger**: 重启后 trace 数据全丢（LocalTraceStore 纯内存）
 > **Discussion**: 2026-04-22，团队讨论（Ethan + Sonnet + GPT-5.4）
 >
-> **Scope note**: AC-F1..F7 全部 ✅。AC-F8（tool_use spans 持久化）声明 deferred — 当前 MCP tool span 是零时长点标记，待 Phase J 真实执行边界落地后再升级持久化策略（Phase J Slice J-B AC-J7/J8 直接覆盖 AC-F8 unblock）。Phase F header 状态过期至 2026-05-22 由本次 doc-sync 修正（baiyuxi-agent-studio#753 / agent-studio#1839）。
+> **Scope note**: AC-F1..F7 全部 ✅。AC-F8（tool_use spans 持久化）声明 deferred — 当前 MCP tool span 是零时长点标记，待 Phase J 真实执行边界落地后再升级持久化策略（Phase J Slice J-B AC-J7/J8 直接覆盖 AC-F8 unblock）。Phase F header 状态过期至 2026-05-22 由本次 doc-sync 修正（clowder-ai#753 / agent-studio#1839）。
 
 #### 问题
 
@@ -208,8 +208,8 @@ Phase E 实现引入了 `agent_studio.route` 根 span（`AgentRouter` 创建）�
 ### Phase G: Prompt X-Ray + Cross-route A2A Trace Propagation
 
 > **Status**: merged | **Owner**: Ethan
-> **Provenance**: 社区 PR baiyuxi-agent-studio#619（Closes baiyuxi-agent-studio#583），原提案为独立 F181，经维护者判定归入 F153 Phase G（2026-05-08）。
-> **Implementation**: baiyuxi-agent-studio#619 intake (AC-G1..G8 + G9 LocalTraceStore TTL, merged 2026-05-08); Phase G-Followup native L0 closure (AC-G10 / KD-44, merged 2026-06-09 via baiyuxi-agent-studio#851 closing the KD-42 gap — `PromptCapture` now persists `nativeSystemPrompt` for F203 native-L0 providers + Hub X-Ray Inspector System tab shows Native L0 zone above message-system pack appendix).
+> **Provenance**: 社区 PR clowder-ai#619（Closes clowder-ai#583），原提案为独立 F181，经维护者判定归入 F153 Phase G（2026-05-08）。
+> **Implementation**: clowder-ai#619 intake (AC-G1..G8 + G9 LocalTraceStore TTL, merged 2026-05-08); Phase G-Followup native L0 closure (AC-G10 / KD-44, merged 2026-06-09 via clowder-ai#851 closing the KD-42 gap — `PromptCapture` now persists `nativeSystemPrompt` for F203 native-L0 providers + Hub X-Ray Inspector System tab shows Native L0 zone above message-system pack appendix).
 
 两个核心能力：Prompt X-Ray 调试捕获 + 跨智能体 A2A 调用链因果追踪。
 
@@ -246,10 +246,10 @@ W3C TraceContext 对齐的跨智能体调用因果链：
 ### Phase I: Step Summary（Agent Loop 行为节奏度量）✅
 
 > **Status**: merged | **Owner**: Ethan
-> **Provenance**: baiyuxi930826/baiyuxi-agent-studio#721
-> **Spec PR**: agent-studio-labs/baiyuxi-agent-studio#2 (merged 2026-05-19)
-> **Implementation PR**: agent-studio-labs/baiyuxi-agent-studio#3 (merged 2026-05-19, commit `f4594cb9`)
-> **Governance split PR**: agent-studio-labs/baiyuxi-agent-studio#4 (dir-exceptions extension, merged 2026-05-19, commit `d3e60d01`)
+> **Provenance**: baiyuxi930826/clowder-ai#721
+> **Spec PR**: agent-studio-labs/clowder-ai#2 (merged 2026-05-19)
+> **Implementation PR**: agent-studio-labs/clowder-ai#3 (merged 2026-05-19, commit `f4594cb9`)
+> **Governance split PR**: agent-studio-labs/clowder-ai#4 (dir-exceptions extension, merged 2026-05-19, commit `d3e60d01`)
 > **Discussion**: 2026-05-19，三方对齐（operator + Owen/Owen + Ethan/Ethan）
 >
 > **Provider coverage**: Claude CLI provider 已通过 `claude-ndjson-parser.ts` 在 `message_stop` 处 emit `agent_studio.agent_loop` marker。其余 provider（Codex / Gemini / Kimi / Antigravity / OpenCode / DARE / A2A）尚未实现 marker emit，Step Summary 会显式显示 `agent_loop_count: —`（per AC-I2/I7 non-degradation rule）。后续 phase 补齐各 provider 的 stream parser hook。
@@ -324,14 +324,14 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 ### Phase J: MCP Tool Span — 真实执行边界
 
 > **Status**: implemented | **Owner**: Ethan
-> **Current state (2026-06-02)**: Slice J-A 已由 baiyuxi-agent-studio#763/#774 intake 落地；Slice J-B 已由 baiyuxi-agent-studio#825 / agent-studio#2052 intake 落地。F153 顶层仍保持 `in-progress`，因为 Phase G 尚未关闭。
+> **Current state (2026-06-02)**: Slice J-A 已由 clowder-ai#763/#774 intake 落地；Slice J-B 已由 clowder-ai#825 / agent-studio#2052 intake 落地。F153 顶层仍保持 `in-progress`，因为 Phase G 尚未关闭。
 > **Promoted from**: Phase H Backlog item "MCP call spans + tool execution duration spans"
 > **Discussion**: 2026-05-22，Design Gate（Ethan + Owen/codex GPT-5.5 + gpt52/GPT-5.4 + Ethan/Sonnet 4.6）— Sonnet 提了 "Hybrid A+C" 替代方案（transformer 内 UUID 状态机 + 栈 fallback），与 codex/gpt52 的"明确降级"立场冲突，最终采纳 codex/gpt52 的明确降级路线（KD-41），Sonnet 提案 rejected
 > **Implementation PRs**:
-> - Spec: baiyuxi-agent-studio#755 (merged 2026-05-22)
-> - Slice J-A foundation (ToolSpanTracker + call site, AC-J1/J3/J4/J5/J6): baiyuxi-agent-studio#763 (merged 2026-05-25)
-> - Slice J-A AC-J2 (wire DARE + Codex + AgentRunner native tool ids): baiyuxi-agent-studio#774 (merged 2026-05-28)
-> - Slice J-B (Persist + hydrate + provider matrix, AC-J7/J8/J9 + R6 toolName decoupling KD-43): baiyuxi-agent-studio#825 (merged 2026-06-02, commit `f06d0d00`)
+> - Spec: clowder-ai#755 (merged 2026-05-22)
+> - Slice J-A foundation (ToolSpanTracker + call site, AC-J1/J3/J4/J5/J6): clowder-ai#763 (merged 2026-05-25)
+> - Slice J-A AC-J2 (wire DARE + Codex + AgentRunner native tool ids): clowder-ai#774 (merged 2026-05-28)
+> - Slice J-B (Persist + hydrate + provider matrix, AC-J7/J8/J9 + R6 toolName decoupling KD-43): clowder-ai#825 (merged 2026-06-02, commit `f06d0d00`)
 
 #### 问题
 
@@ -525,7 +525,7 @@ UI 必须显示 `—` 而非 `0`，否则会让"重启前的数据"看起来像"
 | KD-5 | 4 轮 review 后放行 intake | 所有 P1 已修，核心 P2 已修，剩余 P2 non-blocking | 2026-04-13 |
 | KD-6 | Phase B review: tool_use 改 addEvent + redactor-safe keys | Ethan+Owen双智能体 review 发现零时长 span 反模式 + 脱敏穿透 | 2026-04-12 |
 | KD-7 | Phase B 2 轮 review 后放行 intake | P1（脱敏）+ P2（tool_use + scope）全部修完 | 2026-04-12 |
-| KD-8 | baiyuxi-agent-studio#489 双智能体重审后放行 merge + absorb | strict/shadow/narrative 三级模型成立；剩余架构偏好降为 non-blocking | 2026-04-15 |
+| KD-8 | clowder-ai#489 双智能体重审后放行 merge + absorb | strict/shadow/narrative 三级模型成立；剩余架构偏好降为 non-blocking | 2026-04-15 |
 | KD-9 | `TELEMETRY_DEBUG` 走 default-deny + 启动链显式注入 `NODE_ENV` | 只在真实 dev/test 语义下开放 raw exporter，避免 runtime/profile 脱钩 | 2026-04-18 |
 | KD-10 | NODE_ENV 由启动模式（PROD_WEB/-Dev）决定，不由 profile 决定 | dev:direct + --profile=opensource 是开发模式，不应标 production | 2026-04-20 |
 | KD-11 | Phase E 走方案 B（API 代理 + 自建前端），不引入 Grafana/Tempo/Sentry | 零外部依赖，贴合智能体工作台数据模型，零额外进程 | 2026-04-21 |

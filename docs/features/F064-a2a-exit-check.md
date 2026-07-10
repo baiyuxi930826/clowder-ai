@@ -33,7 +33,7 @@ F064 的核心动机是修复 A2A 协作中的“链条终止盲区”：该 @ �
 ### Phase B（运行时注入）
 - [x] AC-B1: 非 parallel 且 a2aEnabled 时注入出口检查提示。
 - [x] AC-B2: `mentionRoutingFeedback` read-side 注入与测试覆盖完成。
-- [x] AC-B3: write-side 自动回写已部分接入（baiyuxi-agent-studio#417: serial response path via route-serial; callback/post_message path 尚未覆盖）。
+- [x] AC-B3: write-side 自动回写已部分接入（clowder-ai#417: serial response path via route-serial; callback/post_message path 尚未覆盖）。
 
 ## Dependencies
 
@@ -127,7 +127,7 @@ Owen(GPT-5.2) 在协作场景中反复出现两种极端：
 - 历史事件：Owen mention spam 事件（Anti-Mention-Spam 规则起源）
 - 相关 Feature：F046 Anti-Drift Protocol、F055 A2A MCP Structured Routing
 
-## Partially Resolved Debt: `mentionRoutingFeedback` write-side (baiyuxi-agent-studio#417)
+## Partially Resolved Debt: `mentionRoutingFeedback` write-side (clowder-ai#417)
 
 **状态**：serial response path 已接入；callback/post_message path 尚未覆盖
 

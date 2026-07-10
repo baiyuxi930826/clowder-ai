@@ -98,7 +98,7 @@ describe('F232 AC-A7 classifyArtifactView — 产物 → 内容查看策略', ()
 
 describe('F232 AC-A7 prRefToUrl — PR ref → GitHub url', () => {
   it('org/repo#123 → github pull url', () => {
-    expect(prRefToUrl('baiyuxi930826/baiyuxi-agent-studio#2247')).toBe('https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/2247');
+    expect(prRefToUrl('baiyuxi930826/clowder-ai#2247')).toBe('https://github.com/baiyuxi930826/clowder-ai/pull/2247');
   });
 
   it('malformed ref → undefined', () => {

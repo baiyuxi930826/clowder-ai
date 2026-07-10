@@ -18,7 +18,7 @@ updated: 2026-04-10
 
 | 接入智能体 | Feature | 验证通道 |
 |--------|---------|---------|
-| 狸花智能体 (DARE) | F135 | L1 CLI — 首个 proof-of-concept |
+| DARE agent (DARE) | F135 | L1 CLI — 首个 proof-of-concept |
 | Nora (OpenCode) | F105 | L1 CLI — Claude Code 运行时共享 |
 | Andy (Antigravity) | F061 | L1 CLI — CDP bridge 适配 |
 | 梵花智能体 (Kimi) | F158 | L1 CLI — 社区贡献 NDJSON 流式 |

@@ -52,7 +52,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
         async publishOnIsolatedWorktree(opts) {
           const stageResult = await opts.stage(isolatedWorktree);
           stageCalls.push({ branchName: opts.branchName, sourceBase: opts.sourceBase, stageResult });
-          return { commitSha: 'sha1234567890', prUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9999' };
+          return { commitSha: 'sha1234567890', prUrl: 'https://github.com/baiyuxi930826/clowder-ai/pull/9999' };
         },
       };
       const mockGenerator = async (packet, sourceRefs, deps) => {
@@ -80,7 +80,7 @@ describe('handlePublishVerdict — AC-H2 pipeline', () => {
 
       assert.ok(!('error' in result), `expected success, got: ${JSON.stringify(result)}`);
       assert.equal(result.commitSha, 'sha1234567890');
-      assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9999');
+      assert.equal(result.prUrl, 'https://github.com/baiyuxi930826/clowder-ai/pull/9999');
       // 砚砚 R13 P2 cloud: response paths must be repo-relative (deterministic from
       // packet.id), NOT the temp-worktree absolute paths the publisher just removed.
       // If anyone reverts to returning artifact.verdictPath, this assertion breaks.

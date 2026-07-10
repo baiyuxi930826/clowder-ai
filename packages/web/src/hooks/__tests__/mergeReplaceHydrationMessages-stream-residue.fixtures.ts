@@ -10,7 +10,7 @@ export function makeToolEvent(id: string, overrides: Partial<ToolEvent> = {}): T
     id,
     type: 'tool_use',
     label: 'command_execution',
-    detail: '/bin/zsh -lc "gh pr view 931 --repo baiyuxi930826/baiyuxi-agent-studio"',
+    detail: '/bin/zsh -lc "gh pr view 931 --repo baiyuxi930826/clowder-ai"',
     timestamp: 1781577227400,
     ...overrides,
   };

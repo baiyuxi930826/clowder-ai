@@ -10,12 +10,12 @@ created: 2026-03-08
 
 > **Status**: done | **Owner**: Ethan | **Completed**: 2026-03-12
 > **Priority**: P2
-> **Evolved from**: F059（开源计划 — baiyuxi-agent-studio 需要 onboarding 体验）
+> **Evolved from**: F059（开源计划 — clowder-ai 需要 onboarding 体验）
 > **Related**: F075（成就/排行榜系统）, F090（像素智能体大作战）, F096（可交互富文本）
 
 ## Why
 
-baiyuxi-agent-studio 开源后，用户拿到框架但不知道怎么用。文档教程是"读"，训练营是"做"——用户在智能体陪伴下走完一次真实的 feat lifecycle，从此知道如何当一个合格的 operator（Chief Vision Officer）。
+clowder-ai 开源后，用户拿到框架但不知道怎么用。文档教程是"读"，训练营是"做"——用户在智能体陪伴下走完一次真实的 feat lifecycle，从此知道如何当一个合格的 operator（Chief Vision Officer）。
 
 ### operator experience（2026-03-08）
 
@@ -168,7 +168,7 @@ baiyuxi-agent-studio 开源后，用户拿到框架但不知道怎么用。文�
 - [x] AC-A6: 过程中用户做了 ≥3 次 operator 决策（方案选择、纠偏、冲突裁判）（skill 引导 + 「🎯 operator 决策时刻」标记）
 - [x] AC-A7: 完成后用户能看到自己参与的成果（功能上线 / commit 记录）（F075 成就徽章 + 训练营线程保留）
 - [x] AC-A8: 成就/进度接入 F075 智能体排行榜系统（终态基座，不搞临时版）（PR #391）
-- [x] AC-A9: 训练营可作为 baiyuxi-agent-studio 的 Quick Start 引导（**Deferred to F059** — baiyuxi-agent-studio 开源后对接，训练营代码已就绪）
+- [x] AC-A9: 训练营可作为 clowder-ai 的 Quick Start 引导（**Deferred to F059** — clowder-ai 开源后对接，训练营代码已就绪）
 - [x] AC-A10: 进阶功能引导（TTS/ASR/Pencil）——检测可用性、引导安装、跑不起来优雅跳过（env-check API, PR #375）
 - [x] AC-A11: TTS 推荐轻量版 Kokoro-82M 给资源有限的用户（env-check.ts 已返回 Kokoro-82M 推荐）
 - [x] AC-A12: 训练营完成后线程保持可用，用户以后可回来找智能体求助（GET /api/bootcamp/thread 线程发现 + auto-pin）
@@ -251,7 +251,7 @@ F087 的 Phase 0（选引导智能体）和 Phase 4（任务选择）依赖 F096
 - `index.ts`: 传 `threadStore` 给 `bootcampRoutes`
 - 测试：bootcamp-env-check 9/9（含 4 个线程发现测试）
 - AC 覆盖扫描：A2/A5/A6/A7 已被 skill + 状态机覆盖，A11 已在 env-check 实现，A12 由 API + auto-pin 覆盖
-- 仅 AC-A9（Quick Start 文档）待 baiyuxi-agent-studio 开源后对接
+- 仅 AC-A9（Quick Start 文档）待 clowder-ai 开源后对接
 
 ## Key Decisions
 
@@ -276,11 +276,11 @@ F087 的 Phase 0（选引导智能体）和 Phase 4（任务选择）依赖 F096
 
 ## Dependencies
 
-- **Evolved from**: F059（开源计划 — baiyuxi-agent-studio 需要 onboarding 体验）
+- **Evolved from**: F059（开源计划 — clowder-ai 需要 onboarding 体验）
 - **Blocked by**: F096（Interactive Rich Blocks — 任务选择/引导智能体选择需要可交互富文本）
 - **Related**: F075（智能体排行榜 — 成就/统计系统的真相源）
 - **Related**: F090（像素智能体大作战 — 训练营候选任务之一）
-- baiyuxi-agent-studio 核心框架就绪后才能做训练营
+- clowder-ai 核心框架就绪后才能做训练营
 
 ## Risk
 

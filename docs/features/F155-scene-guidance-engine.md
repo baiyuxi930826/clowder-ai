@@ -4,8 +4,8 @@ related_features: [F087, F110]
 topics: [guidance, onboarding, ux, interactive]
 doc_kind: spec
 created: 2026-04-09
-community_issue: "baiyuxi-agent-studio#409"
-community_pr: ["baiyuxi-agent-studio#398", "baiyuxi-agent-studio#457", "baiyuxi-agent-studio#504"]
+community_issue: "clowder-ai#409"
+community_pr: ["clowder-ai#398", "clowder-ai#457", "clowder-ai#504"]
 intake_issue: "agent-studio#1294"
 ---
 
@@ -13,13 +13,13 @@ intake_issue: "agent-studio#1294"
 
 > **Status**: done (closed 2026-05-26) | **Source**: Community (mindfn) | **Priority**: P1 | **Owner**: 社区 (mindfn)
 >
-> **Close 2026-05-26**：operator拍板 close。Phase A（10 项）+ Phase B selective intake（5 项）全部 merged。Phase B 架构重构 6/6 已在 baiyuxi-agent-studio#457（absorbed via agent-studio#1147）中完成——GuideRoutingInterceptor / GuidePromptSection / GuideSession / GuideSessionRepository / GuideStateMachine / GuideLifecycleService / GuideActionService / GuideDismissTracker / GuideOfferPolicy 均已独立存在于 `packages/api/src/domains/guides/`。9 个 YAML guide scenario 已上线（`guides/flows/`）。Guide Catalog UI 无独立浏览页面，但有 MCP `agent_studio_get_available_guides` + `guide-registry-loader.ts` 后端 catalog——设计上是智能体按上下文触发，不是用户浏览。KD-16 决定 session ephemeral by design，不做持久化。社区 issue baiyuxi-agent-studio#409 已关闭。
+> **Close 2026-05-26**：operator拍板 close。Phase A（10 项）+ Phase B selective intake（5 项）全部 merged。Phase B 架构重构 6/6 已在 clowder-ai#457（absorbed via agent-studio#1147）中完成——GuideRoutingInterceptor / GuidePromptSection / GuideSession / GuideSessionRepository / GuideStateMachine / GuideLifecycleService / GuideActionService / GuideDismissTracker / GuideOfferPolicy 均已独立存在于 `packages/api/src/domains/guides/`。9 个 YAML guide scenario 已上线（`guides/flows/`）。Guide Catalog UI 无独立浏览页面，但有 MCP `agent_studio_get_available_guides` + `guide-registry-loader.ts` 后端 catalog——设计上是智能体按上下文触发，不是用户浏览。KD-16 决定 session ephemeral by design，不做持久化。社区 issue clowder-ai#409 已关闭。
 
 ## Why
 
 用户使用复杂功能（如添加成员、配置 Provider）时缺乏上下文引导。F087/F110 的训练营解决了"首次入门"，但用户在日常操作中遇到具体功能时仍然需要分步交互引导。
 
-社区贡献者 mindfn 在 baiyuxi-agent-studio#409 提出并实现了完整的 Phase A 方案。
+社区贡献者 mindfn 在 clowder-ai#409 提出并实现了完整的 Phase A 方案。
 
 ## What
 
@@ -130,10 +130,10 @@ TBD — 待 intake 讨论后确定。
 
 ### Merge Gate（已关闭）
 
-- [x] Accepted issue 已补齐：`baiyuxi-agent-studio#409` 当前为 `triaged` + `feature:F155`
+- [x] Accepted issue 已补齐：`clowder-ai#409` 当前为 `triaged` + `feature:F155`
 - [x] 历史冲突标记已清理
-- [x] `baiyuxi-agent-studio#398` 已于 2026-04-12 squash merge（commit `2e1d5e2c2bfb8cb95753d1c6a8cd0e9aab7c8a17`）
-- [x] `baiyuxi-agent-studio#457` 已于 2026-04-13 squash merge（commit `517c076d23e9b7ab07b082cc63d81052e4ce9931`）
+- [x] `clowder-ai#398` 已于 2026-04-12 squash merge（commit `2e1d5e2c2bfb8cb95753d1c6a8cd0e9aab7c8a17`）
+- [x] `clowder-ai#457` 已于 2026-04-13 squash merge（commit `517c076d23e9b7ab07b082cc63d81052e4ce9931`）
 - [x] `agent-studio#1122` 已于 2026-04-12 squash merge（commit `e4e05c79881dfd4d0c35e8ddb4eb32cf5025493e`）
 
 ### Intake 现状
@@ -143,9 +143,9 @@ TBD — 待 intake 讨论后确定。
 - 机械分类：67 `safe-cherry-pick` / 1 `brand-guard` / 14 `manual-port`
 - 当前 intake 策略：Phase A / Phase B 均按 selective absorb 回流；Phase B 已完成 `ephemeral guide session` 分层与 extraction seams 的 file-level intake，不做 upstream 全量 replay
 - Phase A intake 已于 2026-04-12 merge 到 agent-studio main（PR #1122）
-- `baiyuxi-agent-studio#504` 已于 2026-04-20 upstream squash merge（commit `2161cfcb32958c6c665ddfde5611c9fbee674ef8`）
+- `clowder-ai#504` 已于 2026-04-20 upstream squash merge（commit `2161cfcb32958c6c665ddfde5611c9fbee674ef8`）
 - guided scenarios selective intake 已于 2026-04-20 merge 到 agent-studio main（PR #1296, commit `3d886c72a9be7c788b1e461634be9bb711df538b`）；`agent-studio#1294` 已自动关闭
-- `baiyuxi-agent-studio#504` 机械分类：50 `safe-cherry-pick` / 4 `manual-port`
+- `clowder-ai#504` 机械分类：50 `safe-cherry-pick` / 4 `manual-port`
 
 ### Intake Shape
 
@@ -177,14 +177,14 @@ PR 后半段（04-09 的 20+ commits）连续修了以下问题，说明 `guideS
 
 ## Upstream Links
 
-- Issue: [baiyuxi-agent-studio#409](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/409)
-- Issue: [baiyuxi-agent-studio#503](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/503)
-- Issue: [baiyuxi-agent-studio#542](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/542)
-- PR: [baiyuxi-agent-studio#398](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/398)
-- PR: [baiyuxi-agent-studio#457](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/457)
-- PR: [baiyuxi-agent-studio#504](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/504)
-- Intake Issue: [agent-studio#1119](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/1119)
-- Intake Issue: [agent-studio#1144](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/1144)
-- Intake Issue: [agent-studio#1294](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/1294)
-- Intake PR: [agent-studio#1122](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1122)
-- Intake PR: [agent-studio#1296](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/1296)
+- Issue: [clowder-ai#409](https://github.com/baiyuxi930826/clowder-ai/issues/409)
+- Issue: [clowder-ai#503](https://github.com/baiyuxi930826/clowder-ai/issues/503)
+- Issue: [clowder-ai#542](https://github.com/baiyuxi930826/clowder-ai/issues/542)
+- PR: [clowder-ai#398](https://github.com/baiyuxi930826/clowder-ai/pull/398)
+- PR: [clowder-ai#457](https://github.com/baiyuxi930826/clowder-ai/pull/457)
+- PR: [clowder-ai#504](https://github.com/baiyuxi930826/clowder-ai/pull/504)
+- Intake Issue: [agent-studio#1119](https://github.com/baiyuxi930826/clowder-ai/issues/1119)
+- Intake Issue: [agent-studio#1144](https://github.com/baiyuxi930826/clowder-ai/issues/1144)
+- Intake Issue: [agent-studio#1294](https://github.com/baiyuxi930826/clowder-ai/issues/1294)
+- Intake PR: [agent-studio#1122](https://github.com/baiyuxi930826/clowder-ai/pull/1122)
+- Intake PR: [agent-studio#1296](https://github.com/baiyuxi930826/clowder-ai/pull/1296)

@@ -55,7 +55,7 @@ describe('ReconciliationDedup', () => {
   it('tracks repos independently', async () => {
     await dedup.markNotified('baiyuxi930826/agent-studio', 'pr', 5);
     assert.equal(await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 5), true);
-    assert.equal(await dedup.isNotified('baiyuxi930826/baiyuxi-agent-studio', 'pr', 5), false);
+    assert.equal(await dedup.isNotified('baiyuxi930826/clowder-ai', 'pr', 5), false);
   });
 
   it('uses correct key prefix', async () => {
@@ -69,7 +69,7 @@ describe('ReconciliationDedup', () => {
     await dedup.markBaselineEstablished('baiyuxi930826/agent-studio');
 
     assert.equal(await dedup.isBaselineEstablished('baiyuxi930826/agent-studio'), true);
-    assert.equal(await dedup.isBaselineEstablished('baiyuxi930826/baiyuxi-agent-studio'), false);
+    assert.equal(await dedup.isBaselineEstablished('baiyuxi930826/clowder-ai'), false);
     assert.equal(await dedup.isNotified('baiyuxi930826/agent-studio', 'pr', 99), false);
   });
 

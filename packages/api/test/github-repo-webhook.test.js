@@ -115,7 +115,7 @@ describe('GitHubRepoWebhookHandler', () => {
   const SECRET = 'test-secret-key';
   const CONFIG = {
     webhookSecret: SECRET,
-    repoAllowlist: ['baiyuxi930826/baiyuxi-agent-studio'],
+    repoAllowlist: ['baiyuxi930826/clowder-ai'],
     inboxAgentId: 'agent-code-reviewer',
     defaultUserId: 'user-maintainer',
   };
@@ -123,12 +123,12 @@ describe('GitHubRepoWebhookHandler', () => {
   function makePRPayload(action, overrides = {}) {
     return {
       action,
-      repository: { full_name: 'baiyuxi930826/baiyuxi-agent-studio' },
+      repository: { full_name: 'baiyuxi930826/clowder-ai' },
       sender: { login: 'contributor', id: 12345 },
       pull_request: {
         number: 42,
         title: 'Add feature X',
-        html_url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/42',
+        html_url: 'https://github.com/baiyuxi930826/clowder-ai/pull/42',
         user: { login: 'contributor', id: 12345 },
         author_association: 'NONE',
         draft: false,
@@ -140,12 +140,12 @@ describe('GitHubRepoWebhookHandler', () => {
   function makeIssuePayload(action) {
     return {
       action,
-      repository: { full_name: 'baiyuxi930826/baiyuxi-agent-studio' },
+      repository: { full_name: 'baiyuxi930826/clowder-ai' },
       sender: { login: 'reporter', id: 67890 },
       issue: {
         number: 7,
         title: 'Bug report',
-        html_url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/7',
+        html_url: 'https://github.com/baiyuxi930826/clowder-ai/issues/7',
         user: { login: 'reporter', id: 67890 },
         author_association: 'NONE',
       },
@@ -397,12 +397,12 @@ describe('GitHubRepoWebhookHandler', () => {
     const handler = new GitHubRepoWebhookHandler(CONFIG, deps);
     const body = {
       action: 'opened',
-      repository: { full_name: 'baiyuxi930826/baiyuxi-agent-studio' },
+      repository: { full_name: 'baiyuxi930826/clowder-ai' },
       sender: { login: 'repoowner', id: 11111 },
       issue: {
         number: 99,
         title: 'Internal tracking',
-        html_url: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/99',
+        html_url: 'https://github.com/baiyuxi930826/clowder-ai/issues/99',
         user: { login: 'repoowner', id: 11111 },
         author_association: 'OWNER',
       },
@@ -423,7 +423,7 @@ describe('GitHubRepoWebhookHandler', () => {
 
     await handler.handleWebhook(body, headers, raw);
 
-    const binding = boundThreads.get('github-repo-event:baiyuxi930826/baiyuxi-agent-studio');
+    const binding = boundThreads.get('github-repo-event:baiyuxi930826/clowder-ai');
     assert.ok(binding);
     assert.ok(binding.threadId.startsWith('thread-'));
   });
@@ -530,7 +530,7 @@ describe('GitHubRepoWebhookHandler', () => {
     const handler = new GitHubRepoWebhookHandler(CONFIG, deps);
     const body = {
       action: 'opened',
-      repository: { full_name: 'baiyuxi930826/baiyuxi-agent-studio' },
+      repository: { full_name: 'baiyuxi930826/clowder-ai' },
       sender: { login: 'x', id: 1 },
       // No pull_request field — malformed
     };
@@ -566,7 +566,7 @@ describe('GitHubRepoWebhookHandler', () => {
     assert.equal(result.kind, 'processed');
     assert.equal(markCalls.length, 1);
     assert.deepEqual(markCalls[0], {
-      repo: 'baiyuxi930826/baiyuxi-agent-studio',
+      repo: 'baiyuxi930826/clowder-ai',
       type: 'pr',
       number: 42,
     });

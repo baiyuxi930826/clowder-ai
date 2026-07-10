@@ -4,7 +4,7 @@ related_features: [F202, F137, F132, F190]
 topics: [plugin-framework, weixin-mp, wechat, official-account, publishing, content-channel]
 doc_kind: spec
 created: 2026-05-17
-community_pr: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/688
+community_pr: https://github.com/baiyuxi930826/clowder-ai/pull/688
 ---
 
 # F204: Weixin MP Publisher Plugin — 微信公众号文章发布插件
@@ -13,7 +13,7 @@ community_pr: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/688
 
 ## Source
 
-- Community PR: [baiyuxi-agent-studio #688](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/688)
+- Community PR: [clowder-ai #688](https://github.com/baiyuxi930826/clowder-ai/pull/688)
 - PR author: `mindfn`
 - Depends on: [F202 Plugin Framework](./F202-plugin-framework.md)
 - Related, not replacement: [F137 WeChat Personal Gateway](./F137-weixin-personal-gateway.md), [F132 DingTalk + WeCom Chat Gateway](./F132-dingtalk-wecom-gateway.md)

@@ -47,7 +47,7 @@ Agent Studio AgentRouter
 
 ### 接入方式对比
 
-| 维度 | DARE/狸花智能体 (F050 Phase 1) | Antigravity/Andy (F061) |
+| 维度 | DARE/DARE agent (F050 Phase 1) | Antigravity/Andy (F061) |
 |------|---------------------------|------------------------------|
 | 通信层 | CLI spawn + stdout NDJSON | CDP 桥 + HTTP API |
 | 事件流 | headless envelope v1 | DOM snapshot + WebSocket |
@@ -221,7 +221,7 @@ G10 Model Capacity Resilience ← G1 分类框架 + Bug-7 fatal dedup 基础上
 5. **agentId: `antigravity`** — mentionPatterns: `@antigravity` / `@Andy` / `@Andy` / `@andy`
 6. **双 Variant** — `antigravity-gemini`（默认，Gemini 3.1 Pro）+ `antigravity-claude`（Claude Opus 4.6），换代只改 `defaultModel` 一行
 7. **昵称留空** — 等 Antigravity 接入后让他自取名（遵循团队命名传统）
-8. **配色：琥珀色** — Primary `#D4853A` / Secondary `#FAEBDB`（区别于狸花智能体的土金色 `#D4A76A`）
+8. **配色：琥珀色** — Primary `#D4853A` / Secondary `#FAEBDB`（区别于DARE agent的土金色 `#D4A76A`）
 9. **吊牌符号：棱镜** — 一束光折射出多种颜色 = 一个 agent 跑多种模型
 10. **Avatar**: `assets/avatars/antigravity.png` — 垫子系列统一画风，扑击姿势体现精力旺盛
 
@@ -352,7 +352,7 @@ await cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'E
 
 ### 能力覆盖对比：现有智能体 vs Andy
 
-| 能力 | Ethan | Owen | Andy | 狸花智能体 | **Andy** |
+| 能力 | Ethan | Owen | Andy | DARE agent | **Andy** |
 |------|--------|--------|--------|--------|-------------|
 | 对话/推理 | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 代码生成 | ✅ | ✅ | ❌ | ✅ | ✅ |

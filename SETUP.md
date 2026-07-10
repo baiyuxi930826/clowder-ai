@@ -21,8 +21,8 @@ For most non-developer users, start with the desktop installer when a release as
 
 | Platform | Recommended path | Notes |
 |----------|------------------|-------|
-| Windows | Download the `.exe` installer from [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) | Bundles the runtime, portable Node.js, Redis, desktop shortcut, and first-run config generation |
-| macOS | Download the `.dmg` from [Releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) | Drag to Applications; if the unsigned app is blocked, right-click → **Open** |
+| Windows | Download the `.exe` installer from [Releases](https://github.com/baiyuxi930826/clowder-ai/releases) | Bundles the runtime, portable Node.js, Redis, desktop shortcut, and first-run config generation |
+| macOS | Download the `.dmg` from [Releases](https://github.com/baiyuxi930826/clowder-ai/releases) | Drag to Applications; if the unsigned app is blocked, right-click → **Open** |
 | Linux | Source setup or `bash scripts/install.sh` | Desktop AppImage is not available yet |
 
 After launching the desktop app, go to **Hub → System Settings → Account Configuration** to connect provider API keys and CLI accounts. The installer prepares the local runtime; it does not complete your third-party provider login for you.
@@ -33,8 +33,8 @@ Use the source setup below if you want to develop Baiyuxi Agent Studio, run from
 
 ```bash
 # 1. Clone
-git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
-cd baiyuxi-agent-studio
+git clone https://github.com/baiyuxi930826/clowder-ai.git
+cd clowder-ai
 
 # 2. Install
 pnpm install
@@ -67,7 +67,7 @@ Baiyuxi Agent Studio uses a **runtime worktree** to keep your dev checkout clean
 
 ```
 your-projects/
-├── baiyuxi-agent-studio/             # Your development checkout (feature branches, edits)
+├── clowder-ai/             # Your development checkout (feature branches, edits)
 └── agent-studio-runtime/       # Auto-created runtime worktree (tracks origin/main)
 ```
 
@@ -94,12 +94,12 @@ By default, `pnpm start` auto-syncs to the latest `origin/main`. If you want to 
 
 ### Option 1: Checkout a Release Tag
 
-Baiyuxi Agent Studio publishes [tagged releases](https://github.com/baiyuxi930826/baiyuxi-agent-studio/releases) (`v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, etc.). To run a specific version:
+Baiyuxi Agent Studio publishes [tagged releases](https://github.com/baiyuxi930826/clowder-ai/releases) (`v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, etc.). To run a specific version:
 
 ```bash
 # 1. Clone (or use your existing clone)
-git clone https://github.com/baiyuxi930826/baiyuxi-agent-studio.git
-cd baiyuxi-agent-studio
+git clone https://github.com/baiyuxi930826/clowder-ai.git
+cd clowder-ai
 
 # 2. Checkout the version you want
 git checkout v0.4.0          # or any tag from the Releases page
@@ -169,7 +169,7 @@ The daemon writes logs to `agent-studio-daemon.log` in the project root (or runt
 <summary>systemd service file example</summary>
 
 ```ini
-# /etc/systemd/system/baiyuxi-agent-studio.service
+# /etc/systemd/system/clowder-ai.service
 [Unit]
 Description=Baiyuxi Agent Studio (Agent Studio)
 After=network.target
@@ -177,7 +177,7 @@ After=network.target
 [Service]
 Type=simple
 User=your-user
-WorkingDirectory=/path/to/baiyuxi-agent-studio
+WorkingDirectory=/path/to/clowder-ai
 ExecStart=/usr/bin/pnpm start:direct
 Restart=on-failure
 RestartSec=5
@@ -188,8 +188,8 @@ WantedBy=multi-user.target
 ```
 
 ```bash
-sudo systemctl enable --now baiyuxi-agent-studio
-sudo journalctl -u baiyuxi-agent-studio -f
+sudo systemctl enable --now clowder-ai
+sudo journalctl -u clowder-ai -f
 ```
 
 </details>

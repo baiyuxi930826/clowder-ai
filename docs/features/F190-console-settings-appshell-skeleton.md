@@ -4,7 +4,7 @@ related_features: [F056, F063, F116, F183, F184, F195]
 topics: [console, settings, app-shell, community, inbound-pr, frontend, service-manifest]
 doc_kind: spec
 created: 2026-05-07
-community_pr: baiyuxi-agent-studio#645, baiyuxi-agent-studio#662, baiyuxi-agent-studio#669
+community_pr: clowder-ai#645, clowder-ai#662, clowder-ai#669
 ---
 
 # F190: Console Settings/AppShell Skeleton — 社区 Console 重构的可控切片
@@ -13,7 +13,7 @@ community_pr: baiyuxi-agent-studio#645, baiyuxi-agent-studio#662, baiyuxi-agent-
 
 ## Why
 
-社区 PR [baiyuxi-agent-studio#645](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/645) 提供了一个有价值的方向：把旧 Hub/modal 式配置入口升级为 macOS System Settings 风格的 Console/AppShell + Settings rail，并附带 Pencil 设计稿。
+社区 PR [clowder-ai#645](https://github.com/baiyuxi930826/clowder-ai/pull/645) 提供了一个有价值的方向：把旧 Hub/modal 式配置入口升级为 macOS System Settings 风格的 Console/AppShell + Settings rail，并附带 Pencil 设计稿。
 
 但 #645 当前把 Settings shell、Service Manifest、voice refAudio、MCP 管理、IM 配置、Mission Hub 改造、F183/F184 敏感聊天渲染链路、以及 feature 编号迁移混在一个大 PR 中。即使 CI 变绿，仍然不可作为 merge candidate。F190 的目标是把其中**用户可感知且方向正确的 Console/Settings skeleton**提炼成可 review、可回滚、不会覆盖家里 invariants 的第一片。
 
@@ -25,7 +25,7 @@ Why: service lifecycle 的 start/stop/install/uninstall 仍 deferred；本 slice
 
 ### Phase A: Settings/AppShell Skeleton
 
-从最新 `baiyuxi-agent-studio main` 开新 PR，只提交 Console/Settings 的最小骨架：
+从最新 `clowder-ai main` 开新 PR，只提交 Console/Settings 的最小骨架：
 
 - AppShell / Activity Rail 基础布局
 - `/settings` route
@@ -47,26 +47,26 @@ Service Manifest、MCP install/manage 写接口、voice refAudio upload、IM con
 
 | Slice | Source | 家里状态 | 口径 |
 |-------|--------|----------|------|
-| AppShell / ActivityBar / Settings skeleton | baiyuxi-agent-studio#662 | 已合入 main | Phase A |
-| Rules/SOP settings | baiyuxi-agent-studio#669 | 已合入 main via agent-studio#1650 | read-only |
-| Ops subtabs | baiyuxi-agent-studio#669 | 已合入 main via agent-studio#1650 | wrapper + existing panels |
-| Marketplace settings | baiyuxi-agent-studio#669 | 已合入 main via agent-studio#1650 | existing marketplace panel |
-| MCP settings entry | baiyuxi-agent-studio#669 | 已合入 main via agent-studio#1650 | read-only capability board filter；不接写接口 |
-| Skill preview modal | baiyuxi-agent-studio#669 | 已合入 main via agent-studio#1650 | read-only `SKILL.md` preview |
-| MCP install/manage write path hardening | baiyuxi-agent-studio#669 + home F146/F193 route | 已合入 main via agent-studio#1651 | owner-gated secret write hardening；不接 Plugins UI 写回 |
-| Service Manifest read-only status | baiyuxi-agent-studio#669 | 已合入 main via agent-studio#1652 | auth-gated manifest/status/endpoints；不接 lifecycle writes |
-| Service lifecycle writes | baiyuxi-agent-studio#669 | deferred | start/stop/install/uninstall 需要独立 runtime source + security review |
-| refAudio upload | baiyuxi-agent-studio#669 + home F103/F195 boundary | 已合入 main via agent-studio#1654 | auth-gated multipart upload + `/uploads` path resolver；不接 F195 meeting audio runtime |
-| IM connector write | baiyuxi-agent-studio#669 + home F132/F134/F136/F137 routes | 已合入 main via agent-studio#1655 | harden existing credential writes；不新增 callback URL / provider endpoint 写面 |
-| Chat rendering / bubble behavior | baiyuxi-agent-studio#669 | not in F190 | F183/F184/F194 ownership；F190 不触碰 |
-| Service install pipeline + async lifecycle | baiyuxi-agent-studio#674 | **BLOCKED** — REQUEST_CHANGES | P1: F198 编号撞车（家里 F198 = Subscription Carrier）；需改号或折入 F190 sub-scope。111 files / 9k 行需 manual-port，不可 cherry-pick |
+| AppShell / ActivityBar / Settings skeleton | clowder-ai#662 | 已合入 main | Phase A |
+| Rules/SOP settings | clowder-ai#669 | 已合入 main via agent-studio#1650 | read-only |
+| Ops subtabs | clowder-ai#669 | 已合入 main via agent-studio#1650 | wrapper + existing panels |
+| Marketplace settings | clowder-ai#669 | 已合入 main via agent-studio#1650 | existing marketplace panel |
+| MCP settings entry | clowder-ai#669 | 已合入 main via agent-studio#1650 | read-only capability board filter；不接写接口 |
+| Skill preview modal | clowder-ai#669 | 已合入 main via agent-studio#1650 | read-only `SKILL.md` preview |
+| MCP install/manage write path hardening | clowder-ai#669 + home F146/F193 route | 已合入 main via agent-studio#1651 | owner-gated secret write hardening；不接 Plugins UI 写回 |
+| Service Manifest read-only status | clowder-ai#669 | 已合入 main via agent-studio#1652 | auth-gated manifest/status/endpoints；不接 lifecycle writes |
+| Service lifecycle writes | clowder-ai#669 | deferred | start/stop/install/uninstall 需要独立 runtime source + security review |
+| refAudio upload | clowder-ai#669 + home F103/F195 boundary | 已合入 main via agent-studio#1654 | auth-gated multipart upload + `/uploads` path resolver；不接 F195 meeting audio runtime |
+| IM connector write | clowder-ai#669 + home F132/F134/F136/F137 routes | 已合入 main via agent-studio#1655 | harden existing credential writes；不新增 callback URL / provider endpoint 写面 |
+| Chat rendering / bubble behavior | clowder-ai#669 | not in F190 | F183/F184/F194 ownership；F190 不触碰 |
+| Service install pipeline + async lifecycle | clowder-ai#674 | **BLOCKED** — REQUEST_CHANGES | P1: F198 编号撞车（家里 F198 = Subscription Carrier）；需改号或折入 F190 sub-scope。111 files / 9k 行需 manual-port，不可 cherry-pick |
 
 Phase C complete: all four high-risk slices (MCP write / Service Manifest read-only / refAudio upload / IM connector write) merged to main. AC-A7 alpha walkthrough completed via Codex + Sonnet smoke on PR #1658.
 
 ## Acceptance Criteria
 
 ### Phase A（Settings/AppShell Skeleton）
-- [x] AC-A1: `baiyuxi-agent-studio#645` 标记为 prototype/reference，不作为 merge candidate；新的 skeleton PR 从最新 `baiyuxi-agent-studio main` 创建。
+- [x] AC-A1: `clowder-ai#645` 标记为 prototype/reference，不作为 merge candidate；新的 skeleton PR 从最新 `clowder-ai main` 创建。
 - [x] AC-A2: 新 PR 只包含 Settings/AppShell skeleton、设计 token、Pencil/design docs；不得迁移 Service Manifest、voice refAudio、IM write endpoints、Mission Hub parity 等业务逻辑。
 - [x] AC-A3: 新 PR diff 不包含 F183/F184 敏感路径：
   - `packages/web/src/components/ChatMessage.tsx`
@@ -92,7 +92,7 @@ Phase C complete: all four high-risk slices (MCP write / Service Manifest read-o
 
 ## Dependencies
 
-- **Evolved from**: [baiyuxi-agent-studio#645](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/645)（Console Architecture Restructure prototype）
+- **Evolved from**: [clowder-ai#645](https://github.com/baiyuxi930826/clowder-ai/pull/645)（Console Architecture Restructure prototype）
 - **Related**: F056（Agent Studio design language）
 - **Related**: F063（Hub Workspace Explorer）
 - **Related**: F116（Open-Source Ops inbound/intake gate）
@@ -210,7 +210,7 @@ close_gate_report:
 
 #### 1. ChatContainerHeader.tsx（🔴 红区文件 — 修改需 operator override）
 
-对比 baiyuxi-agent-studio 开源 main，本地多出 7 项：
+对比 clowder-ai 开源 main，本地多出 7 项：
 
 | # | 组件 | 来源 | 处置建议 |
 |---|------|------|----------|
@@ -224,7 +224,7 @@ close_gate_report:
 
 #### 2. ThreadSidebar.tsx（非红区）
 
-对比 baiyuxi-agent-studio 开源 main，"新对话"按钮旁本地多出 4 项：
+对比 clowder-ai 开源 main，"新对话"按钮旁本地多出 4 项：
 
 | # | 组件 | 来源 | 处置建议 |
 |---|------|------|----------|
@@ -247,7 +247,7 @@ close_gate_report:
 
 #### 4b. AppShell / ChatContainer ownership（Codex 二轮审计补充）
 
-baiyuxi-agent-studio source 已把桌面 ThreadSidebar 归到 `AppShell`：非 `/settings` / `/signals` / `/memory` / `/mission` 路由时，由 shell 固定渲染 260px desktop rail；`ChatContainer` 只保留 mobile overlay。家里当前仍由 `ChatContainer` 控制 desktop sidebar，导致：
+clowder-ai source 已把桌面 ThreadSidebar 归到 `AppShell`：非 `/settings` / `/signals` / `/memory` / `/mission` 路由时，由 shell 固定渲染 260px desktop rail；`ChatContainer` 只保留 mobile overlay。家里当前仍由 `ChatContainer` 控制 desktop sidebar，导致：
 
 | 差异 | 开源 | 本地 | 影响 |
 |------|------|------|------|
@@ -257,7 +257,7 @@ baiyuxi-agent-studio source 已把桌面 ThreadSidebar 归到 `AppShell`：非 `
 
 **处置建议**：Phase F intake 时恢复 source 的 AppShell ownership，但必须保留家里 F154/F194/F195/F198 顶栏能力；不能整文件覆盖 `ChatContainer` / `ChatContainerHeader`。
 
-#### 5. Settings 页面功能丢失（代码级全量对比 baiyuxi-agent-studio vs local）
+#### 5. Settings 页面功能丢失（代码级全量对比 clowder-ai vs local）
 
 ##### 5a. /settings?s=im（IM 配置）— ⚠️ 大部分已修，仅连接测试缺
 

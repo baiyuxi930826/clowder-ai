@@ -22,7 +22,7 @@ git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 WARNINGS=""
 
 # 1. 检查未提交的共享文档改动
-DIRTY_DOCS=$(git diff --name-only -- docs/ cat-cafe-skills/ assets/system-prompts/ 2>/dev/null | head -10)
+DIRTY_DOCS=$(git diff --name-only -- docs/ agent-studio-skills/ assets/system-prompts/ 2>/dev/null | head -10)
 if [ -n "$DIRTY_DOCS" ]; then
   WARNINGS="${WARNINGS}
 ⚠️ 收尾检查：你有未 commit 的共享文档改动（可能是你或其他智能体改的）：
@@ -72,7 +72,7 @@ ${ROOT_IMAGES}
 fi
 
 # 6. 检查根目录其他杂物（未跟踪且未 ignore 的文件）
-ROOT_CLUTTER=$(git ls-files --others --exclude-standard -- ':!.*' ':!packages/' ':!docs/' ':!assets/' ':!scripts/' ':!cat-cafe-skills/' ':!designs/' ':!desktop/' 2>/dev/null \
+ROOT_CLUTTER=$(git ls-files --others --exclude-standard -- ':!.*' ':!packages/' ':!docs/' ':!assets/' ':!scripts/' ':!agent-studio-skills/' ':!designs/' ':!desktop/' 2>/dev/null \
   | grep -vE '^(package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|tsconfig|biome|README|LICENSE|CLAUDE|AGENTS|GEMINI|KIMI|BACKLOG|\.npmrc|\.nvmrc|\.node-version|\.editorconfig|\.prettierrc|Makefile|Dockerfile|Procfile|turbo\.json|\.tool-versions)' \
   | head -10)
 if [ -n "$ROOT_CLUTTER" ]; then

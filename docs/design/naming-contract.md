@@ -23,7 +23,7 @@
 | **桥接语** | Baiyuxi Agent Studio, from Agent Studio | README Origin Story、About 页面 | 文档模板 |
 | **UI 标题** | 公开版 → Baiyuxi Agent Studio | `<title>`, header `<h1>`, PWA title | sync transform |
 | **UI 标题** | 内部版 → Agent Studio | 保持现状 | **不改** |
-| **Logo 文件** | 源仓 `agent-studio-logo-*` → 开源仓 `baiyuxi-agent-studio-logo-*` | sync script rename | sync transform |
+| **Logo 文件** | 源仓 `agent-studio-logo-*` → 开源仓 `clowder-ai-logo-*` | sync script rename | sync transform |
 | **npm 包名** | `@agent-studio/*` | `@agent-studio/api`, `@agent-studio/shared` | **不改** |
 | **MCP 工具前缀** | `agent_studio_*` | `agent_studio_post_message` | **不改** |
 | **Redis key** | `agent-studio:*` | `agent-studio:session:*`, `agent-studio:thread:*` | **不改** |
@@ -49,7 +49,7 @@
 - `layout.tsx`: title "Agent Studio" → "Baiyuxi Agent Studio", description 通用化
 - `ChatContainerHeader.tsx`: `<h1>` "Agent Studio" → "Baiyuxi Agent Studio", 默认描述通用化
 - `useChatCommands.ts`: /config 显示文案 "Agent Studio" → "Baiyuxi Agent Studio"
-- Logo 文件 rename: `agent-studio-logo-*` → `baiyuxi-agent-studio-logo-*`
+- Logo 文件 rename: `agent-studio-logo-*` → `clowder-ai-logo-*`
 - `_sanitize-rules.pl`: UI 文案层面的 "Agent Studio" → "Baiyuxi Agent Studio"（仅 .ts/.tsx 里的用户可见字符串，不碰标识符）
 
 ## 4. 不该动的（红线）
@@ -72,12 +72,12 @@ Owen指出：`ChatContainerHeader.tsx` 里的 thread indicator 直接从 `projec
 
 **改进方案**：
 1. 新增环境变量 `NEXT_PUBLIC_BRAND_NAME`（开源版 .env.example 设为 "Baiyuxi Agent Studio"）
-2. `ChatContainerHeader.tsx` 匹配已知内部 basename（agent-studio、agent-studio-runtime、baiyuxi-agent-studio）时显示品牌名，其它项目路径保持真实 basename
+2. `ChatContainerHeader.tsx` 匹配已知内部 basename（agent-studio、agent-studio-runtime、clowder-ai）时显示品牌名，其它项目路径保持真实 basename
 3. 内部版（无 env var）显示真实目录名（如 `agent-studio`），开源版自动显示 "Baiyuxi Agent Studio"，多 workspace 场景其它项目路径保持原样
 
 ## 6. 品牌视觉
 
-品牌视觉规范见 [`docs/design/baiyuxi-agent-studio-brand.md`](./baiyuxi-agent-studio-brand.md)。
+品牌视觉规范见 [`docs/design/clowder-ai-brand.md`](./clowder-ai-brand.md)。
 
 - Slogan: Hard Rails. Soft Power. Shared Mission.
 - 禁忌: 不用 "Soft Soul"

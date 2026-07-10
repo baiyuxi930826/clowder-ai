@@ -4,7 +4,7 @@ related_features: [F202, F138, F144, F190]
 topics: [plugin-framework, video, mediahub, provider, protocol-engine, video-generation, video-analysis]
 doc_kind: spec
 created: 2026-05-17
-community_pr: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/689
+community_pr: https://github.com/baiyuxi930826/clowder-ai/pull/689
 ---
 
 # F205: MediaHub Video Provider Plugins — 视频生成/分析插件
@@ -13,7 +13,7 @@ community_pr: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/689
 
 ## Source
 
-- Community PR: [baiyuxi-agent-studio #689](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/689)
+- Community PR: [clowder-ai #689](https://github.com/baiyuxi930826/clowder-ai/pull/689)
 - PR author: `mindfn`
 - Depends on: [F202 Plugin Framework](./F202-plugin-framework.md)
 - Related: [F138 Video Studio](./F138-video-studio.md)

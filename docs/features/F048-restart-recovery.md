@@ -37,7 +37,7 @@ API 重启后，sweep Redis 里残留的 `running`/`queued` invocation records �
 
 Phase A 只做了后台清理（用户不可见），Phase A+ 补上用户可见层：sweep 完成后，给受影响的 thread 发可见错误消息。
 
-**来源**：开源社区 baiyuxi-agent-studio PR #78 / Issue #77（bouillipx 提交）。手动 port 含两处修正。
+**来源**：开源社区 clowder-ai PR #78 / Issue #77（bouillipx 提交）。手动 port 含两处修正。
 
 ### Phase B — 队列持久化（重型，后做）
 

@@ -1,7 +1,7 @@
 /**
  * F198 Phase D: Carrier health state machine + failure classifier + tier selection
  *
- * Design decisions (Fable-5 plan, D1-D7 — all final, not reopened):
+ * Design decisions (Ethan plan, D1-D7 — all final, not reopened):
  *
  * D1 — Failure classification: quota (sticky 4h) / structural (sticky 30min) / transient (no degrade, 3x→structural)
  * D2 — Health state is per-carrier global, not per-agent (quota = account-level, binary = machine-level)

@@ -100,7 +100,7 @@ function buildMockGitPublisher() {
       try {
         const stageResult = await opts.stage(iso);
         await stageResult.afterPublish?.();
-        return { commitSha: 'unreachable', prUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9006' };
+        return { commitSha: 'unreachable', prUrl: 'https://github.com/baiyuxi930826/clowder-ai/pull/9006' };
       } finally {
         rmSync(iso, { recursive: true, force: true });
       }
@@ -163,7 +163,7 @@ describe('task-outcome episode verdict writeback guards', () => {
           new TaskOutcomeEpisodeStore(taskOutcomeDbPath).updateVerdict(seeded.episodeId, 'success');
           await stageResult.afterPublish?.();
           exposedPr = true;
-          return { commitSha: 'unreachable', prUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/9007' };
+          return { commitSha: 'unreachable', prUrl: 'https://github.com/baiyuxi930826/clowder-ai/pull/9007' };
         } finally {
           rmSync(iso, { recursive: true, force: true });
         }

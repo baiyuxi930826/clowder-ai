@@ -14,7 +14,7 @@ const draftFixture = {
   sourceId: 'fi_src1',
   title: 'Permission prompts too frequent',
   bodyMarkdown: '## Problem\nUser cancelled 4 times.',
-  targetRepo: 'baiyuxi930826/baiyuxi-agent-studio',
+  targetRepo: 'baiyuxi930826/clowder-ai',
   labels: ['bug', 'user-reported'],
   threadId: 'thread_t1',
   userId: 'usr_u1',
@@ -77,7 +77,7 @@ describe('F235: CommunityIssuePreviewCardBuilder', () => {
       ...draftFixture,
       status: 'published',
       githubIssueNumber: 347,
-      githubIssueUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/347',
+      githubIssueUrl: 'https://github.com/baiyuxi930826/clowder-ai/issues/347',
       publishedAt: Date.now(),
     };
 
@@ -91,7 +91,7 @@ describe('F235: CommunityIssuePreviewCardBuilder', () => {
     it('includes github link in body', async () => {
       const { buildCommunityIssuePublishedCard } = await loadModule();
       const card = buildCommunityIssuePublishedCard(publishedDraft);
-      assert.ok(card.bodyMarkdown.includes('https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/347'));
+      assert.ok(card.bodyMarkdown.includes('https://github.com/baiyuxi930826/clowder-ai/issues/347'));
     });
 
     it('has tone=success', async () => {

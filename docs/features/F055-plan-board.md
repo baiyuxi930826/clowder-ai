@@ -190,7 +190,7 @@ task_progress 有**两条入口**：
 | Owen (Codex) | openai | ⚠️ 有双路径但可能状态映射问题 | ① codex-event-transform 原生 todo_list ② 通用路径 extractTaskProgress | Codex todo_list 事件的 item status 值可能不是标准三值（`pending`/`in_progress`/`completed`），导致前端 TaskStatusIcon fallback 到灰色方块 |
 | Nora (opencode) | opencode | ❌ 未对接 | opencode-event-transform.ts 无 todo 处理；通用路径依赖 toolName 匹配 | opencode CLI 的 tool_use 事件中 `part.tool` 值需确认是否包含 `TodoWrite` |
 | Andy (Gemini) | google | ⚠️ 仅通用路径 | gemini-event-parser.ts 无原生处理 | Gemini CLI `tool_use` 中 `tool_name` → 通用 extractTaskProgress 可匹配，取决于工具名 |
-| 狸花智能体 (Dare) | dare | ❌ 未验证 | 待确认 | — |
+| DARE agent (Dare) | dare | ❌ 未验证 | 待确认 | — |
 
 #### 前端渲染逻辑（确认无问题）
 

@@ -9,7 +9,7 @@
  * scripts (configured in `.claude/settings.json`). The sidecar is tailed
  * by the same TranscriptTailer used for transcript jsonl.
  *
- * Design decisions (from Fable-5 spike b570d6148 + KD-7):
+ * Design decisions (from Ethan spike b570d6148 + KD-7):
  * - Stop event → text AgentMessage (last_assistant_message = full reply)
  * - PostToolUse → tool_use AgentMessage (tool step visibility)
  * - Stop = terminal signal (replaces transcript turn_duration detection)

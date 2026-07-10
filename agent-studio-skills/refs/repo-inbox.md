@@ -246,7 +246,7 @@ agent_studio_register_pr_tracking(repoFullName, prNumber)
 | 变量 | 说明 | 示例 |
 |------|------|------|
 | `GITHUB_WEBHOOK_SECRET` | webhook secret（同 GitHub 配置页的 Secret） | `whsec_xxx` |
-| `GITHUB_REPO_ALLOWLIST` | 逗号分隔的授权仓库列表 | `baiyuxi930826/agent-studio,baiyuxi930826/baiyuxi-agent-studio` |
+| `GITHUB_REPO_ALLOWLIST` | 逗号分隔的授权仓库列表 | `baiyuxi930826/agent-studio,baiyuxi930826/clowder-ai` |
 | `GITHUB_REPO_INBOX_CAT_ID` | 收件智能体 ID（所有 inbox 通知发给这只智能体） | `agent-owen` |
 
 三个变量 + Redis 全部配置后，`GitHubRepoWebhookHandler` 才注册到 webhook 路由。

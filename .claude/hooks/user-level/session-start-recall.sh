@@ -15,7 +15,7 @@ git rev-parse --git-dir >/dev/null 2>&1 || exit 0
 WARNINGS=""
 
 # 1. 检查未提交的共享文档改动
-DIRTY_DOCS=$(git diff --name-only -- docs/ cat-cafe-skills/ assets/system-prompts/ 2>/dev/null | head -10)
+DIRTY_DOCS=$(git diff --name-only -- docs/ agent-studio-skills/ assets/system-prompts/ 2>/dev/null | head -10)
 if [ -n "$DIRTY_DOCS" ]; then
   WARNINGS="${WARNINGS}
 ⚠️ 发现未提交的共享文档改动（可能是你或其他智能体改的）：
@@ -78,7 +78,7 @@ ${ROOT_IMAGES}
 fi
 
 # 6. 检查根目录其他杂物（未跟踪且未 ignore 的文件）
-ROOT_CLUTTER=$(git ls-files --others --exclude-standard -- ':!.*' ':!packages/' ':!docs/' ':!assets/' ':!scripts/' ':!cat-cafe-skills/' ':!designs/' ':!desktop/' 2>/dev/null \
+ROOT_CLUTTER=$(git ls-files --others --exclude-standard -- ':!.*' ':!packages/' ':!docs/' ':!assets/' ':!scripts/' ':!agent-studio-skills/' ':!designs/' ':!desktop/' 2>/dev/null \
   | grep -vE '^(package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|tsconfig|biome|README|LICENSE|CLAUDE|AGENTS|GEMINI|KIMI|BACKLOG|\.npmrc|\.nvmrc|\.node-version|\.editorconfig|\.prettierrc|Makefile|Dockerfile|Procfile|turbo\.json|\.tool-versions)' \
   | head -10)
 if [ -n "$ROOT_CLUTTER" ]; then
@@ -95,6 +95,6 @@ if [ -n "$WARNINGS" ]; then
 fi
 
 # 通用提醒
-echo "📌 Recall 三入口（按场景选）：精确 anchor/看关系 → cat_cafe_graph_resolve | 零先验/扫最近 → cat_cafe_list_recent | 语义/模糊找 → cat_cafe_search_evidence（不确定→search_evidence mode=hybrid）。结果已融合消费加权排序（F200）。详见 CLAUDE.md 记忆系统段。若 MCP 未暴露，先 tool_search 精确搜工具名。"
+echo "📌 Recall 三入口（按场景选）：精确 anchor/看关系 → agent_studio_graph_resolve | 零先验/扫最近 → agent_studio_list_recent | 语义/模糊找 → agent_studio_search_evidence（不确定→search_evidence mode=hybrid）。结果已融合消费加权排序（F200）。详见 CLAUDE.md 记忆系统段。若 MCP 未暴露，先 tool_search 精确搜工具名。"
 
 exit 0

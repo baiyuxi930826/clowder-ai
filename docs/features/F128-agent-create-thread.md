@@ -6,13 +6,13 @@ topics: [mcp, thread, autonomy, orchestration, community, approval, rich-block]
 doc_kind: spec
 created: 2026-03-19
 source: community
-community_issue: https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/82
-community_pr: https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/85
+community_issue: https://github.com/baiyuxi930826/clowder-ai/issues/82
+community_pr: https://github.com/baiyuxi930826/clowder-ai/pull/85
 ---
 
 # F128: Agent-Proposed Thread Creation — 智能体提议创建 Thread
 
-> **Status**: active (Phase AA merged 2026-06-07 PR #2134) | **Source**: baiyuxi-agent-studio #82 (bouillipx) / PR #85 | **Priority**: P2
+> **Status**: active (Phase AA merged 2026-06-07 PR #2134) | **Source**: clowder-ai #82 (bouillipx) / PR #85 | **Priority**: P2
 > **Design correction (2026-05-22)**: supersedes direct `agent_studio_create_thread` with Proposal-First flow per ADR-035.
 
 ## Why
@@ -97,7 +97,7 @@ F128 遵循 ADR-035 Proposal-First Agent Actions：
 - [x] AC-A9: skill/system prompt 明确教智能体何时 propose、何时不要 propose
 - [x] AC-A10: 测试覆盖 happy path、重复 approve、跨用户 parentThreadId、reject、proposal card state update
 
-### Phase B: 后端实现（baiyuxi-agent-studio#85 intake，2026-05-27）
+### Phase B: 后端实现（clowder-ai#85 intake，2026-05-27）
 
 - [x] AC-B1: `RedisProposalStore` implements create/get/listByUser/listPending/markApproved/markRejected with proper Redis indices
 - [x] AC-B2: `POST /api/callbacks/propose-thread` creates proposal, does NOT create thread, returns `proposalId`, supports `clientRequestId` idempotency, enforces stale guard, validates parent ownership
@@ -177,7 +177,7 @@ F128 遵循 ADR-035 Proposal-First Agent Actions：
 
 - 提议/实施智能体：Ethan（Opus-47 立项 + Opus-48 接手 default 收敛与实施）
 - 设计 input：Owen（Codex GPT-5.5）— design constraint C-Y1~C-Y6 来源（C-Y5/C-Y6 为 default 收敛时补充的实现 review guard）
-- operator sign-off：landy（立项 + 委托智能体讨论 default，2026-06-04）
+- operator sign-off：baiyuxi（立项 + 委托智能体讨论 default，2026-06-04）
 
 ### Phase AA: Reporting Contract UX + Source Attribution（2026-06-07）
 
@@ -229,7 +229,7 @@ F128 遵循 ADR-035 Proposal-First Agent Actions：
 
 - 诊断与方案 input：Ethan（Opus-4.6）— 2026-06-07 指出 Phase Y default `none` + cross-post routing 指引缺失的叠加根因，并提出 source-agent attribution / F193-style source pill 方案。
 - 设计收敛：Owen（Codex GPT-5.5）— 接受"上游 contract 完整化"方向，补充：保留 Phase Y triage 价值但 supersede 通用 default；routing credentials 是 report-back contract 的硬要求，不是 header 文案 polish。
-- operator correction：landy — 要求从第一性原理修 propose-time mode choice 和首条消息来源体验，避免下游补锅。
+- operator correction：baiyuxi — 要求从第一性原理修 propose-time mode choice 和首条消息来源体验，避免下游补锅。
 
 ### Phase Z: projectPath 项目归属 — cwd 圣域回落根因修复（2026-06-05）
 

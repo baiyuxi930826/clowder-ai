@@ -148,4 +148,4 @@ operator要的是：
 
 - 本地 peer review：Ethan/Ethan放行（0 P1 / 0 P2，P2 修复后确认通过）
 - remote review：`Codex Review: Didn't find any major issues`
-- PR 合入：[#305](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/305)
+- PR 合入：[#305](https://github.com/baiyuxi930826/clowder-ai/pull/305)

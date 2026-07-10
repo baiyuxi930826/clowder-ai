@@ -15,7 +15,7 @@ const validInput = {
   sourceId: 'fi_test123',
   title: 'Permission prompts too frequent',
   bodyMarkdown: '## Problem\nUser cancelled 4 times in 60s.',
-  targetRepo: 'baiyuxi930826/baiyuxi-agent-studio',
+  targetRepo: 'baiyuxi930826/clowder-ai',
   labels: ['bug', 'user-reported'],
   threadId: 'thread_t1',
   userId: 'usr_u1',
@@ -38,7 +38,7 @@ describe('F235: InMemoryCommunityIssueDraftStore', () => {
     assert.equal(draft.sourceType, 'frustration_issue');
     assert.equal(draft.sourceId, 'fi_test123');
     assert.equal(draft.title, 'Permission prompts too frequent');
-    assert.equal(draft.targetRepo, 'baiyuxi930826/baiyuxi-agent-studio');
+    assert.equal(draft.targetRepo, 'baiyuxi930826/clowder-ai');
     assert.ok(draft.createdAt > 0);
   });
 
@@ -101,11 +101,11 @@ describe('F235: InMemoryCommunityIssueDraftStore', () => {
     const published = await store.publish({
       draftId: created.draftId,
       githubIssueNumber: 347,
-      githubIssueUrl: 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/347',
+      githubIssueUrl: 'https://github.com/baiyuxi930826/clowder-ai/issues/347',
     });
     assert.equal(published.status, 'published');
     assert.equal(published.githubIssueNumber, 347);
-    assert.equal(published.githubIssueUrl, 'https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/347');
+    assert.equal(published.githubIssueUrl, 'https://github.com/baiyuxi930826/clowder-ai/issues/347');
     assert.ok(published.publishedAt > 0);
   });
 

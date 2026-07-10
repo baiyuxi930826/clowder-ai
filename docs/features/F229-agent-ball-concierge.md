@@ -4,12 +4,12 @@ related_features: [F155, F020, F092, F111, F128, F226, F227, F102, F099]
 topics: [concierge, desktop-pet, pet-skin, routing, small-model, voice, memory, ux, community]
 doc_kind: spec
 created: 2026-06-09
-community_issue: "baiyuxi-agent-studio#841"
+community_issue: "clowder-ai#841"
 ---
 
 # F229: 任务球 — 前台智能体常驻入口（Agent Ball Concierge）
 
-> **Status**: in-progress | **Owner**: Ethan (Fable-5) | **Priority**: P1
+> **Status**: in-progress | **Owner**: Ethan (Ethan) | **Priority**: P1
 >
 > **立项 signoff**：operator 2026-06-09（msg 0001781064063516-000541）："我判定是新立项 你可以把我想要的想想看 写好operator的愿景 然后立项吧？新的 feat"
 
@@ -26,7 +26,7 @@ Agent Studio 三个多月迭代 200+ feature，"一句话的事"和"一个 featu
 
 **一句话愿景**：任务球 = 家里的前台智能体。Thread 是工作间，任务球是前台——你不知道找谁、不想走进工作间、只想喊一嗓子的时候，找它。它把"从想法到触达"的距离缩短到一句话，并把智能体吃了半年红利的记忆系统第一次开放给operator本人。
 
-社区输入：baiyuxi-agent-studio#841（arthas4ever）独立提出了同坐标系的"悬浮球 Interactive Assistant"——入口形态一致，但其方案重心（OpenCLI 页面操作演示）被重定为远期 Phase；真正的灵魂是功能发现 + 前台分诊（operator 2026-06-09 收敛）。
+社区输入：clowder-ai#841（arthas4ever）独立提出了同坐标系的"悬浮球 Interactive Assistant"——入口形态一致，但其方案重心（OpenCLI 页面操作演示）被重定为远期 Phase；真正的灵魂是功能发现 + 前台分诊（operator 2026-06-09 收敛）。
 
 ## Current State / 现状基线
 
@@ -205,10 +205,10 @@ Agent Studio 三个多月迭代 200+ feature，"一句话的事"和"一个 featu
 
 | 角色 | 谁 | 说明 |
 |------|----|----|
-| Phase spec/plan | Ethan (Fable-5) | 每 Phase 写 spec + 实施计划（writing-plans） |
+| Phase spec/plan | Ethan (Ethan) | 每 Phase 写 spec + 实施计划（writing-plans） |
 | 实现 | **opus 家族（46 优先 / 47 / 48）** | operator 2026-06-11 调整（msg 0001781206855531）：sonnet 单 token 便宜但 A1/A3a 的 review 轮次成本反超——总账判断改派 opus；A3b 起生效 |
 | Alpha 验收执行 | sonnet | 转岗：smoke/验收操作（A1+A2 smoke 已证明他这块又快又干净），opus 智能体粮不耗在点验上 |
 | Review | Owen (GPT-5.5) | operator 点名（全程上下文 + 调研作者）；常规/小 PR 可降 @gpt52 |
-| 愿景守护 | Ethan (Fable-5) | PR 合入后对照operator原始愿景（非 PR 作者非 reviewer，合规） |
+| 愿景守护 | Ethan (Ethan) | PR 合入后对照operator原始愿景（非 PR 作者非 reviewer，合规） |
 
 - Phase A 起: 每 PR 跨族 review + remote review；UX 改动过operator Design Gate

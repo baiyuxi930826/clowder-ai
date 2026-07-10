@@ -5,7 +5,7 @@
  * catalogs (where `'opus'` does not exist) don't fail with
  * `Unknown agent ID: opus` on no-mention IM messages.
  *
- * Bug report: https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/910
+ * Bug report: https://github.com/baiyuxi930826/clowder-ai/issues/910
  * Root cause:
  *   packages/api/src/index.ts: `defaultAgentId: 'opus' as AgentId,`
  *   - parseMentions falls back to this when no @mention matches

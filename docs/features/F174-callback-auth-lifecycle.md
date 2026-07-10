@@ -371,7 +371,7 @@ interface CallbackTool<T> {
 
 ## Dependencies
 
-- **Evolved from**: baiyuxi-agent-studio#509（Transport 层 — MERGED + intaked），#1263（Authority 层 — MERGED）
+- **Evolved from**: clowder-ai#509（Transport 层 — MERGED + intaked），#1263（Authority 层 — MERGED）
 - **Blocked by**: 无（Redis production Redis (sacred)已有基建）
 - **Related**:
   - F016（Codex OAuth + 记忆闭环）— invocation-token 概念的起源

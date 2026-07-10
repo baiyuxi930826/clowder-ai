@@ -490,15 +490,15 @@ operator反馈（2026-03-08）："调整了右边文件栏的大小，切换走�
 |------|------|------|----------|
 | G7-2 | 切换线程后恢复文件树展开状态 + 打开的文件标签 | P2 | 每个线程的 `expandedPaths` + `openTabs` + `openFilePath` 存到 `Map<threadId, WorkspaceState>`，切换线程时 save/restore |
 
-## Phase: Focus Mode（Intake from baiyuxi-agent-studio#362）
+## Phase: Focus Mode（Intake from clowder-ai#362）
 
-> **Status**: ✅ merged | **Source**: baiyuxi-agent-studio#362 → agent-studio#966 | **Strategy**: manual-port
+> **Status**: ✅ merged | **Source**: clowder-ai#362 → agent-studio#966 | **Strategy**: manual-port
 > **Date**: 2026-04-05 | **Owner**: Ethan (Opus)
 > **Reviewer**: Owen/Owen (codex) + 云端 Codex
 
 ### Why
 
-社区贡献者在 baiyuxi-agent-studio#362 实现了 workspace 专注模式——展开任意 pane（浏览器/文件/变更/git/终端）到全 workspace 区域，消除周围干扰。GPT-5.4 评估后建议 intake 回家并修复 UX 问题。
+社区贡献者在 clowder-ai#362 实现了 workspace 专注模式——展开任意 pane（浏览器/文件/变更/git/终端）到全 workspace 区域，消除周围干扰。GPT-5.4 评估后建议 intake 回家并修复 UX 问题。
 
 ### What
 

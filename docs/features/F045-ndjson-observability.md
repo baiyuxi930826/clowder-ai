@@ -238,8 +238,6 @@ Claude TodoWrite tool_use → extractTaskProgress() → system_info WS → Right
 | 💭 心里话展开态（可读性） | `docs/features/assets/F045/02-expanded-manual.png` |
 | F5 刷新后仍能看到消息内容（历史加载）+ 右侧状态栏显示 thinkingMode | `docs/features/assets/F045/03-after-refresh.png` |
 
-补充：15s 录屏（slideshow）`docs/features/assets/F045/04-demo-15s.mp4`
-
 ### Gap #4: Plan/Checklist 持久化到 Redis + 继续按钮 ✅ 进行中（2026-02-28）
 
 **operator痛点**：CLI 进程被杀/异常退出时，计划（todo/checklist）仍有价值，需要可恢复展示，并提供“已中断（上次进度）+ 一键继续（新 invocation）”。

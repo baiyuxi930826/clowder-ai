@@ -130,7 +130,7 @@ Commit: `abc1234`
 
 ## 开源仓 CI 门禁
 
-在往 baiyuxi-agent-studio 提 PR（场景 C）或 Hotfix（场景 F）时——你是等 CI 绿就 merge：
+在往 clowder-ai 提 PR（场景 C）或 Hotfix（场景 F）时——你是等 CI 绿就 merge：
 
 1. **注册 PR tracking 时传 `intent='merge'`**（`agent_studio_register_pr_tracking(..., intent='merge')`）
    → CI 自动追踪启动，且 CI **成功也会唤醒**你去 merge。

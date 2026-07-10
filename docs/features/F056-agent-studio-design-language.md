@@ -8,7 +8,7 @@ created: 2026-03-04
 
 # F056: Agent Studio 设计语言 — 智能体化不是角色化
 
-> **Status**: doing（Phase E 11/12 done + Phase E Sweep 2026-05-25~28 完成：bubble routing 统一 / variant slug 补齐 / 350-line split / baiyuxi-agent-studio#784 review-response — AC-E12 Playwright baseline deferred 到集成验证） | **Owner**: Owen/GPT-5.2 + Ethan 主导设计执行 + Ethan工程架构 + Andy概念方向
+> **Status**: doing（Phase E 11/12 done + Phase E Sweep 2026-05-25~28 完成：bubble routing 统一 / variant slug 补齐 / 350-line split / clowder-ai#784 review-response — AC-E12 Playwright baseline deferred 到集成验证） | **Owner**: Owen/GPT-5.2 + Ethan 主导设计执行 + Ethan工程架构 + Andy概念方向
 > **Priority**: P1
 > **Evolved from**: F051（配额看板智能体手导航概念）、F052 Phase C（跨线程气泡设计打样）
 

@@ -294,7 +294,7 @@ close_gate_report:
     - ac_id: AC-B2
       status: deleted
       resolution: "Smoke cleanup is a CLI/report concern, not a runtime recovery card. The shipped contract is AntigravityAvailabilitySmokeReport.cleanup + diagnostics.preflight.cleanedLeftovers; runtime side-effect interruption remains covered by the typed recovery card."
-      cvo_signoff: "approved_by_landy_2026-05-19"
+      cvo_signoff: "approved_by_baiyuxi_2026-05-19"
       evidence:
         - kind: test
           ref: "scripts/antigravity-availability-smoke.test.mjs"
@@ -317,7 +317,7 @@ close_gate_report:
     - ac_id: AC-C2
       status: deleted
       resolution: "The original full live matrix was superseded by the 2026-05-17 Phase F compression decision. F201 close gates on readonly/sentinel smoke guards plus AC-G8 alpha validation; agent-key thread writeback health remains an F178 dependency."
-      cvo_signoff: "approved_by_landy_2026-05-19"
+      cvo_signoff: "approved_by_baiyuxi_2026-05-19"
       evidence:
         - kind: doc
           ref: "F201 Phase F Remaining implementation compression"
@@ -328,7 +328,7 @@ close_gate_report:
     - ac_id: AC-C3
       status: deleted
       resolution: "The standalone 3-run live matrix was replaced by deterministic AC-G8 alpha evidence plus typed JSON smoke report guards. This avoids a long-running external Antigravity dependency becoming a fake completion criterion."
-      cvo_signoff: "approved_by_landy_2026-05-19"
+      cvo_signoff: "approved_by_baiyuxi_2026-05-19"
       evidence:
         - kind: test
           ref: "scripts/antigravity-availability-smoke.test.mjs"

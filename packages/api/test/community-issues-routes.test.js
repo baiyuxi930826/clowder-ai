@@ -102,7 +102,7 @@ describe('Community Issues Routes', () => {
       method: 'POST',
       url: '/api/community-issues',
       payload: {
-        repo: 'baiyuxi930826/baiyuxi-agent-studio',
+        repo: 'baiyuxi930826/clowder-ai',
         issueNumber: 42,
         issueType: 'feature',
         title: 'Support dark mode',
@@ -110,7 +110,7 @@ describe('Community Issues Routes', () => {
     });
     assert.equal(res.statusCode, 201);
     const body = res.json();
-    assert.equal(body.repo, 'baiyuxi930826/baiyuxi-agent-studio');
+    assert.equal(body.repo, 'baiyuxi930826/clowder-ai');
     assert.equal(body.issueNumber, 42);
     assert.equal(body.state, 'unreplied');
   });
@@ -347,7 +347,7 @@ describe('Community Issues Routes', () => {
       method: 'POST',
       url: '/api/community-issues',
       payload: {
-        repo: 'baiyuxi930826/baiyuxi-agent-studio',
+        repo: 'baiyuxi930826/clowder-ai',
         issueNumber: 100,
         issueType: 'feature',
         title: 'Board test',
@@ -355,11 +355,11 @@ describe('Community Issues Routes', () => {
     });
     const res = await app.inject({
       method: 'GET',
-      url: '/api/community-board?repo=baiyuxi930826/baiyuxi-agent-studio',
+      url: '/api/community-board?repo=baiyuxi930826/clowder-ai',
     });
     assert.equal(res.statusCode, 200);
     const body = res.json();
-    assert.equal(body.repo, 'baiyuxi930826/baiyuxi-agent-studio');
+    assert.equal(body.repo, 'baiyuxi930826/clowder-ai');
     assert.ok(Array.isArray(body.issues));
     assert.ok(body.issues.length >= 1);
     assert.ok(Array.isArray(body.prItems));
@@ -1814,7 +1814,7 @@ describe('Community Issues Routes', () => {
           method: 'POST',
           url: '/api/community-issues',
           payload: {
-            repo: 'baiyuxi930826/baiyuxi-agent-studio',
+            repo: 'baiyuxi930826/clowder-ai',
             issueNumber: 999,
             issueType: 'feature',
             title: 'Narrator dispatch test',
@@ -1834,7 +1834,7 @@ describe('Community Issues Routes', () => {
 
       assert.equal(spawnCalls.length, 1, 'spawnNarrator must be called once after dispatch');
       const call = spawnCalls[0];
-      assert.equal(call.subjectKey, 'issue:baiyuxi930826/baiyuxi-agent-studio#999', 'subjectKey must match issue');
+      assert.equal(call.subjectKey, 'issue:baiyuxi930826/clowder-ai#999', 'subjectKey must match issue');
       assert.ok(
         typeof call.sourceEventId === 'string' && call.sourceEventId.startsWith('dispatch:'),
         'sourceEventId must start with dispatch:',

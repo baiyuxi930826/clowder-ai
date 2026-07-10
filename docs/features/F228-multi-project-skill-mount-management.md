@@ -4,7 +4,7 @@ related_features: [F038, F041, F070, F202]
 topics: [skills, capability-dashboard, multi-project, mount, symlink, community-pr]
 doc_kind: spec
 created: 2026-06-09
-community_pr: baiyuxi-agent-studio#917
+community_pr: clowder-ai#917
 ---
 
 # F228: Multi-Project Skill Mount Management — 多项目 Skills 挂载管理
@@ -13,9 +13,9 @@ community_pr: baiyuxi-agent-studio#917
 
 ## Source
 
-- Community PR: [baiyuxi-agent-studio#917](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/917)
+- Community PR: [clowder-ai#917](https://github.com/baiyuxi930826/clowder-ai/pull/917)
 - Contributor: `mindfn`
-- Upstream context: [baiyuxi-agent-studio#719](https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/719) surfaced the original skill symlink writeback bug; narrow bugfix subset already landed through `baiyuxi-agent-studio#876` and was absorbed into agent-studio.
+- Upstream context: [clowder-ai#719](https://github.com/baiyuxi930826/clowder-ai/issues/719) surfaced the original skill symlink writeback bug; narrow bugfix subset already landed through `clowder-ai#876` and was absorbed into agent-studio.
 
 ## Why
 
@@ -26,8 +26,8 @@ Agent Studio already has a capability dashboard and project governance bootstrap
 - F041 established `.agent-studio/capabilities.json` as the capability truth source and shipped the capability dashboard, including multi-project management at the capability-config level.
 - F070 bootstraps project-level governance and managed skill symlinks into external projects, but it is primarily about carrying Agent Studio methodology into projects.
 - ADR-025 defines the canonical skill mount policy direction: managed per-skill symlinks, coexistence with external skills, conflict visibility, and Hub-operated sync.
-- `baiyuxi-agent-studio#876` fixed the narrow single-project bug where disabling a managed skill failed to remove mount point symlinks.
-- `baiyuxi-agent-studio#917` proposes the broader feature: multi-project skill mount policy, per-mount-point toggles, drift visibility, and cross-project propagation. Current review state on 2026-06-14: direction card posted, feature anchor corrected, and review blockers resolved pending maintainer re-review.
+- `clowder-ai#876` fixed the narrow single-project bug where disabling a managed skill failed to remove mount point symlinks.
+- `clowder-ai#917` proposes the broader feature: multi-project skill mount policy, per-mount-point toggles, drift visibility, and cross-project propagation. Current review state on 2026-06-14: direction card posted, feature anchor corrected, and review blockers resolved pending maintainer re-review.
 
 ## What
 
@@ -48,7 +48,7 @@ Close the loop between the shipped UI/API behavior and ADR-025: document the fin
 <!-- 立项愿景硬度自检（F216→F219）：每条 AC 必须 ① trace 回 Why 的某诉求 ② 非作者可复核（命令/数字/截图）。重构/降复杂度类须实测可量（数字下降），不是"提了可测性就算"。详见 feat-lifecycle SKILL.md。 -->
 
 ### Phase A（Source Truth + Merge Gate）
-- [ ] AC-A1: `baiyuxi-agent-studio#917` title/body/diff no longer uses the issue #719-derived pseudo feature anchor; all feature references point to F228 or plain GitHub issue/PR numbers.
+- [ ] AC-A1: `clowder-ai#917` title/body/diff no longer uses the issue #719-derived pseudo feature anchor; all feature references point to F228 or plain GitHub issue/PR numbers.
 - [ ] AC-A2: #917 has an accepted maintainer Direction Card/comment stating that the broader multi-project skill management scope belongs to F228.
 - [ ] AC-A3: #917 is out of draft and has green CI on the reviewed head.
 - [ ] AC-A4: Code review blockers are resolved or explicitly accepted in writing: read-path migration side effects, global-disable propagation failure semantics, and operation-specific warning copy.

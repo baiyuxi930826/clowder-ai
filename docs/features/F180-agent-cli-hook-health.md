@@ -4,7 +4,7 @@ related_features: [F050, F070, F113, F145, F179]
 topics: [hooks, onboarding, desktop, installer, cli-config, devex]
 doc_kind: spec
 created: 2026-04-29
-community_issue: "https://github.com/baiyuxi930826/baiyuxi-agent-studio/issues/614"
+community_issue: "https://github.com/baiyuxi930826/clowder-ai/issues/614"
 ---
 
 # F180: Agent CLI Hook Health and Sync
@@ -90,7 +90,7 @@ Phase A+B 都是后端 health contract / sync module 范围，可以在同一个
 - [x] AC-D1: 前端有 Agent CLI Hook Health UI，展示 Claude/Codex 分项状态。
 - [x] AC-D2: 点击同步按钮后，UI 从 warning/error 变为 configured green。
 - [x] AC-D3: 外部 project governance bootstrap 仍只处理 `CLAUDE.md` / `AGENTS.md` / skills，不写 user-level hooks。
-- [x] AC-D4: 开源同步后 `baiyuxi-agent-studio#614` 可以用 fixed-internal → synced → close 的链路收口。
+- [x] AC-D4: 开源同步后 `clowder-ai#614` 可以用 fixed-internal → synced → close 的链路收口。
 
 ## Dependencies
 

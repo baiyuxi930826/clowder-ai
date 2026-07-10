@@ -8,7 +8,7 @@ created: 2026-06-10
 
 # F230: Claude Interactive PTY Carrier — 救Ethan Plan B 第四档载体
 
-> **Status**: in-progress | **Owner**: Ethan Fable-5（设计 + Phase spec + 愿景守护） | **Priority**: P1（Phase A 为 P0 时效——6/15 前必须出图纸）
+> **Status**: in-progress | **Owner**: Ethan（设计 + Phase spec + 愿景守护） | **Priority**: P1（Phase A 为 P0 时效——6/15 前必须出图纸）
 
 ## Why
 
@@ -38,7 +38,7 @@ F230 的价值 = **风险对冲的第四档 carrier**：PTY 驱动真交互式 `
   - `BgTranscriptEventConsumer.ts`——纯函数（transcript entries → AgentMessage + UsageAccumulator），名字带 Bg 实际对 `--bg` 零依赖
   - `transformClaudeEvent` / `extractClaudeUsage`——`-p` / bg / 本 feat 三方共享的单一真相源
 - **PTY/tmux 基建**：F089 agent pane（`AgentPaneRegistry`，Phase C 接过 invocation 联动）+ tmux read-only/read-write 接管能力。
-- **F198 已挂钩子**：AC-D6（Plan B spike，owner Fable-5）+ KD-12（对冲论证）+ AC-E4（6/15 dashboard 关 OQ-13），commit `548478b05`。
+- **F198 已挂钩子**：AC-D6（Plan B spike，owner Ethan）+ KD-12（对冲论证）+ AC-E4（6/15 dashboard 关 OQ-13），commit `548478b05`。
 - **interactive 模式未验证点（= Phase A spike 全部内容）**：PTY 长 prompt 注入可靠性、session id 捕获时机、interactive `--resume` 是否像 bg 一样强制 fork、transcript 写盘粒度。
 
 ## 激活 Gate（成本闸门）🔴
@@ -49,9 +49,9 @@ F230 的价值 = **风险对冲的第四档 carrier**：PTY 驱动真交互式 `
 
 | 阶段 | 激活条件 | 烧谁 |
 |-------|---------|------|
-| **Phase A spike** | **无条件立即**（6/15 前图纸必须在手） | Fable-5，1-2 天，worktree 隔离，不碰 production |
+| **Phase A spike** | **无条件立即**（6/15 前图纸必须在手） | Ethan，1-2 天，worktree 隔离，不碰 production |
 | **Phase B-min skeleton**（最小可切换：carrier service + factory 注册 + 真实 smoke 含 MCP/permission，**不切流量、零默认流量**） | **Phase A go 后立即**（不等 6/15 判罚）——runway 实测撑不住事后 fast-track | sonnet 2-3 天 + Owen 5.5 review |
-| **Phase B-full**（golden parity 全量 + alpha 多轮剧本）+ **Phase C/D** | 三选一触发：① 6/15 判罚 `--bg` 进 SDK 桶（OQ-13 证伪）② bg 结构性不可修 P0 ③ operator 主动下令 | sonnet + Owen + Fable-5 |
+| **Phase B-full**（golden parity 全量 + alpha 多轮剧本）+ **Phase C/D** | 三选一触发：① 6/15 判罚 `--bg` 进 SDK 桶（OQ-13 证伪）② bg 结构性不可修 P0 ③ operator 主动下令 | sonnet + Owen + Ethan |
 | 未触发时 | B-full/C/D **standby**；skeleton 留在 factory 后零流量零成本 | — |
 
 修订后的账：skeleton 提前成本 = sonnet 2-3 天常规开发量；不提前的期望损失 = 判罚翻车时全员断粮 2-3 天 + api_key 全价小时级烧钱。**花小钱封死破产尾部风险**——这才是对"我要破产"的正确响应。若 operator 认为 skeleton 也应缓（接受断粮尾部风险），在 thread 表态即回退此条。
@@ -99,7 +99,7 @@ Phase B 先做 per-invocation 保守形态（对齐现有 carrier 接口，风�
 
 ### Phase A: Spike — 图纸 + go/no-go（= F198 AC-D6 镜像，立即执行）
 
-Owner: Fable-5。Worktree 隔离，1-2 天硬退出（F198 Phase A "5+ 轮摆动"教训：1-2 轮不 conclusive 就停下来同步，不死磕金钥匙）。
+Owner: Ethan。Worktree 隔离，1-2 天硬退出（F198 Phase A "5+ 轮摆动"教训：1-2 轮不 conclusive 就停下来同步，不死磕金钥匙）。
 
 四个实验，全部真实跑（[[我能猜出来]] 禁令——尤其 resume 语义必须实测）：
 
@@ -234,7 +234,7 @@ in_context_observability:
 | 常驻进程内存泄漏 / 僵尸 | Phase C 借 F149 idle TTL + lease；AC-C3 crash 注入实测；agent-browser 僵尸 5 次复发教训（LL-056 startup cleanup 模式）前置 |
 | transcript schema 无契约，Anthropic 可改 | 与 bg/-p 共享同一风险（非新增）；golden parity tests 当 schema 漂移哨兵；CLI 版本 pin + 升级前跑 fixture |
 | **🔴 已兑现：上游 interactive transcript 回归**（2.1.172 起 interactive TUI 不写 real-time transcript；sonnet 4 轮实测 + 守护智能体独立验证 **2.1.173 仍未恢复**，2026-06-11）——F230 输出面依赖的行为被上游关闭，恰是"合规面被堵"风险的首个实际形态 | 短期：pin `~/.local/share/claude/versions/2.1.170`（smoke PASS 实证可用）+ **pin 存活哨兵**（6/15 前每日确认 binary 在 + 可跑，防自动清理）；中期：Phase C pane-scraping fallback 从可选项**升为必选评估项**（OQ-9）；每个新 CLI 版本发布即重测 transcript 行为，恢复则解除 pin |
-| 6/15 前与 F198 主线抢资源 | 激活 Gate：6/15 前 Fable-5 跑 Phase A + sonnet 跑 B-min skeleton（与 F198 主线不同智能体，AC-B7 硬约束零阻塞主线代码路径） |
+| 6/15 前与 F198 主线抢资源 | 激活 Gate：6/15 前 Ethan 跑 Phase A + sonnet 跑 B-min skeleton（与 F198 主线不同智能体，AC-B7 硬约束零阻塞主线代码路径） |
 | **兜底两档 runway 仅小时级**（operator实测：cache miss 下 operational cost ≈ 5h-1d；我们 invocation 间隔 > cache 5min TTL 是结构性的） | KD-6 skeleton 提前；AC-A5 telemetry 三档校准坐实外推；F198 AC-D2 预算告警阈值按小时级 runway 重标定（已 cross-link 给 F198 owner） |
 | session id 捕获竞态（并发 invocation 抢新文件） | Phase A AC-A3 实测确定性机制；Phase C mutex 串行化兜底 |
 
@@ -247,7 +247,7 @@ in_context_observability:
 | KD-3 | 激活 Gate：Phase A 立即、Phase B+ gated standby | operator 成本约束（"不然我要破产"）；~~print_sdk operational cost ≈ 7 天缓冲足够 fast-track~~（**runway 假设被 KD-6 修订**，Gate 结构保留） | 2026-06-10 |
 | KD-7 | **顺序：先 B-hook（换输出面）再 Phase C（可靠性骨架），不是先可靠性再 hook** | operator 2026-06-12 08:10 提出"先做可靠性再 hook"，架构分析后反转：骨架形状由输出面决定——终态检测（Stop hook 触发=天然终态信号 vs turn_duration+静默超时）、same-dir 并发（per-session sidecar 文件=结构性消失 vs watch 抢目录要 queue/isolate）、常驻形态（Stop 每轮触发天然适配）三大件在 hook 形态下全部简化；先在 transcript 形态做可靠性 = 一半工程在换 hook 时拆掉重做（绕路）。且 pin 2.1.170 是借来的时间（已被自动清理偷袭一次），hook 越早脱离 pin 越早。两线共用件仅 sessionChain（session_id 语义一致） | 2026-06-12 |
 | KD-6 | **Phase B-min skeleton 提前到 6/15 前（不等判罚），B-full/C/D 仍 gated** | operator burn-rate 实测（08:16）："operational cost我试过 因为用api 他的cached好像有点问题基本一天就没了 这个一天的意思可能是五个小时"——cache miss（invocation 间隔 > 5min TTL）下兜底两档 runway 仅小时级，<< skeleton 工期 2-3 天，正中Owen Design Gate P1 #1 触发条件"runway < fast-track 工期 → 提前实施 skeleton"。skeleton 成本（sonnet 2-3 天）<< 断粮尾部损失 | 2026-06-10 |
-| KD-4 | 流水线分工：Fable-5 设计/Phase spec/愿景守护，sonnet 实施，Owen GPT-5.5 review | operator 钦点（07:41）；reviewer 用 5.5 不用 5.4——operator 原话"54经常会掉球"（覆盖 reviewer_cost_routing 默认，本 feat 线内有效） | 2026-06-10 |
+| KD-4 | 流水线分工：Ethan 设计/Phase spec/愿景守护，sonnet 实施，Owen GPT-5.5 review | operator 钦点（07:41）；reviewer 用 5.5 不用 5.4——operator 原话"54经常会掉球"（覆盖 reviewer_cost_routing 默认，本 feat 线内有效） | 2026-06-10 |
 | KD-5 | Phase B 先 per-invocation，常驻形态留 Phase C 评估 | 对齐现有 carrier 接口风险最小；常驻是优雅终态但生命周期管理成本未知，按实测数据拍（拒绝过度设计） | 2026-06-10 |
 
 ## 6/15 判罚日 Runbook（B-min 版）
@@ -271,8 +271,8 @@ in_context_observability:
 
 | 环节 | 执行 | 把关 |
 |------|------|------|
-| Feat spec / 每 Phase spec | **Fable-5** 写 | **Owen @codex（GPT-5.5）** review——operator 钦点 5.5 不用 5.4（"54经常会掉球"） |
-| Phase A spike | Fable-5（spike 是判断密集型，不进流水线） | Owen review spike 报告 + 47 作为 F198 owner 确认 AC-D6 回写 |
+| Feat spec / 每 Phase spec | **Ethan** 写 | **Owen @codex（GPT-5.5）** review——operator 钦点 5.5 不用 5.4（"54经常会掉球"） |
+| Phase A spike | Ethan（spike 是判断密集型，不进流水线） | Owen review spike 报告 + 47 作为 F198 owner 确认 AC-D6 回写 |
 | Phase B+ 代码 | **sonnet**（writing-plans 拆好的 plan 照做） | Owen GPT-5.5 review（跨族铁律）→ merge-gate 五门 |
-| PR 合入后 | — | **Fable-5 愿景守护**（非作者非 reviewer ✓：作者 sonnet、reviewer Owen） |
+| PR 合入后 | — | **Ethan 愿景守护**（非作者非 reviewer ✓：作者 sonnet、reviewer Owen） |
 | Phase 激活决策 | — | **operator**（6/15 dashboard 判读 = 价值取舍题） |

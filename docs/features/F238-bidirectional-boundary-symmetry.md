@@ -13,11 +13,11 @@ created: 2026-06-16
 
 ## Why
 
-F237 cannot be intaked safely while the agent-studio <-> baiyuxi-agent-studio boundary policy lives in scattered regexes and hand-maintained path lists. The current outbound sync can still export home-only brand and L4 terms into baiyuxi-agent-studio, while inbound intake can classify L0 and prompt-template files as safe cherry-pick. This breaks the core promise of opensource-ops: community contributions must replay source intent into agent-studio without overwriting home invariants.
+F237 cannot be intaked safely while the agent-studio <-> clowder-ai boundary policy lives in scattered regexes and hand-maintained path lists. The current outbound sync can still export home-only brand and L4 terms into clowder-ai, while inbound intake can classify L0 and prompt-template files as safe cherry-pick. This breaks the core promise of opensource-ops: community contributions must replay source intent into agent-studio without overwriting home invariants.
 
 ## Current State / 现状基线
 
-F237 Round-3 audit found a real dual-repo boundary gap while reviewing baiyuxi-agent-studio PR #859. The second-pass dry-run on 2026-06-16 used current agent-studio `main` commit `5a5d41880d1b` and confirmed that `sync-to-opensource.sh --dry-run --yes` still produced home-only terms in exported public files:
+F237 Round-3 audit found a real dual-repo boundary gap while reviewing clowder-ai PR #859. The second-pass dry-run on 2026-06-16 used current agent-studio `main` commit `5a5d41880d1b` and confirmed that `sync-to-opensource.sh --dry-run --yes` still produced home-only terms in exported public files:
 
 | Surface | Evidence |
 |---------|----------|
@@ -58,7 +58,7 @@ Generate or consume the same path policies inside `intake-from-opensource.sh`, `
 
 ### Phase D: Reverse Sanitizer Detect-Only V1
 
-Add a detect-only reverse sanitizer that reports public terms in agent-studio-sensitive paths and home terms in baiyuxi-agent-studio exports. It must not auto-rewrite in V1.
+Add a detect-only reverse sanitizer that reports public terms in agent-studio-sensitive paths and home terms in clowder-ai exports. It must not auto-rewrite in V1.
 
 ### Phase E: Round-Trip and Eval Loop
 
@@ -111,7 +111,7 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 
 - **Evolved from**: F116 (opensource-ops) and F154/F168 (community intake infrastructure)
 - **Blocked by**: none
-- **Blocks**: F237 intake of baiyuxi-agent-studio PR #859
+- **Blocks**: F237 intake of clowder-ai PR #859
 - **Related**: F203 (Native L0), F190 (inbound parity gate), F192 (harness eval)
 
 ## Risk
@@ -141,7 +141,7 @@ Add representative round-trip fixtures and a recurring verdict: public export ha
 | Primary Users + Activation Signal | opensource-ops maintainers running outbound sync or inbound intake; activation is sync/intake/hook/CI touching dictionary-managed paths. |
 | Friction Metric | Number of boundary violations caught after review or after sync dry-run should trend to zero; false positives must be recorded by term id and path. |
 | Regression Fixture | Fixtures must include current known leaks: manifest, pet.json, compile-system-prompt-l0.mjs, agent-config, native L0, sop-definitions, desktop, plugin manifest, and public skills. |
-| Sunset Signal | Sunset only if agent-studio and baiyuxi-agent-studio no longer share transformed files or if repo split is replaced by a structured package publication pipeline with equivalent boundary checks. |
+| Sunset Signal | Sunset only if agent-studio and clowder-ai no longer share transformed files or if repo split is replaced by a structured package publication pipeline with equivalent boundary checks. |
 
 ## Review Gate
 

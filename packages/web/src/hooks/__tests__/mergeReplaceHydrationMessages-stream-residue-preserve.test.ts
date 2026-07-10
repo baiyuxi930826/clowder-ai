@@ -20,7 +20,7 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
       content: 'previous turn under the same parent',
       toolEvents: [
         makeToolEvent('tool-unrelated-1', {
-          detail: '/bin/zsh -lc "gh pr view 999 --repo baiyuxi930826/baiyuxi-agent-studio"',
+          detail: '/bin/zsh -lc "gh pr view 999 --repo baiyuxi930826/clowder-ai"',
         }),
       ],
       extra: {
@@ -79,7 +79,7 @@ describe('mergeReplaceHydrationMessages — stream residue preserve cases', () =
   });
 
   it('preserves terminal residue when persisted sibling has fewer duplicate tool payloads', () => {
-    const duplicateTool = { detail: '/bin/zsh -lc "gh pr view 931 --repo baiyuxi930826/baiyuxi-agent-studio"' };
+    const duplicateTool = { detail: '/bin/zsh -lc "gh pr view 931 --repo baiyuxi930826/clowder-ai"' };
     const history: ChatMessage[] = [
       makeMsg({
         id: '0001781577227533-000193-f22d6fb6',

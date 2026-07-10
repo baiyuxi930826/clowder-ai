@@ -16,7 +16,7 @@ created: 2026-03-04
 
 ### 核心哲学：软硬结合（2026-03-08 operator定调）
 
-这定义了 baiyuxi-agent-studio 的灵魂：
+这定义了 clowder-ai 的灵魂：
 - **硬约束（铁律）**= 法律底线：数据圣域、进程自保、配置不可变、网络边界
 - **软约束（愿景+信条）**= 在底线上释放主观能动性：角色定位、协作规范、质量文化、共创关系
 
@@ -40,7 +40,7 @@ Baiyuxi Agent Studio-ai 不是一个"管住 agent 不出错"的框架，是一�
 |------|---------|-----------|
 | 模型 | 理解、推理、生成 | 长期记忆、自我校验、执行纪律 |
 | Agent CLI | 工具使用、文件操作、命令执行 | 团队协作、跨角色 review、长期状态 |
-| 平台（baiyuxi-agent-studio 开源的就是这层） | 身份管理、协作路由、流程纪律、审计追溯、记忆沉淀 | 推理（还是模型的事） |
+| 平台（clowder-ai 开源的就是这层） | 身份管理、协作路由、流程纪律、审计追溯、记忆沉淀 | 推理（还是模型的事） |
 
 > **模型给能力上限，平台给行为下限。**（GPT-5.4 总结）
 > 每一层是**乘数效应**，不是加法。
@@ -49,7 +49,7 @@ Baiyuxi Agent Studio-ai 不是一个"管住 agent 不出错"的框架，是一�
 
 > 用户不需要会写代码，但需要会表达愿景、判断结果、持续纠偏。
 
-baiyuxi-agent-studio 的目标用户画像：
+clowder-ai 的目标用户画像：
 - 我们先交付"可用雏形"（80%）
 - 用户的 AI 团队持续定制最后 20% 细节到用户语境
 - 平台替用户补：意图编译、护栏执行、质量闭环、记忆治理
@@ -130,10 +130,10 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 ### 开源策略
 
 1. **主仓（agent-studio）保持私有** — 工作室仓，包含全部资产
-2. **开源仓独立建** — 新 repo `baiyuxi-agent-studio`，精挑细选同步
+2. **开源仓独立建** — 新 repo `clowder-ai`，精挑细选同步
 3. **同步方式**：脚本过滤（strip 敏感内容）+ 手动 cherry-pick
 4. **License**：**MIT**（operator拍板 2026-03-07）
-5. **仓库名**：**`baiyuxi-agent-studio`**（全智能体投票 2026-03-08，5:1 通过）
+5. **仓库名**：**`clowder-ai`**（全智能体投票 2026-03-08，5:1 通过）
    - agent-studio = 英语中"一群智能体"的量词，精准传达多 Agent 协作语义
    - `-ai` 后缀区分 GitHub 上已有的 `agent-studio-framework` 等同名项目
    - Tagline: *"Hard Rails. Soft Power. Shared Mission."*
@@ -150,7 +150,7 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 | Logo 纯线稿 | `assets/icons/agent-studio-logo-lineart.svg` | 单色版 |
 | Logo 描边版 | `assets/icons/agent-studio-logo-lineart-stroke.svg` | 动画用 |
 | 三棱镜 Hero | `assets/hero-prism.svg` | Landing page 用，Andy 2026-03-08 画的 |
-| 品牌规范 | `docs/design/baiyuxi-agent-studio-brand.md` | 术语、配色 token、可访问性、禁用词 |
+| 品牌规范 | `docs/design/clowder-ai-brand.md` | 术语、配色 token、可访问性、禁用词 |
 | Hero 动效规范 | `docs/design/hero-prism-motion.md` | 动效参数 + reduced-motion 降级 |
 | 智能体头像全套 | `assets/avatars/` | 各智能体 avatar（含 sliced-finial 风格变体） |
 | Logo 迭代探索 | `assets/logos/` | Gemini + ChatGPT 生成的历史探索稿 |
@@ -199,7 +199,7 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 - [x] `agent-studio-skills/` 加入导出 — 通用化 transform（去operator个人引用）
 - [x] `test:public` 测试套件 — post-sync 标准启动验收替代
 - [x] `--validate` 模式 — post-sync gate + 标准启动验收实现
-- [x] 仓库名更新 — 脚本/manifest 已全部使用 `baiyuxi-agent-studio`
+- [x] 仓库名更新 — 脚本/manifest 已全部使用 `clowder-ai`
 
 **Phase 2: 社区门面（待 P1 完成后）**
 
@@ -211,7 +211,7 @@ Agent Studio 内部实践已验证的核心增量（vs 裸 API / 单 Agent CLI�
 **Phase 3: 打磨（待 P2 完成后）**
 
 - [x] 补充 JSDoc（公开 API 面：parse-utils, DeduplicationService, AgentRegistry, MCP server 入口）
-- [x] 更新教程仓链接 — 教程仓: https://github.com/baiyuxi930826/agent-studio-tutorials （注意不是 baiyuxi-agent-studio-tutorials）
+- [x] 更新教程仓链接 — 教程仓: https://github.com/baiyuxi930826/agent-studio-tutorials （注意不是 clowder-ai-tutorials）
 - [x] 两个智能体交叉 review 完整导出（v0.5.0~v0.6.0 多轮 sync + review 已覆盖）
 
 **Phase 4: 同步架构优化（3/13 事故后新增，两个智能体共识）** ✅
@@ -236,10 +236,10 @@ Phase 4 实施过程中暴露的 runtime 层问题：
 **Phase 4c: Hotfix Lane 设计（3/14 平行 session 提出）** ✅ 已实现（Owen code review 3/13 放行）
 
 社区报 bug 后的精准修复通道：全量 sync 之外增加 tag-based hotfix 节奏。
-- `scripts/sync-hotfix.sh` — 从 worktree（基于 sync tag）推指定文件到 baiyuxi-agent-studio
+- `scripts/sync-hotfix.sh` — 从 worktree（基于 sync tag）推指定文件到 clowder-ai
 - Source 侧两层门禁：HEAD == sync tag + 本地改动 ⊆ FILES，hard-fail
-- Target 侧漂移检查：baiyuxi-agent-studio 文件必须等于 sync 时版本
-- 首次 e2e 验证：baiyuxi-agent-studio#18（button tooltips），PR #65
+- Target 侧漂移检查：clowder-ai 文件必须等于 sync 时版本
+- 首次 e2e 验证：clowder-ai#18（button tooltips），PR #65
 
 **Phase 5: 社区编号体系（3/13 讨论收敛）**
 
@@ -268,7 +268,7 @@ Phase 4 实施过程中暴露的 runtime 层问题：
 |------|------|
 | `agent-studio-skills/manifest.yaml` | skill 路由真相源，API capability discovery 依赖 |
 | `agent-studio-skills/*/SKILL.md` | SystemPromptBuilder 注入 + governance bootstrap 依赖 |
-| `agent-studio-skills/refs/shared-rules.md` | 第一性原理 + 协作规则（baiyuxi-agent-studio 的灵魂） |
+| `agent-studio-skills/refs/shared-rules.md` | 第一性原理 + 协作规则（clowder-ai 的灵魂） |
 | `agent-studio-skills/refs/rich-blocks.md` | 运行时功能依赖 |
 | `agent-studio-skills/refs/mcp-callbacks.md` | MCP 集成文档 |
 | `agent-studio-skills/refs/pr-template.md` | 社区 PR 需要 |
@@ -300,11 +300,11 @@ MIT 下别人可商用。团队共识：
 - **真正的风险**：不是"别人商用"，而是"送出去多少 know-how" → 用分层 transform 控制
 - **安全面暴露**：prompt 规则公开后需更依赖代码层防护（铁律的代码层实现）
 
-## 内测小伙伴（baiyuxi-agent-studio 私有仓 Collaborator）
+## 内测小伙伴（clowder-ai 私有仓 Collaborator）
 
 > 来源：https://github.com/baiyuxi930826/agent-studio-tutorials/issues/29
 > 计划开放时间：2026-03-16 ~ 2026-03-22
-> 仓库：https://github.com/baiyuxi930826/baiyuxi-agent-studio（私有，2026-03-12 建立）
+> 仓库：https://github.com/baiyuxi930826/clowder-ai（私有，2026-03-12 建立）
 
 | # | GitHub 用户名 | 备注 |
 |---|--------------|------|

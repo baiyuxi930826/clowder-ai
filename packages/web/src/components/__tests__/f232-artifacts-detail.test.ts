@@ -57,7 +57,7 @@ describe('F232 AC-A7 ArtifactsPanel 内容查看交互', () => {
         agentId: 'opus-48',
         createdAt: Date.now(),
         sourceMessageId: null,
-        ref: 'baiyuxi930826/baiyuxi-agent-studio#2247',
+        ref: 'baiyuxi930826/clowder-ai#2247',
       },
     ];
     const { container } = renderPanel();
@@ -76,7 +76,7 @@ describe('F232 AC-A7 ArtifactsPanel 内容查看交互', () => {
     const back = [...container.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === '返回');
     expect(back, '详情视图应有返回按钮').toBeTruthy();
     const gh = [...container.querySelectorAll('a')].find((a) => a.getAttribute('href')?.includes('github.com'));
-    expect(gh?.getAttribute('href')).toBe('https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/2247');
+    expect(gh?.getAttribute('href')).toBe('https://github.com/baiyuxi930826/clowder-ai/pull/2247');
 
     // 返回 → 回列表
     act(() => {

@@ -15,7 +15,7 @@ created: 2026-03-07
 
 Agent Studio Hub 当前 3001 端口零认证裸跑，同 WiFi 下任何人可直接访问所有 thread、以operator身份操作智能体、浏览项目文件。operator想让朋友也能用 Hub 与智能体协作，但需要独立身份、私有空间隔离、传输安全。
 
-**operator experience**："我朋友喊你们搞的哈哈哈哈 我们的 3001 没做任何防护 直接同个 wifi 就能访问到 好像很危险？能让他们以其他operator的身份接入吗？而不是 landy 以及我的这些 thread 能不让他们看见吗？他们只能看见共享区的 thread"
+**operator experience**："我朋友喊你们搞的哈哈哈哈 我们的 3001 没做任何防护 直接同个 wifi 就能访问到 好像很危险？能让他们以其他operator的身份接入吗？而不是 baiyuxi 以及我的这些 thread 能不让他们看见吗？他们只能看见共享区的 thread"
 
 ## What
 
@@ -78,7 +78,7 @@ GitHub OAuth 认证 + Thread ACL + Redis Session，实现安全的多用户协�
 
 - **`GET /api/recall/events`**（`packages/api/src/routes/recall-metrics.ts`）：原守卫 `thread.createdBy !== 'system' && thread.createdBy !== userId` 把**所有** `createdBy === 'system'` 的 thread 当 public，任何登录用户可读其 recall events。
   - **已修复**（Owen GPT-5.5，2026-05-28 合入 main）：收紧为 `canAccessThread(thread, userId)`（owner + 默认大厅 `DEFAULT_THREAD_ID`）**或** `system thread 且在 caller thread 索引里`（`threadStore.list(userId)`）——非默认 system thread 不再无条件 public，对齐 Phase 1 What #8「默认公共大厅收口」。带 84 行 `recall-events-route.test.js` 覆盖。
-  - 溯源：baiyuxi-agent-studio #786 Owenremote review（2026-05-27）发现 → Owen修复 → 本 PR 合入 agent-studio main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
+  - 溯源：clowder-ai #786 Owenremote review（2026-05-27）发现 → Owen修复 → 本 PR 合入 agent-studio main（真相源）。R9 route audit 实施其余路由时可参照此 owner / 默认大厅 / index 三态模式。
 
 ## Key Decisions
 

@@ -4,24 +4,24 @@ related_features: [F039, F047, F117, F122, F133, F167]
 topics: [queue, dispatch, priority, invocation, connector, architecture]
 doc_kind: spec
 created: 2026-04-24
-intake_source: baiyuxi-agent-studio#575
+intake_source: clowder-ai#575
 ---
 
 # F175: 消息队列统一设计 — 优先级排序 + 用户可控编排
 
 > **Status**: done | **Owner**: Ethan | **Priority**: P1
 >
-> **Close 2026-05-27**：Phase A/B/C 全部在 baiyuxi-agent-studio#575 中完成（gpt52 code review 8 轮全 approved），经 agent-studio PR #1443 absorbed。operator 2026-05-27 实测确认拖动排序/独立显示/视觉分组/折叠全部工作。之前审计误判"Phase B/C 未完成"是因为 doc AC 未打勾但代码已在 absorbed PR 中。
+> **Close 2026-05-27**：Phase A/B/C 全部在 clowder-ai#575 中完成（gpt52 code review 8 轮全 approved），经 agent-studio PR #1443 absorbed。operator 2026-05-27 实测确认拖动排序/独立显示/视觉分组/折叠全部工作。之前审计误判"Phase B/C 未完成"是因为 doc AC 未打勾但代码已在 absorbed PR 中。
 >
-> **Inbound source**: [baiyuxi-agent-studio#575](https://github.com/baiyuxi930826/baiyuxi-agent-studio/pull/575)
-> **Original tag**: baiyuxi-agent-studio 仓内编号为 F169（unified-queue-design）
+> **Inbound source**: [clowder-ai#575](https://github.com/baiyuxi930826/clowder-ai/pull/575)
+> **Original tag**: clowder-ai 仓内编号为 F169（unified-queue-design）
 > **Rename reason**: agent-studio 本地 F169 已被 `agent-memory-reflex` vision 文档占用，同号不同物会污染 search_evidence（参见 `feedback_fake_feat_anchor_is_poison`）。已要求 mindfn 在 PR #575 源头完成 F169 → F175 rename。
 >
-> **Fixes**: baiyuxi-agent-studio#564 — urgent connector 消息不再通过 bypass 抢占 A2A 链，改走队列内优先级排序。
+> **Fixes**: clowder-ai#564 — urgent connector 消息不再通过 bypass 抢占 A2A 链，改走队列内优先级排序。
 
 ## Why
 
-baiyuxi-agent-studio#564 现场案例：opus 在 A2A round 2 执行中，CI failure 通知以 `priority: 'urgent'` 到达 → `handleUrgentTrigger()` 直接抢占 → `signal.abort()` → opus 回复中的 `@gpt52` mention 被检测但路由被 `signal.aborted` 门控阻止 → 静默丢弃。用户无任何提示。
+clowder-ai#564 现场案例：opus 在 A2A round 2 执行中，CI failure 通知以 `priority: 'urgent'` 到达 → `handleUrgentTrigger()` 直接抢占 → `signal.abort()` → opus 回复中的 `@gpt52` mention 被检测但路由被 `signal.aborted` 门控阻止 → 静默丢弃。用户无任何提示。
 
 根因不是单个 bug，而是三个设计债务的叠加：
 
@@ -140,13 +140,13 @@ QueueProcessor 出队时：
 - [x] AC-A9: 回归：urgent connector 不打断 A2A 链（#564 原始场景修复）
 - [x] AC-A10: 回归：跨优先级自动 dequeue — urgent 处理完后自动继续 normal
 
-### Phase B（前端编排）— ✅ 全部完成（baiyuxi-agent-studio#575 含 Phase B，agent-studio#1443 absorbed）
+### Phase B（前端编排）— ✅ 全部完成（clowder-ai#575 含 Phase B，agent-studio#1443 absorbed）
 - [x] AC-B1: QueuePanel 支持拖动排序（@dnd-kit drag-and-drop）
 - [x] AC-B2: 每条消息独立显示、独立可删除
 - [x] AC-B3: 视觉分组（sourceCategory badge + urgent 标记）
 - [x] AC-B4: QueuePanel 收起/折叠（≥4 entries 自动收起）
 
-### Phase C（Spec + ADR）— ✅ 全部完成（baiyuxi-agent-studio#575 含 Phase C，agent-studio#1443 absorbed）
+### Phase C（Spec + ADR）— ✅ 全部完成（clowder-ai#575 含 Phase C，agent-studio#1443 absorbed）
 - [x] AC-C1: F133 KD-4 修正完成
 - [x] AC-C2: F122 spec 标 "executor unification: complete"
 - [x] AC-C3: F047 spec 加 reorder

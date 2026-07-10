@@ -2577,7 +2577,7 @@ async function main(): Promise<void> {
   // F235: Community issue draft routes (publish to community flow)
   {
     const { GitHubIssuePublisher } = await import('./domains/community/GitHubIssuePublisher.js');
-    const defaultRepo = process.env.COMMUNITY_PUBLISH_DEFAULT_REPO ?? 'baiyuxi930826/baiyuxi-agent-studio';
+    const defaultRepo = process.env.COMMUNITY_PUBLISH_DEFAULT_REPO ?? 'baiyuxi930826/clowder-ai';
     const repoAllowlist = (process.env.COMMUNITY_PUBLISH_REPO_ALLOWLIST ?? defaultRepo).split(',').map((s) => s.trim());
     // Lazy token factory: resolves at publish time so late-binding plugin config is picked up (P1-1 cloud R6).
     const publisher = new GitHubIssuePublisher({ token: getGitHubToken, repoAllowlist });

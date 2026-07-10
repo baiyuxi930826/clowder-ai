@@ -400,13 +400,13 @@ FeishuAdapter.parseEvent()
 
 ### F134 Follow-up: Feishu QR Bind in IM Hub
 
-社区 PR `baiyuxi-agent-studio#287` 提出的能力方向与 F134 一致：在 IM Hub 内提供 Feishu 扫码绑定 / onboarding 流程，降低手填 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` 的门槛。
+社区 PR `clowder-ai#287` 提出的能力方向与 F134 一致：在 IM Hub 内提供 Feishu 扫码绑定 / onboarding 流程，降低手填 `FEISHU_APP_ID` / `FEISHU_APP_SECRET` 的门槛。
 
 当前结论：
 
 - **方向**：已吸收，作为 F134 follow-up 合入
-- **来源**：`baiyuxi-agent-studio#287`
-- **accepted issue**：`baiyuxi-agent-studio#301`
+- **来源**：`clowder-ai#287`
+- **accepted issue**：`clowder-ai#301`
 - **吸收方式**：**absorbed direction, manual-port execution**
 - **合入结果**：PR #871 (`96e87b13`) 已 merge
 

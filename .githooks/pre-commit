@@ -2,7 +2,7 @@
 # .githooks/pre-commit — Shared State File Guard
 #
 # 共享状态文件禁止在非 main 分支提交。
-# 规则来源：cat-cafe-skills/refs/shared-rules.md §14
+# 规则来源：agent-studio-skills/refs/shared-rules.md §14
 #
 # 共享状态文件清单（严格定义，不是整个 docs/features/）：
 #   - docs/BACKLOG.md

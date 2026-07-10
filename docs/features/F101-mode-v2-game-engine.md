@@ -432,7 +432,7 @@ packages/web/public/avatars/*.png（静态文件服务）
 | spark | `sliced-finial/codex_box.png` | Owen Spark |
 | gemini | `gemini.png` | Andy Gemini（蓝垫子+画笔） |
 | gemini25 | `gemini25.png` | Andy Gemini 2.5 |
-| dare | `dare.png` | 狸花智能体 Dare |
+| dare | `dare.png` | DARE agent Dare |
 | antigravity | `antigravity.png` | Andy（豹纹+棱镜吊坠） |
 | owner | `owner.jpg` | operator（`You.png` 在 assets/avatars/ 也有一份海豚版） |
 
