@@ -54,7 +54,7 @@ export function ChatContainerHeader({
           </svg>
         </button>
         <AgentStudioLogo className="h-8 w-8" />
-        <div className="flex-1 min-w-0">
+        <div className="hidden min-w-0 flex-1 sm:block">
           <h1 className="text-sm font-semibold text-studio-black">Baiyuxi Agent Studio</h1>
           <div className="flex items-center gap-2 min-w-0">
             <ThreadIndicator threadId={threadId} />

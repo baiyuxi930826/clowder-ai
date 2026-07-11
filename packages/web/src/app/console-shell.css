@@ -106,6 +106,7 @@
 
   .studio-state-surface {
     grid-template-columns: 1fr;
+    max-inline-size: calc(100dvw - 5.5rem);
   }
 }
 

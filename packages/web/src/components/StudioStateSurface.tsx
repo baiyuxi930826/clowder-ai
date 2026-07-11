@@ -31,7 +31,9 @@ export function StudioStateSurface({
       </div>
       <div className="min-w-0">
         <h2 className="text-sm font-semibold text-studio">{title}</h2>
-        {description && <p className="mt-1 text-sm leading-6 text-studio-secondary">{description}</p>}
+        {description && (
+          <p className="mt-1 break-words text-sm leading-6 text-studio-secondary [overflow-wrap:anywhere]">{description}</p>
+        )}
         {children && <div className="mt-4">{children}</div>}
         {action && <div className="studio-state-action mt-5">{action}</div>}
       </div>
