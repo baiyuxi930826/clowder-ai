@@ -35,9 +35,9 @@ function SettingsShellInner() {
   }
 
   return (
-    <div className="console-shell flex h-full min-h-0 flex-col overflow-hidden bg-[var(--console-panel-bg)] md:flex-row">
+    <div className="console-shell flex h-full min-h-0 flex-col overflow-hidden bg-[var(--console-app-surface)] md:flex-row">
       <aside
-        className="flex max-h-[42vh] w-full flex-shrink-0 flex-col overflow-hidden bg-[var(--console-panel-bg)] md:max-h-none md:w-[220px]"
+        className="flex max-h-[42vh] w-full flex-shrink-0 flex-col overflow-hidden bg-[var(--console-panel-bg)] md:m-3 md:mr-0 md:max-h-none md:w-[240px] md:rounded-[var(--console-radius-app)]"
         data-console-panel="settings-nav"
       >
         <div className="px-4 pt-4 pb-2">
@@ -49,7 +49,7 @@ function SettingsShellInner() {
       </aside>
 
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="space-y-5 px-5 py-5 md:px-8 md:py-7">
+        <div className="studio-page-surface space-y-5 px-5 py-5 md:px-8 md:py-7">
           <SettingsContent section={activeSection} initialEditAgentId={initialEditAgentId} />
         </div>
       </div>
