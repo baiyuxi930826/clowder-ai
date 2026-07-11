@@ -112,6 +112,15 @@ describe('F226 KD-1: presentation float survives route change (AppShell-root mou
     expect(dockBackButtons).toHaveLength(1);
   });
 
+  it('exposes the mission-console frame and main canvas', async () => {
+    await act(async () => {
+      root.render(<AppShell>{React.createElement('div', null, 'workspace')}</AppShell>);
+    });
+
+    expect(container.querySelector('.studio-app-frame')).not.toBeNull();
+    expect(container.querySelector('.studio-main-canvas')).not.toBeNull();
+  });
+
   it('Esc closes the float when no overlay is open', async () => {
     await act(async () => {
       root.render(<AppShell>{React.createElement('div', null, 'thread content')}</AppShell>);

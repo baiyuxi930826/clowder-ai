@@ -44,7 +44,7 @@ function AppShellContent({ children }: AppShellProps) {
   const showSidebar = isOpen && isDesktop && !SIDEBAR_HIDDEN_ROUTES.some((r) => pathname.startsWith(r));
 
   return (
-    <div className="console-shell flex h-screen h-dvh overflow-hidden">
+    <div className="console-shell studio-app-frame flex h-dvh overflow-hidden">
       <Suspense fallback={<div className="w-12 flex-shrink-0" aria-hidden="true" />}>
         <ActivityBar />
       </Suspense>
@@ -63,7 +63,7 @@ function AppShellContent({ children }: AppShellProps) {
           />
         </div>
       )}
-      <div className="flex-1 min-w-0 overflow-y-auto">{children}</div>
+      <div className="studio-main-canvas flex-1 min-w-0 overflow-y-auto">{children}</div>
       {/* F226: presentation surface floating window — mounted at AppShell root (outside route
           children) so the float survives both workspace mode-tab switches AND full-page route
           changes (/memory, /settings, /mission-hub). KD-1. */}

@@ -374,6 +374,19 @@
   backdrop-filter: none;
 }
 
+.studio-activity-brand {
+  background: var(--console-action-strong);
+  color: var(--console-action-strong-fg);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: var(--shadow-elevation-1);
+}
+
+.studio-activity-brand:hover {
+  background: var(--console-action-strong-hover);
+}
+
 .console-activity-button {
   border: 1px solid transparent;
   color: color-mix(in srgb, var(--item-accent, var(--studio-interactive)) 62%, var(--studio-text) 38%);
