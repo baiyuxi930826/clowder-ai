@@ -114,7 +114,7 @@ provider 設定、CLI 認証、音声、connector、runtime worktree、トラブ
 
 ## 最新スクリーンショット
 
-以下はリポジトリに保存されている現在の Baiyuxi Agent Studio の画面です。旧プロジェクトの画像や動画埋め込みは使用していません。
+以下はリポジトリに保存されている現在の Baiyuxi Agent Studio の画面です。旧プロジェクトの画像は使用していません。
 
 ### ワークスペース
 
@@ -123,6 +123,18 @@ provider 設定、CLI 認証、音声、connector、runtime worktree、トラブ
 ### Review showcase
 
 ![Baiyuxi Agent Studio review showcase](./docs/assets/readme/agent-studio-review-showcase.png)
+
+### Mission Hub
+
+![Baiyuxi Agent Studio Mission Hub](./docs/assets/readme/agent-studio-mission-hub.png)
+
+### Skill 管理
+
+![Baiyuxi Agent Studio Skill 管理](./docs/assets/readme/agent-studio-skills.png)
+
+### ルールと SOP
+
+![Baiyuxi Agent Studio ルールと SOP](./docs/assets/readme/agent-studio-sop.png)
 
 ## アイアン・ロー（鉄の掟）
 

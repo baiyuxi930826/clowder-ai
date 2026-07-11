@@ -119,7 +119,7 @@ Linux 可使用 `bash scripts/install.sh` 准备 Node、pnpm、Redis、依赖、
 
 ## 最新截图
 
-以下截图已作为仓库素材保存，展示当前 Baiyuxi Agent Studio 界面，替换旧项目截图和视频嵌入。
+以下截图已作为仓库素材保存，展示当前 Baiyuxi Agent Studio 界面，替换旧项目截图。
 
 ### 工作台
 
@@ -128,6 +128,18 @@ Linux 可使用 `bash scripts/install.sh` 准备 Node、pnpm、Redis、依赖、
 ### Review 展示页
 
 ![Baiyuxi Agent Studio Review 展示页](./docs/assets/readme/agent-studio-review-showcase.png)
+
+### Mission Hub
+
+![Baiyuxi Agent Studio Mission Hub](./docs/assets/readme/agent-studio-mission-hub.png)
+
+### Skill 管理
+
+![Baiyuxi Agent Studio Skill 管理](./docs/assets/readme/agent-studio-skills.png)
+
+### 规则与 SOP
+
+![Baiyuxi Agent Studio 规则与 SOP](./docs/assets/readme/agent-studio-sop.png)
 
 ## 四条铁律
 

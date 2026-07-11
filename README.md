@@ -119,7 +119,7 @@ See [SETUP.md](SETUP.md) for provider configuration, CLI authentication, voice, 
 
 ## Latest Screenshots
 
-The following screenshots are tracked in this repository and show the current Baiyuxi Agent Studio interface. They replace the old project screenshots and video embeds.
+The following screenshots are tracked in this repository and show the current Baiyuxi Agent Studio interface. They replace the old project screenshots.
 
 ### Workspace
 
@@ -128,6 +128,18 @@ The following screenshots are tracked in this repository and show the current Ba
 ### Review showcase
 
 ![Baiyuxi Agent Studio review showcase](./docs/assets/readme/agent-studio-review-showcase.png)
+
+### Mission Hub
+
+![Baiyuxi Agent Studio Mission Hub](./docs/assets/readme/agent-studio-mission-hub.png)
+
+### Skill management
+
+![Baiyuxi Agent Studio Skill management](./docs/assets/readme/agent-studio-skills.png)
+
+### Rules and SOP
+
+![Baiyuxi Agent Studio rules and SOP](./docs/assets/readme/agent-studio-sop.png)
 
 ## The Iron Laws
 
