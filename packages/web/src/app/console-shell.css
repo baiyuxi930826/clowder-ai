@@ -536,3 +536,131 @@
 .console-divider-r {
   border-right: 1px solid var(--console-border-soft);
 }
+
+/* Approved Stitch Mission Console composition. These regions deliberately replace
+   the former undifferentiated flex shell with a rail, mission list, workspace,
+   and inspector hierarchy. */
+.stitch-console-shell {
+  display: grid;
+  grid-template-columns: 60px auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 42% -20%, color-mix(in srgb, var(--studio-accent) 11%, transparent), transparent 38%),
+    var(--console-app-surface);
+}
+
+.stitch-activity-rail {
+  z-index: 20;
+  min-width: 60px;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  background: color-mix(in srgb, var(--console-rail-bg) 90%, var(--console-card-bg) 10%);
+}
+
+.stitch-activity-rail > .console-activity-rail {
+  width: 60px;
+  height: 100%;
+  padding-inline: 10px;
+  border: 0;
+  box-shadow: none;
+}
+
+.stitch-mission-sidebar {
+  position: relative;
+  z-index: 10;
+  min-width: 232px;
+  max-width: 360px;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--console-border-soft) 74%, transparent);
+  background: color-mix(in srgb, var(--console-panel-bg) 92%, var(--console-card-bg) 8%);
+}
+
+.stitch-workspace {
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.stitch-workspace > div {
+  min-height: 100%;
+}
+
+.stitch-workspace .console-topbar {
+  margin: 12px 12px 0;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 72%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 84%, transparent);
+  box-shadow: var(--console-shadow-soft);
+}
+
+.stitch-mission-sidebar .console-sidebar {
+  box-shadow: none;
+  background: transparent;
+}
+
+.stitch-mission-sidebar .console-sidebar-header {
+  min-height: 72px;
+  padding: 17px 16px 12px;
+  border-bottom: 0;
+}
+
+.stitch-mission-sidebar .console-sidebar-header > span {
+  font-size: 0.95rem;
+  letter-spacing: -0.015em;
+}
+
+.stitch-mission-sidebar input {
+  min-height: 34px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--console-card-soft-bg) 78%, var(--console-panel-bg) 22%);
+}
+
+.stitch-workspace [data-chat-container] {
+  margin: 12px;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 91%, transparent);
+  box-shadow: var(--console-shadow-soft);
+}
+
+.stitch-workspace .console-composer {
+  margin: 0 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 92%, transparent);
+  box-shadow: var(--console-shadow-soft);
+}
+
+[data-studio-inspector="stitch"] {
+  margin: 12px 12px 12px 0;
+  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
+  border-radius: var(--console-radius-card);
+  background: color-mix(in srgb, var(--console-panel-bg) 93%, transparent) !important;
+  box-shadow: var(--console-shadow-soft);
+}
+
+@media (max-width: 1023px) {
+  .stitch-console-shell { display: flex; }
+  .stitch-activity-rail, .stitch-mission-sidebar { flex: 0 0 auto; }
+  .stitch-activity-rail { min-width: 56px; }
+  .stitch-activity-rail > .console-activity-rail { width: 56px; }
+  .stitch-mission-sidebar { display: none; }
+  .stitch-workspace .console-topbar,
+  .stitch-workspace [data-chat-container],
+  .stitch-workspace .console-composer { margin-left: 8px; margin-right: 8px; }
+}
+
+@media (max-width: 640px) {
+  .stitch-console-shell { display: block; }
+  .stitch-activity-rail { display: none; }
+  .stitch-workspace .console-topbar,
+  .stitch-workspace [data-chat-container],
+  .stitch-workspace .console-composer {
+    margin-left: 0;
+    margin-right: 0;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+}

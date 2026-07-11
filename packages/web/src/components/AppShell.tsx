@@ -44,15 +44,15 @@ function AppShellContent({ children }: AppShellProps) {
   const showSidebar = isOpen && isDesktop && !SIDEBAR_HIDDEN_ROUTES.some((r) => pathname.startsWith(r));
 
   return (
-    <div className="console-shell studio-app-frame flex h-dvh overflow-hidden">
-      <Suspense fallback={<div className="w-12 flex-shrink-0" aria-hidden="true" />}>
-        <ActivityBar />
-      </Suspense>
+    <div className="console-shell studio-app-frame stitch-console-shell" data-studio-layout="stitch">
+      <div className="stitch-activity-rail" data-studio-region="activity-rail">
+        <Suspense fallback={<div className="h-full w-[60px]" aria-hidden="true" />}>
+          <ActivityBar />
+        </Suspense>
+      </div>
       {showSidebar && (
-        <div className="flex items-stretch flex-shrink-0">
-          <div style={{ width }} className="flex-shrink-0">
-            <ThreadSidebar onClose={close} className="w-full" />
-          </div>
+        <section className="stitch-mission-sidebar" data-studio-region="mission-sidebar" style={{ width }}>
+            <ThreadSidebar onClose={close} className="h-full w-full" />
           <ResizeHandle
             direction="horizontal"
             label="左侧对话栏"
@@ -61,9 +61,9 @@ function AppShellContent({ children }: AppShellProps) {
             onDoubleClick={resetWidth}
             showLine={false}
           />
-        </div>
+        </section>
       )}
-      <div className="studio-main-canvas flex-1 min-w-0 overflow-y-auto">{children}</div>
+      <main className="studio-main-canvas stitch-workspace" data-studio-region="workspace">{children}</main>
       {/* F226: presentation surface floating window — mounted at AppShell root (outside route
           children) so the float survives both workspace mode-tab switches AND full-page route
           changes (/memory, /settings, /mission-hub). KD-1. */}

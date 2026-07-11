@@ -261,7 +261,7 @@ export function ActivityBar({ className }: ActivityBarProps) {
 
   return (
     <nav
-      className={`console-activity-rail flex w-16 flex-shrink-0 flex-col items-center gap-1.5 px-2 py-3 bg-[var(--console-rail-bg)] ${className ?? ''}`}
+      className={`console-activity-rail stitch-activity-nav flex w-[60px] flex-shrink-0 flex-col items-center gap-2 px-2 py-3 ${className ?? ''}`}
       aria-label="主导航"
     >
       <button
