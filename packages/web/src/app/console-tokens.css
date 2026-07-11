@@ -241,3 +241,23 @@
   --mc-risk-critical: #f2778d;
   --mc-risk-high: #e3a845;
 }
+
+/* Light Stitch palette, kept at the console layer so every workspace surface
+   resolves consistently after its compatibility aliases. */
+:root {
+  --console-shell-bg: #b3cbcf;
+  --console-app-surface: #b3cbcf;
+  --console-panel-bg: #edf5f3;
+  --console-card-bg: #fcfefe;
+  --console-card-soft-bg: #e4efee;
+  --console-code-bg: #d7e6e5;
+  --console-pill-bg: #f3f8f7;
+  --console-field-bg: #f7fbfa;
+  --console-rail-bg: #b3cbcf;
+  --console-rail-item: #d9e8e7;
+  --console-rail-active: #d6eeef;
+  --console-hover-bg: color-mix(in srgb, #087f99 11%, transparent);
+  --console-active-bg: #d6eeef;
+  --console-border-soft: #c6d9d8;
+  --console-border-strong: #9eb8b9;
+}

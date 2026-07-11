@@ -110,6 +110,24 @@
   }
 }
 
+/* Settings is a full workspace. It intentionally has no chat inspector or
+   floating concierge, so no empty right-hand canvas is left behind. */
+.stitch-settings-shell {
+  min-height: 100%;
+  background: var(--console-app-surface);
+}
+
+.stitch-settings-shell .studio-page-surface.stitch-settings-content {
+  width: auto;
+  min-height: calc(100% - 1.5rem);
+  margin: 0.75rem;
+  border-radius: var(--console-radius-app);
+}
+
+.stitch-settings-shell .stitch-settings-content > * {
+  max-width: none;
+}
+
 .console-topbar {
   background: color-mix(in oklch, var(--console-shell-bg) 74%, var(--console-panel-bg) 26%);
   border-bottom: 1px solid var(--console-border-soft);

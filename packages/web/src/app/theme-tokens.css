@@ -264,3 +264,29 @@
   --text-primary: var(--studio-text);
   --text-secondary: var(--studio-text-secondary);
 }
+
+/* Stitch reference palette: a quiet blue-green workbench with near-white
+   surfaces, ink actions, and a single lake-blue interaction colour. */
+:root {
+  --accent-hue: 211;
+  --accent-chroma: 0.115;
+  --surface-hue: 195;
+  --neutral-50: #f8fbfb;
+  --neutral-100: #eff6f5;
+  --neutral-200: #dce9e8;
+  --neutral-300: #c8d9d8;
+  --neutral-400: #8fa5a8;
+  --neutral-500: #61767d;
+  --neutral-600: #465a63;
+  --neutral-700: #2d414a;
+  --neutral-800: #1d2d35;
+  --neutral-900: #12212a;
+  --neutral-950: #091318;
+  --studio-surface-sunken: #b3cbcf;
+  --studio-surface: #e8f2f0;
+  --studio-surface-elevated: #b3cbcf;
+  --studio-surface-canvas: #fcfefe;
+  --studio-accent: #087f99;
+  --studio-accent-hover: #066b82;
+  --studio-crosspost: #087f99;
+}
