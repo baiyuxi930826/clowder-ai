@@ -41,6 +41,7 @@ import { BootcampListModal } from './BootcampListModal';
 import { BootstrapOrchestrator } from './BootstrapOrchestrator';
 import { ChatContainerHeader } from './ChatContainerHeader';
 import { ChatInput } from './ChatInput';
+import { ChatFirstUseState } from './ChatFirstUseState';
 import { ChatMessage } from './ChatMessage';
 import { ConnectionStatusBar } from './ConnectionStatusBar';
 import { FirstRunQuestWizard } from './FirstRunQuestWizard';
@@ -52,8 +53,6 @@ import { useFirstProjectPreviewAutoOpen } from './first-run-quest/useFirstProjec
 import { GameOverlayConnector } from './game/GameOverlayConnector';
 import { HubAgentEditor } from './HubAgentEditor';
 import { HubCoCreatorEditor } from './HubCoCreatorEditor';
-import { AgentStudioLogo } from './icons/AgentStudioLogo';
-import { BootcampIcon } from './icons/BootcampIcon';
 import { MessageActions } from './MessageActions';
 import { MessageNavigator } from './MessageNavigator';
 import { MobileStatusSheet } from './MobileStatusSheet';
@@ -918,16 +917,14 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
               <div className="text-center py-3 text-xs text-studio-muted">没有更多消息了</div>
             )}
             {messages.length === 0 && !isLoadingHistory ? (
-              <div className="console-empty-state mx-auto mt-16 w-full max-w-xl px-6 py-7">
-                <AgentStudioLogo className="w-10 h-10 mb-4" />
-                <p className="text-base font-semibold text-studio-secondary mb-1">欢迎来到 Baiyuxi Agent Studio</p>
-                <p className="text-sm text-studio-muted break-words" suppressHydrationWarning>
-                  {agents.length > 0
-                    ? '输入 @ethan 或 @owen 邀请能力通道开始协作'
-                    : '还没有可用成员，先通过新手教程创建第一个能力通道'}
-                </p>
+              <ChatFirstUseState
+                hasAgents={agents.length > 0}
+                bootcampCount={bootcampCount}
+                onStart={() => setShowBootcampList(true)}
+                hideAction={Boolean(storeThreads.find((t) => t.id === threadId)?.bootcampState)}
+              >
                 {showSetupCard && govStatus && (
-                    <div className="mt-6">
+                  <div>
                     <ProjectSetupCard
                       key={threadId}
                       projectPath={currentProjectPath}
@@ -951,7 +948,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                   currentProjectPath &&
                   currentProjectPath !== 'default' &&
                   currentProjectPath !== 'lobby' && (
-                    <div className="mt-4">
+                    <div>
                       <BootstrapOrchestrator
                         projectPath={currentProjectPath}
                         indexState={indexState}
@@ -970,35 +967,7 @@ export function ChatContainer({ threadId }: ChatContainerProps) {
                       />
                     </div>
                   )}
-                {(() => {
-                  const isCurrentBootcamp = storeThreads.find((t) => t.id === threadId)?.bootcampState;
-                  if (isCurrentBootcamp) return null; // already in bootcamp thread
-                  if (bootcampCount > 0) {
-                    return (
-                      <button
-                        type="button"
-                        onClick={() => setShowBootcampList(true)}
-                        className="mt-6 inline-flex max-w-full items-center gap-2 px-4 py-2 rounded-lg border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
-                        data-testid="empty-state-bootcamp-list"
-                      >
-                        <BootcampIcon className="w-4 h-4" />
-                        我的新手工作流（{bootcampCount}）
-                      </button>
-                    );
-                  }
-                  return (
-                    <button
-                      type="button"
-                      onClick={() => setShowBootcampList(true)}
-                      className="mt-6 inline-flex max-w-full items-center gap-2 px-4 py-2 rounded-lg border border-studio-accent/20 bg-accent-50 text-studio-accent hover:bg-accent-100 transition-colors text-sm font-medium"
-                      data-testid="empty-state-bootcamp"
-                    >
-                      <BootcampIcon className="w-4 h-4" />
-                      第一次来？开始 Agent 新手工作流
-                    </button>
-                  );
-                })()}
-              </div>
+              </ChatFirstUseState>
             ) : (
               messages.map(renderSingleMessage)
             )}
