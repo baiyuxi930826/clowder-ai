@@ -50,6 +50,9 @@ describe('Stitch Mission Console shell', () => {
     });
 
     expect(container.querySelector('[data-studio-layout="stitch"]')).toBeTruthy();
+    expect(container.querySelector('[data-design-generation="workbench-2026"]')).toBeTruthy();
+    expect(container.querySelector('[data-studio-sidebar-width="compact"]')).toBeTruthy();
+    expect(container.querySelector('[data-sidebar-visible="true"]')).toBeTruthy();
     expect(container.querySelector('[data-studio-region="activity-rail"]')).toBeTruthy();
     expect(container.querySelector('[data-studio-region="mission-sidebar"]')).toBeTruthy();
     expect(container.querySelector('[data-studio-region="workspace"]')).toBeTruthy();

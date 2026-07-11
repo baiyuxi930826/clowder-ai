@@ -44,9 +44,15 @@ function AppShellContent({ children }: AppShellProps) {
   const showSidebar = isOpen && isDesktop && !SIDEBAR_HIDDEN_ROUTES.some((r) => pathname.startsWith(r));
 
   return (
-    <div className="console-shell studio-app-frame stitch-console-shell" data-studio-layout="stitch">
+    <div
+      className="console-shell studio-app-frame stitch-console-shell"
+      data-studio-layout="stitch"
+      data-design-generation="workbench-2026"
+      data-studio-sidebar-width="compact"
+      data-sidebar-visible={showSidebar ? 'true' : 'false'}
+    >
       <div className="stitch-activity-rail" data-studio-region="activity-rail">
-        <Suspense fallback={<div className="h-full w-[60px]" aria-hidden="true" />}>
+        <Suspense fallback={<div className="h-full w-12" aria-hidden="true" />}>
           <ActivityBar />
         </Suspense>
       </div>

@@ -261,13 +261,13 @@ export function ActivityBar({ className }: ActivityBarProps) {
 
   return (
     <nav
-      className={`console-activity-rail stitch-activity-nav flex w-[60px] flex-shrink-0 flex-col items-center gap-2 px-2 py-3 ${className ?? ''}`}
+      className={`console-activity-rail stitch-activity-nav flex w-12 flex-shrink-0 flex-col items-center gap-1.5 px-1.5 py-2 ${className ?? ''}`}
       aria-label="主导航"
     >
       <button
         type="button"
         onClick={() => handleNav('/')}
-        className="studio-activity-brand mb-2 grid h-10 w-10 place-items-center rounded-xl"
+        className="studio-activity-brand mb-2 grid h-8 w-8 place-items-center rounded-md"
         title="Baiyuxi Agent Studio"
         aria-label="返回聊天工作台"
       >
@@ -281,7 +281,7 @@ export function ActivityBar({ className }: ActivityBarProps) {
             key={item.id}
             type="button"
             onClick={() => handleNav(item.path)}
-            className={`console-activity-button flex h-10 w-10 items-center justify-center rounded-xl transition-all ${
+            className={`console-activity-button flex h-8 w-8 items-center justify-center rounded-md transition-all ${
               active
                 ? 'bg-[var(--console-rail-active)] shadow-[var(--console-rail-shadow)]'
                 : 'hover:bg-[var(--console-rail-item)] hover:shadow-[var(--console-rail-shadow)]'

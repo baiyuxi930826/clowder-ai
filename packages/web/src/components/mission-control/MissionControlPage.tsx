@@ -541,22 +541,27 @@ export function MissionControlPage() {
 
           <div className="min-h-0 flex-1 pt-4">
             {loading && items.length === 0 ? (
-              <StudioStateSurface
-                state="loading"
-                title="正在加载任务台"
-                description="正在同步 Backlog、执行线程和审批状态。"
-              />
+              <div>
+                <span className="sr-only">加载 backlog 中...</span>
+                <StudioStateSurface
+                  state="loading"
+                  title="正在加载任务台"
+                  description="正在同步 Backlog、执行线程和审批状态。"
+                />
+              </div>
             ) : error && items.length === 0 ? (
-              <StudioStateSurface
-                state="error"
-                title="任务台暂时不可用"
-                description={error}
-                action={
-                  <button type="button" onClick={() => void loadItems()}>
-                    重新加载
-                  </button>
-                }
-              />
+              <div data-testid="mc-error" role="alert">
+                <StudioStateSurface
+                  state="error"
+                  title="任务台暂时不可用"
+                  description={error}
+                  action={
+                    <button type="button" onClick={() => void loadItems()}>
+                      重新加载
+                    </button>
+                  }
+                />
+              </div>
             ) : activeProject ? (
               <ExternalProjectTab project={activeProject} />
             ) : activeTab === 'features' ? (

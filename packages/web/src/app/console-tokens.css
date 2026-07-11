@@ -242,22 +242,31 @@
   --mc-risk-high: #e3a845;
 }
 
-/* Light Stitch palette, kept at the console layer so every workspace surface
-   resolves consistently after its compatibility aliases. */
+/* Workbench 2026 palette, kept at the console layer so every product surface
+   resolves consistently after compatibility aliases. */
 :root {
-  --console-shell-bg: #b3cbcf;
-  --console-app-surface: #b3cbcf;
-  --console-panel-bg: #edf5f3;
-  --console-card-bg: #fcfefe;
-  --console-card-soft-bg: #e4efee;
-  --console-code-bg: #d7e6e5;
-  --console-pill-bg: #f3f8f7;
-  --console-field-bg: #f7fbfa;
-  --console-rail-bg: #b3cbcf;
-  --console-rail-item: #d9e8e7;
-  --console-rail-active: #d6eeef;
-  --console-hover-bg: color-mix(in srgb, #087f99 11%, transparent);
-  --console-active-bg: #d6eeef;
-  --console-border-soft: #c6d9d8;
-  --console-border-strong: #9eb8b9;
+  --console-shell-bg: #f6f8fa;
+  --console-app-surface: #f6f8fa;
+  --console-panel-bg: #ffffff;
+  --console-card-bg: #ffffff;
+  --console-card-soft-bg: #f3f4f6;
+  --console-code-bg: #f3f4f6;
+  --console-pill-bg: #f3f4f6;
+  --console-field-bg: #ffffff;
+  --console-rail-bg: #ffffff;
+  --console-rail-item: #f3f4f6;
+  --console-rail-active: #ddf4ff;
+  --console-hover-bg: #f3f4f6;
+  --console-active-bg: #ddf4ff;
+  --console-border-soft: #d0d7de;
+  --console-border-strong: #8c959f;
+  --console-section-surface: #ffffff;
+  --console-section-muted: #f6f8fa;
+  --console-action-strong: #1f6feb;
+  --console-action-strong-hover: #0969da;
+  --console-action-strong-fg: #ffffff;
+  --console-radius-app: 8px;
+  --console-radius-card: 8px;
+  --console-radius-control: 6px;
+  --console-shadow-soft: none;
 }

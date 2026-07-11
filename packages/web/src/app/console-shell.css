@@ -6,11 +6,7 @@
  */
 
 .console-shell {
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--console-border-soft) 28%, transparent) 1px, transparent 1px),
-    linear-gradient(180deg, color-mix(in srgb, var(--console-border-soft) 24%, transparent) 1px, transparent 1px),
-    var(--console-shell-bg);
-  background-size: 30px 30px, 30px 30px, auto;
+  background: var(--console-shell-bg);
   color: var(--studio-text);
 }
 
@@ -25,11 +21,11 @@
 }
 
 .studio-page-surface {
-  margin: 0.75rem;
-  min-height: calc(100% - 1.5rem);
-  border-radius: var(--console-radius-app);
+  margin: 0;
+  min-height: 100%;
+  border-radius: 0;
   background: var(--console-section-surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--console-border-soft) 56%, transparent), var(--console-shadow-soft);
+  box-shadow: none;
 }
 
 .studio-state-surface {
@@ -119,9 +115,9 @@
 
 .stitch-settings-shell .studio-page-surface.stitch-settings-content {
   width: auto;
-  min-height: calc(100% - 1.5rem);
-  margin: 0.75rem;
-  border-radius: var(--console-radius-app);
+  min-height: 100%;
+  margin: 0;
+  border-radius: 0;
 }
 
 .stitch-settings-shell .stitch-settings-content > * {
@@ -560,26 +556,24 @@
    and inspector hierarchy. */
 .stitch-console-shell {
   display: grid;
-  grid-template-columns: 60px auto minmax(0, 1fr);
+  grid-template-columns: 48px auto minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 42% -20%, color-mix(in srgb, var(--studio-accent) 11%, transparent), transparent 38%),
-    var(--console-app-surface);
+  background: var(--console-app-surface);
 }
 
 .stitch-activity-rail {
   z-index: 20;
-  min-width: 60px;
+  min-width: 48px;
   overflow: hidden;
   border-right: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
-  background: color-mix(in srgb, var(--console-rail-bg) 90%, var(--console-card-bg) 10%);
+  background: var(--console-rail-bg);
 }
 
 .stitch-activity-rail > .console-activity-rail {
-  width: 60px;
+  width: 48px;
   height: 100%;
-  padding-inline: 10px;
+  padding-inline: 6px;
   border: 0;
   box-shadow: none;
 }
@@ -587,11 +581,11 @@
 .stitch-mission-sidebar {
   position: relative;
   z-index: 10;
-  min-width: 232px;
-  max-width: 360px;
+  min-width: 248px;
+  max-width: 320px;
   overflow: hidden;
   border-right: 1px solid color-mix(in srgb, var(--console-border-soft) 74%, transparent);
-  background: color-mix(in srgb, var(--console-panel-bg) 92%, var(--console-card-bg) 8%);
+  background: var(--console-panel-bg);
 }
 
 .stitch-workspace {
@@ -600,16 +594,21 @@
   background: transparent;
 }
 
+.stitch-console-shell[data-sidebar-visible="false"] .stitch-workspace {
+  grid-column: 2 / -1;
+}
+
 .stitch-workspace > div {
   min-height: 100%;
 }
 
 .stitch-workspace .console-topbar {
-  margin: 12px 12px 0;
-  border: 1px solid color-mix(in srgb, var(--console-border-soft) 72%, transparent);
-  border-radius: var(--console-radius-card);
-  background: color-mix(in srgb, var(--console-panel-bg) 84%, transparent);
-  box-shadow: var(--console-shadow-soft);
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--console-border-soft);
+  border-radius: 0;
+  background: var(--console-panel-bg);
+  box-shadow: none;
 }
 
 .stitch-mission-sidebar .console-sidebar {
@@ -618,9 +617,9 @@
 }
 
 .stitch-mission-sidebar .console-sidebar-header {
-  min-height: 72px;
-  padding: 17px 16px 12px;
-  border-bottom: 0;
+  min-height: 56px;
+  padding: 12px 12px 8px;
+  border-bottom: 1px solid var(--console-border-soft);
 }
 
 .stitch-mission-sidebar .console-sidebar-header > span {
@@ -630,32 +629,66 @@
 
 .stitch-mission-sidebar input {
   min-height: 34px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--console-card-soft-bg) 78%, var(--console-panel-bg) 22%);
+  border-radius: var(--console-radius-control);
+  background: var(--console-field-bg);
 }
 
 .stitch-workspace [data-chat-container] {
-  margin: 12px;
-  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
-  border-radius: var(--console-radius-card);
-  background: color-mix(in srgb, var(--console-panel-bg) 91%, transparent);
-  box-shadow: var(--console-shadow-soft);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--console-panel-bg);
+  box-shadow: none;
 }
 
 .stitch-workspace .console-composer {
-  margin: 0 12px 12px;
-  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
-  border-radius: var(--console-radius-card);
-  background: color-mix(in srgb, var(--console-panel-bg) 92%, transparent);
-  box-shadow: var(--console-shadow-soft);
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--console-border-soft);
+  border-radius: 0;
+  background: var(--console-panel-bg);
+  box-shadow: none;
 }
 
 [data-studio-inspector="stitch"] {
-  margin: 12px 12px 12px 0;
-  border: 1px solid color-mix(in srgb, var(--console-border-soft) 70%, transparent);
-  border-radius: var(--console-radius-card);
-  background: color-mix(in srgb, var(--console-panel-bg) 93%, transparent) !important;
-  box-shadow: var(--console-shadow-soft);
+  margin: 0;
+  border: 0;
+  border-left: 1px solid var(--console-border-soft);
+  border-radius: 0;
+  background: var(--console-panel-bg) !important;
+  box-shadow: none;
+}
+
+/* Workbench messages behave like review comments, not oversized chat cards. */
+.stitch-workspace .console-message-bubble {
+  border-radius: var(--console-radius-card) !important;
+  box-shadow: inset 0 0 0 1px var(--console-border-soft);
+}
+
+.stitch-workspace .console-message-bubble:hover {
+  transform: none;
+  box-shadow: inset 0 0 0 1px var(--console-border-strong);
+}
+
+.studio-activity-brand {
+  background: var(--neutral-900);
+  color: var(--neutral-50);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.stitch-settings-shell,
+[data-testid="memory-hub"] {
+  background: var(--console-panel-bg) !important;
+}
+
+[data-testid="memory-content-surface"] {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-testid="mission-control-page"] {
+  background: var(--console-panel-bg);
 }
 
 @media (max-width: 1023px) {
