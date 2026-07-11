@@ -116,9 +116,17 @@ provider 設定、CLI 認証、音声、connector、runtime worktree、トラブ
 
 以下はリポジトリに保存されている現在の Baiyuxi Agent Studio の画面です。旧プロジェクトの画像は使用していません。
 
-### ワークスペース
+### 会話ワークスペース
 
-![Baiyuxi Agent Studio workspace](./docs/assets/readme/agent-studio-home.png)
+![Baiyuxi Agent Studio conversation workspace](./docs/assets/readme/agent-studio-home.png)
+
+### マルチエージェント会話
+
+![Baiyuxi Agent Studio multi-agent conversation](./docs/assets/readme/agent-studio-conversation-overview.png)
+
+### 会話の詳細
+
+![Baiyuxi Agent Studio conversation detail](./docs/assets/readme/agent-studio-conversation-detail.png)
 
 ### Review showcase
 

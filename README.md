@@ -121,9 +121,17 @@ See [SETUP.md](SETUP.md) for provider configuration, CLI authentication, voice, 
 
 The following screenshots are tracked in this repository and show the current Baiyuxi Agent Studio interface. They replace the old project screenshots.
 
-### Workspace
+### Conversation workspace
 
-![Baiyuxi Agent Studio workspace](./docs/assets/readme/agent-studio-home.png)
+![Baiyuxi Agent Studio conversation workspace](./docs/assets/readme/agent-studio-home.png)
+
+### Multi-agent conversation
+
+![Baiyuxi Agent Studio multi-agent conversation](./docs/assets/readme/agent-studio-conversation-overview.png)
+
+### Conversation detail
+
+![Baiyuxi Agent Studio conversation detail](./docs/assets/readme/agent-studio-conversation-detail.png)
 
 ### Review showcase
 
